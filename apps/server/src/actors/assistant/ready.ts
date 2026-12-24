@@ -1,5 +1,5 @@
 import type { Logger } from 'pino';
-import type { AssistantConfig } from '../../base/config/config.ts';
+import type { AssistantConfig } from '../../base/config/assistant-config.ts';
 
 export function assistantReady(config: AssistantConfig | null, logger: Logger): boolean {
   if (config === null) return false;

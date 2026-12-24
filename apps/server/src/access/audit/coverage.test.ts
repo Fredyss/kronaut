@@ -59,6 +59,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'evergreen.mark': 'evergreen.marked',
     'evergreen.unmark': 'evergreen.unmarked',
   },
+  'actors/media/brand-image/brand-image.db.test.ts': {
+    'brand_images.make': 'media.brand_image_made',
+  },
   'actors/media/import/import.db.test.ts': {
     'media.import_create': 'media.restored',
   },
@@ -139,6 +142,15 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'identity/auth/reauth.db.test.ts': {
     'auth.reauthenticate': 'auth.reauthenticated',
   },
+  'identity/auth/second-factor/setup-link.db.test.ts': {
+    'auth.setup_link': 'user.setup_link_mailed',
+    'auth.setup_link_open': 'user.setup_link_opened',
+  },
+  'identity/auth/second-factor/setup.db.test.ts': {
+    'auth.recovery_codes': 'user.recovery_codes_renewed',
+    'auth.totp_confirm': 'user.second_factor_added',
+    'auth.totp_remove': 'user.second_factor_removed',
+  },
   'identity/auth/second-factor/sign-in-code.db.test.ts': {
     'auth.login_code': 'auth.login_succeeded',
   },
@@ -161,6 +173,10 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'steps/brands/brands.db.test.ts': {
     'brands.create': 'brand.created',
     'brands.update': 'brand.updated',
+  },
+  'steps/brands/style/style.db.test.ts': {
+    'brands.logo_add': 'brand.logo_added',
+    'brands.style_save': 'brand.style_updated',
   },
   'steps/groups/groups.db.test.ts': {
     'groups.add_channel': 'account_group.channel_added',
@@ -192,6 +208,8 @@ const NOT_RECORDED: Readonly<Record<string, string>> = {
   'agent_auth.register': 'registers a client that can do nothing until a person connects it',
   'auth.logout': "ends only the caller's own session",
   'auth.me_update': "changes only the caller's own name or language",
+  'auth.totp_start': 'stores nothing; auth.totp_confirm records the new app',
+  'brand_images.preview': 'draws a picture and stores nothing',
   'channels.connect_start': 'connects nothing; at most it registers the app of a new server',
   'channels.selection_cancel': 'drops a pending choice before any channel exists',
   'mcp.endpoint': 'runs other routes, which record their own writes',

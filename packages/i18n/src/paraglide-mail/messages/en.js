@@ -3,10 +3,30 @@
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
 /** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
+/** @typedef {{}} Codes_Renewed_Notice_BodyInputs */
+/** @typedef {{}} Codes_Renewed_Notice_ExpectedInputs */
+/** @typedef {{}} Codes_Renewed_Notice_SubjectInputs */
+/** @typedef {{}} Codes_Renewed_Notice_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Factor_Added_Notice_BodyInputs */
+/** @typedef {{}} Factor_Added_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Added_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Added_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_BodyInputs */
+/** @typedef {{}} Factor_Cleared_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Cleared_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Removed_Notice_BodyInputs */
+/** @typedef {{}} Factor_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Removed_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Removed_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Replaced_Notice_BodyInputs */
+/** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -22,6 +42,11 @@
 /** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
 /** @typedef {{}} Review_Invite_PrivateInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
+/** @typedef {{}} Setup_Link_BodyInputs */
+/** @typedef {{}} Setup_Link_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Setup_Link_OpenInputs */
+/** @typedef {{}} Setup_Link_SubjectInputs */
+/** @typedef {{}} Setup_Link_UnexpectedInputs */
 /** @typedef {{}} Wrong_Codes_Notice_BodyInputs */
 /** @typedef {{}} Wrong_Codes_Notice_ExpectedInputs */
 /** @typedef {{}} Wrong_Codes_Notice_SubjectInputs */
@@ -45,6 +70,22 @@ export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_
 	return /** @type {LocalizedString} */ (`If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away.`)
 };
 
+export const codes_renewed_notice_body = /** @type {(inputs: Codes_Renewed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`New recovery codes were made for your Kronaut account. The old ones no longer work.`)
+};
+
+export const codes_renewed_notice_expected = /** @type {(inputs: Codes_Renewed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, keep the new codes in a safe place.`)
+};
+
+export const codes_renewed_notice_subject = /** @type {(inputs: Codes_Renewed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`New recovery codes for your Kronaut account`)
+};
+
+export const codes_renewed_notice_unexpected = /** @type {(inputs: Codes_Renewed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone knows your password and has your authenticator app. Change your password right away and tell the person who runs this Kronaut.`)
+};
+
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`You're getting this email because you belong to the ${i?.workspace} workspace in Kronaut.`)
 };
@@ -59,6 +100,70 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Post: ${i?.excerpt}`)
+};
+
+export const factor_added_notice_body = /** @type {(inputs: Factor_Added_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Signing in to your Kronaut account now needs a code from an authenticator app. Your other sessions were signed out.`)
+};
+
+export const factor_added_notice_expected = /** @type {(inputs: Factor_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, keep your recovery codes in a safe place. You need one if you lose your phone.`)
+};
+
+export const factor_added_notice_subject = /** @type {(inputs: Factor_Added_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`An authenticator app was added to your Kronaut account`)
+};
+
+export const factor_added_notice_unexpected = /** @type {(inputs: Factor_Added_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away.`)
+};
+
+export const factor_cleared_notice_body = /** @type {(inputs: Factor_Cleared_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The person who runs this Kronaut removed your authenticator app and your recovery codes and signed you out on every device. Your password alone now opens your account.`)
+};
+
+export const factor_cleared_notice_expected = /** @type {(inputs: Factor_Cleared_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you asked for this, sign in with your password.`)
+};
+
+export const factor_cleared_notice_subject = /** @type {(inputs: Factor_Cleared_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The second step of your Kronaut sign-in was removed`)
+};
+
+export const factor_cleared_notice_unexpected = /** @type {(inputs: Factor_Cleared_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you didn't ask for this, tell the person who runs this Kronaut right away.`)
+};
+
+export const factor_removed_notice_body = /** @type {(inputs: Factor_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The authenticator app and the recovery codes of your Kronaut account were removed. Your password alone now opens your account. Your other sessions were signed out.`)
+};
+
+export const factor_removed_notice_expected = /** @type {(inputs: Factor_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, you don't need to do anything.`)
+};
+
+export const factor_removed_notice_subject = /** @type {(inputs: Factor_Removed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The authenticator app was removed from your Kronaut account`)
+};
+
+export const factor_removed_notice_unexpected = /** @type {(inputs: Factor_Removed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, change your password right away and tell the person who runs this Kronaut.`)
+};
+
+export const factor_replaced_notice_body = /** @type {(inputs: Factor_Replaced_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The authenticator app of your Kronaut account was replaced. The old app and the old recovery codes no longer work, and your other sessions were signed out.`)
+};
+
+export const factor_replaced_notice_expected = /** @type {(inputs: Factor_Replaced_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, keep your new recovery codes in a safe place.`)
+};
+
+export const factor_replaced_notice_subject = /** @type {(inputs: Factor_Replaced_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The authenticator app on your Kronaut account was replaced`)
+};
+
+export const factor_replaced_notice_unexpected = /** @type {(inputs: Factor_Replaced_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away.`)
 };
 
 export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
@@ -121,6 +226,26 @@ export const review_invite_private = /** @type {(inputs: Review_Invite_PrivateIn
 
 export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Posts from ${i?.workspace} are waiting for your review`)
+};
+
+export const setup_link_body = /** @type {(inputs: Setup_Link_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You asked to add an authenticator app to your Kronaut account.`)
+};
+
+export const setup_link_expiry = /** @type {(inputs: Setup_Link_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The link works once, for 15 minutes.`)
+};
+
+export const setup_link_open = /** @type {(inputs: Setup_Link_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Open this link and enter your password to go on: ${i?.url}`)
+};
+
+export const setup_link_subject = /** @type {(inputs: Setup_Link_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Set up the second step of your Kronaut sign-in`)
+};
+
+export const setup_link_unexpected = /** @type {(inputs: Setup_Link_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you didn't ask for this, someone is signed in to your account. Don't open the link. Change your password in your account settings.`)
 };
 
 export const wrong_codes_notice_body = /** @type {(inputs: Wrong_Codes_Notice_BodyInputs) => LocalizedString} */ () => {

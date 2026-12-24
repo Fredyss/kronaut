@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client/index.ts';
-import type { AgentAuthConnectedListData, AgentAuthConnectedListErrors, AgentAuthConnectedListResponses, AgentAuthConnectedRevokeData, AgentAuthConnectedRevokeErrors, AgentAuthConnectedRevokeResponses, AgentAuthConsentData, AgentAuthConsentErrors, AgentAuthConsentResponses, AgentAuthRegisterData, AgentAuthRegisterErrors, AgentAuthRegisterResponses, AgentAuthRequestData, AgentAuthRequestErrors, AgentAuthRequestResponses, AgentAuthResourceMetadataData, AgentAuthResourceMetadataErrors, AgentAuthResourceMetadataResponses, AgentAuthRevokeData, AgentAuthRevokeErrors, AgentAuthRevokeResponses, AgentAuthServerMetadataData, AgentAuthServerMetadataErrors, AgentAuthServerMetadataResponses, AgentAuthTokenData, AgentAuthTokenErrors, AgentAuthTokenResponses, AnalyticsChannelMetricsData, AnalyticsChannelMetricsErrors, AnalyticsChannelMetricsResponses, AnalyticsPostMetricsData, AnalyticsPostMetricsErrors, AnalyticsPostMetricsResponses, AnalyticsSummaryData, AnalyticsSummaryErrors, AnalyticsSummaryResponses, ApprovalsBrandPolicyDeleteData, ApprovalsBrandPolicyDeleteErrors, ApprovalsBrandPolicyDeleteResponses, ApprovalsBrandPolicyUpdateData, ApprovalsBrandPolicyUpdateErrors, ApprovalsBrandPolicyUpdateResponses, ApprovalsDecideData, ApprovalsDecideErrors, ApprovalsDecideResponses, ApprovalsPolicyData, ApprovalsPolicyErrors, ApprovalsPolicyResponses, ApprovalsPolicyUpdateData, ApprovalsPolicyUpdateErrors, ApprovalsPolicyUpdateResponses, ApprovalsWithdrawData, ApprovalsWithdrawErrors, ApprovalsWithdrawResponses, AssistantGetData, AssistantGetErrors, AssistantGetResponses, AssistantUpdateData, AssistantUpdateErrors, AssistantUpdateResponses, AuthLoginCodeData, AuthLoginCodeErrors, AuthLoginCodeResponses, AuthLoginData, AuthLoginErrors, AuthLoginResponses, AuthLogoutData, AuthLogoutErrors, AuthLogoutResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthMeUpdateData, AuthMeUpdateErrors, AuthMeUpdateResponses, AuthPasswordChangeData, AuthPasswordChangeErrors, AuthPasswordChangeResponses, AuthPasswordResetData, AuthPasswordResetErrors, AuthPasswordResetResponses, AuthReauthenticateData, AuthReauthenticateErrors, AuthReauthenticateResponses, BrandsCreateData, BrandsCreateErrors, BrandsCreateResponses, BrandsListData, BrandsListErrors, BrandsListResponses, BrandsUpdateData, BrandsUpdateErrors, BrandsUpdateResponses, ChannelsConnectCallbackData, ChannelsConnectCallbackErrors, ChannelsConnectCallbackResponses, ChannelsConnectChatData, ChannelsConnectChatErrors, ChannelsConnectChatResponses, ChannelsConnectStartData, ChannelsConnectStartErrors, ChannelsConnectStartResponses, ChannelsDisconnectData, ChannelsDisconnectErrors, ChannelsDisconnectResponses, ChannelsListData, ChannelsListErrors, ChannelsListResponses, ChannelsLiveOptionsData, ChannelsLiveOptionsErrors, ChannelsLiveOptionsResponses, ChannelsProvidersData, ChannelsProvidersErrors, ChannelsProvidersResponses, ChannelsQueueData, ChannelsQueueErrors, ChannelsQueueResponses, ChannelsQueueUpdateData, ChannelsQueueUpdateErrors, ChannelsQueueUpdateResponses, ChannelsSelectionCancelData, ChannelsSelectionCancelErrors, ChannelsSelectionCancelResponses, ChannelsSelectionConfirmData, ChannelsSelectionConfirmErrors, ChannelsSelectionConfirmResponses, ChannelsSelectionReadData, ChannelsSelectionReadErrors, ChannelsSelectionReadResponses, ChannelsSetBrandData, ChannelsSetBrandErrors, ChannelsSetBrandResponses, ChannelsSetShortenLinksData, ChannelsSetShortenLinksErrors, ChannelsSetShortenLinksResponses, ChannelsSetSignatureData, ChannelsSetSignatureErrors, ChannelsSetSignatureResponses, CommentsCreateData, CommentsCreateErrors, CommentsCreateResponses, CommentsListData, CommentsListErrors, CommentsListResponses, DestinationsCancelData, DestinationsCancelErrors, DestinationsCancelResponses, DestinationsMarkPublishedData, DestinationsMarkPublishedErrors, DestinationsMarkPublishedResponses, DestinationsNeedsActionData, DestinationsNeedsActionErrors, DestinationsNeedsActionResponses, DestinationsReturnToDraftData, DestinationsReturnToDraftErrors, DestinationsReturnToDraftResponses, DestinationsSendAgainData, DestinationsSendAgainErrors, DestinationsSendAgainResponses, EvergreenGetData, EvergreenGetErrors, EvergreenGetResponses, EvergreenMarkData, EvergreenMarkErrors, EvergreenMarkResponses, EvergreenUnmarkData, EvergreenUnmarkErrors, EvergreenUnmarkResponses, GrantsCreateData, GrantsCreateErrors, GrantsCreateResponses, GrantsListData, GrantsListErrors, GrantsListResponses, GrantsRevokeData, GrantsRevokeErrors, GrantsRevokeResponses, GroupsAddChannelData, GroupsAddChannelErrors, GroupsAddChannelResponses, GroupsCreateData, GroupsCreateErrors, GroupsCreateResponses, GroupsDeleteData, GroupsDeleteErrors, GroupsDeleteResponses, GroupsListData, GroupsListErrors, GroupsListResponses, GroupsRemoveChannelData, GroupsRemoveChannelErrors, GroupsRemoveChannelResponses, GroupsSetSavedTextData, GroupsSetSavedTextErrors, GroupsSetSavedTextResponses, GroupsUpdateChannelSettingsData, GroupsUpdateChannelSettingsErrors, GroupsUpdateChannelSettingsResponses, GroupsUpdateData, GroupsUpdateErrors, GroupsUpdateResponses, LinkShortenerConnectData, LinkShortenerConnectErrors, LinkShortenerConnectResponses, LinkShortenerGetData, LinkShortenerGetErrors, LinkShortenerGetResponses, LinkShortenerRemoveData, LinkShortenerRemoveErrors, LinkShortenerRemoveResponses, LinkShortenerUpdateData, LinkShortenerUpdateErrors, LinkShortenerUpdateResponses, McpEndpointData, McpEndpointErrors, McpEndpointResponses, MediaClearAiData, MediaClearAiErrors, MediaClearAiResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MediaImportCreateData, MediaImportCreateErrors, MediaImportCreateResponses, MediaImportGetData, MediaImportGetErrors, MediaImportGetResponses, MediaListData, MediaListErrors, MediaListResponses, MediaMarkAiData, MediaMarkAiErrors, MediaMarkAiResponses, MediaUpdateData, MediaUpdateErrors, MediaUpdateResponses, MediaUploadData, MediaUploadErrors, MediaUploadResponses, MediaUsageData, MediaUsageErrors, MediaUsageResponses, MediaVideoCompleteData, MediaVideoCompleteErrors, MediaVideoCompleteResponses, MediaVideoPartData, MediaVideoPartErrors, MediaVideoPartResponses, MediaVideoUploadData, MediaVideoUploadErrors, MediaVideoUploadResponses, MetaDeauthorizeData, MetaDeauthorizeErrors, MetaDeauthorizeResponses, MetaDeletionData, MetaDeletionErrors, MetaDeletionResponses, MetaDeletionStatusData, MetaDeletionStatusErrors, MetaDeletionStatusResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsPreferencesData, NotificationsPreferencesErrors, NotificationsPreferencesResponses, NotificationsPreferencesUpdateData, NotificationsPreferencesUpdateErrors, NotificationsPreferencesUpdateResponses, OauthPublicDocumentData, OauthPublicDocumentErrors, OauthPublicDocumentResponses, OnboardingGetData, OnboardingGetErrors, OnboardingGetResponses, PostsApprovalRequestsData, PostsApprovalRequestsErrors, PostsApprovalRequestsResponses, PostsCancelData, PostsCancelErrors, PostsCancelResponses, PostsCreateData, PostsCreateErrors, PostsCreateResponses, PostsDeleteData, PostsDeleteErrors, PostsDeleteResponses, PostsDuplicateData, PostsDuplicateErrors, PostsDuplicateResponses, PostsGetData, PostsGetErrors, PostsGetResponses, PostsImportCheckData, PostsImportCheckErrors, PostsImportCheckResponses, PostsImportData, PostsImportErrors, PostsImportResponses, PostsListData, PostsListErrors, PostsListResponses, PostsPreflightData, PostsPreflightErrors, PostsPreflightResponses, PostsRequestApprovalData, PostsRequestApprovalErrors, PostsRequestApprovalResponses, PostsRescheduleData, PostsRescheduleErrors, PostsRescheduleResponses, PostsScheduleData, PostsScheduleErrors, PostsScheduleResponses, PostsTagsReplaceData, PostsTagsReplaceErrors, PostsTagsReplaceResponses, PostsUnscheduleData, PostsUnscheduleErrors, PostsUnscheduleResponses, PostsUpdateData, PostsUpdateErrors, PostsUpdateResponses, ProviderAppsDisableData, ProviderAppsDisableErrors, ProviderAppsDisableResponses, ProviderAppsListData, ProviderAppsListErrors, ProviderAppsListResponses, ProviderAppsRegisterData, ProviderAppsRegisterErrors, ProviderAppsRegisterResponses, ProviderAppsReplaceSecretData, ProviderAppsReplaceSecretErrors, ProviderAppsReplaceSecretResponses, ProviderAppsSaveBotTokenData, ProviderAppsSaveBotTokenErrors, ProviderAppsSaveBotTokenResponses, ReviewCodeData, ReviewCodeErrors, ReviewCodeResponses, ReviewCommentData, ReviewCommentErrors, ReviewCommentResponses, ReviewCommentsData, ReviewCommentsErrors, ReviewCommentsResponses, ReviewDecideData, ReviewDecideErrors, ReviewDecideResponses, ReviewLinksCreateData, ReviewLinksCreateErrors, ReviewLinksCreateResponses, ReviewLinksListData, ReviewLinksListErrors, ReviewLinksListResponses, ReviewLinksRevokeData, ReviewLinksRevokeErrors, ReviewLinksRevokeResponses, ReviewOpenData, ReviewOpenErrors, ReviewOpenResponses, ReviewPostsData, ReviewPostsErrors, ReviewPostsResponses, ReviewSessionData, ReviewSessionErrors, ReviewSessionResponses, ReviewVerifyData, ReviewVerifyErrors, ReviewVerifyResponses, RssFeedsCreateData, RssFeedsCreateErrors, RssFeedsCreateResponses, RssFeedsDeleteData, RssFeedsDeleteErrors, RssFeedsDeleteResponses, RssFeedsListData, RssFeedsListErrors, RssFeedsListResponses, RssFeedsUpdateData, RssFeedsUpdateErrors, RssFeedsUpdateResponses, SavedTextsCreateData, SavedTextsCreateErrors, SavedTextsCreateResponses, SavedTextsDeleteData, SavedTextsDeleteErrors, SavedTextsDeleteResponses, SavedTextsListData, SavedTextsListErrors, SavedTextsListResponses, SavedTextsUpdateData, SavedTextsUpdateErrors, SavedTextsUpdateResponses, SeriesGetData, SeriesGetErrors, SeriesGetResponses, SeriesResumeData, SeriesResumeErrors, SeriesResumeResponses, SeriesStopData, SeriesStopErrors, SeriesStopResponses, ShortLinksPostClicksData, ShortLinksPostClicksErrors, ShortLinksPostClicksResponses, ShortLinksPostData, ShortLinksPostErrors, ShortLinksPostResponses, StandingApprovalsGrantData, StandingApprovalsGrantErrors, StandingApprovalsGrantResponses, StandingApprovalsListData, StandingApprovalsListErrors, StandingApprovalsListResponses, StandingApprovalsRevokeData, StandingApprovalsRevokeErrors, StandingApprovalsRevokeResponses, SystemHealthData, SystemHealthErrors, SystemHealthResponses, SystemProviderAppsData, SystemProviderAppsErrors, SystemProviderAppsResponses, SystemReadyData, SystemReadyErrors, SystemReadyResponses, SystemStatusData, SystemStatusErrors, SystemStatusResponses, TagsCreateData, TagsCreateErrors, TagsCreateResponses, TagsDeleteData, TagsDeleteErrors, TagsDeleteResponses, TagsListData, TagsListErrors, TagsListResponses, TagsUpdateData, TagsUpdateErrors, TagsUpdateResponses, WebhooksCreateData, WebhooksCreateErrors, WebhooksCreateResponses, WebhooksDeleteData, WebhooksDeleteErrors, WebhooksDeleteResponses, WebhooksDeliveriesData, WebhooksDeliveriesErrors, WebhooksDeliveriesResponses, WebhooksListData, WebhooksListErrors, WebhooksListResponses, WebhooksRotateSecretData, WebhooksRotateSecretErrors, WebhooksRotateSecretResponses, WebhooksTestData, WebhooksTestErrors, WebhooksTestResponses, WebhooksUpdateData, WebhooksUpdateErrors, WebhooksUpdateResponses } from './types.gen.ts';
+import type { AgentAuthConnectedListData, AgentAuthConnectedListErrors, AgentAuthConnectedListResponses, AgentAuthConnectedRevokeData, AgentAuthConnectedRevokeErrors, AgentAuthConnectedRevokeResponses, AgentAuthConsentData, AgentAuthConsentErrors, AgentAuthConsentResponses, AgentAuthRegisterData, AgentAuthRegisterErrors, AgentAuthRegisterResponses, AgentAuthRequestData, AgentAuthRequestErrors, AgentAuthRequestResponses, AgentAuthResourceMetadataData, AgentAuthResourceMetadataErrors, AgentAuthResourceMetadataResponses, AgentAuthRevokeData, AgentAuthRevokeErrors, AgentAuthRevokeResponses, AgentAuthServerMetadataData, AgentAuthServerMetadataErrors, AgentAuthServerMetadataResponses, AgentAuthTokenData, AgentAuthTokenErrors, AgentAuthTokenResponses, AnalyticsChannelMetricsData, AnalyticsChannelMetricsErrors, AnalyticsChannelMetricsResponses, AnalyticsPostMetricsData, AnalyticsPostMetricsErrors, AnalyticsPostMetricsResponses, AnalyticsSummaryData, AnalyticsSummaryErrors, AnalyticsSummaryResponses, ApprovalsBrandPolicyDeleteData, ApprovalsBrandPolicyDeleteErrors, ApprovalsBrandPolicyDeleteResponses, ApprovalsBrandPolicyUpdateData, ApprovalsBrandPolicyUpdateErrors, ApprovalsBrandPolicyUpdateResponses, ApprovalsDecideData, ApprovalsDecideErrors, ApprovalsDecideResponses, ApprovalsPolicyData, ApprovalsPolicyErrors, ApprovalsPolicyResponses, ApprovalsPolicyUpdateData, ApprovalsPolicyUpdateErrors, ApprovalsPolicyUpdateResponses, ApprovalsWithdrawData, ApprovalsWithdrawErrors, ApprovalsWithdrawResponses, AssistantGetData, AssistantGetErrors, AssistantGetResponses, AssistantUpdateData, AssistantUpdateErrors, AssistantUpdateResponses, AuthLoginCodeData, AuthLoginCodeErrors, AuthLoginCodeResponses, AuthLoginData, AuthLoginErrors, AuthLoginResponses, AuthLogoutData, AuthLogoutErrors, AuthLogoutResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthMeUpdateData, AuthMeUpdateErrors, AuthMeUpdateResponses, AuthPasswordChangeData, AuthPasswordChangeErrors, AuthPasswordChangeResponses, AuthPasswordResetData, AuthPasswordResetErrors, AuthPasswordResetResponses, AuthReauthenticateData, AuthReauthenticateErrors, AuthReauthenticateResponses, AuthRecoveryCodesData, AuthRecoveryCodesErrors, AuthRecoveryCodesResponses, AuthSetupLinkData, AuthSetupLinkErrors, AuthSetupLinkOpenData, AuthSetupLinkOpenErrors, AuthSetupLinkOpenResponses, AuthSetupLinkResponses, AuthTotpConfirmData, AuthTotpConfirmErrors, AuthTotpConfirmResponses, AuthTotpRemoveData, AuthTotpRemoveErrors, AuthTotpRemoveResponses, AuthTotpStartData, AuthTotpStartErrors, AuthTotpStartResponses, BrandImagesGetData, BrandImagesGetErrors, BrandImagesGetResponses, BrandImagesMakeData, BrandImagesMakeErrors, BrandImagesMakeResponses, BrandImagesPreviewData, BrandImagesPreviewErrors, BrandImagesPreviewResponses, BrandsCreateData, BrandsCreateErrors, BrandsCreateResponses, BrandsListData, BrandsListErrors, BrandsListResponses, BrandsLogoAddData, BrandsLogoAddErrors, BrandsLogoAddResponses, BrandsStyleSaveData, BrandsStyleSaveErrors, BrandsStyleSaveResponses, BrandsStylesData, BrandsStylesErrors, BrandsStylesResponses, BrandsUpdateData, BrandsUpdateErrors, BrandsUpdateResponses, ChannelsConnectCallbackData, ChannelsConnectCallbackErrors, ChannelsConnectCallbackResponses, ChannelsConnectChatData, ChannelsConnectChatErrors, ChannelsConnectChatResponses, ChannelsConnectStartData, ChannelsConnectStartErrors, ChannelsConnectStartResponses, ChannelsDisconnectData, ChannelsDisconnectErrors, ChannelsDisconnectResponses, ChannelsListData, ChannelsListErrors, ChannelsListResponses, ChannelsLiveOptionsData, ChannelsLiveOptionsErrors, ChannelsLiveOptionsResponses, ChannelsProvidersData, ChannelsProvidersErrors, ChannelsProvidersResponses, ChannelsQueueData, ChannelsQueueErrors, ChannelsQueueResponses, ChannelsQueueUpdateData, ChannelsQueueUpdateErrors, ChannelsQueueUpdateResponses, ChannelsSelectionCancelData, ChannelsSelectionCancelErrors, ChannelsSelectionCancelResponses, ChannelsSelectionConfirmData, ChannelsSelectionConfirmErrors, ChannelsSelectionConfirmResponses, ChannelsSelectionReadData, ChannelsSelectionReadErrors, ChannelsSelectionReadResponses, ChannelsSetBrandData, ChannelsSetBrandErrors, ChannelsSetBrandResponses, ChannelsSetShortenLinksData, ChannelsSetShortenLinksErrors, ChannelsSetShortenLinksResponses, ChannelsSetSignatureData, ChannelsSetSignatureErrors, ChannelsSetSignatureResponses, CommentsCreateData, CommentsCreateErrors, CommentsCreateResponses, CommentsListData, CommentsListErrors, CommentsListResponses, DestinationsCancelData, DestinationsCancelErrors, DestinationsCancelResponses, DestinationsMarkPublishedData, DestinationsMarkPublishedErrors, DestinationsMarkPublishedResponses, DestinationsNeedsActionData, DestinationsNeedsActionErrors, DestinationsNeedsActionResponses, DestinationsReturnToDraftData, DestinationsReturnToDraftErrors, DestinationsReturnToDraftResponses, DestinationsSendAgainData, DestinationsSendAgainErrors, DestinationsSendAgainResponses, EvergreenGetData, EvergreenGetErrors, EvergreenGetResponses, EvergreenMarkData, EvergreenMarkErrors, EvergreenMarkResponses, EvergreenUnmarkData, EvergreenUnmarkErrors, EvergreenUnmarkResponses, GrantsCreateData, GrantsCreateErrors, GrantsCreateResponses, GrantsListData, GrantsListErrors, GrantsListResponses, GrantsRevokeData, GrantsRevokeErrors, GrantsRevokeResponses, GroupsAddChannelData, GroupsAddChannelErrors, GroupsAddChannelResponses, GroupsCreateData, GroupsCreateErrors, GroupsCreateResponses, GroupsDeleteData, GroupsDeleteErrors, GroupsDeleteResponses, GroupsListData, GroupsListErrors, GroupsListResponses, GroupsRemoveChannelData, GroupsRemoveChannelErrors, GroupsRemoveChannelResponses, GroupsSetSavedTextData, GroupsSetSavedTextErrors, GroupsSetSavedTextResponses, GroupsUpdateChannelSettingsData, GroupsUpdateChannelSettingsErrors, GroupsUpdateChannelSettingsResponses, GroupsUpdateData, GroupsUpdateErrors, GroupsUpdateResponses, LinkShortenerConnectData, LinkShortenerConnectErrors, LinkShortenerConnectResponses, LinkShortenerGetData, LinkShortenerGetErrors, LinkShortenerGetResponses, LinkShortenerRemoveData, LinkShortenerRemoveErrors, LinkShortenerRemoveResponses, LinkShortenerUpdateData, LinkShortenerUpdateErrors, LinkShortenerUpdateResponses, McpEndpointData, McpEndpointErrors, McpEndpointResponses, MediaClearAiData, MediaClearAiErrors, MediaClearAiResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MediaImportCreateData, MediaImportCreateErrors, MediaImportCreateResponses, MediaImportGetData, MediaImportGetErrors, MediaImportGetResponses, MediaListData, MediaListErrors, MediaListResponses, MediaMarkAiData, MediaMarkAiErrors, MediaMarkAiResponses, MediaUpdateData, MediaUpdateErrors, MediaUpdateResponses, MediaUploadData, MediaUploadErrors, MediaUploadResponses, MediaUsageData, MediaUsageErrors, MediaUsageResponses, MediaVideoCompleteData, MediaVideoCompleteErrors, MediaVideoCompleteResponses, MediaVideoPartData, MediaVideoPartErrors, MediaVideoPartResponses, MediaVideoUploadData, MediaVideoUploadErrors, MediaVideoUploadResponses, MetaDeauthorizeData, MetaDeauthorizeErrors, MetaDeauthorizeResponses, MetaDeletionData, MetaDeletionErrors, MetaDeletionResponses, MetaDeletionStatusData, MetaDeletionStatusErrors, MetaDeletionStatusResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsPreferencesData, NotificationsPreferencesErrors, NotificationsPreferencesResponses, NotificationsPreferencesUpdateData, NotificationsPreferencesUpdateErrors, NotificationsPreferencesUpdateResponses, OauthPublicDocumentData, OauthPublicDocumentErrors, OauthPublicDocumentResponses, OnboardingGetData, OnboardingGetErrors, OnboardingGetResponses, PostsApprovalRequestsData, PostsApprovalRequestsErrors, PostsApprovalRequestsResponses, PostsCancelData, PostsCancelErrors, PostsCancelResponses, PostsCreateData, PostsCreateErrors, PostsCreateResponses, PostsDeleteData, PostsDeleteErrors, PostsDeleteResponses, PostsDuplicateData, PostsDuplicateErrors, PostsDuplicateResponses, PostsGetData, PostsGetErrors, PostsGetResponses, PostsImportCheckData, PostsImportCheckErrors, PostsImportCheckResponses, PostsImportData, PostsImportErrors, PostsImportResponses, PostsListData, PostsListErrors, PostsListResponses, PostsPreflightData, PostsPreflightErrors, PostsPreflightResponses, PostsRequestApprovalData, PostsRequestApprovalErrors, PostsRequestApprovalResponses, PostsRescheduleData, PostsRescheduleErrors, PostsRescheduleResponses, PostsScheduleData, PostsScheduleErrors, PostsScheduleResponses, PostsTagsReplaceData, PostsTagsReplaceErrors, PostsTagsReplaceResponses, PostsUnscheduleData, PostsUnscheduleErrors, PostsUnscheduleResponses, PostsUpdateData, PostsUpdateErrors, PostsUpdateResponses, ProviderAppsDisableData, ProviderAppsDisableErrors, ProviderAppsDisableResponses, ProviderAppsListData, ProviderAppsListErrors, ProviderAppsListResponses, ProviderAppsRegisterData, ProviderAppsRegisterErrors, ProviderAppsRegisterResponses, ProviderAppsReplaceSecretData, ProviderAppsReplaceSecretErrors, ProviderAppsReplaceSecretResponses, ProviderAppsSaveBotTokenData, ProviderAppsSaveBotTokenErrors, ProviderAppsSaveBotTokenResponses, ReviewCodeData, ReviewCodeErrors, ReviewCodeResponses, ReviewCommentData, ReviewCommentErrors, ReviewCommentResponses, ReviewCommentsData, ReviewCommentsErrors, ReviewCommentsResponses, ReviewDecideData, ReviewDecideErrors, ReviewDecideResponses, ReviewLinksCreateData, ReviewLinksCreateErrors, ReviewLinksCreateResponses, ReviewLinksListData, ReviewLinksListErrors, ReviewLinksListResponses, ReviewLinksRevokeData, ReviewLinksRevokeErrors, ReviewLinksRevokeResponses, ReviewOpenData, ReviewOpenErrors, ReviewOpenResponses, ReviewPostsData, ReviewPostsErrors, ReviewPostsResponses, ReviewSessionData, ReviewSessionErrors, ReviewSessionResponses, ReviewVerifyData, ReviewVerifyErrors, ReviewVerifyResponses, RssFeedsCreateData, RssFeedsCreateErrors, RssFeedsCreateResponses, RssFeedsDeleteData, RssFeedsDeleteErrors, RssFeedsDeleteResponses, RssFeedsListData, RssFeedsListErrors, RssFeedsListResponses, RssFeedsUpdateData, RssFeedsUpdateErrors, RssFeedsUpdateResponses, SavedTextsCreateData, SavedTextsCreateErrors, SavedTextsCreateResponses, SavedTextsDeleteData, SavedTextsDeleteErrors, SavedTextsDeleteResponses, SavedTextsListData, SavedTextsListErrors, SavedTextsListResponses, SavedTextsUpdateData, SavedTextsUpdateErrors, SavedTextsUpdateResponses, SeriesGetData, SeriesGetErrors, SeriesGetResponses, SeriesResumeData, SeriesResumeErrors, SeriesResumeResponses, SeriesStopData, SeriesStopErrors, SeriesStopResponses, ShortLinksPostClicksData, ShortLinksPostClicksErrors, ShortLinksPostClicksResponses, ShortLinksPostData, ShortLinksPostErrors, ShortLinksPostResponses, StandingApprovalsGrantData, StandingApprovalsGrantErrors, StandingApprovalsGrantResponses, StandingApprovalsListData, StandingApprovalsListErrors, StandingApprovalsListResponses, StandingApprovalsRevokeData, StandingApprovalsRevokeErrors, StandingApprovalsRevokeResponses, SystemHealthData, SystemHealthErrors, SystemHealthResponses, SystemProviderAppsData, SystemProviderAppsErrors, SystemProviderAppsResponses, SystemReadyData, SystemReadyErrors, SystemReadyResponses, SystemStatusData, SystemStatusErrors, SystemStatusResponses, TagsCreateData, TagsCreateErrors, TagsCreateResponses, TagsDeleteData, TagsDeleteErrors, TagsDeleteResponses, TagsListData, TagsListErrors, TagsListResponses, TagsUpdateData, TagsUpdateErrors, TagsUpdateResponses, WebhooksCreateData, WebhooksCreateErrors, WebhooksCreateResponses, WebhooksDeleteData, WebhooksDeleteErrors, WebhooksDeleteResponses, WebhooksDeliveriesData, WebhooksDeliveriesErrors, WebhooksDeliveriesResponses, WebhooksListData, WebhooksListErrors, WebhooksListResponses, WebhooksRotateSecretData, WebhooksRotateSecretErrors, WebhooksRotateSecretResponses, WebhooksTestData, WebhooksTestErrors, WebhooksTestResponses, WebhooksUpdateData, WebhooksUpdateErrors, WebhooksUpdateResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -134,6 +134,8 @@ export const authLogout = <ThrowOnError extends boolean = true>(options?: Option
 
 /**
  * Set a new password with a one-time link
+ *
+ * Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up an authenticator app. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.
  */
 export const authPasswordReset = <ThrowOnError extends boolean = true>(options: Options<AuthPasswordResetData, ThrowOnError>): RequestResult<AuthPasswordResetResponses, AuthPasswordResetErrors, ThrowOnError> => (options.client ?? client).post<AuthPasswordResetResponses, AuthPasswordResetErrors, ThrowOnError>({
     url: '/v1/auth/password',
@@ -147,7 +149,7 @@ export const authPasswordReset = <ThrowOnError extends boolean = true>(options: 
 /**
  * Change my password
  *
- * Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).
+ * Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). It waits in the same line as re-authentication and gets the same 429.
  */
 export const authPasswordChange = <ThrowOnError extends boolean = true>(options: Options<AuthPasswordChangeData, ThrowOnError>): RequestResult<AuthPasswordChangeResponses, AuthPasswordChangeErrors, ThrowOnError> => (options.client ?? client).post<AuthPasswordChangeResponses, AuthPasswordChangeErrors, ThrowOnError>({
     security: [{
@@ -166,7 +168,7 @@ export const authPasswordChange = <ThrowOnError extends boolean = true>(options:
 /**
  * Confirm the password for the current session
  *
- * Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session.
+ * Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.
  */
 export const authReauthenticate = <ThrowOnError extends boolean = true>(options: Options<AuthReauthenticateData, ThrowOnError>): RequestResult<AuthReauthenticateResponses, AuthReauthenticateErrors, ThrowOnError> => (options.client ?? client).post<AuthReauthenticateResponses, AuthReauthenticateErrors, ThrowOnError>({
     security: [{
@@ -175,6 +177,111 @@ export const authReauthenticate = <ThrowOnError extends boolean = true>(options:
             type: 'apiKey'
         }],
     url: '/v1/auth/reauthenticate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Make new recovery codes
+ *
+ * Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.
+ */
+export const authRecoveryCodes = <ThrowOnError extends boolean = true>(options: Options<AuthRecoveryCodesData, ThrowOnError>): RequestResult<AuthRecoveryCodesResponses, AuthRecoveryCodesErrors, ThrowOnError> => (options.client ?? client).post<AuthRecoveryCodesResponses, AuthRecoveryCodesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/auth/recovery-codes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Email me a link to set up a second factor
+ *
+ * Sends a one-time link, good for 15 minutes, to the account's own address, at most once a minute (429 with `Retry-After`). `mailed` is false when no email could be sent: then the operator can print a link. 409 on an account that has a second factor. This session gets no right to set one up.
+ */
+export const authSetupLink = <ThrowOnError extends boolean = true>(options?: Options<AuthSetupLinkData, ThrowOnError>): RequestResult<AuthSetupLinkResponses, AuthSetupLinkErrors, ThrowOnError> => (options?.client ?? client).post<AuthSetupLinkResponses, AuthSetupLinkErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/auth/setup-link',
+    ...options
+});
+
+/**
+ * Open a setup link with the password
+ *
+ * Opens a session that may set up an authenticator app for 15 minutes. The link works once. 400 when it is used, expired, or older than a password or second factor change; 422 at `body.password` with `incorrect` for a wrong password, which counts like one at sign-in (429 with `Retry-After`).
+ */
+export const authSetupLinkOpen = <ThrowOnError extends boolean = true>(options: Options<AuthSetupLinkOpenData, ThrowOnError>): RequestResult<AuthSetupLinkOpenResponses, AuthSetupLinkOpenErrors, ThrowOnError> => (options.client ?? client).post<AuthSetupLinkOpenResponses, AuthSetupLinkOpenErrors, ThrowOnError>({
+    url: '/v1/auth/setup-link/open',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Finish setting up an authenticator app
+ *
+ * Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. Answers ten new recovery codes, which no later call shows again. Every other session of the user is signed out. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again.
+ */
+export const authTotpConfirm = <ThrowOnError extends boolean = true>(options: Options<AuthTotpConfirmData, ThrowOnError>): RequestResult<AuthTotpConfirmResponses, AuthTotpConfirmErrors, ThrowOnError> => (options.client ?? client).post<AuthTotpConfirmResponses, AuthTotpConfirmErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/auth/totp/confirm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove my authenticator app
+ *
+ * Removes the app and the recovery codes, and signs every other session of the user out. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.
+ */
+export const authTotpRemove = <ThrowOnError extends boolean = true>(options: Options<AuthTotpRemoveData, ThrowOnError>): RequestResult<AuthTotpRemoveResponses, AuthTotpRemoveErrors, ThrowOnError> => (options.client ?? client).post<AuthTotpRemoveResponses, AuthTotpRemoveErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/auth/totp/remove',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Start setting up an authenticator app
+ *
+ * Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.
+ */
+export const authTotpStart = <ThrowOnError extends boolean = true>(options: Options<AuthTotpStartData, ThrowOnError>): RequestResult<AuthTotpStartResponses, AuthTotpStartErrors, ThrowOnError> => (options.client ?? client).post<AuthTotpStartResponses, AuthTotpStartErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/auth/totp/start',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -603,6 +710,74 @@ export const assistantUpdate = <ThrowOnError extends boolean = true>(options: Op
 });
 
 /**
+ * Make a brand image
+ *
+ * Fills one of the brand's layouts with its style and the given texts and photo, and adds the image to the media library. brands.styles lists the layouts with their texts. Nothing is cut: a text that doesn't fit is 422 text_too_long with limit, the number of characters that do, and a character the font lacks is 422 character_missing with that character. An image has the AI label of its photo. A post that uses an image whose words an API key or agent wrote counts as agent-written. Needs access to the whole workspace.
+ */
+export const brandImagesMake = <ThrowOnError extends boolean = true>(options: Options<BrandImagesMakeData, ThrowOnError>): RequestResult<BrandImagesMakeResponses, BrandImagesMakeErrors, ThrowOnError> => (options.client ?? client).post<BrandImagesMakeResponses, BrandImagesMakeErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/workspaces/{workspaceId}/brand-images',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Preview a brand image
+ *
+ * Draws like brand_images.make and stores nothing. look replaces the saved style, to try one before it is saved. A photo that the layout needs and the request leaves out is drawn as a placeholder.
+ */
+export const brandImagesPreview = <ThrowOnError extends boolean = true>(options: Options<BrandImagesPreviewData, ThrowOnError>): RequestResult<BrandImagesPreviewResponses, BrandImagesPreviewErrors, ThrowOnError> => (options.client ?? client).post<BrandImagesPreviewResponses, BrandImagesPreviewErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/workspaces/{workspaceId}/brand-images/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read how a brand image was made
+ *
+ * The brand, layout, texts and photo of an image that was made from a layout, to make it again with a change. photoId is null when the photo is gone. 404 for any other image.
+ */
+export const brandImagesGet = <ThrowOnError extends boolean = true>(options: Options<BrandImagesGetData, ThrowOnError>): RequestResult<BrandImagesGetResponses, BrandImagesGetErrors, ThrowOnError> => (options.client ?? client).get<BrandImagesGetResponses, BrandImagesGetErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/workspaces/{workspaceId}/brand-images/{mediaId}',
+    ...options
+});
+
+/**
+ * List brand styles
+ *
+ * The style of each brand that has one: logos (signed URLs, valid for an hour), colours, fonts, tone and the layouts it uses. backgrounds names the brand colours on which text is readable. catalogue lists the layouts with their texts and limits, the formats and the fonts that Kronaut ships. A restricted principal gets only the brands in its scope.
+ */
+export const brandsStyles = <ThrowOnError extends boolean = true>(options: Options<BrandsStylesData, ThrowOnError>): RequestResult<BrandsStylesResponses, BrandsStylesErrors, ThrowOnError> => (options.client ?? client).get<BrandsStylesResponses, BrandsStylesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/workspaces/{workspaceId}/brand-styles',
+    ...options
+});
+
+/**
  * List brands
  *
  * The workspace's brands by name, archived ones included, with how many connected channels each has. A restricted principal gets only the brands in its scope or with a channel in its scope, and counts only those channels.
@@ -648,6 +823,44 @@ export const brandsUpdate = <ThrowOnError extends boolean = true>(options: Optio
             type: 'apiKey'
         }],
     url: '/v1/workspaces/{workspaceId}/brands/{brandId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Upload a brand logo
+ *
+ * PNG or WebP up to 2 MiB; it is drawn anew and its transparent border is cut off. The logo is used once it is saved in the brand's style; one that isn't is removed after a day. Owners and admins only.
+ */
+export const brandsLogoAdd = <ThrowOnError extends boolean = true>(options: Options<BrandsLogoAddData, ThrowOnError>): RequestResult<BrandsLogoAddResponses, BrandsLogoAddErrors, ThrowOnError> => (options.client ?? client).post<BrandsLogoAddResponses, BrandsLogoAddErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/workspaces/{workspaceId}/brands/{brandId}/logos',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Save a brand's style
+ *
+ * Replaces the whole style. expectedVersion is the version it was read at, 0 when the brand has none; an older one is 409 version_conflict. At least one logo is needed (422 logo_missing). An image can only use a background that the answer lists in backgrounds. Images made before stay as they are. Owners and admins only.
+ */
+export const brandsStyleSave = <ThrowOnError extends boolean = true>(options: Options<BrandsStyleSaveData, ThrowOnError>): RequestResult<BrandsStyleSaveResponses, BrandsStyleSaveErrors, ThrowOnError> => (options.client ?? client).put<BrandsStyleSaveResponses, BrandsStyleSaveErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/workspaces/{workspaceId}/brands/{brandId}/style',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1559,7 +1772,7 @@ export const postsCreate = <ThrowOnError extends boolean = true>(options: Option
 /**
  * Delete a post
  *
- * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified.
+ * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.
  */
 export const postsDelete = <ThrowOnError extends boolean = true>(options: Options<PostsDeleteData, ThrowOnError>): RequestResult<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError> => (options.client ?? client).delete<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError>({
     security: [{
@@ -1642,7 +1855,7 @@ export const postsRequestApproval = <ThrowOnError extends boolean = true>(option
 /**
  * Cancel a post
  *
- * Cancels every destination that has not published; one that is publishing stops after its current step.
+ * Cancels every destination that has not published; one that is publishing stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.
  */
 export const postsCancel = <ThrowOnError extends boolean = true>(options: Options<PostsCancelData, ThrowOnError>): RequestResult<PostsCancelResponses, PostsCancelErrors, ThrowOnError> => (options.client ?? client).post<PostsCancelResponses, PostsCancelErrors, ThrowOnError>({
     security: [{
@@ -1695,7 +1908,7 @@ export const commentsCreate = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Cancel a destination
  *
- * Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again.
+ * Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.
  */
 export const destinationsCancel = <ThrowOnError extends boolean = true>(options: Options<DestinationsCancelData, ThrowOnError>): RequestResult<DestinationsCancelResponses, DestinationsCancelErrors, ThrowOnError> => (options.client ?? client).post<DestinationsCancelResponses, DestinationsCancelErrors, ThrowOnError>({
     security: [{
@@ -1752,7 +1965,7 @@ export const destinationsReturnToDraft = <ThrowOnError extends boolean = true>(o
 /**
  * Send a destination again
  *
- * Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.
+ * Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.
  */
 export const destinationsSendAgain = <ThrowOnError extends boolean = true>(options: Options<DestinationsSendAgainData, ThrowOnError>): RequestResult<DestinationsSendAgainResponses, DestinationsSendAgainErrors, ThrowOnError> => (options.client ?? client).post<DestinationsSendAgainResponses, DestinationsSendAgainErrors, ThrowOnError>({
     security: [{
@@ -2333,7 +2546,7 @@ export const standingApprovalsRevoke = <ThrowOnError extends boolean = true>(opt
 /**
  * Read the instance status
  *
- * Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. slo holds the publishing SLOs for the last 24 hours (day) and 7 days (week): onTimePct excludes provider 5xx, and a percentage is null when the window is empty. cron is the last run per task; stale means no run, or a start older than twice the task's interval, and detail is set only for a failed run. incidents are the open provider app incidents plus those resolved in the last 7 days, newest first, at most 50. apiVersions are the pinned provider API versions: warn at 90 days or fewer before the sunset, critical at 30 or fewer or after it.
+ * Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. broker says whether the credential broker answers: unreachable means no broker listens, not_answering means one accepts the call but gives no answer. slo holds the publishing SLOs for the last 24 hours (day) and 7 days (week): onTimePct excludes provider 5xx, and a percentage is null when the window is empty. cron is the last run per task; stale means no run, or a start older than twice the task's interval, and detail is set only for a failed run. incidents are the open provider app incidents plus those resolved in the last 7 days, newest first, at most 50. apiVersions are the pinned provider API versions: warn at 90 days or fewer before the sunset, critical at 30 or fewer or after it.
  */
 export const systemStatus = <ThrowOnError extends boolean = true>(options: Options<SystemStatusData, ThrowOnError>): RequestResult<SystemStatusResponses, SystemStatusErrors, ThrowOnError> => (options.client ?? client).get<SystemStatusResponses, SystemStatusErrors, ThrowOnError>({
     security: [{

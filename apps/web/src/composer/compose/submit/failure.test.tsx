@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { m } from '../../../base/locale/i18n.ts';
 import { Failure } from './failure.tsx';
-import { SubmitError } from './submit-error.ts';
+import { PastTimeError, SubmitError } from './submit-error.ts';
 
 afterEach(cleanup);
 
@@ -21,4 +21,9 @@ it.each([
   ['idempotency_key_reused', () => m.error_try_again()],
 ])('heads a 409 %s with its own words', (code, words) => {
   expect(headline(code)).toBe(words());
+});
+
+it('says that the chosen time passed while saving', () => {
+  render(<Failure error={new SubmitError('unschedule', new PastTimeError(), [])} channels={[]} />);
+  expect(screen.getByRole('alert').textContent).toBe(m.issue_in_past());
 });

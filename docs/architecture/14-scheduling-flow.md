@@ -20,6 +20,8 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 
 | Tier | Tier folder | Features | Owns |
 |---|---|---|---|
+| Broker | `broker/` | none yet | The actions of the credential broker ([PRD-010](../specs/PRD-010-credential-broker.md)); only `start-broker.ts` imports it |
+| Broker steps | `broker-steps/` | none yet | What several broker actions share |
 | 1. Actors | `actors/` | `series`, `evergreen`, `post-import`, `rss-feeds`, `destinations`, `media`, `meta`, `mcp`, `cli`, `system`, `standing-approvals`, `onboarding`, `assistant` | Whatever drives or reads posts from outside the editing flow, including RSS autopost, the MCP tools, standing approvals, the first-run progress read and the built-in assistant's settings |
 | 2. Flow | `flow/` | `posts` | Drafts, edits, freeze, scheduling, opening an approval request, starting a series |
 | 3. Steps | `steps/` | `approvals`, `queue`, `tags`, `brands`, `groups`, `saved-texts`, `publish` | One step each: decisions and bindings, free slots, labels, brands, account groups, reusable text, the destination state machine and worker |
@@ -28,7 +30,7 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 | 6. Access | `access/` | `post-access`, `audit`, `channels` | Locks, versions, scope units, list reads, audit rows, channel lookups |
 | 7. Identity and events | `identity/` | `auth`, `webhooks` | Sessions and webhook events |
 | 8. Infrastructure | `infrastructure/` | `jobs`, `credentials`, `quota`, `review-link` | Job queue and locks, cron task names, credential storage, rate windows, whether a review link is usable now and the link-then-session lock order |
-| Base | `base/` | `http`, `config`, `crypto`, `providers`, plus `@kronaut/core` | Request helpers, configuration, purpose keys and token hashing, the provider registry, pure domain and time |
+| Base | `base/` | `broker`, `http`, `config`, `crypto`, `providers`, plus `@kronaut/core` | The interface to the broker, request helpers, configuration, purpose keys and token hashing, the provider registry, pure domain and time |
 
 `http` is base only: every tier imports its helpers, and it imports no feature. `api-routes.ts`, which mounts the features, sits in the `src` root, and auth's sign-in step (`identity/auth/authenticate.ts`, `identity/auth/session-guard.ts`) is passed in by the wiring through `HttpDeps`. The loop check keeps each `src` root file as its own node, so a loop through one of them fails too.
 

@@ -225,7 +225,16 @@ export function repeatConnectionEnded(trx: TenantDb, job: ConnectionEndedJob): P
   return addConnectionEnded(trx, job, 'connection-cover');
 }
 
-export const SECURITY_NOTICES = ['password_changed', 'wrong_codes', 'codes_switched_off'] as const;
+export const SECURITY_NOTICES = [
+  'password_changed',
+  'wrong_codes',
+  'codes_switched_off',
+  'second_factor_added',
+  'second_factor_replaced',
+  'second_factor_removed',
+  'second_factor_cleared',
+  'recovery_codes_renewed',
+] as const;
 
 export type SecurityNotice = (typeof SECURITY_NOTICES)[number];
 

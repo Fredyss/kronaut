@@ -36,6 +36,13 @@ export class MarkedImageError extends Error {
   }
 }
 
+export class PastTimeError extends Error {
+  constructor() {
+    super('the chosen time passed while saving');
+    this.name = 'PastTimeError';
+  }
+}
+
 export class SubmitError extends Error {
   readonly step: SubmitStep;
   readonly destinations: readonly SubmitTarget[];

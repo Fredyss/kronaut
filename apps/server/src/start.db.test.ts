@@ -61,6 +61,7 @@ function config(role: ServerRole, workerId: string, instanceId = INSTANCE_ID): S
     assistant: null,
     instanceAdmins: [],
     sourceUrl: DEFAULT_SOURCE_URL,
+    brokerSocket: join(dataDir, 'broker.sock'),
   };
 }
 

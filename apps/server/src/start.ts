@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -22,8 +21,12 @@ import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
 import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
-import type { Env, ServerConfig, ServerRole } from './base/config/config.ts';
-import { ConfigError } from './base/config/config.ts';
+import { createBrokerClient } from './base/broker/client.ts';
+import { overSocket } from './base/broker/socket-exchange.ts';
+import type { ServerConfig, ServerRole } from './base/config/config.ts';
+import type { Env } from './base/config/env.ts';
+import { ConfigError } from './base/config/env.ts';
+import { APP_VERSION } from './base/config/version.ts';
 import { type AccessVerifier, bootAccess } from './base/http/caller/access.ts';
 import { drain, listen } from './base/http/listen.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeline/kernel.ts';
@@ -45,12 +48,6 @@ import { verifyTask } from './steps/publish/verify/verify.ts';
 
 // The feed check runs from the cron list; nothing queues refresh_credential.
 type WorkerJob = Exclude<(typeof JOBS)[keyof typeof JOBS], 'rss' | 'refresh_credential'>;
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-    version: string;
-  }
-).version;
 
 const WORKER_CONCURRENCY = 4;
 
@@ -255,6 +252,7 @@ async function startApi(boot: Boot): Promise<void> {
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
     assistantConfigured: assistantReady(config.assistant, logger),
+    broker: createBrokerClient(overSocket(config.brokerSocket)),
   });
   const api = createHttpApp(deps, routes);
   state.http = await listen(api.fetch, config.port);

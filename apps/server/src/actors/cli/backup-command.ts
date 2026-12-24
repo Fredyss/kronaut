@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { Temporal } from 'temporal-polyfill';
-import { envValue, requireEnv } from '../../base/config/config.ts';
+import { envValue, requireEnv } from '../../base/config/env.ts';
 import { type ExportDeps, exportArchive } from './backup/export.ts';
 import { importArchive } from './backup/import.ts';
 import { spawnPgTools } from './backup/pg-tools.ts';
@@ -64,7 +64,9 @@ export async function importCommand(args: readonly string[]): Promise<void> {
     file,
     values.identity,
   );
-  process.stdout.write(`${messages.import_done({ epoch })}\n${messages.import_next({})}\n`);
+  process.stdout.write(
+    `${messages.import_done({ epoch })}\n${messages.restore_check_people({})}\n${messages.import_next({})}\n`,
+  );
 }
 
 async function sleep(ms: number, signal: AbortSignal): Promise<void> {

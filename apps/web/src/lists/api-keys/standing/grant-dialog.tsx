@@ -64,7 +64,7 @@ function useGrantForm(workspaceId: string, grantId: string, onClose: () => void)
     password: asking
       ? {
           pending: reauth.isPending,
-          failed: reauth.error !== null,
+          error: reauth.error,
           confirm,
           close: closePassword,
         }
@@ -119,7 +119,7 @@ export function GrantStandingDialog({ workspaceId, apiKey, onClose }: GrantStand
       {form.password === null ? null : (
         <PasswordDialog
           pending={form.password.pending}
-          failed={form.password.failed}
+          error={form.password.error}
           onConfirm={form.password.confirm}
           onClose={form.password.close}
         />

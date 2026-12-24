@@ -4,10 +4,12 @@ import { EgressError } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { openTransactions } from '../../base/http/testing.ts';
 import {
   accountA,
   CLI,
   call,
+  db,
   grantAuth,
   owner,
   ownerAuth,
@@ -39,6 +41,8 @@ afterAll(async () => {
 afterEach(async () => {
   server.reset();
   await owner.withActor(CLI, (trx) => trx.deleteFrom('link_shorteners').execute());
+  const seen = [...bodies.splice(0), ...logs.splice(0)].join('\n');
+  for (const key of [KEY, NEW_KEY]) expect(seen).not.toContain(key);
 });
 
 async function shortenerCall(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', body?: unknown) {
@@ -74,6 +78,17 @@ function storedRows() {
 }
 
 describe('connecting a shortener', () => {
+  it('checks the key before its transaction opens, on connect and on change', async () => {
+    const open: number[] = [];
+    const before = async () => {
+      open.push(await openTransactions(db));
+    };
+    server.reply({ body: [], before }, { body: [], before });
+    expect((await shortenerCall('POST', { provider: 'dub', apiKey: KEY })).status).toBe(201);
+    expect((await shortenerCall('PATCH', { apiKey: NEW_KEY })).status).toBe(200);
+    expect(open).toEqual([0, 0]);
+  });
+
   it('checks the key, seals it and returns only hasKey', async () => {
     server.reply({ body: [] });
     const created = await shortenerCall('POST', { provider: 'dub', apiKey: KEY });
@@ -307,7 +322,7 @@ describe('SEC-03 shortener_key_secret', () => {
       sql<{ text: string }>`select coalesce(string_agg(payload::text, ' '), '') as text
         from graphile_worker._private_jobs`.execute(trx),
     );
-    const seen = [...bodies, ...logs, audit.rows[0]?.text ?? '', jobs.rows[0]?.text ?? ''];
+    const seen = [audit.rows[0]?.text ?? '', jobs.rows[0]?.text ?? ''];
     for (const text of seen) {
       expect(text).not.toContain(KEY);
       expect(text).not.toContain(NEW_KEY);

@@ -10,6 +10,8 @@
   "login_submitting": "Přihlašujeme vás…",
   "login_session_expired": "Platnost přihlášení vypršela. Přihlaste se znovu.",
   "login_password_set": "Heslo je nastavené. Teď se s ním můžete přihlásit.",
+  "factor_bar_text": "Přidejte si druhý krok přihlášení",
+  "factor_bar_hide": "Skrýt na týden",
   "login_code_title": "Zadejte kód",
   "login_code_label": "Kód z ověřovací aplikace",
   "login_code_recovery_label": "Záložní kód",
@@ -75,6 +77,7 @@
     }
   ],
   "password_too_long": "Heslo je příliš dlouhé.",
+  "password_unchanged": "Tohle je vaše současné heslo. Zvolte si jiné.",
   "not_found_title": "Stránka nenalezena",
   "not_found_back": "Přejít na úvodní stránku",
   "dismiss": "Zavřít",
@@ -684,6 +687,6 @@
   "warning_link_masked": "{host}: text odkazu uvádí jiný web.",
   "warning_link_malformed": "{host}: adresa je zapsaná chybně a může vést jinam.",
   "warning_incomplete": "Část obsahu se nepodařilo zkontrolovat. Přečtěte si ho pozorně.",
-  "warning_settings": "Nastavení sítě, které tato stránka nezobrazuje, obsahuje odkaz nebo skryté znaky. Zeptejte se na ně odesílatele.",
+  "warning_settings": "Nastavení sítě, které tato stránka nezobrazuje, obsahuje nebo může obsahovat odkaz nebo skryté znaky. Zeptejte se na ně odesílatele.",
   "warning_links": "Odkazy vedou na:"
 }

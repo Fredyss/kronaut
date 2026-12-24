@@ -1,6 +1,6 @@
 # Self-hosting Kronaut
 
-From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs five containers: `app` (`--role=all`), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port. Cloudflare Tunnel is the only way in.
+From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs six containers: `app` (`--role=all`), `broker` (`--role=broker`, which will hold the channel tokens), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port. Cloudflare Tunnel is the only way in.
 
 Replace `example.com` with your own domain throughout.
 
@@ -11,7 +11,7 @@ To serve a website and docs from the same server, read [Website and docs](websit
 - A Linux host (amd64 or arm64) with Docker Engine and Docker Compose v2 or later ([install Docker Engine](https://docs.docker.com/engine/install/), which includes Compose). Run the commands as a user in the `docker` group: `sudo usermod -aG docker "$USER"`, then sign out and in again. `docker compose version` and `docker ps` must both work without `sudo`.
 - `sudo` for a few steps on files that belong to the container users: backing up `secrets/`, copying archives and importing one.
 - A domain on Cloudflare. The free plan is enough, and so is Cloudflare One (Zero Trust) on its free tier.
-- About 1.5 GB of free RAM: the stack idles at about 350 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
+- About 1.5 GB of free RAM: the stack idles at about 400 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
 - About 10 GB of free disk for the image build, plus room for your media and backups.
 - `git`, `openssl` and a POSIX `sh` on the host.
 
@@ -41,7 +41,7 @@ cp .env.example .env
 ```
 
 - **`init-secrets.sh`:**
-  - Writes every missing file in `secrets/` at the repository root and never overwrites an existing one. It creates the Postgres superuser, app login and operator login passwords, the matching database URLs, `instance_id`, `kronaut_secret`, the first KEK (`kek_1`) and an empty `backup_recipient`.
+  - Writes every missing file in `secrets/` at the repository root and never overwrites an existing one. It creates the Postgres superuser, app login, operator login and broker login passwords, the matching database URLs, `instance_id`, `kronaut_secret`, the first KEK (`kek_1`) and an empty `backup_recipient`.
   - Then sets each file to mode `0400`, owned by the one container user that reads it. Files named `postgres_*` go to uid 70 (the Postgres image), and all others go to uid 65532 (the Kronaut and cloudflared images). On Linux the script does this through a short-lived `alpine` container, so you don't need `sudo`. On macOS it only sets the mode.
   - On Linux it also creates `data/backups` at the repository root and gives it to uid 65532, because the `backup` and `cli` containers write there.
   - Afterwards you can no longer read or overwrite the files in `secrets/` as your own user. That is intended. To replace one, delete it with `rm -f`, write it again and rerun the script.
@@ -188,7 +188,7 @@ docker compose ps
   docker compose run --rm cli kronaut user create --owner --email you@example.com --name "Your Name" --workspace "My workspace" --timezone Europe/Bratislava
   ```
 
-  It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. `docker compose run --rm cli kronaut user reset-password <email>` issues a new one.
+  It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. Kronaut then offers to add an authenticator app, which takes about two minutes and keeps a stolen password from opening your account. You can also do it later under Settings → Account: the link for it comes by email or, without email, from `docker compose run --rm cli kronaut user second-factor-link <email>`. `docker compose run --rm cli kronaut user reset-password <email>` issues a new password link. If someone loses their authenticator app and their recovery codes, `docker compose run --rm cli kronaut user clear-second-factor <email>` removes both and prints a link to set up a new one ([Operations](../architecture/11-operations.md)).
 - **Instance health page:** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` if you left it empty in step 2, and run `docker compose up -d`. Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides. It is off while the variable is empty.
 - **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then run `docker compose up -d`.
 
@@ -368,9 +368,9 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
-  The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
-- **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
-- **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
+  Everyone has to sign in again. The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
+- **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
+- **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.
 
   ```yaml
@@ -389,6 +389,10 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
 - **`dependency failed to start: container kronaut-app-1 is unhealthy`, or `app` keeps restarting:** run `docker compose logs app` and read the last line with `"level":60`. Fix the cause, then run `docker compose up -d`.
   - A message that starts with a variable name, such as `KRONAUT_PUBLIC_URL`: that value in `.env` is wrong.
   - `Access certs request failed`, or an error that names `<team>.cloudflareaccess.com`: the app reads your team's keys from there when it starts. Check `ACCESS_TEAM_DOMAIN` in `.env`, and that the server can reach the internet and resolve names.
+- **Settings → System says the broker is unreachable or doesn't answer,** or `broker` keeps restarting: run `docker compose logs broker` and read the last line with `"level":60`.
+  - `password authentication failed`: `migrate` sets this password on every run. Run `docker compose up -d --force-recreate migrate broker`.
+  - `must be a login of kronaut_broker alone`: somebody changed the database roles by hand. The message says what is wrong. Take that change back; running `migrate` again repairs the attributes and memberships of the login itself.
+  - Anything else: fix the cause, then run `docker compose up -d broker`. A running app keeps working meanwhile, but `docker compose up -d` starts a new one only once `broker` is healthy.
 - **`Permission denied` when you write a file in `secrets/`:** the file belongs to a container user already. Delete it with `rm -f`, write it again and rerun `sh init-secrets.sh`.
 - **`backup` logs `EACCES`:** `data/backups` doesn't belong to uid 65532. Rerun `sh init-secrets.sh`, then `docker compose restart backup`. The script doesn't touch a directory you set in `KRONAUT_BACKUP_DIR`; for that one see [§6](#6-backups-upgrades-and-logs).
 - **A plain 403 from the app** (not the Cloudflare login page):

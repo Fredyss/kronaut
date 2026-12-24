@@ -3,10 +3,30 @@
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
 /** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
+/** @typedef {{}} Codes_Renewed_Notice_BodyInputs */
+/** @typedef {{}} Codes_Renewed_Notice_ExpectedInputs */
+/** @typedef {{}} Codes_Renewed_Notice_SubjectInputs */
+/** @typedef {{}} Codes_Renewed_Notice_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Factor_Added_Notice_BodyInputs */
+/** @typedef {{}} Factor_Added_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Added_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Added_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_BodyInputs */
+/** @typedef {{}} Factor_Cleared_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Cleared_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Removed_Notice_BodyInputs */
+/** @typedef {{}} Factor_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Removed_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Removed_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Replaced_Notice_BodyInputs */
+/** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -22,6 +42,11 @@
 /** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
 /** @typedef {{}} Review_Invite_PrivateInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
+/** @typedef {{}} Setup_Link_BodyInputs */
+/** @typedef {{}} Setup_Link_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Setup_Link_OpenInputs */
+/** @typedef {{}} Setup_Link_SubjectInputs */
+/** @typedef {{}} Setup_Link_UnexpectedInputs */
 /** @typedef {{}} Wrong_Codes_Notice_BodyInputs */
 /** @typedef {{}} Wrong_Codes_Notice_ExpectedInputs */
 /** @typedef {{}} Wrong_Codes_Notice_SubjectInputs */
@@ -45,6 +70,22 @@ export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_
 	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, někdo zná vaše heslo. Nejdřív se přihlaste druhým druhem kódu a pak si v nastavení účtu změňte heslo. Pokud se přihlásit nejde, hned požádejte o pomoc správce tohoto Kronautu.`)
 };
 
+export const codes_renewed_notice_body = /** @type {(inputs: Codes_Renewed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K vašemu účtu Kronaut byly vytvořeny nové záložní kódy. Staré už nefungují.`)
+};
+
+export const codes_renewed_notice_expected = /** @type {(inputs: Codes_Renewed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, uložte si nové kódy na bezpečné místo.`)
+};
+
+export const codes_renewed_notice_subject = /** @type {(inputs: Codes_Renewed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nové záložní kódy k vašemu účtu Kronaut`)
+};
+
+export const codes_renewed_notice_unexpected = /** @type {(inputs: Codes_Renewed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, někdo zná vaše heslo a má vaši ověřovací aplikaci. Hned si změňte heslo a ozvěte se správci tohoto Kronautu.`)
+};
+
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Tento e-mail vám posíláme, protože patříte do pracovního prostoru ${i?.workspace} v Kronautu.`)
 };
@@ -59,6 +100,70 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Příspěvek: ${i?.excerpt}`)
+};
+
+export const factor_added_notice_body = /** @type {(inputs: Factor_Added_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K přihlášení do Kronautu teď potřebujete i kód z ověřovací aplikace. Na ostatních zařízeních jsme vás odhlásili.`)
+};
+
+export const factor_added_notice_expected = /** @type {(inputs: Factor_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, uložte si záložní kódy na bezpečné místo. Budete je potřebovat, když ztratíte telefon.`)
+};
+
+export const factor_added_notice_subject = /** @type {(inputs: Factor_Added_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K vašemu účtu Kronaut přibyla ověřovací aplikace`)
+};
+
+export const factor_added_notice_unexpected = /** @type {(inputs: Factor_Added_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, má vaše přihlášení v rukou někdo jiný. Hned se ozvěte správci tohoto Kronautu.`)
+};
+
+export const factor_cleared_notice_body = /** @type {(inputs: Factor_Cleared_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Správce tohoto Kronautu zrušil vaši ověřovací aplikaci i záložní kódy a odhlásil vás ze všech zařízení. K přihlášení do účtu teď stačí heslo.`)
+};
+
+export const factor_cleared_notice_expected = /** @type {(inputs: Factor_Cleared_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste o to požádali, přihlaste se heslem.`)
+};
+
+export const factor_cleared_notice_subject = /** @type {(inputs: Factor_Cleared_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Druhý krok přihlášení do Kronautu byl zrušen`)
+};
+
+export const factor_cleared_notice_unexpected = /** @type {(inputs: Factor_Cleared_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste o to nežádali, hned se ozvěte správci tohoto Kronautu.`)
+};
+
+export const factor_removed_notice_body = /** @type {(inputs: Factor_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ověřovací aplikace a záložní kódy byly z vašeho účtu Kronaut odstraněny. K přihlášení teď stačí samotné heslo. Na ostatních zařízeních jsme vás odhlásili.`)
+};
+
+export const factor_removed_notice_expected = /** @type {(inputs: Factor_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, nemusíte dělat nic.`)
+};
+
+export const factor_removed_notice_subject = /** @type {(inputs: Factor_Removed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Z vašeho účtu Kronaut zmizela ověřovací aplikace`)
+};
+
+export const factor_removed_notice_unexpected = /** @type {(inputs: Factor_Removed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, hned si změňte heslo a ozvěte se správci tohoto Kronautu.`)
+};
+
+export const factor_replaced_notice_body = /** @type {(inputs: Factor_Replaced_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ověřovací aplikace vašeho účtu Kronaut byla vyměněna. Stará aplikace ani staré záložní kódy už nefungují a na ostatních zařízeních jsme vás odhlásili.`)
+};
+
+export const factor_replaced_notice_expected = /** @type {(inputs: Factor_Replaced_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, uložte si nové záložní kódy na bezpečné místo.`)
+};
+
+export const factor_replaced_notice_subject = /** @type {(inputs: Factor_Replaced_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ověřovací aplikace ve vašem účtu Kronaut se změnila`)
+};
+
+export const factor_replaced_notice_unexpected = /** @type {(inputs: Factor_Replaced_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, má vaše přihlášení v rukou někdo jiný. Hned se ozvěte správci tohoto Kronautu.`)
 };
 
 export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
@@ -123,6 +228,26 @@ export const review_invite_private = /** @type {(inputs: Review_Invite_PrivateIn
 
 export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Příspěvky z ${i?.workspace} čekají na vaši kontrolu`)
+};
+
+export const setup_link_body = /** @type {(inputs: Setup_Link_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Požádali jste o přidání ověřovací aplikace ke svému účtu Kronaut.`)
+};
+
+export const setup_link_expiry = /** @type {(inputs: Setup_Link_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz funguje jednou a platí 15 minut.`)
+};
+
+export const setup_link_open = /** @type {(inputs: Setup_Link_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Otevřete tento odkaz a pokračujte zadáním hesla: ${i?.url}`)
+};
+
+export const setup_link_subject = /** @type {(inputs: Setup_Link_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavte si druhý krok přihlášení do Kronautu`)
+};
+
+export const setup_link_unexpected = /** @type {(inputs: Setup_Link_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste o to nežádali, je ve vašem účtu přihlášený někdo jiný. Odkaz neotevírejte a změňte si heslo v nastavení účtu.`)
 };
 
 export const wrong_codes_notice_body = /** @type {(inputs: Wrong_Codes_Notice_BodyInputs) => LocalizedString} */ () => {

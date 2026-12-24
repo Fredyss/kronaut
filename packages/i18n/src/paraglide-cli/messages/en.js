@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ email: NonNullable<unknown> }} Admin_Without_AccountInputs */
 /** @typedef {{}} Archive_ChangedInputs */
 /** @typedef {{}} Archive_CorruptInputs */
 /** @typedef {{}} Archive_Dump_FirstInputs */
@@ -26,6 +27,11 @@
 /** @typedef {{}} Expected_One_EmailInputs */
 /** @typedef {{}} Expected_One_ProviderInputs */
 /** @typedef {{}} Expected_Review_ArgsInputs */
+/** @typedef {{}} Factor_ClearedInputs */
+/** @typedef {{}} Factor_GuessedInputs */
+/** @typedef {{}} Factor_Link_FailedInputs */
+/** @typedef {{}} Factor_Link_HintInputs */
+/** @typedef {{}} Factor_Mail_FailedInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -54,11 +60,15 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{}} Restore_Check_PeopleInputs */
+/** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
 /** @typedef {{}} Secret_Stdin_TtyInputs */
+/** @typedef {{}} Setup_Link_Has_FactorInputs */
+/** @typedef {{}} Setup_Link_No_PasswordInputs */
 /** @typedef {{ pattern: NonNullable<unknown> }} Slug_InvalidInputs */
 /** @typedef {{}} Slug_UnderivableInputs */
 /** @typedef {{}} Target_Db_Not_EmptyInputs */
@@ -84,6 +94,10 @@
 /** @typedef {{}} Wrong_Argument_CountInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const admin_without_account = /** @type {(inputs: Admin_Without_AccountInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`no account: ${i?.email}`)
+};
 
 export const archive_changed = /** @type {(inputs: Archive_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`the archive changed while it was being imported`)
@@ -191,6 +205,26 @@ export const expected_one_provider = /** @type {(inputs: Expected_One_ProviderIn
 
 export const expected_review_args = /** @type {(inputs: Expected_Review_ArgsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`expected a provider and a review state`)
+};
+
+export const factor_cleared = /** @type {(inputs: Factor_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`the second factor is cleared and every session of this person has ended; their password alone now opens the account`)
+};
+
+export const factor_guessed = /** @type {(inputs: Factor_GuessedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`someone has been guessing this person's codes, so they know the password; nothing was changed. Run \`kronaut user reset-password <email>\`, wait until the person has set a new password, then run this command again`)
+};
+
+export const factor_link_failed = /** @type {(inputs: Factor_Link_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`no setup link could be made; run \`kronaut user second-factor-link <email>\``)
+};
+
+export const factor_link_hint = /** @type {(inputs: Factor_Link_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`they can set up a new one with this link, once, within 15 minutes; they need their password`)
+};
+
+export const factor_mail_failed = /** @type {(inputs: Factor_Mail_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`no email could be queued; tell this person yourself that their second factor was cleared`)
 };
 
 export const identity_empty = /** @type {(inputs: Identity_EmptyInputs) => LocalizedString} */ () => {
@@ -313,6 +347,14 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 	return /** @type {LocalizedString} */ (`only bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com or youtube can be registered`)
 };
 
+export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`everyone who signs in with an account is signed out. Ask people to check their second factor, and to change any password that leaked after this backup was made`)
+};
+
+export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`publishing is paused, but the restored database is older than this version, so old sessions still work. Run \`kronaut migrate\`, then \`kronaut restore-complete\` again`)
+};
+
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`the restored database has no instance state`)
 };
@@ -331,6 +373,14 @@ export const secret_stdin_lines = /** @type {(inputs: Secret_Stdin_LinesInputs) 
 
 export const secret_stdin_tty = /** @type {(inputs: Secret_Stdin_TtyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`pipe the app secret on stdin`)
+};
+
+export const setup_link_has_factor = /** @type {(inputs: Setup_Link_Has_FactorInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`this account has a second factor already; clear it first if the person lost it`)
+};
+
+export const setup_link_no_password = /** @type {(inputs: Setup_Link_No_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`this account has no password yet; run \`kronaut user reset-password <email>\` instead`)
 };
 
 export const slug_invalid = /** @type {(inputs: Slug_InvalidInputs) => LocalizedString} */ (i) => {

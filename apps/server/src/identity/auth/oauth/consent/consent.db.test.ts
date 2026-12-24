@@ -39,11 +39,13 @@ let workspaceId: string;
 let secondWorkspace: string;
 let documentBody: Record<string, unknown>;
 let documentFetches = 0;
+let whileFetching: () => Promise<void> = async () => undefined;
 const cookies: Record<string, string> = {};
 
 const metadataHttp: HttpClient = {
   async request(url) {
     documentFetches++;
+    await whileFetching();
     const response: EgressResponse = {
       status: 200,
       headers: new Headers({ 'cache-control': 'max-age=3600' }),
@@ -297,6 +299,28 @@ describe('consent submit', () => {
       oauth_client_host: 'kept.example.test',
       oauth_redirect_origin: 'https://chat.example.test',
     });
+  });
+
+  it('stores no code without an open session at the save', async () => {
+    const clientId = 'https://signed-out.example.test/oauth/client.json';
+    documentBody = { client_id: clientId, client_name: 'Late agent', redirect_uris: [REDIRECT] };
+    const query = authorizeParams(clientId, workspaceId, pkce().challenge);
+    const { cookie } = await loginAs(app, 'owner');
+    let signedOut = 0;
+    whileFetching = async () => {
+      const left = await app.request(`${BASE}/v1/auth/logout`, {
+        method: 'POST',
+        headers: { cookie, origin: BASE },
+      });
+      signedOut = left.status;
+    };
+    try {
+      const response = await consentAt(app, cookie, workspaceId, { ...query, scopes: [] });
+      await expectError(response, 401, 'unauthenticated');
+    } finally {
+      whileFetching = async () => undefined;
+    }
+    expect(signedOut).toBe(204);
   });
 
   it('always includes posts:read', async () => {

@@ -1,6 +1,6 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   type Auth,
   app,
@@ -15,7 +15,7 @@ import {
   stopPosts,
 } from '../../flow/posts/testing.ts';
 import { reauthenticatedHoursAgo } from '../../steps/approvals/testing.ts';
-import { REAUTH_MAX_FAILURES } from './reauth.ts';
+import { oneProofAtATime, REAUTH_MAX_FAILURES } from './reauth.ts';
 import { SESSION_COOKIE } from './session.ts';
 
 const WRONG = 'not the right password';
@@ -27,6 +27,11 @@ let test: TestDatabase;
 beforeAll(async () => {
   test = await startTestDatabase();
   await startPosts(test, pino({ level: 'debug' }, { write: (line: string) => lines.push(line) }));
+});
+
+afterEach(() => {
+  const logged = lines.splice(0).join('\n');
+  for (const password of [PASSWORD, WRONG, NEW_PASSWORD]) expect(logged).not.toContain(password);
 });
 
 afterAll(async () => {
@@ -159,6 +164,16 @@ describe('POST /v1/auth/password/change', () => {
     expect((await signIn('guesser', PASSWORD)).status).toBe(200);
   });
 
+  it('refuses the same password again', async () => {
+    const { id, auth } = await member('same-again');
+    const response = await changePassword(auth, PASSWORD, PASSWORD);
+    expect(response.status).toBe(422);
+    expect(await errorOf(response)).toMatchObject({
+      details: [{ path: 'body.newPassword', code: 'unchanged' }],
+    });
+    expect(await eventsOf(id)).toEqual([]);
+  });
+
   it('refuses a new password that fails the policy', async () => {
     const { id, auth } = await member('weak');
     const response = await changePassword(auth, PASSWORD, 'short');
@@ -171,13 +186,18 @@ describe('POST /v1/auth/password/change', () => {
     expect((await signIn('weak', PASSWORD)).status).toBe(200);
   });
 
-  it('never logs a password', async () => {
-    const { auth } = await member('change-logs');
-    expect((await changePassword(auth, WRONG)).status).toBe(422);
+  it('waits in the same line as other password checks of the person', async () => {
+    const { id, auth } = await member('patient');
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const line = Array.from({ length: 5 }, () => oneProofAtATime(id, () => held));
+    const refused = await changePassword(auth, PASSWORD);
+    release();
+    await Promise.all(line);
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('retry-after')).toBe('5');
     expect((await changePassword(auth, PASSWORD)).status).toBe(204);
-    const logged = lines.join('\n');
-    expect(logged).not.toContain(PASSWORD);
-    expect(logged).not.toContain(WRONG);
-    expect(logged).not.toContain(NEW_PASSWORD);
   });
 });

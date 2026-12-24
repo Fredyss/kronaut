@@ -55,28 +55,16 @@ export async function wipeProfile(
     .execute();
 }
 
-export interface SystemAudit {
-  readonly workspaceId: string;
-  readonly accountId: string;
-  readonly action: string;
-  readonly correlationId: string;
-}
-
-export async function auditSystem(trx: TenantDb, event: SystemAudit): Promise<void> {
-  await trx
-    .insertInto('audit_events')
-    .values({
-      workspace_id: event.workspaceId,
-      actor_kind: 'system',
-      surface: 'worker',
-      action: event.action,
-      resource_kind: 'social_account',
-      resource_id: event.accountId,
-      social_account_ids: [event.accountId],
-      outcome: 'ok',
-      correlation_id: event.correlationId,
-    })
-    .execute();
+export async function deleteCredentials(
+  trx: TenantDb,
+  target: Pick<DisconnectTarget, 'workspaceId' | 'accountId'>,
+): Promise<number> {
+  const { numDeletedRows } = await trx
+    .deleteFrom('account_credentials')
+    .where('workspace_id', '=', target.workspaceId)
+    .where('social_account_id', '=', target.accountId)
+    .executeTakeFirstOrThrow();
+  return Number(numDeletedRows);
 }
 
 export async function disconnect(

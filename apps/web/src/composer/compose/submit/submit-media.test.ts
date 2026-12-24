@@ -16,11 +16,11 @@ beforeEach(() => {
   waits.length = 0;
 });
 
-function refused(status: number, code: string) {
-  return Response.json({ error: { code, message: '' } }, { status });
+function refused(status: number, code: string, headers: Record<string, string> = {}) {
+  return Response.json({ error: { code, message: '' } }, { status, headers });
 }
 
-function uploading(answer: (attempt: number) => Response) {
+function uploading(answer: (attempt: number) => Response, count = 1) {
   const keys: (string | null)[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -31,7 +31,12 @@ function uploading(answer: (attempt: number) => Response) {
   });
   const { content } = input('Hello');
   const file = new File(['image'], 'cat.png', { type: 'image/png' });
-  const images = [{ id: 'local', file, altText: '', aiGenerated: false }];
+  const images = Array.from({ length: count }, (_, index) => ({
+    id: index === 0 ? 'local' : `local_${index}`,
+    file,
+    altText: '',
+    aiGenerated: false,
+  }));
   const uploads: UploadCache = new Map();
   const target = { client, workspaceId: 'ws_1', uploads };
   const send = () => uploadMedia(target, input('Hello', { content: { ...content, images } }), []);
@@ -50,7 +55,46 @@ it('waits and resends an image with the same key while the server is busy', asyn
   expect(new Set(keys).size).toBe(1);
 });
 
-it('gives up after four resends and keeps the key for the next save', async () => {
+it('waits as long as the server asks', async () => {
+  const { send } = uploading((attempt) =>
+    attempt === 1 ? refused(503, 'unavailable', { 'Retry-After': '7' }) : stored(),
+  );
+  await send();
+  expect(waits).toEqual([7000]);
+});
+
+it('waits at least a second when the server asks for none', async () => {
+  const { keys, send } = uploading(() => refused(503, 'unavailable', { 'Retry-After': '0' }));
+  await expect(send()).rejects.toMatchObject({ step: 'upload' });
+  expect(waits).toEqual(Array.from({ length: 20 }, () => 1000));
+  expect(keys).toHaveLength(21);
+});
+
+it('gives up at once when the server asks for more than a save may wait', async () => {
+  const { keys, send } = uploading(() => refused(503, 'unavailable', { 'Retry-After': '21' }));
+  await expect(send()).rejects.toMatchObject({ step: 'upload' });
+  expect(keys).toHaveLength(1);
+  expect(waits).toEqual([]);
+});
+
+it('shares one waiting time between all images of a save', async () => {
+  const { keys, send } = uploading(
+    (attempt) => (attempt % 4 === 0 ? stored() : refused(503, 'unavailable')),
+    3,
+  );
+  await expect(send()).rejects.toMatchObject({ step: 'upload', image: { index: 1 } });
+  expect(waits).toEqual([5000, 5000, 5000, 5000]);
+  expect(keys).toHaveLength(6);
+});
+
+it('starts the next save with the full waiting time', async () => {
+  const { send } = uploading((attempt) => (attempt <= 7 ? refused(503, 'unavailable') : stored()));
+  await expect(send()).rejects.toMatchObject({ step: 'upload' });
+  await send();
+  expect(waits).toHaveLength(6);
+});
+
+it('gives up after 20 seconds of waiting and keeps the key for the next save', async () => {
   const { keys, send } = uploading((attempt) =>
     attempt <= 5 ? refused(503, 'unavailable') : stored(),
   );

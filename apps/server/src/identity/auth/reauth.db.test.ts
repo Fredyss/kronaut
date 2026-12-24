@@ -1,6 +1,6 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type Auth,
   app,
@@ -10,6 +10,7 @@ import {
   errorOf,
   owner,
   ownerAuth,
+  ownerId,
   PASSWORD,
   requested,
   SYSTEM,
@@ -25,7 +26,7 @@ import {
   reauthenticatedHoursAgo,
   setPolicy,
 } from '../../steps/approvals/testing.ts';
-import { REAUTH_MAX_FAILURES } from './reauth.ts';
+import { oneProofAtATime, REAUTH_MAX_FAILURES } from './reauth.ts';
 
 const WRONG = 'not the right password';
 const lines: string[] = [];
@@ -35,6 +36,11 @@ let test: TestDatabase;
 beforeAll(async () => {
   test = await startTestDatabase();
   await startPosts(test, pino({ level: 'debug' }, { write: (line: string) => lines.push(line) }));
+});
+
+afterEach(() => {
+  const logged = lines.splice(0).join('\n');
+  for (const password of [PASSWORD, WRONG]) expect(logged).not.toContain(password);
 });
 
 afterAll(async () => {
@@ -87,6 +93,30 @@ async function staleMember(label: string): Promise<Member> {
   await reauthenticatedHoursAgo(member.id, 13);
   return member;
 }
+
+describe('many confirmations at once', () => {
+  it('wait their turn, and those past the limit are asked to come back', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const running = oneProofAtATime(ownerId, () => held);
+    let refused = 0;
+    const sent = Array.from({ length: 6 }, async () => {
+      const answer = await reauthenticate(ownerAuth, PASSWORD);
+      if (answer.status === 429) refused += 1;
+      return answer;
+    });
+    await vi.waitFor(() => expect(refused).toBe(2), { timeout: 10_000 });
+    release();
+    await running;
+    const answers = await Promise.all(sent);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 200, 200, 200, 429, 429]);
+    const late = answers.find(({ status }) => status === 429);
+    expect(late?.headers.get('retry-after')).toBe('5');
+    expect((await reauthenticate(ownerAuth, PASSWORD)).status).toBe(200);
+  });
+});
 
 describe('reauthenticating', () => {
   it('refreshes the session with the right password and keeps the cookie', async () => {
@@ -151,14 +181,5 @@ describe('reauthenticating', () => {
     expect(await sessionOf(member.id)).toBeUndefined();
     const next = await app.request(`${BASE}/v1/me`, { headers: { cookie: cookieOf(member.auth) } });
     expect(next.status).toBe(401);
-  });
-
-  it('never logs the password', async () => {
-    const member = await staleMember('reauth-logs');
-    expect((await reauthenticate(member.auth, WRONG)).status).toBe(401);
-    expect((await reauthenticate(member.auth, PASSWORD)).status).toBe(200);
-    const logged = lines.join('\n');
-    expect(logged).not.toContain(PASSWORD);
-    expect(logged).not.toContain(WRONG);
   });
 });

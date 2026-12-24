@@ -9,6 +9,7 @@ import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
 import { mcpRoutes } from './actors/mcp/routes.ts';
 import type { MediaSigner } from './actors/media/access.ts';
+import { brandImageRoutes } from './actors/media/brand-image/routes.ts';
 import { importRoutes } from './actors/media/import/import-routes.ts';
 import { libraryRoutes } from './actors/media/library/library-routes.ts';
 import { assetPreviews } from './actors/media/preview.ts';
@@ -25,6 +26,7 @@ import { seriesRoutes } from './actors/series/routes.ts';
 import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
+import type { BrokerClient } from './base/broker/client.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
 import type { BoundRoute, RequestContext } from './base/http/request.ts';
 import { systemRoutes } from './base/http/system-routes.ts';
@@ -39,7 +41,10 @@ import { consentRoutes } from './identity/auth/oauth/consent/consent-routes.ts';
 import { passwordChangeRoutes } from './identity/auth/password-change.ts';
 import { profileRoutes } from './identity/auth/profile-routes.ts';
 import { reauthRoutes } from './identity/auth/reauth.ts';
-import { authRoutes } from './identity/auth/routes.ts';
+import { type AuthDeps, authRoutes } from './identity/auth/routes.ts';
+import { secondFactorChangeRoutes } from './identity/auth/second-factor/change-routes.ts';
+import { setupLinkRoutes } from './identity/auth/second-factor/setup-link-routes.ts';
+import { setupRoutes } from './identity/auth/second-factor/setup-routes.ts';
 import { guardSession } from './identity/auth/session-guard.ts';
 import { signInRoutes } from './identity/auth/sign-in.ts';
 import { webhookRoutes } from './identity/webhooks/endpoints/endpoint-routes.ts';
@@ -51,6 +56,7 @@ import { notificationRoutes } from './records/notifications/routes.ts';
 import { shortLinkRoutes } from './records/short-links/routes.ts';
 import { approvalRoutes } from './steps/approvals/routes.ts';
 import { brandRoutes } from './steps/brands/routes.ts';
+import { BRAND_BODY_LIMITS, styleRoutes } from './steps/brands/style/routes.ts';
 import { groupRoutes } from './steps/groups/routes.ts';
 import { queueRoutes } from './steps/queue/routes.ts';
 import { savedTextRoutes } from './steps/saved-texts/routes.ts';
@@ -59,6 +65,7 @@ import { tagRoutes } from './steps/tags/routes.ts';
 export const API_BODY_LIMITS: Readonly<Record<string, number>> = {
   ...MEDIA_BODY_LIMITS,
   ...META_BODY_LIMITS,
+  ...BRAND_BODY_LIMITS,
 };
 
 export const API_SIGN_IN: Pick<HttpDeps, 'authenticate' | 'guardSession'> = {
@@ -79,6 +86,7 @@ export interface ApiRouteDeps {
   readonly metadataHttp?: HttpClient | undefined;
   readonly mailer?: Mailer | null | undefined;
   readonly assistantConfigured?: boolean | undefined;
+  readonly broker: BrokerClient;
 }
 
 interface ReviewRouteDeps {
@@ -100,12 +108,30 @@ function instanceRoutes({
   http,
   providers,
   cronTasks,
-}: Pick<ApiRouteDeps, 'http' | 'providers' | 'cronTasks'>) {
+  broker,
+}: Pick<ApiRouteDeps, 'http' | 'providers' | 'cronTasks' | 'broker'>) {
   const instanceAdmins = http.instanceAdmins ?? [];
   return [
-    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins }),
+    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins, broker }),
     ...systemProviderAppRoutes({ providers, instanceAdmins, publicBaseUrl: http.publicBaseUrl }),
   ];
+}
+
+function accountRoutes(deps: AuthDeps) {
+  return [
+    ...authRoutes(deps),
+    ...signInRoutes(deps),
+    ...reauthRoutes(deps),
+    ...profileRoutes(deps),
+    ...passwordChangeRoutes(deps),
+    ...setupLinkRoutes(deps),
+    ...setupRoutes(deps),
+    ...secondFactorChangeRoutes(deps),
+  ];
+}
+
+function allBrandRoutes(store: MediaStore, signer: MediaSigner) {
+  return [...brandRoutes(), ...styleRoutes({ store, signer }), ...brandImageRoutes({ store })];
 }
 
 async function onRevoked(
@@ -131,16 +157,12 @@ export function apiRoutes({
   metadataHttp,
   mailer = null,
   assistantConfigured = false,
+  broker,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
-  const auth = { ...http, keyring };
   const routes = [
     ...systemRoutes(http),
-    ...authRoutes(auth),
-    ...signInRoutes(auth),
-    ...reauthRoutes(auth),
-    ...profileRoutes(auth),
-    ...passwordChangeRoutes(auth),
+    ...accountRoutes({ ...http, keyring, mailer }),
     ...mediaRoutes({ store, signer, clock: http.clock }),
     ...libraryRoutes({ signer }),
     ...uploadRoutes({ staging }),
@@ -154,7 +176,7 @@ export function apiRoutes({
     ...seriesRoutes(),
     ...evergreenRoutes(),
     ...tagRoutes(),
-    ...brandRoutes(),
+    ...allBrandRoutes(store, signer),
     ...groupRoutes({ providers }),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),
@@ -171,7 +193,7 @@ export function apiRoutes({
     ...onboardingRoutes(),
     ...assistantRoutes({ configured: assistantConfigured }),
     ...webhookRoutes({ keyring }),
-    ...instanceRoutes({ http, providers, cronTasks }),
+    ...instanceRoutes({ http, providers, cronTasks, broker }),
     ...channelRoutes({
       db: http.db,
       keys: http.keys,

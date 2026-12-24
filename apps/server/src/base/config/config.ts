@@ -1,41 +1,21 @@
-import { readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { resolve } from 'node:path';
 import { isMailAddress, SMTP_TLS_MODES, type SmtpConfig, type SmtpTls } from '@kronaut/egress/smtp';
+import { type AssistantConfig, parseAssistant } from './assistant-config.ts';
+import { ConfigError, type Env, envValue, type ReadFile, requireEnv } from './env.ts';
 
 const SERVER_ROLES = ['all', 'api', 'worker', 'media'] as const;
 export type ServerRole = (typeof SERVER_ROLES)[number];
+const BROKER_ROLE = 'broker';
+export type ProcessRole = ServerRole | typeof BROKER_ROLE;
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
-
-// Slice 2 of PRD-011 prices each of these; a model without a price can't be configured.
-const AI_MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'] as const;
-type AiModel = (typeof AI_MODELS)[number];
-
-export type Env = Readonly<Record<string, string | undefined>>;
-export type ReadFile = (path: string) => string;
-
-export class ConfigError extends Error {
-  readonly variable: string;
-
-  constructor(variable: string, message: string) {
-    super(`${variable}: ${message}`);
-    this.name = 'ConfigError';
-    this.variable = variable;
-  }
-}
 
 export interface AccessConfig {
   readonly aud: string;
   readonly teamDomain: string;
   readonly exemptAgentAuth: boolean;
-}
-
-export interface AssistantConfig {
-  readonly apiKey: string;
-  readonly model: AiModel | null;
-  readonly monthlyCapUsd: number | null;
 }
 
 export interface ServerConfig {
@@ -55,6 +35,7 @@ export interface ServerConfig {
   readonly assistant: AssistantConfig | null;
   readonly instanceAdmins: readonly string[];
   readonly sourceUrl: string;
+  readonly brokerSocket: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -64,46 +45,10 @@ const WORKER_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const MIN_SECRET_BYTES = 32;
 const SMTPS_PORT = 465;
 const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
+const DEFAULT_BROKER_SOCKET = '/run/kronaut-broker/broker.sock';
 export const DEFAULT_SOURCE_URL = 'https://github.com/Fredyss/kronaut';
 
-function defaultReadFile(path: string): string {
-  return readFileSync(path, 'utf8');
-}
-
-function present(value: string | undefined): value is string {
-  return value !== undefined && value !== '';
-}
-
-export function envValue(
-  env: Env,
-  name: string,
-  readFile: ReadFile = defaultReadFile,
-): string | undefined {
-  const direct = env[name];
-  const file = env[`${name}_FILE`];
-  if (present(direct) && present(file)) {
-    throw new ConfigError(name, 'set the variable or its _FILE form, not both');
-  }
-  if (present(file)) {
-    let content: string;
-    try {
-      content = readFile(file);
-    } catch {
-      throw new ConfigError(name, 'cannot read the _FILE path');
-    }
-    const trimmed = content.trim();
-    return trimmed === '' ? undefined : trimmed;
-  }
-  return present(direct) ? direct : undefined;
-}
-
-export function requireEnv(env: Env, name: string, readFile?: ReadFile): string {
-  const value = envValue(env, name, readFile);
-  if (value === undefined) throw new ConfigError(name, 'is required');
-  return value;
-}
-
-export function parseRole(argv: readonly string[]): ServerRole {
+export function parseRole(argv: readonly string[]): ProcessRole {
   let value: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -111,10 +56,11 @@ export function parseRole(argv: readonly string[]): ServerRole {
     else if (arg?.startsWith('--role=')) value = arg.slice('--role='.length);
   }
   if (value === undefined) return 'all';
-  if (!(SERVER_ROLES as readonly string[]).includes(value)) {
-    throw new ConfigError('--role', `must be one of ${SERVER_ROLES.join(', ')}`);
+  const roles: readonly string[] = [...SERVER_ROLES, BROKER_ROLE];
+  if (!roles.includes(value)) {
+    throw new ConfigError('--role', `must be one of ${roles.join(', ')}`);
   }
-  return value as ServerRole;
+  return value as ProcessRole;
 }
 
 export function parseBaseUrl(name: string, value: string): URL {
@@ -163,7 +109,7 @@ function parsePort(name: string, value: string | undefined, fallback: number): n
   return port;
 }
 
-function parseLogLevel(value: string | undefined): LogLevel {
+export function parseLogLevel(value: string | undefined): LogLevel {
   if (value === undefined) return 'info';
   if (!(LOG_LEVELS as readonly string[]).includes(value)) {
     throw new ConfigError('KRONAUT_LOG_LEVEL', `must be one of ${LOG_LEVELS.join(', ')}`);
@@ -177,7 +123,7 @@ function parseExemptAgentAuth(value: string | undefined): boolean {
   throw new ConfigError('ACCESS_EXEMPT_AGENT_AUTH', 'must be true or false');
 }
 
-function parseAccess(env: Env, readFile: ReadFile): AccessConfig | null {
+function parseAccess(env: Env, readFile?: ReadFile): AccessConfig | null {
   const aud = envValue(env, 'ACCESS_AUD', readFile);
   const teamDomain = envValue(env, 'ACCESS_TEAM_DOMAIN', readFile);
   const exemptAgentAuth = parseExemptAgentAuth(envValue(env, 'ACCESS_EXEMPT_AGENT_AUTH', readFile));
@@ -214,7 +160,7 @@ function parseSmtpTls(value: string | undefined, port: number): SmtpTls {
   return mode;
 }
 
-function parseSmtp(env: Env, readFile: ReadFile): SmtpConfig | null {
+function parseSmtp(env: Env, readFile?: ReadFile): SmtpConfig | null {
   const host = envValue(env, 'KRONAUT_SMTP_HOST', readFile);
   if (host === undefined) return null;
   const port = parsePort('KRONAUT_SMTP_PORT', envValue(env, 'KRONAUT_SMTP_PORT', readFile), 587);
@@ -232,35 +178,7 @@ function parseSmtp(env: Env, readFile: ReadFile): SmtpConfig | null {
   return { host, port, user, password, from, tls };
 }
 
-function parseAiModel(value: string | undefined): AiModel | null {
-  if (value === undefined) return null;
-  const model = AI_MODELS.find((known) => known === value);
-  if (model === undefined) {
-    throw new ConfigError('KRONAUT_AI_MODEL', `must be one of ${AI_MODELS.join(', ')}`);
-  }
-  return model;
-}
-
-function parseAiCap(value: string | undefined): number | null {
-  if (value === undefined) return null;
-  if (!/^[0-9]{1,6}$/.test(value)) {
-    throw new ConfigError(
-      'KRONAUT_AI_MONTHLY_CAP_USD',
-      'must be whole US dollars, from 0 to 999999',
-    );
-  }
-  return Number(value);
-}
-
-// A wrong model or cap stops the start even without a key, so it isn't found only once the key is set.
-function parseAssistant(env: Env, readFile: ReadFile): AssistantConfig | null {
-  const model = parseAiModel(envValue(env, 'KRONAUT_AI_MODEL', readFile));
-  const monthlyCapUsd = parseAiCap(envValue(env, 'KRONAUT_AI_MONTHLY_CAP_USD', readFile));
-  const apiKey = envValue(env, 'KRONAUT_AI_API_KEY', readFile);
-  return apiKey === undefined ? null : { apiKey, model, monthlyCapUsd };
-}
-
-function parseInstanceAdmins(value: string | undefined): string[] {
+export function parseInstanceAdmins(value: string | undefined): string[] {
   const emails = (value ?? '')
     .split(',')
     .map((email) => email.trim().normalize('NFC').toLowerCase())
@@ -290,11 +208,12 @@ function parseWebDir(value: string | undefined): string | null {
   return value === undefined ? null : resolve(value);
 }
 
-export function loadServerConfig(
-  env: Env,
-  argv: readonly string[],
-  readFile: ReadFile = defaultReadFile,
-): ServerConfig {
+export interface PublicUrls {
+  readonly publicUrl: URL;
+  readonly mediaUrl: URL;
+}
+
+export function parsePublicUrls(env: Env, readFile?: ReadFile): PublicUrls {
   const publicUrl = parseBaseUrl(
     'KRONAUT_PUBLIC_URL',
     requireEnv(env, 'KRONAUT_PUBLIC_URL', readFile),
@@ -309,7 +228,21 @@ export function loadServerConfig(
       'must be a different origin from KRONAUT_PUBLIC_URL',
     );
   }
+  return { publicUrl, mediaUrl };
+}
+
+export function brokerSocket(env: Env, readFile?: ReadFile): string {
+  return resolve(envValue(env, 'KRONAUT_BROKER_SOCKET', readFile) ?? DEFAULT_BROKER_SOCKET);
+}
+
+export function loadServerConfig(
+  env: Env,
+  argv: readonly string[],
+  readFile?: ReadFile,
+): ServerConfig {
   const role = parseRole(argv);
+  if (role === BROKER_ROLE) throw new ConfigError('--role', 'broker has a config of its own');
+  const { publicUrl, mediaUrl } = parsePublicUrls(env, readFile);
   return {
     role,
     port: parsePort('KRONAUT_PORT', envValue(env, 'KRONAUT_PORT', readFile), 3000),
@@ -327,5 +260,6 @@ export function loadServerConfig(
     assistant: parseAssistant(env, readFile),
     instanceAdmins: parseInstanceAdmins(envValue(env, 'KRONAUT_INSTANCE_ADMINS', readFile)),
     sourceUrl: parseSourceUrl(envValue(env, 'KRONAUT_SOURCE_URL', readFile)),
+    brokerSocket: brokerSocket(env, readFile),
   };
 }

@@ -8,7 +8,13 @@
 
 **Channel:** one connected account, page or board on a social network that posts are published to.
 
-**Brand:** a group of channels for one client or product, which can have its own approval policy.
+**Brand:** a group of channels for one client or product, which can have its own approval policy and its own style.
+
+**Brand style:** how a brand looks and sounds: its logo, colours, fonts and tone, and the layouts it uses. A brand has at most one.
+
+**Layout:** a ready arrangement of logo, texts and photo that Kronaut ships and fills with a brand's style. Avoid: template, which is a kind of saved text.
+
+**Brand image:** an image Kronaut made from a layout and a brand's style. It never changes; another one is made instead.
 
 **Saved text:** a signature or template a member writes once and reuses, optionally added automatically to posts on chosen channels.
 
@@ -42,11 +48,13 @@
 
 **Setup link:** a one-time link that lets an account without a second factor add its first one.
 
+**Audit log:** the lasting record of what changed in a workspace and who changed it. An action that was refused isn't in it, and sign-ins are kept apart from it, with each person's account.
+
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
 **Agent:** a program outside Kronaut, usually an AI, that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in. The assistant isn't an agent.
 
-**Agent-written content:** a post an agent or the assistant wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it. A standing approval never covers the assistant's text.
+**Agent-written content:** a post an agent or the assistant wrote or changed, or that uses a brand image with an agent's words, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it. A standing approval never covers the assistant's text.
 
 **Assistant:** Kronaut's own writing help for a person in the app. It only makes proposals: it never saves, schedules or approves. Avoid: agent, bot.
 
@@ -81,3 +89,11 @@
 **Verifying:** a destination's state while Kronaut checks whether the network published a post after an unclear answer. Kronaut never sends it again on its own while it checks.
 
 **Unconfirmed:** a destination whose post may or may not have gone out, after checking couldn't tell. Kronaut never sends it again on its own; a person checks the network, then marks it published or sends it again.
+
+**Broker:** the separate piece of Kronaut that alone can use the stored secrets of workspaces and people. The rest of Kronaut asks it for a result and never gets a stored secret.
+
+**Part:** the main post of a destination, or one of its replies or comments. Parts go out in order, each on its own.
+
+**Send record:** what the broker knows about each part it sent: that it is live, that it may be live, or that it isn't.
+
+**Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which follows a send that is known not to have arrived.

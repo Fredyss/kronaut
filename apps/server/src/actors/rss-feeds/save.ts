@@ -75,7 +75,7 @@ export async function createFeed(
   deps: SaveDeps,
   workspaceId: string,
   body: FeedCreate,
-): Promise<StoredFeed> {
+): Promise<() => Promise<StoredFeed>> {
   const fields = {
     url: feedUrl(body.url),
     name: feedName(body.name),
@@ -88,7 +88,7 @@ export async function createFeed(
     await checkRoom(trx, workspaceId);
   });
   const found = await firstCheck(deps.http, fields.url);
-  return await ctx.tenant(async (trx) => {
+  const write = async (trx: TenantDb) => {
     const channels = await feedChannels(trx, deps.providers, check);
     await checkRoom(trx, workspaceId);
     const at = toDate(ctx.now);
@@ -107,7 +107,8 @@ export async function createFeed(
     await markSeen(trx, { ...ref, at }, found.items);
     await auditFeed(trx, ctx, { ref, action: 'rss_feed.created', args: { mode: fields.mode } });
     return await readFeed(trx, ref);
-  });
+  };
+  return () => ctx.tenant(write);
 }
 
 interface Next {
@@ -212,15 +213,16 @@ export async function updateFeed(
   deps: SaveDeps,
   ref: FeedRef,
   body: FeedChange,
-): Promise<StoredFeed> {
+): Promise<() => Promise<StoredFeed>> {
   const fields = validFields(body);
   const current = await ctx.tenant((trx) => readFeed(trx, ref));
   const check = channelCheck(ref, current, body, nextFields(current, fields).mode);
   if (check !== null) await ctx.tenant((trx) => feedChannels(trx, deps.providers, check));
   const moved = fields.url !== undefined && fields.url !== current.url;
   const found = moved ? await firstCheck(deps.http, fields.url) : null;
-  return await ctx.tenant(async (trx) => {
+  const write = async (trx: TenantDb) => {
     await writeChange(trx, ctx, deps, { ref, body, fields, found });
     return await readFeed(trx, ref);
-  });
+  };
+  return () => ctx.tenant(write);
 }

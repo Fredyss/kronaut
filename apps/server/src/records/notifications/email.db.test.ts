@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { encodePublicId } from '@kronaut/core';
-import type { Actor } from '@kronaut/db';
+import type { Actor, Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Mailer, MailMessage, SendResult } from '@kronaut/egress/smtp';
 import * as en from '@kronaut/i18n/messages/en';
@@ -231,6 +231,26 @@ describe('notification email job', () => {
     expect(await run()).toMatchObject({ sent: 1, transient: 0 });
     expect(await emailedAt(id)).not.toBeNull();
     expect(mailer.sent).toHaveLength(2);
+  });
+
+  it('releases the row even when the wait for a connection expires at first', async () => {
+    const id = await insert();
+    let expiries = 0;
+    const flaky: Database = {
+      ...fixture.db,
+      withTenant: async (...args) => {
+        if (mailer.sent.length > 0 && expiries < 2) {
+          expiries += 1;
+          throw new Error('timeout exceeded when trying to connect');
+        }
+        return await fixture.db.withTenant(...args);
+      },
+    };
+    mailer.results = ['transient'];
+    await emailNotifications({ ...deps(), db: flaky });
+    expect(expiries).toBe(2);
+    expect(await emailedAt(id)).toBeNull();
+    expect(await retryState(id)).toMatchObject({ email_attempts: 1 });
   });
 
   it('gives up after the last transient attempt and keeps the row claimed', async () => {

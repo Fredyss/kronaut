@@ -25,8 +25,8 @@ import {
   type SecurityNoticeJob,
 } from '../../infrastructure/jobs/jobs.ts';
 import { issueResetToken } from './reset-token.ts';
+import { lockAccount } from './second-factor/account.ts';
 import { securityNoticeTask } from './security-notice.ts';
-import { readPasswordHash } from './store.ts';
 
 const CLI = { kind: 'cli' } as const;
 const CANARY = 'canary-9f3b passphrase';
@@ -100,10 +100,10 @@ async function change(who: Person, current = PASSWORD, next = CANARY): Promise<n
 }
 
 async function reset({ id }: Person, password = CANARY): Promise<number> {
-  const user = await db.withActor({ kind: 'user', id }, (trx) => readPasswordHash(trx, id));
+  const user = await db.withActor({ kind: 'user', id }, (trx) => lockAccount(trx, id));
   const token = issueResetToken(instance.deps.keys.reset, {
     userId: id,
-    passwordHash: user?.password_hash ?? null,
+    passwordHash: user?.passwordHash ?? null,
     now: Temporal.Now.instant(),
   });
   const response = await instance.app.request(`${BASE}/v1/auth/password`, {
@@ -213,7 +213,7 @@ describe('what sends a password notice (AUTH-05)', () => {
 
   it('mails a reset that replaces a password once', async () => {
     const who = await person('sk');
-    expect(await reset(who)).toBe(204);
+    expect(await reset(who)).toBe(200);
     await work();
     expect(sent.map(({ to, subject }) => ({ to, subject }))).toEqual([
       { to: who.email, subject: sk.password_notice_subject({}) },
@@ -223,7 +223,7 @@ describe('what sends a password notice (AUTH-05)', () => {
   it('stays silent for the first password of an account', async () => {
     const who = await person();
     await asOwner(sql`update users set password_hash = null where id = ${who.id}`);
-    expect(await reset(who)).toBe(204);
+    expect(await reset(who)).toBe(200);
     expect(await queued()).toEqual([]);
   });
 
@@ -237,8 +237,8 @@ describe('what sends a password notice (AUTH-05)', () => {
 
   it('mails once for two changes while the first notice still waits', async () => {
     const who = await person();
-    expect(await reset(who)).toBe(204);
-    expect(await reset(who, 'another fresh passphrase')).toBe(204);
+    expect(await reset(who)).toBe(200);
+    expect(await reset(who, 'another fresh passphrase')).toBe(200);
     expect(await queued()).toHaveLength(1);
     await work();
     expect(sent).toHaveLength(1);
@@ -250,33 +250,42 @@ describe('what a notice about codes says (AUTH-06)', () => {
     ['en', en],
     ['sk', sk],
     ['cs', cs],
-  ])('mails wrong and switched-off codes apart, in %s', async (locale, messages) => {
-    const who = await person(locale);
-    await enqueue({ ...notice(who), notice: 'wrong_codes' });
-    await enqueue({ ...notice(who), notice: 'codes_switched_off' });
-    await enqueue(notice(who));
-    expect(await queued()).toHaveLength(3);
-    await work();
-    expect(sent.map(({ to }) => to)).toEqual([who.email, who.email, who.email]);
-    expect(sent.map(({ subject }) => subject).sort()).toEqual(
-      [
-        messages.wrong_codes_notice_subject({}),
-        messages.codes_off_notice_subject({}),
-        messages.password_notice_subject({}),
-      ].sort(),
-    );
-    for (const { text } of sent) expect(text).not.toMatch(/https?:|@|#/);
-    const off = sent.find(({ subject }) => subject === messages.codes_off_notice_subject({}));
-    expect(off?.text).toContain(messages.codes_off_notice_unexpected({}));
-    expect(off?.text).not.toContain(messages.wrong_codes_notice_unexpected({}));
-  });
+  ])(
+    'mails wrong codes, switched-off codes and a cleared factor apart, in %s',
+    async (locale, messages) => {
+      const who = await person(locale);
+      await enqueue({ ...notice(who), notice: 'wrong_codes' });
+      await enqueue({ ...notice(who), notice: 'codes_switched_off' });
+      await enqueue({ ...notice(who), notice: 'second_factor_cleared' });
+      await enqueue(notice(who));
+      expect(await queued()).toHaveLength(4);
+      await work();
+      expect(sent.map(({ to }) => to)).toEqual(Array(4).fill(who.email));
+      expect(sent.map(({ subject }) => subject).sort()).toEqual(
+        [
+          messages.wrong_codes_notice_subject({}),
+          messages.codes_off_notice_subject({}),
+          messages.factor_cleared_notice_subject({}),
+          messages.password_notice_subject({}),
+        ].sort(),
+      );
+      for (const { text } of sent) expect(text).not.toMatch(/https?:|@|#/);
+      const off = sent.find(({ subject }) => subject === messages.codes_off_notice_subject({}));
+      expect(off?.text).toContain(messages.codes_off_notice_unexpected({}));
+      expect(off?.text).not.toContain(messages.wrong_codes_notice_unexpected({}));
+      const cleared = sent.find(
+        ({ subject }) => subject === messages.factor_cleared_notice_subject({}),
+      );
+      expect(cleared?.text).toContain(messages.factor_cleared_notice_unexpected({}));
+    },
+  );
 });
 
 describe('what becomes of a notice (AUTH-05)', () => {
   it('ends quietly when mail is not set up, and both changes still work', async () => {
     const who = await person();
     expect(await change(who)).toBe(204);
-    expect(await reset(who, 'another fresh passphrase')).toBe(204);
+    expect(await reset(who, 'another fresh passphrase')).toBe(200);
     await work(null);
     expect(await queued()).toEqual([]);
     expect(warnings()).toEqual([]);

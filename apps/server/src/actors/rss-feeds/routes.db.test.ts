@@ -3,6 +3,7 @@ import { EgressError } from '@kronaut/egress';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { openTransactions } from '../../base/http/testing.ts';
 import {
   accountA,
   CLI,
@@ -78,6 +79,18 @@ async function listed() {
 }
 
 describe('saving a feed', () => {
+  it('fetches before its transaction opens, on create and on a new URL', async () => {
+    const open: number[] = [];
+    const before = async () => {
+      open.push(await openTransactions(db));
+    };
+    feeds.reply({ body: rssOf([]), before }, { body: rssOf([]), before });
+    const feed = await createdFeed({ channelIds: [queued], mode: 'queue' });
+    const moved = await feedCall('PATCH', `/${feed.id}`, { url: `${FEED_URL}?v=2` });
+    expect(moved.status).toBe(200);
+    expect(open).toEqual([0, 0]);
+  });
+
   it('runs the first check and marks every item seen, so nothing old is posted', async () => {
     feeds.reply({ body: rssOf(entries('old', 3)), headers: { etag: '"v1"' } });
     const feed = await createdFeed({ channelIds: [queued], mode: 'queue' });
