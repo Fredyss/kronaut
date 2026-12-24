@@ -24,7 +24,7 @@ Name it after the agent and tick what it may do. For the whole job, from a draft
 | See posts | connect at all, check and preview drafts, read the state |
 | See channels, See brands, See groups | find where it can post |
 | Create and edit drafts | write and change drafts |
-| Upload media, See media | add an image or a video from a link |
+| Upload media, See media | add an image or a video from a link, make an image in a brand's style |
 | Submit posts for approval | ask you to approve |
 | Schedule posts | schedule what you approved |
 | Cancel scheduled posts | take a scheduled post back |
@@ -109,7 +109,7 @@ The app then shows under **Settings → API keys → Connected agents**. An app 
 
 ## Take access back
 
-**Revoke** the key or the connected app on the same page. It stops with its next request. Posts it had scheduled stop too, even approved ones: those under a [standing approval](/agents/standing-approvals) go back to draft, the others show under **Needs action** as blocked at their time. Schedule them yourself if they should still go out.
+**Revoke** the key or the connected app on the same page. It stops with its next request. Posts it had scheduled stop too, even approved ones: those under a [standing approval](/agents/standing-approvals) go back to draft, the others show under **Needs action** as blocked at their time. If they should still go out, approve and schedule them yourself.
 
 ## Next
 

@@ -25,6 +25,8 @@ import { JOBS } from './infrastructure/jobs/jobs.ts';
 import { pullAnalytics } from './records/analytics/pull.ts';
 import { type EmailDeps, emailNotifications } from './records/notifications/email.ts';
 import { purgeNotifications } from './records/notifications/retention.ts';
+import { SHORTENER_EGRESS } from './records/short-links/api.ts';
+import { pullClicks } from './records/short-links/clicks.ts';
 import { purgeShortLinks } from './records/short-links/gc.ts';
 import { removeUnusedLogos } from './steps/brands/style/unused-logos.ts';
 import { flagAccount } from './steps/publish/incidents.ts';
@@ -141,6 +143,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     options: { backfillPeriod: 0, maxAttempts: 1 },
   },
   {
+    task: CRON_TASKS.shortLinkClicks,
+    identifier: CRON_TASKS.shortLinkClicks,
+    match: '8,23,38,53 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: 1 },
+  },
+  {
     task: CRON_TASKS.tzRecompute,
     identifier: CRON_TASKS.tzRecompute,
     match: '7 * * * *',
@@ -174,7 +182,10 @@ export function cronTasks(email: boolean): CronTask[] {
 
 export type CronDeps = SweepDeps &
   RefreshDeps &
-  MediaGcDeps & { readonly webhookHttp?: HttpClient };
+  MediaGcDeps & {
+    readonly webhookHttp?: HttpClient;
+    readonly shortLinks?: { readonly http: HttpClient } | undefined;
+  };
 
 function webhookDeps(db: Database, logger: Logger, sweeps: CronDeps): DeliveryDeps {
   const http = sweeps.webhookHttp ?? createHttpClient(WEBHOOK_EGRESS);
@@ -195,13 +206,28 @@ async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
   return details.join(' ');
 }
 
+function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
+  const webhooks = webhookDeps(db, logger, sweeps);
+  const http = sweeps.shortLinks?.http ?? createHttpClient(SHORTENER_EGRESS);
+  return {
+    [CRON_TASKS.shortLinkClicks]: recorded(db, CRON_TASKS.shortLinkClicks, () =>
+      pullClicks({ ...sweeps, http }),
+    ),
+    [CRON_TASKS.webhookDelivery]: recorded(db, CRON_TASKS.webhookDelivery, () =>
+      deliverWebhooks(webhooks),
+    ),
+    [CRON_TASKS.webhookRetention]: recorded(db, CRON_TASKS.webhookRetention, () =>
+      purgeWebhookEvents(webhooks),
+    ),
+  };
+}
+
 export function cronTaskList(
   db: Database,
   logger: Logger,
   sweeps: CronDeps,
   email: EmailDeps | null = null,
 ): TaskList {
-  const webhooks = webhookDeps(db, logger, sweeps);
   return {
     ...(email === null
       ? {}
@@ -267,14 +293,9 @@ export function cronTaskList(
     [CRON_TASKS.rssPoll]: recorded(db, CRON_TASKS.rssPoll, () => pollFeeds(sweeps)),
     [JOBS.rss]: feedCheckTask({ ...sweeps, http: createHttpClient(RSS_EGRESS) }),
     [CRON_TASKS.seriesAdvance]: recorded(db, CRON_TASKS.seriesAdvance, () => advanceSeries(sweeps)),
+    ...outsideTasks(db, logger, sweeps),
     [CRON_TASKS.tzRecompute]: async () => {
       await recordCronRun(db, CRON_TASKS.tzRecompute, () => recomputeTimes(db, logger));
-    },
-    [CRON_TASKS.webhookDelivery]: async () => {
-      await recordCronRun(db, CRON_TASKS.webhookDelivery, () => deliverWebhooks(webhooks));
-    },
-    [CRON_TASKS.webhookRetention]: async () => {
-      await recordCronRun(db, CRON_TASKS.webhookRetention, () => purgeWebhookEvents(webhooks));
     },
   };
 }

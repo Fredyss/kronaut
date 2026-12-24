@@ -150,6 +150,7 @@
   "server/records/short-links -> access/audit/write.ts",
   "server/records/short-links -> access/post-access/units.ts",
   "server/records/short-links -> infrastructure/credentials/shortener-key.ts",
+  "server/records/short-links -> infrastructure/jobs/workspace-sweep.ts",
   "server/steps/approvals -> access/audit/write.ts",
   "server/steps/approvals -> access/post-access/locks.ts",
   "server/steps/approvals -> access/post-access/units.ts",

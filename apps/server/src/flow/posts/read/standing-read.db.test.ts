@@ -84,13 +84,14 @@ async function newKey(): Promise<Key> {
 async function granted(key: Key): Promise<{ id: string }> {
   const response = await call('POST', 'standing-approvals', ownerAuth, {
     grantId: key.publicId,
-    channelId: accountA,
+    channelIds: [accountA],
     windowEnd: Temporal.Now.instant()
       .add({ hours: 24 * 7 })
       .toString(),
   });
   expect(response.status).toBe(201);
-  return (await response.json()) as { id: string };
+  const { items } = (await response.json()) as { items: { id: string }[] };
+  return { id: items[0]?.id ?? '' };
 }
 
 async function keyPost(key: Key): Promise<PostDto> {

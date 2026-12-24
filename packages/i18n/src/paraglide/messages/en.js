@@ -319,6 +319,7 @@
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_Agent_EndedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
@@ -1835,12 +1836,16 @@ export const notification_review_rejected = /** @type {(inputs: Notification_Rev
 	return /** @type {LocalizedString} */ (`A reviewer rejected a post for ${i?.account}`)
 };
 
+export const notification_standing_agent_ended = /** @type {(inputs: Notification_Standing_Agent_EndedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The connection of an app with a standing approval for ${i?.account} ended, so its posts there need an approval again`)
+};
+
 export const notification_standing_revoked = /** @type {(inputs: Notification_Standing_RevokedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`A standing approval for ${i?.account} was revoked`)
 };
 
 export const notification_standing_used = /** @type {(inputs: Notification_Standing_UsedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`An API key scheduled a post for ${i?.account} under your standing approval`)
+	return /** @type {LocalizedString} */ (`An agent scheduled a post for ${i?.account} under your standing approval`)
 };
 
 export const notification_standing_voided = /** @type {(inputs: Notification_Standing_VoidedInputs) => LocalizedString} */ (i) => {
