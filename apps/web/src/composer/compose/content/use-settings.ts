@@ -15,16 +15,43 @@ const DEFAULTS: Readonly<Record<string, Settings>> = {
   youtube: YOUTUBE_DEFAULT,
 };
 const NONE: ReadonlyMap<string, Settings> = new Map();
+const UNTOUCHED: ReadonlyMap<string, unknown> = new Map();
+
+function changedFields(from: Settings, to: Settings): [string, unknown][] {
+  return [...new Set([...Object.keys(from), ...Object.keys(to)])]
+    .filter((field) => from[field] !== to[field])
+    .map((field) => [field, to[field]]);
+}
 
 export function useSettings(seed?: OpenedForm) {
-  const [own, setOwn] = useState(seed?.settings ?? NONE);
+  const [changes, setChanges] = useState<ReadonlyMap<string, ReadonlyMap<string, unknown>>>(
+    new Map(),
+  );
+  const [presets, setPresets] = useState(NONE);
+  const settingsOf = ({ id, provider }: Channel): Settings | undefined => {
+    if (!Object.hasOwn(DEFAULTS, provider)) return undefined;
+    const start = presets.get(id) ?? seed?.settings.get(id) ?? DEFAULTS[provider] ?? {};
+    const fields = new Map(Object.entries(start));
+    for (const [field, value] of changes.get(id) ?? UNTOUCHED) {
+      if (value === undefined) fields.delete(field);
+      else fields.set(field, value);
+    }
+    return Object.fromEntries(fields);
+  };
   return {
-    settingsOf(channel: Channel): Settings | undefined {
-      if (!Object.hasOwn(DEFAULTS, channel.provider)) return undefined;
-      return own.get(channel.id) ?? DEFAULTS[channel.provider];
+    settingsOf,
+    setSettings(channel: Channel, settings: Settings) {
+      const changed = changedFields(settingsOf(channel) ?? {}, settings);
+      setChanges((current) => {
+        const fields = new Map([...(current.get(channel.id) ?? UNTOUCHED), ...changed]);
+        return new Map(current).set(channel.id, fields);
+      });
     },
-    setSettings(channelId: string, settings: Settings) {
-      setOwn((current) => new Map(current).set(channelId, settings));
+    presetSettings({ id, provider }: Channel, settings: Settings) {
+      setPresets((current) => new Map(current).set(id, { ...DEFAULTS[provider], ...settings }));
+    },
+    dropPresets(channelIds: readonly string[]) {
+      setPresets((current) => new Map([...current].filter(([id]) => !channelIds.includes(id))));
     },
   };
 }

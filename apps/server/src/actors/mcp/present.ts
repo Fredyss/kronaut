@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import {
+  MadeImageResult,
   PostStatusResult,
   PreviewDestination,
   PreviewItem,
@@ -17,6 +18,10 @@ const PostStatus = PostStatusResult.extend({
 export function postStatus(body: unknown) {
   const post = PostStatus.parse(body);
   return { ...post, title: maybeUntrusted('post', post.title) };
+}
+
+export function madeImage(body: unknown) {
+  return MadeImageResult.parse(body);
 }
 
 const Option = z.looseObject({ value: z.string(), label: z.string() });

@@ -80,6 +80,19 @@ const ORGANIZATION: readonly ExportedTable[] = [
     `workspace_id id name slug default_language timezone website_url approved_domains archived_at
      created_at updated_at`,
   ),
+  exported('brand_logos', 'workspace_id id brand_id sha256 bytes width height created_at', {
+    left: { 'internal state': 'storage_key' },
+  }),
+  exported(
+    'brand_styles',
+    `workspace_id brand_id version logo_on_light_id logo_on_dark_id colour_main colour_accent
+     colour_light colour_dark heading_font text_font layouts tone created_at updated_at`,
+  ),
+  exported(
+    'brand_images',
+    `workspace_id media_asset_id brand_id style_version layout layout_version format background
+     texts photo_id agent_words words_grant_id created_by_user_id created_by_grant_id created_at`,
+  ),
   exported(
     'locations',
     `workspace_id id brand_id name timezone default_language address landing_url

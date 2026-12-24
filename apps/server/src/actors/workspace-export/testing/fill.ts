@@ -57,6 +57,16 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   approval_policies: { stages: 1 },
   approval_requests: { state: 'voided', requested_by_grant_id: null },
   audit_events: { actor_kind: 'grant', action: 'post.created', ip_prefix: '203.0.113.0' },
+  brand_images: { layout: 'quote', format: 'square', photo_id: null },
+  brand_logos: { storage_key: () => `${HEX_64()}.png` },
+  brand_styles: {
+    colour_main: '#112233',
+    colour_accent: '#445566',
+    colour_light: '#ffffff',
+    colour_dark: '#000000',
+    heading_font: 'inter',
+    text_font: 'inter',
+  },
   brands: { slug: 'brand', website_url: 'https://brand.example.test' },
   comments: {
     author_grant_id: null,

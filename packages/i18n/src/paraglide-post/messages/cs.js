@@ -77,6 +77,8 @@
 /** @typedef {{}} Queue_FailedInputs */
 /** @typedef {{}} Queue_TitleInputs */
 /** @typedef {{}} Queue_TruncatedInputs */
+/** @typedef {{ count: NonNullable<unknown>, value: NonNullable<unknown> }} Short_Link_ClicksInputs */
+/** @typedef {{}} Short_Link_Clicks_UnreadInputs */
 /** @typedef {{}} Video_PauseInputs */
 /** @typedef {{}} Video_PlayInputs */
 /** @typedef {{}} Video_PositionInputs */
@@ -403,6 +405,18 @@ export const queue_title = /** @type {(inputs: Queue_TitleInputs) => LocalizedSt
 
 export const queue_truncated = /** @type {(inputs: Queue_TruncatedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Seznam je plný. Na schválení čeká více příspěvků, než kolik ukazuje.`)
+};
+
+export const short_link_clicks = /** @type {(inputs: Short_Link_ClicksInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.value} kliknutí`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.value} kliknutí`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.value} kliknutí`);
+	return /** @type {LocalizedString} */ (`${i?.value} kliknutí`)
+};
+
+export const short_link_clicks_unread = /** @type {(inputs: Short_Link_Clicks_UnreadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kliknutí se ještě nenačetla`)
 };
 
 export const video_pause = /** @type {(inputs: Video_PauseInputs) => LocalizedString} */ () => {

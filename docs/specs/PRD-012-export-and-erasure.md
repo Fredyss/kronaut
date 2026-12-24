@@ -78,6 +78,7 @@ The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 manifest.json              format, version, workspace id, time, row count per file, media that were missing
 data/<table>.json          one JSON array per table, one row per line
 media/<media id>.<ext>     the stored master of each file
+logos/<logo id>.png        each logo of a brand (ADR-0105)
 ```
 
 - **Names are those of the schema**, and ids are the raw uuids, so rows can be joined. `format` is `kronaut-workspace-export` and `version` starts at 1. A dropped or renamed column raises it; a new one doesn't.

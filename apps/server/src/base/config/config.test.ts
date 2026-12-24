@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadBrokerConfig } from './broker-config.ts';
 import { ConfigError, envValue, loadServerConfig, parseRole } from './config.ts';
 
 const SECRET = Buffer.alloc(32, 7).toString('base64');
@@ -239,7 +240,39 @@ describe('parseRole', () => {
   it('accepts both argv forms', () => {
     expect(parseRole(['--role=worker'])).toBe('worker');
     expect(parseRole(['--role', 'media'])).toBe('media');
+    expect(parseRole(['--role=broker'])).toBe('broker');
     expect(parseRole([])).toBe('all');
     expect(failure(() => parseRole(['--role=admin'])).variable).toBe('--role');
+  });
+});
+
+describe('loadBrokerConfig', () => {
+  const BROKER = {
+    KRONAUT_PUBLIC_URL: 'https://app.example.test',
+    KRONAUT_MEDIA_URL: 'https://media.example.test',
+    KRONAUT_BROKER_DATABASE_URL: 'postgres://broker@db/kronaut',
+  };
+
+  it('needs neither the instance secret nor the login of the app', () => {
+    expect(loadBrokerConfig(BROKER)).toMatchObject({
+      databaseUrl: 'postgres://broker@db/kronaut',
+      socket: '/run/kronaut-broker/broker.sock',
+      probeSocket: '/tmp/kronaut-broker-probe.sock',
+      logLevel: 'info',
+    });
+  });
+
+  it('does not fall back to the database login of the app', () => {
+    const env = {
+      ...BROKER,
+      KRONAUT_BROKER_DATABASE_URL: '',
+      KRONAUT_DATABASE_URL: 'postgres://a',
+    };
+    expect(failure(() => loadBrokerConfig(env)).variable).toBe('KRONAUT_BROKER_DATABASE_URL');
+  });
+
+  it('looks for the same socket as the app', () => {
+    const env = { KRONAUT_BROKER_SOCKET: '/tmp/other.sock' };
+    expect(loadBrokerConfig({ ...BROKER, ...env }).socket).toBe(load(env).brokerSocket);
   });
 });

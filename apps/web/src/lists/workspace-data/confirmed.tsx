@@ -13,7 +13,7 @@ export function Confirmed({ onConfirmed, onClose }: ConfirmedProps) {
     <PasswordDialog
       body={settingsText.settings_workspace_data_password()}
       pending={reauth.isPending}
-      failed={reauth.error !== null}
+      error={reauth.error}
       onConfirm={(proof) => reauth.mutate(proof, { onSuccess: onConfirmed })}
       onClose={onClose}
     />

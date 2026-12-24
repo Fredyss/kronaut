@@ -1,0 +1,144 @@
+import { defineRoute } from '@kronaut/contract';
+import { SELF_ACTION } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
+import * as z from 'zod';
+import { HttpError } from '../../../base/http/errors.ts';
+import {
+  type BoundRoute,
+  bindRoute,
+  type RequestContext,
+  type SessionInfo,
+} from '../../../base/http/request.ts';
+import { enqueueSecurityNotice } from '../../../infrastructure/jobs/jobs.ts';
+import { recordEvent, requireSession, underLock } from '../events.ts';
+import { isInstanceAdmin } from '../instance-admins.ts';
+import { readUser } from '../profile.ts';
+import {
+  actorOf,
+  lockForSession,
+  oneProofAtATime,
+  type Proof,
+  type Refusal,
+  refuseProof,
+} from '../reauth.ts';
+import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
+import { revokeOtherSessions } from '../session.ts';
+import { readUserWorkspaces } from '../store.ts';
+import { CODE_MAX_LENGTH } from './codes.ts';
+import { deleteFactor, endSetupRight, replaceRecoveryCodes } from './factor-store.ts';
+import { proofError } from './proof-error.ts';
+import { needsSecondFactor } from './state.ts';
+
+const ProofBody = z.object({
+  password: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
+  code: z.string().min(1).max(CODE_MAX_LENGTH),
+});
+
+const COUNTED =
+  'Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.';
+
+const removeRoute = defineRoute({
+  id: 'auth.totp_remove',
+  method: 'POST',
+  path: '/v1/auth/totp/remove',
+  auth: 'session',
+  action: SELF_ACTION,
+  body: ProofBody,
+  response: z.undefined(),
+  status: 204,
+  idempotency: false,
+  summary: 'Remove my authenticator app',
+  description: `Removes the app and the recovery codes, and signs every other session of the user out. ${COUNTED} 422 with \`second_factor_needed\` for a person who must have a second factor.`,
+  tags: ['auth'],
+});
+
+const renewRoute = defineRoute({
+  id: 'auth.recovery_codes',
+  method: 'POST',
+  path: '/v1/auth/recovery-codes',
+  auth: 'session',
+  action: SELF_ACTION,
+  body: ProofBody,
+  response: z.object({ recoveryCodes: z.array(z.string()) }),
+  idempotency: false,
+  summary: 'Make new recovery codes',
+  description: `Answers ten new recovery codes, which no later call shows again; the old ones stop working. ${COUNTED}`,
+  tags: ['auth'],
+});
+
+type Change<T> = (trx: TenantDb, ctx: RequestContext) => Promise<T>;
+
+async function proven<T>(
+  deps: AuthDeps,
+  arrived: RequestContext,
+  { session, proof }: { readonly session: SessionInfo; readonly proof: Proof },
+  change: Change<T>,
+): Promise<T> {
+  const result = await oneProofAtATime(session.userId, () =>
+    deps.db.withActor(
+      actorOf(session),
+      async (trx): Promise<{ readonly refusal: Refusal } | { readonly done: T }> => {
+        const account = await lockForSession(trx, session);
+        const ctx = underLock(deps, arrived);
+        if (account.seed === null) {
+          throw new HttpError('conflict', 'The account has no second factor.');
+        }
+        const refusal = await refuseProof(trx, ctx, deps, { account, session, proof });
+        return refusal === null ? { done: await change(trx, ctx) } : { refusal };
+      },
+    ),
+  );
+  if ('refusal' in result) throw proofError(result.refusal);
+  return result.done;
+}
+
+async function mustKeepIt(trx: TenantDb, deps: AuthDeps, userId: string): Promise<boolean> {
+  const user = await readUser(trx, userId);
+  const admin = isInstanceAdmin(deps.instanceAdmins, user?.email ?? null);
+  return needsSecondFactor(await readUserWorkspaces(trx, userId), admin);
+}
+
+function bindRemove(deps: AuthDeps) {
+  return bindRoute(removeRoute, async ({ body }, arrived) => {
+    const session = requireSession(arrived);
+    const { userId, sessionId } = session;
+    const removed = await proven(deps, arrived, { session, proof: body }, async (trx, ctx) => {
+      if (await mustKeepIt(trx, deps, userId)) return false;
+      await deleteFactor(trx, deps, userId);
+      await revokeOtherSessions(trx, userId, sessionId);
+      await endSetupRight(trx, ctx, sessionId, { proven: false });
+      await recordEvent(trx, ctx, { kind: 'user.second_factor_removed', userId, detail: {} });
+      const queuedAt = ctx.now.toString();
+      await enqueueSecurityNotice(trx, { userId, notice: 'second_factor_removed', queuedAt });
+      return true;
+    });
+    if (removed) return { body: undefined };
+    throw new HttpError('unprocessable', 'This person must have a second factor.', {
+      details: [{ path: 'body', code: 'second_factor_needed' }],
+    });
+  });
+}
+
+function bindRenew(deps: AuthDeps) {
+  return bindRoute(renewRoute, async ({ body }, arrived) => {
+    const session = requireSession(arrived);
+    const { userId } = session;
+    const recoveryCodes = await proven(
+      deps,
+      arrived,
+      { session, proof: body },
+      async (trx, ctx) => {
+        const codes = await replaceRecoveryCodes(trx, deps, userId);
+        await recordEvent(trx, ctx, { kind: 'user.recovery_codes_renewed', userId, detail: {} });
+        const queuedAt = ctx.now.toString();
+        await enqueueSecurityNotice(trx, { userId, notice: 'recovery_codes_renewed', queuedAt });
+        return codes;
+      },
+    );
+    return { body: { recoveryCodes } };
+  });
+}
+
+export function secondFactorChangeRoutes(deps: AuthDeps): BoundRoute[] {
+  return [bindRemove(deps), bindRenew(deps)];
+}

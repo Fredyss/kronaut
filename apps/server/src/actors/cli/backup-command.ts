@@ -64,7 +64,9 @@ export async function importCommand(args: readonly string[]): Promise<void> {
     file,
     values.identity,
   );
-  process.stdout.write(`${messages.import_done({ epoch })}\n${messages.import_next({})}\n`);
+  process.stdout.write(
+    `${messages.import_done({ epoch })}\n${messages.restore_check_people({})}\n${messages.import_next({})}\n`,
+  );
 }
 
 async function sleep(ms: number, signal: AbortSignal): Promise<void> {

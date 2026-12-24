@@ -7,10 +7,12 @@ type ImageList = readonly PickedImage[];
 
 type NewImage = PickedImage & { readonly file: File };
 
+type FilePatch = Partial<Pick<PickedImage, 'thumb' | 'aiGenerated'>>;
+
 export interface ImageTarget {
   readonly images: ImageList;
   readonly edit: (change: (images: ImageList) => ImageList) => void;
-  readonly setThumb: (id: string, thumb: string) => void;
+  readonly patchFile: (id: string, patch: FilePatch) => void;
 }
 
 function swap(images: ImageList, index: number, offset: -1 | 1): ImageList {
@@ -24,7 +26,7 @@ function swap(images: ImageList, index: number, offset: -1 | 1): ImageList {
   return next;
 }
 
-export function useImages({ images, edit, setThumb }: ImageTarget) {
+export function useImages({ images, edit, patchFile }: ImageTarget) {
   const { locale } = useLocale();
   const maxSize = new Intl.NumberFormat(locale, {
     style: 'unit',
@@ -58,16 +60,17 @@ export function useImages({ images, edit, setThumb }: ImageTarget) {
     edit((current) => [...current, ...accepted]);
     for (const image of accepted) {
       void thumbnail(image.file).then((thumb) => {
-        if (thumb !== null) setThumb(image.id, thumb);
+        if (thumb !== null) patchFile(image.id, { thumb });
       });
     }
     return found;
   };
-  const update = (id: string, patch: Partial<Pick<PickedImage, 'altText' | 'aiGenerated'>>) =>
-    edit((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  const setAlt = (id: string, altText: string) =>
+    edit((current) => current.map((item) => (item.id === id ? { ...item, altText } : item)));
+  const setAi = (id: string, aiGenerated: boolean) => patchFile(id, { aiGenerated });
   const move = (index: number, offset: -1 | 1) => edit((current) => swap(current, index, offset));
   const remove = (id: string) => edit((current) => current.filter((item) => item.id !== id));
-  return { images, maxSize, pick, update, move, remove };
+  return { images, maxSize, pick, setAlt, setAi, move, remove };
 }
 
 export type ImagesState = ReturnType<typeof useImages>;

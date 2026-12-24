@@ -1,5 +1,10 @@
 import type { Database } from '@kronaut/db';
-import { MEDIA_URL_MAX_TTL_SECONDS, type MediaStore, signMediaPath } from '@kronaut/media';
+import {
+  MEDIA_URL_MAX_TTL_SECONDS,
+  type MediaStore,
+  readObject,
+  signMediaPath,
+} from '@kronaut/media';
 import type { Temporal } from 'temporal-polyfill';
 
 export interface MediaAccess {
@@ -68,16 +73,7 @@ export function createMediaAccess(deps: MediaAccessDeps): MediaAccess {
     },
 
     async read(workspaceId, assetId) {
-      const key = await readyKey(workspaceId, assetId);
-      const opened = await deps.store.open(key);
-      if (opened === null) throw new Error('media object is missing');
-      const chunks: Buffer[] = [];
-      for await (const chunk of opened.stream) {
-        chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-      }
-      const bytes = Buffer.concat(chunks);
-      if (bytes.byteLength !== opened.size) throw new Error('media object changed while reading');
-      return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      return await readObject(deps.store, await readyKey(workspaceId, assetId));
     },
   };
 }

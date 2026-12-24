@@ -6,7 +6,7 @@ import type { Logger } from 'pino';
 import * as z from 'zod';
 import { enqueueWorkspaceNotice } from '../../infrastructure/jobs/jobs.ts';
 import { createArchive } from './archive.ts';
-import { type ContentDeps, mediaBytes, writeContent } from './content.ts';
+import { type ContentDeps, storedBytes, writeContent } from './content.ts';
 import type { ExportFiles } from './files.ts';
 import {
   type ExportError,
@@ -84,7 +84,7 @@ async function write(deps: ExportDeps, ref: ExportRef, runId: string, signal: Ab
   const { files } = deps;
   await files.prepare();
   await removeOlderParts(deps, ref, runId);
-  const needed = (await mediaBytes(deps.db, ref.workspaceId)) + SPARE_BYTES;
+  const needed = (await storedBytes(deps.db, ref.workspaceId)) + SPARE_BYTES;
   if ((await files.freeBytes()) < needed) throw new NoSpace();
   const archive = createArchive(files.partPath(ref.id, runId), signal);
   try {

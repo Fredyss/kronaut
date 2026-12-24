@@ -134,6 +134,7 @@ async function finish(kernel: Kernel, prepared: Prepared): Promise<Response> {
     const settled = await executeIdempotent({
       db: kernel.deps.db,
       slots: kernel.slots,
+      outsideCalls: kernel.outsideCalls,
       ...prepared,
     });
     if (settled.replayed) {

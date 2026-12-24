@@ -31,7 +31,7 @@ const unusedDb: Database = {
 const MEDIA = new URL('https://media.example.test');
 
 function app(web: boolean) {
-  const deps: HttpDeps & { readonly keyring: Keyring } = {
+  const deps: HttpDeps & { readonly keyring: Keyring; readonly mailer: null } = {
     db: unusedDb,
     keys: deriveHttpKeys(randomBytes(32)),
     logger: pino({ level: 'silent' }),
@@ -41,6 +41,7 @@ function app(web: boolean) {
     authenticate,
     guardSession,
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    mailer: null,
     ...(web ? { web: loadWebApp(root, MEDIA) } : {}),
   };
   return createHttpApp(deps, [...systemRoutes(deps), ...authRoutes(deps)]);

@@ -5,7 +5,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { newState, openPending, type PendingRecord, sealPending, sha256Hex } from '../connect.ts';
 import { ConnectFailure } from '../connect-failure.ts';
-import { type ChannelRouteDeps, SYSTEM } from '../deps.ts';
+import type { ChannelRouteDeps } from '../deps.ts';
 
 const SELECTION_TTL_SECONDS = 900;
 export const MAX_SELECTION_CANDIDATES = 500;
@@ -68,7 +68,8 @@ function selectionKey(selectionId: string): string {
 }
 
 export async function offerSelection(
-  deps: Pick<ChannelRouteDeps, 'db' | 'keys'>,
+  trx: TenantDb,
+  deps: Pick<ChannelRouteDeps, 'keys'>,
   record: PendingRecord,
   accounts: readonly ConnectedAccount<unknown>[],
 ): Promise<string> {
@@ -83,16 +84,14 @@ export async function offerSelection(
     client_key_id: record.client_key_id,
     accounts: sealPending(deps.keys.oauthPending, key, { accounts }),
   };
-  await deps.db.withActor(SYSTEM, (trx) =>
-    trx
-      .insertInto('ephemeral_kv')
-      .values({
-        key,
-        value: JSON.stringify(value),
-        expires_at: sql<Date>`now() + make_interval(secs => ${SELECTION_TTL_SECONDS})`,
-      })
-      .execute(),
-  );
+  await trx
+    .insertInto('ephemeral_kv')
+    .values({
+      key,
+      value: JSON.stringify(value),
+      expires_at: sql<Date>`now() + make_interval(secs => ${SELECTION_TTL_SECONDS})`,
+    })
+    .execute();
   return selectionId;
 }
 

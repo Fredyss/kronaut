@@ -6,7 +6,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   BASE,
   createTestInstance,
@@ -34,6 +34,7 @@ const WRONG_RECOVERY = '0000000000000000';
 const CLEAN = { totp_failures: 0, recovery_failures: 0, totp_off: false, recovery_off: false };
 const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
 const lines: string[] = [];
+const typed = new Set<string>();
 
 let test: TestDatabase;
 let root: Database;
@@ -68,7 +69,8 @@ async function person(): Promise<Person> {
   return { id, email: `${label}@example.test`, factor };
 }
 
-async function post(path: string, body: unknown): Promise<Response> {
+async function post(path: string, body: Readonly<Record<string, string>>): Promise<Response> {
+  for (const field of ['password', 'code', 'challenge']) if (body[field]) typed.add(body[field]);
   return await instance.app.request(`${BASE}/v1/auth/${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -167,6 +169,18 @@ beforeAll(async () => {
 
 beforeEach(() => {
   now = Temporal.Now.instant();
+});
+
+afterEach(() => {
+  const logged = lines
+    .splice(0)
+    .join('\n')
+    .replace(/\\[nrt]|%[0-9a-f]{2}/gi, ' ');
+  const forms = [...typed].flatMap((secret) => [secret, secret.replaceAll('-', '').toUpperCase()]);
+  const found = forms.filter((secret) =>
+    new RegExp(`(?<![\\w.-])${secret.replace(/\W/g, '\\$&')}(?![\\w-])`).test(logged),
+  );
+  expect(found).toEqual([]);
 });
 
 afterAll(async () => {

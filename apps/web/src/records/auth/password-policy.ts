@@ -17,5 +17,6 @@ export function passwordProblem(password: string): string | null {
 export function policyMessage(code: string): string | null {
   if (code === 'too_short') return passwordHint();
   if (code === 'too_long') return m.password_too_long();
+  if (code === 'unchanged') return m.password_unchanged();
   return null;
 }

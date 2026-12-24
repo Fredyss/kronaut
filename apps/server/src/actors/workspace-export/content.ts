@@ -17,7 +17,8 @@ export interface ContentDeps {
   readonly now: () => Temporal.Instant;
 }
 
-interface Master {
+interface StoredFile {
+  readonly folder: 'media' | 'logos';
   readonly id: string;
   readonly storage_key: string;
 }
@@ -31,28 +32,39 @@ function masters(trx: TenantDb, workspaceId: string) {
     .where('original_purged_at', 'is', null);
 }
 
-export async function mediaBytes(db: Database, workspaceId: string): Promise<number> {
+function logos(trx: TenantDb, workspaceId: string) {
+  return trx.selectFrom('brand_logos').where('workspace_id', '=', workspaceId);
+}
+
+async function storedFiles(trx: TenantDb, workspaceId: string): Promise<StoredFile[]> {
+  const columns = ['id', 'storage_key'] as const;
+  const media = await masters(trx, workspaceId).select(columns).orderBy('id').execute();
+  const ofBrands = await logos(trx, workspaceId).select(columns).orderBy('id').execute();
+  return [
+    ...media.map((file) => ({ ...file, folder: 'media' as const })),
+    ...ofBrands.map((file) => ({ ...file, folder: 'logos' as const })),
+  ];
+}
+
+export async function storedBytes(db: Database, workspaceId: string): Promise<number> {
+  const total = sql<string>`coalesce(sum(bytes), 0)`.as('bytes');
   return await db.withTenant(workspaceId, SYSTEM, async (trx) => {
-    const { bytes } = await masters(trx, workspaceId)
-      .select(sql<string>`coalesce(sum(bytes), 0)`.as('bytes'))
-      .executeTakeFirstOrThrow();
-    return Number(bytes);
+    const media = await masters(trx, workspaceId).select(total).executeTakeFirstOrThrow();
+    const ofBrands = await logos(trx, workspaceId).select(total).executeTakeFirstOrThrow();
+    return Number(media.bytes) + Number(ofBrands.bytes);
   });
 }
 
 interface Data {
   readonly takenAt: Temporal.Instant;
   readonly rows: Readonly<Record<string, number>>;
-  readonly media: readonly Master[];
+  readonly files: readonly StoredFile[];
 }
 
 function addData(deps: ContentDeps, workspaceId: string, archive: Archive): Promise<Data> {
   const snapshot = async (trx: TenantDb): Promise<Data> => {
     await sql`set local time zone 'UTC'`.execute(trx);
-    const media = await masters(trx, workspaceId)
-      .select(['id', 'storage_key'])
-      .orderBy('id')
-      .execute();
+    const files = await storedFiles(trx, workspaceId);
     const takenAt = deps.now();
     const rows: Record<string, number> = {};
     for (const table of EXPORTED_TABLES) {
@@ -62,30 +74,30 @@ function addData(deps: ContentDeps, workspaceId: string, archive: Archive): Prom
       await archive.add(name, source, { compress: true });
       rows[name] = counter.rows;
     }
-    return { takenAt, rows, media };
+    return { takenAt, rows, files };
   };
   return deps.db.withTenant(workspaceId, SYSTEM, snapshot, { snapshot: true });
 }
 
-function mediaName({ id, storage_key }: Master): string {
+function fileName({ folder, id, storage_key }: StoredFile): string {
   const dot = storage_key.indexOf('.');
-  return `media/${id}${dot === -1 ? '' : storage_key.slice(dot)}`;
+  return `${folder}/${id}${dot === -1 ? '' : storage_key.slice(dot)}`;
 }
 
-async function addMedia(
+async function addFiles(
   store: MediaStore,
-  media: readonly Master[],
+  files: readonly StoredFile[],
   archive: Archive,
 ): Promise<string[]> {
   const missing: string[] = [];
-  for (const master of media) {
-    const opened = await store.open(master.storage_key);
+  for (const file of files) {
+    const opened = await store.open(file.storage_key);
     if (opened === null) {
-      missing.push(master.id);
+      missing.push(file.id);
       continue;
     }
     const options = { compress: false, size: opened.size };
-    await archive.add(mediaName(master), opened.stream as Readable, options);
+    await archive.add(fileName(file), opened.stream as Readable, options);
   }
   return missing;
 }
@@ -95,8 +107,8 @@ export async function writeContent(
   workspaceId: string,
   archive: Archive,
 ): Promise<void> {
-  const { takenAt, rows, media } = await addData(deps, workspaceId, archive);
-  const missing = await addMedia(deps.store, media, archive);
+  const { takenAt, rows, files } = await addData(deps, workspaceId, archive);
+  const missing = await addFiles(deps.store, files, archive);
   const manifest = {
     format: FORMAT,
     version: FORMAT_VERSION,

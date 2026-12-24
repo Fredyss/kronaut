@@ -7,6 +7,7 @@ import { channelConnect } from './channel-connect.ts';
 import { composer } from './composer.ts';
 import { groupPreset } from './group-preset.ts';
 import { reviewPage } from './review-page.ts';
+import { secondFactor } from './second-factor.ts';
 import { sourceCodeLink } from './source-code-link.ts';
 import type { Drive } from './support.ts';
 import { workspaceData } from './workspace-data.ts';
@@ -22,6 +23,7 @@ export const drives: Readonly<Record<string, Drive>> = {
   analytics,
   'source-code-link': sourceCodeLink,
   'review-page': reviewPage,
+  'second-factor': secondFactor,
   'workspace-data': workspaceData,
   'write-outcome': writeOutcome,
   'group-preset': groupPreset,

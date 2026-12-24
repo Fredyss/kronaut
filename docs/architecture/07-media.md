@@ -12,7 +12,7 @@
   - `PULL_FROM_URL` from a **verified domain** (required for photo posts). `FILE_UPLOAD` is not used from servers.
   - The `init` call is the public step. SELF_ONLY posts never return a post id (`verify.mode=none`).
 - **Video** (ADR-0054): chunked upload in 8 MiB parts, at most 300 MB; a background job converts each video with ffmpeg into one H.264/AAC MP4 master that every network publishes unchanged. Range requests are served for video.
-- **Upload** (ADR-0054): images are one JSON request. A server process takes in at most 2 images per workspace and 4 in all at once; the next upload gets 503 `unavailable` and can be sent again; the composer does that by itself, up to 4 times 5 s apart. A video goes through `POST …/media/uploads`, one raw `PUT …/media/:mediaId/parts/:n` per 8 MiB part and `POST …/media/:mediaId/complete`, which queues the conversion. Parts are staged as files under `<data>/media/.staging/<key>/`, and an unfinished upload expires after 24 h.
+- **Upload** (ADR-0054): images are one JSON request. A server process takes in at most 2 images per workspace and 4 in all at once; the next upload gets 503 `unavailable` and can be sent again; the composer does that by itself after the server's `Retry-After` (5 s without one) and waits at most 20 s in all per save. A video goes through `POST …/media/uploads`, one raw `PUT …/media/:mediaId/parts/:n` per 8 MiB part and `POST …/media/:mediaId/complete`, which queues the conversion. Parts are staged as files under `<data>/media/.staging/<key>/`, and an unfinished upload expires after 24 h.
 - **Import from a link:** `POST …/media/imports` with an `https` URL answers 202 at once, and `GET …/media/imports/:importId` reports `pending`, `fetching`, `done` or `failed` plus the asset.
   - A job downloads the file through `packages/egress` (any public host, port 443, 5 redirects, 300 MB, 10 minutes in all) and reads the type from the bytes, never from the file name or `Content-Type`.
   - An image goes through the same re-encode and 8 MiB limit as an upload. A video is staged in 8 MiB parts and queued for the same conversion, so `done` can show an asset that is still `processing`.
@@ -23,6 +23,13 @@
   - The calendar's CSV import uses this route from the browser: one import per distinct link in the file, one at a time, then it sends the rows with the asset ids ([CSV import](05-publishing-pipeline.md#csv-import)).
   - Queue `media-import` runs one at a time across the instance, apart from the conversions. The worker runs 4 jobs at once, so imports and conversions always leave 2 slots free. All workspaces share this queue, so a hosted service needs per-workspace fairness first.
   - GC fails an import that waited 7 days, or that is still fetching 24 h after its last claim, and removes finished rows after 7 days.
+- **Brand images** (ADR-0105): `POST …/brand-images` fills a layout with a brand's style, texts and photo, and stores a JPEG as a normal library image. `packages/media/src/brand-image/` holds the layouts and takes one request; nothing outside it knows how a layout is drawn.
+  - Text becomes outlines (`opentype.js`) in an SVG that Kronaut builds from numbers, rectangles and gradients only, and sharp draws it. No text ever reaches the SVG as text, and nothing is loaded from a file or the network while drawing.
+  - The same request always gives the same bytes. Each layout has a version, raised when its look changes; images made before keep theirs.
+  - Over a photo, each text is measured against the pixels behind it, and just enough of the brand's colour is laid over them for WCAG AA.
+  - One worker draws, apart from the two for uploads, and a drawing stops after 20 seconds. `base/http/turns.ts` lets the server make 2 images at once and preview 12, 4 of them for one workspace; more is 503 at once.
+  - The fonts are in `packages/media/fonts/`, unmodified, with source, hash and licence recorded ([Licensing](12-licensing.md)).
+- **Brand logos** aren't library assets. PNG or WebP up to 2 MiB, decoded and drawn anew as PNG with the transparent border cut off, and served only through a signed URL. One that no style uses is removed by `media_gc` once it is a day old and the style hasn't changed for a day, the file after the row, and a brand holds at most 20 of them.
 - **Masters and renditions:**
   - Masters are immutable once ready and identified by sha256, which approval hashes reference.
   - Per-provider renditions (resize, transcode, crop in per-mille) are derived and cached.

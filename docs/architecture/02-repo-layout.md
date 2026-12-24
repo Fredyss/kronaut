@@ -4,7 +4,7 @@ pnpm workspace. Every package is TypeScript strict, ESM, built with `tsc -b` pro
 
 ```
 apps/
-  server/                 src/main.ts --role=all|api|worker|media ; src/cli.ts
+  server/                 src/main.ts --role=all|api|worker|media|broker ; src/cli.ts
                           src/<tier>/<feature>/: one folder per product concept, inside its tier folder;
                           src/base/<folder>/ for shared layers (13-code-structure.md)
                           src/entitlements/ (planned): the only place MODE is compared with 'saas' (ADR-0019)

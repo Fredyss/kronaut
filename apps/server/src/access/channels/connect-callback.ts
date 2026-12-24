@@ -10,13 +10,25 @@ import {
   type ProviderFailure,
   type ProviderState,
   TOO_MANY_ACCOUNTS,
+  type UserPrincipal,
 } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { constantTimeEqual } from '../../base/crypto/crypto.ts';
-import { bindUser } from '../../base/http/caller/principal.ts';
+import {
+  type Bound,
+  bindUser,
+  bindUserForWrite,
+  sessionOpen,
+} from '../../base/http/caller/principal.ts';
 import { bindRoute, type RequestContext } from '../../base/http/request.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
-import { findSession, SESSION_COOKIE, sessionActive } from '../../identity/auth/session.ts';
+import {
+  findSession,
+  SESSION_COOKIE,
+  type SessionRecord,
+  sessionActive,
+} from '../../identity/auth/session.ts';
 import {
   consumePending,
   openPending,
@@ -67,6 +79,7 @@ interface ProviderFinish {
 }
 
 interface Connected {
+  readonly session: SessionRecord;
   readonly record: PendingRecord;
   readonly entry: ProviderEntry;
   readonly accounts: readonly ConnectedAccount<unknown>[];
@@ -111,11 +124,30 @@ async function claim(
   return { params, kvKey, record };
 }
 
+function requireConnect(
+  bound: Bound<UserPrincipal> | null,
+  workspaceId: string,
+  now: RequestContext['now'],
+): void {
+  if (bound === null) throw new ConnectFailure('forbidden');
+  const { principal, accessScope } = bound;
+  const scopeInput = accessScope === undefined ? {} : { accessScope };
+  const decision = authorize(
+    principal,
+    'channels:connect',
+    { workspaceId },
+    { now, ...scopeInput },
+  );
+  if (decision.kind !== 'allow' && decision.kind !== 'allow_scoped') {
+    throw new ConnectFailure('forbidden');
+  }
+}
+
 async function checkCaller(
   deps: ChannelRouteDeps,
   record: PendingRecord,
   ctx: RequestContext,
-): Promise<void> {
+): Promise<SessionRecord> {
   const token = ctx.cookie(SESSION_COOKIE);
   const session = token === undefined ? null : await findSession(deps.db, deps.keys.session, token);
   if (
@@ -128,34 +160,21 @@ async function checkCaller(
   }
 
   const bound = await bindUser(deps.db, record.workspace_id, session);
-  const decision =
-    bound === null
-      ? null
-      : authorize(
-          bound.principal,
-          'channels:connect',
-          { workspaceId: record.workspace_id },
-          {
-            now: ctx.now,
-            ...(bound.accessScope === undefined ? {} : { accessScope: bound.accessScope }),
-          },
-        );
-  if (decision === null || (decision.kind !== 'allow' && decision.kind !== 'allow_scoped')) {
-    throw new ConnectFailure('forbidden');
-  }
+  requireConnect(bound, record.workspace_id, ctx.now);
+  return session;
 }
 
 async function finishFailure(
   deps: ChannelRouteDeps,
-  app: { readonly appId: string; readonly workspaceId: string },
+  app: { readonly appId: string; readonly workspaceId: string; readonly requestId: string },
   err: ProviderFailure,
 ): Promise<ConnectFailure> {
   const failed = async () => new ConnectFailure('provider_error', providerReason(err));
   return await byKind<Promise<ConnectFailure>>(err.error, {
     permanent: async ({ code }) =>
       code === TOO_MANY_ACCOUNTS ? new ConnectFailure('too_many_accounts') : failed(),
-    app_config: async () => {
-      await markAppMisconfigured(deps.db, app);
+    app_config: async ({ code }) => {
+      await markAppMisconfigured(deps.db, { ...app, code });
       return new ConnectFailure('app_config', providerReason(err));
     },
     transient: failed,
@@ -181,18 +200,42 @@ async function connectFinish(
       params,
     });
   } catch (err) {
-    if (isProviderFailure(err)) throw await finishFailure(deps, { appId, workspaceId }, err);
+    if (isProviderFailure(err)) {
+      throw await finishFailure(deps, { appId, workspaceId, requestId: ctx.requestId }, err);
+    }
     const errorName = loggable(err instanceof Error ? err.name : typeof err);
     ctx.logger.error({ errorName }, 'channel connect finish threw');
     throw new ConnectFailure('provider_error', providerReason(err));
   }
 }
 
-async function saveConnections(
+async function saveAsCaller<T>(
   deps: ChannelRouteDeps,
   ctx: RequestContext,
-  { record, entry, accounts }: Connected,
+  { session, record }: Pick<Connected, 'session' | 'record'>,
+  save: (trx: TenantDb) => Promise<T>,
+): Promise<T> {
+  const { workspace_id: workspaceId, user_id: id } = record;
+  try {
+    return await deps.db.withTenant(workspaceId, { kind: 'user', id }, async (trx) => {
+      const open = await sessionOpen(trx, session.sessionId);
+      if (!open) throw new ConnectFailure('session_mismatch');
+      requireConnect(await bindUserForWrite(trx, workspaceId, session), workspaceId, ctx.now);
+      return await save(trx);
+    });
+  } catch (err) {
+    if (err instanceof ConnectFailure) throw err;
+    ctx.logger.error({ err }, 'channel connect could not be saved');
+    throw new ConnectFailure('server_error');
+  }
+}
+
+function saveConnections(
+  deps: ChannelRouteDeps,
+  ctx: RequestContext,
+  connected: Connected,
 ): Promise<string[]> {
+  const { record, entry, accounts } = connected;
   const target = {
     workspaceId: record.workspace_id,
     userId: record.user_id,
@@ -202,16 +245,9 @@ async function saveConnections(
     credentialKind: entry.manifest.auth.kind,
     requestId: ctx.requestId,
   };
-  try {
-    return await deps.db.withTenant(
-      record.workspace_id,
-      { kind: 'user', id: record.user_id },
-      (trx) => persistConnections(trx, deps.keyring, target, accounts),
-    );
-  } catch (err) {
-    ctx.logger.error({ err }, 'channel connect could not be saved');
-    throw new ConnectFailure('server_error');
-  }
+  return saveAsCaller(deps, ctx, connected, (trx) =>
+    persistConnections(trx, deps.keyring, target, accounts),
+  );
 }
 
 async function finish(
@@ -221,7 +257,7 @@ async function finish(
   ctx: RequestContext,
 ): Promise<Finished> {
   const { params, kvKey, record } = await claim(deps, provider, query);
-  await checkCaller(deps, record, ctx);
+  const session = await checkCaller(deps, record, ctx);
 
   const pending = openPending(deps.keys.oauthPending, kvKey, record.pending);
   if (pending === null) throw new ConnectFailure('state_invalid');
@@ -252,10 +288,14 @@ async function finish(
   });
   if (accounts.length === 0) throw new ConnectFailure('no_accounts');
   if (entry.manifest.auth.connectPicker === 'kronaut') {
-    return { kind: 'pick', selectionId: await offerSelection(deps, record, accounts) };
+    const selectionId = await saveAsCaller(deps, ctx, { session, record }, (trx) =>
+      offerSelection(trx, deps, record, accounts),
+    );
+    return { kind: 'pick', selectionId };
   }
   if (accounts.length > MAX_CONNECT_ACCOUNTS) throw new ConnectFailure('too_many_accounts');
-  return { kind: 'connected', ids: await saveConnections(deps, ctx, { record, entry, accounts }) };
+  const connected = { session, record, entry, accounts };
+  return { kind: 'connected', ids: await saveConnections(deps, ctx, connected) };
 }
 
 export function bindConnectCallback(deps: ChannelRouteDeps) {

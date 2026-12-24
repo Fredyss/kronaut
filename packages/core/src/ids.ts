@@ -7,6 +7,7 @@ export const ID_PREFIXES = {
   media: 'media',
   attempt: 'att',
   brand: 'brand',
+  brandLogo: 'blogo',
   location: 'loc',
   group: 'grp',
   campaign: 'camp',

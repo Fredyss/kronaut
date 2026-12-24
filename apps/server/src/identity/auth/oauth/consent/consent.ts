@@ -1,5 +1,6 @@
 import type { Role } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import { authorizeWrite } from '../../../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../../../base/http/errors.ts';
 import { pathId } from '../../../../base/http/params.ts';
 import type { RequestContext } from '../../../../base/http/request.ts';
@@ -104,6 +105,7 @@ export async function consent(
   const restricted = choice.resourceScope === 'restricted';
   const access = grantAccess(restricted, choice.access);
   const code = await ctx.tenant(async (trx) => {
+    await authorizeWrite(trx, ctx, 'grants:manage', who.workspaceId);
     await checkAccess(trx, who.workspaceId, access);
     return await storeCode(trx, deps.grantKey, {
       workspaceId: who.workspaceId,

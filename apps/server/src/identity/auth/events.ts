@@ -7,7 +7,7 @@ import type { RequestContext, SessionInfo } from '../../base/http/request.ts';
 export interface SecurityEvent {
   readonly kind: string;
   readonly userId: string | null;
-  readonly detail: Readonly<Record<string, string>>;
+  readonly detail: Readonly<Record<string, string | boolean>>;
 }
 
 export async function recordEvent(

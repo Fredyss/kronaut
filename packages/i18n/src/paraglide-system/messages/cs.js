@@ -7,6 +7,11 @@
 /** @typedef {{}} System_Api_TitleInputs */
 /** @typedef {{ version: NonNullable<unknown> }} System_Api_VersionInputs */
 /** @typedef {{}} System_Api_WarnInputs */
+/** @typedef {{}} System_Broker_AboutInputs */
+/** @typedef {{ command: NonNullable<unknown> }} System_Broker_FixInputs */
+/** @typedef {{}} System_Broker_Not_AnsweringInputs */
+/** @typedef {{}} System_Broker_TitleInputs */
+/** @typedef {{}} System_Broker_UnreachableInputs */
 /** @typedef {{ duration: NonNullable<unknown> }} System_Cron_DurationInputs */
 /** @typedef {{}} System_Cron_FailedInputs */
 /** @typedef {{ when: NonNullable<unknown> }} System_Cron_Last_RunInputs */
@@ -153,6 +158,26 @@ export const system_api_version = /** @type {(inputs: System_Api_VersionInputs) 
 
 export const system_api_warn = /** @type {(inputs: System_Api_WarnInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Brzy aktualizujte`)
+};
+
+export const system_broker_about = /** @type {(inputs: System_Broker_AboutInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Samostatná část Kronautu, která bude pracovat s uloženými hesly a klíči.`)
+};
+
+export const system_broker_fix = /** @type {(inputs: System_Broker_FixInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut se s brokerem nedokáže spojit. Zkontrolujte na serveru, zda jeho kontejner běží, a podívejte se do jeho záznamu: ${i?.command}`)
+};
+
+export const system_broker_not_answering = /** @type {(inputs: System_Broker_Not_AnsweringInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Neodpovídá`)
+};
+
+export const system_broker_title = /** @type {(inputs: System_Broker_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Broker`)
+};
+
+export const system_broker_unreachable = /** @type {(inputs: System_Broker_UnreachableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nedostupný`)
 };
 
 export const system_cron_duration = /** @type {(inputs: System_Cron_DurationInputs) => LocalizedString} */ (i) => {
