@@ -336,11 +336,11 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 };
 
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`every session has ended. Ask people to check their second factor, and to change any password that leaked after this backup was made`)
+	return /** @type {LocalizedString} */ (`every session and every review link has ended. Send clients new links. Ask people to check their second factor, and to change any password that leaked after this backup was made`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`publishing is paused, but the restored database is older than this version, so old sessions still work. Run \`kronaut migrate\`, then \`kronaut restore-complete\` again`)
+	return /** @type {LocalizedString} */ (`publishing is paused, but the restored database is older than this version, so old sessions or review links may still work. Run \`kronaut migrate\`, then \`kronaut restore-complete\` again`)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {

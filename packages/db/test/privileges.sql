@@ -229,6 +229,7 @@ INSERT INTO expected_definer VALUES
   ('instance_fence(uuid)', true, false),
   ('instance_pause()', false, true),
   ('instance_mark_restored()', false, true),
+  ('restore_end_review_links()', false, false),
   ('instance_release(uuid)', false, true),
   ('second_factor_missing(text)', false, true),
   ('second_factor_clear(uuid)', false, true),

@@ -337,11 +337,11 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 };
 
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`všetky relácie sú ukončené. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy`)
+	return /** @type {LocalizedString} */ (`všetky relácie aj odkazy na posúdenie sú ukončené. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie stále fungujú. Spustite \`kronaut migrate\` a potom znova \`kronaut restore-complete\``)
+	return /** @type {LocalizedString} */ (`uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie alebo odkazy na posúdenie môžu stále fungovať. Spustite \`kronaut migrate\` a potom znova \`kronaut restore-complete\``)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {

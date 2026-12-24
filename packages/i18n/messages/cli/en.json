@@ -124,6 +124,6 @@
   "factor_guessed": "someone has been guessing this person's codes, so they know the password; nothing was changed. Run `kronaut user reset-password <email>`, wait until the person has set a new password, then run this command again",
   "factor_mail_failed": "no email could be queued; tell this person yourself that their second factor was cleared",
   "admin_without_account": "no account: {email}",
-  "restore_needs_migrate": "publishing is paused, but the restored database is older than this version, so old sessions still work. Run `kronaut migrate`, then `kronaut restore-complete` again",
-  "restore_check_people": "every session has ended. Ask people to check their second factor, and to change any password that leaked after this backup was made"
+  "restore_needs_migrate": "publishing is paused, but the restored database is older than this version, so old sessions or review links may still work. Run `kronaut migrate`, then `kronaut restore-complete` again",
+  "restore_check_people": "every session and every review link has ended. Send clients new links. Ask people to check their second factor, and to change any password that leaked after this backup was made"
 }

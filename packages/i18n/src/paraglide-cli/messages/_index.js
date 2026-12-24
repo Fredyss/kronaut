@@ -986,7 +986,7 @@ export const provider_unsupported = /** @type {((inputs?: Provider_UnsupportedIn
 /**
 * | output |
 * | --- |
-* | "every session has ended. Ask people to check their second factor, and to change any password that leaked after this backup was made" |
+* | "every session and every review link has ended. Send clients new links. Ask people to check their second factor, and to change any password that leaked after ..." |
 *
 * @param {Restore_Check_PeopleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1001,7 +1001,7 @@ export const restore_check_people = /** @type {((inputs?: Restore_Check_PeopleIn
 /**
 * | output |
 * | --- |
-* | "publishing is paused, but the restored database is older than this version, so old sessions still work. Run `kronaut migrate`, then `kronaut restore-complete..." |
+* | "publishing is paused, but the restored database is older than this version, so old sessions or review links may still work. Run `kronaut migrate`, then `kron..." |
 *
 * @param {Restore_Needs_MigrateInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
