@@ -32,7 +32,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `APR-06 approval_step_up`
 - **Review links:**
   - `REV-01 link_scope_and_pii`
-  - `REV-02 link_lifecycle_otp_lockout`
+  - `REV-02 link_lifecycle_otp_lockout` (every restore ends every link, its sessions and its approvals on open requests)
   - `REV-03 review_headers_xss`
   - `REV-04 reviewer_self_approval` (a link made by the requester, or by the sponsor of the requesting key, counts only where self-approval is allowed)
   - `REV-05 reviewer_live_checks` (a decision is refused when the policy doesn't allow reviewer approvals, the creator loses `can_approve` or access, the invitee's email matches a member's after normalization, or the link is revoked or expired; an approval already given stops counting the same way, except on expiry)

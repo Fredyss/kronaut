@@ -16,7 +16,7 @@ DO $$ BEGIN
     CREATE ROLE kronaut_broker NOLOGIN;
   END IF;
 END $$;
-CREATE ROLE kronaut_app_login LOGIN PASSWORD :'app_password' IN ROLE kronaut_app;
+CREATE ROLE kronaut_app_login LOGIN CONNECTION LIMIT 75 PASSWORD :'app_password' IN ROLE kronaut_app;
 CREATE ROLE kronaut_operator_login LOGIN PASSWORD :'operator_password' IN ROLE kronaut_operator;
 CREATE ROLE kronaut_broker_login LOGIN PASSWORD :'broker_password' IN ROLE kronaut_broker;
 SQL

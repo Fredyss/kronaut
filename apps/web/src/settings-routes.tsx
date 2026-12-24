@@ -72,6 +72,14 @@ function workspacePages(settingsRoute: SettingsRoute) {
     }),
     createRoute({
       getParentRoute: () => settingsRoute,
+      path: 'brands/$brandId',
+      component: lazyRouteComponent(
+        () => import('./routes/settings/settings-brand-style.tsx'),
+        'BrandStylePage',
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
       path: 'groups',
       component: lazyRouteComponent(
         () => import('./routes/settings/settings-groups.tsx'),
@@ -110,6 +118,11 @@ function workspacePages(settingsRoute: SettingsRoute) {
         'ShortLinkSettingsPage',
       ),
     }),
+  ] as const;
+}
+
+function integrationPages(settingsRoute: SettingsRoute) {
+  return [
     createRoute({
       getParentRoute: () => settingsRoute,
       path: 'assistant',
@@ -118,11 +131,6 @@ function workspacePages(settingsRoute: SettingsRoute) {
         'AssistantSettingsPage',
       ),
     }),
-  ] as const;
-}
-
-function integrationPages(settingsRoute: SettingsRoute) {
-  return [
     createRoute({
       getParentRoute: () => settingsRoute,
       path: 'workspace-apps',

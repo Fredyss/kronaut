@@ -26,6 +26,11 @@ describe('plainTexts', () => {
       textId: 'headline',
     });
     expect(plainTexts(headline, { headline: 'No\u200bt\u0000e' })).toEqual({ headline: 'Note' });
+    expect(plainTexts(headline, { headline: 'No\ufefft\ufeffe' })).toEqual({ headline: 'Note' });
+  });
+
+  it('reads a next-line character as a space', () => {
+    expect(plainTexts(headline, { headline: 'One\u0085two' })).toEqual({ headline: 'One two' });
   });
 
   it('names a text that is missing, too long or not in the layout', () => {

@@ -1,0 +1,114 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
+import { held, refusal, STYLE } from '../../../records/brands/style/testing.tsx';
+import { mountMedia, open, PHOTO, type } from './testing.tsx';
+
+const FILE = new File([new Uint8Array([255, 216])], 'lamp.jpg', { type: 'image/jpeg' });
+
+afterEach(cleanup);
+
+warmUp(async () => {
+  mountMedia();
+  const dialog = await open();
+  await dialog.findByRole('textbox', { name: 'Headline' }, COLD);
+});
+
+type Dialog = Awaited<ReturnType<typeof open>>;
+
+function upload(dialog: Dialog) {
+  const input = dialog.getByLabelText('Upload a photo', { selector: 'input' });
+  fireEvent.change(input, { target: { files: [FILE] } });
+}
+
+describe('the brand image dialog while something is under way', () => {
+  it('waits for a photo that is still uploading', async () => {
+    const photo = held();
+    const bodies = mountMedia({ answers: { '/media': photo.answer } });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    const submit = dialog.getByRole('button', { name: 'Add to library' });
+    expect(submit).toHaveProperty('disabled', false);
+    upload(dialog);
+    await waitFor(() => expect(submit).toHaveProperty('disabled', true));
+    photo.give(Response.json(PHOTO, { status: 201 }));
+    await waitFor(() => expect(submit).toHaveProperty('disabled', false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(bodies('/brand-images')).toHaveLength(1));
+    expect(bodies('/brand-images')[0]).toMatchObject({ photoId: 'media_photo' });
+  });
+
+  it('sends an unconfirmed image again only once a photo has finished uploading', async () => {
+    const photo = held();
+    mountMedia({
+      answers: { '/media': photo.answer, '/brand-images': () => refusal(503, 'unavailable') },
+    });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    fireEvent.click(dialog.getByRole('button', { name: 'Add to library' }));
+    const again = await dialog.findByRole('button', { name: 'Try again' });
+    await waitFor(() => expect(again).toHaveProperty('disabled', false));
+    upload(dialog);
+    await waitFor(() => expect(again).toHaveProperty('disabled', true));
+  });
+
+  it('reads the styles again each time it opens', async () => {
+    let styles: readonly unknown[] = [];
+    mountMedia({ styles: () => styles });
+    const empty = await open();
+    await empty.findByRole('link', { name: 'Go to brands' });
+    fireEvent.click(empty.getByRole('button', { name: 'Close' }));
+    styles = [STYLE];
+    const dialog = await open();
+    expect(await dialog.findByRole('textbox', { name: 'Headline' })).toBeDefined();
+  });
+
+  it('shows no form from older styles while they are read again', async () => {
+    const second = held();
+    let reads = 0;
+    mountMedia({
+      gets: {
+        '/brand-styles': () => {
+          reads += 1;
+          return reads === 1 ? null : second.answer();
+        },
+      },
+    });
+    const first = await open();
+    await first.findByRole('textbox', { name: 'Headline' });
+    fireEvent.click(first.getByRole('button', { name: 'Close' }));
+    const dialog = await open();
+    expect(await dialog.findByText('Loading…')).toBeDefined();
+    expect(dialog.queryByRole('textbox', { name: 'Headline' })).toBeNull();
+    second.give(refusal(403, 'forbidden'));
+    expect(await dialog.findByRole('alert')).toBeDefined();
+    expect(dialog.queryByRole('textbox', { name: 'Headline' })).toBeNull();
+  });
+
+  it('keeps the form when the note of the old image can’t be read a second time', async () => {
+    let reads = 0;
+    mountMedia({
+      gets: {
+        '/brand-images/media_made': () => {
+          reads += 1;
+          return reads === 1 ? null : refusal(403, 'forbidden');
+        },
+      },
+    });
+    const [, tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
+    fireEvent.click(tile as HTMLElement);
+    fireEvent.click(await screen.findByRole('button', { name: 'Make again with a change' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Make a brand image' }));
+    await type(dialog, 'Headline', 'Kept');
+    upload(dialog);
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: 'Upload a photo' })).toHaveProperty(
+        'disabled',
+        false,
+      ),
+    );
+    expect(dialog.getByRole('textbox', { name: 'Headline' })).toHaveProperty('value', 'Kept');
+  });
+});

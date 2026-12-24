@@ -6,7 +6,6 @@ export const VIDEO_TYPES: readonly string[] = ['video/mp4', 'video/quicktime', '
 export const MAX_VIDEO_BYTES = 300_000_000;
 
 const THUMB_EDGE = 640;
-const CHUNK = 0x8000;
 
 export type FileProblem = 'type' | 'size';
 
@@ -14,15 +13,6 @@ export function fileProblem(file: File): FileProblem | null {
   if (!IMAGE_TYPES.includes(file.type)) return 'type';
   if (file.size > MAX_IMAGE_BYTES) return 'size';
   return null;
-}
-
-export async function toBase64(file: Blob): Promise<string> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const parts: string[] = [];
-  for (let start = 0; start < bytes.length; start += CHUNK) {
-    parts.push(String.fromCharCode(...bytes.subarray(start, start + CHUNK)));
-  }
-  return btoa(parts.join(''));
 }
 
 // The CSP img-src has no blob:, so the preview is a small data: URL drawn from the decoded image.
