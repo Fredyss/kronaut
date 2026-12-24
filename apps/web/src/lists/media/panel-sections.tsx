@@ -75,6 +75,7 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         value={value}
         maxLength={ALT_TEXT_MAX}
         rows={3}
+        readOnly={actions.alt.isPending}
         aria-describedby={hintId}
         onChange={(event) => setValue(event.currentTarget.value)}
       />

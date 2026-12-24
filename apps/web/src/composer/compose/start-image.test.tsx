@@ -122,6 +122,36 @@ describe('a new post from a library image', () => {
     expect(reads).toBe(2);
   });
 
+  it('goes to the sign-in page when the session ends between two reads', async () => {
+    let reads = 0;
+    const { router } = mount(({ method, path }) => {
+      if (method !== 'GET' || !path.endsWith(`/media/${MEDIA_ID}`)) return undefined;
+      reads += 1;
+      const [status, code] = reads === 1 ? [503, 'unavailable'] : [401, 'unauthenticated'];
+      return Response.json({ error: { code, message: '' } }, { status: status as number });
+    }, URL_WITH_IMAGE);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(router.state.location.search).toMatchObject({ reason: 'expired' });
+  });
+
+  it('is not asked for again after the page was left', async () => {
+    let reads = 0;
+    let fail = () => {};
+    const { router } = mount(({ method, path }) => {
+      if (method !== 'GET' || !path.endsWith(`/media/${MEDIA_ID}`)) return undefined;
+      reads += 1;
+      return new Promise((resolve) => {
+        const busy = { error: { code: 'unavailable', message: '' } };
+        fail = () => resolve(Response.json(busy, { status: 503 }));
+      });
+    }, URL_WITH_IMAGE);
+    await waitFor(() => expect(reads).toBe(1));
+    await router.navigate({ to: '/media' });
+    fail();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(reads).toBe(1);
+  });
+
   it('keeps the AI label the library has', async () => {
     mount(answer({ ...ASSET, aiGenerated: true }), URL_WITH_IMAGE);
     expect(await screen.findByRole('checkbox', { name: 'Image 1 is AI-generated' })).toMatchObject({

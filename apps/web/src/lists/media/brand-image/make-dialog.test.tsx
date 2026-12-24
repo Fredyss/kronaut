@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { refusal, STYLE } from '../../../records/brands/style/testing.tsx';
-import { BRAND, mountMedia, open, type } from './testing.tsx';
+import { BRAND, mountMedia, open, PHOTO, type } from './testing.tsx';
 
 afterEach(cleanup);
 
@@ -130,6 +130,26 @@ describe('making a brand image', () => {
     fireEvent.click(seen as HTMLElement);
     await screen.findByRole('dialog', { name: 'Image' });
     expect(screen.queryByRole('link', { name: 'Create post with this image' })).toBeNull();
+  });
+
+  it('takes an alt text with the same letters in another form as saved', async () => {
+    const [stored, typed] = ['Caf\u00e9', 'Cafe\u0301'];
+    const items = [{ ...PHOTO, altText: stored }];
+    mountMedia({ gets: { '/media': () => Response.json({ items, nextCursor: null }) } });
+    fireEvent.click(await screen.findByRole('button', { name: /^Image uploaded/ }));
+    const alt = await screen.findByRole('textbox', { name: 'Alt text' });
+    fireEvent.change(alt, { target: { value: typed } });
+    expect(screen.getByRole('link', { name: 'Create post with this image' })).toBeDefined();
+  });
+
+  it('takes no more words for the alt text while it is saved', async () => {
+    mountMedia({ answers: { '/media/media_photo': () => new Promise<Response>(() => {}) } });
+    const [tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
+    fireEvent.click(tile as HTMLElement);
+    const alt = await screen.findByRole('textbox', { name: 'Alt text' });
+    fireEvent.change(alt, { target: { value: 'A lamp at night' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save alt text' }));
+    await waitFor(() => expect(alt).toHaveProperty('readOnly', true));
   });
 
   it('offers no second make for an image that wasn’t made from a layout', async () => {
