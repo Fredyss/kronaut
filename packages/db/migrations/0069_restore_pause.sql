@@ -152,6 +152,9 @@ BEGIN
     IF confirmed AND NOT public.standing_agent_live(NEW.workspace_id, NEW.grant_id) THEN
       RAISE EXCEPTION 'confirm the agent first' USING ERRCODE = 'KR001';
     END IF;
+    IF confirmed AND NEW.window_end <= now() THEN
+      RAISE EXCEPTION 'the window of this standing approval has ended' USING ERRCODE = 'KR001';
+    END IF;
   END IF;
   IF NOT confirmed THEN
     RAISE EXCEPTION 'only an owner or admin confirms after a restore' USING ERRCODE = 'KR006';

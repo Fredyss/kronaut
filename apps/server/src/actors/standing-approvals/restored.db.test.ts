@@ -374,6 +374,10 @@ describe('RES-01 a standing approval after a restore', () => {
     expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0 });
     expect((await confirmAgent(agent, auth)).status).toBe(204);
     expect(await problem()).toBe('paused');
+    const lifted = owner.withActor({ kind: 'user', id: ownerId }, (trx) =>
+      sql`update standing_approvals set paused_at = null where id = ${id}::uuid`.execute(trx),
+    );
+    await expect(lifted).rejects.toThrow(/has ended/);
     const path = `standing-approvals/${encodePublicId('standingApproval', id)}/confirm`;
     expect(await details(await call('POST', path, auth))).toEqual({
       status: 409,
