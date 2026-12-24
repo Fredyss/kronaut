@@ -18,7 +18,8 @@ export type Refusal =
   | 'media_unavailable'
   | 'item_order'
   | 'publish_type'
-  | 'rich_content';
+  | 'rich_content'
+  | 'delayed_parts';
 
 export interface OpenedForm {
   readonly contents: Contents;
@@ -53,7 +54,8 @@ function itemsProblem([first, ...rest]: readonly Item[]): Refusal | null {
     (item, index) => item.role === 'main' || (item.role === 'comment' && index !== last),
   );
   if (misplaced) return 'item_order';
-  return rest.some((item) => item.media.length > 0) ? 'reply_media' : null;
+  if (rest.some((item) => item.media.length > 0)) return 'reply_media';
+  return rest.some((item) => item.delayMinutes != null) ? 'delayed_parts' : null;
 }
 
 function mediaProblem(media: readonly Media[], assets: Assets): Refusal | null {
@@ -66,7 +68,10 @@ function mediaProblem(media: readonly Media[], assets: Assets): Refusal | null {
   return videos === 1 && found.length > 1 ? 'mixed_media' : null;
 }
 
-function toImage({ mediaId, altText }: Media, asset: KnownAsset): PickedImage {
+function toImage(
+  { mediaId, altText }: Pick<Media, 'mediaId' | 'altText'>,
+  asset: KnownAsset,
+): PickedImage {
   return {
     id: mediaId,
     file: null,
@@ -75,6 +80,11 @@ function toImage({ mediaId, altText }: Media, asset: KnownAsset): PickedImage {
     altText: altText ?? '',
     aiGenerated: asset.aiGenerated,
   };
+}
+
+export function libraryImage(asset: MediaAsset): PickedImage | null {
+  if (asset.kind !== 'image' || asset.state !== 'ready' || !isKnown(asset)) return null;
+  return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
 }
 
 function toContent(items: readonly Item[], assets: Assets): Content | Refusal {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { type ApprovalStatus, PUBLISH_DEADLINE_MS, type Schedule, toDate } from '@kronaut/core';
+import { type ApprovalStatus, lateLimitOf, type Schedule, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
@@ -26,6 +26,7 @@ import { type DestinationUpdate, transition } from '../../../steps/publish/trans
 import { discardPublishProgress, type ProgressReset } from '../draft/progress.ts';
 import { checkKeptConsent, scheduleConsent, settleConsent } from './consent.ts';
 import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
+import { keepsPlannedTime, liveOf } from './live-rest.ts';
 import { granted, type OnDenied } from './permission.ts';
 import { RepeatInput } from './repeat.ts';
 import { auditScheduled } from './schedule-audit.ts';
@@ -91,12 +92,23 @@ interface Slot {
   readonly approval: ApprovalStatus;
   readonly binding: Binding | undefined;
   readonly standingId: string | undefined;
+  readonly planned: boolean;
+}
+
+function plannedColumns(schedule: Schedule): DestinationUpdate {
+  return {
+    scheduled_local: schedule.local.toString(),
+    scheduled_tz: schedule.tz,
+    scheduled_at: toDate(schedule.at),
+    tz_resolution: schedule.resolution,
+    tzdb_version: process.versions.tz ?? null,
+  };
 }
 
 function scheduledColumns(
   { locked }: ScheduleRun,
   f: Frozen,
-  { schedule, version, deadline, approval, binding, standingId }: Slot,
+  { schedule, version, deadline, approval, binding, standingId, planned }: Slot,
 ): DestinationUpdate {
   return {
     ...FRESH_PUBLISH,
@@ -110,11 +122,7 @@ function scheduledColumns(
     agent_content: f.agentAuthored,
     brand_id_at_freeze: locked.brand_id,
     location_id_at_freeze: locked.location_id,
-    scheduled_local: schedule.local.toString(),
-    scheduled_tz: schedule.tz,
-    scheduled_at: toDate(schedule.at),
-    tz_resolution: schedule.resolution,
-    tzdb_version: process.versions.tz ?? null,
+    ...(planned ? {} : plannedColumns(schedule)),
     run_at: toDate(schedule.at),
     deadline_at: toDate(deadline),
     approval_required: approval !== 'exempt',
@@ -141,6 +149,7 @@ async function approvalFor(trx: TenantDb, run: ScheduleRun, prepared: Prepared) 
       id: target.row.id,
       accountId: target.row.social_account_id,
       kept: keptBinding(run, target),
+      live: liveOf(target.row),
       needsConsent: run.providers.get(target.row.provider)?.manifest.consentSettings !== undefined,
     })),
     frozen,
@@ -158,12 +167,13 @@ export async function scheduleLocked(
 ): Promise<number> {
   const { workspaceId, locked, body, resetProgress = discardPublishProgress } = run;
   const postId = locked.id;
+  const { principal } = run.permission.actor;
   const targets = draftTargets(rows, run);
   const consent = scheduleConsent(
     {
       providers: run.providers,
       workspaceId,
-      principal: run.permission.actor.principal,
+      principal,
       given: body.consent,
       kept: (target) => keptBinding(run, target),
     },
@@ -172,7 +182,8 @@ export async function scheduleLocked(
   await refuseOpenRequest(trx, workspaceId, postId, WAITING);
   const timing = { workspaceId, postId, now: run.now };
   const schedules = await targetSchedules(trx, timing, body, targets);
-  const set = postSchedule(body.mode, earliest(schedules));
+  const rest = targets.every(({ row }) => keepsPlannedTime(principal, row));
+  const set = rest ? {} : postSchedule(body.mode, earliest(schedules));
   const version = await bumpPost(trx, workspaceId, postId, set);
   const frozen = await freezeTargets(trx, run, version, targets);
   await checkKeptConsent(trx, consent, frozen);
@@ -186,10 +197,7 @@ export async function scheduleLocked(
     workspaceId,
     targets.map(({ row }) => row.id),
   );
-  const actor = await auditActor(trx, workspaceId, {
-    principal: run.permission.actor.principal,
-    via: run.via,
-  });
+  const actor = await auditActor(trx, workspaceId, { principal, via: run.via });
   const record = {
     ...{ ctx: run, actor, post: { workspaceId, postId }, postVersion: version },
     policy: run.permission.effective,
@@ -203,8 +211,9 @@ export async function scheduleLocked(
     if (f === undefined || schedule === undefined) {
       throw new Error(`destination ${row.id} was not frozen and timed`);
     }
-    const deadline = schedule.at.add({ milliseconds: PUBLISH_DEADLINE_MS });
-    const slot = { schedule, version, deadline, approval };
+    const deadline = lateLimitOf(schedule.at);
+    const planned = keepsPlannedTime(principal, row);
+    const slot = { schedule, version, deadline, approval, planned };
     const bound = { binding: bindings.get(row.id), standingId: standing.get(row.id) };
     await transition(trx, destinationRef(workspaceId, postId, row, version), {
       state: 'scheduled',

@@ -97,6 +97,7 @@
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
+/** @typedef {{}} Compose_Refused_Delayed_PartsInputs */
 /** @typedef {{}} Compose_Refused_Item_OrderInputs */
 /** @typedef {{}} Compose_Refused_Many_VideosInputs */
 /** @typedef {{}} Compose_Refused_Media_UnavailableInputs */
@@ -110,6 +111,7 @@
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
+/** @typedef {{}} Compose_Start_Image_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FilledInputs */
@@ -555,6 +557,10 @@ export const compose_refused_channel_unavailable = /** @type {(inputs: Compose_R
 	return /** @type {LocalizedString} */ (`This post can't be edited because one of its channels isn't available.`)
 };
 
+export const compose_refused_delayed_parts = /** @type {(inputs: Compose_Refused_Delayed_PartsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This post can't be edited here because a reply or the first comment has a delay, which the composer can't show yet.`)
+};
+
 export const compose_refused_item_order = /** @type {(inputs: Compose_Refused_Item_OrderInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This post can't be edited because its items are in an order the composer can't show.`)
 };
@@ -605,6 +611,10 @@ export const compose_remove_reply = /** @type {(inputs: Compose_Remove_ReplyInpu
 
 export const compose_reply_label = /** @type {(inputs: Compose_Reply_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Reply ${i?.position}`)
+};
+
+export const compose_start_image_failed = /** @type {(inputs: Compose_Start_Image_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The image couldn't be added. It may have been deleted.`)
 };
 
 export const compose_starter_ask = /** @type {(inputs: Compose_Starter_AskInputs) => LocalizedString} */ (i) => {

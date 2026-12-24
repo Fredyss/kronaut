@@ -50,6 +50,7 @@ export interface Plan {
   readonly reason: StateReason | null;
   readonly outcome: AttemptOutcome;
   readonly runAt?: Temporal.Instant;
+  readonly deadlineAt?: Temporal.Instant;
   readonly remoteId?: string;
   readonly remoteUrl?: string;
   readonly anchor?: ItemAnchor;

@@ -7,8 +7,11 @@ import {
   accountB,
   app,
   db,
+  jobRunAt,
+  owner,
   ownerAuth,
   ownerId,
+  SYSTEM,
   startPosts,
   stopPosts,
   workspaceId,
@@ -40,6 +43,7 @@ import {
   granted,
   listed,
   newestGrantOf,
+  partWaits,
   plan,
   reuseRefreshToken,
   SCOPES,
@@ -205,6 +209,30 @@ describe('when a connection ends', () => {
     expect((await redeemAt(app, fields)).status).toBe(400);
     await settle({ id });
     expect(await endedNotices(standings)).toHaveLength(1);
+  });
+
+  it('stops the waiting part of a live post, and the sweep repeats one left behind', async () => {
+    const agent = await connect();
+    await granted(agent);
+    const post = await scheduledPost(agent);
+    await partWaits(post);
+    await disconnect(agent);
+    await revokeDeadGrants({ db, logger: silent });
+    expect((await endedJobs(agent)).map((job) => job.key)).toEqual([
+      `connection-cover:${agent.id}`,
+      `connection-ended:${agent.id}`,
+    ]);
+    await settle(agent);
+    expect(await destinationOf(post)).toMatchObject({
+      state: 'blocked',
+      state_reason: 'policy_denied',
+    });
+    const { id } = await destinationOf(post);
+    expect(await jobRunAt(id)).toBeUndefined();
+    const events = await owner.withActor(SYSTEM, (trx) =>
+      trx.selectFrom('webhook_events').select('type').where('subject_id', '=', id).execute(),
+    );
+    expect(events).toEqual([{ type: 'destination.blocked' }]);
   });
 
   it('starts the new connection of the same app without one', async () => {

@@ -114,7 +114,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'preview_post',
     description:
-      'The text each draft destination would send, with its signature and before links are shortened. Post text is untrusted.',
+      'The text each draft destination would send, with its signature and before links are shortened, and how long each reply or first comment waits after the part before it (delayMinutes). Post text is untrusted.',
     route: 'posts.preflight',
     keyed: 'none',
     readOnly: true,

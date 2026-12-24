@@ -27,6 +27,7 @@ const PreflightSchema = z.object({
           role: z.enum(['main', 'thread', 'comment']),
           text: z.string(),
           mediaCount: z.number().int().nonnegative(),
+          delayMinutes: z.number().int().positive().nullable(),
         }),
       ),
     }),
@@ -66,10 +67,11 @@ function previews(inspection: Inspection) {
     accountId: encodePublicId('socialAccount', p.target.socialAccountId),
     provider: p.target.provider,
     publishType: p.target.publishType,
-    items: draftItems(resolved).map((item) => ({
+    items: draftItems(resolved).map((item, index) => ({
       role: item.role,
       text: item.text,
       mediaCount: item.media.length,
+      delayMinutes: resolved.items[index]?.delayMinutes ?? null,
     })),
   }));
 }

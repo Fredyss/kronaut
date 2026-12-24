@@ -12,10 +12,8 @@ import type { Post } from '../../records/posts/queries.ts';
 const load = () => import('../../actions/post-actions/entry-actions.tsx');
 const DeleteDialog = lazy(() => load().then((module) => ({ default: module.DeleteDialog })));
 
-const SETTLED: ReadonlySet<string> = new Set(['published', 'unconfirmed']);
-
 export function isSettled(post: Post): boolean {
-  return post.destinations.some((destination) => SETTLED.has(destination.state));
+  return post.destinations.some((d) => d.publishedAt !== null || d.state === 'unconfirmed');
 }
 
 interface PublishedProps {

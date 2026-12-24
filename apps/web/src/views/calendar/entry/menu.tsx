@@ -98,8 +98,10 @@ function Popup({ id, anchor, label, children, onClose }: PopupProps) {
       if (!menu.current?.contains(target) && !anchor.contains(target)) closing.current(false);
     };
     const leave = () => closing.current(false);
-    const scrolled = (event: Event) => {
-      if (!menu.current?.contains(event.target as Node)) leave();
+    // Content that loads above makes the browser scroll by its height, and the button stays put.
+    const scrolled = () => {
+      const now = anchor.getBoundingClientRect();
+      if (Math.abs(now.top - rect.top) >= 1 || Math.abs(now.left - rect.left) >= 1) leave();
     };
     document.addEventListener('pointerdown', away);
     window.addEventListener('resize', leave);
@@ -109,7 +111,7 @@ function Popup({ id, anchor, label, children, onClose }: PopupProps) {
       window.removeEventListener('resize', leave);
       window.removeEventListener('scroll', scrolled, true);
     };
-  }, [anchor]);
+  }, [anchor, rect]);
   return createPortal(
     <div
       ref={menu}
@@ -135,7 +137,7 @@ function Popup({ id, anchor, label, children, onClose }: PopupProps) {
 }
 
 function published(post: PostSummary): boolean {
-  return post.destinations.some((destination) => destination.state === 'published');
+  return post.destinations.some((destination) => destination.publishedAt !== null);
 }
 
 interface MenuItemsProps {

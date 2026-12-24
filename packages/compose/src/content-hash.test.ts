@@ -77,6 +77,14 @@ describe('contentHashPayload', () => {
     expect(CONTENT_HASH_V).toBe(1);
   });
 
+  it('adds a delay to its item only when it is set', () => {
+    const delayed = item({ role: 'comment', delayMinutes: 90 });
+    expect(contentHashPayload(input({ items: [item(), delayed] }))).toContain(
+      '{"delay_minutes":90,"doc"',
+    );
+    expect(contentHashPayload(input())).not.toContain('delay_minutes');
+  });
+
   it('keeps items and media in the given order', () => {
     const forward = contentHashPayload(input());
     const reversedItems = contentHashPayload(input({ items: [...input().items].reverse() }));
@@ -378,5 +386,22 @@ describe('toHex', () => {
   it('writes lowercase, zero-padded hex', () => {
     expect(toHex(new Uint8Array([0, 1, 15, 16, 171, 255]))).toBe('00010f10abff');
     expect(toHex(new Uint8Array())).toBe('');
+  });
+});
+
+describe('a stored hash from before delays existed (ADR-0104)', () => {
+  it('still matches the same content', async () => {
+    expect(await hexOf(input())).toBe(
+      'd482629d5922922039bf4e5081c11efc3bf94325b5603bf36b8885c35989b8fa',
+    );
+  });
+
+  it('changes with every other delay', async () => {
+    const hashes = await Promise.all(
+      [undefined, 1, 2].map((delayMinutes) =>
+        hexOf(input({ items: [item(), item({ role: 'thread', delayMinutes })] })),
+      ),
+    );
+    expect(new Set(hashes).size).toBe(3);
   });
 });

@@ -29,7 +29,7 @@ const postLinkClicksRoute = defineRoute({
   response: PostLinkClicksSchema,
   summary: "Read the clicks on a post's short links",
   description:
-    "Each short link of a published destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.",
+    "Each short link of a live destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.",
   tags: ['short-links'],
 });
 
@@ -42,7 +42,7 @@ async function readClicks(trx: TenantDb, workspaceId: string, postId: string) {
     .select(['s.destination_id', 's.long_url', 's.short_url', 's.clicks', 's.clicks_read_at'])
     .where('s.workspace_id', '=', workspaceId)
     .where('d.post_id', '=', postId)
-    .where('d.state', '=', 'published')
+    .where('d.published_at', 'is not', null)
     .where('s.state', '=', 'ready')
     .orderBy('s.destination_id')
     .orderBy('s.created_at')

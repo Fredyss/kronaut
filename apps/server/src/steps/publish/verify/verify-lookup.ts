@@ -8,7 +8,7 @@ import { PROVIDER_EGRESS } from '../../../base/providers/providers.ts';
 import type { DestinationJob } from '../../../infrastructure/jobs/jobs.ts';
 import { firstPullHours } from '../../../records/analytics/seed.ts';
 import { applyPlan, type PlanContext } from '../apply.ts';
-import { currentItem, selectItems } from '../chain.ts';
+import { currentItem, hasLateLimit, selectItems } from '../chain.ts';
 import { unconfirmedIfBlocked } from '../plan.ts';
 import type { PublishDeps } from '../task.ts';
 import type { DestinationRef } from '../transition.ts';
@@ -40,11 +40,6 @@ function selectVerifying(trx: TenantDb, job: DestinationJob) {
       'claimed_attempt_id',
       'provider_state',
       sql<boolean>`run_at is null or run_at <= now()`.as('due'),
-      sql<boolean>`exists (
-        select 1 from destination_items i
-         where i.workspace_id = post_destinations.workspace_id
-           and i.destination_id = post_destinations.id
-           and i.position = 0 and i.state = 'confirmed')`.as('main_confirmed'),
       sql<boolean>`instance_paused()`.as('paused'),
     ])
     .where('workspace_id', '=', job.workspaceId)
@@ -131,7 +126,7 @@ async function lockVerifying(trx: TenantDb, job: DestinationJob): Promise<Verify
     dest,
     claimedAttemptId,
     postVersion,
-    deadlineAt: dest.main_confirmed ? null : instant(dest.deadline_at),
+    deadlineAt: hasLateLimit(await selectItems(trx, job)) ? instant(dest.deadline_at) : null,
   };
 }
 

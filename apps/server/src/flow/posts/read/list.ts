@@ -18,6 +18,7 @@ import { iso, plainLocal } from '../../../base/http/time.ts';
 import { loadPostTags, type PostTagRow, tagFields } from '../../../steps/tags/read.ts';
 import type { MediaPreviews } from '../deps.ts';
 import { loadAsks } from './asked.ts';
+import { nextPartAt } from './destinations-read.ts';
 import { type PostSummaryDto, PostSummarySchema } from './dto.ts';
 import { LIST_DEFAULT_LIMIT, type ListFilter, ListQuery, listFilter } from './list-filter.ts';
 import { loadPosts, type PostRow, RANGE_MAX_POSTS } from './list-query.ts';
@@ -51,6 +52,7 @@ async function loadDestinations(trx: TenantDb, workspaceId: string, ids: readonl
       'state',
       'scheduled_at',
       'published_at',
+      'run_at',
       'remote_url',
       'last_error_code',
       'standing_approval_id',
@@ -110,6 +112,7 @@ function summaryOf(
       state: d.state,
       scheduledAt: iso(d.scheduled_at),
       publishedAt: iso(d.published_at),
+      nextPartAt: iso(nextPartAt(d)),
       remoteUrl: d.remote_url,
       lastErrorCode: d.last_error_code,
       customized: Boolean(d.customized),

@@ -19,12 +19,13 @@ export interface ItemRow {
   readonly remote_id: string | null;
   readonly anchor: unknown;
   readonly rendered_text: string | null;
+  readonly delay_minutes: number | null;
 }
 
 export function selectItems(trx: TenantDb, job: DestinationJob): Promise<ItemRow[]> {
   return trx
     .selectFrom('destination_items')
-    .select(['position', 'role', 'state', 'remote_id', 'anchor', 'rendered_text'])
+    .select(['position', 'role', 'state', 'remote_id', 'anchor', 'rendered_text', 'delay_minutes'])
     .where('workspace_id', '=', job.workspaceId)
     .where('destination_id', '=', job.id)
     .orderBy('position')
@@ -33,6 +34,19 @@ export function selectItems(trx: TenantDb, job: DestinationJob): Promise<ItemRow
 
 export function currentItem(rows: readonly ItemRow[]): ItemRow | undefined {
   return rows.find((row) => !SETTLED_ITEM_STATES.has(row.state));
+}
+
+// From the first delay on, every part has a due time and a late limit of its own (ADR-0104).
+export function isTimed(rows: readonly ItemRow[], position: number): boolean {
+  return rows.some(
+    (row) => row.position <= position && row.state !== 'skipped' && row.delay_minutes !== null,
+  );
+}
+
+export function hasLateLimit(rows: readonly ItemRow[]): boolean {
+  const current = currentItem(rows);
+  if (current === undefined) return rows.length === 0;
+  return current.position === 0 || isTimed(rows, current.position);
 }
 
 export function anchorOf(value: unknown): ItemAnchor | undefined {
@@ -66,7 +80,10 @@ export function stepsFor(postType: PostTypeSpec, role: ItemRole): readonly PostS
   return role === 'comment' ? (postType.comment?.steps ?? []) : postType.steps;
 }
 
-export function frozenSkips(postType: PostTypeSpec, items: readonly PublishItem[]): Set<number> {
+export function frozenSkips(
+  postType: PostTypeSpec,
+  items: readonly Pick<PublishItem, 'position' | 'role'>[],
+): Set<number> {
   const skipped = new Set<number>();
   let threads = 0;
   for (const item of items) {

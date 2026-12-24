@@ -1,7 +1,10 @@
 import { execFile } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import type { PgLauncher } from './backup/pg-tools.ts';
 
 const DB = join(import.meta.dirname, '../../../../../packages/db');
@@ -56,4 +59,26 @@ export async function migrationSql(name: string): Promise<string> {
   const file = (await readdir(MIGRATIONS)).find((entry) => entry.endsWith(`_${name}.sql`));
   if (file === undefined) throw new Error(`no migration is called ${name}`);
   return await readFile(join(MIGRATIONS, file), 'utf8');
+}
+
+export interface LinkOwner {
+  readonly workspaceId: string;
+  readonly userId: string;
+}
+
+export async function insertOpenLink(
+  trx: TenantDb,
+  { workspaceId, userId }: LinkOwner,
+): Promise<void> {
+  await trx
+    .insertInto('review_links')
+    .values({
+      workspace_id: workspaceId,
+      token_hash: randomBytes(32),
+      invitee_email: 'client@outside.test',
+      invitee_email_normalized: 'client@outside.test',
+      expires_at: sql<Date>`now() + interval '7 days'`,
+      created_by: userId,
+    })
+    .execute();
 }

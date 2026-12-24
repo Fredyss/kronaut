@@ -19,7 +19,10 @@ function entry(at: string, ...states: string[]): Entry {
     at,
     day: local.toPlainDate().toString(),
     hour: local.hour,
-    destinations: states.map((state) => ({ state })),
+    destinations: states.map((state) => ({
+      state: state.replace('live ', ''),
+      publishedAt: state === 'published' || state.startsWith('live ') ? at : null,
+    })),
   } as unknown as Entry;
 }
 
@@ -31,6 +34,8 @@ describe('which posts offer a copy', () => {
     [['published', 'canceled'], true],
     [['published', 'failed'], false],
     [['canceled'], false],
+    [['live canceled'], true],
+    [['live retry_wait'], false],
     [['publishing'], false],
   ])('%j: %s', (states, offered) => {
     expect(copyable('owner', entry('2026-09-28T07:30:00Z', ...states))).toBe(offered);

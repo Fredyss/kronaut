@@ -99,6 +99,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
+/** @typedef {{}} Compose_Refused_Delayed_PartsInputs */
 /** @typedef {{}} Compose_Refused_Item_OrderInputs */
 /** @typedef {{}} Compose_Refused_Many_VideosInputs */
 /** @typedef {{}} Compose_Refused_Media_UnavailableInputs */
@@ -112,6 +113,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
+/** @typedef {{}} Compose_Start_Image_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FilledInputs */
@@ -1634,6 +1636,21 @@ export const compose_refused_channel_unavailable = /** @type {((inputs?: Compose
 /**
 * | output |
 * | --- |
+* | "This post can't be edited here because a reply or the first comment has a delay, which the composer can't show yet." |
+*
+* @param {Compose_Refused_Delayed_PartsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_refused_delayed_parts = /** @type {((inputs?: Compose_Refused_Delayed_PartsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Refused_Delayed_PartsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_refused_delayed_parts(inputs)
+	if (locale === "cs") return __cs.compose_refused_delayed_parts(inputs)
+	return __en.compose_refused_delayed_parts(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "This post can't be edited because its items are in an order the composer can't show." |
 *
 * @param {Compose_Refused_Item_OrderInputs} inputs
@@ -1825,6 +1842,21 @@ export const compose_reply_label = /** @type {((inputs: Compose_Reply_LabelInput
 	if (locale === "sk") return __sk.compose_reply_label(inputs)
 	if (locale === "cs") return __cs.compose_reply_label(inputs)
 	return __en.compose_reply_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The image couldn't be added. It may have been deleted." |
+*
+* @param {Compose_Start_Image_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_start_image_failed = /** @type {((inputs?: Compose_Start_Image_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Start_Image_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_start_image_failed(inputs)
+	if (locale === "cs") return __cs.compose_start_image_failed(inputs)
+	return __en.compose_start_image_failed(inputs)
 });
 /**
 * | output |

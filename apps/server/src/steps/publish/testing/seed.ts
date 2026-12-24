@@ -6,6 +6,7 @@ export const SEED_TEXT = 'Ahoj svet';
 export interface SeedItem {
   readonly role: 'thread' | 'comment';
   readonly text: string;
+  readonly delayMinutes?: number;
 }
 
 export interface SnapshotOptions {
@@ -50,6 +51,7 @@ export function seedSnapshot(ids: SnapshotIds, options: SnapshotOptions) {
             doc: doc(item.text),
             docSchemaV: 1,
             media: [],
+            ...(item.delayMinutes === undefined ? {} : { delayMinutes: item.delayMinutes }),
           })),
         ],
       },
