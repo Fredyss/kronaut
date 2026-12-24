@@ -37,6 +37,17 @@ describe('withinScanLimit', () => {
     expect(limited(requests, 10).a?.complete).toBe(false);
   });
 
+  it('charges the full price for the copy of a text that did not fit', () => {
+    const text = 'x'.repeat(11);
+    const { a } = limited({ a: request({ content: [text] }, { content: [text] }) }, 10);
+    expect(a?.channels.map(({ content }) => content)).toEqual([[], []]);
+  });
+
+  it('charges the full price for a text in the settings and in the post', () => {
+    const { a } = limited({ a: request({ content: ['12345'], settings: ['12345'] }) }, 9);
+    expect(a).toMatchObject({ channels: [{ content: [], settings: ['12345'] }] });
+  });
+
   it('stops at a text repeated through a whole thread on many channels', () => {
     const channel = { content: Array.from({ length: 25 }, () => 'x'.repeat(10_000)) };
     const posts = Array.from({ length: 100 }, (_, post) => {
