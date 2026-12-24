@@ -18,15 +18,15 @@ ADR-0056's entry points gain two `SECURITY DEFINER` functions for `kronaut_app`.
 
 ## Why
 
-- **`auth_sponsored_grants`:** after a password or factor change a person checks every key and agent they answer for ([ADR-0098](0098-second-factor-sign-in.md)). Row-level security shows the app one workspace at a time. The confirmation must cover all of them at one moment, or a key made meanwhile in another workspace would pass unseen.
+- **`auth_sponsored_grants`:** [ADR-0098](0098-second-factor-sign-in.md) shows a person their keys and agents after a password reset, and the same check follows every other password or factor change. The person confirms the whole list, so reading it, holding back new keys and writing the confirmation must sit in one transaction. Row-level security shows a transaction one workspace only.
 - **`workspace_member_email`:** a review link's invitee can't be a member ([ADR-0090](0090-what-a-reviewer-sees-and-decides.md)), and the app may read no other person's row in `users`. Migration `0053_review_link_votes` shipped this function and TEN-05 allows it, but no ADR listed it.
 
 ## Rejected
 
-- **Ask workspace by workspace** for the keys and agents: many short looks instead of one, and the confirmation would hold for none of them together.
+- **Ask workspace by workspace** for the keys and agents: one transaction per workspace, so a key could be made in one workspace while another is read, and the confirmation would cover a key nobody saw.
 - **Return only ids**, as the sweeps do: the page would then need one more read per workspace before it could show a name. The rows are the person's own, so there is nothing to hide from them.
 - **Use `workspace_member_profiles`** for the address: it hands out every member's name and email to answer yes or no.
 
 ## Revisit when
 
-Either function has to answer about someone other than the acting user, or outside the current workspace.
+`auth_sponsored_grants` has to answer about anyone but the acting user, or `workspace_member_email` has to answer about another workspace or say more than yes or no.
