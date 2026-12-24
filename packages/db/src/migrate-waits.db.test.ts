@@ -1,6 +1,6 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { migrate } from './migrate.ts';
 import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
 import { POSTGRES_IMAGE } from './testing.ts';
@@ -24,6 +24,21 @@ async function openSnapshot(url: string): Promise<pg.Client> {
   await client.query('begin isolation level repeatable read');
   await client.query('select 1');
   return client;
+}
+
+async function cancelBuild(url: string): Promise<void> {
+  await vi.waitFor(
+    async () => {
+      const rows = await query(
+        url,
+        `select pg_cancel_backend(pid) from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock'
+            and query ilike 'create index concurrently%'`,
+      );
+      expect(rows).toHaveLength(1);
+    },
+    { timeout: 10_000, interval: 50 },
+  );
 }
 
 async function indexState(url: string): Promise<readonly boolean[]> {
@@ -119,6 +134,40 @@ describe('what migrate waits for', () => {
       `delete from kronaut_meta.migrations where version = 3;
        update kronaut_meta.index_builds set index_name = 'ix_before_the_edit' where version = 3`,
     );
+    await expect(migrate({ connectionString: url })).rejects.toThrow(/already exists/);
+    expect(await indexState(url)).toEqual([true]);
+  });
+
+  it('records the new name when a migration builds under another one', async () => {
+    const url = await beforeTheIndex('index_name_recorded');
+    await migrate({ connectionString: url });
+    const forget = 'delete from kronaut_meta.migrations where version = 3';
+    await query(url, `drop index ${INDEX}`);
+    await query(url, "update kronaut_meta.index_builds set index_name = 'ix_before_the_edit'");
+    await query(url, forget);
+    await migrate({ connectionString: url });
+    await query(url, forget);
+
+    expect((await migrate({ connectionString: url })).applied).toEqual([
+      '0003_notification_email_index',
+    ]);
+    expect(await indexState(url)).toEqual([true]);
+  });
+
+  it('never drops an index built by hand after its own build failed', async () => {
+    const url = await beforeTheIndex('index_by_hand');
+    const backup = await openSnapshot(url);
+    try {
+      const failed = expect(migrate({ connectionString: url })).rejects.toThrow(/canceling/);
+      await cancelBuild(url);
+      await failed;
+    } finally {
+      await backup.end();
+    }
+    expect(await indexState(url)).toEqual([false]);
+    await query(url, `drop index ${INDEX}`);
+    await query(url, BUILD);
+
     await expect(migrate({ connectionString: url })).rejects.toThrow(/already exists/);
     expect(await indexState(url)).toEqual([true]);
   });
