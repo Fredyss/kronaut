@@ -30,6 +30,12 @@ async function signer(kid: string): Promise<Signer> {
 
 const issued: string[] = [];
 const lines: string[] = [];
+
+function remember(value: string): string {
+  issued.push(value);
+  return value;
+}
+
 const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
 
 async function token(
@@ -44,9 +50,7 @@ async function token(
     .setIssuedAt(NOW_S - 10)
     .setExpirationTime(claims.exp ?? NOW_S + 300);
   if (claims.nbf !== undefined) jwt.setNotBefore(claims.nbf);
-  const value = await jwt.sign(key.pair.privateKey);
-  issued.push(value);
-  return value;
+  return remember(await jwt.sign(key.pair.privateKey));
 }
 
 function encode(value: unknown): string {
@@ -101,6 +105,8 @@ function verifier(http: HttpClient, now: () => Temporal.Instant = () => NOW): Ac
 afterEach(() => {
   for (const created of verifiers.splice(0)) created.stop();
   vi.useRealTimers();
+  const logged = lines.splice(0).join('\n');
+  for (const value of issued) expect(logged).not.toContain(value);
 });
 
 describe('Cloudflare Access verifier', () => {
@@ -117,14 +123,15 @@ describe('Cloudflare Access verifier', () => {
     const { http } = certsServer(jwks(key));
     const access = verifier(http);
     await access.refresh();
-    const service = (aud: string) =>
-      new SignJWT({ type: 'app', common_name: 'client-id.access', sub: '' })
+    const service = async (aud: string) => {
+      const jwt = new SignJWT({ type: 'app', common_name: 'client-id.access', sub: '' })
         .setProtectedHeader({ alg: 'RS256', kid: key.kid })
         .setAudience([aud])
         .setIssuer(ISS)
         .setIssuedAt(NOW_S - 10)
-        .setExpirationTime(NOW_S + 300)
-        .sign(key.pair.privateKey);
+        .setExpirationTime(NOW_S + 300);
+      return remember(await jwt.sign(key.pair.privateKey));
+    };
     expect(await access.verify(await service(AUD))).toEqual({ ok: true });
     expect(await access.verify(await service('another-aud'))).toEqual({
       ok: false,
@@ -140,8 +147,8 @@ describe('Cloudflare Access verifier', () => {
     await access.refresh();
     const header = encode({ alg: 'RS256', kid: 'k1' });
     const payload = encode({ aud: AUD, iss: ISS, exp: NOW_S + 300 });
-    const hs256 = `${encode({ alg: 'HS256', kid: 'k1' })}.${payload}.${encode('sig')}`;
-    const none = `${encode({ alg: 'none', kid: 'k1' })}.${payload}.`;
+    const hs256 = remember(`${encode({ alg: 'HS256', kid: 'k1' })}.${payload}.${encode('sig')}`);
+    const none = remember(`${encode({ alg: 'none', kid: 'k1' })}.${payload}.`);
     const cases: [string | null, string][] = [
       [null, 'missing'],
       ['', 'missing'],
@@ -256,17 +263,5 @@ describe('Cloudflare Access verifier', () => {
     await expect(
       bootAccess({ aud: AUD, teamDomain: TEAM }, logger, () => NOW, http),
     ).rejects.toThrow('dns failure');
-  });
-
-  it('never logs a token', async () => {
-    const key = await signer('k1');
-    const { http } = certsServer(jwks(key));
-    const access = verifier(http);
-    await access.refresh();
-    expect(await access.verify(await token(key))).toEqual({ ok: true });
-    expect(await access.verify(await token(key, {}, 'unknown'))).toMatchObject({ ok: false });
-    for (const value of issued) {
-      expect(lines.some((line) => line.includes(value))).toBe(false);
-    }
   });
 });

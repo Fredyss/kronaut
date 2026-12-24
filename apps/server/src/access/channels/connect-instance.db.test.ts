@@ -19,7 +19,6 @@ import {
   CODE,
   connectedId,
   db,
-  lines,
   owner,
   SYSTEM,
   startConnect,
@@ -290,11 +289,5 @@ describe('instance-scoped connect callback', () => {
     const rows = await apps();
     expect(rows.map((r) => r.status)).toEqual(['misconfigured', 'active']);
     expect(starts.at(-1)?.app.clientId).toBe(rows[1]?.client_id);
-  });
-
-  it('never logs the client secret or the access token', async () => {
-    connectedId(await callback(await begin(HOST)));
-    expect(lines.length).toBeGreaterThan(0);
-    expect(lines.join('\n')).not.toContain('CANARY_');
   });
 });

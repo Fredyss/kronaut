@@ -168,7 +168,7 @@
 
 ## Also
 
-- **Idempotency (ADR-0040):** every mutating write, UI included, goes through `idempotency_keys(workspace_id, actor_key, key)`. Same key with a different body → 409. In one server process, requests with the same key run one after another and the later ones replay the first answer, or run if it failed; with 8 already waiting, the next gets 409 `conflict` (`base/http/pipeline/slot-queue.test.ts`).
+- **Idempotency (ADR-0040):** every mutating write, UI included, goes through `idempotency_keys(workspace_id, actor_key, key)`. Same key with a different body → 409. In one server process, requests with the same key run one after another and the later ones replay the first answer, or run if it failed; with 8 already waiting, the next gets 409 `conflict` (`base/http/pipeline/slot-queue.test.ts`). A route that asks another service first is bound with `bindPreparedRoute`: the stored answer is looked up, the outside call runs with no transaction open, and only then are the key and the write taken in one transaction. That transaction first checks that the session is still open, locks the caller's membership and authorizes the route's action again, because either can change during the call; the redirect that finishes a channel connect and the consent for a connected agent do the same before they save. Only idempotent session routes can be prepared. A retry after a failure therefore repeats the outside call, so it must be a read. At most 3 of these calls per workspace and 8 per server process run at once; the next gets 503 `unavailable` with `Retry-After`.
 - **Audit (ADR-0015):**
   - insert-only (`REVOKE UPDATE, DELETE`), `occurred_at` = transaction time, monthly partitions
   - ids and codes only, no content or tokens

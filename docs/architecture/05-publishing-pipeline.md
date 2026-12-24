@@ -82,7 +82,7 @@
 
    A lease renewal that matches zero rows aborts the provider's `signal`.
 4. **Call the provider** outside any DB transaction and persist `provider_state` after each step (upload → container → publish). Media reach the provider through `ctx.media`: bytes, or a signed URL for providers that fetch by URL, with the TTLs from [Media](07-media.md) (~1 h image, ~6 h video), signed afresh on every attempt.
-5. **Finalize** in one transaction (post locked first, retried on `40P01`/`40001` so a recorded send is never dropped), fenced by `claimed_attempt_id = $me` (an expired lease alone does not fence it out): destination state, remote_id/url, attempt outcome, audit event, webhook event + deliveries, media GC marks. `posts.publish_summary` is not written here; `trg_publish_summary` derives it (see [Partial success](#partial-success)).
+5. **Finalize** in one transaction (post locked first, retried on `40P01`/`40001` and when no database connection comes free in time so a recorded send is never dropped), fenced by `claimed_attempt_id = $me` (an expired lease alone does not fence it out): destination state, remote_id/url, attempt outcome, audit event, webhook event + deliveries, media GC marks. `posts.publish_summary` is not written here; `trg_publish_summary` derives it (see [Partial success](#partial-success)).
    - If the reaper already moved the row to `verifying/interrupted_after_send` and it still carries my attempt id, a `published` outcome goes straight to `published` (`resolution = 'api'`); any other outcome is only recorded on the attempt and the row stays `verifying`.
    - If another attempt has claimed the row since, the outcome is recorded on my attempt row only. Reconciliation promotes it later.
 
