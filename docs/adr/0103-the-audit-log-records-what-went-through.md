@@ -23,7 +23,8 @@ Sign-ins, failed ones included, are not part of this: they go to `security_event
 
 - The worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it.
 - It writes none when it moves scheduled times after a time zone rule changes.
-- It writes none when it marks a channel as needing a new sign-in, or a provider app as misconfigured.
+- It writes none when it marks a channel as needing a new sign-in, or a provider app as misconfigured. The routes that connect a channel mark such an app without a row too.
+- It writes none when a series ends by itself.
 - Taking a stopped destination back to draft (`destination.returned_to_draft`) is recorded, but without the policy version.
 
 ## Why

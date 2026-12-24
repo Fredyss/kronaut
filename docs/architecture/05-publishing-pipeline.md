@@ -236,7 +236,7 @@ The trigger locks the post row before counting, so concurrent finalizes cannot l
 
 ## Audit
 
-The worker writes one `audit_events` row for each transition it makes into `published`, `failed`, `blocked`, `unconfirmed`, `awaiting_manual` or `canceled`: `actor_kind = 'system'`, `surface = 'worker'`, `action = 'destination.<state>'`, `correlation_id` = the attempt id (a fresh one for a claim-time block). `retry_wait`, `verifying` and the claim itself are not audited.
+The worker writes one `audit_events` row for each transition it makes into `published`, `failed`, `blocked`, `unconfirmed`, `awaiting_manual` or `canceled`: `actor_kind = 'system'`, `surface = 'worker'`, `action = 'destination.<state>'`, `correlation_id` = the attempt id (a fresh one for a claim-time block). `retry_wait`, `verifying` and the claim itself are not audited. Nor is what the worker only refreshes from a network or a link shortener: metrics, click counts, and a channel's name, handle, profile link and limits.
 
 ## Webhook events (ADR-0031)
 
