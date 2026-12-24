@@ -18,6 +18,7 @@ export const USAGE_MAX_POSTS = 50;
 
 const LibraryItemSchema = LibraryAssetSchema.extend({
   usageCount: z.number().int().nonnegative(),
+  brandImage: z.boolean(),
 });
 
 export const LibraryPageSchema = z.object({
@@ -95,6 +96,11 @@ export async function listLibrary(
         'usage_count',
       ),
     )
+    .select(
+      sql<boolean>`EXISTS (SELECT 1 FROM brand_images b WHERE b.workspace_id = m.workspace_id AND b.media_asset_id = m.id)`.as(
+        'brand_image',
+      ),
+    )
     .where('m.workspace_id', '=', workspaceId)
     .where('m.in_library', '=', true)
     .where('m.deleted_at', 'is', null)
@@ -113,6 +119,7 @@ export async function listLibrary(
     items: assets.map((asset, index) => ({
       ...asset,
       usageCount: Number(page[index]?.usage_count ?? 0),
+      brandImage: page[index]?.brand_image ?? false,
     })),
     nextCursor:
       rows.length > filter.limit && last !== undefined ? encodePublicId('media', last.id) : null,

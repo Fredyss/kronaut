@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ApiClientContext } from '../../base/api/client.ts';
-import { BrandSettingsPage } from './settings-page.tsx';
+import { App, createApp } from '../../app.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 
 afterEach(cleanup);
 
@@ -31,15 +31,18 @@ function mount() {
     return Response.json(ACME, { status: 201 });
   };
   const client = createApiClient({ baseUrl: 'http://kronaut.test', fetch });
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <ApiClientContext.Provider value={client}>
-        <BrandSettingsPage />
-      </ApiClientContext.Provider>
-    </QueryClientProvider>,
+  const { router, queryClient } = createApp(
+    client,
+    createMemoryHistory({ initialEntries: ['/settings/brands'] }),
   );
+  render(<App router={router} queryClient={queryClient} client={client} />);
   return created;
 }
+
+warmUp(async () => {
+  mount();
+  await screen.findByRole('textbox', { name: 'New brand name' }, COLD);
+});
 
 describe('brand settings', () => {
   it('creates a brand, then says when the name is taken', async () => {
@@ -49,6 +52,8 @@ describe('brand settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add brand' }));
     expect(await screen.findByRole('textbox', { name: 'Name of brand Acme' })).toBeDefined();
     expect(screen.getByText('0 channels')).toBeDefined();
+    const style = screen.getByRole('link', { name: 'Style of brand Acme' });
+    expect(style.getAttribute('href')).toBe('/settings/brands/brand_a');
     expect((input as HTMLInputElement).value).toBe('');
 
     fireEvent.change(input, { target: { value: 'acme' } });

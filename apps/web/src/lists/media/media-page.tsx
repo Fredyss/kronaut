@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { meQuery } from '../../base/api/me.ts';
 import { m as mediaText } from '../../i18n/media.ts';
+import { DRAFT_ROLES } from '../../records/posts/permissions.ts';
 import { MediaLibrary } from './library.tsx';
 
 export function MediaPage() {
@@ -13,7 +14,9 @@ export function MediaPage() {
         <h1 className="font-semibold text-2xl tracking-tight">{mediaText.media_title()}</h1>
         <p className="text-muted-foreground text-sm">{mediaText.media_subtitle()}</p>
       </header>
-      {workspace === undefined ? null : <MediaLibrary workspaceId={workspace.id} />}
+      {workspace === undefined ? null : (
+        <MediaLibrary workspaceId={workspace.id} canMake={DRAFT_ROLES.has(workspace.role)} />
+      )}
     </section>
   );
 }

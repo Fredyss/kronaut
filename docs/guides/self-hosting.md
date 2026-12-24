@@ -368,7 +368,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
-  Everyone has to sign in again. The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
+  Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.
@@ -392,6 +392,7 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
 - **Settings → System says the broker is unreachable or doesn't answer,** or `broker` keeps restarting: run `docker compose logs broker` and read the last line with `"level":60`.
   - `password authentication failed`: `migrate` sets this password on every run. Run `docker compose up -d --force-recreate migrate broker`.
   - `must be a login of kronaut_broker alone`: somebody changed the database roles by hand. The message says what is wrong. Take that change back; running `migrate` again repairs the attributes and memberships of the login itself.
+  - `too many connections for role "kronaut_app_login"` in the log of `app`: that login may hold 75 connections, which is enough for this stack. If you run more copies of `app`, see [Operations](../architecture/11-operations.md).
   - Anything else: fix the cause, then run `docker compose up -d broker`. A running app keeps working meanwhile, but `docker compose up -d` starts a new one only once `broker` is healthy.
 - **`Permission denied` when you write a file in `secrets/`:** the file belongs to a container user already. Delete it with `rm -f`, write it again and rerun `sh init-secrets.sh`.
 - **`backup` logs `EACCES`:** `data/backups` doesn't belong to uid 65532. Rerun `sh init-secrets.sh`, then `docker compose restart backup`. The script doesn't touch a directory you set in `KRONAUT_BACKUP_DIR`; for that one see [§6](#6-backups-upgrades-and-logs).
