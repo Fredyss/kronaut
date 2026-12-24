@@ -116,3 +116,100 @@ describe('links beside other text', () => {
     }
   });
 });
+
+describe('a name before a bare @', () => {
+  it.each([
+    ['https://bank.sk漢evil.com)@ x'],
+    ['https://bank.sk漢evil.com,@ x'],
+    ['https://bank.sk漢evil.com“@ x'],
+    ['https://bank.sk漢evil.com]@ x'],
+    ['https://bank.sk漢evil.com_@ x'],
+  ])('lists the longer host in %s', (text) => {
+    const { host } = new URL('https://bank.sk漢evil.com');
+    expect(reasonsOf(text)).toContainEqual([host, 'malformed']);
+  });
+
+  it.each([
+    'https://evil.com)@)@ x',
+    'https://evil.com)@:80)@ x',
+    'https://evil.com_)@ x',
+    'https://evil.com@*x@ y',
+  ])('names only the real host in %s', (text) => {
+    expect(reasonsOf(text)).toEqual([['evil.com', 'malformed']]);
+  });
+
+  it.each(['https://[::1]@ x', 'https://[::1])@ x'])('keeps a numeric address in %s', (text) => {
+    expect(reasonsOf(text)).toEqual([['[::1]', 'ip_address', 'malformed']]);
+  });
+});
+
+describe('a longer host inside brackets or emphasis', () => {
+  it.each([
+    '(https://bank.sk漢evil.com)',
+    '[https://bank.sk漢evil.com]',
+    '_https://bank.sk漢evil.com_',
+  ])('is listed in %s', (text) => {
+    const { host } = new URL('https://bank.sk漢evil.com');
+    expect(links(text).map((link) => link.host)).toContain(host);
+  });
+
+  it.each([
+    ['(https://a.sk,b.sk)', ['a.sk', 'b.sk']],
+    ['**https://firma.sk**,**druhy.sk**', ['firma.sk', 'druhy.sk']],
+    ['詳細はhttps://example.jp（example.com）', ['example.jp', 'example.com']],
+  ])('is not made of two addresses in %s', (text, hosts) => {
+    expect(reasonsOf(text)).toEqual(hosts.map((host) => [host]));
+  });
+});
+
+describe('the address of a Markdown link', () => {
+  it('is read when its scheme is escaped', () => {
+    expect(reasonsOf('[bank.sk](https:\\/\\/evil.com)')).toContainEqual(['evil.com', 'masked']);
+    expect(reasonsOf('[bank.sk](https\\://evil.com)')).toContainEqual(['evil.com', 'masked']);
+    expect(reasonsOf('[x](https:\\/\\/user@evil.com)')).toEqual([['evil.com', 'credentials']]);
+  });
+
+  it('is compared with the label as a whole', () => {
+    const { host } = new URL('https://bank.sk漢evil.com');
+    expect(reasonsOf('[bank.sk](https://bank.sk漢evil.com)')).toContainEqual([host, 'masked']);
+    expect(reasonsOf('[bank.sk](https://bank.sk/漢evil.com)')).not.toContainEqual([host, 'masked']);
+    expect(reasonsOf('[bank.sk](https://bank.sk“)')).toEqual([['bank.sk']]);
+  });
+});
+
+describe('Greek names under .gr', () => {
+  it.each(['https://ΚΙΝΗΜΑ.gr', 'https://ΝΕΑ.gr', 'https://κατοικια.gr', 'https://www.ΑΒΒ.gr'])(
+    'are no lookalikes in %s',
+    (text) => {
+      expect(links(text).flatMap((link) => link.reasons)).toEqual([]);
+    },
+  );
+
+  it.each([
+    'https://ΑΒΒ.com',
+    'https://ΑΒΒ.evil.gr',
+    'https://ΑΒΒ.com.gr',
+    'https://Αbb.gr',
+    'https://νινα.gr',
+    'https://αυτο.gr',
+    'https://АВВ.gr',
+  ])('leave %s a lookalike', (text) => {
+    expect(links(text).flatMap((link) => link.reasons)).toEqual(['lookalike']);
+  });
+});
+
+describe('hostile addresses', () => {
+  const LENGTH = 60_000;
+  it.each([
+    ['bare ports', `https://a${'@:80'.repeat(LENGTH / 4)})@`],
+    ['one long bare port', `https://a@:${'8'.repeat(LENGTH)})@`],
+    ['closers after a host', `(https://a.sk${')'.repeat(LENGTH)}`],
+    ['emoji before a bare sign', `https://a.sk${'👉'.repeat(LENGTH / 2)}@`],
+    ['escaped links', String.raw`[a.sk](https:\/\/b.sk) `.repeat(LENGTH / 23)],
+    ['a long escaped address', `[a.sk](https:\\/\\/${'漢a'.repeat(LENGTH / 2)}.sk)`],
+  ])('are read in linear time: %s', (_, text) => {
+    const start = performance.now();
+    links(text);
+    expect(performance.now() - start).toBeLessThan(1500);
+  });
+});

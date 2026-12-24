@@ -1,4 +1,5 @@
 import { extractXUrls, hasKnownTld } from './count-x.ts';
+import { isLookalike } from './lookalike.ts';
 
 export const LINK_REASONS = [
   'credentials',
@@ -43,12 +44,16 @@ const SENTENCE_END = '.,;:!?\u{3002}\u{FF0E}\u{FF61}';
 const NO_HOST = /(?<!@)@+(?::\d*)?$/;
 const HOST_NEXT = /^@[\p{L}\p{N}[]/u;
 const PATH_NEXT = /^(?:\/|:\d|[?#][\p{L}\p{N}])/u;
+const BARE_PORT = /@:\d*(?![\p{L}\p{M}\p{N}_.-])/gu;
+const HOST_LAST = /[\p{L}\p{M}\p{N}]/u;
+const IPV6_OPEN = /\[[\da-f:.]*$/i;
 const PORT = /:\d*$/;
 const HOST_RUN = /[\p{L}\p{M}\p{N}_.\u{3002}\u{FF0E}\u{FF61}-]+/gu;
 const DOT = /[.\u{3002}\u{FF0E}\u{FF61}]/u;
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 const MASKED =
-  /\[((?:\\[\s\S]|[^[\]\\]|\[(?:\\[\s\S]|[^[\]\\]){0,100}\](?!\()){1,500})\]\(\s*<?(https?:\/\/[^\s)>]+)/giu;
+  /\[((?:\\[\s\S]|[^[\]\\]|\[(?:\\[\s\S]|[^[\]\\]){0,100}\](?!\()){1,500})\]\(\s*<?(https?\\?:\\?\/\\?\/[^\s)>]+)/giu;
+const ESCAPED_SCHEME = /^(https?)\\?:\\?\/\\?\//i;
 const ESCAPED = /\\([!-/:-@[-`{-~])/g;
 const IGNORED = /(?![\t-\r\u{85}])[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
 const IP_HOST = /^(?:\d+\.\d+\.\d+\.\d+|\[.*\])$/;
@@ -56,32 +61,12 @@ const ASCII_ENDING = /\.(?!xn--)[a-z\d-]+$/;
 const LABEL_MAX = 63;
 const TYPED_MAX = 253;
 
-const TWIN_LETTERS = ['Latn', 'Cyrl', 'Grek', 'Armn', 'Cher', 'Copt', 'Lisu'].map(
-  (script) => new RegExp(String.raw`\p{sc=${script}}`, 'u'),
-);
-const RARE_LETTER = /[\p{sc=Cher}\p{sc=Copt}\p{sc=Lisu}]/u;
-const PHONETIC = /[\u{0250}-\u{02AF}\u{1D00}-\u{1DBF}\u{A720}-\u{A7FF}\u{AB30}-\u{AB6F}]/u;
-const NOT_IN_LABEL = /[^\p{L}\p{M}\p{N}_-]/u;
-const LATIN_TWINS = /^[аеорсухіјѕԁһӏԛԝгпкмтвнοανρτικυεօոսհյցքզѵլ\d-]+$/u;
-const WRITTEN_TWINS =
-  /^[аеорсухіјѕԁһӏԛԝгпкмтвнοανρτικυεօոսհյցքզѵլАВСЕНІЈКМОРЅТУХԚԜҺӀΑΒΕΖΗΙΚΜΝΟΡΤΥΧՕՍѴԼ\d-]+$/u;
-const DOTLESS_I_TLDS = new Set(['tr', 'az', 'ist', 'istanbul']);
-
-function isLookalike(written: string, tld: string): boolean {
-  const label = written.toLowerCase();
-  if (NOT_IN_LABEL.test(label) || PHONETIC.test(label)) return true;
-  if (label.normalize('NFKC') !== label) return true;
-  if (label.includes('ı') && !DOTLESS_I_TLDS.has(tld)) return true;
-  if (TWIN_LETTERS.filter((letter) => letter.test(label)).length > 1) return true;
-  if (!/^[a-z0-9-]+$/.test(tld) || /^[\d-]+$/.test(label)) return false;
-  return RARE_LETTER.test(label) || LATIN_TWINS.test(label) || WRITTEN_TWINS.test(written);
-}
-
 function hostReasons(written: string): LinkReason[] {
   const labels = written.split('.').filter((label) => label !== '');
   const tld = (labels.at(-1) ?? '').toLowerCase();
   const reasons: LinkReason[] = [];
-  if (labels.some((label) => isLookalike(label, tld))) reasons.push('lookalike');
+  if (labels.some((label, at) => isLookalike(label, tld, at === labels.length - 2)))
+    reasons.push('lookalike');
   if (labels.some((label) => label.toLowerCase().startsWith('xn--'))) reasons.push('encoded');
   return reasons;
 }
@@ -139,26 +124,35 @@ function splitUrl(url: string): UrlParts {
   };
 }
 
-function hostBeforeSign(named: string): string {
-  return splitUrl(named).authority.replace(NO_HOST, '') || named;
+// What stands after the last letter or digit, such as a closing bracket or quote, is the text around the host.
+function trimToHost(text: string): string {
+  const chars = [...text];
+  const last = chars.findLastIndex((char) => HOST_LAST.test(char));
+  const host = chars.slice(0, last + 1).join('');
+  return text[host.length] === ']' && IPV6_OPEN.test(host) ? `${host}]` : host;
+}
+
+function nameBeforeSign(authority: string): string | null {
+  return NO_HOST.test(authority) ? trimToHost(authority.replaceAll(BARE_PORT, '@')) : null;
 }
 
 // Browsers skip extra slashes after the scheme, and networks end a link before an @ that no host follows, so both work although they are written wrong.
 function readUrl(url: string): LinkHost {
   const { authority } = splitUrl(url);
-  const named = authority.replace(NO_HOST, '');
-  const link = readAuthority(named === authority ? named : hostBeforeSign(named));
-  if (named === authority && !EXTRA_SLASHES.test(url.replace(SCHEME, ''))) return link;
+  const named = nameBeforeSign(authority);
+  const before = named === null ? authority : splitUrl(named).authority.replace(NO_HOST, '');
+  const link = readAuthority(before);
+  if (named === null && !EXTRA_SLASHES.test(url.replace(SCHEME, ''))) return link;
   return { ...link, reasons: [...new Set([...link.reasons, 'malformed' as const])] };
 }
 
 // Without its bare @, the host can go on past the punctuation that readUrl ends it at.
 function readUrlBothWays(url: string): LinkHost[] {
   const link = readUrl(url);
-  const { authority } = splitUrl(url);
-  const named = authority.replace(NO_HOST, '');
-  const host = named === authority ? null : resolve(named);
-  if (host === null || !(ASCII_ENDING.test(host) || endsInTld(host))) return [link];
+  const named = nameBeforeSign(splitUrl(url).authority);
+  const host = named === null ? null : resolve(named);
+  if (named === null || host === null) return [link];
+  if (!(ASCII_ENDING.test(host) || endsInTld(host))) return [link];
   const whole = readAuthority(named);
   if (whole.host === link.host) return [link];
   return [link, { ...whole, reasons: [...new Set([...whole.reasons, 'malformed' as const])] }];
@@ -168,7 +162,10 @@ function readUrlBothWays(url: string): LinkHost[] {
 function widestHost(url: string): string[] {
   const body = url.replace(SCHEME, '').replace(EXTRA_SLASHES, '');
   const whole = trimSentence(body.slice(0, cutAt(body, /[/\\?#]/)));
-  return endsInTld(resolve(whole) ?? '') ? [whole] : [];
+  if (endsInTld(resolve(whole) ?? '')) return [whole];
+  const inner = trimToHost(whole);
+  const twoHosts = AFTER_HOST.test(inner.normalize('NFKC'));
+  return !twoHosts && endsInTld(resolve(inner) ?? '') ? [inner] : [];
 }
 
 function readAuthority(authority: string): LinkHost {
@@ -246,9 +243,13 @@ function withoutWww(host: string): string {
 
 function maskedHosts(text: string): LinkHost[] {
   return [...text.matchAll(MASKED)].flatMap(([, label = '', url = '']) => {
-    const address = url.replace(ESCAPED, '$1');
+    const raw = url.replace(ESCAPED_SCHEME, '$1://');
+    const address = raw.replace(ESCAPED, '$1');
     const shown = plainHosts(label.replace(ESCAPED, '$1')).map(({ host }) => withoutWww(host));
-    const targets = [...new Set([address, url])].flatMap(readUrlBothWays);
+    const targets = [...new Set([address, raw])].flatMap((link) => [
+      ...readUrlBothWays(link),
+      ...widestHost(link).map(readAuthority),
+    ]);
     return targets.flatMap((target): LinkHost[] => {
       const differs = shown.some((host) => host !== withoutWww(target.host));
       if (differs) return [{ ...target, reasons: [...target.reasons, 'masked'] }];
