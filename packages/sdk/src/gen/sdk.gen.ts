@@ -187,7 +187,7 @@ export const authReauthenticate = <ThrowOnError extends boolean = true>(options:
 /**
  * Make new recovery codes
  *
- * Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor.
+ * Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.
  */
 export const authRecoveryCodes = <ThrowOnError extends boolean = true>(options: Options<AuthRecoveryCodesData, ThrowOnError>): RequestResult<AuthRecoveryCodesResponses, AuthRecoveryCodesErrors, ThrowOnError> => (options.client ?? client).post<AuthRecoveryCodesResponses, AuthRecoveryCodesErrors, ThrowOnError>({
     security: [{
@@ -254,7 +254,7 @@ export const authTotpConfirm = <ThrowOnError extends boolean = true>(options: Op
 /**
  * Remove my authenticator app
  *
- * Removes the app and the recovery codes, and signs every other session of the user out. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. 422 with `second_factor_needed` for a person who must have a second factor.
+ * Removes the app and the recovery codes, and signs every other session of the user out. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.
  */
 export const authTotpRemove = <ThrowOnError extends boolean = true>(options: Options<AuthTotpRemoveData, ThrowOnError>): RequestResult<AuthTotpRemoveResponses, AuthTotpRemoveErrors, ThrowOnError> => (options.client ?? client).post<AuthTotpRemoveResponses, AuthTotpRemoveErrors, ThrowOnError>({
     security: [{
@@ -273,7 +273,7 @@ export const authTotpRemove = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Start setting up an authenticator app
  *
- * Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.
+ * Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.
  */
 export const authTotpStart = <ThrowOnError extends boolean = true>(options: Options<AuthTotpStartData, ThrowOnError>): RequestResult<AuthTotpStartResponses, AuthTotpStartErrors, ThrowOnError> => (options.client ?? client).post<AuthTotpStartResponses, AuthTotpStartErrors, ThrowOnError>({
     security: [{

@@ -25,7 +25,7 @@ This protects what the first release in [Goal](../GOAL.md) relies on: a human ke
 - Counting wrong codes, and the mails about them and about every factor change.
 - A record of how each session was opened.
 - `kronaut user` commands: print a setup link, clear a second factor, list who still lacks one.
-- Every restore ends every session.
+- Every restore ends every member session.
 - After a change that suggests a thief was in, the person sees the API keys and agents they sponsor, to keep or revoke.
 
 **Out (non-goals):**
@@ -286,7 +286,7 @@ All under `/v1/auth`, except the last two.
 5. A sign-in that overlaps a setup or a password change opens no session on the old state, and confirming a code while the operator's row lock is held waits instead of failing.
 6. The mail catalogue holds every text only the server shows, the four `meta_status_*` texts included, and `docs/specs/README.md` says so (carried over from #377). New email texts go there too.
 
-**Slice 2: getting back in.** `clear-second-factor`, `second-factor-missing`, and every restore ends every session. Done when:
+**Slice 2: getting back in.** `clear-second-factor`, `second-factor-missing`, and every restore ends every member session. Done when:
 
 1. Clearing removes the factor and every session of that person only, and writes the event.
 2. The list holds exactly the people who must have a factor and have none, instance admins included.

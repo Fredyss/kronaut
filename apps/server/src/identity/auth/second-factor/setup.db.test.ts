@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { errorOf, loginAs, PASSWORD, provisionTestWorkspace } from '../../../base/http/testing.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
+import { oneProofAtATime } from '../reauth.ts';
 import {
   begin,
   codeFor,
@@ -367,6 +368,24 @@ describe('wrong passwords and codes on the factor routes (AUTH-06)', () => {
     expect(last.status).toBe(401);
     expect(await me(rig, who.cookie)).toBeNull();
   });
+
+  it.each(['totp/start', 'totp/remove', 'recovery-codes'])(
+    'wait in the one line of password checks: %s',
+    async (path) => {
+      const who = await withFactor(rig, `line-${path.replace('/', '-')}`);
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const line = Array.from({ length: 5 }, () => oneProofAtATime(who.id, () => held));
+      const wrong = { password: WRONG, code: '000000' };
+      const refused = post(rig, path, wrong, who.cookie);
+      setTimeout(release, 1_000);
+      await Promise.all(line);
+      expect((await refused).status).toBe(429);
+      expect((await post(rig, path, wrong, who.cookie)).status).toBe(422);
+    },
+  );
 });
 
 describe('what the server writes down about a setup (SEC-01)', () => {
