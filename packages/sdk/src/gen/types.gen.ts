@@ -1214,10 +1214,13 @@ export type AgentAuthConnectedListResponses = {
             connectedAt: string;
             id: string;
             lastUsedAt: string | null;
+            loopback: boolean;
+            redirectHost: string | null;
             resourceScope: 'workspace' | 'restricted';
             scopes: Array<string>;
             sponsorId: string;
             sponsorName: string | null;
+            verifiedHost: string | null;
         }>;
     };
 };
@@ -6118,6 +6121,42 @@ export type ShortLinksPostResponses = {
 
 export type ShortLinksPostResponse = ShortLinksPostResponses[keyof ShortLinksPostResponses];
 
+export type ShortLinksPostClicksData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/posts/{postId}/short-links/clicks';
+};
+
+export type ShortLinksPostClicksErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ShortLinksPostClicksError = ShortLinksPostClicksErrors[keyof ShortLinksPostClicksErrors];
+
+export type ShortLinksPostClicksResponses = {
+    /**
+     * OK
+     */
+    200: {
+        links: Array<{
+            clicks: number | null;
+            destinationId: string;
+            longUrl: string;
+            readAt: string | null;
+            shortUrl: string;
+        }>;
+    };
+};
+
+export type ShortLinksPostClicksResponse = ShortLinksPostClicksResponses[keyof ShortLinksPostClicksResponses];
+
 export type PostsTagsReplaceData = {
     body: {
         tagIds: Array<string>;
@@ -7077,6 +7116,11 @@ export type StandingApprovalsListResponses = {
      */
     200: {
         items: Array<{
+            agent: {
+                ended: boolean;
+                kind: 'api_key' | 'oauth';
+                name: string;
+            };
             channelId: string;
             createdAt: string;
             dailyCap: number;
@@ -7096,7 +7140,7 @@ export type StandingApprovalsListResponse = StandingApprovalsListResponses[keyof
 
 export type StandingApprovalsGrantData = {
     body: {
-        channelId: string;
+        channelIds: Array<string>;
         dailyCap?: number;
         grantId: string;
         windowEnd: string;
@@ -7126,17 +7170,24 @@ export type StandingApprovalsGrantResponses = {
      * OK
      */
     201: {
-        channelId: string;
-        createdAt: string;
-        dailyCap: number;
-        grantId: string;
-        grantedBy: string;
-        id: string;
-        revokedAt: string | null;
-        revokedBy: string | null;
-        used: number;
-        windowEnd: string;
-        windowStart: string;
+        items: Array<{
+            agent: {
+                ended: boolean;
+                kind: 'api_key' | 'oauth';
+                name: string;
+            };
+            channelId: string;
+            createdAt: string;
+            dailyCap: number;
+            grantId: string;
+            grantedBy: string;
+            id: string;
+            revokedAt: string | null;
+            revokedBy: string | null;
+            used: number;
+            windowEnd: string;
+            windowStart: string;
+        }>;
     };
 };
 

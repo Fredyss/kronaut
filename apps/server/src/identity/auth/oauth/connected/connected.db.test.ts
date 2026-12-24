@@ -16,6 +16,7 @@ import {
   randomGrantToken,
   requestAs,
 } from '../../../../base/http/testing.ts';
+import { installJobQueue } from '../../../../infrastructure/jobs/job-queue.ts';
 import { agentAuthUrl, type Connection, connectAgent, mcpToolsList } from '../testing.ts';
 import { revokeDeadGrants } from './dead-grants.ts';
 
@@ -90,6 +91,7 @@ async function revokedReason(grantId: string): Promise<string | null> {
 beforeAll(async () => {
   test = await startTestDatabase();
   root = createDatabase({ connectionString: test.ownerUrl });
+  await installJobQueue(test.ownerUrl, root);
   db = createDatabase({ connectionString: test.appUrl });
   const instance = createTestInstance({ db });
   app = instance.app;
@@ -133,6 +135,9 @@ describe('connected agents', () => {
       sponsorName: 'owner',
       scopes: ['posts:read', 'posts:draft'],
       resourceScope: 'workspace',
+      redirectHost: 'chat.example.test',
+      loopback: false,
+      verifiedHost: null,
     });
     expect(item?.lastUsedAt).not.toBeNull();
     expect(items.every((entry) => entry.clientName === 'Chat agent')).toBe(true);

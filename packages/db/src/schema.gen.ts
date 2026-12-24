@@ -35,7 +35,9 @@ export interface AccessGrants {
   kind: string;
   last_used_at: Timestamp | null;
   name: string;
+  oauth_client_host: string | null;
   oauth_client_id: string | null;
+  oauth_redirect_origin: string | null;
   rate_limit_per_min: number | null;
   resource_scope: Generated<string>;
   revoked_at: Timestamp | null;
@@ -1001,6 +1003,9 @@ export interface Sessions {
 
 export interface ShortLinks {
   attempts: Generated<number>;
+  clicks: Int8 | null;
+  clicks_due_at: Timestamp | null;
+  clicks_read_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   destination_id: string;
   error_code: string | null;

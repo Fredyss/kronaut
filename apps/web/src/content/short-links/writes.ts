@@ -8,15 +8,23 @@ import { type Shortener, type ShortenerProvider, shortenerKey } from './queries.
 export interface ShortenerDraft {
   readonly provider: ShortenerProvider;
   readonly baseUrl: string;
+  readonly baseUrlEdited: boolean;
   readonly domain: string;
+  readonly domainEdited: boolean;
   readonly apiKey: string;
 }
 
-function shared(draft: ShortenerDraft) {
+function domainOf(draft: ShortenerDraft) {
   const domain = draft.domain.trim();
+  return { domain: domain === '' ? null : domain };
+}
+
+function changes(draft: ShortenerDraft) {
+  const apiKey = draft.apiKey.trim();
   return {
-    ...(draft.provider === 'kutt' ? { baseUrl: draft.baseUrl.trim() } : {}),
-    domain: domain === '' ? null : domain,
+    ...(draft.baseUrlEdited || apiKey !== '' ? { baseUrl: draft.baseUrl.trim() } : {}),
+    ...(draft.domainEdited ? domainOf(draft) : {}),
+    ...(apiKey === '' ? {} : { apiKey }),
   };
 }
 
@@ -39,10 +47,7 @@ export function useSaveShortener(workspaceId: string, connected: boolean, onDone
   const update = useKeyedWrite(
     {
       kind: 'replace',
-      request: (draft: ShortenerDraft) => {
-        const apiKey = draft.apiKey.trim();
-        return { path, body: { ...shared(draft), ...(apiKey === '' ? {} : { apiKey }) } };
-      },
+      request: (draft: ShortenerDraft) => ({ path, body: changes(draft) }),
       route: (client, keyed) => linkShortenerUpdate({ client, ...keyed }),
     },
     {
@@ -56,7 +61,12 @@ export function useSaveShortener(workspaceId: string, connected: boolean, onDone
       kind: 'create',
       request: (draft: ShortenerDraft) => ({
         path,
-        body: { ...shared(draft), provider: draft.provider, apiKey: draft.apiKey.trim() },
+        body: {
+          ...(draft.provider === 'kutt' ? { baseUrl: draft.baseUrl.trim() } : {}),
+          ...domainOf(draft),
+          provider: draft.provider,
+          apiKey: draft.apiKey.trim(),
+        },
       }),
       route: (client, keyed) => linkShortenerConnect({ client, ...keyed }),
     },

@@ -37,6 +37,7 @@ const LINES = {
   'standing_approval.used': 'notification_standing_used',
   'standing_approval.voided': 'notification_standing_voided',
   'standing_approval.revoked': 'notification_standing_revoked',
+  'standing_approval.agent_ended': 'notification_standing_agent_ended',
   'review_link.commented': 'notification_review_commented',
   'review_link.approved': 'notification_review_approved',
   'review_link.rejected': 'notification_review_rejected',

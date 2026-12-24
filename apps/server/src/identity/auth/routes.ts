@@ -51,7 +51,7 @@ const passwordResetRoute = defineRoute({
   response: z.object({ setup: z.boolean() }),
   summary: 'Set a new password with a one-time link',
   description:
-    'Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up an authenticator app.',
+    'Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up an authenticator app. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.',
   tags: ['auth'],
 });
 

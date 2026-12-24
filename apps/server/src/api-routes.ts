@@ -29,7 +29,7 @@ import type { BoundRoute, RequestContext } from './base/http/request.ts';
 import { systemRoutes } from './base/http/system-routes.ts';
 import type { ProviderRegistry } from './base/providers/providers.ts';
 import { postRoutes } from './flow/posts/routes.ts';
-import { endCover } from './flow/posts/schedule/standing-end.ts';
+import { endCover, requestEnder } from './flow/posts/schedule/standing-end.ts';
 import { authenticate } from './identity/auth/authenticate.ts';
 import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
 import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
@@ -110,6 +110,16 @@ function accountRoutes(deps: AuthDeps) {
   ];
 }
 
+async function onRevoked(
+  trx: TenantDb,
+  ctx: RequestContext,
+  workspaceId: string,
+  grantId: string,
+): Promise<void> {
+  const by = await requestEnder(trx, workspaceId, ctx);
+  await endCover(trx, by, workspaceId, { kind: 'grant', grantId });
+}
+
 export function apiRoutes({
   http,
   store,
@@ -124,8 +134,6 @@ export function apiRoutes({
   mailer = null,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
-  const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
-    endCover(trx, ctx, workspaceId, { kind: 'grant', grantId });
   const routes = [
     ...systemRoutes(http),
     ...accountRoutes({ ...http, keyring, mailer }),
@@ -153,7 +161,7 @@ export function apiRoutes({
     ...grantRoutes({ grantKey: http.keys.grant, onRevoked }),
     ...agentAuthRoutes({ db: http.db, grantKey: http.keys.grant, origin }),
     ...consentRoutes({ db: http.db, grantKey: http.keys.grant, origin, http: metadataHttp }),
-    ...connectedAgentRoutes({ grantKey: http.keys.grant, onRevoked }),
+    ...connectedAgentRoutes({ grantKey: http.keys.grant }),
     ...standingApprovalRoutes({ providers }),
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
