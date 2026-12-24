@@ -189,6 +189,11 @@
   - the database keeps the 7 days, not the app: a trigger sets the date only to now, refuses an undo after 7 days or without an owner, and `kronaut_app` has no `DELETE` on `workspaces`. `delete_workspace` and `purge_workspace_audit` refuse a workspace that is open, still in its 7 days, or while publishing is paused
   - the undo names the workspace in a `self` route, which checks in the database that the caller owns it; anything else is 404
   - its audit rows go with it. What stays is a receipt with ids and counts, and the deletion log, which holds ids and never a name or address
+- **Erasing a reviewer ([ADR-0107](../adr/0107-deleting-workspaces-and-erasing-people.md)):** can't be undone, so:
+  - only an owner's or admin's session reaches it (`settings:write`), with a password confirmed within the last 10 minutes; no key or agent can
+  - it covers every link to the address in this workspace, and revokes them first, so an open request loses the approval. Each link's row is locked first, so a comment or decision under way is either erased too or refused
+  - the decision itself stays as proof, with its time and link. The database lets nothing but the address change in it, only to a placeholder, and only through `erase_reviewer`
+  - the audit row and the deletion log hold the link ids, never the address
 - **Credentials (ADR-0021):**
   - a per-row DEK with AES-256-GCM, wrapped by `KRONAUT_KEK_<v>`
   - AAD = `aad_v|credential_id|workspace_id|provider`

@@ -5,7 +5,7 @@ import { needsReauth } from '../../base/api/errors.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 import { LoadState } from '../../base/ui/load-state.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
-import { Confirmed } from './confirmed.tsx';
+import { Confirmed } from '../../records/auth/confirmed.tsx';
 import { DeleteWorkspace } from './delete-workspace.tsx';
 import { ExportRow } from './export-row.tsx';
 import { isBeingMade, workspaceExportsQuery } from './exports.ts';
@@ -69,7 +69,13 @@ function Exports({ workspace }: { readonly workspace: Me['workspaces'][number] }
         workspace={workspace}
         onExport={busy || exports.data === undefined ? null : start}
       />
-      {asking ? <Confirmed onConfirmed={start} onClose={() => make.reset()} /> : null}
+      {asking ? (
+        <Confirmed
+          body={settingsText.settings_workspace_data_password()}
+          onConfirmed={start}
+          onClose={() => make.reset()}
+        />
+      ) : null}
     </>
   );
 }

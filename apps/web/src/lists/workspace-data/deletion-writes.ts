@@ -6,7 +6,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { ME_KEY } from '../../base/api/me.ts';
-import { failureOf, type Says } from '../../base/api/write-failure.ts';
+import { type Says, stepOf } from '../../base/api/write-failure.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 
 export type Undone = WorkspacesUndoDeletionResponse;
@@ -24,18 +24,6 @@ const UNDO_SAYS: Says = {
     not_found: () => settingsText.settings_closed_not_found(),
   },
 };
-
-interface Step {
-  readonly problem: string | null;
-  readonly asksPassword: boolean;
-}
-
-function stepOf(error: unknown, says: Says): Step {
-  const failure = error === null ? null : failureOf(error, says);
-  if (failure === null || failure.class === 'reauth') return { problem: null, asksPassword: false };
-  if (failure.class === 'step-up') return { problem: null, asksPassword: true };
-  return { problem: failure.text, asksPassword: false };
-}
 
 export function useDeleteWorkspace(
   workspaceId: string,

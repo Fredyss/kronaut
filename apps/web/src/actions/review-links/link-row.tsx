@@ -2,6 +2,7 @@ import { Button, ConfirmDelete, toast } from '@kronaut/ui';
 import { useState } from 'react';
 import type { Formats } from '../../base/locale/formats.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
+import { EraseReviewer } from './erase-reviewer.tsx';
 import type { ReviewLink } from './queries.ts';
 import { useRevokeReviewLink } from './writes.ts';
 
@@ -68,22 +69,24 @@ function RevokeButton({
   );
 }
 
+function inviteeText({ erased, inviteeName, inviteeEmail }: ReviewLink): string {
+  if (erased) return settingsText.settings_review_links_erased();
+  return inviteeName === null ? inviteeEmail : `${inviteeName} · ${inviteeEmail}`;
+}
+
 interface LinkRowProps {
+  readonly mayErase: boolean;
   readonly workspaceId: string;
   readonly link: ReviewLink;
   readonly formats: Formats;
 }
 
-export function LinkRow({ workspaceId, link, formats }: LinkRowProps) {
+export function LinkRow({ workspaceId, link, formats, mayErase }: LinkRowProps) {
   const at = (iso: string) => formats.stamp.format(new Date(iso));
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
       <div className="flex min-w-0 flex-col gap-0.5 text-sm">
-        <span className="font-medium">
-          {link.inviteeName === null
-            ? link.inviteeEmail
-            : `${link.inviteeName} · ${link.inviteeEmail}`}
-        </span>
+        <span className="font-medium">{inviteeText(link)}</span>
         <span className="text-muted-foreground">
           {[
             statusText(link.status),
@@ -99,7 +102,12 @@ export function LinkRow({ workspaceId, link, formats }: LinkRowProps) {
             : settingsText.settings_review_links_last_opened({ when: at(link.lastUsedAt) })}
         </span>
       </div>
-      {link.status === 'active' ? <RevokeButton workspaceId={workspaceId} link={link} /> : null}
+      <div className="flex flex-wrap gap-2">
+        {link.status === 'active' ? <RevokeButton workspaceId={workspaceId} link={link} /> : null}
+        {mayErase && !link.erased ? (
+          <EraseReviewer workspaceId={workspaceId} link={link} formats={formats} />
+        ) : null}
+      </div>
     </li>
   );
 }

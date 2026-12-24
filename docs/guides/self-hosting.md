@@ -356,7 +356,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   docker compose run --rm cli kronaut deletions list
   ```
 
-  It names each workspace that is back and prints the commands to run, in order; put `docker compose run --rm cli` in front of each. A command only says what it would do until you add `--yes`. If it says that the deletion log doesn't go back to the first deletion, add `--file /backup/deletions.jsonl`: that copy lies beside the archives, so copy it off the host with them and put it back into `data/backups/` first. Then review the paused posts and run `docker compose run --rm cli kronaut release`.
+  It names each workspace that is back and prints the commands to run, in order; put `docker compose run --rm cli` in front of each. A command only says what it would do until you add `--yes`. It also names each erased reviewer who is back, with their address and workspace: an owner or admin erases them again under **Settings → Review links**. If it says that the deletion log doesn't go back to the first deletion, add `--file /backup/deletions.jsonl`: that copy lies beside the archives, so copy it off the host with them and put it back into `data/backups/` first. Then review the paused posts and run `docker compose run --rm cli kronaut release`.
 - **Other ways to put the database back,** such as a volume snapshot: keep `app` stopped, run `docker compose run --rm cli kronaut restore-complete`, and only then start the stack and go on as after an import.
 - **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts.
 - **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
@@ -400,6 +400,8 @@ docker compose run --rm cli kronaut workspace undo-deletion <workspace id>
 ```
 
 Both only say what they would do until you add `--yes`. Backups hold a deleted workspace until they rotate out, about 5 weeks. Before you go back to a Kronaut version without this feature, undo the open deletions or let them finish.
+
+An owner or admin erases a reviewer, someone outside the workspace who got a review link, under **Settings → Review links → Erase this reviewer**. It ends every review link to that address in the workspace and removes the name and address from the links, comments and decisions. It can't be undone. Backups keep both until they rotate out.
 
 ## 7. Troubleshooting
 

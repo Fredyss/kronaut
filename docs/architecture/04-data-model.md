@@ -29,6 +29,9 @@
   - **Functions:** `sweep_deletable_workspaces`, `purge_workspace_audit` (counts what it deleted in the new `workspaces.deletion_audit_rows`) and `delete_workspace`, which also writes the receipts and takes the organization of its last workspace along. `auth_user_closed_workspaces` lists the actor's own closed workspaces, `list_pending_deletions` all of them for the operator.
   - **Restores:** `instance_mark_restored()` gives every closed workspace its 7 days again. `instance_state.deletion_log_id`, set once through `instance_set_deletion_log`, names the server's first deletion log.
   - **Webhooks:** `sweep_due_webhook_deliveries` leaves out closed workspaces.
+- `0065_reviewer_erasure`: erasing a reviewer (ADR-0107).
+  - **Function:** `erase_reviewer(p_email_normalized)` works for the acting member in the current workspace, once every link to the address is revoked (KR001 otherwise). In `review_links`, `comments` and `approval_decisions` the address becomes `erased-<id of their oldest link>@erased.invalid` and the name goes; their sessions and stored idempotent answers are deleted. It returns the ids of the links.
+  - **Guards:** `trg_review_link_guard` and the update guard of `approval_decisions`, now `trg_decision_guard`, let only the table's owner, as whom the function runs, change an address to such a placeholder, with nothing else in the row but the link's invitee name. No link can be made for a placeholder (KR005).
 
 **Conventions**
 
@@ -47,7 +50,7 @@
 - `withActor(actor, fn)` sets only `app.actor`, for login and account pages before a workspace is chosen.
 - Only `TenantDb` is exported; a lint bans importing the raw db.
 - Global tables (no `workspace_id`) are default-deny. `kronaut_app` gets only the grants listed in ADR-0056; users, sessions, recovery codes and security events are limited to the actor's own rows, and organization rows to the current workspace's organization. The global `oauth_clients` table is reached only through `oauth_client_*` definer functions (ADR-0092).
-- Everything that crosses tenants goes through an allowlisted `SECURITY DEFINER` function (ADR-0056): `auth_*` lookups, `provision_*`, `instance_*`, one `sweep_*` per job, `purge_instance_retention`, `purge_workspace_audit`, `delete_workspace`, `maintain_audit_partitions` and `slo_publish_stats`. Sweeps return `(workspace_id, id)` only, or the workspace id alone, cap the batch at 1000, order deterministically and return nothing while publishing is paused; the caller re-reads each row inside `withTenant()`.
+- Everything that crosses tenants goes through an allowlisted `SECURITY DEFINER` function (ADR-0056): `auth_*` lookups, `provision_*`, `instance_*`, one `sweep_*` per job, `purge_instance_retention`, `purge_workspace_audit`, `delete_workspace`, `erase_reviewer`, `maintain_audit_partitions` and `slo_publish_stats`. Sweeps return `(workspace_id, id)` only, or the workspace id alone, cap the batch at 1000, order deterministically and return nothing while publishing is paused; the caller re-reads each row inside `withTenant()`.
 - The CLI connects as a login role granted `kronaut_operator`, the only role that can release a paused instance or write entitlements, instance-wide provider apps and client signing keys.
 - The `graphile_worker` schema belongs to the migration role, which installs and upgrades it after the Kronaut migrations; `kronaut_app` gets DML and EXECUTE there, never DDL (ADR-0046).
 

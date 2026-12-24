@@ -2,7 +2,7 @@ import { SettingsCard, SettingsPage } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { meQuery } from '../../base/api/me.ts';
+import { isManager, meQuery } from '../../base/api/me.ts';
 import { browserTimeZone } from '../../base/locale/browser.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { useFormats } from '../../base/locale/formats.ts';
@@ -12,7 +12,12 @@ import { canShareForReview } from '../../records/posts/permissions.ts';
 import { LinkRow } from './link-row.tsx';
 import { reviewLinksQuery } from './queries.ts';
 
-function LinkList({ workspaceId }: { readonly workspaceId: string }) {
+interface LinkListProps {
+  readonly workspaceId: string;
+  readonly mayErase: boolean;
+}
+
+function LinkList({ workspaceId, mayErase }: LinkListProps) {
   const client = useApiClient();
   const { locale } = useLocale();
   const [timeZone] = useState(browserTimeZone);
@@ -28,7 +33,13 @@ function LinkList({ workspaceId }: { readonly workspaceId: string }) {
     <SettingsCard title={settingsText.settings_review_links_title()}>
       <ul className="flex flex-col divide-y">
         {links.data.map((link) => (
-          <LinkRow key={link.id} workspaceId={workspaceId} link={link} formats={formats} />
+          <LinkRow
+            key={link.id}
+            workspaceId={workspaceId}
+            link={link}
+            formats={formats}
+            mayErase={mayErase}
+          />
         ))}
       </ul>
     </SettingsCard>
@@ -44,7 +55,7 @@ export function ReviewLinkSettingsPage() {
       intro={settingsText.settings_review_links_intro()}
     >
       {workspace === undefined ? null : canShareForReview(workspace.role) ? (
-        <LinkList workspaceId={workspace.id} />
+        <LinkList workspaceId={workspace.id} mayErase={isManager(workspace.role)} />
       ) : (
         <p className="text-muted-foreground text-sm">
           {settingsText.settings_review_links_not_allowed()}

@@ -7,6 +7,7 @@ import { unprocessable } from '../../base/http/issues.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { EMAIL_MAX_LENGTH } from '../../identity/auth/email.ts';
+import { isErasedAddress } from '../../infrastructure/review-link/erased.ts';
 import { makeLink } from './make.ts';
 import { inviteMessage, type ReviewMailDeps, sendReviewMail } from './reviewer/mail.ts';
 import { revokeLink } from './revoke.ts';
@@ -48,7 +49,12 @@ const createRoute = defineRoute({
   params: z.object({ workspaceId: z.string() }),
   body: z.strictObject({
     postIds: z.array(z.string()).min(1).max(LINK_POSTS_MAX),
-    inviteeEmail: z.string().trim().max(EMAIL_MAX_LENGTH).pipe(z.email()),
+    inviteeEmail: z
+      .string()
+      .trim()
+      .max(EMAIL_MAX_LENGTH)
+      .pipe(z.email())
+      .refine((email) => !isErasedAddress(email)),
     inviteeName: z.string().trim().min(1).max(NAME_MAX).optional(),
     canComment: z.boolean().default(true),
     canDecide: z.boolean().default(false),

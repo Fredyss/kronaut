@@ -2,8 +2,8 @@ import { Button, ConfirmDelete } from '@kronaut/ui';
 import { useState } from 'react';
 import { useFormat } from '../../base/locale/format.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
+import { Confirmed } from '../../records/auth/confirmed.tsx';
 import { useBytesFormat } from './bytes-format.ts';
-import { Confirmed } from './confirmed.tsx';
 import { useDownload } from './download.ts';
 import type { WorkspaceExport } from './exports.ts';
 import { useDeleteExport } from './writes.ts';
@@ -70,6 +70,7 @@ function ReadyActions({ workspaceId, item }: Omit<ExportRowProps, 'onRetry'>) {
       </div>
       {open === 'download' ? (
         <Confirmed
+          body={settingsText.settings_workspace_data_password()}
           onConfirmed={() => {
             close();
             void download(item.id);

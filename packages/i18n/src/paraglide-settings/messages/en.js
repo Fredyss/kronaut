@@ -72,6 +72,19 @@
 /** @typedef {{}} Settings_Email_FailuresInputs */
 /** @typedef {{}} Settings_Email_Failures_HintInputs */
 /** @typedef {{}} Settings_Email_TitleInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_BackupsInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_ConfirmInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_LinksInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_MoreInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_New_LinkInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_No_TextInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_OpenInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_PasswordInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_PostsInputs */
+/** @typedef {{ who: NonNullable<unknown> }} Settings_Erase_Reviewer_TitleInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_TypedInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_VotesInputs */
 /** @typedef {{}} Settings_Feed_ActiveInputs */
 /** @typedef {{}} Settings_Feed_AddInputs */
 /** @typedef {{}} Settings_Feed_CancelInputs */
@@ -195,6 +208,7 @@
 /** @typedef {{}} Settings_Review_Links_Can_Decide_OnlyInputs */
 /** @typedef {{}} Settings_Review_Links_EmptyInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_EndedInputs */
+/** @typedef {{}} Settings_Review_Links_ErasedInputs */
 /** @typedef {{}} Settings_Review_Links_ExpiredInputs */
 /** @typedef {{}} Settings_Review_Links_IntroInputs */
 /** @typedef {{}} Settings_Review_Links_KeepInputs */
@@ -670,6 +684,64 @@ export const settings_email_failures_hint = /** @type {(inputs: Settings_Email_F
 
 export const settings_email_title = /** @type {(inputs: Settings_Email_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Email notifications`)
+};
+
+export const settings_erase_reviewer_backups = /** @type {(inputs: Settings_Erase_Reviewer_BackupsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Backups of the server keep the name and address until they rotate out, and an export made earlier for up to 3 days.`)
+};
+
+export const settings_erase_reviewer_confirm = /** @type {(inputs: Settings_Erase_Reviewer_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Erase reviewer`)
+};
+
+export const settings_erase_reviewer_done = /** @type {(inputs: Settings_Erase_Reviewer_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The reviewer is erased`)
+};
+
+export const settings_erase_reviewer_links = /** @type {(inputs: Settings_Erase_Reviewer_LinksInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Their review link stops working. Their name and address are removed from it, and from their comments and decisions. You can't undo this.`);
+	return /** @type {LocalizedString} */ (`All ${i?.count} review links to this address stop working. The name and address are removed from them, and from this reviewer's comments and decisions. You can't undo this.`)
+};
+
+export const settings_erase_reviewer_more = /** @type {(inputs: Settings_Erase_Reviewer_MoreInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`and ${i?.count} more`);
+	return /** @type {LocalizedString} */ (`and ${i?.count} more`)
+};
+
+export const settings_erase_reviewer_new_link = /** @type {(inputs: Settings_Erase_Reviewer_New_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Someone just made a new link for this reviewer. Try again to erase it too.`)
+};
+
+export const settings_erase_reviewer_no_text = /** @type {(inputs: Settings_Erase_Reviewer_No_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Post without text`)
+};
+
+export const settings_erase_reviewer_open = /** @type {(inputs: Settings_Erase_Reviewer_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Erase this reviewer`)
+};
+
+export const settings_erase_reviewer_password = /** @type {(inputs: Settings_Erase_Reviewer_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Erasing a reviewer needs your password.`)
+};
+
+export const settings_erase_reviewer_posts = /** @type {(inputs: Settings_Erase_Reviewer_PostsInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} scheduled post still goes out on an approval from this reviewer. Cancel it if you don't want that:`);
+	return /** @type {LocalizedString} */ (`${i?.count} scheduled posts still go out on an approval from this reviewer. Cancel them if you don't want that:`)
+};
+
+export const settings_erase_reviewer_title = /** @type {(inputs: Settings_Erase_Reviewer_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Erase ${i?.who}?`)
+};
+
+export const settings_erase_reviewer_typed = /** @type {(inputs: Settings_Erase_Reviewer_TypedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`What people wrote in posts and comments isn't searched, so a name in there stays. Other workspaces decide about their own links.`)
+};
+
+export const settings_erase_reviewer_votes = /** @type {(inputs: Settings_Erase_Reviewer_VotesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Their approvals on open requests stop counting. Finished approvals stay, without saying who gave them.`)
 };
 
 export const settings_feed_active = /** @type {(inputs: Settings_Feed_ActiveInputs) => LocalizedString} */ () => {
@@ -1172,6 +1244,10 @@ export const settings_review_links_empty = /** @type {(inputs: Settings_Review_L
 
 export const settings_review_links_ended = /** @type {(inputs: Settings_Review_Links_EndedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Ended ${i?.when}`)
+};
+
+export const settings_review_links_erased = /** @type {(inputs: Settings_Review_Links_ErasedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Erased reviewer`)
 };
 
 export const settings_review_links_expired = /** @type {(inputs: Settings_Review_Links_ExpiredInputs) => LocalizedString} */ () => {

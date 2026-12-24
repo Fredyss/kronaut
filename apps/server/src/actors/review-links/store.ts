@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { visibleIn } from '../../access/post-access/reads.ts';
+import { isErasedAddress } from '../../infrastructure/review-link/erased.ts';
 import { linkStatus } from '../../infrastructure/review-link/usable.ts';
 
 export const LINK_MAX_DAYS = 90;
@@ -15,6 +16,7 @@ export const ReviewLinkSchema = z.object({
   postIds: z.array(z.string()),
   inviteeEmail: z.string(),
   inviteeName: z.string().nullable(),
+  erased: z.boolean(),
   canComment: z.boolean(),
   canDecide: z.boolean(),
   language: z.enum(['en', 'sk', 'cs']).nullable(),
@@ -107,6 +109,7 @@ function linkDto(row: Row, now: Temporal.Instant): ReviewLinkDto {
     postIds: row.post_ids.map((id) => encodePublicId('post', id)),
     inviteeEmail: row.invitee_email ?? '',
     inviteeName: row.invitee_name,
+    erased: isErasedAddress(row.invitee_email ?? ''),
     canComment: row.can_comment,
     canDecide: row.can_decide,
     language: ReviewLinkSchema.shape.language.parse(row.language),

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Me } from '../../base/api/me.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
-import { Confirmed } from './confirmed.tsx';
+import { Confirmed } from '../../records/auth/confirmed.tsx';
 import { type Undone, useUndoDeletion } from './deletion-writes.ts';
 
 type ClosedWorkspace = Me['closedWorkspaces'][number];

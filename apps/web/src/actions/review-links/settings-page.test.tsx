@@ -19,6 +19,7 @@ function link(id: string, extra: Row = {}): Row {
     postIds: ['post_1', 'post_2'],
     inviteeEmail: `${id}@example.test`,
     inviteeName: null,
+    erased: false,
     canComment: true,
     canDecide: false,
     language: 'en',

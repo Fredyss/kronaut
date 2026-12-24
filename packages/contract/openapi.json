@@ -25812,6 +25812,9 @@
                           "createdBy": {
                             "type": "string"
                           },
+                          "erased": {
+                            "type": "boolean"
+                          },
                           "expiresAt": {
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -25894,6 +25897,7 @@
                           "postIds",
                           "inviteeEmail",
                           "inviteeName",
+                          "erased",
                           "canComment",
                           "canDecide",
                           "language",
@@ -26034,6 +26038,9 @@
                     "createdBy": {
                       "type": "string"
                     },
+                    "erased": {
+                      "type": "boolean"
+                    },
                     "expiresAt": {
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -26122,6 +26129,7 @@
                     "postIds",
                     "inviteeEmail",
                     "inviteeName",
+                    "erased",
                     "canComment",
                     "canDecide",
                     "language",
@@ -26162,6 +26170,166 @@
           "review-links"
         ],
         "x-kronaut-action": "review_links:create",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/review-links/{reviewLinkId}/erase-reviewer": {
+      "get": {
+        "description": "`reviewLinkIds` names every review link of the workspace to the same address. `scheduledPosts` counts the posts that are still going out on an approval this reviewer gave, and `posts` lists the next 50 of them: erasing the reviewer doesn't stop them. Empty for a reviewer who is erased already. Owners and admins only, session only: no API key, MCP tool or agent can (ADR-0107).",
+        "operationId": "review_links.erase_preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "reviewLinkId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "posts": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "excerpt": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "scheduledAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "excerpt",
+                          "scheduledAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "reviewLinkIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "scheduledPosts": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "reviewLinkIds",
+                    "scheduledPosts",
+                    "posts"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "See what erasing a reviewer would do",
+        "tags": [
+          "review-links"
+        ],
+        "x-kronaut-action": "settings:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      },
+      "post": {
+        "description": "Revokes every review link of the workspace to the same address, then removes the address and the name from the links, comments and decisions for good. Approvals on open requests stop counting; a finished approval stands, without saying who gave it. Text that people typed isn't searched. Repeating it changes nothing. Needs a password confirmed within the last 10 minutes (403 reauth_required). Owners and admins only, session only: no API key, MCP tool or agent can (ADR-0107).",
+        "operationId": "review_links.erase_reviewer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "reviewLinkId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Erase a reviewer",
+        "tags": [
+          "review-links"
+        ],
+        "x-kronaut-action": "settings:write",
         "x-kronaut-auth": [
           "session"
         ]
