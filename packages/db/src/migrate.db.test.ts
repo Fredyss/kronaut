@@ -195,6 +195,17 @@ describe('migrate', () => {
     await expectNotificationEmailSchema(url);
   });
 
+  it('runs as an owner that is not a superuser', async () => {
+    await migrate({ connectionString: await freshDatabase('role_maker') });
+    const url = new URL(await freshDatabase('plain_owner'));
+    await query(url.href, "create role plain_owner login createrole password 'plain'");
+    await query(url.href, 'grant kronaut_app, kronaut_operator to plain_owner with admin option');
+    await query(url.href, 'alter database plain_owner owner to plain_owner');
+    url.username = 'plain_owner';
+    url.password = 'plain';
+    expect((await migrate({ connectionString: url.href })).applied).toEqual(ALL);
+  });
+
   it('refuses to run when a recorded checksum no longer matches', async () => {
     const url = await freshDatabase('tampered');
     await migrate({ connectionString: url });

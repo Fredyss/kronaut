@@ -259,7 +259,7 @@ A test lists every column that points to `users` or can hold a person's data, ea
 
 ## Erasing a reviewer
 
-A review link holds the address and name of someone without an account. In Settings → Review links, "Erase this reviewer" covers every link to that address in the workspace. Another workspace that invited the same person does it for itself, since each one decides about its own data. There is no operator command: the database lets only an acting member revoke a link.
+A review link holds the address and name of someone without an account. In Settings → Review links, "Erase this reviewer" covers every link to that address in the workspace. Another workspace that invited the same person does it for itself, since each one decides about its own data. There is no operator command: apart from a restore, which ends every link, only a member revokes one.
 
 1. Every link that isn't revoked yet is revoked as with "Revoke", expired ones too, because an expired link's vote still counts. So their approvals on open requests stop counting. A request that is already approved stays approved, as after a normal revoke; the dialog lists the scheduled posts that rest on one, so the owner can cancel them. An owner or admin reaches every link of the workspace, so none is skipped.
 2. In the same transaction `erase_reviewer` replaces the address by `erased-<link id>@erased.invalid` in `review_links`, `comments` and `approval_decisions`, removes the names, and deletes their review sessions and the stored answers in `idempotency_keys` that belong to those links.

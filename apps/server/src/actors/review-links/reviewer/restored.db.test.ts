@@ -1,30 +1,36 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createDatabase } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   CLI,
   create,
   db,
   draft,
+  owner,
   ownerAuth,
+  ownerId,
   requested,
   startPosts,
   stopPosts,
   workspaceId,
 } from '../../../flow/posts/testing.ts';
 import { addMember, openRequestOf, setPolicy } from '../../../steps/approvals/testing.ts';
+import { whileHeld } from '../../../testing/lock-wait.ts';
 import { allowReviewers, asReviewer, makeLink, openLink, verified } from './testing.ts';
 
 let test: TestDatabase;
 
-beforeAll(async () => {
+beforeEach(async () => {
   test = await startTestDatabase();
   await startPosts(test);
+  await db.withActor({ kind: 'system' }, (trx) =>
+    sql`select instance_fence(${randomUUID()}::uuid)`.execute(trx),
+  );
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await stopPosts();
   await test?.stop();
 });
@@ -39,9 +45,6 @@ async function markRestored(): Promise<void> {
 }
 
 it('REV-02 ends every link on a restore, its verified cookie and its open approvals too', async () => {
-  await db.withActor({ kind: 'system' }, (trx) =>
-    sql`select instance_fence(${randomUUID()}::uuid)`.execute(trx),
-  );
   await setPolicy({ mode: 'required', required_approvals: 2, allow_self_approval: false });
   await allowReviewers(true);
   const maker = await addMember('maker', true);
@@ -72,4 +75,35 @@ it('REV-02 ends every link on a restore, its verified cookie and its open approv
   expect((await asReviewer('GET', { cookie, path: 'posts' })).status).toBe(401);
   expect((await asReviewer('POST', { cookie, path, body })).status).toBe(401);
   expect(await counted()).toBe(0);
+});
+
+it('REV-02 ends a link that is still being made while the restore is marked', async () => {
+  const token = randomBytes(32);
+  await whileHeld(
+    owner,
+    async (trx) => {
+      await sql`select set_config('app.actor', ${`user:${ownerId}`}, true)`.execute(trx);
+      await trx
+        .insertInto('review_links')
+        .values({
+          workspace_id: workspaceId,
+          token_hash: token,
+          expires_at: sql<Date>`now() + interval '7 days'`,
+          created_by: ownerId,
+        })
+        .execute();
+    },
+    async () => {
+      await markRestored();
+      return new Response();
+    },
+  );
+  const link = await owner.withActor(CLI, (trx) =>
+    trx
+      .selectFrom('review_links')
+      .select('revoked_at')
+      .where('token_hash', '=', token)
+      .executeTakeFirstOrThrow(),
+  );
+  expect(link.revoked_at).toBeInstanceOf(Date);
 });
