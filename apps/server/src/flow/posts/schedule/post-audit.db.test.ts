@@ -329,7 +329,7 @@ describe('the audit log of a schedule', () => {
     await assign(accountB, brand);
     const values = {
       ...{ mode: 'none', requiredApprovals: 1 },
-      ...{ allowSelfApproval: true, rescheduleToleranceMin: 0 },
+      ...{ allowSelfApproval: true, allowReviewerLinks: false, rescheduleToleranceMin: 0 },
     };
     const path = `approval-policy/brands/${brand.id}`;
     expect((await call('PUT', path, ownerAuth, values)).status).toBe(200);

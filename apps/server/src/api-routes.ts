@@ -147,7 +147,7 @@ export function apiRoutes({
     ...evergreenRoutes(),
     ...tagRoutes(),
     ...allBrandRoutes(store, signer),
-    ...groupRoutes(),
+    ...groupRoutes({ providers }),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),
     ...analyticsRoutes(),
