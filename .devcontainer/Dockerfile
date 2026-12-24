@@ -1,7 +1,7 @@
 FROM node:24.24.0-bookworm
 
 ARG CLAUDE_CODE_VERSION=latest
-ARG PLAYWRIGHT_VERSION=1.65.1
+ARG PLAYWRIGHT_VERSION=1.66.0
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     aggregate ca-certificates curl dnsutils git gnupg ipset iproute2 iptables jq less procps sudo zsh \

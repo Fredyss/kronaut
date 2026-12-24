@@ -9,11 +9,11 @@
     "node": "24.24.0"
   },
   "scripts": {
-    "check": "biome check --error-on-warnings . && oxlint --type-aware --deny-warnings --disable-nested-config --no-ignore && jscpd && tsc -b && vitest run && pnpm licenses:check",
+    "check": "biome check --error-on-warnings . && oxlint --type-aware --deny-warnings --disable-nested-config --no-ignore=cli && jscpd && tsc -b && vitest run && pnpm licenses:check",
     "gate": "RUN=$(node tools/gate/mark.ts start) && pnpm check && pnpm gen:check && node tools/adr-check/check.ts && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow && pnpm fallow:repo && node tools/gate/mark.ts \"$RUN\"",
     "gate:passed": "node tools/gate/passed.ts",
     "pr-ready": "node tools/pr-ready/pr-ready.ts",
-    "lint": "biome check --error-on-warnings . && oxlint --type-aware --deny-warnings --disable-nested-config --no-ignore",
+    "lint": "biome check --error-on-warnings . && oxlint --type-aware --deny-warnings --disable-nested-config --no-ignore=cli",
     "dup": "jscpd --reporters console",
     "fallow": "fallow audit --gate all",
     "fallow:repo": "fallow dead-code && fallow dead-code --unused-exports --unused-types -c .fallowrc.unused-exports.json",
