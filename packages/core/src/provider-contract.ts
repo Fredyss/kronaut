@@ -6,6 +6,7 @@ import type {
   AccountMetricsInput,
   AnalyticsInput,
   AnalyticsResult,
+  ProviderAnalytics,
 } from './provider-analytics.ts';
 import type { ProviderAuth } from './provider-auth.ts';
 import type { RateLimitScope } from './provider-error.ts';
@@ -83,12 +84,6 @@ export interface RateLimitSpec {
   readonly costPerPost: number;
 }
 
-export interface ProviderAnalytics {
-  readonly pullHours?: readonly number[];
-  readonly followersEveryDays?: number;
-  readonly purgeOnMissing?: boolean;
-}
-
 export type SettingOptions = Readonly<
   Record<string, readonly { readonly value: string; readonly label: string }[]>
 >;
@@ -103,6 +98,7 @@ export interface ProviderManifest<S = unknown> {
   readonly settings: z.ZodType<S>;
   readonly requiredSettings?: readonly string[];
   readonly consentSettings?: z.ZodType<unknown>;
+  readonly presetSettings?: readonly string[];
   readonly cost: {
     readonly model: 'free' | 'per_post';
     readonly perPost?: {

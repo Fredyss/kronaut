@@ -11,6 +11,7 @@ import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { m as channelsText } from '../../i18n/channels.ts';
 import { channelsKey } from './queries.ts';
 
 const MAX_PICK = 100;
@@ -22,9 +23,9 @@ export interface PickChannelsProps {
 }
 
 function pickProblem(error: unknown): string {
-  if (errorStatus(error) === 404) return m.channels_pick_expired();
+  if (errorStatus(error) === 404) return channelsText.channels_pick_expired();
   if (detailCodes(error).includes('too_many_accounts')) {
-    return m.channels_error_too_many_accounts({ max: MAX_PICK });
+    return channelsText.channels_error_too_many_accounts({ max: MAX_PICK });
   }
   return apiErrorMessage(errorCode(error));
 }
@@ -44,7 +45,7 @@ export function usePickWrites({ workspaceId, selectionId, onClose }: PickChannel
     },
     onSuccess: ({ connected }) => {
       key.done();
-      toast(m.channels_pick_connected({ count: connected.length }));
+      toast(channelsText.channels_pick_connected({ count: connected.length }));
       onClose();
     },
     onError: (error) => key.failed(error),
@@ -89,10 +90,10 @@ export function PickChannels(props: PickChannelsProps) {
     <Modal labelledBy={titleId} describedBy={bodyId} onCancel={close}>
       <div className="flex flex-col gap-4">
         <h2 id={titleId} className="font-medium text-lg">
-          {m.channels_pick_title()}
+          {channelsText.channels_pick_title()}
         </h2>
         <p id={bodyId} className="text-muted-foreground text-sm">
-          {m.channels_pick_body()}
+          {channelsText.channels_pick_body()}
         </p>
         {gone ? null : (
           <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
@@ -129,7 +130,7 @@ export function PickChannels(props: PickChannelsProps) {
               disabled={chosen.size === 0 || confirm.isPending}
               onClick={() => confirm.mutate([...chosen])}
             >
-              {m.channels_pick_confirm({ count: chosen.size })}
+              {channelsText.channels_pick_confirm({ count: chosen.size })}
             </Button>
           )}
         </div>

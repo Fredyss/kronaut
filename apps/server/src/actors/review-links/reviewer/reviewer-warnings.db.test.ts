@@ -40,7 +40,7 @@ async function warningsShown(text: string, settings: object, inviteeEmail: strin
   expect(response.status).toBe(200);
   const body = await response.text();
   const [shown] = (JSON.parse(body) as { items: ReviewPostDto[] }).items;
-  return { warnings: shown?.approval?.warnings, body };
+  return { approval: shown?.approval, warnings: shown?.approval?.warnings, body };
 }
 
 describe('warnings on a review link', () => {
@@ -59,6 +59,22 @@ describe('warnings on a review link', () => {
       settings: false,
     });
   });
+
+  it('say that settings the page does not show hold plain text, without showing it', async () => {
+    const titled = await warningsShown('Ahoj', { link: 'Unseen title' }, 'c@outside.test');
+    expect(titled.approval?.hasUnseenSettings).toBe(true);
+    expect(titled.body).not.toContain('Unseen title');
+    const plain = await warningsShown('Ahoj', {}, 'd@outside.test');
+    expect(plain.approval?.hasUnseenSettings).toBe(false);
+  });
+
+  it.each([true, false])(
+    'count a switch among the unseen settings only when it is %s',
+    async (loud) => {
+      const { approval } = await warningsShown('@everyone', { loud }, 'e@outside.test');
+      expect(approval?.hasUnseenSettings).toBe(loud);
+    },
+  );
 
   it.each(['https://secret-setting.example', 'https:bank.sk@secret-setting.example'])(
     'say that the settings hold a link without showing it: %s',

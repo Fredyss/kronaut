@@ -38,4 +38,4 @@ Open the post from the **Calendar**. Each channel shows its own state, and a pub
 
 - [Give your AI agent the writing](/agents/connect)
 - [Give a channel weekly posting times](/guides/schedule#use-a-queue)
-- [Let a client comment on posts without an account](/guides/review-links)
+- [Let a client comment on or approve posts without an account](/guides/review-links)

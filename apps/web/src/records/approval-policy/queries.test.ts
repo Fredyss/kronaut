@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type PolicyResponse, policyForBrands } from './queries.ts';
+import { type PolicyResponse, policyForBrands, reviewerApprovals } from './queries.ts';
 
 const VALUES = {
   mode: 'required',
   requiredApprovals: 1,
   allowSelfApproval: false,
+  allowReviewerLinks: false,
   rescheduleToleranceMin: 0,
 } as const;
 
@@ -42,7 +43,31 @@ describe('policy for the brands of a post', () => {
       mode: 'required',
       requiredApprovals: 2,
       allowSelfApproval: false,
+      allowReviewerLinks: false,
       rescheduleToleranceMin: 10,
     });
+  });
+});
+
+describe('where reviewers may decide', () => {
+  const policy = (workspace: boolean, brand: boolean) =>
+    ({
+      ...POLICY,
+      brands: [{ ...POLICY.brands[0], allowReviewerLinks: brand }],
+      effective: { ...VALUES, allowReviewerLinks: workspace },
+    }) as PolicyResponse;
+
+  it.each([
+    [true, true, 'everywhere'],
+    [true, false, 'somewhere'],
+    [false, true, 'somewhere'],
+    [false, false, 'nowhere'],
+  ])('workspace %s and brand %s: %s', (workspace, brand, expected) => {
+    expect(reviewerApprovals(policy(workspace, brand))).toBe(expected);
+  });
+
+  it('needs every brand of a post to allow it', () => {
+    expect(policyForBrands(policy(true, true), ['brand_1', null]).allowReviewerLinks).toBe(true);
+    expect(policyForBrands(policy(true, false), ['brand_1', null]).allowReviewerLinks).toBe(false);
   });
 });

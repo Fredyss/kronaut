@@ -14,6 +14,11 @@ export const PolicyValues = z.object({
   mode: z.enum(['none', 'required']),
   requiredApprovals: z.number().int().min(1).max(5),
   allowSelfApproval: z.boolean(),
+  allowReviewerLinks: z
+    .boolean()
+    .describe(
+      'Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.',
+    ),
   rescheduleToleranceMin: z.number().int().min(0).max(525_600),
 });
 
@@ -67,6 +72,7 @@ export function valuesOf(policy: EffectivePolicy): z.output<typeof PolicyValues>
     mode: policy.mode,
     requiredApprovals: policy.requiredApprovals,
     allowSelfApproval: policy.allowSelfApproval,
+    allowReviewerLinks: policy.allowReviewerLinks,
     rescheduleToleranceMin: policy.rescheduleToleranceMin,
   };
 }
@@ -148,6 +154,7 @@ export async function savePolicy(
     mode: body.mode,
     required_approvals: body.requiredApprovals,
     allow_self_approval: body.allowSelfApproval,
+    allow_reviewer_links: body.allowReviewerLinks,
     reschedule_tolerance_min: body.rescheduleToleranceMin,
   };
   const row = await trx

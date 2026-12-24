@@ -23,6 +23,7 @@ const ROUTE_CATALOGS = [
   ['analytics', '8 KB'],
   ['review', '8 KB'],
   ['post', '8 KB'],
+  ['channels', '8 KB'],
 ].flatMap(([group, limit]) =>
   ['en', 'sk', 'cs'].map((locale) => [
     `${group}-${locale} messages JS`,

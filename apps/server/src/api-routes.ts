@@ -153,7 +153,7 @@ export function apiRoutes({
     ...evergreenRoutes(),
     ...tagRoutes(),
     ...brandRoutes(),
-    ...groupRoutes(),
+    ...groupRoutes({ providers }),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),
     ...analyticsRoutes(),

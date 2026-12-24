@@ -1,0 +1,125 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "channels_title": "Kanály",
+  "channels_subtitle": "Sociálne účty, na ktoré tento pracovný priestor publikuje.",
+  "channels_empty_body": "Pridajte kanál a môžete začať publikovať.",
+  "channels_add": "Pridať kanál",
+  "channels_all_networks": "Všetky siete",
+  "channels_not_set_up": "Nie je nastavené",
+  "channels_connect_title": "Pripojiť kanál",
+  "channels_connect_body": "Prihlásite sa v sieti a potom sa vrátite sem.",
+  "channels_connect_none": "Na tomto serveri zatiaľ nie je nastavená žiadna sieť. Požiadajte správcu servera, aby ju zaregistroval.",
+  "channels_connect_button": "Pripojiť {name}",
+  "channels_handle_label": "Vaše používateľské meno (nepovinné)",
+  "channels_handle_placeholder": "vasemeno.bsky.social",
+  "channels_server_label": "Váš server {name}",
+  "channels_server_placeholder": "mastodon.social",
+  "channels_server_invalid": "Zadajte názov servera, napríklad mastodon.social.",
+  "channels_server_rejected": "Tento server Kronaut neprijal. Skontrolujte názov alebo skúste iný server.",
+  "channels_server_rate_limited": "V poslednom čase sa nastavilo priveľa serverov. Skúste to znova o hodinu.",
+  "channels_server_unreachable": "K tomuto serveru sa nepodarilo pripojiť. Skúste to neskôr.",
+  "channels_reconnect": "Znova pripojiť",
+  "channels_disconnect": "Odpojiť",
+  "channels_queue": "Front",
+  "queue_add": "Pridať čas",
+  "queue_saved": "Front bol uložený.",
+  "queue_evergreen": "Voľné termíny sa 24 h vopred doplnia nadčasovými príspevkami.",
+  "channels_disconnect_body": "Odpojiť {name}? Príspevky naplánované do tohto kanála sa nezverejnia. Neskôr ho môžete znova pripojiť.",
+  "channels_chat_label": "Používateľské meno alebo ID kanála",
+  "channels_chat_placeholder": "@vaskanal",
+  "channels_chat_hint": "Najprv z bota vášho pracovného priestoru urobte správcu kanála s právom uverejňovať správy.",
+  "channels_chat_not_found": "Telegram tento kanál nenašiel. Skontrolujte používateľské meno alebo najprv pridajte do kanála svojho bota.",
+  "channels_chat_not_a_channel": "Toto je skupina alebo osoba. Pridať sa dajú len kanály.",
+  "channels_chat_bot_not_admin": "Váš bot nie je správcom tohto kanála s právom uverejňovať správy. Zmeňte to v nastaveniach kanála a skúste to znova.",
+  "channels_chat_no_bot": "Váš pracovný priestor nemá funkčného bota pre Telegram. Vlastník alebo správca ho môže pridať v Nastaveniach, v časti Vlastné aplikácie.",
+  "channels_chat_own_apps": "Nastaviť bota",
+  "channels_disconnect_data": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Kronaut vymaže názov a štatistiky tohto kanála do {count} dňa od jeho odpojenia.",
+        "countPlural=few": "Kronaut vymaže názov a štatistiky tohto kanála do {count} dní od jeho odpojenia.",
+        "countPlural=many": "Kronaut vymaže názov a štatistiky tohto kanála do {count} dňa od jeho odpojenia.",
+        "countPlural=*": "Kronaut vymaže názov a štatistiky tohto kanála do {count} dní od jeho odpojenia."
+      }
+    }
+  ],
+  "channels_disconnect_confirm": "Odpojiť kanál",
+  "channels_disconnected": "Kanál {name} bol odpojený.",
+  "channels_open_profile": "Otvoriť profil",
+  "channels_youtube_terms": "Zmluvné podmienky YouTube",
+  "channels_google_privacy": "Pravidlá ochrany súkromia Google",
+  "channels_google_access": "Spravovať prístup v účte Google",
+  "channels_connected_named": "Kanál {name} je pripojený.",
+  "channels_connected_list": "Pripojené kanály: {names}.",
+  "channels_connected": "Kanál je pripojený.",
+  "channels_pick_title": "Vyberte kanály na pripojenie",
+  "channels_pick_body": "Vyberte kanály, do ktorých má Kronaut uverejňovať. Ďalšie môžete pripojiť neskôr.",
+  "channels_pick_confirm": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Pripojiť {count} kanál",
+        "countPlural=few": "Pripojiť {count} kanály",
+        "countPlural=many": "Pripojiť {count} kanála",
+        "countPlural=*": "Pripojiť {count} kanálov"
+      }
+    }
+  ],
+  "channels_pick_expired": "Platnosť výberu vypršala. Spustite pripojenie znova a vyberte kanály.",
+  "channels_pick_connected": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} kanál je pripojený.",
+        "countPlural=few": "{count} kanály sú pripojené.",
+        "countPlural=many": "{count} kanála je pripojených.",
+        "countPlural=*": "{count} kanálov je pripojených."
+      }
+    }
+  ],
+  "channels_error_state_invalid": "Odkaz na pripojenie vypršal alebo už bol použitý. Začnite znova.",
+  "channels_error_session_mismatch": "Pripojenie sa dokončilo pod iným prihlásením. Začnite znova.",
+  "channels_error_forbidden": "V tomto pracovnom priestore nemôžete pripájať kanály.",
+  "channels_error_provider_denied": "Pripojenie bolo v sieti zrušené.",
+  "channels_error_provider_error": "Sieť pripojenie nedokončila. Skúste to znova.",
+  "channels_error_app_config": "Táto sieť nie je na serveri správne nastavená. Obráťte sa na správcu servera.",
+  "channels_error_no_accounts": "Žiadny účet nebol sprístupnený. Pripojte kanál znova a vyberte aspoň jednu stránku, na ktorej môžete uverejňovať príspevky.",
+  "channels_error_too_many_accounts": [
+    {
+      "declarations": ["input max", "local maxPlural = max: plural"],
+      "selectors": ["maxPlural"],
+      "match": {
+        "maxPlural=one": "Sprístupnili ste priveľa účtov. Pripojte kanál znova a vyberte najviac {max} účet.",
+        "maxPlural=few": "Sprístupnili ste priveľa účtov. Pripojte kanál znova a vyberte najviac {max} účty.",
+        "maxPlural=many": "Sprístupnili ste priveľa účtov. Pripojte kanál znova a vyberte najviac {max} účtu.",
+        "maxPlural=*": "Sprístupnili ste priveľa účtov. Pripojte kanál znova a vyberte najviac {max} účtov."
+      }
+    }
+  ],
+  "channels_error_server_error": "Kanál sa nepodarilo uložiť. Skúste to znova.",
+  "channels_error_generic": "Kanál sa nepodarilo pripojiť. Skúste to znova.",
+  "channels_connect_not_set_up": "Táto sieť nie je na tomto serveri nastavená.",
+  "channels_connect_check_handle": "Sieť požiadavku neprijala. Skontrolujte používateľské meno a skúste to znova.",
+  "channels_connect_unavailable": "Sieť je momentálne nedostupná. Skúste to neskôr.",
+  "channels_connect_bad_url": "Sieť vrátila nebezpečnú prihlasovaciu adresu, preto sa pripájanie zastavilo.",
+  "channels_followers": "Sledovatelia: {value}",
+  "channels_followers_change": "{change} za 30 dní",
+  "channels_insights_reconnect": "Znova pripojte kanál a získajte podrobné štatistiky",
+  "channels_signature": "Podpis",
+  "channels_signature_none": "Žiadny",
+  "channels_signature_named": "Podpis: {name}",
+  "channels_signature_saved": "Podpis sa uložil",
+  "channels_shorten_links": "Skracovať odkazy",
+  "channels_shorten_links_on": "Odkazy v tomto kanáli sa budú skracovať",
+  "channels_shorten_links_off": "Odkazy v tomto kanáli sa nebudú skracovať",
+  "channels_brand_of": "Značka kanála {name}",
+  "channels_brand_saved": "Kanál patrí k inej značke",
+  "channels_groups_of": "Skupiny kanála {name}",
+  "channels_groups_edit": "Skupiny",
+  "channels_groups_edit_of": "Upraviť skupiny kanála {name}",
+  "standing_row_title": "Trvalé schválenie pre API kľúč"
+}

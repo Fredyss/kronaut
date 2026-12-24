@@ -83,7 +83,7 @@ const savedTextDeleteRoute = defineRoute({
   idempotency: true,
   summary: 'Delete a saved text',
   description:
-    'Channels using the text lose their signature; posts that already used it keep theirs. Owners and admins only.',
+    'Channels using the text lose their signature, and account groups their starter text; posts that already used it keep theirs. Owners and admins only.',
   tags: ['posts'],
 });
 

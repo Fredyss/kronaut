@@ -110,7 +110,8 @@ function Posts({ session }: { readonly session: ReviewSession }) {
   }
   if (posts.data.length === 0) return <Message body={m.review_empty()} />;
   const verified = canDecideNow(session, Date.now());
-  const deciding = session.canDecide && posts.data.some((post) => post.approval !== null);
+  const deciding =
+    session.canDecide && posts.data.some((post) => post.approval?.policyAllows === true);
   return (
     <>
       {deciding ? <VerifyPanel session={session} /> : null}

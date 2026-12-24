@@ -6,7 +6,7 @@ import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { bindRoute } from '../../base/http/request.ts';
 import { type ChannelRef, requireChannel } from './channel-ref.ts';
-import { loadSignatures, SignatureSchema } from './signature-read.ts';
+import { loadSignatures, requireSavedText, SignatureSchema } from './signature-read.ts';
 
 const channelSignatureRoute = defineRoute({
   id: 'channels.set_signature',
@@ -23,27 +23,6 @@ const channelSignatureRoute = defineRoute({
     'A saved text added after the main text of every post frozen for this channel, or null for none. Posts already frozen keep theirs. An unknown saved text is 422. Owners and admins only.',
   tags: ['channels'],
 });
-
-function unknownText(): HttpError {
-  return new HttpError('unprocessable', 'The saved text was not found.', {
-    details: [{ path: 'body.savedTextId', code: 'not_found' }],
-  });
-}
-
-// The share lock stops a concurrent delete from turning the foreign key into a 500.
-async function requireSavedText(trx: TenantDb, workspaceId: string, value: string) {
-  const id = decodePublicId('savedText', value);
-  if (id === null) throw unknownText();
-  const row = await trx
-    .selectFrom('saved_texts')
-    .select('id')
-    .where('workspace_id', '=', workspaceId)
-    .where('id', '=', id)
-    .forKeyShare()
-    .executeTakeFirst();
-  if (row === undefined) throw unknownText();
-  return row.id;
-}
 
 interface SignatureChange {
   readonly ref: ChannelRef;

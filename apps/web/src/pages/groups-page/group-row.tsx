@@ -7,6 +7,7 @@ import { GROUP_NAME_MAX, type Group } from '../../records/groups/queries.ts';
 import { useGroupWrites } from '../../records/groups/writes.ts';
 import { postsKey } from '../../records/posts/queries.ts';
 import { MembersDialog } from './members-dialog.tsx';
+import { PresetDialog } from './preset-dialog.tsx';
 
 interface RowProps {
   readonly workspaceId: string;
@@ -23,7 +24,7 @@ function ChannelCount({ group }: { readonly group: Group }) {
 
 export function EditableRow({ workspaceId, group }: RowProps) {
   const row = useRef<HTMLLIElement>(null);
-  const [panel, setPanel] = useState<'members' | 'delete' | null>(null);
+  const [panel, setPanel] = useState<'members' | 'preset' | 'delete' | null>(null);
   const { rename, remove } = useGroupWrites(workspaceId, group.id, {
     deleteTouches: [channelsKey(workspaceId), postsKey(workspaceId)],
     onDeleted: () => focusNeighbour(row.current),
@@ -51,6 +52,15 @@ export function EditableRow({ workspaceId, group }: RowProps) {
         type="button"
         size="sm"
         variant="outline"
+        aria-label={settingsText.settings_group_preset_of({ name })}
+        onClick={() => setPanel('preset')}
+      >
+        {settingsText.settings_group_preset()}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
         aria-label={settingsText.settings_group_delete({ name })}
         onClick={() => setPanel('delete')}
       >
@@ -69,6 +79,9 @@ export function EditableRow({ workspaceId, group }: RowProps) {
       ) : null}
       {panel === 'members' ? (
         <MembersDialog workspaceId={workspaceId} group={group} onClose={() => setPanel(null)} />
+      ) : null}
+      {panel === 'preset' ? (
+        <PresetDialog workspaceId={workspaceId} group={group} onClose={() => setPanel(null)} />
       ) : null}
     </li>
   );

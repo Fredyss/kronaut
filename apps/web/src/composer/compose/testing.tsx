@@ -142,6 +142,7 @@ export function policy(mode: 'none' | 'required') {
     mode,
     requiredApprovals: 1,
     allowSelfApproval: false,
+    allowReviewerLinks: false,
     rescheduleToleranceMin: 0,
   };
   return { workspace: null, brands: [], effective: values };

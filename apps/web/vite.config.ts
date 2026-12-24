@@ -69,7 +69,7 @@ export default defineConfig({
             // Split into their own files, these small modules each became a chunk with its own wrapper.
             {
               name: 'data',
-              test: /\/src\/(base\/api\/|records\/posts\/(?:destinations|queries|summary)\.ts|records\/analytics\/roles\.ts|base\/providers\/(?:icon|ui)\.tsx?|base\/ui\/(?:icon|logo)\.tsx|records\/(?:brands|groups)\/search\.ts|records\/channels\/status-label\.ts|content\/saved-texts\/saved-texts\.ts|(?:[^/]+\/)?[^/]+\/queries\.ts)/,
+              test: /\/src\/(base\/api\/|records\/posts\/(?:destinations|permissions|queries|refusal|reschedule|summary)\.ts|base\/locale\/(?:browser|formats?)\.ts|i18n\/route-messages\.ts|records\/analytics\/roles\.ts|base\/providers\/(?:icon|ui)\.tsx?|base\/ui\/(?:icon|logo)\.tsx|records\/(?:brands|groups)\/search\.ts|records\/channels\/status-label\.ts|content\/saved-texts\/saved-texts\.ts|(?:[^/]+\/)?[^/]+\/queries\.ts)/,
             },
             // Each lazy chunk adds an entry to the shell's preload map. A group takes in its dependencies by default, which here pulled 22 kB of shared code in.
             {

@@ -14,7 +14,7 @@ import {
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import {
   authorizeParams,
-  codeOf,
+  redirectCode,
   connectAgent,
   consentAt,
   pkce,
@@ -136,7 +136,7 @@ async function consentedAgent(who: { readonly cookie: string; readonly workspace
   });
   const { redirectUrl } = (await consent.json()) as { redirectUrl: string };
   return async () => {
-    const answer = await redeemAt(app, { clientId, code: codeOf(redirectUrl), verifier });
+    const answer = await redeemAt(app, { clientId, code: redirectCode(redirectUrl), verifier });
     expect(answer.status).toBe(200);
   };
 }
