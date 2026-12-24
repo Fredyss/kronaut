@@ -1,6 +1,6 @@
 # ADR-0112: How the audit log is sealed
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
