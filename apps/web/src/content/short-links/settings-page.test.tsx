@@ -69,17 +69,18 @@ it('edits a reconnected shortener under a new key, not the one kept for the remo
   expect(keys[1]).not.toBe(keys[0]);
 });
 
-it('asks for the key again at the key field when a new Kutt base URL needs it', async () => {
-  const kutt = {
-    ...shortener('2026-12-16T10:00:00.000Z'),
-    provider: 'kutt',
-    baseUrl: 'https://kutt.to',
-  };
+const KUTT = {
+  ...shortener('2026-12-16T10:00:00.000Z'),
+  provider: 'kutt',
+  baseUrl: 'https://kutt.to',
+};
+
+async function openPage(stored: unknown) {
   const sent: unknown[] = [];
   const fetch = async (raw: Request | URL | string) => {
     const request = raw as Request;
     if (new URL(request.url).pathname === '/v1/me') return Response.json(ME);
-    if (request.method === 'GET') return Response.json({ shortener: kutt });
+    if (request.method === 'GET') return Response.json({ shortener: stored });
     sent.push(await request.json());
     const details = [{ path: 'body.apiKey', code: 'api_key_required' }];
     return Response.json(
@@ -94,12 +95,77 @@ it('asks for the key again at the key field when a new Kutt base URL needs it', 
       </ApiClientContext.Provider>
     </QueryClientProvider>,
   );
+  const save = async (label: string, value: string) => {
+    const field = screen.getByLabelText(label);
+    fireEvent.change(field, { target: { value } });
+    fireEvent.submit(field.closest('form') as HTMLFormElement);
+    await screen.findByText('Enter the API key again to use the new base URL.');
+  };
+  return { sent, save };
+}
+
+async function edit(stored: unknown) {
+  const page = await openPage(stored);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  return page;
+}
+
+async function editKutt() {
+  const page = await edit(KUTT);
   await screen.findByText(/If you change the base URL, enter the key again/);
-  const baseUrl = screen.getByLabelText('Base URL');
-  fireEvent.change(baseUrl, { target: { value: 'https://links.example.test' } });
-  fireEvent.submit(baseUrl.closest('form') as HTMLFormElement);
-  await screen.findByText('Enter the API key again to use the new base URL.');
+  return page;
+}
+
+it('asks for the key again at the key field when a new Kutt base URL needs it', async () => {
+  const { sent, save } = await editKutt();
+  await save('Base URL', 'https://links.example.test');
   expect(screen.getByLabelText('API key').getAttribute('aria-invalid')).toBe('true');
-  expect(sent).toEqual([{ baseUrl: 'https://links.example.test', domain: null }]);
+  expect(sent).toEqual([{ baseUrl: 'https://links.example.test' }]);
+});
+
+it('leaves an unedited Kutt base URL out of a save without a key', async () => {
+  const { sent, save } = await editKutt();
+  await save('Custom domain (optional)', 'go.test');
+  expect(sent).toEqual([{ domain: 'go.test' }]);
+});
+
+it('sends the Kutt base URL shown together with a typed key', async () => {
+  const { sent, save } = await editKutt();
+  await save('API key', 'typed-key');
+  expect(sent).toEqual([{ baseUrl: 'https://kutt.to', apiKey: 'typed-key' }]);
+});
+
+it('still sends a Kutt base URL that was edited and then set back', async () => {
+  const { sent, save } = await editKutt();
+  await save('Base URL', 'https://links.example.test');
+  await save('Base URL', 'https://kutt.to');
+  await vi.waitFor(() => expect(sent).toHaveLength(2));
+  expect(sent[1]).toEqual({ baseUrl: 'https://kutt.to' });
+});
+
+it('sends the Dub base URL together with a typed key', async () => {
+  const { sent, save } = await edit(shortener('2026-12-16T10:00:00.000Z'));
+  await save('API key', 'typed-key');
+  expect(sent).toEqual([{ baseUrl: 'https://api.dub.co', apiKey: 'typed-key' }]);
+});
+
+it('saves nothing until a field is edited', async () => {
+  await editKutt();
+  const saveButton = screen.getByRole('button', { name: 'Save' });
+  expect(saveButton).toHaveProperty('disabled', true);
+  fireEvent.change(screen.getByLabelText('Custom domain (optional)'), {
+    target: { value: 'go.test' },
+  });
+  expect(saveButton).toHaveProperty('disabled', false);
+});
+
+it('sends every field when connecting Kutt', async () => {
+  const { sent, save } = await openPage(null);
+  fireEvent.change(await screen.findByLabelText('Service'), { target: { value: 'kutt' } });
+  fireEvent.change(screen.getByLabelText('Base URL'), { target: { value: 'https://kutt.to' } });
+  fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'typed-key' } });
+  await save('Custom domain (optional)', 'go.test');
+  expect(sent).toEqual([
+    { provider: 'kutt', baseUrl: 'https://kutt.to', domain: 'go.test', apiKey: 'typed-key' },
+  ]);
 });

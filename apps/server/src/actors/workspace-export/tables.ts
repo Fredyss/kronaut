@@ -281,7 +281,8 @@ const PUBLISHING: readonly ExportedTable[] = [
   exported(
     'short_links',
     `workspace_id destination_id url_sha256 long_url target short_url link_id state error_code
-     attempts created_at updated_at`,
+     attempts clicks clicks_read_at created_at updated_at`,
+    { left: { 'internal state': 'clicks_due_at' } },
   ),
   exported(
     'account_daily_metrics',
