@@ -7,7 +7,7 @@ import { Temporal } from 'temporal-polyfill';
 import { persistConnection } from '../src/access/channels/connect.ts';
 import { registerMetadataApp } from '../src/actors/cli/provider-apps.ts';
 import { createOwner } from '../src/actors/cli/users.ts';
-import type { Env } from '../src/base/config/config.ts';
+import type { Env } from '../src/base/config/env.ts';
 import { purposeKey } from '../src/base/crypto/crypto.ts';
 import { type CodedSecrets, seedCodedPerson } from './coded-person.ts';
 import { CHANNEL, OWNER, TIME_ZONE } from './env.ts';

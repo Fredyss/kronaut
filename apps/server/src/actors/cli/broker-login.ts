@@ -1,7 +1,7 @@
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from 'node:crypto';
 import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
-import { ConfigError } from '../../base/config/config.ts';
+import { ConfigError } from '../../base/config/env.ts';
 
 const PASSWORD = /^[A-Za-z0-9_-]{32,128}$/;
 const ITERATIONS = 4096;

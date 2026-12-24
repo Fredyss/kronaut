@@ -23,8 +23,9 @@ import { connectionEndedTask } from './actors/standing-approvals/connection-ende
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
 import { createBrokerClient } from './base/broker/client.ts';
 import { overSocket } from './base/broker/socket-exchange.ts';
-import type { Env, ServerConfig, ServerRole } from './base/config/config.ts';
-import { ConfigError } from './base/config/config.ts';
+import type { ServerConfig, ServerRole } from './base/config/config.ts';
+import type { Env } from './base/config/env.ts';
+import { ConfigError } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
 import { type AccessVerifier, bootAccess } from './base/http/caller/access.ts';
 import { drain, listen } from './base/http/listen.ts';
