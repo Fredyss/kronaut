@@ -73,7 +73,7 @@
   - Every minute the worker emails each in-app notification from the last day to its recipient, in their UI language, as plain text. Delivery is at most once and best effort; the in-app notification stays the source of truth.
   - **Account notices (`security_notice`, queue `security-notice`):** the worker also emails a person whose password was changed or reset, whose authenticator app was added, replaced, removed or cleared, who made new recovery codes, who had five wrong sign-in codes in a row, or whose sign-in codes were switched off ([Security](06-security.md)). A temporary mail error is tried up to 10 times over about 3.5 hours; a crash right after the send can send it twice. While publishing is paused the notice waits, 15 minutes at a time. It is dropped 24 hours after the event. A refused recipient, a last failed attempt and a dropped notice each log a warning with the user id only. Without SMTP the job ends without sending or a warning.
 - **Meta data deletion and deauthorize (ADR-0057)**
-  - Meta posts a `signed_request` to `/v1/meta/<provider>/deletion` or `/deauthorize`. Kronaut verifies it with that provider's app secret, answers with a status URL and a confirmation code, and the `meta_lifecycle` job does the work.
+  - Meta posts a `signed_request` to `/v1/meta/<provider>/deletion` or `/deauthorize`. The broker verifies it with that provider's app secret, and Kronaut answers with a status URL and a confirmation code, and the `meta_lifecycle` job does the work.
   - **Deletion:** in every workspace, the matching channels are disconnected, their tokens are deleted at once and their name, handle and profile URL are wiped. Posts stay.
   - **Deauthorize:** the matching active channels go to needs-reauth with the `auth_revoked` incident, and their tokens are deleted. A matching channel that is no longer active only loses its tokens (`channel.credentials_deleted`).
   - **Status:** `GET /v1/meta/deletion/<code>` shows the status as plain text. Rows are kept 180 days after completion; a request still incomplete after 30 days is purged with its raw id.
@@ -107,7 +107,7 @@
   | soft-deleted posts | 30 d |
   | `ip_prefix` / `ua_hash` | nulled at 90 d |
   | `deletion_receipts` | forever |
-  | expired `sessions`, expired `ephemeral_kv` | purged daily |
+  | expired `sessions`, `ephemeral_kv` and `channel_connects` | purged daily |
   | `inbound_events` | 30 d |
   | `cron_runs` | 90 d |
   | `worker_heartbeats` | 7 d |
@@ -122,7 +122,7 @@
 - **Credential broker (`--role=broker`, [ADR-0095](../adr/0095-credential-broker.md))**
   - **Start:** it needs `KRONAUT_BROKER_DATABASE_URL`, at least one KEK (`KRONAUT_KEK_<v>`) and the socket directory. A KEK added to `app` must be added to `broker` too. It refuses to start when its login or role has more rights than intended ([Security](06-security.md)), when another broker answers on the socket, or when the socket's path holds something else.
   - **Its login:** `kronaut migrate` creates `kronaut_broker_login` from the secret `broker_login_password`, or sets its password again, on every run (a fresh volume gets it from `postgres-init` first). It sends Postgres a SCRAM verifier, so the password never reaches the database log.
-  - **When it is down:** a running app keeps working, and `/readyz` stays green. Webhooks wait without using up an attempt, and adding, rotating, moving or deleting an endpoint or changing the link shortener answers 503. Compose starts `app` only after `broker` is healthy, so a broker that can't start also holds up an upgrade. Settings → System shows `broker` as `unreachable` or `not_answering`. A `ping` gives up after 5 s.
+  - **When it is down:** a running app keeps working, and `/readyz` stays green. Webhooks wait without using up an attempt, and adding, rotating, moving or deleting an endpoint, changing the link shortener, connecting or disconnecting a channel and changing a network's own app answer 503. A person who comes back from a network meanwhile connects again. Live options show as unreachable, token revokes, the daily clean-up of channel data and Meta's deletion requests run later, and Meta's callbacks answer 503. The public documents in `/oauth/` stay up. Compose starts `app` only after `broker` is healthy, so a broker that can't start also holds up an upgrade. Settings → System shows `broker` as `unreachable` or `not_answering`. A `ping` gives up after 5 s.
   - **When it hangs:** a thread of its own pings the process every 15 s, over a second socket in the container's `/tmp`, and kills it after four missed answers, so Docker starts it again. The compose health check uses the same socket and only reports.
 - **Migrations (ADR-0024)**
   - Changes follow expand → deploy → contract.

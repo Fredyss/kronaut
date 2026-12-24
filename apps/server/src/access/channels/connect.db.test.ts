@@ -19,7 +19,7 @@ import {
   saveCredential,
 } from '../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
-import { stateKey } from './connect.ts';
+import { routeKey, sha256Hex } from './connect-route.ts';
 import {
   admin,
   adminId,
@@ -43,6 +43,7 @@ import {
   lines,
   owner,
   registerApp,
+  root,
   rotate,
   SYSTEM,
   snapshot,
@@ -317,18 +318,23 @@ describe('channel connect', () => {
     expect((await snapshot('remote-signed-out')).status).toBeUndefined();
   });
 
-  it('rejects an expired state', async () => {
-    remoteAccount = 'remote-expired';
-    const state = await begin();
-    await db.withActor(SYSTEM, (trx) =>
-      trx
-        .updateTable('ephemeral_kv')
-        .set({ expires_at: sql<Date>`now() - interval '1 second'` })
-        .where('key', '=', stateKey(state))
-        .execute(),
-    );
-    expect((await callback(state)).searchParams.get('error')).toBe('state_invalid');
-  });
+  it.each(['ephemeral_kv', 'channel_connects'] as const)(
+    'rejects a state that expired in %s',
+    async (table) => {
+      remoteAccount = 'remote-expired';
+      const state = await begin();
+      const expired = await root.withActor(SYSTEM, (trx) =>
+        trx
+          .updateTable(table)
+          .set({ expires_at: sql<Date>`now() - interval '1 second'` })
+          .returning('expires_at')
+          .execute(),
+      );
+      expect(expired.length).toBeGreaterThan(0);
+      expect((await callback(state)).searchParams.get('error')).toBe('state_invalid');
+      expect((await snapshot('remote-expired')).status).toBeUndefined();
+    },
+  );
 
   it('lets only a session holding channels:connect start', async () => {
     expect((await start({ cookie: editor })).status).toBe(403);
@@ -382,11 +388,20 @@ describe('channel connect', () => {
       trx
         .selectFrom('ephemeral_kv')
         .select(sql<string>`value::text`.as('value'))
-        .where('key', '=', stateKey(state))
+        .where('key', '=', routeKey(sha256Hex(state)))
         .executeTakeFirstOrThrow(),
     );
-    expect(stored.value).not.toContain('CANARY_');
-    expect(stored.value).not.toContain(state);
+    const sealed = await root.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('channel_connects as c')
+        .select(sql<string>`c::text || encode(c.ciphertext, 'escape')`.as('value'))
+        .execute(),
+    );
+    expect(sealed.length).toBeGreaterThan(0);
+    for (const { value } of [stored, ...sealed]) {
+      expect(value).not.toContain('CANARY_');
+      expect(value).not.toContain(state);
+    }
     const locations = [await callback(state), await callback(state)].map(String);
     expect(locations[1]).toContain('error=state_invalid');
     const lineWarnings = lines.filter((line) => line.includes('channel connect failed'));

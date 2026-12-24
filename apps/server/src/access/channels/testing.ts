@@ -13,13 +13,15 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterEach, expect } from 'vitest';
 import { activateKey, createKey } from '../../actors/cli/provider-apps.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import type { AccessGate } from '../../base/http/caller/access.ts';
 import { BASE, createTestInstance, createTestUser, loginAs } from '../../base/http/testing.ts';
-import { createProviderRegistry } from '../../base/providers/providers.ts';
+import { createProviderRegistry, type HttpFactory } from '../../base/providers/providers.ts';
 import { hashGrantToken } from '../../identity/auth/grant.ts';
 import { loadCredential } from '../../infrastructure/credentials/credential-store.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { FAKE_PROVIDER, type FixtureUrls, fakeManifest } from '../../steps/publish/testing.ts';
+import { startTestBroker } from '../../testing/broker.ts';
 
 export { BASE } from '../../base/http/testing.ts';
 
@@ -33,8 +35,13 @@ const GOOD_ASSERTION = 'header.payload.good';
 
 export let db: Database;
 let operator: Database;
+let brokerDb: Database;
+export let root: Database;
 export let keyring: Keyring;
 export let app: Hono;
+export let broker: BrokerClient;
+export let instanceWith: (broker: BrokerClient) => Hono;
+let stopBroker: (() => Promise<void>) | undefined;
 export let gated: Hono;
 export let workspaceId: string;
 export let ownerId: string;
@@ -136,24 +143,35 @@ export interface ExtraProvider {
 }
 
 export async function startConnect(
-  test: FixtureUrls,
+  test: FixtureUrls & { readonly brokerUrl: string },
   runtime: ProviderRuntime,
   extra: readonly ExtraProvider[] = [],
+  makeHttp: HttpFactory = () => ({}) as HttpClient,
 ): Promise<void> {
   db = createDatabase({ connectionString: test.appUrl });
-  const root = createDatabase({ connectionString: test.ownerUrl });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
+  root = createDatabase({ connectionString: test.ownerUrl });
   operator = createDatabase({ connectionString: test.operatorUrl });
   keyring = createKeyring(new Map([[1, randomBytes(32)]]));
   const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
   const providers = createProviderRegistry(
     [fakeManifest, ...extra.map((entry) => entry.manifest)],
     [runtime, ...extra.map((entry) => entry.runtime)],
-    () => ({}) as HttpClient,
+    makeHttp,
   );
-  const options = { db, keyring, providers, logger };
+  const options = { db, brokerDb, keyring, providers, logger };
   const instance = createTestInstance(options);
   app = instance.app;
   const { keys } = instance.deps;
+  const running = startTestBroker(test.brokerUrl, {
+    keyring,
+    providers,
+    logger,
+    publicBaseUrl: BASE,
+  });
+  broker = running.client;
+  stopBroker = running.stop;
+  instanceWith = (other) => createTestInstance({ ...options, keys, broker: other }).app;
   const access: AccessGate = {
     verify: async (token) =>
       token === GOOD_ASSERTION ? { ok: true } : { ok: false, reason: 'missing' },
@@ -209,7 +227,6 @@ export async function startConnect(
       })
       .execute();
   });
-  await root.destroy();
   owner = await login('owner');
   admin = await login('admin');
   editor = await login('editor');
@@ -218,6 +235,9 @@ export async function startConnect(
 
 export async function stopConnect(): Promise<void> {
   await operator?.destroy();
+  await stopBroker?.();
+  await brokerDb?.destroy();
+  await root?.destroy();
   await db?.destroy();
 }
 

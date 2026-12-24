@@ -6,12 +6,15 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { idleCronDeps } from '../../actors/media/testing/db.ts';
-import { createProviderRegistry } from '../../base/providers/providers.ts';
+import { askBroker } from '../../base/broker/ask.ts';
+import { createProviderRegistry, type ProviderRegistry } from '../../base/providers/providers.ts';
 import { cronTaskList } from '../../cron.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
+import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
-import { DISCONNECTED_CREDENTIAL_DAYS, purgeDisconnectedCredentials } from './retention.ts';
+import { purgeDisconnectedCredentials } from './retention.ts';
+import { DISCONNECTED_CREDENTIAL_DAYS } from './retention-rules.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const RETAINED = 'retained';
@@ -19,14 +22,29 @@ const RETAINED = 'retained';
 let test: TestDatabase;
 let fixture: PublishFixture;
 let retainedApp: string;
+let broker: TestBroker;
+let providers: ProviderRegistry;
 
 beforeAll(async () => {
   test = await startTestDatabase();
   fixture = await startPublishFixture(test, 'ws-credential-retention');
   retainedApp = await fixture.createApp('retained-client', RETAINED);
+  const { fake, keyring } = fixture;
+  const retained = {
+    ...fake.manifest,
+    id: RETAINED,
+    dataRetention: { disconnectedDays: 7, lapsedDays: 30 },
+  };
+  providers = createProviderRegistry(
+    [fake.manifest, retained],
+    [fake.runtime, { ...fake.runtime, id: RETAINED }],
+    () => ({}) as HttpClient,
+  );
+  broker = startTestBroker(test.brokerUrl, { keyring, providers });
 });
 
 afterAll(async () => {
+  await broker?.stop();
   await fixture?.stop();
   await test?.stop();
 });
@@ -62,20 +80,10 @@ async function withCredentials(): Promise<string[]> {
 }
 
 async function runRetention(): Promise<unknown> {
-  const { fake } = fixture;
-  const retained = {
-    ...fake.manifest,
-    id: RETAINED,
-    dataRetention: { disconnectedDays: 7, lapsedDays: 30 },
-  };
-  const providers = createProviderRegistry(
-    [fake.manifest, retained],
-    [fake.runtime, { ...fake.runtime, id: RETAINED }],
-    () => ({}) as HttpClient,
-  );
   const tasks = cronTaskList(fixture.db, pino({ level: 'silent' }), {
     ...fixture.deps,
     ...idleCronDeps(),
+    broker: broker.client,
     providers,
   });
   await tasks[CRON_TASKS.credentialRetention]?.({}, {} as JobHelpers);
@@ -218,8 +226,8 @@ describe('credential retention', () => {
       await account('disconnected', drop),
       await account('disconnected', drop),
     ].sort();
-    const providers = createProviderRegistry([], [], () => ({}) as HttpClient);
-    const counts = JSON.parse(await purgeDisconnectedCredentials(fixture.db, providers, 2));
+    const run = { ...fixture.deps, broker: broker.client, providers };
+    const counts = JSON.parse(await purgeDisconnectedCredentials(run, 2));
     expect(counts).toMatchObject({ credentials: 3 });
     expect(await deletionsOf(expired)).toEqual(expired.map(deletedFor));
   });
@@ -257,6 +265,22 @@ describe('credential retention beside another change of the channel', () => {
     expect(counts).toMatchObject({ credentials: 0 });
     expect(await withCredentials()).toContain(id);
     expect(await deletionsOf([id])).toEqual([]);
+  });
+});
+
+describe('a channel the app names too early', () => {
+  it.each(['credentials', 'all'] as const)('keeps its data when %s is asked for', async (what) => {
+    const id = await account('disconnected', DISCONNECTED_CREDENTIAL_DAYS - 1, RETAINED);
+    const active = await account('active', DISCONNECTED_CREDENTIAL_DAYS + 1);
+    for (const accountId of what === 'all' ? [active] : [id, active]) {
+      const { workspaceId } = fixture;
+      const input = { workspaceId, accountId, what, correlationId: crypto.randomUUID() };
+      expect(await askBroker(broker.client, 'channel.drop_data', input)).toEqual({
+        due: false,
+        credentials: 0,
+      });
+      expect(await withCredentials()).toContain(accountId);
+    }
   });
 });
 

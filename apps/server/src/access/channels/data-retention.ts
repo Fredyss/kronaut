@@ -1,19 +1,10 @@
 import type { Actor, Database, DB, TenantDb } from '@kronaut/db';
-import { type ExpressionBuilder, sql } from 'kysely';
-import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import { auditChannel } from './audit/system-audit.ts';
-import { deleteCredentials, wipeProfile } from './disconnect.ts';
-import { GRANT_REVOKED } from './revoke.ts';
+import type { ExpressionBuilder } from 'kysely';
+import { askBroker } from '../../base/broker/ask.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
+import { type Accounts, dataDue, type RetentionRule } from './retention-rules.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
-// The task runs daily; the margin keeps the purge inside the policy deadline despite the run interval plus one missed run or the day it takes to flag a dead grant.
-const PURGE_MARGIN_DAYS = 2;
-
-export interface RetentionRule {
-  readonly provider: string;
-  readonly disconnectedDays: number;
-  readonly lapsedDays: number;
-}
 
 export interface DataPurge {
   readonly workspaceId: string;
@@ -22,29 +13,12 @@ export interface DataPurge {
   readonly correlationId: string;
 }
 
-type Accounts = ExpressionBuilder<DB & { a: DB['social_accounts'] }, 'a'>;
+export interface PurgeDeps {
+  readonly db: Database;
+  readonly broker: BrokerClient;
+}
+
 type Destinations = ExpressionBuilder<DB & { d: DB['post_destinations'] }, 'd'>;
-
-export function retentionRules(providers: ProviderRegistry): RetentionRule[] {
-  return providers
-    .list()
-    .flatMap(({ manifest }) =>
-      manifest.dataRetention === undefined
-        ? []
-        : [{ provider: manifest.id, ...manifest.dataRetention }],
-    );
-}
-
-function statusOlderThan(eb: Accounts, status: string, days: number) {
-  return eb.and([
-    eb('a.status', '=', status),
-    eb(
-      'a.status_changed_at',
-      '<',
-      sql<Date>`now() - make_interval(days => greatest(${days}::int - ${PURGE_MARGIN_DAYS}::int, 0))`,
-    ),
-  ]);
-}
 
 function destinationMetrics(eb: Destinations, workspaceId: string) {
   return eb.or([
@@ -96,44 +70,39 @@ function holdsData(eb: Accounts, workspaceId: string) {
   ]);
 }
 
-async function lapsedAccounts(trx: TenantDb, purge: DataPurge): Promise<string[]> {
-  const { workspaceId, rule } = purge;
+async function lapsedAccounts(
+  trx: TenantDb,
+  { workspaceId, rule, batch }: DataPurge,
+  after: string | null,
+): Promise<string[]> {
   const rows = await trx
     .selectFrom('social_accounts as a')
     .select('a.id')
     .where('a.workspace_id', '=', workspaceId)
-    .where('a.provider', '=', rule.provider)
-    .where((eb) =>
-      eb.or([
-        statusOlderThan(eb, 'disconnected', rule.disconnectedDays),
-        eb.and([
-          eb('a.status_reason', '=', GRANT_REVOKED),
-          statusOlderThan(eb, 'needs_reauth', rule.disconnectedDays),
-        ]),
-        statusOlderThan(eb, 'needs_reauth', rule.lapsedDays),
-      ]),
-    )
+    .where((eb) => dataDue(eb, rule))
     .where((eb) => holdsData(eb, workspaceId))
+    .$if(after !== null, (query) => query.where('a.id', '>', after))
     .orderBy('a.id')
-    .limit(purge.batch)
+    .limit(batch)
     .forUpdate()
     .execute();
   return rows.map((row) => row.id);
 }
 
-async function purgeAccount(trx: TenantDb, purge: DataPurge, accountId: string): Promise<void> {
-  const { workspaceId } = purge;
+async function deleteMetrics(
+  trx: TenantDb,
+  workspaceId: string,
+  accounts: readonly string[],
+): Promise<void> {
   const destinations = trx
     .selectFrom('post_destinations')
     .select('id')
     .where('workspace_id', '=', workspaceId)
-    .where('social_account_id', '=', accountId);
-  await deleteCredentials(trx, { workspaceId, accountId });
-  await wipeProfile(trx, { workspaceId, accountId });
+    .where('social_account_id', 'in', accounts);
   await trx
     .deleteFrom('account_daily_metrics')
     .where('workspace_id', '=', workspaceId)
-    .where('social_account_id', '=', accountId)
+    .where('social_account_id', 'in', accounts)
     .execute();
   await trx
     .deleteFrom('post_metric_snapshots')
@@ -145,23 +114,27 @@ async function purgeAccount(trx: TenantDb, purge: DataPurge, accountId: string):
     .where('workspace_id', '=', workspaceId)
     .where('destination_id', 'in', destinations)
     .execute();
-  await auditChannel(trx, {
-    workspaceId,
-    accountId,
-    action: 'channel.data_purged',
-    correlationId: purge.correlationId,
-  });
 }
 
-export async function purgeLapsedData(db: Database, purge: DataPurge): Promise<number> {
+// The numbers go first: while the credential or the profile is still there, the next run finds the channel again.
+export async function purgeLapsedData(
+  { db, broker }: PurgeDeps,
+  purge: DataPurge,
+): Promise<number> {
+  const { workspaceId, correlationId } = purge;
   let total = 0;
+  let after: string | null = null;
   for (;;) {
-    const purged = await db.withTenant(purge.workspaceId, SYSTEM, async (trx) => {
-      const accounts = await lapsedAccounts(trx, purge);
-      for (const accountId of accounts) await purgeAccount(trx, purge, accountId);
-      return accounts.length;
+    const accounts: string[] = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
+      const lapsed = await lapsedAccounts(trx, purge, after);
+      if (lapsed.length > 0) await deleteMetrics(trx, workspaceId, lapsed);
+      return lapsed;
     });
-    total += purged;
-    if (purged < purge.batch) return total;
+    for (const accountId of accounts) {
+      const channel = { workspaceId, accountId, what: 'all', correlationId } as const;
+      if ((await askBroker(broker, 'channel.drop_data', channel)).due) total++;
+    }
+    after = accounts.at(-1) ?? null;
+    if (accounts.length < purge.batch) return total;
   }
 }

@@ -2,7 +2,7 @@ import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
-import { STATE_TTL_SECONDS } from '../../access/channels/connect.ts';
+import { CONNECT_TTL_SECONDS } from '../../base/broker/channel-actions.ts';
 import { cliRegistration } from '../../base/providers/registration.ts';
 import { sealAppSecret, sealBotToken } from '../../infrastructure/credentials/credential-store.ts';
 import { createSigningKey } from '../../infrastructure/credentials/signing-keys.ts';
@@ -186,7 +186,7 @@ export async function deleteKey(
         .select([
           'id',
           'status',
-          sql<boolean>`updated_at > now() - make_interval(secs => ${STATE_TTL_SECONDS})`.as(
+          sql<boolean>`updated_at > now() - make_interval(secs => ${CONNECT_TTL_SECONDS})`.as(
             'recent',
           ),
         ])
@@ -197,7 +197,7 @@ export async function deleteKey(
       if (key === undefined) throw new CommandError((m) => m.key_not_found({}));
       if (key.status === 'active') throw new CommandError((m) => m.key_active({}));
       if (key.status === 'retiring' && key.recent) {
-        const count = STATE_TTL_SECONDS / 60;
+        const count = CONNECT_TTL_SECONDS / 60;
         throw new CommandError((m) => m.key_recently_retired({ kid, count }));
       }
       await trx.deleteFrom('provider_app_keys').where('id', '=', key.id).execute();

@@ -8,7 +8,8 @@ import {
 } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { loadPublishedKeys, loadSigningKeys, type SigningKeys } from './signing-keys.ts';
+import { holdSecret } from '../../base/broker/secrets.ts';
+import { loadSigningKeys, type SigningKeys } from './signing-keys.ts';
 
 const NIL_WORKSPACE_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -22,8 +23,7 @@ export interface StoredProviderApp {
 
 export type SigningKeyRequest =
   | { readonly use: 'connect' }
-  | { readonly use: 'bound'; readonly keyId: string | null }
-  | { readonly use: 'documents' };
+  | { readonly use: 'bound'; readonly keyId: string | null };
 
 export interface SealedAppSecret {
   readonly client_secret_ciphertext: Buffer;
@@ -106,7 +106,9 @@ function sealText(keyring: Keyring, aad: CredentialAad, text: string): SealedCre
 function openText(keyring: Keyring, aad: CredentialAad, sealed: SealedCredential): string {
   const plaintext = openCredential(keyring, aad, sealed);
   try {
-    return plaintext.toString('utf8');
+    const text = plaintext.toString('utf8');
+    holdSecret(text);
+    return text;
   } finally {
     plaintext.fill(0);
   }
@@ -167,7 +169,7 @@ export function sealWorkspaceBotToken(
 }
 
 function chooseSigningKey(
-  keys: Exclude<SigningKeyRequest, { use: 'documents' }>,
+  keys: SigningKeyRequest,
   loaded: SigningKeys,
 ): ClientSigningKey | null | undefined {
   if (keys.use === 'connect') return loaded.published.length === 0 ? undefined : loaded.active;
@@ -211,18 +213,13 @@ async function attachKeys(
   appId: string,
   { keys, app }: { readonly keys: SigningKeyRequest | undefined; readonly app: MutableApp },
 ): Promise<boolean> {
-  let signingKeyMissing = false;
-  if (keys?.use === 'documents') {
-    const published = await loadPublishedKeys(db, appId);
-    if (published.length > 0) app.publishedKeys = published;
-  } else if (keys !== undefined) {
-    const loaded = await loadSigningKeys(db, keyring, appId);
-    if (loaded.published.length > 0) app.publishedKeys = loaded.published;
-    const signingKey = chooseSigningKey(keys, loaded);
-    if (signingKey === null) signingKeyMissing = true;
-    else if (signingKey !== undefined) app.signingKey = signingKey;
-  }
-  return signingKeyMissing;
+  if (keys === undefined) return false;
+  const loaded = await loadSigningKeys(db, keyring, appId);
+  if (loaded.published.length > 0) app.publishedKeys = loaded.published;
+  const signingKey = chooseSigningKey(keys, loaded);
+  if (signingKey === null) return true;
+  if (signingKey !== undefined) app.signingKey = signingKey;
+  return false;
 }
 
 export async function loadProviderApp(

@@ -12,7 +12,7 @@ import { type Runner, run, type Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { revokeTask } from './access/channels/revoke.ts';
+import { revokeTask } from './access/channels/revoke-job.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
 import { createMediaServer } from './actors/media/server.ts';
@@ -39,7 +39,6 @@ import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
 import { emailDeps, mailerFor } from './records/notifications/email.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
-import { flagAccount } from './steps/publish/incidents.ts';
 import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
 import { publishDeps, publishTask } from './steps/publish/task.ts';
 import { verifyTask } from './steps/publish/verify/verify.ts';
@@ -190,10 +189,10 @@ async function startWorker(boot: Boot): Promise<void> {
       ...cronTaskList(db, logger, { ...publishing, staging, store, broker: boot.broker }, email),
       [JOBS.publish]: publish,
       [JOBS.verify]: verify,
-      [JOBS.revokeCredential]: revokeTask({ ...publishing, flagAccount }),
+      [JOBS.revokeCredential]: revokeTask({ db, broker: boot.broker, logger }),
       [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
       [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http: importHttp, logger }),
-      [JOBS.metaLifecycle]: metaLifecycleTask({ db, logger }),
+      [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
       [JOBS.shortLinks]: shortLinksTask(publishing),
       [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
       [JOBS.securityNotice]: securityNoticeTask({ db, mailer: state.mailer, logger }),

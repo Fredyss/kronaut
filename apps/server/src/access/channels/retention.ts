@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { Actor, Database, TenantDb } from '@kronaut/db';
-import { sql } from 'kysely';
+import type { Actor, TenantDb } from '@kronaut/db';
+import type { Logger } from 'pino';
+import { askBroker } from '../../base/broker/ask.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import { auditChannel } from './audit/system-audit.ts';
-import { purgeLapsedData, retentionRules } from './data-retention.ts';
-import { deleteCredentials } from './disconnect.ts';
+import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
+import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
+import { type PurgeDeps, purgeLapsedData } from './data-retention.ts';
+import { credentialsDue, retentionRules } from './retention-rules.ts';
 
-export const DISCONNECTED_CREDENTIAL_DAYS = 30;
 const ACCOUNT_BATCH = 100;
-const WORKSPACE_PAGE = 1000;
 const SYSTEM: Actor = { kind: 'system' };
 
 interface CredentialPurge {
@@ -17,17 +17,21 @@ interface CredentialPurge {
   readonly correlationId: string;
 }
 
-function expiredAccounts(trx: TenantDb, { workspaceId, batch }: CredentialPurge) {
-  return trx
+export type RetentionDeps = PurgeDeps & {
+  readonly logger: Logger;
+  readonly providers: ProviderRegistry;
+};
+
+async function expiredAccounts(
+  trx: TenantDb,
+  { workspaceId, batch }: CredentialPurge,
+  after: string | null,
+): Promise<string[]> {
+  const rows = await trx
     .selectFrom('social_accounts as a')
     .select('a.id')
     .where('a.workspace_id', '=', workspaceId)
-    .where('a.status', '=', 'disconnected')
-    .where(
-      'a.status_changed_at',
-      '<',
-      sql<Date>`now() - make_interval(days => ${DISCONNECTED_CREDENTIAL_DAYS})`,
-    )
+    .where(credentialsDue)
     .where((eb) =>
       eb.exists(
         eb
@@ -37,56 +41,43 @@ function expiredAccounts(trx: TenantDb, { workspaceId, batch }: CredentialPurge)
           .whereRef('c.social_account_id', '=', 'a.id'),
       ),
     )
+    .$if(after !== null, (query) => query.where('a.id', '>', after))
     .orderBy('a.id')
     .limit(batch)
-    .forUpdate()
     .execute();
+  return rows.map((row) => row.id);
 }
 
-async function purgeWorkspace(db: Database, purge: CredentialPurge): Promise<number> {
+async function purgeWorkspace({ db, broker }: PurgeDeps, purge: CredentialPurge): Promise<number> {
   const { workspaceId, batch, correlationId } = purge;
   let total = 0;
+  let after: string | null = null;
   for (;;) {
-    const accounts = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
-      const expired = await expiredAccounts(trx, purge);
-      for (const { id: accountId } of expired) {
-        const deleted = await deleteCredentials(trx, { workspaceId, accountId });
-        if (deleted === 0) continue;
-        total += deleted;
-        await auditChannel(trx, {
-          workspaceId,
-          accountId,
-          action: 'channel.credentials_deleted',
-          correlationId,
-          reason: 'retention',
-        });
-      }
-      return expired.length;
-    });
-    if (accounts < batch) return total;
+    const accounts: string[] = await db.withTenant(workspaceId, SYSTEM, (trx) =>
+      expiredAccounts(trx, purge, after),
+    );
+    for (const accountId of accounts) {
+      const channel = { workspaceId, accountId, what: 'credentials', correlationId } as const;
+      total += (await askBroker(broker, 'channel.drop_data', channel)).credentials;
+    }
+    after = accounts.at(-1) ?? null;
+    if (accounts.length < batch) return total;
   }
 }
 
 export async function purgeDisconnectedCredentials(
-  db: Database,
-  providers: ProviderRegistry,
+  deps: RetentionDeps,
   batch: number = ACCOUNT_BATCH,
 ): Promise<string> {
-  const counts = { workspaces: 0, credentials: 0, purgedAccounts: 0 };
-  const rules = retentionRules(providers);
+  const counts = { workspaces: 0, credentials: 0, purgedAccounts: 0, failed: 0 };
+  const rules = retentionRules(deps.providers);
   const correlationId = randomUUID();
-  let after: string | null = null;
-  for (;;) {
-    const page = await db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) {
-      counts.workspaces++;
-      counts.credentials += await purgeWorkspace(db, { workspaceId, batch, correlationId });
-      for (const rule of rules) {
-        const purge = { workspaceId, rule, batch: ACCOUNT_BATCH, correlationId };
-        counts.purgedAccounts += await purgeLapsedData(db, purge);
-      }
+  return await sweepCron(deps, CRON_TASKS.credentialRetention, counts, async (workspaceId) => {
+    counts.workspaces++;
+    counts.credentials += await purgeWorkspace(deps, { workspaceId, batch, correlationId });
+    for (const rule of rules) {
+      const purge = { workspaceId, rule, batch: ACCOUNT_BATCH, correlationId };
+      counts.purgedAccounts += await purgeLapsedData(deps, purge);
     }
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) return JSON.stringify(counts);
-  }
+  });
 }

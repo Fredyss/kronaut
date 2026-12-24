@@ -1,14 +1,12 @@
 import { defineRoute } from '@kronaut/contract';
-import { isProviderFailure, type LiveAccountOptions } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { askBroker } from '../../../base/broker/ask.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { pathId } from '../../../base/http/params.ts';
 import { takeToken } from '../../../base/http/rate-limit/token-bucket.ts';
 import { bindRoute, type RequestContext } from '../../../base/http/request.ts';
-import type { ProviderEntry } from '../../../base/providers/providers.ts';
-import { openAccountCall } from '../../../infrastructure/credentials/provider-call.ts';
-import { type ChannelRouteDeps, providerContext } from '../deps.ts';
+import type { ChannelRouteDeps } from '../deps.ts';
 
 // Panel reads take from their own bucket, so they never starve the publish calls (ADR-0087, ADR-0022).
 export const LIVE_OPTIONS_PER_MINUTE = 10;
@@ -35,20 +33,12 @@ const liveOptionsRoute = defineRoute({
   tags: ['channels'],
 });
 
-interface LiveTarget {
-  readonly entry: ProviderEntry;
-  readonly read: NonNullable<ProviderEntry['runtime']['liveAccountOptions']>;
-  readonly input: Parameters<NonNullable<ProviderEntry['runtime']['liveAccountOptions']>>[1];
-  readonly appReviewed: boolean;
-}
-
 function selectChannel(trx: TenantDb, workspaceId: string, accountId: string) {
   return trx
     .selectFrom('social_accounts')
     .select([
       'id',
       'provider',
-      'provider_app_id',
       (eb) =>
         eb
           .selectFrom('provider_apps')
@@ -56,7 +46,6 @@ function selectChannel(trx: TenantDb, workspaceId: string, accountId: string) {
           .whereRef('provider_apps.id', '=', 'social_accounts.provider_app_id')
           .as('review_state'),
       'provider_account_id',
-      'handle',
       'status',
       'brand_id',
       'location_id',
@@ -87,80 +76,37 @@ async function takeRead(trx: TenantDb, channel: Channel): Promise<void> {
   }
 }
 
-const UNREACHABLE = "The network can't be reached right now. Try again shortly.";
-
-// A stored credential that no longer parses is a read that can't happen, as the route says, not a server fault.
-function parsedCredentials(ctx: RequestContext, entry: ProviderEntry, value: unknown) {
-  try {
-    return entry.runtime.parseCredentials(value);
-  } catch (err) {
-    unreachable(ctx, entry, err);
-  }
+function unreachable(): HttpError {
+  return new HttpError('unavailable', "The network can't be reached right now. Try again shortly.");
 }
 
-// Only the error's name is logged: a parse error can quote the credential it read.
-function unreachable(ctx: RequestContext, entry: ProviderEntry, err: unknown): never {
-  const reason = isProviderFailure(err)
-    ? err.error.kind
-    : err instanceof Error
-      ? err.name
-      : 'unknown';
-  const log = isProviderFailure(err) ? ctx.logger.warn : ctx.logger.error;
-  log.call(ctx.logger, { provider: entry.manifest.id, reason }, 'live account options read failed');
-  throw new HttpError('unavailable', UNREACHABLE);
-}
-
-async function liveTarget(
+// Says whether the server's app passed its review, which only the database knows.
+async function readable(
   trx: TenantDb,
-  deps: ChannelRouteDeps,
+  { providers }: ChannelRouteDeps,
   ctx: RequestContext,
   { workspaceId, accountId }: { readonly workspaceId: string; readonly accountId: string },
-): Promise<LiveTarget> {
+): Promise<{ readonly appReviewed: boolean }> {
   const channel = await selectChannel(trx, workspaceId, accountId);
   if (channel === undefined) throw new HttpError('not_found', 'Not found.');
   authorizeChannel(ctx, workspaceId, channel);
-  const entry = deps.providers.get(channel.provider);
-  const read = entry?.runtime.liveAccountOptions;
-  if (entry === undefined || read === undefined) throw new HttpError('not_found', 'Not found.');
-  await takeRead(trx, channel);
-  const call = await openAccountCall(trx, deps, {
-    workspaceId,
-    account: channel,
-    kind: entry.manifest.auth.kind,
-  });
-  if (channel.status !== 'active' || typeof call === 'string' || call.app.status !== 'active') {
-    throw new HttpError('unavailable', UNREACHABLE);
+  if (providers.get(channel.provider)?.runtime.liveAccountOptions === undefined) {
+    throw new HttpError('not_found', 'Not found.');
   }
-  const input = call.input((value) => parsedCredentials(ctx, entry, value));
-  const appReviewed = channel.review_state === 'approved';
-  return { entry, read, input, appReviewed };
-}
-
-function present(options: LiveAccountOptions, appReviewed: boolean) {
-  return {
-    appReviewed,
-    nickname: options.nickname ?? null,
-    avatarUrl: options.avatarUrl ?? null,
-    options: Object.fromEntries(
-      Object.entries(options.options).map(([key, list]) => [key, list.map((o) => ({ ...o }))]),
-    ),
-    disabled: [...options.disabled],
-    maxVideoDurationSec: options.maxVideoDurationSec ?? null,
-  };
+  await takeRead(trx, channel);
+  if (channel.status !== 'active') throw unreachable();
+  return { appReviewed: channel.review_state === 'approved' };
 }
 
 export function bindLiveOptions(deps: ChannelRouteDeps) {
   return bindRoute(liveOptionsRoute, async ({ params }, ctx) => {
     const workspaceId = pathId('workspace', params.workspaceId);
     const accountId = pathId('socialAccount', params.channelId);
-    const target = await ctx.tenant((trx) =>
-      liveTarget(trx, deps, ctx, { workspaceId, accountId }),
-    );
-    try {
-      const options = await target.read(providerContext(deps, target.entry, ctx), target.input);
-      return { body: present(options, target.appReviewed) };
-    } catch (err) {
-      unreachable(ctx, target.entry, err);
-    }
+    const target = { workspaceId, accountId };
+    const { appReviewed } = await ctx.tenant((trx) => readable(trx, deps, ctx, target));
+    const answer = await askBroker(deps.broker, 'channel.live_options', target);
+    if (answer.kind === 'unreachable') throw unreachable();
+    const { kind: _, ...options } = answer;
+    return { body: { appReviewed, ...options } };
   });
 }

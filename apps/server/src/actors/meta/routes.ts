@@ -1,8 +1,8 @@
 import { defineRoute } from '@kronaut/contract';
-import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database } from '@kronaut/db';
-import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import { askBroker } from '../../base/broker/ask.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import {
@@ -10,27 +10,18 @@ import {
   META_DELETION_PATH,
   takesMetaCallbacks,
 } from '../../base/providers/meta-callbacks.ts';
-import { loadProviderApp } from '../../infrastructure/credentials/credential-store.ts';
 import { enqueueMetaLifecycle } from '../../infrastructure/jobs/jobs.ts';
-import { verifySignedRequest } from './signed-request.ts';
 import { statusLocale, statusText } from './status.ts';
-import {
-  type Incoming,
-  insertRequest,
-  type Received,
-  readDeletionRequest,
-  usableAppId,
-} from './store.ts';
+import { type Incoming, insertRequest, type Received, readDeletionRequest } from './store.ts';
 
 const META_BODY_LIMIT = 8 * 1024;
 const CONFIRMATION_CODE = /^[A-Z2-7]{20}$/;
 const SYSTEM: Actor = { kind: 'system' };
 const INVALID = 'The signed request is invalid.';
-const SECRET_TTL_MS = 60_000;
 
 export interface MetaRouteDeps {
   readonly db: Database;
-  readonly keyring: Keyring;
+  readonly broker: BrokerClient;
   readonly subjectKey: Uint8Array;
   readonly publicBaseUrl: string;
 }
@@ -87,41 +78,12 @@ export const META_BODY_LIMITS: Readonly<Record<string, number>> = {
   [metaDeauthorizeRoute.id]: META_BODY_LIMIT,
 };
 
-type SecretLookup = (provider: string) => Promise<string | null>;
-
-async function appSecret(deps: MetaRouteDeps, provider: string): Promise<string | null> {
-  const app = await deps.db.withActor(SYSTEM, async (trx) => {
-    const id = await usableAppId(trx, provider);
-    if (id === null) return null;
-    return loadProviderApp(trx, deps.keyring, { id }, { publicBaseUrl: deps.publicBaseUrl });
-  });
-  return app === null || app.status === 'disabled' ? null : (app.app.clientSecret ?? null);
-}
-
-function nowMs(): number {
-  return Temporal.Now.instant().epochMilliseconds;
-}
-
-function cachedSecrets(deps: MetaRouteDeps): SecretLookup {
-  const cache = new Map<string, { readonly secret: string | null; readonly expiresAt: number }>();
-  return async (provider) => {
-    const hit = cache.get(provider);
-    if (hit !== undefined && hit.expiresAt > nowMs()) return hit.secret;
-    const secret = await appSecret(deps, provider);
-    cache.set(provider, { secret, expiresAt: nowMs() + SECRET_TTL_MS });
-    return secret;
-  };
-}
-
-async function receive(
-  deps: MetaRouteDeps,
-  secretFor: SecretLookup,
-  incoming: Incoming,
-): Promise<Received> {
-  if (!takesMetaCallbacks(incoming.provider)) throw new HttpError('not_found', 'Not found.');
-  const secret = await secretFor(incoming.provider);
-  const userId = secret === null ? null : verifySignedRequest(incoming.signedRequest, secret);
-  if (userId === null) throw new HttpError('invalid_request', INVALID);
+async function receive(deps: MetaRouteDeps, incoming: Incoming): Promise<Received> {
+  const { provider, signedRequest } = incoming;
+  if (!takesMetaCallbacks(provider)) throw new HttpError('not_found', 'Not found.');
+  const verified = await askBroker(deps.broker, 'meta.verify', { provider, signedRequest });
+  if (verified.kind === 'invalid') throw new HttpError('invalid_request', INVALID);
+  const userId = verified.subjectId;
   return await deps.db.withActor(SYSTEM, async (trx) => {
     const stored = await insertRequest(trx, { ...incoming, userId, subjectKey: deps.subjectKey });
     if (stored.completed_at === null) await enqueueMetaLifecycle(trx, stored.id);
@@ -136,18 +98,17 @@ async function deletionStatus(deps: MetaRouteDeps, code: string) {
 }
 
 export function metaRoutes(deps: MetaRouteDeps): BoundRoute[] {
-  const secretFor = cachedSecrets(deps);
   return [
     bindRoute(metaDeletionRoute, async ({ params, body }) => {
       const incoming = { provider: params.provider, signedRequest: body.signed_request };
-      const row = await receive(deps, secretFor, { ...incoming, kind: 'deletion' });
+      const row = await receive(deps, { ...incoming, kind: 'deletion' });
       const code = row.confirmation_code ?? '';
       const url = new URL(`/v1/meta/deletion/${code}`, deps.publicBaseUrl).toString();
       return { body: { url, confirmation_code: code } };
     }),
     bindRoute(metaDeauthorizeRoute, async ({ params, body }) => {
       const incoming = { provider: params.provider, signedRequest: body.signed_request };
-      await receive(deps, secretFor, { ...incoming, kind: 'deauthorize' });
+      await receive(deps, { ...incoming, kind: 'deauthorize' });
       return { body: undefined };
     }),
     bindRoute(metaDeletionStatusRoute, async ({ params }, ctx) => {

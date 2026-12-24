@@ -11,7 +11,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
 import { auditsAbout } from '../audit/testing.ts';
-import { registrationBucketKey } from './instance-apps.ts';
+import { registrationBucketKey } from './connect-start.ts';
 import {
   app,
   asOwner,

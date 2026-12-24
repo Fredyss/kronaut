@@ -98,22 +98,48 @@ SELECT pg_temp.must('TEN-04 operator has no tenant-table privilege on ' || c.rel
    AND has_table_privilege('kronaut_operator', c.oid, 'SELECT,INSERT,UPDATE,DELETE');
 CREATE TEMP TABLE expected_broker (relname name, privs text);
 INSERT INTO expected_broker VALUES
-  ('audit_events', 'INSERT'),
+  ('account_credentials', 'DELETE,INSERT,SELECT,UPDATE(aad_v),UPDATE(access_expires_at),UPDATE(ciphertext),'
+                         'UPDATE(client_key_id),UPDATE(granted_scopes),UPDATE(kek_version),UPDATE(nonce),'
+                         'UPDATE(refresh_expires_at),UPDATE(updated_at),UPDATE(version),UPDATE(wrapped_dek)'),
+  ('audit_events', 'INSERT,SELECT'),
+  ('channel_connects', 'DELETE,INSERT,SELECT'),
+  ('channel_incidents', 'INSERT,SELECT,UPDATE(last_seen_at),UPDATE(occurrences),UPDATE(resolved_at)'),
   ('link_shorteners', 'DELETE,INSERT,SELECT,UPDATE(aad_v),UPDATE(base_url),UPDATE(domain),UPDATE(kek_version),'
                       'UPDATE(key_ciphertext),UPDATE(key_nonce),UPDATE(key_wrapped_dek)'),
-  ('webhook_deliveries', 'SELECT'),
+  ('memberships', 'SELECT(can_approve),SELECT(resource_scope),SELECT(role),SELECT(user_id),'
+                 'SELECT(workspace_id)'),
+  ('notifications', 'INSERT,SELECT(dedupe_key),SELECT(user_id),SELECT(workspace_id)'),
+  ('provider_app_keys', 'SELECT'),
+  ('provider_apps', 'INSERT,SELECT,UPDATE(bot_token_ciphertext),UPDATE(bot_token_kek_version),'
+                   'UPDATE(bot_token_nonce),UPDATE(bot_token_wrapped_dek),UPDATE(bot_username),'
+                   'UPDATE(client_secret_ciphertext),UPDATE(client_secret_nonce),'
+                   'UPDATE(client_secret_wrapped_dek),UPDATE(kek_version),UPDATE(last_verified_at),'
+                   'UPDATE(status)'),
+  ('social_accounts', 'INSERT,SELECT,UPDATE(access_expires_at),UPDATE(account_kind),UPDATE(capabilities),'
+                     'UPDATE(display_name),UPDATE(handle),UPDATE(last_error_at),UPDATE(last_error_code),'
+                     'UPDATE(profile_url),UPDATE(provider_app_id),UPDATE(provider_subject_id),'
+                     'UPDATE(refresh_expires_at),UPDATE(status),UPDATE(status_changed_at),'
+                     'UPDATE(status_reason)'),
+  ('webhook_deliveries', 'INSERT,SELECT'),
   ('webhook_endpoints', 'DELETE,INSERT,SELECT,UPDATE(consecutive_failures),UPDATE(failing_since),UPDATE(kek_version),'
                         'UPDATE(previous_secret_ciphertext),UPDATE(previous_secret_expires_at),'
                         'UPDATE(previous_secret_nonce),UPDATE(previous_secret_wrapped_dek),UPDATE(secret_ciphertext),'
                         'UPDATE(secret_nonce),UPDATE(secret_wrapped_dek),UPDATE(url)'),
-  ('webhook_events', 'SELECT');
+  ('webhook_events', 'INSERT,SELECT');
 SELECT pg_temp.must('TEN-04 broker grant on ' || coalesce(g.relname, e.relname) || ': got ' || coalesce(g.privs, '')
                     || ', expected ' || coalesce(e.privs, ''), false)
   FROM pg_temp.table_grants('kronaut_broker') g FULL JOIN expected_broker e USING (relname)
  WHERE coalesce(g.privs, '') <> coalesce(e.privs, '');
 SELECT pg_temp.must('TEN-04 broker table ' || e.relname || ' is held to one workspace', c.relrowsecurity
     AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation'))
-  FROM expected_broker e JOIN pg_class c ON c.oid = e.relname::text::regclass;
+  FROM expected_broker e JOIN pg_class c ON c.oid = e.relname::text::regclass
+ WHERE e.relname NOT IN ('provider_apps', 'provider_app_keys');
+SELECT pg_temp.must('TEN-04 ' || relname || ' is held by policies', relrowsecurity)
+  FROM pg_class WHERE oid IN ('provider_apps'::regclass, 'provider_app_keys'::regclass);
+SELECT pg_temp.must('TEN-04 only the broker reads channel_connects, not ' || rolname,
+  NOT has_any_column_privilege(rolname, 'channel_connects', 'SELECT,INSERT,UPDATE,REFERENCES')
+  AND NOT has_table_privilege(rolname, 'channel_connects', 'DELETE,TRUNCATE,TRIGGER'))
+  FROM pg_roles WHERE rolname IN ('kronaut_app', 'kronaut_operator');
 SELECT pg_temp.must('TEN-04 broker has no privilege on ' || c.relname, false)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE n.nspname = 'public' AND c.relname NOT IN (SELECT relname FROM expected_broker)
@@ -124,7 +150,13 @@ SELECT pg_temp.must('TEN-04 broker is granted something: ' || pg_describe_object
   FROM pg_shdepend WHERE refclassid = 'pg_authid'::regclass AND refobjid = 'kronaut_broker'::regrole
    AND dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
    AND NOT (classid = 'pg_class'::regclass
-            AND objid IN (SELECT oid FROM pg_temp.table_grants('kronaut_broker') WHERE privs <> ''));
+            AND objid IN (SELECT oid FROM pg_temp.table_grants('kronaut_broker') WHERE privs <> ''))
+   AND classid <> 'pg_policy'::regclass;
+SELECT pg_temp.must('TEN-04 policies that name the broker',
+  (SELECT string_agg(polrelid::regclass || '.' || polname, ',' ORDER BY polrelid::regclass::text, polname)
+     FROM pg_policy WHERE 'kronaut_broker'::regrole = ANY (polroles))
+  = 'provider_app_keys.with_its_app,provider_apps.app_health,provider_apps.app_read,provider_apps.app_register,'
+    'provider_apps.workspace_app_register,provider_apps.workspace_app_update');
 SELECT pg_temp.must('TEN-04 broker cannot use schema ' || nspname, false)
   FROM pg_namespace WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema'
    AND (has_schema_privilege('kronaut_broker', oid, 'CREATE')

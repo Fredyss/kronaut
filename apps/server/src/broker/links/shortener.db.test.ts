@@ -1,10 +1,8 @@
-import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { BrokerInput } from '../../base/broker/actions.ts';
-import { type BrokerClient, createBrokerClient, inProcess } from '../../base/broker/client.ts';
-import { createDispatch } from '../../base/broker/dispatch.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import {
   CLI,
   call,
@@ -17,25 +15,24 @@ import {
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { shortenerServer } from '../../records/short-links/testing.ts';
-import { brokerHandlers } from '../../start-broker.ts';
+import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
 
 const KEY = 'kutt_CANARY_stored_71aa';
 const server = shortenerServer();
 const logger = pino({ level: 'silent' });
 let test: TestDatabase;
-let db: Database;
+let started: TestBroker;
 let broker: BrokerClient;
 
 beforeAll(async () => {
   test = await startTestDatabase();
   await startPosts(test, logger, undefined, server);
-  db = createDatabase({ connectionString: test.brokerUrl });
-  const handlers = brokerHandlers({ db, keyring, logger, shortenerHttp: server });
-  broker = createBrokerClient(inProcess(createDispatch(handlers, logger)));
+  started = startTestBroker(test.brokerUrl, { keyring, logger, shortenerHttp: server });
+  broker = started.client;
 });
 
 afterAll(async () => {
-  await db?.destroy();
+  await started?.stop();
   await stopPosts();
   await test?.stop();
 });

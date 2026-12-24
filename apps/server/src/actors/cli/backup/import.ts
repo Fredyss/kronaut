@@ -73,8 +73,11 @@ async function readSmall(stream: Entry): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-// An older backup brings an instance_mark_restored() that leaves the sessions alone.
-const QUARANTINE = 'SELECT public.instance_mark_restored(); DELETE FROM public.sessions;';
+// An older backup brings an instance_mark_restored() that leaves the sessions alone, or has no channel_connects yet.
+const QUARANTINE = `SELECT public.instance_mark_restored(); DELETE FROM public.sessions;
+DO $$ BEGIN
+  IF to_regclass('public.channel_connects') IS NOT NULL THEN DELETE FROM public.channel_connects; END IF;
+END $$;`;
 
 async function walkArchive(archive: FileHandle, decrypter: Decrypter, visit: Visit): Promise<void> {
   let plaintext: WebReadableStream<Uint8Array>;

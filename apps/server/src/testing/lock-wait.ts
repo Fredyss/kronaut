@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { expect, vi } from 'vitest';
@@ -24,9 +25,11 @@ export async function whileHeld<T = Response>(
   request: () => Promise<T>,
   onceWaiting: () => void = () => {},
 ): Promise<T> {
+  // The request stands on its own: the broker refuses a call made inside a transaction, which the hold here is.
+  const apart = AsyncLocalStorage.snapshot();
   const [pending] = await db.withActor(SYSTEM, async (trx) => {
     await hold(trx);
-    const calls = [request()];
+    const calls = [apart(request)];
     await vi.waitFor(async () => expect(await lockWaiters(db)).toBeGreaterThan(0), {
       timeout: 10_000,
       interval: 25,

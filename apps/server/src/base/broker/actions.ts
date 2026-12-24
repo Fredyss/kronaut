@@ -1,24 +1,10 @@
 import { WEBHOOK_EVENT_TYPES } from '@kronaut/contract';
 import * as z from 'zod';
+import { APP_ACTIONS, CHANNEL_ACTIONS, META_ACTIONS } from './channel-actions.ts';
+import { action, DEADLINE_MS, Id, NotFound, Who } from './spec.ts';
 
-interface BrokerAction<I extends z.ZodType, A extends z.ZodType> {
-  readonly input: I;
-  readonly answer: A;
-  readonly deadlineMs: number;
-}
-
-function action<I extends z.ZodType, A extends z.ZodType>(
-  spec: BrokerAction<I, A>,
-): BrokerAction<I, A> {
-  return spec;
-}
-
-const DEADLINE_MS = 30_000;
-const Id = z.guid();
-const Who = z.strictObject({ userId: Id, requestId: z.string().max(200) });
 const Url = z.string().max(2048);
 const Endpoint = z.strictObject({ workspaceId: Id, endpointId: Id, who: Who });
-const NotFound = z.strictObject({ kind: z.literal('not_found') });
 const Secret = z.strictObject({ kind: z.literal('secret'), endpointId: Id, secret: z.string() });
 const Status = z.int().min(100).max(999);
 
@@ -104,9 +90,15 @@ export const BROKER_ACTIONS = {
   }),
   'workspace.tidy': action({
     input: z.strictObject({ workspaceId: Id }),
-    answer: z.strictObject({ webhookSecrets: z.int().nonnegative() }),
+    answer: z.strictObject({
+      webhookSecrets: z.int().nonnegative(),
+      connects: z.int().nonnegative(),
+    }),
     deadlineMs: DEADLINE_MS,
   }),
+  ...CHANNEL_ACTIONS,
+  ...APP_ACTIONS,
+  ...META_ACTIONS,
 } as const;
 
 export type BrokerActionName = keyof typeof BROKER_ACTIONS;

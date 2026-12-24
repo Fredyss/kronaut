@@ -1,20 +1,8 @@
 import { defineRoute } from '@kronaut/contract';
-import {
-  authorize,
-  byKind,
-  type ConnectedAccount,
-  encodePublicId,
-  isProviderFailure,
-  MAX_CONNECT_ACCOUNTS,
-  type ProviderApp,
-  type ProviderFailure,
-  type ProviderState,
-  TOO_MANY_ACCOUNTS,
-  type UserPrincipal,
-} from '@kronaut/core';
-import type { TenantDb } from '@kronaut/db';
+import { authorize, encodePublicId, type UserPrincipal } from '@kronaut/core';
 import * as z from 'zod';
-import { constantTimeEqual } from '../../base/crypto/crypto.ts';
+import type { BrokerInput } from '../../base/broker/actions.ts';
+import { askBroker } from '../../base/broker/ask.ts';
 import {
   type Bound,
   bindUser,
@@ -22,31 +10,15 @@ import {
   sessionOpen,
 } from '../../base/http/caller/principal.ts';
 import { bindRoute, type RequestContext } from '../../base/http/request.ts';
-import type { ProviderEntry } from '../../base/providers/providers.ts';
 import {
   findSession,
   SESSION_COOKIE,
   type SessionRecord,
   sessionActive,
 } from '../../identity/auth/session.ts';
-import {
-  consumePending,
-  openPending,
-  type PendingRecord,
-  persistConnections,
-  sha256Hex,
-  stateKey,
-} from './connect.ts';
-import { ConnectFailure, loggable, providerReason } from './connect-failure.ts';
-import {
-  type ChannelRouteDeps,
-  loadApp,
-  oauthEntry,
-  providerContext,
-  redirectUri,
-} from './deps.ts';
-import { markAppMisconfigured } from './instance-apps.ts';
-import { offerSelection } from './selection/pending.ts';
+import { ConnectFailure } from './connect-failure.ts';
+import { sha256Hex, takeRoute } from './connect-route.ts';
+import { type ChannelRouteDeps, PROVIDER_ID, SYSTEM } from './deps.ts';
 
 const connectCallbackRoute = defineRoute({
   id: 'channels.connect_callback',
@@ -62,29 +34,6 @@ const connectCallbackRoute = defineRoute({
   tags: ['channels'],
 });
 
-interface Claimed {
-  readonly params: Record<string, string>;
-  readonly kvKey: string;
-  readonly record: PendingRecord;
-}
-
-interface ProviderFinish {
-  readonly entry: ProviderEntry;
-  readonly appId: string;
-  readonly workspaceId: string;
-  readonly app: ProviderApp;
-  readonly provider: string;
-  readonly pending: ProviderState;
-  readonly params: Record<string, string>;
-}
-
-interface Connected {
-  readonly session: SessionRecord;
-  readonly record: PendingRecord;
-  readonly entry: ProviderEntry;
-  readonly accounts: readonly ConnectedAccount<unknown>[];
-}
-
 function stringParams(query: Readonly<Record<string, unknown>>): Record<string, string> | null {
   const params: Record<string, string> = {};
   for (const [name, value] of Object.entries(query)) {
@@ -96,7 +45,12 @@ function stringParams(query: Readonly<Record<string, unknown>>): Record<string, 
 
 type Finished =
   | { readonly kind: 'connected'; readonly ids: readonly string[] }
-  | { readonly kind: 'pick'; readonly selectionId: string };
+  | { readonly kind: 'pick'; readonly offerId: string };
+
+interface Caller {
+  readonly workspaceId: string;
+  readonly session: SessionRecord;
+}
 
 function publicAccountId(id: string): string {
   return encodePublicId('socialAccount', id);
@@ -106,22 +60,6 @@ function channelsUrl(deps: ChannelRouteDeps, name: 'connected' | 'error' | 'pick
   const url = new URL('/channels', deps.publicBaseUrl);
   url.searchParams.set(name, value);
   return url.toString();
-}
-
-async function claim(
-  deps: ChannelRouteDeps,
-  provider: string,
-  query: Readonly<Record<string, unknown>>,
-): Promise<Claimed> {
-  const params = stringParams(query);
-  const state = params?.state;
-  if (params === null || state === undefined) throw new ConnectFailure('state_invalid');
-  const kvKey = stateKey(state);
-  const record = await consumePending(deps.db, kvKey);
-  if (record === null || record.provider !== provider) {
-    throw new ConnectFailure('state_invalid');
-  }
-  return { params, kvKey, record };
 }
 
 function requireConnect(
@@ -145,109 +83,41 @@ function requireConnect(
 
 async function checkCaller(
   deps: ChannelRouteDeps,
-  record: PendingRecord,
+  workspaceId: string,
   ctx: RequestContext,
-): Promise<SessionRecord> {
+): Promise<Caller> {
   const token = ctx.cookie(SESSION_COOKIE);
   const session = token === undefined ? null : await findSession(deps.db, deps.keys.session, token);
-  if (
-    session === null ||
-    !sessionActive(session, ctx.now) ||
-    session.userId !== record.user_id ||
-    !constantTimeEqual(Buffer.from(sha256Hex(session.sessionId)), Buffer.from(record.session_hash))
-  ) {
+  if (session === null || !sessionActive(session, ctx.now)) {
     throw new ConnectFailure('session_mismatch');
   }
-
-  const bound = await bindUser(deps.db, record.workspace_id, session);
-  requireConnect(bound, record.workspace_id, ctx.now);
-  return session;
+  requireConnect(await bindUser(deps.db, workspaceId, session), workspaceId, ctx.now);
+  return { workspaceId, session };
 }
 
-async function finishFailure(
+// The network was asked meanwhile, which can take a minute, so the session and the rights are read again.
+async function checkAgain(
   deps: ChannelRouteDeps,
-  app: { readonly appId: string; readonly workspaceId: string; readonly requestId: string },
-  err: ProviderFailure,
-): Promise<ConnectFailure> {
-  const failed = async () => new ConnectFailure('provider_error', providerReason(err));
-  return await byKind<Promise<ConnectFailure>>(err.error, {
-    permanent: async ({ code }) =>
-      code === TOO_MANY_ACCOUNTS ? new ConnectFailure('too_many_accounts') : failed(),
-    app_config: async ({ code }) => {
-      await markAppMisconfigured(deps.db, { ...app, code });
-      return new ConnectFailure('app_config', providerReason(err));
-    },
-    transient: failed,
-    ambiguous: failed,
-    rate_limited: failed,
-    duplicate: failed,
-    auth_expired: failed,
-    auth_revoked: failed,
+  { workspaceId, session }: Caller,
+  ctx: RequestContext,
+): Promise<void> {
+  await deps.db.withTenant(workspaceId, { kind: 'user', id: session.userId }, async (trx) => {
+    if (!(await sessionOpen(trx, session.sessionId))) throw new ConnectFailure('session_mismatch');
+    requireConnect(await bindUserForWrite(trx, workspaceId, session), workspaceId, ctx.now);
   });
 }
 
-async function connectFinish(
+async function connectAll(
   deps: ChannelRouteDeps,
-  ctx: RequestContext,
-  input: ProviderFinish,
-): Promise<readonly ConnectedAccount<unknown>[]> {
-  const { entry, appId, workspaceId, app, provider, pending, params } = input;
-  try {
-    return await entry.runtime.connectFinish(providerContext(deps, entry, ctx), {
-      app,
-      redirectUri: redirectUri(deps, provider),
-      pending,
-      params,
-    });
-  } catch (err) {
-    if (isProviderFailure(err)) {
-      throw await finishFailure(deps, { appId, workspaceId, requestId: ctx.requestId }, err);
-    }
-    const errorName = loggable(err instanceof Error ? err.name : typeof err);
-    ctx.logger.error({ errorName }, 'channel connect finish threw');
-    throw new ConnectFailure('provider_error', providerReason(err));
-  }
-}
-
-async function saveAsCaller<T>(
-  deps: ChannelRouteDeps,
-  ctx: RequestContext,
-  { session, record }: Pick<Connected, 'session' | 'record'>,
-  save: (trx: TenantDb) => Promise<T>,
-): Promise<T> {
-  const { workspace_id: workspaceId, user_id: id } = record;
-  try {
-    return await deps.db.withTenant(workspaceId, { kind: 'user', id }, async (trx) => {
-      const open = await sessionOpen(trx, session.sessionId);
-      if (!open) throw new ConnectFailure('session_mismatch');
-      requireConnect(await bindUserForWrite(trx, workspaceId, session), workspaceId, ctx.now);
-      return await save(trx);
-    });
-  } catch (err) {
-    if (err instanceof ConnectFailure) throw err;
-    ctx.logger.error({ err }, 'channel connect could not be saved');
-    throw new ConnectFailure('server_error');
-  }
-}
-
-function saveConnections(
-  deps: ChannelRouteDeps,
-  ctx: RequestContext,
-  connected: Connected,
-): Promise<string[]> {
-  const { record, entry, accounts } = connected;
-  const target = {
-    workspaceId: record.workspace_id,
-    userId: record.user_id,
-    provider: entry.manifest.id,
-    providerAppId: record.provider_app_id,
-    clientKeyId: record.client_key_id,
-    credentialKind: entry.manifest.auth.kind,
-    requestId: ctx.requestId,
-  };
-  return saveAsCaller(deps, ctx, connected, (trx) =>
-    persistConnections(trx, deps.keyring, target, accounts),
-  );
+  offer: Omit<BrokerInput<'channel.connect_pick'>, 'accounts'>,
+): Promise<readonly string[]> {
+  const picked = await askBroker(deps.broker, 'channel.connect_pick', {
+    ...offer,
+    accounts: 'all',
+  });
+  if (picked.kind === 'app_config') throw new ConnectFailure('app_config');
+  if (picked.kind !== 'connected') throw new ConnectFailure('state_invalid');
+  return picked.accountIds;
 }
 
 async function finish(
@@ -256,46 +126,28 @@ async function finish(
   query: Readonly<Record<string, unknown>>,
   ctx: RequestContext,
 ): Promise<Finished> {
-  const { params, kvKey, record } = await claim(deps, provider, query);
-  const session = await checkCaller(deps, record, ctx);
-
-  const pending = openPending(deps.keys.oauthPending, kvKey, record.pending);
-  if (pending === null) throw new ConnectFailure('state_invalid');
-
-  if (params.error !== undefined) {
-    throw new ConnectFailure(
-      params.error === 'access_denied' ? 'provider_denied' : 'provider_error',
-      { callbackError: loggable(params.error) },
-    );
+  const params = stringParams(query);
+  const state = params?.state;
+  if (params === null || state === undefined || !PROVIDER_ID.test(provider)) {
+    throw new ConnectFailure('state_invalid');
   }
-  const entry = oauthEntry(deps.providers, provider);
-  if (entry === undefined) throw new ConnectFailure('provider_error');
-  const app = await loadApp(
-    deps,
-    { appId: record.provider_app_id, workspaceId: record.workspace_id },
-    { use: 'bound', keyId: record.client_key_id },
-  );
-  if (app === null) throw new ConnectFailure('app_config');
-
-  const accounts = await connectFinish(deps, ctx, {
-    entry,
-    appId: record.provider_app_id,
-    workspaceId: record.workspace_id,
-    app,
+  const workspaceId = await deps.db.withActor(SYSTEM, (trx) => takeRoute(trx, state));
+  if (workspaceId === null) throw new ConnectFailure('state_invalid');
+  const caller = await checkCaller(deps, workspaceId, ctx);
+  const { userId, sessionId } = caller.session;
+  const who = { userId, requestId: ctx.requestId };
+  const finished = await askBroker(deps.broker, 'channel.connect_finish', {
+    workspaceId,
     provider,
-    pending,
     params,
+    sessionHash: sha256Hex(sessionId),
+    who,
   });
-  if (accounts.length === 0) throw new ConnectFailure('no_accounts');
-  if (entry.manifest.auth.connectPicker === 'kronaut') {
-    const selectionId = await saveAsCaller(deps, ctx, { session, record }, (trx) =>
-      offerSelection(trx, deps, record, accounts),
-    );
-    return { kind: 'pick', selectionId };
-  }
-  if (accounts.length > MAX_CONNECT_ACCOUNTS) throw new ConnectFailure('too_many_accounts');
-  const connected = { session, record, entry, accounts };
-  return { kind: 'connected', ids: await saveConnections(deps, ctx, connected) };
+  if (finished.kind === 'failed') throw new ConnectFailure(finished.code, finished.reason);
+  const { offerId, choose } = finished;
+  await checkAgain(deps, caller, ctx);
+  if (choose) return { kind: 'pick', offerId };
+  return { kind: 'connected', ids: await connectAll(deps, { workspaceId, offerId, who }) };
 }
 
 export function bindConnectCallback(deps: ChannelRouteDeps) {
@@ -305,7 +157,7 @@ export function bindConnectCallback(deps: ChannelRouteDeps) {
       const finished = await finish(deps, params.provider, query, ctx);
       location =
         finished.kind === 'pick'
-          ? channelsUrl(deps, 'pick', finished.selectionId)
+          ? channelsUrl(deps, 'pick', finished.offerId)
           : channelsUrl(deps, 'connected', finished.ids.map(publicAccountId).join(','));
     } catch (err) {
       const code = err instanceof ConnectFailure ? err.code : 'server_error';

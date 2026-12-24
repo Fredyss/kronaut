@@ -11,7 +11,9 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from '../../base/http/pipeline/kernel.ts';
+import { PASSWORD } from '../../base/http/testing.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { hashGrantToken } from '../../identity/auth/grant.ts';
@@ -26,7 +28,6 @@ import { channelRoutes } from './routes.ts';
 const SYSTEM: Actor = { kind: 'system' };
 const CLI: Actor = { kind: 'cli' };
 const BASE = 'https://kronaut.example.test';
-const PASSWORD = 'correct horse battery';
 const GRANT_TOKEN = `kro_${'e'.repeat(16)}_${'f'.repeat(32)}`;
 const DISABLED = 'fake_off';
 const MISSING = 'fake_none';
@@ -39,10 +40,8 @@ let workspace: string;
 let owner: string;
 let viewer: string;
 let ownAccountId: string;
-let rulesWorkspace: string;
-let costWorkspace: string;
+let [rulesWorkspace, costWorkspace, previewWorkspace] = ['', '', ''];
 const X_PRICING = 'https://docs.x.com/x-api/getting-started/pricing';
-let previewWorkspace: string;
 
 function runtime(id: string): ProviderRuntime {
   return {
@@ -150,7 +149,7 @@ beforeAll(async () => {
     ...channelRoutes({
       db,
       keys: deps.keys,
-      keyring,
+      broker: idleCronDeps().broker,
       providers,
       publicBaseUrl: BASE,
       clock: deps.clock,

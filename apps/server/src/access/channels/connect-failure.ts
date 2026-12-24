@@ -1,4 +1,5 @@
 import { isProviderFailure } from '@kronaut/core';
+import { withoutSecrets } from '../../base/broker/secrets.ts';
 
 const CONNECT_ERRORS = [
   'state_invalid',
@@ -30,7 +31,8 @@ export class ConnectFailure extends Error {
 const LOGGABLE_CODE = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 export function loggable(value: string): string {
-  return LOGGABLE_CODE.test(value) ? value : 'unrecognised';
+  const code = withoutSecrets(value);
+  return LOGGABLE_CODE.test(code) ? code : 'unrecognised';
 }
 
 export function providerReason(err: unknown): FailureReason {

@@ -7,12 +7,11 @@ import {
   type WorkspaceAppSecret,
   workspaceAppSecrets,
 } from '../../../base/providers/registration.ts';
-import type { ChannelRouteDeps } from '../deps.ts';
-import type { WorkspaceAppActor } from './save.ts';
-import type { WorkspaceAppRow } from './store.ts';
+import { PROVIDER_ID } from '../deps.ts';
+import { type WorkspaceAppRow, workspaceAppById } from './store.ts';
+import { type AppShape, takesWorkspaceApp } from './workspace-app-shape.ts';
 
 export const PATH = '/v1/workspaces/:workspaceId/provider-apps';
-const PROVIDER = /^[a-z0-9_]{2,32}$/;
 
 export const ProviderParams = z.object({ workspaceId: z.string(), provider: z.string() });
 
@@ -41,8 +40,6 @@ const TAKERS = sentence(
 
 export const RULES = `Secrets are write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on the provider); today that is ${TAKERS}. Owners and admins only, never an API key.`;
 
-export type AppShape = 'client_secret' | 'bot_token' | 'any';
-
 export function itemOf(row: WorkspaceAppRow) {
   return WorkspaceAppSchema.parse({
     provider: row.provider,
@@ -54,32 +51,44 @@ export function itemOf(row: WorkspaceAppRow) {
   });
 }
 
-export function actorOf(
-  deps: ChannelRouteDeps,
-  ctx: RequestContext,
-  workspace: string,
-): WorkspaceAppActor {
+export function askedBy(ctx: RequestContext, workspace: string) {
   const workspaceId = pathId('workspace', workspace);
   ctx.authorize('provider_apps:manage', { workspaceId });
   if (ctx.session === null) throw new HttpError('internal', 'The route needs a session.');
-  return { ctx, keyring: deps.keyring, workspaceId, userId: ctx.session.userId };
+  return { workspaceId, who: { userId: ctx.session.userId, requestId: ctx.requestId } };
 }
 
-export function takesBotToken(entry: ProviderEntry): boolean {
-  return entry.manifest.auth.connect === 'chat';
+export async function savedItem(
+  ctx: RequestContext,
+  { workspaceId, appId }: { readonly workspaceId: string; readonly appId: string },
+) {
+  return itemOf(await ctx.tenant((trx) => workspaceAppById(trx, workspaceId, appId)));
 }
 
-function fitsShape(entry: ProviderEntry, shape: AppShape): boolean {
-  if (shape === 'any') return true;
-  return takesBotToken(entry) === (shape === 'bot_token');
+export function noLiveApp(): HttpError {
+  return new HttpError('not_found', 'The workspace has no app for this provider.');
+}
+
+export function storeConflict(
+  kind: 'exists' | 'client_id_taken',
+  taken: { readonly path: string; readonly code: string },
+): HttpError {
+  if (kind === 'exists') {
+    return new HttpError('conflict', 'The workspace already has an app for this provider.', {
+      details: [{ path: 'body.provider', code: 'workspace_app_exists' }],
+    });
+  }
+  return new HttpError('conflict', 'This client id is already registered on this server.', {
+    details: [taken],
+  });
 }
 
 export function supportedEntry(
   providers: ProviderRegistry,
   target: { readonly provider: string; readonly path: string; readonly shape: AppShape },
 ): ProviderEntry {
-  const entry = PROVIDER.test(target.provider) ? providers.get(target.provider) : undefined;
-  if (entry?.manifest.workspaceApps !== true || !fitsShape(entry, target.shape)) {
+  const entry = PROVIDER_ID.test(target.provider) ? providers.get(target.provider) : undefined;
+  if (entry === undefined || !takesWorkspaceApp(entry, target.shape)) {
     throw new HttpError('unprocessable', 'This provider does not take a workspace app.', {
       details: [{ path: target.path, code: 'not_supported' }],
     });
