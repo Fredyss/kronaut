@@ -75,7 +75,8 @@ async function connectByRedirect(provider: string): Promise<void> {
   const state = await stateOf(provider, started.json.authorizationUrl);
   const iss = provider === 'bluesky' ? { iss: ENTRYWAY } : {};
   const query = new URLSearchParams({ state, code: CODE, ...iss });
-  const response = await app.request(`${BASE}/v1/oauth/${provider}/callback?${query}`, {
+  const server = provider === 'mastodon' ? `/${MASTODON_HOST}` : '';
+  const response = await app.request(`${BASE}/v1/oauth/${provider}/callback${server}?${query}`, {
     headers: { cookie: owner },
   });
   const location = new URL(response.headers.get('location') ?? '');

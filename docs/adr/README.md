@@ -121,9 +121,10 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0047](0047-bluesky-client-signing-keys.md) | ~~Bluesky client signing keys~~ Superseded by 0050 |
 | [0049](0049-oauth-channel-connect-flow.md) | ~~OAuth channel connect flow~~ Superseded by 0053: read [0053](0053-multi-account-channel-connect.md). App selection partly superseded by 0067; amended by 0095 (the credential broker) |
 | [0050](0050-bluesky-client-signing-keys-revised.md) | Bluesky client signing keys (revised). `client_key_id` is already in the frozen `v1.sql`; any later change comes through a migration |
-| [0051](0051-per-instance-oauth-apps.md) | Per-instance OAuth apps (Mastodon), extends 0049; partly superseded by 0067 |
+| [0051](0051-per-instance-oauth-apps.md) | Per-instance OAuth apps (Mastodon), extends 0049; partly superseded by 0067; amended by 0114 (one callback address per server) |
 | [0052](0052-mvp-scope-cut.md) | MVP scope cut: Phase 1 and Phase 1.1 |
-| [0053](0053-multi-account-channel-connect.md) | One connect can add several channels (supersedes 0049); app selection partly superseded by 0067 |
+| [0053](0053-multi-account-channel-connect.md) | One connect can add several channels (supersedes 0049); app selection partly superseded by 0067; amended by 0114 (one callback address per server) |
+| [0114](0114-each-server-gets-its-own-callback-address.md) | A network with many servers (Mastodon) has one callback address per server, and a connect finishes only on the address of its own server (amends 0051, 0053) |
 | [0054](0054-video-pipeline.md) | Video upload, conversion and publishing |
 | [0055](0055-reply-chains-and-first-comment.md) | Reply chains and first comment, published one item at a time; amended by 0104 (replies and comments can wait) |
 | [0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) | Meta data deletion and deauthorize callbacks |

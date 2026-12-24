@@ -105,11 +105,14 @@ async function begin(instance: string): Promise<string> {
   return new URL(authorizationUrl).searchParams.get('state') ?? '';
 }
 
-async function callback(state: string): Promise<URL> {
+async function callback(state: string, server = `/${HOST}`): Promise<URL> {
   const query = new URLSearchParams({ state, code: CODE });
-  const response = await app.request(`${BASE}/v1/oauth/${FAKE_INSTANCE}/callback?${query}`, {
-    headers: { cookie: owner },
-  });
+  const response = await app.request(
+    `${BASE}/v1/oauth/${FAKE_INSTANCE}/callback${server}?${query}`,
+    {
+      headers: { cookie: owner },
+    },
+  );
   expect(response.status).toBe(303);
   return new URL(response.headers.get('location') ?? '');
 }
@@ -177,7 +180,7 @@ describe('instance-scoped connect start', () => {
     expect(registrations.slice(before)).toEqual([
       {
         instanceHost: host,
-        redirectUri: `${BASE}/v1/oauth/${FAKE_INSTANCE}/callback`,
+        redirectUri: `${BASE}/v1/oauth/${FAKE_INSTANCE}/callback/first.example.org`,
         clientName: 'Kronaut',
       },
     ]);
@@ -300,6 +303,15 @@ describe('instance-scoped connect callback', () => {
       capabilities: CAPABILITIES,
       provider_app_id: instanceApp?.id,
     });
+  });
+
+  it.each([
+    ['of another server', '/other.example.org'],
+    ['without a server', ''],
+  ])('refuses the address %s and uses the connect up', async (_which, server) => {
+    const state = await begin(HOST);
+    expect((await callback(state, server)).searchParams.get('error')).toBe('state_invalid');
+    expect((await callback(state)).searchParams.get('error')).toBe('state_invalid');
   });
 
   it('marks the app misconfigured on invalid_client so the next start registers again', async () => {

@@ -173,6 +173,7 @@ describe('the callback of a connect', () => {
       askBroker(broker, 'channel.connect_finish', {
         workspaceId,
         provider: FAKE_PROVIDER,
+        instanceHost: null,
         params: { state, code: CODE },
         sessionHash,
         who: { userId: ownerId, requestId: crypto.randomUUID() },
