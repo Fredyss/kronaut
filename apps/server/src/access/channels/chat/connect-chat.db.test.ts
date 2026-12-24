@@ -205,13 +205,15 @@ describe('telegram channel connect', () => {
   });
 
   it('marks the bot misconfigured when Telegram refuses its token', async () => {
+    const { id } = await telegramApp();
+    const audits = () => asOwner((trx) => auditsAbout(trx, id));
+    const before = await audits();
     const revoked = await connect('@revoked');
     expect(revoked.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
-    const app = await telegramApp();
-    expect(app.status).toBe('misconfigured');
-    const audited = await asOwner((trx) => auditsAbout(trx, app.id));
-    expect(audited.filter((row) => row.action === 'provider_app.misconfigured')).toEqual([
+    expect((await telegramApp()).status).toBe('misconfigured');
+    expect((await audits()).slice(before.length)).toEqual([
       expect.objectContaining({
+        action: 'provider_app.misconfigured',
         workspace_id: workspaceId,
         actor_kind: 'system',
         surface: 'ui',
