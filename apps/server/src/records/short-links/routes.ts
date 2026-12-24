@@ -6,6 +6,7 @@ import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { SHORTENER_EGRESS } from './api.ts';
 import { API_KEY_MAX, BASE_URL_MAX, DOMAIN_MAX } from './input.ts';
+import { bindPostLinkClicks } from './post-clicks.ts';
 import { bindPostShortLinks } from './post-links.ts';
 import { connectShortener, removeShortener, updateShortener } from './save.ts';
 import { DUB_BASE_URL, SHORTENER_PROVIDERS } from './shortener.ts';
@@ -133,5 +134,6 @@ export function shortLinkRoutes({
       return { body: undefined };
     }),
     bindPostShortLinks(),
+    bindPostLinkClicks(),
   ];
 }

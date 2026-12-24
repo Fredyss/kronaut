@@ -1,5 +1,5 @@
 import type { EgressPolicy, HttpClient } from '@kronaut/egress';
-import type * as z from 'zod';
+import * as z from 'zod';
 import { classifyShortenerFailure, ShortenerFailed, statusFailure } from './failure.ts';
 
 export const SHORTENER_EGRESS: EgressPolicy = {
@@ -81,3 +81,5 @@ export function shortUrl(value: string): string {
   }
   return value;
 }
+
+export const ClickCount = z.number().int().nonnegative();
