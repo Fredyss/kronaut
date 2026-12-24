@@ -414,6 +414,28 @@ describe('a change while a part waits is found when it is due', () => {
     });
   });
 
+  it('network rejects the sign-in', async () => {
+    const seeded = await waiting();
+    fake.script({ kind: 'fail', error: { kind: 'auth_revoked' }, at: 'before_public' });
+    try {
+      expect(await whenDue(seeded)).toMatchObject({
+        state: 'blocked',
+        state_reason: 'account_needs_reauth',
+      });
+      expect(await notices(seeded)).toEqual([
+        { kind: 'destination.blocked', user_id: fixture.ownerUserId },
+      ]);
+    } finally {
+      await owner.withActor(CLI, (trx) =>
+        trx
+          .updateTable('social_accounts')
+          .set({ status: 'active' })
+          .where('id', '=', seeded.accountId)
+          .execute(),
+      );
+    }
+  });
+
   it('restore quarantine', async () => {
     const seeded = await waiting();
     await setPaused(true);
@@ -427,6 +449,9 @@ describe('a change while a part waits is found when it is due', () => {
         state: 'blocked',
         state_reason: 'restore_quarantine',
       });
+      expect(await notices(seeded)).toEqual([
+        { kind: 'destination.blocked', user_id: fixture.ownerUserId },
+      ]);
     } finally {
       await setPaused(false);
     }
