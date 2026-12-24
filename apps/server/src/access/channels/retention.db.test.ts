@@ -269,18 +269,17 @@ describe('credential retention beside another change of the channel', () => {
 });
 
 describe('a channel the app names too early', () => {
-  it.each(['credentials', 'all'] as const)('keeps its data when %s is asked for', async (what) => {
-    const id = await account('disconnected', DISCONNECTED_CREDENTIAL_DAYS - 1, RETAINED);
-    const active = await account('active', DISCONNECTED_CREDENTIAL_DAYS + 1);
-    for (const accountId of what === 'all' ? [active] : [id, active]) {
-      const { workspaceId } = fixture;
-      const input = { workspaceId, accountId, what, correlationId: crypto.randomUUID() };
-      expect(await askBroker(broker.client, 'channel.drop_data', input)).toEqual({
-        due: false,
-        credentials: 0,
-      });
-      expect(await withCredentials()).toContain(accountId);
-    }
+  it.each([
+    ['credentials', 'disconnected', DISCONNECTED_CREDENTIAL_DAYS - 1],
+    ['credentials', 'active', DISCONNECTED_CREDENTIAL_DAYS + 1],
+    ['all', 'active', DISCONNECTED_CREDENTIAL_DAYS + 1],
+  ] as const)('keeps its data when %s is asked for while it is %s', async (what, status, age) => {
+    const accountId = await account(status, age);
+    const { workspaceId } = fixture;
+    const input = { workspaceId, accountId, what, correlationId: crypto.randomUUID() };
+    const nothing = { due: false, credentials: 0 };
+    expect(await askBroker(broker.client, 'channel.drop_data', input)).toEqual(nothing);
+    expect(await withCredentials()).toContain(accountId);
   });
 });
 

@@ -13,6 +13,7 @@ import { loadCredential } from '../../../infrastructure/credentials/credential-s
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
 import { auditsAbout } from '../../audit/testing.ts';
 import {
+  admin,
   app,
   asOwner,
   BASE,
@@ -21,6 +22,7 @@ import {
   keyring,
   lines,
   owner,
+  setAdminRole,
   start,
   startConnect,
   stopConnect,
@@ -36,6 +38,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
 };
 
 let test: TestDatabase;
+let whileAsking: () => Promise<void> = async () => undefined;
 let title = 'Kronaut News';
 let withoutBot: Awaited<ReturnType<typeof connect>>;
 const seenTokens: (string | undefined)[] = [];
@@ -70,6 +73,7 @@ const runtime: ChatRuntime = {
   async connectChat(_ctx, { app: bot, chat }) {
     seenTokens.push(bot.botToken);
     openDuringCall.push(await openTransactions(db));
+    await whileAsking();
     if (chat === '@disabled_meanwhile') await setAppStatus('disabled');
     const refused = REFUSALS[chat];
     if (refused !== undefined) throw new ProviderFailure({ kind: 'permanent', code: refused });
@@ -83,10 +87,10 @@ const runtime: ChatRuntime = {
 const PATH = () =>
   `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/channels/connect/telegram`;
 
-async function connect(chat: string) {
+async function connect(chat: string, cookie = owner) {
   const response = await requestAs(
     app,
-    { cookie: owner },
+    { cookie },
     { method: 'POST', url: PATH(), body: { chat } },
   );
   const text = await response.text();
@@ -147,6 +151,22 @@ describe('telegram channel connect', () => {
     const answer = await connect('@disabled_meanwhile');
     expect(answer.status).toBe(422);
     expect(answer.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
+  });
+
+  it('connects nothing for a person who lost the right during the call', async () => {
+    const channels = () =>
+      asOwner((trx) => trx.selectFrom('social_accounts').selectAll().execute());
+    const before = await channels();
+    title = 'Changed meanwhile';
+    whileAsking = () => setAdminRole('viewer');
+    try {
+      expect((await connect('@kronaut_news', admin)).status).toBe(403);
+    } finally {
+      whileAsking = async () => undefined;
+      title = 'Kronaut News';
+      await setAdminRole('admin');
+    }
+    expect(await channels()).toEqual(before);
   });
 
   it('asks the network before its transaction opens', async () => {

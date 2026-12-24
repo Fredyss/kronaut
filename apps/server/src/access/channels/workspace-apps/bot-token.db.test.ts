@@ -11,14 +11,18 @@ import { openTransactions, requestAs, type TestRequest } from '../../../base/htt
 import { loadProviderApp } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
 import {
+  admin,
   app,
   asOwner,
   BASE,
+  broker,
   db,
   editor,
   keyring,
   lines,
   owner,
+  ownerId,
+  setAdminRole,
   startConnect,
   stopConnect,
   workspaceId,
@@ -38,6 +42,7 @@ const BOTS: Readonly<Record<string, { id: string; username: string }>> = {
 let test: TestDatabase;
 let root: Database;
 const openDuringCall: number[] = [];
+let whileAsking: () => Promise<void> = async () => undefined;
 
 const manifest: ProviderManifest = {
   ...fakeManifest,
@@ -53,6 +58,7 @@ const runtime: ChatRuntime = {
   publish: () => Promise.reject(new Error('not used')),
   async identifyBot(_ctx, token) {
     openDuringCall.push(await openTransactions(db));
+    await whileAsking();
     const bot = BOTS[token];
     if (bot === undefined)
       throw new ProviderFailure({ kind: 'app_config', code: 'bot_token_invalid' });
@@ -115,6 +121,33 @@ afterAll(async () => {
 });
 
 describe('saving a bot token', () => {
+  it('saves nothing for a person who lost the right during the call', async () => {
+    const saved = () =>
+      asOwner(async (trx) => ({
+        apps: await trx.selectFrom('provider_apps').selectAll().orderBy('id').execute(),
+        audits: await trx.selectFrom('audit_events').select('id').orderBy('id').execute(),
+      }));
+    const before = await saved();
+    whileAsking = () => setAdminRole('viewer');
+    try {
+      expect((await saveToken(ROTATED, admin)).status).toBe(403);
+    } finally {
+      whileAsking = async () => undefined;
+      await setAdminRole('admin');
+    }
+    expect(await saved()).toEqual(before);
+  });
+
+  it('refuses a token the network was not asked about', async () => {
+    const outcome = await broker.call('app.save_bot_token', {
+      workspaceId,
+      provider: TELEGRAM,
+      botToken: '999999:CANARY_never_checked',
+      who: { userId: ownerId, requestId: 'r' },
+    });
+    expect(outcome).toEqual({ kind: 'answer', answer: { kind: 'not_checked' } });
+  });
+
   it('asks the network before its transaction opens', async () => {
     openDuringCall.length = 0;
     expect((await saveToken(TOKEN)).status).toBe(200);

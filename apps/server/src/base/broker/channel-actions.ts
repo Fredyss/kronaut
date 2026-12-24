@@ -3,6 +3,8 @@ import * as z from 'zod';
 import { action, DEADLINE_MS, Id, NotFound, Who } from './spec.ts';
 
 const CONNECT_DEADLINE_MS = 90_000;
+// One call to a network may take 30 s. The action has to outlast it, or a silent network looks like a silent broker.
+const NETWORK_DEADLINE_MS = 45_000;
 // How long a person has to come back from the network. A signing key a connect may still need is kept as long.
 export const CONNECT_TTL_SECONDS = 600;
 export const MAX_CONNECT_CANDIDATES = 500;
@@ -164,12 +166,12 @@ export const CHANNEL_ACTIONS = {
       }),
       z.strictObject({ kind: z.literal('unreachable') }),
     ]),
-    deadlineMs: DEADLINE_MS,
+    deadlineMs: NETWORK_DEADLINE_MS,
   }),
   'channel.capabilities': action({
     input: Channel,
     answer: z.strictObject({ result: z.enum(['updated', 'unreachable', 'skipped']) }),
-    deadlineMs: DEADLINE_MS,
+    deadlineMs: NETWORK_DEADLINE_MS,
   }),
 } as const;
 
@@ -177,6 +179,7 @@ const Saved = z.strictObject({ kind: z.literal('saved'), appId: Id });
 const Taken = z.strictObject({ kind: z.enum(['exists', 'client_id_taken']) });
 const WorkspaceApp = z.strictObject({ workspaceId: Id, provider: Provider, who: Who });
 const ClientSecret = z.string().min(1).max(512);
+const BotTokenChange = WorkspaceApp.extend({ botToken: z.string().min(1).max(512) });
 
 export const APP_ACTIONS = {
   'app.register': action({
@@ -192,12 +195,18 @@ export const APP_ACTIONS = {
     answer: z.discriminatedUnion('kind', [Saved, NotFound]),
     deadlineMs: DEADLINE_MS,
   }),
-  'app.set_bot_token': action({
-    input: WorkspaceApp.extend({ botToken: z.string().min(1).max(512) }),
+  // Asks the network who the bot is. Saving is a second step, so the app can read the person's rights in between.
+  'app.check_bot_token': action({
+    input: BotTokenChange,
+    answer: z.strictObject({ result: z.enum(['checked', 'refused', 'unreachable']) }),
+    deadlineMs: NETWORK_DEADLINE_MS,
+  }),
+  'app.save_bot_token': action({
+    input: BotTokenChange,
     answer: z.discriminatedUnion('kind', [
       Saved,
       Taken,
-      z.strictObject({ kind: z.enum(['bot_changed', 'refused', 'unreachable']) }),
+      z.strictObject({ kind: z.enum(['bot_changed', 'not_checked']) }),
     ]),
     deadlineMs: DEADLINE_MS,
   }),

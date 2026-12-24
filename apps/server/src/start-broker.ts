@@ -13,6 +13,7 @@ import type { BrokerConfig } from './base/config/broker-config.ts';
 import { ConfigError, type Env } from './base/config/config.ts';
 import { APP_VERSION } from './base/config/version.ts';
 import { createProviderRegistry, type ProviderRegistry } from './base/providers/providers.ts';
+import { botTokens } from './broker/channels/bot-tokens.ts';
 import { capabilitiesReader } from './broker/channels/capabilities.ts';
 import { connectChat } from './broker/channels/connect-chat.ts';
 import { finishConnect } from './broker/channels/connect-finish.ts';
@@ -23,12 +24,7 @@ import { dropData } from './broker/channels/drop-data.ts';
 import { liveOptions } from './broker/channels/live-options.ts';
 import { candidates, discard, pick } from './broker/channels/offers.ts';
 import { revoke } from './broker/channels/revoke.ts';
-import {
-  disableApp,
-  registerApp,
-  replaceSecret,
-  setBotToken,
-} from './broker/channels/workspace-apps.ts';
+import { disableApp, registerApp, replaceSecret } from './broker/channels/workspace-apps.ts';
 import { checkShortener, removeShortener, saveShortener } from './broker/links/shortener.ts';
 import { applyRequest } from './broker/meta/apply.ts';
 import { signedRequestVerifier } from './broker/meta/verify.ts';
@@ -64,6 +60,7 @@ type ChannelHandlers = Omit<
 >;
 
 function channelHandlers(deps: ChannelDeps): ChannelHandlers {
+  const bots = botTokens(deps);
   return {
     'channel.connect_start': (input, signal) => startConnect(deps, input, signal),
     'channel.connect_finish': (input, signal) => finishConnect(deps, input, signal),
@@ -78,7 +75,8 @@ function channelHandlers(deps: ChannelDeps): ChannelHandlers {
     'channel.capabilities': capabilitiesReader(deps),
     'app.register': (input) => registerApp(deps, input),
     'app.replace_secret': (input) => replaceSecret(deps, input),
-    'app.set_bot_token': (input, signal) => setBotToken(deps, input, signal),
+    'app.check_bot_token': bots.check,
+    'app.save_bot_token': bots.save,
     'app.disable': (input) => disableApp(deps, input),
     'meta.verify': signedRequestVerifier(deps),
     'meta.apply': (input) => applyRequest(deps, input),

@@ -261,6 +261,17 @@ export function fakeAppId(): Promise<string> {
   });
 }
 
+export async function setAdminRole(role: 'admin' | 'viewer'): Promise<void> {
+  await root.withActor(CLI, (trx) =>
+    trx
+      .updateTable('memberships')
+      .set({ role })
+      .where('workspace_id', '=', workspaceId)
+      .where('user_id', '=', adminId)
+      .execute(),
+  );
+}
+
 export function keyDeps() {
   return { db: operator, keyring, logger: pino({ level: 'silent' }) };
 }

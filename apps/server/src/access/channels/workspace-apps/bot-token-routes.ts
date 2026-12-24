@@ -2,6 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
 import type { BrokerAnswer } from '../../../base/broker/actions.ts';
 import { askBroker } from '../../../base/broker/ask.ts';
+import { authorizeWrite } from '../../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { type BoundRoute, bindPreparedRoute } from '../../../base/http/request.ts';
 import type { ChannelRouteDeps } from '../deps.ts';
@@ -33,7 +34,9 @@ const botTokenRoute = defineRoute({
   tags: ['provider-apps'],
 });
 
-type Refusal = Exclude<BrokerAnswer<'app.set_bot_token'>, { readonly kind: 'saved' }>['kind'];
+type Refusal =
+  | Exclude<BrokerAnswer<'app.check_bot_token'>['result'], 'checked'>
+  | Exclude<BrokerAnswer<'app.save_bot_token'>['kind'], 'saved'>;
 
 const PATH_OF_TOKEN = 'body.botToken';
 
@@ -44,6 +47,7 @@ function refusal(kind: Refusal): HttpError {
         details: [{ path: PATH_OF_TOKEN, code: 'bot_token_invalid' }],
       });
     case 'unreachable':
+    case 'not_checked':
       return new HttpError('unavailable', 'The network could not be reached. Try again later.');
     case 'bot_changed':
       return new HttpError(
@@ -65,9 +69,12 @@ export function botTokenRoutes({ broker, providers }: ChannelRouteDeps): BoundRo
       const { provider } = params;
       supportedEntry(providers, { provider, path: 'params.provider', shape: 'bot_token' });
       const app = { ...asked, provider, botToken: body.botToken };
-      const answer = await askBroker(broker, 'app.set_bot_token', app);
-      if (answer.kind !== 'saved') throw refusal(answer.kind);
       const { workspaceId } = asked;
+      const { result } = await askBroker(broker, 'app.check_bot_token', app);
+      if (result !== 'checked') throw refusal(result);
+      await ctx.tenant((trx) => authorizeWrite(trx, ctx, 'provider_apps:manage', workspaceId));
+      const answer = await askBroker(broker, 'app.save_bot_token', app);
+      if (answer.kind !== 'saved') throw refusal(answer.kind);
       return async () => ({ body: await savedItem(ctx, { workspaceId, appId: answer.appId }) });
     }),
   ];

@@ -16,11 +16,14 @@ import {
   app,
   asOwner,
   BASE,
+  broker,
   CANARY,
   CODE,
   connectedId,
   db,
+  instanceWith,
   owner,
+  root,
   SYSTEM,
   startConnect,
   stopConnect,
@@ -76,8 +79,8 @@ const runtime: ProviderRuntime = {
   publish: () => Promise.reject(new Error('not used')),
 };
 
-async function request(body: Record<string, unknown>): Promise<Response> {
-  return await app.request(
+async function request(body: Record<string, unknown>, server = app): Promise<Response> {
+  return await server.request(
     `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/channels/connect`,
     {
       method: 'POST',
@@ -237,6 +240,30 @@ describe('instance-scoped connect start', () => {
       registerFailure = null;
     }
     expect(await apps('down.example.net')).toEqual([]);
+  });
+
+  it('takes a registration after all when the app goes missing before the broker looks', async () => {
+    const host = 'vanishes.example.net';
+    await begin(host);
+    const before = registrations.length;
+    const asked: unknown[] = [];
+    const cut = instanceWith({
+      async call(name, input) {
+        if (asked.push((input as { mayRegister?: boolean }).mayRegister) === 1) {
+          await root.withActor(SYSTEM, (trx) =>
+            trx
+              .updateTable('provider_apps')
+              .set({ status: 'misconfigured' })
+              .where('instance_host', '=', host)
+              .execute(),
+          );
+        }
+        return await broker.call(name, input);
+      },
+    });
+    expect((await request({ instance: host }, cut)).status).toBe(200);
+    expect(asked).toEqual([false, true]);
+    expect(registrations.length - before).toBe(1);
   });
 
   it('caps registrations at 10 per workspace per hour', async () => {

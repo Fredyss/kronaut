@@ -86,7 +86,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 | Health | `ping` | version |
 | Channels | `channel.connect_start`, `connect_finish`, `connect_candidates`, `connect_pick`, `connect_discard`, `connect_chat`, `disconnect`, `revoke`, `drop_data`, `live_options`, `capabilities` | a link to open, channel ids, candidates' names, or options |
 | Credentials | `credential.refresh` | refreshed, rejected or try later |
-| Provider apps | `app.register`, `app.replace_secret`, `app.set_bot_token`, `app.disable` | the app without secrets |
+| Provider apps | `app.register`, `app.replace_secret`, `app.check_bot_token`, `app.save_bot_token`, `app.disable` | the app without secrets |
 | Publishing | `publish.run`, `publish.check` | what happened; see [Publishing](#publishing) |
 | Analytics | `analytics.post`, `analytics.account` | numbers and the public profile |
 | Short links | `shortener.save`, `shortener.remove`, `links.ensure` | the settings without the key; how many links of a destination are still waiting |
@@ -96,7 +96,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 | Upkeep | `workspace.tidy` | counts |
 
 - Every action except `ping`, `meta.verify` and `totp.*` names a workspace, and the broker works under `tenant_isolation` for it. `totp.*` names a person.
-- **Deadlines:** every action has one, 30 seconds by default. `credential.refresh`, `revoke` and the connect actions have 90, since a refresh may wait a minute for another one, and `publish.run` has 30 minutes for the whole run. Client and broker both hold it. At the deadline the client closes the connection and answers "unknown". Slice 4 checks the 30 minutes against the largest allowed video.
+- **Deadlines:** every action has one, 30 seconds by default. An action that makes one call to a network (`live_options`, `capabilities`, `app.check_bot_token`) has 45, so a silent network isn't taken for a silent broker. `credential.refresh`, `revoke` and the connect actions have 90, since a refresh may wait a minute for another one, and `publish.run` has 30 minutes for the whole run. Client and broker both hold it. At the deadline the client closes the connection and answers "unknown". Slice 4 checks the 30 minutes against the largest allowed video.
 - **Not a use of a secret:** the public OAuth documents (`/oauth/:provider/:name`, Bluesky's client metadata and keys). They need only `client_id` and `public_jwk`, so from slice 3 on the app builds them from those columns alone, also while the broker is down.
 - **The network comes from the channel.** For every action the broker takes the provider, its code and its host list only from `social_accounts.provider`, and `provider_apps.provider` must be the same. A destination that names another provider is refused as `snapshot_invalid`. A foreign key on workspace, channel and provider holds it in the database too.
 - **Nothing secret in an answer:** before the broker answers, logs or writes a column the app can read, it removes every secret it opened or received in that action, as plain text, URL-encoded and in base64. That covers authorization codes, PKCE verifiers and upload session links. An error text that held one becomes a fixed code. Secrets are removed before a text is cut. The only exceptions are the copy-once secrets in the table above and the `state` inside a connect link. Otherwise texts pass through as today, cut to the same lengths.
@@ -142,7 +142,7 @@ The rule comes from ADR-0095: what the broker reads to decide which secret is us
 | A person changes the shortener's address | refused without a new key; with one, the old key is replaced in the same transaction. Its provider can't change, as today: remove it and connect the other |
 | A person changes only the shortener's short domain | the key stays: same host, same account |
 | A person changes to another client id for a network | as today: the old provider app is disabled and the new one is registered with its own secret. A client id never changes within a row |
-| A person disables a workspace's provider app | its secret is used for nothing more; registering the same client id again needs the secret again, as today |
+| A person disables a workspace's provider app | its secret is used for nothing more, except to end the tokens of channels that are disconnected later; registering the same client id again needs the secret again, as today |
 | A new bot token belongs to another bot | refused, as today |
 | A channel is connected again with the same account | new credential in the same row; the old one is replaced in the same transaction |
 | A channel is connected with another account | it is another channel; the first keeps its own credential |
@@ -351,15 +351,16 @@ The first matching line counts for each part. An attempt without an `item_positi
 
 1. **Start:** the app checks the person's right and calls `connect_start`. The broker picks the app, registers with a Mastodon server when needed, stores the row and returns the link. The app stores the routing entry for the callback.
 2. **Callback:** the app checks the session and the right again, finds the workspace by the state and calls `connect_finish`. The broker takes the row out, so it works once, and compares provider, person and session.
-3. **One account:** saved in one transaction with audit, incidents and events. **Several to choose from:** a new row for 15 minutes, and the app gets the picker's id for the redirect. The page then asks `connect_candidates` for each account's id, name and handle, as today; `connect_pick` takes the choice and `connect_discard` cancels.
+3. **The offer:** the accounts are kept sealed in a new row for 15 minutes. The app reads the session and the right once more, because the network call can take a minute. **Nothing to choose:** the app calls `connect_pick` for all of them, and they are saved in one transaction with audit, incidents and events. A chat connects the same way. **Several to choose from:** the app puts the picker's id into the redirect. The page then asks `connect_candidates` for each account's id, name and handle, as today; `connect_pick` takes the choice and `connect_discard` cancels.
 
 | Event | Outcome |
 | --- | --- |
 | State unknown, used or older than 10 minutes | `state_invalid`, as today |
 | The routing entry names another workspace | the broker finds no row there: `state_invalid` |
-| Another person, session or provider | `session_mismatch` or `state_invalid`; the row is used up |
+| Another person, session or provider | `session_mismatch` or `state_invalid`; the row is used up. Someone without the right to connect in that workspace gets `forbidden`; the link is dead for them and everyone else |
 | The network refuses | as today; an app that was refused is flagged |
 | The broker dies after the exchange, before saving | the code is spent; the person connects again |
+| The answer is lost between the offer and the pick, or the right is gone by then | nothing is connected; the person connects again |
 | The answer is lost after saving | the channel is connected and the list shows it |
 | The picker page is loaded again | the same list until it expires |
 | The picker is expired, used, discarded or another person's | not found, as today |
@@ -368,7 +369,7 @@ The first matching line counts for each part. An attempt without an `item_positi
 
 **What this can't stop:** while the app is compromised, it decides who is told to open which link, so a channel connected in that time may end up in another workspace. The guide says to reconnect or revoke such channels. #355 decides whether a connect gets bound to a signed statement or to a page the broker serves.
 
-**Disconnecting:** the app queues the revoke job first, to run a minute later, then calls `disconnect`. `revoke` names the channel, not a version of its credential: it uses whatever credential the channel holds when it runs. It does nothing for a channel that isn't disconnected, and keeps today's rule for a grant that other channels share. If the call fails, the job finds an active channel and ends.
+**Disconnecting:** the app queues the revoke job first, to run a minute later, then calls `disconnect`. `revoke` names the channel, not a version of its credential: it uses whatever credential the channel holds when it runs. It does nothing for a channel that isn't disconnected, and keeps today's rule for a grant that other channels share. If the call fails, the job finds an active channel and ends. A person who connects the same account again within that minute can, in the worst case, have the new grant ended with the old one, and connects once more.
 
 ## Refreshing tokens
 
@@ -549,7 +550,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 - **Upgrading to slice 1:** run `init-secrets.sh` again, then the usual upgrade. Without the new secrets, compose stops and names the missing file; the guide's troubleshooting says to run the script.
 - **Upgrading to slices 4, 5 and 6:** stop the app first with `docker compose stop app`, then upgrade as usual. The guide says why: nothing may be sending while the records are copied. Posts due in those minutes go out afterwards, within the late limit.
 - **Skipping releases** is fine: the migrations run in order with the app stopped.
-- **Going back:** before slice 4, by starting the older image. From slice 4 on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.
+- **Going back:** before slice 4, by starting the older image. It can't read the revoke jobs of slice 3, so a channel disconnected in the last minute before that keeps its access at the network until the person removes it there. From slice 4 on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.
 
 ## Testing
 

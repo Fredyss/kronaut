@@ -20,6 +20,16 @@ describe('taking secrets out of an answer (SEC-08)', () => {
   it.each([
     ['plain', SECRET],
     ['URL-encoded', encodeURIComponent(SECRET)],
+    ['form-encoded', new URLSearchParams({ s: SECRET }).toString().slice(2)],
+    [
+      'URL-encoded in small letters',
+      encodeURIComponent(SECRET)
+        .replaceAll('%2F', '%2f')
+        .replaceAll('%2B', '%2b')
+        .replaceAll('%C3%A4', '%c3%a4')
+        .replaceAll('%3F', '%3f')
+        .replaceAll('%3D', '%3d'),
+    ],
   ])('removes a secret that is %s', async (_form, text) => {
     expect(await cleaned(`before ${text} after`)).toBe('before [removed] after');
   });

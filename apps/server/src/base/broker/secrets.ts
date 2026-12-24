@@ -46,11 +46,18 @@ function inBase64(secret: string): string[] {
   });
 }
 
+function inForm(secret: string): string {
+  return new URLSearchParams({ s: secret }).toString().slice(2);
+}
+
 export function holdSecret(secret: string): void {
   const secrets = held.getStore();
   if (secrets === undefined || secret.length < SHORTEST) return;
   secrets.add(secret);
-  secrets.add(encodeURIComponent(secret));
+  for (const encoded of [encodeURIComponent(secret), inForm(secret)]) {
+    secrets.add(encoded);
+    secrets.add(encoded.replace(/%[0-9A-F]{2}/g, (byte) => byte.toLowerCase()));
+  }
   for (const encoded of inBase64(secret)) secrets.add(encoded);
 }
 

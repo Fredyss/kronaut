@@ -82,13 +82,13 @@ function account(id: string) {
 
 function revokeJobs(id: string) {
   return asOwner(async (trx) => {
-    const { rows } = await sql<{ payload: unknown }>`
-      select j.payload from graphile_worker._private_jobs j
+    const { rows } = await sql<{ payload: unknown; seconds: number }>`
+      select j.payload, extract(epoch from j.run_at - now())::integer as seconds from graphile_worker._private_jobs j
       join graphile_worker._private_tasks t on t.id = j.task_id
       where t.identifier = 'revoke_credential'
         and j.payload->>'accountId' = ${id}
     `.execute(trx);
-    return rows.map((row) => row.payload);
+    return rows;
   });
 }
 
@@ -104,7 +104,10 @@ describe('channel disconnect', () => {
     expect(await revokeJobs(id)).toEqual([]);
     expect((await disconnect(owner, channelId)).status).toBe(204);
     expect((await disconnect(admin, channelId)).status).toBe(204);
-    expect(await revokeJobs(id)).toEqual([{ workspaceId, accountId: id }]);
+    expect(await revokeJobs(id)).toEqual([
+      { payload: { workspaceId, accountId: id }, seconds: expect.any(Number) },
+    ]);
+    expect((await revokeJobs(id))[0]?.seconds, 'after the disconnect').toBeGreaterThan(30);
     expect(await account(id)).toEqual({
       status: 'disconnected',
       status_reason: 'user',

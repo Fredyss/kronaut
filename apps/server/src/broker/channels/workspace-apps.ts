@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { byKind, isChatRuntime, isProviderFailure } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import {
   liveWorkspaceApp,
@@ -12,16 +11,15 @@ import {
 } from '../../access/channels/workspace-apps/workspace-app-shape.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
-import { holdSecret, withoutSecrets } from '../../base/broker/secrets.ts';
+import { holdSecret } from '../../base/broker/secrets.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
 import { clientIdValid } from '../../base/providers/registration.ts';
 import {
   type SealedAppSecret,
   type SealedBotToken,
   sealWorkspaceAppSecret,
-  sealWorkspaceBotToken,
 } from '../../infrastructure/credentials/credential-store.ts';
-import { type ChannelDeps, networkContext } from './deps.ts';
+import type { ChannelDeps } from './deps.ts';
 
 const UNIQUE_VIOLATION = '23505';
 const ACTIVE_INDEX = 'ux_provider_apps_workspace_active';
@@ -34,7 +32,11 @@ interface NewApp {
   seal(id: string): SealedAppSecret | (SealedBotToken & { readonly bot_username: string });
 }
 
-function checkedEntry(deps: ChannelDeps, { provider }: Asked, shape: AppShape): ProviderEntry {
+export function checkedEntry(
+  deps: ChannelDeps,
+  { provider }: Asked,
+  shape: AppShape,
+): ProviderEntry {
   const entry = deps.providers.get(provider);
   if (entry === undefined || !takesWorkspaceApp(entry, shape)) {
     throw new InvalidRequest('the network takes no such app from a workspace');
@@ -42,7 +44,7 @@ function checkedEntry(deps: ChannelDeps, { provider }: Asked, shape: AppShape): 
   return entry;
 }
 
-function asPerson<T>({ db }: ChannelDeps, asked: Asked, run: (trx: TenantDb) => Promise<T>) {
+export function asPerson<T>({ db }: ChannelDeps, asked: Asked, run: (trx: TenantDb) => Promise<T>) {
   return db.withTenant(asked.workspaceId, { kind: 'user', id: asked.who.userId }, run);
 }
 
@@ -75,7 +77,7 @@ async function audit(
   );
 }
 
-function refusalOf(err: unknown): Refusal {
+export function refusalOf(err: unknown): Refusal {
   if (typeof err !== 'object' || err === null) throw err;
   const { code, constraint } = err as { code?: unknown; constraint?: unknown };
   if (code !== UNIQUE_VIOLATION) throw err;
@@ -107,7 +109,7 @@ async function storeApp(trx: TenantDb, asked: Asked, app: NewApp): Promise<strin
   return id;
 }
 
-async function replaceSealed(
+export async function replaceSealed(
   trx: TenantDb,
   { workspaceId }: Asked,
   { id, app }: { readonly id: string; readonly app: Pick<NewApp, 'seal'> },
@@ -120,7 +122,7 @@ async function replaceSealed(
     .execute();
 }
 
-async function recorded(
+export async function recorded(
   trx: TenantDb,
   deps: ChannelDeps,
   asked: Asked,
@@ -133,7 +135,7 @@ async function recorded(
   return { kind: 'saved', appId: id };
 }
 
-async function register(trx: TenantDb, deps: ChannelDeps, asked: Asked, app: NewApp) {
+export async function register(trx: TenantDb, deps: ChannelDeps, asked: Asked, app: NewApp) {
   const id = await storeApp(trx, asked, app);
   return await recorded(trx, deps, asked, { action: 'provider_app.registered', id });
 }
@@ -178,68 +180,6 @@ export async function replaceSecret(
       id: live.id,
     });
   });
-}
-
-type BotFailure = { readonly kind: 'refused' | 'unreachable' };
-
-async function identify(
-  deps: ChannelDeps,
-  { entry, token }: { readonly entry: ProviderEntry; readonly token: string },
-  signal: AbortSignal,
-) {
-  const { runtime } = entry;
-  if (!isChatRuntime(runtime)) throw new InvalidRequest('the network has no bot');
-  try {
-    const bot = await runtime.identifyBot(networkContext(deps, entry, signal), token);
-    return { kind: 'bot', bot } as const;
-  } catch (err) {
-    if (!isProviderFailure(err)) throw err;
-    deps.logger.warn({ kind: err.error.kind }, 'bot token check failed');
-    const refused = (): BotFailure => ({ kind: 'refused' });
-    const unreachable = (): BotFailure => ({ kind: 'unreachable' });
-    return byKind<BotFailure>(err.error, {
-      app_config: refused,
-      permanent: refused,
-      transient: unreachable,
-      ambiguous: unreachable,
-      rate_limited: unreachable,
-      duplicate: unreachable,
-      auth_expired: unreachable,
-      auth_revoked: unreachable,
-    });
-  }
-}
-
-// A new token for the same bot keeps the row. Another bot is refused: the channels made the old one their admin.
-export async function setBotToken(
-  deps: ChannelDeps,
-  input: BrokerInput<'app.set_bot_token'>,
-  signal: AbortSignal,
-): Promise<BrokerAnswer<'app.set_bot_token'>> {
-  const { workspaceId, provider, botToken: token } = input;
-  holdSecret(token);
-  const entry = checkedEntry(deps, input, 'bot_token');
-  const identified = await identify(deps, { entry, token }, signal);
-  if (identified.kind !== 'bot') return identified;
-  const { bot } = identified;
-  const seal = (id: string) => ({
-    ...sealWorkspaceBotToken(deps.keyring, { id, provider, workspaceId }, token),
-    bot_username: withoutSecrets(bot.username),
-  });
-  try {
-    return await asPerson(deps, input, async (trx) => {
-      const live = await liveWorkspaceApp(trx, workspaceId, provider);
-      if (live === null) return await register(trx, deps, input, { clientId: bot.id, seal });
-      if (live.client_id !== bot.id) return { kind: 'bot_changed' };
-      await replaceSealed(trx, input, { id: live.id, app: { seal } });
-      return await recorded(trx, deps, input, {
-        action: 'provider_app.bot_token_replaced',
-        id: live.id,
-      });
-    });
-  } catch (err) {
-    return refusalOf(err);
-  }
 }
 
 export async function disableApp(
