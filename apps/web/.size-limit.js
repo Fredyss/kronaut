@@ -37,6 +37,7 @@ const LAZY = {
   'composer route JS': [['compose', 'compose-page'], '40 KB'],
   'post status route JS': ['post', '40 KB'],
   'calendar route JS': ['calendar', '40 KB'],
+  'channels route JS': [['channels', 'connect-option'], '40 KB'],
   'inbox route JS': ['inbox', '40 KB'],
   'media library route JS': ['media', '40 KB'],
   'settings layout JS': ['settings-layout', '40 KB'],
