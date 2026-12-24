@@ -225,7 +225,27 @@ describe('credential retention', () => {
   });
 });
 
-describe('credential retention beside a reconnect', () => {
+describe('credential retention beside another change of the channel', () => {
+  it('writes no row when something else deleted the credentials first', async () => {
+    const id = await account('disconnected', DISCONNECTED_CREDENTIAL_DAYS + 1);
+    const counts = await whileHeld(
+      fixture.owner,
+      async (trx) => {
+        await trx
+          .selectFrom('social_accounts')
+          .select('id')
+          .where('id', '=', id)
+          .forUpdate()
+          .executeTakeFirstOrThrow();
+        await trx.deleteFrom('account_credentials').where('social_account_id', '=', id).execute();
+      },
+      runRetention,
+    );
+    expect(counts).toMatchObject({ credentials: 0 });
+    expect(await withCredentials()).not.toContain(id);
+    expect(await deletionsOf([id])).toEqual([]);
+  });
+
   it('keeps the credentials of a channel that is connected again while it runs', async () => {
     const id = await account('disconnected', DISCONNECTED_CREDENTIAL_DAYS + 1);
     const counts = await whileHeld(

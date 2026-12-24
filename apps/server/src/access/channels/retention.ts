@@ -49,7 +49,9 @@ async function purgeWorkspace(db: Database, purge: CredentialPurge): Promise<num
     const accounts = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
       const expired = await expiredAccounts(trx, purge);
       for (const { id: accountId } of expired) {
-        total += await deleteCredentials(trx, { workspaceId, accountId });
+        const deleted = await deleteCredentials(trx, { workspaceId, accountId });
+        if (deleted === 0) continue;
+        total += deleted;
         await auditSystem(trx, {
           workspaceId,
           accountId,
