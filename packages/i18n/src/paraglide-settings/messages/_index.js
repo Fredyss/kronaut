@@ -2,6 +2,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Settings_Account_TitleInputs */
+/** @typedef {{}} Settings_Allow_ReviewersInputs */
+/** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
 /** @typedef {{}} Settings_Allow_SelfInputs */
 /** @typedef {{}} Settings_Api_Keys_NavInputs */
 /** @typedef {{}} Settings_Approval_RequiredInputs */
@@ -151,6 +153,28 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Group_Name_TakenInputs */
 /** @typedef {{}} Settings_Group_NewInputs */
 /** @typedef {{}} Settings_Group_No_ChannelsInputs */
+/** @typedef {{}} Settings_Group_PresetInputs */
+/** @typedef {{}} Settings_Group_Preset_AudienceInputs */
+/** @typedef {{}} Settings_Group_Preset_BoardInputs */
+/** @typedef {{}} Settings_Group_Preset_IntroInputs */
+/** @typedef {{}} Settings_Group_Preset_KidsInputs */
+/** @typedef {{}} Settings_Group_Preset_No_BoardsInputs */
+/** @typedef {{}} Settings_Group_Preset_No_SettingsInputs */
+/** @typedef {{}} Settings_Group_Preset_Not_KidsInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Group_Preset_OfInputs */
+/** @typedef {{}} Settings_Group_Preset_Ping_EveryoneInputs */
+/** @typedef {{}} Settings_Group_Preset_PrivateInputs */
+/** @typedef {{}} Settings_Group_Preset_PublicInputs */
+/** @typedef {{}} Settings_Group_Preset_SavedInputs */
+/** @typedef {{}} Settings_Group_Preset_SilentInputs */
+/** @typedef {{}} Settings_Group_Preset_TextInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_EmptyInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_GoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_NoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_UnavailableInputs */
+/** @typedef {{}} Settings_Group_Preset_UnlistedInputs */
+/** @typedef {{}} Settings_Group_Preset_UnsetInputs */
+/** @typedef {{}} Settings_Group_Preset_VisibilityInputs */
 /** @typedef {{}} Settings_Group_SavedInputs */
 /** @typedef {{}} Settings_Groups_EmptyInputs */
 /** @typedef {{}} Settings_Groups_IntroInputs */
@@ -341,6 +365,36 @@ export const settings_account_title = /** @type {((inputs?: Settings_Account_Tit
 	if (locale === "sk") return __sk.settings_account_title(inputs)
 	if (locale === "cs") return __cs.settings_account_title(inputs)
 	return __en.settings_account_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Clients can approve through a review link" |
+*
+* @param {Settings_Allow_ReviewersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_allow_reviewers = /** @type {((inputs?: Settings_Allow_ReviewersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Allow_ReviewersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_allow_reviewers(inputs)
+	if (locale === "cs") return __cs.settings_allow_reviewers(inputs)
+	return __en.settings_allow_reviewers(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Someone outside the workspace can then approve or reject posts, also ones an agent wrote. It counts as the vote of the member who made the link. Works for ap..." |
+*
+* @param {Settings_Allow_Reviewers_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_allow_reviewers_hint = /** @type {((inputs?: Settings_Allow_Reviewers_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Allow_Reviewers_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_allow_reviewers_hint(inputs)
+	if (locale === "cs") return __cs.settings_allow_reviewers_hint(inputs)
+	return __en.settings_allow_reviewers_hint(inputs)
 });
 /**
 * | output |
@@ -2591,6 +2645,336 @@ export const settings_group_no_channels = /** @type {((inputs?: Settings_Group_N
 /**
 * | output |
 * | --- |
+* | "Preset" |
+*
+* @param {Settings_Group_PresetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset = /** @type {((inputs?: Settings_Group_PresetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_PresetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset(inputs)
+	if (locale === "cs") return __cs.settings_group_preset(inputs)
+	return __en.settings_group_preset(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Audience" |
+*
+* @param {Settings_Group_Preset_AudienceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_audience = /** @type {((inputs?: Settings_Group_Preset_AudienceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_AudienceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_audience(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_audience(inputs)
+	return __en.settings_group_preset_audience(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Board" |
+*
+* @param {Settings_Group_Preset_BoardInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_board = /** @type {((inputs?: Settings_Group_Preset_BoardInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_BoardInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_board(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_board(inputs)
+	return __en.settings_group_preset_board(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A starter text and channel settings for new posts. The composer fills them in when you add this group." |
+*
+* @param {Settings_Group_Preset_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_intro = /** @type {((inputs?: Settings_Group_Preset_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_intro(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_intro(inputs)
+	return __en.settings_group_preset_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Made for kids" |
+*
+* @param {Settings_Group_Preset_KidsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_kids = /** @type {((inputs?: Settings_Group_Preset_KidsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_KidsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_kids(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_kids(inputs)
+	return __en.settings_group_preset_kids(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This account has no public boards. Create one on Pinterest, then connect the channel again." |
+*
+* @param {Settings_Group_Preset_No_BoardsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_no_boards = /** @type {((inputs?: Settings_Group_Preset_No_BoardsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_No_BoardsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_no_boards(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_no_boards(inputs)
+	return __en.settings_group_preset_no_boards(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No channel in this group has settings to save." |
+*
+* @param {Settings_Group_Preset_No_SettingsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_no_settings = /** @type {((inputs?: Settings_Group_Preset_No_SettingsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_No_SettingsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_no_settings(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_no_settings(inputs)
+	return __en.settings_group_preset_no_settings(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not made for kids" |
+*
+* @param {Settings_Group_Preset_Not_KidsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_not_kids = /** @type {((inputs?: Settings_Group_Preset_Not_KidsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_Not_KidsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_not_kids(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_not_kids(inputs)
+	return __en.settings_group_preset_not_kids(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Preset of group {name}" |
+*
+* @param {Settings_Group_Preset_OfInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_of = /** @type {((inputs: Settings_Group_Preset_OfInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_OfInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_of(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_of(inputs)
+	return __en.settings_group_preset_of(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Allow @everyone and @here" |
+*
+* @param {Settings_Group_Preset_Ping_EveryoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_ping_everyone = /** @type {((inputs?: Settings_Group_Preset_Ping_EveryoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_Ping_EveryoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_ping_everyone(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_ping_everyone(inputs)
+	return __en.settings_group_preset_ping_everyone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Private" |
+*
+* @param {Settings_Group_Preset_PrivateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_private = /** @type {((inputs?: Settings_Group_Preset_PrivateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_PrivateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_private(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_private(inputs)
+	return __en.settings_group_preset_private(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Public" |
+*
+* @param {Settings_Group_Preset_PublicInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_public = /** @type {((inputs?: Settings_Group_Preset_PublicInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_PublicInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_public(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_public(inputs)
+	return __en.settings_group_preset_public(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Preset saved" |
+*
+* @param {Settings_Group_Preset_SavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_saved = /** @type {((inputs?: Settings_Group_Preset_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_saved(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_saved(inputs)
+	return __en.settings_group_preset_saved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Send without notifications" |
+*
+* @param {Settings_Group_Preset_SilentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_silent = /** @type {((inputs?: Settings_Group_Preset_SilentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_SilentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_silent(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_silent(inputs)
+	return __en.settings_group_preset_silent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Starter text" |
+*
+* @param {Settings_Group_Preset_TextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_text = /** @type {((inputs?: Settings_Group_Preset_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_text(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_text(inputs)
+	return __en.settings_group_preset_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a text under Saved texts first." |
+*
+* @param {Settings_Group_Preset_Text_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_text_empty = /** @type {((inputs?: Settings_Group_Preset_Text_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_Text_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_text_empty(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_text_empty(inputs)
+	return __en.settings_group_preset_text_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This saved text no longer exists. Choose another one." |
+*
+* @param {Settings_Group_Preset_Text_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_text_gone = /** @type {((inputs?: Settings_Group_Preset_Text_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_Text_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_text_gone(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_text_gone(inputs)
+	return __en.settings_group_preset_text_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "None" |
+*
+* @param {Settings_Group_Preset_Text_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_text_none = /** @type {((inputs?: Settings_Group_Preset_Text_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_Text_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_text_none(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_text_none(inputs)
+	return __en.settings_group_preset_text_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Unavailable text" |
+*
+* @param {Settings_Group_Preset_Text_UnavailableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_text_unavailable = /** @type {((inputs?: Settings_Group_Preset_Text_UnavailableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_Text_UnavailableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_text_unavailable(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_text_unavailable(inputs)
+	return __en.settings_group_preset_text_unavailable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Unlisted" |
+*
+* @param {Settings_Group_Preset_UnlistedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_unlisted = /** @type {((inputs?: Settings_Group_Preset_UnlistedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_UnlistedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_unlisted(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_unlisted(inputs)
+	return __en.settings_group_preset_unlisted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not set" |
+*
+* @param {Settings_Group_Preset_UnsetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_unset = /** @type {((inputs?: Settings_Group_Preset_UnsetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_UnsetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_unset(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_unset(inputs)
+	return __en.settings_group_preset_unset(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Visibility" |
+*
+* @param {Settings_Group_Preset_VisibilityInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_visibility = /** @type {((inputs?: Settings_Group_Preset_VisibilityInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_VisibilityInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_visibility(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_visibility(inputs)
+	return __en.settings_group_preset_visibility(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Group saved" |
 *
 * @param {Settings_Group_SavedInputs} inputs
@@ -3342,7 +3726,7 @@ export const settings_saved_text_delete = /** @type {((inputs: Settings_Saved_Te
 /**
 * | output |
 * | --- |
-* | "Posts that already used it keep their text." |
+* | "Posts that already used it keep their text. Groups that start with it lose their starter text." |
 *
 * @param {Settings_Saved_Text_Delete_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

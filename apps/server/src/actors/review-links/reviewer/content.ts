@@ -3,8 +3,9 @@ import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { iso, plainLocal } from '../../../base/http/time.ts';
+import { signedDoc } from '../../../records/frozen-content/snapshot.ts';
 import type { AssetPreviews } from '../../media/preview.ts';
-import { loadOpenRequests, ReviewRequestSchema } from './content-approval.ts';
+import { loadOpenRequests, type OpenRequest, ReviewRequestSchema } from './content-approval.ts';
 import { loadItemMedia, type ReviewMedia, ReviewMediaSchema } from './content-media.ts';
 import type { ReviewerDecideDeps } from './decide.ts';
 import { actingReviewer } from './session.ts';
@@ -27,7 +28,12 @@ const ReviewDestinationSchema = z.object({
 
 export const ReviewPostSchema = z.object({
   id: z.string(),
-  scheduleLocal: z.iso.datetime({ local: true }).nullable(),
+  scheduleLocal: z.iso
+    .datetime({ local: true })
+    .nullable()
+    .describe(
+      'While an approval request is open, the time that request binds; null when it binds none.',
+    ),
   scheduleTz: z.string().nullable(),
   destinations: z.array(ReviewDestinationSchema),
   approval: ReviewRequestSchema.nullable(),
@@ -68,6 +74,7 @@ function loadDestinations(trx: TenantDb, workspaceId: string, postIds: readonly 
     )
     .select(['d.id', 'd.post_id', 'd.variant_id', 'v.is_default', 'a.display_name'])
     .select(['d.provider', 'd.publish_type', 'd.state', 'd.scheduled_at'])
+    .select('d.frozen_signature')
     .where('d.workspace_id', '=', workspaceId)
     .where('d.post_id', 'in', postIds)
     .orderBy('a.created_at')
@@ -83,6 +90,7 @@ function loadItems(trx: TenantDb, workspaceId: string, postIds: readonly string[
       join.onRef('v.workspace_id', '=', 'i.workspace_id').onRef('v.id', '=', 'i.variant_id'),
     )
     .select(['i.id', 'i.post_id', 'i.variant_id', 'v.is_default', 'i.role', 'i.doc'])
+    .select('i.doc_schema_v')
     .where('i.workspace_id', '=', workspaceId)
     .where('i.post_id', 'in', postIds)
     .orderBy('i.position')
@@ -92,11 +100,20 @@ function loadItems(trx: TenantDb, workspaceId: string, postIds: readonly string[
 type ItemRow = Awaited<ReturnType<typeof loadItems>>[number];
 type DestinationRow = Awaited<ReturnType<typeof loadDestinations>>[number];
 
-function itemsFor(
-  destination: DestinationRow,
-  items: readonly ItemRow[],
-  media: ReadonlyMap<string, readonly ReviewMedia[]>,
-): LooseItem[] {
+function signatureOf(destination: DestinationRow, request: OpenRequest | undefined): unknown {
+  return request?.signatures.has(destination.id) === true
+    ? request.signatures.get(destination.id)
+    : destination.frozen_signature;
+}
+
+interface Shown {
+  readonly items: readonly ItemRow[];
+  readonly media: ReadonlyMap<string, readonly ReviewMedia[]>;
+  readonly signature: unknown;
+}
+
+// An approval binds the text with the channel's signature, so the reviewer reads it with the signature too.
+function itemsFor(destination: DestinationRow, { items, media, signature }: Shown): LooseItem[] {
   const own = destination.is_default === false ? destination.variant_id : null;
   return items
     .filter((item) =>
@@ -104,7 +121,14 @@ function itemsFor(
         ? item.post_id === destination.post_id && item.is_default
         : item.variant_id === own,
     )
-    .map((item) => ({ role: item.role, doc: item.doc, media: media.get(item.id) ?? [] }));
+    .map((item) => ({
+      role: item.role,
+      doc:
+        item.role === 'main' && signature !== null
+          ? signedDoc(item.doc, item.doc_schema_v, signature)
+          : item.doc,
+      media: media.get(item.id) ?? [],
+    }));
 }
 
 // Media URLs are signed only here, after the cookie lookup found the link live, and die within minutes, so a revoked link stops showing media soon after.
@@ -120,15 +144,18 @@ export async function reviewPosts(
   const ids = posts.map((post) => post.id);
   if (ids.length === 0) return [];
   for (const postId of ids) ctx.authorize('posts:read', { workspaceId, postId });
+  // Requests come first: an edit after this read closes the request, so a decision on newer text is refused.
+  const requests = await loadOpenRequests(trx, ctx, deps, ids);
   const destinations = await loadDestinations(trx, workspaceId, ids);
   const items = await loadItems(trx, workspaceId, ids);
   const media = await loadItemMedia(trx, deps.previews, workspaceId, items);
-  const requests = await loadOpenRequests(trx, ctx, deps, ids);
-  return posts.map((post) =>
-    ReviewPostSchema.parse({
+  return posts.map((post) => {
+    const request = requests.get(post.id);
+    const slot = request?.slot ?? { local: plainLocal(post.schedule_local), tz: post.schedule_tz };
+    return ReviewPostSchema.parse({
       id: encodePublicId('post', post.id),
-      scheduleLocal: plainLocal(post.schedule_local),
-      scheduleTz: post.schedule_tz,
+      scheduleLocal: slot.local,
+      scheduleTz: slot.tz,
       destinations: destinations
         .filter((d) => d.post_id === post.id)
         .map((d) => ({
@@ -138,9 +165,9 @@ export async function reviewPosts(
           publishType: d.publish_type,
           state: d.state,
           scheduledAt: iso(d.scheduled_at),
-          items: itemsFor(d, items, media),
+          items: itemsFor(d, { items, media, signature: signatureOf(d, request) }),
         })),
-      approval: requests.get(post.id) ?? null,
-    }),
-  );
+      approval: request?.shown ?? null,
+    });
+  });
 }

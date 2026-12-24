@@ -1,5 +1,7 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Settings_Account_TitleInputs */
+/** @typedef {{}} Settings_Allow_ReviewersInputs */
+/** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
 /** @typedef {{}} Settings_Allow_SelfInputs */
 /** @typedef {{}} Settings_Api_Keys_NavInputs */
 /** @typedef {{}} Settings_Approval_RequiredInputs */
@@ -149,6 +151,28 @@
 /** @typedef {{}} Settings_Group_Name_TakenInputs */
 /** @typedef {{}} Settings_Group_NewInputs */
 /** @typedef {{}} Settings_Group_No_ChannelsInputs */
+/** @typedef {{}} Settings_Group_PresetInputs */
+/** @typedef {{}} Settings_Group_Preset_AudienceInputs */
+/** @typedef {{}} Settings_Group_Preset_BoardInputs */
+/** @typedef {{}} Settings_Group_Preset_IntroInputs */
+/** @typedef {{}} Settings_Group_Preset_KidsInputs */
+/** @typedef {{}} Settings_Group_Preset_No_BoardsInputs */
+/** @typedef {{}} Settings_Group_Preset_No_SettingsInputs */
+/** @typedef {{}} Settings_Group_Preset_Not_KidsInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Group_Preset_OfInputs */
+/** @typedef {{}} Settings_Group_Preset_Ping_EveryoneInputs */
+/** @typedef {{}} Settings_Group_Preset_PrivateInputs */
+/** @typedef {{}} Settings_Group_Preset_PublicInputs */
+/** @typedef {{}} Settings_Group_Preset_SavedInputs */
+/** @typedef {{}} Settings_Group_Preset_SilentInputs */
+/** @typedef {{}} Settings_Group_Preset_TextInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_EmptyInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_GoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_NoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_UnavailableInputs */
+/** @typedef {{}} Settings_Group_Preset_UnlistedInputs */
+/** @typedef {{}} Settings_Group_Preset_UnsetInputs */
+/** @typedef {{}} Settings_Group_Preset_VisibilityInputs */
 /** @typedef {{}} Settings_Group_SavedInputs */
 /** @typedef {{}} Settings_Groups_EmptyInputs */
 /** @typedef {{}} Settings_Groups_IntroInputs */
@@ -327,6 +351,14 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const settings_account_title = /** @type {(inputs: Settings_Account_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Account`)
+};
+
+export const settings_allow_reviewers = /** @type {(inputs: Settings_Allow_ReviewersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clients can approve through a review link`)
+};
+
+export const settings_allow_reviewers_hint = /** @type {(inputs: Settings_Allow_Reviewers_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Someone outside the workspace can then approve or reject posts, also ones an agent wrote. It counts as the vote of the member who made the link. Works for approval requests sent while this is on.`)
 };
 
 export const settings_allow_self = /** @type {(inputs: Settings_Allow_SelfInputs) => LocalizedString} */ () => {
@@ -939,6 +971,94 @@ export const settings_group_no_channels = /** @type {(inputs: Settings_Group_No_
 	return /** @type {LocalizedString} */ (`Connect a channel first.`)
 };
 
+export const settings_group_preset = /** @type {(inputs: Settings_Group_PresetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Preset`)
+};
+
+export const settings_group_preset_audience = /** @type {(inputs: Settings_Group_Preset_AudienceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Audience`)
+};
+
+export const settings_group_preset_board = /** @type {(inputs: Settings_Group_Preset_BoardInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Board`)
+};
+
+export const settings_group_preset_intro = /** @type {(inputs: Settings_Group_Preset_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A starter text and channel settings for new posts. The composer fills them in when you add this group.`)
+};
+
+export const settings_group_preset_kids = /** @type {(inputs: Settings_Group_Preset_KidsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Made for kids`)
+};
+
+export const settings_group_preset_no_boards = /** @type {(inputs: Settings_Group_Preset_No_BoardsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This account has no public boards. Create one on Pinterest, then connect the channel again.`)
+};
+
+export const settings_group_preset_no_settings = /** @type {(inputs: Settings_Group_Preset_No_SettingsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No channel in this group has settings to save.`)
+};
+
+export const settings_group_preset_not_kids = /** @type {(inputs: Settings_Group_Preset_Not_KidsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not made for kids`)
+};
+
+export const settings_group_preset_of = /** @type {(inputs: Settings_Group_Preset_OfInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Preset of group ${i?.name}`)
+};
+
+export const settings_group_preset_ping_everyone = /** @type {(inputs: Settings_Group_Preset_Ping_EveryoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Allow @everyone and @here`)
+};
+
+export const settings_group_preset_private = /** @type {(inputs: Settings_Group_Preset_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Private`)
+};
+
+export const settings_group_preset_public = /** @type {(inputs: Settings_Group_Preset_PublicInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Public`)
+};
+
+export const settings_group_preset_saved = /** @type {(inputs: Settings_Group_Preset_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Preset saved`)
+};
+
+export const settings_group_preset_silent = /** @type {(inputs: Settings_Group_Preset_SilentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Send without notifications`)
+};
+
+export const settings_group_preset_text = /** @type {(inputs: Settings_Group_Preset_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Starter text`)
+};
+
+export const settings_group_preset_text_empty = /** @type {(inputs: Settings_Group_Preset_Text_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add a text under Saved texts first.`)
+};
+
+export const settings_group_preset_text_gone = /** @type {(inputs: Settings_Group_Preset_Text_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This saved text no longer exists. Choose another one.`)
+};
+
+export const settings_group_preset_text_none = /** @type {(inputs: Settings_Group_Preset_Text_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`None`)
+};
+
+export const settings_group_preset_text_unavailable = /** @type {(inputs: Settings_Group_Preset_Text_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Unavailable text`)
+};
+
+export const settings_group_preset_unlisted = /** @type {(inputs: Settings_Group_Preset_UnlistedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Unlisted`)
+};
+
+export const settings_group_preset_unset = /** @type {(inputs: Settings_Group_Preset_UnsetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not set`)
+};
+
+export const settings_group_preset_visibility = /** @type {(inputs: Settings_Group_Preset_VisibilityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Visibility`)
+};
+
 export const settings_group_saved = /** @type {(inputs: Settings_Group_SavedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Group saved`)
 };
@@ -1142,7 +1262,7 @@ export const settings_saved_text_delete = /** @type {(inputs: Settings_Saved_Tex
 };
 
 export const settings_saved_text_delete_body = /** @type {(inputs: Settings_Saved_Text_Delete_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Posts that already used it keep their text.`)
+	return /** @type {LocalizedString} */ (`Posts that already used it keep their text. Groups that start with it lose their starter text.`)
 };
 
 export const settings_saved_text_delete_channels = /** @type {(inputs: Settings_Saved_Text_Delete_ChannelsInputs) => LocalizedString} */ (i) => {

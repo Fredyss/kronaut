@@ -112,6 +112,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_Share_Copy_FailedInputs */
 /** @typedef {{}} Calendar_Share_DecideInputs */
 /** @typedef {{}} Calendar_Share_Decide_HintInputs */
+/** @typedef {{}} Calendar_Share_Decide_OffInputs */
+/** @typedef {{}} Calendar_Share_Decide_SomeInputs */
 /** @typedef {{}} Calendar_Share_DoneInputs */
 /** @typedef {{}} Calendar_Share_EmailInputs */
 /** @typedef {{}} Calendar_Share_Email_HintInputs */
@@ -1832,7 +1834,7 @@ export const calendar_share_decide = /** @type {((inputs?: Calendar_Share_Decide
 /**
 * | output |
 * | --- |
-* | "Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours." |
+* | "Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours. For posts that you or your API keys sent..." |
 *
 * @param {Calendar_Share_Decide_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1843,6 +1845,36 @@ export const calendar_share_decide_hint = /** @type {((inputs?: Calendar_Share_D
 	if (locale === "sk") return __sk.calendar_share_decide_hint(inputs)
 	if (locale === "cs") return __cs.calendar_share_decide_hint(inputs)
 	return __en.calendar_share_decide_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The approval rules don't allow deciding through a review link, so they can't approve or reject. An owner or admin can turn it on under Settings, Approvals. P..." |
+*
+* @param {Calendar_Share_Decide_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_decide_off = /** @type {((inputs?: Calendar_Share_Decide_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Decide_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_decide_off(inputs)
+	if (locale === "cs") return __cs.calendar_share_decide_off(inputs)
+	return __en.calendar_share_decide_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Some approval rules in this workspace don't allow deciding through a review link. They can't approve or reject the posts those rules cover." |
+*
+* @param {Calendar_Share_Decide_SomeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_decide_some = /** @type {((inputs?: Calendar_Share_Decide_SomeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Decide_SomeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_decide_some(inputs)
+	if (locale === "cs") return __cs.calendar_share_decide_some(inputs)
+	return __en.calendar_share_decide_some(inputs)
 });
 /**
 * | output |

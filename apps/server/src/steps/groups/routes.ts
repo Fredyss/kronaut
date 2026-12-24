@@ -1,31 +1,25 @@
 import { defineRoute } from '@kronaut/contract';
-import { encodePublicId } from '@kronaut/core';
 import * as z from 'zod';
+import { grantLacks } from '../../base/http/grant-scopes.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
-import { addMember, type MemberRef, removeMember } from './members.ts';
+import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import {
-  createGroup,
-  deleteGroup,
-  type GroupRow,
-  listGroups,
-  NAME_MAX,
-  renameGroup,
-} from './store.ts';
+  GroupParams,
+  GroupSchema,
+  groupDto,
+  groupRef,
+  MEMBER_PATH,
+  MemberParams,
+  memberRef,
+  PATH,
+  WorkspaceParams,
+} from './dto.ts';
+import { addMember, removeMember } from './members.ts';
+import { presetRoutes } from './preset-routes.ts';
+import { createGroup, deleteGroup, listGroups, NAME_MAX, renameGroup } from './store.ts';
 
-const PATH = '/v1/workspaces/:workspaceId/groups';
-const MEMBER_PATH = `${PATH}/:groupId/channels/:channelId`;
-
-const WorkspaceParams = z.object({ workspaceId: z.string() });
-const GroupParams = z.object({ workspaceId: z.string(), groupId: z.string() });
-const MemberParams = GroupParams.extend({ channelId: z.string() });
 const NameBody = z.strictObject({ name: z.string() });
-
-const GroupSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  channelIds: z.array(z.string()),
-});
 
 const groupListRoute = defineRoute({
   id: 'groups.list',
@@ -37,7 +31,7 @@ const groupListRoute = defineRoute({
   response: z.object({ items: z.array(GroupSchema) }),
   summary: 'List account groups',
   description:
-    "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. Groups never grant access.",
+    "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. savedTextId (null for a key without posts:read) and channelSettings are the group's preset for new posts; the server never applies them, so a client copies the text and settings into the draft. Groups never grant access.",
   tags: ['groups'],
 });
 
@@ -120,25 +114,6 @@ const memberRemoveRoute = defineRoute({
   tags: ['groups'],
 });
 
-function groupDto(row: GroupRow) {
-  return GroupSchema.parse({
-    id: encodePublicId('group', row.id),
-    name: row.name,
-    channelIds: row.channel_ids.map((id) => encodePublicId('socialAccount', id)),
-  });
-}
-
-function groupRef(params: z.output<typeof GroupParams>) {
-  return {
-    workspaceId: pathId('workspace', params.workspaceId),
-    groupId: pathId('group', params.groupId),
-  };
-}
-
-function memberRef(params: z.output<typeof MemberParams>): MemberRef {
-  return { ...groupRef(params), accountId: pathId('socialAccount', params.channelId) };
-}
-
 function memberRoutes(): BoundRoute[] {
   return [
     bindRoute(memberAddRoute, async ({ params }, ctx) => {
@@ -156,13 +131,15 @@ function memberRoutes(): BoundRoute[] {
   ];
 }
 
-export function groupRoutes(): BoundRoute[] {
+export function groupRoutes({ providers }: { readonly providers: ProviderRegistry }): BoundRoute[] {
   return [
     bindRoute(groupListRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       const scope = ctx.readScope('groups:read', workspaceId).filter();
       const rows = await ctx.tenant((trx) => listGroups(trx, workspaceId, scope));
-      return { body: { items: rows.map(groupDto) } };
+      const hideText = grantLacks(ctx.principal, 'posts:read');
+      const shown = hideText ? rows.map((row) => ({ ...row, saved_text_id: null })) : rows;
+      return { body: { items: shown.map(groupDto) } };
     }),
     bindRoute(groupCreateRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
@@ -183,5 +160,6 @@ export function groupRoutes(): BoundRoute[] {
       return { body: undefined };
     }),
     ...memberRoutes(),
+    ...presetRoutes(providers),
   ];
 }
