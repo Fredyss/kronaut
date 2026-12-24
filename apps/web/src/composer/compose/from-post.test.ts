@@ -191,6 +191,11 @@ describe('fromPost', () => {
     ['item_order', { items: [item('main', 'A'), item('comment', 'C'), item('thread', 'R')] }, []],
     ['item_order', { items: [item('thread', 'R'), item('main', 'A')] }, []],
     ['publish_type', { destinations: [destination('acct_a', null, 'story')] }, []],
+    [
+      'delayed_parts',
+      { items: [item('main', 'M'), { ...item('thread', 'R'), delayMinutes: 30 }] },
+      [],
+    ],
     ['rich_content', { items: [rich('main')] }, []],
     ['rich_content', { items: [item('main', 'M'), rich('thread')] }, []],
     ['rich_content', { items: [item('main', 'M'), rich('comment')] }, []],

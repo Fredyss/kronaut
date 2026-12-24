@@ -14,6 +14,7 @@ const DestinationStatus = z.object({
   stateReason: Maybe,
   scheduledAt: Maybe,
   publishedAt: Maybe,
+  nextPartAt: Maybe,
   remoteUrl: Maybe,
   lastErrorCode: Maybe,
 });
@@ -43,6 +44,7 @@ export const PreviewItem = z.object({
   role: Text,
   text: UntrustedText,
   mediaCount: z.number().int(),
+  delayMinutes: z.number().int().nullable(),
 });
 
 export const PreviewDestination = z.object({

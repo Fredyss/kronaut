@@ -6,6 +6,7 @@ describe('notification email groups', () => {
     expect({
       failed: groupOf('destination.failed'),
       unconfirmed: groupOf('destination.unconfirmed'),
+      blocked: groupOf('destination.blocked'),
       manual: groupOf('destination.awaiting_manual'),
       requested: groupOf('post.approval_requested'),
       approved: groupOf('post.approved'),
@@ -15,6 +16,7 @@ describe('notification email groups', () => {
     }).toEqual({
       failed: 'failures',
       unconfirmed: 'failures',
+      blocked: 'failures',
       manual: 'failures',
       requested: 'approvals',
       approved: 'approvals',

@@ -95,7 +95,7 @@ async function readMetrics(trx: TenantDb, workspaceId: string, postId: string) {
     .select(['id', 'social_account_id'])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', '=', postId)
-    .where('state', '=', 'published')
+    .where('published_at', 'is not', null)
     .orderBy('id')
     .execute();
   const rows = [];

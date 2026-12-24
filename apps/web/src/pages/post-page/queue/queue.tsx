@@ -38,7 +38,7 @@ function useDue() {
     });
     const viewer = browserTimeZone();
     return ({ scheduleLocal, scheduleTz }: PostSummary) => {
-      if (scheduleLocal === null) return { when: m.post_schedule_none(), zone: null };
+      if (scheduleLocal === null) return { when: postText.post_schedule_none(), zone: null };
       const when = format.format(new Date(`${scheduleLocal}Z`));
       return { when, zone: scheduleTz === viewer ? null : scheduleTz };
     };

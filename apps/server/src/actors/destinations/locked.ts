@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { canTransition, type DestinationState, type ScopeUnit } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
-import { auditActor, writeDestinationAudit } from '../../access/audit/write.ts';
+import { auditActor, type PolicyBasis, writeDestinationAudit } from '../../access/audit/write.ts';
 import {
   type CurrentPost,
   type LockedDestination,
@@ -76,13 +76,14 @@ export interface Resolution {
   readonly action: string;
   readonly row: LockedDestination;
   readonly postVersion: number | null;
+  readonly policy?: PolicyBasis;
 }
 
 export async function auditResolution(
   trx: TenantDb,
   ctx: RequestContext,
   post: PostRef,
-  { action, row, postVersion }: Resolution,
+  { action, row, postVersion, policy }: Resolution,
 ): Promise<void> {
   await writeDestinationAudit(trx, {
     ctx,
@@ -94,6 +95,7 @@ export async function auditResolution(
     errorCode: null,
     correlationId: randomUUID(),
     args: fromOf(row),
+    ...(policy === undefined ? {} : { policy }),
   });
 }
 

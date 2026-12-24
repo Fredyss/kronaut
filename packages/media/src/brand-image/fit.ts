@@ -136,26 +136,21 @@ export function fitText(request: FitRequest): TextBlock | null {
     .reduce((best, next) => (score(next, largest) > score(best, largest) ? next : best));
 }
 
-// A text cut inside a letter with its accents can be one that opentype.js throws on.
-function cutFits(request: FitRequest, size: number): boolean {
-  try {
-    return tryFit(request, size) !== null;
-  } catch {
-    return false;
-  }
-}
+const LETTERS = new Intl.Segmenter('en', { granularity: 'grapheme' });
 
+// Cut between whole letters only: opentype.js can throw on a letter that lost some of its accents.
 export function charactersThatFit(request: FitRequest): number {
   const smallest = request.sizes.at(-1);
   if (smallest === undefined) return 0;
-  const characters = [...request.text];
+  const letters = [...LETTERS.segment(request.text)].map(({ segment }) => segment);
+  const upTo = (count: number) => letters.slice(0, count).join('');
   let low = 0;
-  let high = characters.length;
+  let high = letters.length;
   while (low < high) {
     const middle = Math.ceil((low + high) / 2);
-    const text = characters.slice(0, middle).join('').trim();
-    if (text === '' || cutFits({ ...request, text }, smallest)) low = middle;
+    const text = upTo(middle).trim();
+    if (text === '' || tryFit({ ...request, text }, smallest) !== null) low = middle;
     else high = middle - 1;
   }
-  return low;
+  return [...upTo(low)].length;
 }

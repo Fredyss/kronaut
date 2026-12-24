@@ -1,4 +1,6 @@
 import { cn } from '@kronaut/ui';
+import { useLocale } from '../../../base/locale/context.ts';
+import { minutesText } from '../../../base/locale/minutes.ts';
 import { m } from '../../../i18n/post.ts';
 import { docParagraphs } from '../../../records/posts/doc.ts';
 import { MediaFacts, Pieces } from './media.tsx';
@@ -52,6 +54,7 @@ function Body({ item, assets, loading }: Omit<PartsProps, 'items'> & { readonly 
 }
 
 export function Parts({ items, assets, loading }: PartsProps) {
+  const { locale } = useLocale();
   return items.map((item) => {
     const label = itemLabel(item);
     const body = <Body item={item} assets={assets} loading={loading} />;
@@ -68,7 +71,12 @@ export function Parts({ items, assets, loading }: PartsProps) {
         aria-label={label}
         className="flex flex-col gap-2 border-t pt-3 text-sm"
       >
-        <h3 className="font-medium text-[13px] text-muted-foreground">{label}</h3>
+        <div className="flex flex-wrap gap-x-2 text-[13px] text-muted-foreground">
+          <h3 className="font-medium">{label}</h3>
+          {item.delayMinutes == null ? null : (
+            <p>{m.item_delay({ time: minutesText(locale, item.delayMinutes) })}</p>
+          )}
+        </div>
         {body}
       </section>
     );

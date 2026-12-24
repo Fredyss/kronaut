@@ -117,6 +117,10 @@
   "factor_guessed": "někdo hádal kódy této osoby, takže zná její heslo; nic se nezměnilo. Spusťte `kronaut user reset-password <email>`, počkejte, až si osoba nastaví nové heslo, a potom spusťte tento příkaz znovu",
   "factor_mail_failed": "e-mail se nepodařilo zařadit k odeslání; řekněte této osobě sami, že její druhý faktor byl zrušen",
   "admin_without_account": "účet neexistuje: {email}",
-  "restore_needs_migrate": "publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace stále fungují. Spusťte `kronaut migrate` a potom znovu `kronaut restore-complete`",
-  "restore_check_people": "všechny relace jsou ukončené. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy"
+  "restore_needs_migrate": "publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace nebo odkazy k posouzení mohou stále fungovat. Spusťte `kronaut migrate` a potom znovu `kronaut restore-complete`",
+  "restore_check_people": "všechny relace i odkazy k posouzení jsou ukončené. Pošlete klientům nové odkazy. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy",
+  "factor_link_hint": "nový si může nastavit tímto odkazem, jednou a do 15 minut; bude potřebovat své heslo",
+  "factor_link_failed": "odkaz k nastavení se nepodařilo vytvořit; spusťte `kronaut user second-factor-link <email>`",
+  "setup_link_has_factor": "tento účet už druhý faktor má; pokud ho osoba ztratila, nejdřív ho zrušte",
+  "setup_link_no_password": "tento účet ještě nemá heslo; spusťte raději `kronaut user reset-password <email>`"
 }

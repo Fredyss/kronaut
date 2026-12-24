@@ -11,7 +11,10 @@ import { postKey, postsKey } from '../../records/posts/queries.ts';
 
 export interface DeleteTarget {
   readonly id: string;
-  readonly destinations: readonly { readonly state: string }[];
+  readonly destinations: readonly {
+    readonly state: string;
+    readonly publishedAt: string | null;
+  }[];
 }
 
 export interface DeleteDialogProps {
@@ -54,9 +57,10 @@ export function DeleteDialog({ workspaceId, post, onClose, onDeleted }: DeleteDi
   const bodyId = useId();
   const remove = useDelete(workspaceId, post.id, onDeleted);
   const failed = remove.error !== null && errorStatus(remove.error) !== 401;
-  const count = (state: string) => post.destinations.filter((d) => d.state === state).length;
-  const live = count('published');
-  const maybe = count('unconfirmed');
+  const live = post.destinations.filter((d) => d.publishedAt !== null).length;
+  const maybe = post.destinations.filter(
+    (d) => d.publishedAt === null && d.state === 'unconfirmed',
+  ).length;
   return (
     <Modal labelledBy={titleId} describedBy={bodyId} onCancel={onClose}>
       <div className="flex flex-col gap-4">

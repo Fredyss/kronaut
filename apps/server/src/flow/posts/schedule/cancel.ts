@@ -27,6 +27,8 @@ export const CANCELABLE: ReadonlySet<string> = new Set(
   ),
 );
 
+const IN_FLIGHT: ReadonlySet<string> = new Set(['publishing', 'verifying']);
+
 const postCancelRoute = defineRoute({
   id: 'posts.cancel',
   method: 'POST',
@@ -39,7 +41,7 @@ const postCancelRoute = defineRoute({
   idempotency: true,
   summary: 'Cancel a post',
   description:
-    'Cancels every destination that has not published; one that is publishing stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.',
+    'Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.',
   tags: ['posts'],
 });
 
@@ -76,7 +78,7 @@ export function cancelRoutes(): BoundRoute[] {
         const held = await onlyPersonCancels(trx, workspaceId, ctx.principal, rows);
         const canceled = rows.filter((row) => CANCELABLE.has(row.state) && !held.has(row.id));
         const stopping = rows.filter(
-          (row) => row.state === 'publishing' && row.cancel_requested_at === null,
+          (row) => IN_FLIGHT.has(row.state) && row.cancel_requested_at === null,
         );
         if (canceled.length === 0 && stopping.length === 0) {
           throw new HttpError('conflict', 'The post has nothing left to cancel.');

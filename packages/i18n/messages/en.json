@@ -10,6 +10,8 @@
   "login_submitting": "Signing in…",
   "login_session_expired": "Your session has expired. Sign in again.",
   "login_password_set": "Your password is set. Sign in with it now.",
+  "factor_bar_text": "Add a second step to your sign-in",
+  "factor_bar_hide": "Hide for a week",
   "login_code_title": "Enter your code",
   "login_code_label": "Authenticator code",
   "login_code_recovery_label": "Recovery code",
@@ -216,6 +218,7 @@
   "destination_state_scheduled": "Scheduled",
   "destination_state_publishing": "Publishing",
   "destination_state_retry_wait": "Waiting to retry",
+  "destination_state_part_waiting": "Live, next part to come",
   "destination_state_verifying": "Checking",
   "destination_state_published": "Published",
   "destination_state_unconfirmed": "Not confirmed",
@@ -223,16 +226,8 @@
   "destination_state_blocked": "Blocked",
   "destination_state_awaiting_manual": "Waiting for you to post it",
   "destination_state_canceled": "Canceled",
-  "post_schedule_asap": "As soon as possible",
-  "post_schedule_none": "Not scheduled",
-  "post_schedule_at": "Scheduled for {when}",
-  "post_schedule_at_tz": "Scheduled for {when} ({tz})",
-  "post_published_at": "Published {when}",
   "post_scheduled_at": "Due {when}",
   "post_view": "View post",
-  "post_copy_link": "Copy link",
-  "post_link_copied": "Link copied.",
-  "post_link_copy_failed": "Couldn't copy the link.",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -244,7 +239,6 @@
     }
   ],
   "post_destinations_title": "Channels",
-  "post_customized": "Text customized for this channel",
   "nav_inbox": "Needs action",
   "inbox_badge": [
     {
@@ -299,6 +293,7 @@
   "notifications_mark_failed": "Couldn't mark them as read. Try again.",
   "notification_failed": "Couldn't publish to {account}",
   "notification_unconfirmed": "Not sure it was posted to {account}",
+  "notification_rest_stopped": "The post on {account} is live, but its remaining replies or comment were stopped",
   "notification_awaiting_manual": "Ready for you to post on {account}",
   "notification_needs_reauth": "{account} needs reconnecting",
   "notification_expiring": "{account} needs reconnecting soon",
@@ -496,7 +491,7 @@
   ],
   "post_delete_confirm": "Delete post",
   "post_delete_keep": "Keep post",
-  "post_delete_live": "This post is being published right now. Try again once it has finished.",
+  "post_delete_live": "This post is going out or has parts left to send. Try again once it has finished, or cancel the rest first.",
   "post_deleted": "Post deleted.",
   "post_preview_title": "Post preview",
   "post_preview_empty": "No preview is available for these channels.",
@@ -538,6 +533,8 @@
   "tags_limit": "This workspace has reached its tag limit. Delete a tag in Settings first.",
   "issue_tag_unknown": "This tag no longer exists. Remove it and save again.",
   "issue_setting_required": "A required setting for this network is missing.",
+  "issue_delay_needs_automatic": "A reply or comment can't have a delay if you publish by hand.",
+  "issue_rest_too_late": "The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand.",
   "issue_forbidden_characters": "The text contains characters this network doesn't allow.",
   "issue_forum_channel_unsupported": "Kronaut can't post to Discord forum or media channels. Connect a text channel instead.",
   "issue_missing_permissions": "Kronaut's bot lacks a permission in this Discord channel. Give it View Channel, Send Messages and Attach Files there, then try again.",
@@ -545,7 +542,6 @@
   "issue_business_account_required": "Pinterest lets Kronaut publish only for business accounts. Switch this Pinterest account to a business account, then connect it again.",
   "issue_board_gone": "This Pinterest board is gone, or Kronaut can no longer post to it. Connect the channel again to refresh its boards, then choose another board.",
   "issue_credits_depleted": "Your X app has run out of API credits, so Kronaut can't post to any X channel. Buy credits in the X developer console, then send the post again.",
-  "post_signature": "Signature: {text}",
   "post_short_links_title": "Short links",
   "post_short_link_pending": "Will be shortened when published",
   "post_short_link_failed": [
@@ -654,6 +650,6 @@
   "warning_link_masked": "{host}: the link text names a different site.",
   "warning_link_malformed": "{host}: the address is written incorrectly and may lead somewhere else.",
   "warning_incomplete": "Part of the content couldn't be checked. Read it carefully.",
-  "warning_settings": "The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.",
+  "warning_settings": "The network settings, which this page doesn't show, contain or may contain a link or hidden characters. Ask the sender about them.",
   "warning_links": "Links lead to:"
 }

@@ -73,8 +73,13 @@ async function readSmall(stream: Entry): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-// An older backup brings an instance_mark_restored() that leaves the sessions alone.
-const QUARANTINE = 'SELECT public.instance_mark_restored(); DELETE FROM public.sessions;';
+// An older backup brings an instance_mark_restored() that leaves the sessions and the review links alone. pg_restore
+// empties the search path, which the guard on the links needs, and that guard asks who acts.
+const QUARANTINE = `SELECT public.instance_mark_restored();
+DELETE FROM public.sessions;
+SET LOCAL search_path = public, pg_temp;
+SET LOCAL app.actor = 'cli';
+UPDATE review_links SET revoked_at = now() WHERE revoked_at IS NULL;`;
 
 async function walkArchive(archive: FileHandle, decrypter: Decrypter, visit: Visit): Promise<void> {
   let plaintext: WebReadableStream<Uint8Array>;

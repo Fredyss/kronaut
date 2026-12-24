@@ -44,7 +44,7 @@ async function loadSource(trx: TenantDb, input: CloneInput) {
     .execute();
   const items = await trx
     .selectFrom('variant_items')
-    .select(['id', 'variant_id', 'role', 'doc'])
+    .select(['id', 'variant_id', 'role', 'doc', 'delay_minutes'])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', '=', postId)
     .orderBy('position')
@@ -90,6 +90,7 @@ function itemsOf(source: Source, variantId: string) {
           mediaId: encodePublicId('media', m.media_asset_id),
           altText: m.alt_text,
         })),
+      delayMinutes: item.delay_minutes,
     }));
 }
 

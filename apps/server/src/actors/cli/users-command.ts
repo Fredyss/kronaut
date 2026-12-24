@@ -2,18 +2,31 @@ import { parseArgs } from 'node:util';
 import { Temporal } from 'temporal-polyfill';
 import { parseInstanceAdmins } from '../../base/config/config.ts';
 import { envValue, parseBaseUrl, parseSecret, requireEnv } from '../../base/config/env.ts';
-import { purposeKey } from '../../base/crypto/crypto.ts';
+import { type KeyPurpose, purposeKey } from '../../base/crypto/crypto.ts';
 import { messages, noArgs, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';
-import { clearSecondFactor, missingSecondFactor, type SecondFactorDeps } from './second-factor.ts';
+import {
+  clearSecondFactor,
+  missingSecondFactor,
+  type SecondFactorDeps,
+  secondFactorLink,
+} from './second-factor.ts';
 import { createOwner, resetPassword, type UserCommandDeps } from './users.ts';
 
-async function withUserDeps<T>(fn: (deps: UserCommandDeps) => Promise<T>): Promise<T> {
-  const env = process.env;
-  const publicUrl = parseBaseUrl('KRONAUT_PUBLIC_URL', requireEnv(env, 'KRONAUT_PUBLIC_URL'));
-  const secret = parseSecret('KRONAUT_SECRET', requireEnv(env, 'KRONAUT_SECRET'));
-  const resetKey = purposeKey(secret, 'reset-token/v1');
+function publicUrlFromEnv(): URL {
+  return parseBaseUrl('KRONAUT_PUBLIC_URL', requireEnv(process.env, 'KRONAUT_PUBLIC_URL'));
+}
+
+function keyFromEnv(purpose: KeyPurpose): Uint8Array {
+  const secret = parseSecret('KRONAUT_SECRET', requireEnv(process.env, 'KRONAUT_SECRET'));
+  const key = purposeKey(secret, purpose);
   secret.fill(0);
+  return key;
+}
+
+async function withUserDeps<T>(fn: (deps: UserCommandDeps) => Promise<T>): Promise<T> {
+  const publicUrl = publicUrlFromEnv();
+  const resetKey = keyFromEnv('reset-token/v1');
   return await withDatabase('KRONAUT_DATABASE_URL', (db) =>
     fn({ db, resetKey, publicUrl, now: Temporal.Now.instant(), logger: stderrLogger }),
   );
@@ -71,20 +84,40 @@ function withBothRoles<T>(fn: (deps: SecondFactorDeps) => Promise<T>): Promise<T
   );
 }
 
+function linkIssue() {
+  return {
+    setupLinkKey: keyFromEnv('setup-link/v1'),
+    publicUrl: publicUrlFromEnv(),
+    now: Temporal.Now.instant(),
+    logger: stderrLogger,
+  };
+}
+
+async function secondFactorLinkCommand(rest: string[]): Promise<void> {
+  const email = oneEmail(rest);
+  const issue = linkIssue();
+  const link = await withDatabase('KRONAUT_DATABASE_URL', (db) =>
+    secondFactorLink({ ...issue, db }, email),
+  );
+  process.stdout.write(`${link}\n`);
+}
+
 async function clearSecondFactorCommand(rest: string[]): Promise<void> {
   const email = oneEmail(rest);
-  const { mailQueued } = await withBothRoles((deps) =>
-    clearSecondFactor({ ...deps, now: Temporal.Now.instant(), logger: stderrLogger }, email),
+  const issue = linkIssue();
+  const { mailQueued, link } = await withBothRoles((deps) =>
+    clearSecondFactor({ ...deps, ...issue }, email),
   );
   process.stdout.write(`${messages.factor_cleared({})}\n`);
+  if (link === null) process.stderr.write(`${messages.factor_link_failed({})}\n`);
+  else process.stdout.write(`${messages.factor_link_hint({})}\n${link}\n`);
   if (!mailQueued) process.stderr.write(`${messages.factor_mail_failed({})}\n`);
 }
 
 async function secondFactorMissingCommand(rest: string[]): Promise<void> {
   noArgs(rest);
-  const env = process.env;
-  const publicUrl = parseBaseUrl('KRONAUT_PUBLIC_URL', requireEnv(env, 'KRONAUT_PUBLIC_URL'));
-  const instanceAdmins = parseInstanceAdmins(envValue(env, 'KRONAUT_INSTANCE_ADMINS'));
+  const publicUrl = publicUrlFromEnv();
+  const instanceAdmins = parseInstanceAdmins(envValue(process.env, 'KRONAUT_INSTANCE_ADMINS'));
   const { emails, withoutAccount } = await withBothRoles((deps) =>
     missingSecondFactor(deps, { rpId: publicUrl.hostname, instanceAdmins }),
   );
@@ -101,6 +134,8 @@ export async function userCommand(args: readonly string[]): Promise<void> {
       return await createCommand(rest);
     case 'reset-password':
       return await resetPasswordCommand(rest);
+    case 'second-factor-link':
+      return await secondFactorLinkCommand(rest);
     case 'clear-second-factor':
       return await clearSecondFactorCommand(rest);
     case 'second-factor-missing':

@@ -7,7 +7,7 @@ import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http
 import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { restartPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
-import { authorizeSchedule } from '../../flow/posts/schedule/permission.ts';
+import { authorizeSchedule, refuseAskedCancel } from '../../flow/posts/schedule/permission.ts';
 import {
   CONSENT_RULE,
   ConsentField,
@@ -42,7 +42,7 @@ const sendAgainRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Send a destination again',
-  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
+  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. When the main post is live, the first open part goes out at the chosen time and later ones keep their delays; from a session that doesn't move the post's scheduled time, and a person's approval covers it for 7 days after the main post went live (then 422 rest_too_late). When someone asked to cancel it before it ended here, only a person can send it again (409 conflict for a key or agent). ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
   tags: ['destinations'],
 });
 
@@ -69,6 +69,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           to: 'scheduled',
           from: RESENDABLE,
         });
+        refuseAskedCancel(ctx.principal, [row]);
         const doubted = await maybeLive(trx, workspaceId, [row]);
         if (body.acknowledgeDuplicate !== true && doubted.has(row.id)) {
           throw unprocessable([{ path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' }]);
@@ -91,6 +92,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           action: 'destination.resent',
           row,
           postVersion: version,
+          policy: permission.effective,
         });
         return await readPost(trx, workspaceId, postId, ctx.principal);
       });

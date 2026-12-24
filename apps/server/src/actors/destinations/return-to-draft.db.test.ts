@@ -1,17 +1,20 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { auditsAbout } from '../../access/audit/testing.ts';
 import {
+  type Auth,
   errorOf,
   fake,
   grantAuth,
   owner,
+  ownerAuth,
   SYSTEM,
   startPosts,
   stopPosts,
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { ConsentTestSettings } from '../../policy/approval-policy/consent/testing.ts';
-import { act, auditsOf, destinationRow, type InState, ok, postIn } from './testing.ts';
+import { act, destinationRow, type InState, ok, postIn } from './testing.ts';
 
 let test: TestDatabase;
 
@@ -29,8 +32,8 @@ afterEach(() => {
   fake.requireConsent(undefined);
 });
 
-function returnToDraft(target: InState) {
-  return act(target, 'return-to-draft', {}, grantAuth);
+function returnToDraft(target: InState, auth: Auth = grantAuth) {
+  return act(target, 'return-to-draft', {}, auth);
 }
 
 async function failedWithConsent(): Promise<InState> {
@@ -78,8 +81,12 @@ describe('destinations.return_to_draft', () => {
       approval_request_id: null,
       run_at: null,
     });
-    const actions = (await auditsOf(target.destinationId)).map((a) => a.action);
-    expect(actions).toContain('destination.returned_to_draft');
+    const returned = (
+      await owner.withActor(SYSTEM, (trx) => auditsAbout(trx, target.destinationId))
+    ).filter((a) => a.action === 'destination.returned_to_draft');
+    expect(returned).toEqual([
+      expect.objectContaining({ decision: 'allow', policy_version: expect.any(Number) }),
+    ]);
   });
 
   it('refuses a provider that needs no consent', async () => {
@@ -87,6 +94,22 @@ describe('destinations.return_to_draft', () => {
     const response = await returnToDraft(target);
     expect(response.status).toBe(409);
     expect((await destinationRow(target.destinationId)).state).toBe('failed');
+  });
+
+  it('is refused to a key once someone asked to cancel, not to a person', async () => {
+    const target = await failedWithConsent();
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ cancel_requested_at: new Date() })
+        .where('id', '=', target.destinationId)
+        .executeTakeFirstOrThrow(),
+    );
+    const refused = await returnToDraft(target);
+    expect(refused.status).toBe(409);
+    expect((await errorOf(refused)).code).toBe('conflict');
+    expect((await destinationRow(target.destinationId)).state).toBe('failed');
+    await ok(await returnToDraft(target, ownerAuth));
   });
 
   it('refuses a destination that is not failed', async () => {

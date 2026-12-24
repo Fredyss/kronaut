@@ -78,6 +78,9 @@ export function destinationRows(trx: TenantDb, workspaceId: string, postId: stri
       'standing_approval_id',
       'scheduled_by_grant_id',
       'cancel_requested_at',
+      'published_at',
+      'scheduled_local',
+      'scheduled_tz',
     ])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', '=', postId)
@@ -90,6 +93,10 @@ export async function lockDestinations(trx: TenantDb, workspaceId: string, postI
 }
 
 export type LockedDestination = Awaited<ReturnType<typeof lockDestinations>>[number];
+
+export function partsWait(row: LockedDestination): boolean {
+  return row.state === 'retry_wait' && row.published_at !== null;
+}
 
 export function destinationRef(
   workspaceId: string,

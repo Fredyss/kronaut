@@ -125,6 +125,7 @@
 /** @typedef {{}} Destination_State_CanceledInputs */
 /** @typedef {{}} Destination_State_DraftInputs */
 /** @typedef {{}} Destination_State_FailedInputs */
+/** @typedef {{}} Destination_State_Part_WaitingInputs */
 /** @typedef {{}} Destination_State_PublishedInputs */
 /** @typedef {{}} Destination_State_PublishingInputs */
 /** @typedef {{}} Destination_State_Retry_WaitInputs */
@@ -155,6 +156,8 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
+/** @typedef {{}} Factor_Bar_HideInputs */
+/** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -169,6 +172,7 @@
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
+/** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -191,6 +195,7 @@
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
@@ -241,6 +246,7 @@
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
@@ -264,8 +270,6 @@
 /** @typedef {{}} Post_Action_DuplicateInputs */
 /** @typedef {{}} Post_Action_EditInputs */
 /** @typedef {{}} Post_Action_StatsInputs */
-/** @typedef {{}} Post_Copy_LinkInputs */
-/** @typedef {{}} Post_CustomizedInputs */
 /** @typedef {{}} Post_Delete_BodyInputs */
 /** @typedef {{}} Post_Delete_ConfirmInputs */
 /** @typedef {{}} Post_Delete_ForbiddenInputs */
@@ -282,22 +286,14 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
-/** @typedef {{}} Post_Link_CopiedInputs */
-/** @typedef {{}} Post_Link_Copy_FailedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
-/** @typedef {{}} Post_Schedule_AsapInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
-/** @typedef {{}} Post_Schedule_NoneInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
 /** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
 /** @typedef {{}} Post_Short_Link_PendingInputs */
 /** @typedef {{}} Post_Short_Links_TitleInputs */
-/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -980,6 +976,10 @@ export const destination_state_failed = /** @type {(inputs: Destination_State_Fa
 	return /** @type {LocalizedString} */ (`Zlyhal`)
 };
 
+export const destination_state_part_waiting = /** @type {(inputs: Destination_State_Part_WaitingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uverejnený, ďalšia časť ešte príde`)
+};
+
 export const destination_state_published = /** @type {(inputs: Destination_State_PublishedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Uverejnený`)
 };
@@ -1101,6 +1101,14 @@ export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => L
 	return /** @type {LocalizedString} */ (`Vyradený: kópiu sa nepodarilo vytvoriť.`)
 };
 
+export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skryť na týždeň`)
+};
+
+export const factor_bar_text = /** @type {(inputs: Factor_Bar_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridajte si druhý krok prihlásenia`)
+};
+
 export const group_filter = /** @type {(inputs: Group_FilterInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Filtrovať podľa skupiny`)
 };
@@ -1159,6 +1167,10 @@ export const issue_business_account_required = /** @type {(inputs: Issue_Busines
 
 export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_DepletedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vašej aplikácii X došli kredity API, takže Kronaut nemôže uverejňovať na žiadny kanál X. Dokúpte kredity v konzole pre vývojárov X a potom príspevok odošlite znova.`)
+};
+
+export const issue_delay_needs_automatic = /** @type {(inputs: Issue_Delay_Needs_AutomaticInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok, ktorý uverejňujete ručne, nemôže mať odpoveď ani prvý komentár s oneskorením.`)
 };
 
 export const issue_file_too_large = /** @type {(inputs: Issue_File_Too_LargeInputs) => LocalizedString} */ () => {
@@ -1247,6 +1259,10 @@ export const issue_repeat_manual_only = /** @type {(inputs: Issue_Repeat_Manual_
 
 export const issue_resolution_too_high = /** @type {(inputs: Issue_Resolution_Too_HighInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Rozlíšenie videa je pre túto sieť príliš vysoké.`)
+};
+
+export const issue_rest_too_late = /** @type {(inputs: Issue_Rest_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválenie platí pre zvyšok len 7 dní od uverejnenia príspevku. Zrušte zvyšok a napíšte ho ručne.`)
 };
 
 export const issue_setting_required = /** @type {(inputs: Issue_Setting_RequiredInputs) => LocalizedString} */ () => {
@@ -1449,6 +1465,10 @@ export const notification_rejected = /** @type {(inputs: Notification_RejectedIn
 	return /** @type {LocalizedString} */ (`Váš príspevok bol zamietnutý`)
 };
 
+export const notification_rest_stopped = /** @type {(inputs: Notification_Rest_StoppedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Príspevok v kanáli ${i?.account} je uverejnený, no odosielanie jeho ďalších odpovedí alebo komentára sa zastavilo`)
+};
+
 export const notification_review_approved = /** @type {(inputs: Notification_Review_ApprovedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Recenzent schválil príspevok pre kanál ${i?.account}`)
 };
@@ -1549,14 +1569,6 @@ export const post_action_stats = /** @type {(inputs: Post_Action_StatsInputs) =>
 	return /** @type {LocalizedString} */ (`Štatistiky`)
 };
 
-export const post_copy_link = /** @type {(inputs: Post_Copy_LinkInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kopírovať odkaz`)
-};
-
-export const post_customized = /** @type {(inputs: Post_CustomizedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Text upravený pre tento kanál`)
-};
-
 export const post_delete_body = /** @type {(inputs: Post_Delete_BodyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zmizne z kalendára aj zo všetkých zoznamov. Naplánované kanály sa zrušia.`)
 };
@@ -1574,7 +1586,7 @@ export const post_delete_keep = /** @type {(inputs: Post_Delete_KeepInputs) => L
 };
 
 export const post_delete_live = /** @type {(inputs: Post_Delete_LiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Príspevok sa práve uverejňuje. Skúste to znova, keď sa dokončí.`)
+	return /** @type {LocalizedString} */ (`Príspevok sa práve uverejňuje alebo ešte má odoslať ďalšie časti. Skúste to znova, keď sa dokončí, alebo najprv zrušte zvyšok.`)
 };
 
 export const post_delete_published = /** @type {(inputs: Post_Delete_PublishedInputs) => LocalizedString} */ (i) => {
@@ -1633,14 +1645,6 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`${i?.count} obrázkov`)
 };
 
-export const post_link_copied = /** @type {(inputs: Post_Link_CopiedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkaz je skopírovaný.`)
-};
-
-export const post_link_copy_failed = /** @type {(inputs: Post_Link_Copy_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkaz sa nepodarilo skopírovať.`)
-};
-
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nový príspevok`)
 };
@@ -1655,26 +1659,6 @@ export const post_preview_empty = /** @type {(inputs: Post_Preview_EmptyInputs) 
 
 export const post_preview_title = /** @type {(inputs: Post_Preview_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Náhľad príspevku`)
-};
-
-export const post_published_at = /** @type {(inputs: Post_Published_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Uverejnené ${i?.when}`)
-};
-
-export const post_schedule_asap = /** @type {(inputs: Post_Schedule_AsapInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Čo najskôr`)
-};
-
-export const post_schedule_at = /** @type {(inputs: Post_Schedule_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Naplánovaný na ${i?.when}`)
-};
-
-export const post_schedule_at_tz = /** @type {(inputs: Post_Schedule_At_TzInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Naplánovaný na ${i?.when} (${i?.tz})`)
-};
-
-export const post_schedule_none = /** @type {(inputs: Post_Schedule_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nenaplánovaný`)
 };
 
 export const post_scheduled_at = /** @type {(inputs: Post_Scheduled_AtInputs) => LocalizedString} */ (i) => {
@@ -1699,10 +1683,6 @@ export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_Pendi
 
 export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skrátené odkazy`)
-};
-
-export const post_signature = /** @type {(inputs: Post_SignatureInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Podpis: ${i?.text}`)
 };
 
 export const post_summary_canceled = /** @type {(inputs: Post_Summary_CanceledInputs) => LocalizedString} */ () => {
@@ -2305,7 +2285,7 @@ export const warning_links = /** @type {(inputs: Warning_LinksInputs) => Localiz
 };
 
 export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.`)
+	return /** @type {LocalizedString} */ (`Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú alebo môžu obsahovať odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.`)
 };
 
 export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {

@@ -17,7 +17,7 @@ interface Slot<T> {
 function slotsByAccount<T extends Placed>(entries: readonly T[]): Iterable<Slot<T>[]> {
   const slots = entries.flatMap((entry) =>
     entry.destinations
-      .filter(({ state }) => !NEVER_OUT.has(state))
+      .filter(({ state, publishedAt }) => publishedAt !== null || !NEVER_OUT.has(state))
       .map((destination) => ({ entry, destination, at: Date.parse(entry.at) })),
   );
   return Map.groupBy(slots, ({ destination }) => destination.accountId).values();
@@ -40,7 +40,8 @@ export function collisions<T extends Placed>(
   for (const slots of slotsByAccount(entries)) {
     slots.sort((a, b) => a.at - b.at);
     for (const [index, slot] of slots.entries()) {
-      if (!PLANNED.has(slot.destination.state)) continue;
+      const { state, publishedAt } = slot.destination;
+      if (publishedAt !== null || !PLANNED.has(state)) continue;
       if (!crowded(slots, index, -1) && !crowded(slots, index, 1)) continue;
       found.set(slot.entry, [...(found.get(slot.entry) ?? []), slot.destination]);
     }

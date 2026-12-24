@@ -16,9 +16,9 @@ import {
   reviewersAllowed,
   selfApprovalAllowed,
 } from '../../../policy/approval-policy/reviewer-vote/reviewer-vote.ts';
+import type { RequestTexts } from '../../../records/frozen-content/scan-limit.ts';
 import {
   loadRequestTexts,
-  type RequestTexts,
   ReviewerWarningsSchema,
   reviewerWarnings,
 } from '../../../records/frozen-content/warnings.ts';
@@ -163,7 +163,7 @@ function openRequest(request: RequestRow, known: Known): OpenRequest {
       creatorRequested:
         requestingUser(request) === voter.creatorId && !selfApprovalAllowed(policy, snapshot),
       hasUnseenSettings:
-        texts?.complete !== true || texts.channels.some((channel) => channel.hasSettings),
+        texts?.readable !== true || texts.channels.some((channel) => channel.hasSettings),
       needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
       creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
       yourDecision: yourDecision(cast, voter),

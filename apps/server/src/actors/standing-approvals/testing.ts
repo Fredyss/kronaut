@@ -147,6 +147,24 @@ export function destinationOf(post: PostDto) {
   );
 }
 
+export async function partWaits(post: PostDto): Promise<void> {
+  const { id } = await destinationOf(post);
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`update post_destinations set state = 'publishing', lease_until = now(),
+                 claimed_attempt_id = gen_random_uuid(), version = version + 1
+               where id = ${id}`.execute(trx);
+    await sql`update post_destinations set state = 'retry_wait', state_reason = 'part_waiting',
+                 lease_until = null, published_at = now(), remote_id = 'live-1', version = version + 1
+               where id = ${id}`.execute(trx);
+    await sql`insert into destination_items (workspace_id, destination_id, position, role, state,
+                remote_id, send_started_at, confirmed_at, delay_minutes)
+              values (${workspaceId}, ${id}, 0, 'main', 'confirmed', 'live-1', now(), now(), null),
+                     (${workspaceId}, ${id}, 1, 'thread', 'pending', null, null, null, 30)`.execute(
+      trx,
+    );
+  });
+}
+
 export function expireRefresh(agent: Agent) {
   return owner.withActor(SYSTEM, (trx) =>
     trx

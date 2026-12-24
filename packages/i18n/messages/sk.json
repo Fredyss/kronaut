@@ -10,6 +10,8 @@
   "login_submitting": "Prihlasujeme vás…",
   "login_session_expired": "Platnosť prihlásenia vypršala. Prihláste sa znova.",
   "login_password_set": "Heslo je nastavené. Teraz sa ním môžete prihlásiť.",
+  "factor_bar_text": "Pridajte si druhý krok prihlásenia",
+  "factor_bar_hide": "Skryť na týždeň",
   "login_code_title": "Zadajte kód",
   "login_code_label": "Kód z overovacej aplikácie",
   "login_code_recovery_label": "Záložný kód",
@@ -222,6 +224,7 @@
   "destination_state_scheduled": "Naplánovaný",
   "destination_state_publishing": "Uverejňuje sa",
   "destination_state_retry_wait": "Čaká na ďalší pokus",
+  "destination_state_part_waiting": "Uverejnený, ďalšia časť ešte príde",
   "destination_state_verifying": "Overuje sa",
   "destination_state_published": "Uverejnený",
   "destination_state_unconfirmed": "Nepotvrdený",
@@ -229,16 +232,8 @@
   "destination_state_blocked": "Zablokovaný",
   "destination_state_awaiting_manual": "Čaká, kým ho uverejníte vy",
   "destination_state_canceled": "Zrušený",
-  "post_schedule_asap": "Čo najskôr",
-  "post_schedule_none": "Nenaplánovaný",
-  "post_schedule_at": "Naplánovaný na {when}",
-  "post_schedule_at_tz": "Naplánovaný na {when} ({tz})",
-  "post_published_at": "Uverejnené {when}",
   "post_scheduled_at": "Termín: {when}",
   "post_view": "Zobraziť príspevok",
-  "post_copy_link": "Kopírovať odkaz",
-  "post_link_copied": "Odkaz je skopírovaný.",
-  "post_link_copy_failed": "Odkaz sa nepodarilo skopírovať.",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -252,7 +247,6 @@
     }
   ],
   "post_destinations_title": "Kanály",
-  "post_customized": "Text upravený pre tento kanál",
   "nav_inbox": "Na riešenie",
   "inbox_badge": [
     {
@@ -311,6 +305,7 @@
   "notifications_mark_failed": "Upozornenia sa nepodarilo označiť ako prečítané. Skúste to znova.",
   "notification_failed": "Príspevok sa nepodarilo uverejniť v kanáli {account}",
   "notification_unconfirmed": "Nie je isté, či sa príspevok uverejnil v kanáli {account}",
+  "notification_rest_stopped": "Príspevok v kanáli {account} je uverejnený, no odosielanie jeho ďalších odpovedí alebo komentára sa zastavilo",
   "notification_awaiting_manual": "Príspevok čaká, kým ho uverejníte v kanáli {account}",
   "notification_needs_reauth": "Kanál {account} treba znova pripojiť",
   "notification_expiring": "Kanál {account} bude čoskoro potrebné znova pripojiť",
@@ -517,7 +512,7 @@
   ],
   "post_delete_confirm": "Odstrániť príspevok",
   "post_delete_keep": "Ponechať",
-  "post_delete_live": "Príspevok sa práve uverejňuje. Skúste to znova, keď sa dokončí.",
+  "post_delete_live": "Príspevok sa práve uverejňuje alebo ešte má odoslať ďalšie časti. Skúste to znova, keď sa dokončí, alebo najprv zrušte zvyšok.",
   "post_deleted": "Príspevok je odstránený.",
   "post_preview_title": "Náhľad príspevku",
   "post_preview_empty": "Pre tieto kanály náhľad nie je k dispozícii.",
@@ -563,6 +558,8 @@
   "tags_limit": "Tento pracovný priestor už má maximálny počet štítkov. Najprv niektorý odstráňte v Nastaveniach.",
   "issue_tag_unknown": "Tento štítok už neexistuje. Odstráňte ho a uložte znova.",
   "issue_setting_required": "Chýba povinné nastavenie pre túto sieť.",
+  "issue_delay_needs_automatic": "Príspevok, ktorý uverejňujete ručne, nemôže mať odpoveď ani prvý komentár s oneskorením.",
+  "issue_rest_too_late": "Schválenie platí pre zvyšok len 7 dní od uverejnenia príspevku. Zrušte zvyšok a napíšte ho ručne.",
   "issue_forbidden_characters": "Text obsahuje znaky, ktoré táto sieť nepovoľuje.",
   "issue_forum_channel_unsupported": "Kronaut nevie uverejňovať vo fórach ani v mediálnych kanáloch Discordu. Pripojte textový kanál.",
   "issue_missing_permissions": "Botovi Kronautu v tomto kanáli Discordu chýba oprávnenie. Udeľte mu tam View Channel, Send Messages a Attach Files a skúste to znova.",
@@ -570,7 +567,6 @@
   "issue_business_account_required": "Pinterest dovoľuje Kronautu uverejňovať len za firemné účty. Prepnite tento účet na Pintereste na firemný a potom ho znova pripojte.",
   "issue_board_gone": "Táto nástenka na Pintereste už neexistuje alebo na ňu Kronaut nemôže uverejňovať. Znova pripojte kanál, aby sa obnovil zoznam násteniek, a vyberte inú nástenku.",
   "issue_credits_depleted": "Vašej aplikácii X došli kredity API, takže Kronaut nemôže uverejňovať na žiadny kanál X. Dokúpte kredity v konzole pre vývojárov X a potom príspevok odošlite znova.",
-  "post_signature": "Podpis: {text}",
   "post_short_links_title": "Skrátené odkazy",
   "post_short_link_pending": "Skráti sa pri uverejnení",
   "post_short_link_failed": [
@@ -685,6 +681,6 @@
   "warning_link_masked": "{host}: text odkazu uvádza inú stránku.",
   "warning_link_malformed": "{host}: adresa je zapísaná nesprávne a môže viesť inam.",
   "warning_incomplete": "Časť obsahu sa nepodarilo skontrolovať. Prečítajte si ho pozorne.",
-  "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
+  "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú alebo môžu obsahovať odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
   "warning_links": "Odkazy vedú na:"
 }

@@ -62,7 +62,7 @@ async function failuresSinceReauth(trx: TenantDb, session: SessionInfo): Promise
 
 type Outcome =
   | { readonly kind: 'confirmed'; readonly at: Date }
-  | { readonly kind: 'refused'; readonly message: string; readonly revoked: boolean };
+  | { readonly kind: 'refused'; readonly refusal: Refusal };
 
 export async function recordFailure(
   trx: TenantDb,
@@ -124,6 +124,26 @@ export async function lockForSession(trx: TenantDb, session: SessionInfo): Promi
   return account;
 }
 
+export interface Refusal {
+  readonly message: string;
+  readonly revoked: boolean;
+}
+
+// The failure is written in the same transaction, so the caller must let it commit before it answers.
+export async function refuseProof(
+  trx: TenantDb,
+  ctx: RequestContext,
+  deps: AuthDeps,
+  wanted: { readonly account: LockedAccount; readonly session: SessionInfo; readonly proof: Proof },
+): Promise<Refusal | null> {
+  const { account, session, proof } = wanted;
+  const failure = await verifyProof(trx, ctx, deps, { account, proof });
+  if (failure === null) return null;
+  const reason = failure === 'code' ? 'invalid_code' : 'invalid_credentials';
+  const revoked = await recordFailure(trx, ctx, session, reason);
+  return { message: wrongProof(account), revoked };
+}
+
 async function attempt(
   deps: AuthDeps,
   arrived: RequestContext,
@@ -133,14 +153,10 @@ async function attempt(
   return await deps.db.withActor(actorOf(session), async (trx) => {
     const account = await lockForSession(trx, session);
     const ctx = underLock(deps, arrived);
-    const failure = await verifyProof(trx, ctx, deps, { account, proof });
-    if (failure === null) {
-      const method = account.seed === null ? 'password' : 'totp';
-      return { kind: 'confirmed', at: await confirm(trx, ctx, session, method) };
-    }
-    const reason = failure === 'code' ? 'invalid_code' : 'invalid_credentials';
-    const revoked = await recordFailure(trx, ctx, session, reason);
-    return { kind: 'refused', message: wrongProof(account), revoked };
+    const refusal = await refuseProof(trx, ctx, deps, { account, session, proof });
+    if (refusal !== null) return { kind: 'refused', refusal };
+    const method = account.seed === null ? 'password' : 'totp';
+    return { kind: 'confirmed', at: await confirm(trx, ctx, session, method) };
   });
 }
 
@@ -153,7 +169,8 @@ export function reauthRoutes(deps: AuthDeps): BoundRoute[] {
         attempt(deps, ctx, session, proof),
       );
       if (outcome.kind === 'refused') {
-        throw new HttpError('unauthenticated', outcome.revoked ? LOCKED_OUT : outcome.message);
+        const { revoked, message } = outcome.refusal;
+        throw new HttpError('unauthenticated', revoked ? LOCKED_OUT : message);
       }
       return { body: { reauthenticatedAt: outcome.at.toISOString() } };
     }),

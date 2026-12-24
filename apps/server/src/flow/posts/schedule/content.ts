@@ -11,7 +11,7 @@ export async function loadContent(trx: TenantDb, input: PostRef) {
     .execute();
   const items = await trx
     .selectFrom('variant_items')
-    .select(['id', 'variant_id', 'position', 'role', 'doc', 'doc_schema_v'])
+    .select(['id', 'variant_id', 'position', 'role', 'doc', 'doc_schema_v', 'delay_minutes'])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', '=', postId)
     .orderBy('position')

@@ -87,8 +87,13 @@ async function lookUp(
     const unreachable = async () =>
       new HttpError('unavailable', 'Telegram could not be reached. Try again later.');
     throw await byKind<Promise<HttpError>>(error, {
-      app_config: async () => {
-        await markAppMisconfigured(deps.db, { appId, workspaceId });
+      app_config: async ({ code }) => {
+        await markAppMisconfigured(deps.db, {
+          appId,
+          workspaceId,
+          code,
+          requestId: ctx.requestId,
+        });
         return appConfig();
       },
       permanent: async ({ code }) => chatIssue(CHAT_CODES.has(code) ? code : 'provider_rejected'),

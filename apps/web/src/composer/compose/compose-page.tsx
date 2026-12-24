@@ -1,4 +1,4 @@
-import { buttonVariants, cn } from '@kronaut/ui';
+import { buttonVariants, cn, toast } from '@kronaut/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
@@ -18,6 +18,7 @@ import { ContentSection } from './content/content-section.tsx';
 import { PreviewPane } from './content/preview-pane.tsx';
 import { Discard, useLeaveGuard } from './leave-guard.tsx';
 import { type OpenedPostData, openedPostQuery } from './opened-post.ts';
+import { startImageQuery } from './start-image.ts';
 import { type ComposeStart, useComposeForm } from './use-compose-form.ts';
 
 export { PostEdit } from './post-edit.tsx';
@@ -150,6 +151,26 @@ export function ComposeForm(props: ComposeFormProps) {
   );
 }
 
+function FormLoading() {
+  return (
+    <p className="mt-(--compose-head) px-(--compose-pad) pt-4 text-muted-foreground text-sm">
+      {m.loading()}
+    </p>
+  );
+}
+
+// Without its image the form is still a new post, so it opens and says what is missing.
+function ImageStartForm({ mediaId, ...form }: ComposeFormProps & { readonly mediaId: string }) {
+  const client = useApiClient();
+  const image = useQuery(startImageQuery(client, form.workspaceId, mediaId));
+  const missing = image.data === null;
+  useEffect(() => {
+    if (missing) toast(composeText.compose_start_image_failed(), 'destructive');
+  }, [missing]);
+  if (image.data === undefined) return <FormLoading />;
+  return <ComposeForm {...form} image={image.data ?? undefined} />;
+}
+
 export interface EditFormProps {
   readonly workspaceId: string;
   readonly role: string;
@@ -178,13 +199,7 @@ export function EditForm({ postId, ...form }: EditFormProps) {
   useEffect(() => {
     if (refused) void navigate({ to: '/posts/$postId', params: { postId }, replace: true });
   }, [refused, navigate, postId]);
-  if (opened === null) {
-    return (
-      <p className="mt-(--compose-head) px-(--compose-pad) pt-4 text-muted-foreground text-sm">
-        {m.loading()}
-      </p>
-    );
-  }
+  if (opened === null) return <FormLoading />;
   return (
     <ComposeForm
       key={`${postId}:${loads}`}
@@ -201,9 +216,10 @@ interface GuardedFormProps {
   readonly at: string | undefined;
   readonly tz: string | undefined;
   readonly post: string | undefined;
+  readonly image: string | undefined;
 }
 
-function GuardedForm({ workspaceId, role, at, tz, post }: GuardedFormProps) {
+function GuardedForm({ workspaceId, role, at, tz, post, image }: GuardedFormProps) {
   const navigate = useNavigate();
   const saved = useRef<Post | null>(null);
   const guard = useLeaveGuard(() => {
@@ -223,10 +239,12 @@ function GuardedForm({ workspaceId, role, at, tz, post }: GuardedFormProps) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div inert={guard.prompt} className="flex min-h-0 flex-1 flex-col">
-        {post === undefined ? (
-          <ComposeForm {...form} at={at} tz={tz} />
-        ) : (
+        {post !== undefined ? (
           <EditForm {...form} postId={post} />
+        ) : image !== undefined ? (
+          <ImageStartForm {...form} at={at} tz={tz} mediaId={image} />
+        ) : (
+          <ComposeForm {...form} at={at} tz={tz} />
         )}
       </div>
       {guard.prompt ? <Discard onKeep={guard.keep} onDiscard={guard.leave} /> : null}
@@ -263,7 +281,7 @@ function BackLink({ post }: { readonly post: string | undefined }) {
 export function ComposePage() {
   const client = useApiClient();
   const workspace = useQuery(meQuery(client)).data?.workspaces[0];
-  const { at, tz, post } = route.useSearch();
+  const { at, tz, post, image } = route.useSearch();
   return (
     <section className="compose-frame relative flex w-full flex-1 flex-col [--compose-bar-bottom:calc(4rem+env(safe-area-inset-bottom))] md:[--compose-bar-bottom:0px] lg:h-[calc(100svh-3.5rem)] lg:flex-none">
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-(--compose-head) items-center gap-1 px-(--compose-pad)">
@@ -273,7 +291,15 @@ export function ComposePage() {
         </h1>
       </header>
       {workspace === undefined ? null : (
-        <GuardedForm workspaceId={workspace.id} role={workspace.role} at={at} tz={tz} post={post} />
+        <GuardedForm
+          key={post ?? image ?? 'new'}
+          workspaceId={workspace.id}
+          role={workspace.role}
+          at={at}
+          tz={tz}
+          post={post}
+          image={image}
+        />
       )}
     </section>
   );

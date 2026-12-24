@@ -16,7 +16,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `AUTH-03 session_lifecycle`
   - `AUTH-04 token_purpose_and_origin`
   - `AUTH-05 password_notices` (a change or a reset that replaces a password mails its owner once, in their language, without a link, address or token; a first password and a refused change mail nobody; a pause delays the mail; an expired, refused or given-up one leaves a warning with the user id only)
-  - `AUTH-06 second_factor` (a right password alone opens no session; every row of the outcome tables for a code at sign-in and in an open session; a challenge ends after 5 minutes and with every password or factor change; a sign-in beside such a change opens no session on the old state; a session opened with a recovery code can't approve until it is confirmed; the operator's clear ends one person's factor and sessions, and refuses while someone guesses codes; every restore ends every session)
+  - `AUTH-06 second_factor` (a right password alone opens no session; every row of the outcome tables for a code at sign-in and in an open session; a challenge ends after 5 minutes and with every password or factor change; a sign-in beside such a change opens no session on the old state; a session opened with a recovery code can't approve until it is confirmed; a password alone never leads to a first factor; a setup link works once, for 15 minutes, and dies with every password or factor change; every row of the outcome table for confirming a setup; each change ends the other sessions and sends one mail; whoever must have a factor can't remove it; the operator's clear ends one person's factor and sessions, and refuses while someone guesses codes; every restore ends every member session)
 - **Authorization:**
   - `AUTHZ-01 scope_matrix_snapshot`
   - `AUTHZ-02 non_grantable_scopes` (API and DB CHECK; no API key manages API keys)
@@ -32,7 +32,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `APR-06 approval_step_up`
 - **Review links:**
   - `REV-01 link_scope_and_pii`
-  - `REV-02 link_lifecycle_otp_lockout`
+  - `REV-02 link_lifecycle_otp_lockout` (every restore ends every link, its sessions and its approvals on open requests)
   - `REV-03 review_headers_xss`
   - `REV-04 reviewer_self_approval` (a link made by the requester, or by the sponsor of the requesting key, counts only where self-approval is allowed)
   - `REV-05 reviewer_live_checks` (a decision is refused when the policy doesn't allow reviewer approvals, the creator loses `can_approve` or access, the invitee's email matches a member's after normalization, or the link is revoked or expired; an approval already given stops counting the same way, except on expiry)
