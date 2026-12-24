@@ -100,8 +100,6 @@
 
 **Broker:** the separate piece of Kronaut that alone can use the stored secrets of workspaces and people. The rest of Kronaut asks it for a result and never gets a stored secret.
 
-**Part:** the main post of a destination, or one of its replies or comments. Parts go out in order, each on its own.
-
 **Send record:** what the broker knows about each part it sent: that it is live, that it may be live, or that it isn't.
 
 **Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which follows a send that is known not to have arrived.

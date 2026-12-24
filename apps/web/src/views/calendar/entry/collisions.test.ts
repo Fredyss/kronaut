@@ -82,4 +82,9 @@ describe('posts close together on one channel', () => {
     const live = { ...on('a', '09:00', 'canceled'), publishedAt: '2026-10-13T09:00:05.000Z' };
     expect(closeOf([live], [on('a', '09:10')])).toEqual(['a@09:10']);
   });
+
+  it('never marks a live post whose rest is scheduled again', () => {
+    const live = { ...on('a', '09:00'), publishedAt: '2026-10-13T09:00:05.000Z' };
+    expect(closeOf([live], [on('a', '09:10')])).toEqual(['a@09:10']);
+  });
 });

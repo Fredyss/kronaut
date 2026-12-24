@@ -40,7 +40,8 @@ export function collisions<T extends Placed>(
   for (const slots of slotsByAccount(entries)) {
     slots.sort((a, b) => a.at - b.at);
     for (const [index, slot] of slots.entries()) {
-      if (!PLANNED.has(slot.destination.state)) continue;
+      const { state, publishedAt } = slot.destination;
+      if (publishedAt !== null || !PLANNED.has(state)) continue;
       if (!crowded(slots, index, -1) && !crowded(slots, index, 1)) continue;
       found.set(slot.entry, [...(found.get(slot.entry) ?? []), slot.destination]);
     }
