@@ -5,6 +5,7 @@ import { approvals } from './approvals.ts';
 import { calendarPostMenu } from './calendar-post-menu.ts';
 import { channelConnect } from './channel-connect.ts';
 import { composer } from './composer.ts';
+import { groupPreset } from './group-preset.ts';
 import { reviewPage } from './review-page.ts';
 import { sourceCodeLink } from './source-code-link.ts';
 import type { Drive } from './support.ts';
@@ -21,4 +22,5 @@ export const drives: Readonly<Record<string, Drive>> = {
   'source-code-link': sourceCodeLink,
   'review-page': reviewPage,
   'write-outcome': writeOutcome,
+  'group-preset': groupPreset,
 };

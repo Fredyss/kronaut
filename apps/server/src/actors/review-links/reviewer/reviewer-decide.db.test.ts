@@ -15,6 +15,7 @@ import {
   ownerAuth,
   ownerId,
   requested,
+  scheduleCall,
   startPosts,
   stopPosts,
   workspaceId,
@@ -235,6 +236,50 @@ describe('REV-05 live checks', () => {
     expect((await decide(s)).status).toBe(200);
     expect((await call('POST', `review-links/${s.link.id}/revoke`, maker.auth)).status).toBe(204);
     expect((await decided(s.request, 'approve', other.auth)).state).toBe('open');
+  });
+});
+
+describe('the workspace’s own setting', () => {
+  const RULES = {
+    mode: 'none',
+    requiredApprovals: 1,
+    allowSelfApproval: false,
+    rescheduleToleranceMin: 0,
+  };
+
+  async function saveRules(allowReviewerLinks: boolean) {
+    const body = { ...RULES, allowReviewerLinks };
+    expect((await call('PUT', 'approval-policy', ownerAuth, body)).status).toBe(200);
+  }
+
+  async function agentPost() {
+    const key = await insertGrant({
+      scopes: ['posts:read', 'posts:draft', 'posts:submit', 'posts:schedule'],
+    });
+    const post = await requested(await create(key, draft()), {}, key);
+    return { key, ...(await setup({ post })) };
+  }
+
+  it('keeps a client from approving until an owner turns it on', async () => {
+    await saveRules(false);
+    const s = await agentPost();
+    await refusedWith(s, 'reviewer_links_off');
+    expect((await scheduleCall(s.post, { mode: 'asap' }, s.key)).status).toBe(409);
+  });
+
+  it('lets a client approve what an agent wrote, so the agent can schedule it', async () => {
+    await saveRules(true);
+    const s = await agentPost();
+    expect(await (await decide(s)).json()).toEqual({ state: 'approved' });
+    expect((await scheduleCall(s.post, { mode: 'asap' }, s.key)).status).toBe(200);
+  });
+
+  it('stops a client at once when an owner turns it off', async () => {
+    await saveRules(true);
+    const s = await agentPost();
+    await saveRules(false);
+    await refusedWith(s, 'reviewer_links_off');
+    expect(await stateOf(s)).toBe('open');
   });
 });
 

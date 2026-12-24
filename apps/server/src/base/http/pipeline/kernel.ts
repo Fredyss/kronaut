@@ -16,6 +16,7 @@ import { type Arrival, type Kernel, pipeline } from './pipeline.ts';
 import { routeRegistry } from './registry.ts';
 import { failure } from './respond.ts';
 import { createRouter } from './router.ts';
+import { createSlotQueue } from './slot-queue.ts';
 
 export { accessExempt } from '../caller/access-check.ts';
 export { routeRegistry } from './registry.ts';
@@ -87,6 +88,7 @@ export function createHttpApp(deps: HttpDeps, routes: readonly BoundRoute[]): Ho
     hsts: base.protocol === 'https:',
     maxBody: deps.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES,
     reenter: serve,
+    slots: createSlotQueue(),
   };
 
   const handle = (request: Request, socket: string | null): Promise<Response> => {

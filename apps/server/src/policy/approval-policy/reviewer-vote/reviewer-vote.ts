@@ -3,7 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { bindUserIn } from '../../../base/http/caller/principal.ts';
-import { postPolicy } from '../policy.ts';
+import { type EffectivePolicy, postPolicy } from '../policy.ts';
 
 export interface VoteLink {
   readonly created_by: string;
@@ -29,6 +29,14 @@ function snapshotAllows(snapshot: unknown, flag: string): boolean {
     snapshot !== null &&
     (snapshot as Record<string, unknown>)[flag] === true
   );
+}
+
+export function selfApprovalAllowed(policy: EffectivePolicy, snapshot: unknown): boolean {
+  return policy.allowSelfApproval && snapshotAllows(snapshot, 'allow_self_approval');
+}
+
+export function reviewersAllowed(policy: EffectivePolicy, snapshot: unknown): boolean {
+  return policy.allowReviewerLinks && snapshotAllows(snapshot, 'allow_reviewer_links');
 }
 
 // A reviewer decides with what its creator may do now, so the creator's own sign-in age is not what counts here.
@@ -97,9 +105,7 @@ export async function voteRefusal(
   if (link.ended) return 'link_ended';
   if (!(await creatorCanApprove(trx, link, request, now))) return 'creator_cannot_approve';
   const policy = await postPolicy(trx, request.workspaceId, request.postId);
-  if (!policy.allowReviewerLinks || !snapshotAllows(request.snapshot, 'allow_reviewer_links')) {
-    return 'reviewer_links_off';
-  }
+  if (!reviewersAllowed(policy, request.snapshot)) return 'reviewer_links_off';
   if (await inviteeIsMember(trx, link)) return 'invitee_is_member';
   return null;
 }

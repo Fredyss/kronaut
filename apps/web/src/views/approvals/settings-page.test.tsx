@@ -12,6 +12,7 @@ const VALUES = {
   mode: 'none',
   requiredApprovals: 1,
   allowSelfApproval: true,
+  allowReviewerLinks: false,
   rescheduleToleranceMin: 0,
 };
 
