@@ -7916,6 +7916,12 @@
                           "sponsorId": {
                             "type": "string"
                           },
+                          "sponsorName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "status": {
                             "enum": [
                               "active",
@@ -7943,6 +7949,7 @@
                           "tokenPrefix",
                           "rateLimitPerMinute",
                           "sponsorId",
+                          "sponsorName",
                           "expiresAt",
                           "revokedAt",
                           "createdAt"
@@ -8208,6 +8215,12 @@
                     "sponsorId": {
                       "type": "string"
                     },
+                    "sponsorName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "active",
@@ -8238,6 +8251,7 @@
                     "tokenPrefix",
                     "rateLimitPerMinute",
                     "sponsorId",
+                    "sponsorName",
                     "expiresAt",
                     "revokedAt",
                     "createdAt",

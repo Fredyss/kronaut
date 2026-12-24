@@ -3,14 +3,15 @@ import { toDateOrNull } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
+import { requireOpenSession } from '../../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { pathId } from '../../../base/http/params.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { GRANT_HASH_KEY_VERSION, hashGrantToken, mintGrantToken } from '../grant.ts';
 import { type AccessIds, refused } from './input.ts';
-import { API_KEY, GRANT_COLUMNS, type ListedGrant } from './store.ts';
+import { API_KEY, GRANT_COLUMNS, type ListedGrant, sponsorNames } from './store.ts';
 
-type Ctx = Pick<RequestContext, 'tenant' | 'requestId' | 'logger'>;
+type Ctx = Pick<RequestContext, 'tenant' | 'requestId' | 'logger' | 'session'>;
 
 // Revoking a key ends what it was covered for elsewhere (ADR-0084); the owner of that cover passes this in.
 export type KeyRevoked = (trx: TenantDb, grantId: string) => Promise<void>;
@@ -138,7 +139,8 @@ function auditArgs(input: NewGrant) {
 export async function createGrant(actor: GrantActor, input: NewGrant): Promise<CreatedGrant> {
   const { workspaceId } = actor;
   const minted = mintGrantToken();
-  const row = await actor.ctx.tenant(async (trx) => {
+  const grant = await actor.ctx.tenant(async (trx) => {
+    await requireOpenSession(trx, actor.ctx.session);
     const created = await trx
       .insertInto('access_grants')
       .values({
@@ -170,9 +172,10 @@ export async function createGrant(actor: GrantActor, input: NewGrant): Promise<C
       grantId: created.id,
       args: auditArgs(input),
     });
-    return created;
+    const sponsorName = (await sponsorNames(trx)).get(actor.userId) ?? null;
+    return { row: created, keyId: minted.keyId, access: input.access, sponsorName };
   });
-  return { grant: { row, keyId: minted.keyId, access: input.access }, token: minted.token };
+  return { grant, token: minted.token };
 }
 
 export type RevocableKind = typeof API_KEY | 'oauth';

@@ -354,7 +354,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   1. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again.
   2. Review the paused posts.
-  3. Run `docker compose run --rm cli kronaut release`. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again.
+  3. Run `docker compose run --rm cli kronaut release`. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
 - **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
 - **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.

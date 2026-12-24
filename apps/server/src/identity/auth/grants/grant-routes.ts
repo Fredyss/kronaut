@@ -45,6 +45,7 @@ const GrantSchema = z.object({
   tokenPrefix: z.string().nullable(),
   rateLimitPerMinute: z.number().int().nullable(),
   sponsorId: z.string(),
+  sponsorName: z.string().nullable(),
   expiresAt: z.iso.datetime().nullable(),
   revokedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),

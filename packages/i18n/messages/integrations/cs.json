@@ -312,5 +312,10 @@
   "integrations_paused_agent_first": "Nejdřív potvrďte agenta.",
   "integrations_paused_not_approver": "Toto schválení nemůžete potvrdit. Může to vlastník nebo administrátor, který smí schvalovat příspěvky na tomto kanálu. Dá se také zrušit a udělit znovu.",
   "integrations_paused_self_approval": "Za tohoto agenta odpovídáte vy a na tomto kanálu nemůžete schvalovat vlastní příspěvky. Potvrdit to může jiný vlastník nebo administrátor, který smí schvalovat.",
-  "integrations_paused_ended": "Už skončilo, proto se nedá potvrdit."
+  "integrations_paused_ended": "Už skončilo, proto se nedá potvrdit.",
+  "integrations_api_keys_by_you": "Vytvořili jste vy",
+  "integrations_api_keys_by": "Vytvořil(a) {name}",
+  "integrations_api_keys_by_member": "Vytvořil jiný člen",
+  "integrations_paused_more_approvals": "Tento kanál už vyžaduje víc než jedno schválení, proto ho trvalé schválení nepokrývá. Zrušte ho.",
+  "integrations_paused_needs_consent": "Příspěvky na tomto kanálu potřebují pokaždé souhlas člověka, proto je trvalé schválení nemůže pokrýt. Zrušte ho."
 }

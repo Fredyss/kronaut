@@ -22,7 +22,8 @@ const key = (id: string, name: string, status: string) => ({
   kind: 'api_key',
   tokenPrefix: `kro_${id}`,
   rateLimitPerMinute: null,
-  sponsorId: 'usr_1',
+  sponsorId: 'usr_2',
+  sponsorName: 'Bob',
   expiresAt: null,
   revokedAt: null,
   createdAt: STAMP,
@@ -89,14 +90,18 @@ const refusal = (code: string) =>
     { status: 403 },
   );
 
-function mount(answers: Response[] = []) {
+function mount(answers: Response[] = [], gets: Readonly<Record<string, unknown>> = {}) {
   const writes: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (raw) => {
       const request = raw as Request;
-      const { pathname } = new URL(request.url);
-      if (request.method === 'GET') return Response.json(GETS[pathname] ?? { items: [] });
+      const { pathname, search } = new URL(request.url);
+      if (request.method === 'GET') {
+        return Response.json(
+          gets[pathname + search] ?? { ...GETS, ...gets }[pathname] ?? { items: [] },
+        );
+      }
       writes.push(pathname);
       if (pathname.endsWith('/reauthenticate')) {
         return Response.json({ reauthenticatedAt: STAMP });
@@ -124,6 +129,7 @@ it('lists a paused key first and confirms it', async () => {
   const confirm = await screen.findByRole('button', { name: 'Confirm Old' });
   const text = document.body.textContent ?? '';
   expect(text.indexOf('Came back with a backup')).toBeLessThan(text.indexOf('kro_grt_new'));
+  expect(text).toContain('Created by Bob');
   expect(screen.queryByRole('button', { name: 'Confirm New' })).toBeNull();
   fireEvent.click(confirm);
   expect(await screen.findAllByText('Confirmed. It works again.')).not.toHaveLength(0);
@@ -156,4 +162,35 @@ it('says why a standing approval was refused', async () => {
     'owner or admin who may approve',
   );
   expect(writes).toEqual([`${WS}/standing-approvals/sta_2/confirm`]);
+});
+
+it.each([
+  ['policy_needs_more_approvals', 'now asks for more than one approval'],
+  ['cannot_schedule', "need a person's consent each time"],
+])('names what stands in the way: %s', async (code, text) => {
+  const answer = Response.json(
+    { error: { code: 'unprocessable', message: '', details: [{ path: 'params', code }] } },
+    { status: 422 },
+  );
+  mount([answer]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirm Studio feed' }));
+  expect((await screen.findByRole('alert')).textContent).toContain(text);
+});
+
+it('offers nothing for a standing approval whose agent has ended', async () => {
+  const ended = approval('sta_1', 'grt_chat', 'acc_1', true);
+  const items = [{ ...ended, agent: { ...ended.agent, ended: true } }];
+  mount([], { [`${WS}/standing-approvals`]: { items } });
+  await screen.findByRole('button', { name: 'Confirm Chat app' });
+  await screen.findByText(/Until/);
+  expect(screen.queryByText('Confirm the agent first.')).toBeNull();
+});
+
+it('loads the page that a paused key waits on', async () => {
+  mount([], {
+    [`${WS}/grants`]: { items: [key('grt_new', 'New', 'active')], nextCursor: 'next' },
+    [`${WS}/grants?cursor=next`]: { items: [key('grt_late', 'Late', 'paused')], nextCursor: null },
+    [`${WS}/grants/paused`]: { agents: 2, standingApprovals: 0 },
+  });
+  expect(await screen.findByRole('button', { name: 'Confirm Late' })).toBeDefined();
 });

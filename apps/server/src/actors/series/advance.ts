@@ -4,7 +4,7 @@ import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../base/http/errors.ts';
-import { actAs, OwnerLost } from '../../flow/posts/owner/owner.ts';
+import { actAs, OwnerLost, ownerWaits } from '../../flow/posts/owner/owner.ts';
 import { type JobDeps, sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 import { type StepOutcome, stepSeries } from './step.ts';
 import { type SeriesRow, seriesRows } from './store.ts';
@@ -26,6 +26,7 @@ interface Run {
 function lockActive(trx: TenantDb, workspaceId: string, after: string | null) {
   return seriesRows(trx, workspaceId)
     .where('state', '=', 'active')
+    .where(sql<boolean>`not ${ownerWaits('post_series')}`)
     .$if(after !== null, (qb) => qb.where('id', '>', after as string))
     .orderBy('id')
     .limit(BATCH)

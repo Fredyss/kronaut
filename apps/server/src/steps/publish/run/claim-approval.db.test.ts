@@ -114,6 +114,32 @@ async function editorSeed(): Promise<Seeded> {
   return seeded;
 }
 
+async function agentSeed(paused: boolean): Promise<Seeded> {
+  const seeded = await seed();
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    const { id } = await trx
+      .insertInto('access_grants')
+      .values({
+        workspace_id: workspaceId,
+        kind: 'api_key',
+        name: 'Agent',
+        sponsor_user_id: fixture.ownerUserId,
+        scopes: ['posts:schedule'],
+        resource_scope: 'workspace',
+        paused_at: paused ? sql<Date>`now()` : null,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .updateTable('post_destinations')
+      .set({ scheduled_by_user_id: null, scheduled_by_grant_id: id })
+      .where('id', '=', seeded.destinationId)
+      .execute();
+  });
+  return seeded;
+}
+
 async function tamperText(seeded: Seeded, text: string): Promise<void> {
   await owner.withActor(SYSTEM, async (trx) => {
     await sql`set local session_replication_role = replica`.execute(trx);
@@ -180,6 +206,24 @@ describe('scheduling permission at the claim', () => {
       state: 'draft',
       state_reason: 'approval_voided',
       approval_request_id: null,
+    });
+    expect(fake.calls.length).toBe(calls);
+  });
+
+  it('RES-01 blocks a post a person approved while the agent that scheduled it is paused', async () => {
+    const working = await agentSeed(false);
+    await bindRequest(working, { state: 'approved' });
+    fake.script({ kind: 'publish', remoteId: 'r-agent' });
+    await publish(working);
+    expect((await destination(working)).state).toBe('published');
+
+    const paused = await agentSeed(true);
+    await bindRequest(paused, { state: 'approved' });
+    const calls = fake.calls.length;
+    await publish(paused);
+    expect(await destination(paused)).toMatchObject({
+      state: 'blocked',
+      state_reason: 'policy_denied',
     });
     expect(fake.calls.length).toBe(calls);
   });

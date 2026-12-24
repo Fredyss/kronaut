@@ -64,7 +64,7 @@ export async function findGrantToken(
   const row = result.rows[0];
   if (row === undefined || row.token_kind === 'refresh') return null;
   if (row.token_kind === 'access' && !onMcp) return null;
-  if (row.paused) return 'paused';
+  if (row.paused !== false) return 'paused';
   return {
     workspaceId: row.workspace_id,
     grantId: row.grant_id,

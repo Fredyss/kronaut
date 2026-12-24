@@ -43,6 +43,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Api_Keys_Access_WorkspaceInputs */
 /** @typedef {{}} Integrations_Api_Keys_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Brand_CountInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Api_Keys_ByInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_MemberInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_YouInputs */
 /** @typedef {{}} Integrations_Api_Keys_CancelInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Channel_CountInputs */
 /** @typedef {{}} Integrations_Api_Keys_CopiedInputs */
@@ -147,6 +150,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Paused_ConfirmedInputs */
 /** @typedef {{}} Integrations_Paused_EndedInputs */
 /** @typedef {{}} Integrations_Paused_KeyInputs */
+/** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
+/** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
 /** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
 /** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
@@ -881,6 +886,51 @@ export const integrations_api_keys_brand_count = /** @type {((inputs: Integratio
 	if (locale === "sk") return __sk.integrations_api_keys_brand_count(inputs)
 	if (locale === "cs") return __cs.integrations_api_keys_brand_count(inputs)
 	return __en.integrations_api_keys_brand_count(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Created by {name}" |
+*
+* @param {Integrations_Api_Keys_ByInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_by = /** @type {((inputs: Integrations_Api_Keys_ByInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_ByInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_by(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_by(inputs)
+	return __en.integrations_api_keys_by(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Created by a member" |
+*
+* @param {Integrations_Api_Keys_By_MemberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_by_member = /** @type {((inputs?: Integrations_Api_Keys_By_MemberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_By_MemberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_by_member(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_by_member(inputs)
+	return __en.integrations_api_keys_by_member(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Created by you" |
+*
+* @param {Integrations_Api_Keys_By_YouInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_by_you = /** @type {((inputs?: Integrations_Api_Keys_By_YouInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_By_YouInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_by_you(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_by_you(inputs)
+	return __en.integrations_api_keys_by_you(inputs)
 });
 /**
 * | output |
@@ -2444,6 +2494,36 @@ export const integrations_paused_key = /** @type {((inputs?: Integrations_Paused
 	if (locale === "sk") return __sk.integrations_paused_key(inputs)
 	if (locale === "cs") return __cs.integrations_paused_key(inputs)
 	return __en.integrations_paused_key(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This channel now asks for more than one approval, so a standing approval no longer covers it. Revoke it." |
+*
+* @param {Integrations_Paused_More_ApprovalsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_more_approvals = /** @type {((inputs?: Integrations_Paused_More_ApprovalsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_More_ApprovalsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_more_approvals(inputs)
+	if (locale === "cs") return __cs.integrations_paused_more_approvals(inputs)
+	return __en.integrations_paused_more_approvals(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Posts on this channel need a person's consent each time, so a standing approval can't cover them. Revoke it." |
+*
+* @param {Integrations_Paused_Needs_ConsentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_needs_consent = /** @type {((inputs?: Integrations_Paused_Needs_ConsentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_Needs_ConsentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_needs_consent(inputs)
+	if (locale === "cs") return __cs.integrations_paused_needs_consent(inputs)
+	return __en.integrations_paused_needs_consent(inputs)
 });
 /**
 * | output |

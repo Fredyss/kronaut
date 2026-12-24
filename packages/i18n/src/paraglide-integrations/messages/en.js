@@ -41,6 +41,9 @@
 /** @typedef {{}} Integrations_Api_Keys_Access_WorkspaceInputs */
 /** @typedef {{}} Integrations_Api_Keys_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Brand_CountInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Api_Keys_ByInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_MemberInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_YouInputs */
 /** @typedef {{}} Integrations_Api_Keys_CancelInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Channel_CountInputs */
 /** @typedef {{}} Integrations_Api_Keys_CopiedInputs */
@@ -145,6 +148,8 @@
 /** @typedef {{}} Integrations_Paused_ConfirmedInputs */
 /** @typedef {{}} Integrations_Paused_EndedInputs */
 /** @typedef {{}} Integrations_Paused_KeyInputs */
+/** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
+/** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
 /** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
 /** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
@@ -417,6 +422,18 @@ export const integrations_api_keys_brand_count = /** @type {(inputs: Integration
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} brand`);
 	return /** @type {LocalizedString} */ (`${i?.count} brands`)
+};
+
+export const integrations_api_keys_by = /** @type {(inputs: Integrations_Api_Keys_ByInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Created by ${i?.name}`)
+};
+
+export const integrations_api_keys_by_member = /** @type {(inputs: Integrations_Api_Keys_By_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Created by a member`)
+};
+
+export const integrations_api_keys_by_you = /** @type {(inputs: Integrations_Api_Keys_By_YouInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Created by you`)
 };
 
 export const integrations_api_keys_cancel = /** @type {(inputs: Integrations_Api_Keys_CancelInputs) => LocalizedString} */ () => {
@@ -839,6 +856,14 @@ export const integrations_paused_ended = /** @type {(inputs: Integrations_Paused
 
 export const integrations_paused_key = /** @type {(inputs: Integrations_Paused_KeyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Came back with a backup. Confirm it if you still use it, or revoke it.`)
+};
+
+export const integrations_paused_more_approvals = /** @type {(inputs: Integrations_Paused_More_ApprovalsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This channel now asks for more than one approval, so a standing approval no longer covers it. Revoke it.`)
+};
+
+export const integrations_paused_needs_consent = /** @type {(inputs: Integrations_Paused_Needs_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posts on this channel need a person's consent each time, so a standing approval can't cover them. Revoke it.`)
 };
 
 export const integrations_paused_not_approver = /** @type {(inputs: Integrations_Paused_Not_ApproverInputs) => LocalizedString} */ () => {

@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { writeResourceAudit } from '../../access/audit/write.ts';
+import { requireOpenSession } from '../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
@@ -42,6 +43,7 @@ export async function confirmStanding(
 ): Promise<void> {
   const { workspaceId, id } = target;
   ctx.authorize('grants:manage', { workspaceId });
+  await requireOpenSession(trx, ctx.session);
   const row = await readPaused(trx, workspaceId, id);
   if (row === undefined) throw new HttpError('not_found', 'Not found.');
   const accountId = row.social_account_id;

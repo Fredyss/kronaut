@@ -1,5 +1,8 @@
 import { Button, ConfirmDelete } from '@kronaut/ui';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useApiClient } from '../../base/api/client.ts';
+import { meQuery } from '../../base/api/me.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
@@ -9,6 +12,7 @@ import { ConfirmButton } from './paused/confirm-button.tsx';
 import { type ApiKey, DEFAULT_RATE_LIMIT } from './queries.ts';
 import { reachText } from './reach.ts';
 import { scopeLabel } from './scopes.ts';
+import { createdBy } from './sponsor.ts';
 import { GrantStandingDialog } from './standing/grant-dialog.tsx';
 import { KeyStandingApprovals } from './standing/key-standing.tsx';
 import { useRevokeApiKey } from './writes.ts';
@@ -51,7 +55,9 @@ function useTimes(key: ApiKey): string[] {
 function Details({ apiKey }: { readonly apiKey: ApiKey }) {
   const { locale } = useLocale();
   const list = new Intl.ListFormat(locale);
-  const times = useTimes(apiKey);
+  const client = useApiClient();
+  const userId = useQuery(meQuery(client)).data?.user.id;
+  const times = [...useTimes(apiKey), createdBy(apiKey, userId)];
   return (
     <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm">
       <span className="flex flex-wrap items-baseline gap-2">

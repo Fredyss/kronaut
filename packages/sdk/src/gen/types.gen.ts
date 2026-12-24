@@ -2519,6 +2519,7 @@ export type GrantsListResponses = {
             revokedAt: string | null;
             scopes: Array<string>;
             sponsorId: string;
+            sponsorName: string | null;
             status: 'active' | 'paused' | 'expired' | 'revoked';
             tokenPrefix: string | null;
         }>;
@@ -2577,6 +2578,7 @@ export type GrantsCreateResponses = {
         revokedAt: string | null;
         scopes: Array<string>;
         sponsorId: string;
+        sponsorName: string | null;
         status: 'active' | 'paused' | 'expired' | 'revoked';
         token: string;
         tokenPrefix: string | null;

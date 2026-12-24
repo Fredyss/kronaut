@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { writeResourceAudit } from '../../access/audit/write.ts';
 import { requireChannel } from '../../access/channels/channel-ref.ts';
+import { requireOpenSession } from '../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import type { RequestContext } from '../../base/http/request.ts';
@@ -186,6 +187,7 @@ export async function grantStanding(
   input: GrantInput,
   providers: ProviderRegistry,
 ): Promise<string[]> {
+  await requireOpenSession(trx, ctx.session);
   const agent = await liveAgent(trx, input.workspaceId, input.grantId);
   const start = windowStart(ctx.now, input.windowStart);
   checkWindow(ctx.now, start, input.windowEnd);

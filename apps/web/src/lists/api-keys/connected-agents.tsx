@@ -14,14 +14,8 @@ import { ConfirmButton } from './paused/confirm-button.tsx';
 import { pausedFirst } from './paused/order.ts';
 import { reachText } from './reach.ts';
 import { scopeLabel } from './scopes.ts';
+import { connectedBy } from './sponsor.ts';
 import { KeyStandingApprovals } from './standing/key-standing.tsx';
-
-function sponsorText(agent: ConnectedAgent, userId: string | undefined): string {
-  if (agent.sponsorId === userId) return integrationsText.integrations_connected_by_you();
-  return agent.sponsorName === null
-    ? integrationsText.integrations_connected_by_member()
-    : integrationsText.integrations_connected_by({ name: agent.sponsorName });
-}
 
 function AgentDetails({ agent }: { readonly agent: ConnectedAgent }) {
   const client = useApiClient();
@@ -35,7 +29,7 @@ function AgentDetails({ agent }: { readonly agent: ConnectedAgent }) {
       ? []
       : [integrationsText.integrations_connected_last_used({ time: when(agent.lastUsedAt) })]),
   ];
-  const details = [sponsorText(agent, userId), reachText(agent, list)];
+  const details = [connectedBy(agent, userId), reachText(agent, list)];
   const join = (parts: string[]) =>
     parts.reduce((joined, part) =>
       integrationsText.integrations_detail_join({ list: joined, part }),

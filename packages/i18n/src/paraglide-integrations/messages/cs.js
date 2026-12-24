@@ -41,6 +41,9 @@
 /** @typedef {{}} Integrations_Api_Keys_Access_WorkspaceInputs */
 /** @typedef {{}} Integrations_Api_Keys_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Brand_CountInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Api_Keys_ByInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_MemberInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_YouInputs */
 /** @typedef {{}} Integrations_Api_Keys_CancelInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Channel_CountInputs */
 /** @typedef {{}} Integrations_Api_Keys_CopiedInputs */
@@ -145,6 +148,8 @@
 /** @typedef {{}} Integrations_Paused_ConfirmedInputs */
 /** @typedef {{}} Integrations_Paused_EndedInputs */
 /** @typedef {{}} Integrations_Paused_KeyInputs */
+/** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
+/** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
 /** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
 /** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
@@ -419,6 +424,18 @@ export const integrations_api_keys_brand_count = /** @type {(inputs: Integration
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} značky`);
 	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} značky`);
 	return /** @type {LocalizedString} */ (`${i?.count} značek`)
+};
+
+export const integrations_api_keys_by = /** @type {(inputs: Integrations_Api_Keys_ByInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vytvořil(a) ${i?.name}`)
+};
+
+export const integrations_api_keys_by_member = /** @type {(inputs: Integrations_Api_Keys_By_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvořil jiný člen`)
+};
+
+export const integrations_api_keys_by_you = /** @type {(inputs: Integrations_Api_Keys_By_YouInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvořili jste vy`)
 };
 
 export const integrations_api_keys_cancel = /** @type {(inputs: Integrations_Api_Keys_CancelInputs) => LocalizedString} */ () => {
@@ -847,6 +864,14 @@ export const integrations_paused_ended = /** @type {(inputs: Integrations_Paused
 
 export const integrations_paused_key = /** @type {(inputs: Integrations_Paused_KeyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vrátil se se zálohou. Pokud ho stále používáte, potvrďte ho, jinak ho zrušte.`)
+};
+
+export const integrations_paused_more_approvals = /** @type {(inputs: Integrations_Paused_More_ApprovalsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento kanál už vyžaduje víc než jedno schválení, proto ho trvalé schválení nepokrývá. Zrušte ho.`)
+};
+
+export const integrations_paused_needs_consent = /** @type {(inputs: Integrations_Paused_Needs_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvky na tomto kanálu potřebují pokaždé souhlas člověka, proto je trvalé schválení nemůže pokrýt. Zrušte ho.`)
 };
 
 export const integrations_paused_not_approver = /** @type {(inputs: Integrations_Paused_Not_ApproverInputs) => LocalizedString} */ () => {

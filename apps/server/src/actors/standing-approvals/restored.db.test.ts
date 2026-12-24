@@ -148,7 +148,11 @@ describe('RES-01 an API key after a restore', () => {
     expect(await schedulerOf(key.id)).toBeNull();
     expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0 });
     const list = (await (await call('GET', 'grants', auth)).json()) as { items: object[] };
-    expect(list.items[0]).toMatchObject({ id: key.publicId, status: 'paused' });
+    expect(list.items[0]).toMatchObject({
+      id: key.publicId,
+      status: 'paused',
+      sponsorName: 'owner',
+    });
 
     expect((await confirmKey(key, auth)).status).toBe(204);
     expect((await confirmKey(key, auth)).status).toBe(204);
@@ -156,6 +160,20 @@ describe('RES-01 an API key after a restore', () => {
     expect(await schedulerOf(key.id)).not.toBeNull();
     expect(await actions(key.id)).toEqual(['grant.confirmed']);
     expect(await paused(auth)).toEqual({ agents: 0, standingApprovals: 0 });
+  });
+
+  it('carries no rights in the token lookup, for an app that does not know the pause', async () => {
+    const key = await newKey();
+    const scopes = () =>
+      owner.withActor(SYSTEM, async (trx) => {
+        const { rows } = await sql<{ scopes: string[]; paused: boolean }>`
+          select l.scopes, l.paused from grant_tokens t, auth_lookup_grant_token(t.token_hash) l
+           where t.grant_id = ${key.id}`.execute(trx);
+        return rows;
+      });
+    expect(await scopes()).toEqual([{ scopes: ['channels:read', 'posts:draft'], paused: false }]);
+    await restored();
+    expect(await scopes()).toEqual([{ scopes: [], paused: true }]);
   });
 
   it('leaves a key made after the restore alone, and pauses both at the next one', async () => {
@@ -219,6 +237,14 @@ describe('RES-01 an API key after a restore', () => {
     ]) {
       await expect(lift(actor)).rejects.toThrow(/only an owner or admin/);
     }
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('memberships')
+        .set({ role: 'admin', resource_scope: 'restricted' })
+        .where('user_id', '=', userId)
+        .execute(),
+    );
+    await expect(lift({ kind: 'user', id: userId })).rejects.toThrow(/only an owner or admin/);
     await lift({ kind: 'user', id: ownerId });
     await expect(
       owner.withActor(SYSTEM, (trx) =>

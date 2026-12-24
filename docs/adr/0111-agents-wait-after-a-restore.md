@@ -5,7 +5,7 @@
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
 - **Amends:** [ADR-0020](0020-restore-quarantine-and-instance-fencing.md) (what a restore holds back), [ADR-0084](0084-standing-approval-for-an-api-key.md) and [ADR-0101](0101-standing-approval-for-a-sign-in-agent.md) (what ends the cover of a post)
-- **Enforced by:** nothing yet. Planned: db tests that after an import, also of an older backup, and after `restore-complete` no restored API key or access token gets in, no refresh token is exchanged and no post is covered, until a person confirms; that no key, agent or system job can confirm; and that a new key made after the restore works at once.
+- **Enforced by:** `RES-01 restore_pause` in the [security tests](../reference/security-tests.md): db tests that after an import, also of an older backup, and after `restore-complete` no restored API key or access token gets in, no refresh token is exchanged and no post is covered, until a person confirms; that no key, agent or system job can confirm; and that a new key made after the restore works at once.
 
 ## Decision
 

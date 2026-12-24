@@ -12,7 +12,7 @@ CREATE FUNCTION access_grant_ended(ws uuid, agent uuid) RETURNS boolean LANGUAGE
        AND (g.kind <> 'oauth' OR public.oauth_family_live(ws, g.id)))
 $$;
 
--- Whether a grant may act. Everything that acts for a grant asks this, so a pause can't be missed in one place.
+-- Whether a grant may act. Everything that acts for a grant without its token asks this, so a pause can't be missed.
 CREATE FUNCTION access_grant_live(ws uuid, agent uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
   SELECT NOT public.access_grant_ended(ws, agent) AND EXISTS (
     SELECT 1 FROM public.access_grants g WHERE g.workspace_id = ws AND g.id = agent AND g.paused_at IS NULL)
@@ -145,7 +145,8 @@ BEGIN
   END IF;
   confirmed := person IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.memberships m
-     WHERE m.workspace_id = NEW.workspace_id AND m.user_id = person AND m.role IN ('owner','admin'));
+     WHERE m.workspace_id = NEW.workspace_id AND m.user_id = person AND m.role IN ('owner','admin')
+       AND m.resource_scope = 'workspace');
   IF confirmed AND TG_TABLE_NAME = 'standing_approvals' THEN
     confirmed := public.standing_granter_qualifies(NEW.workspace_id, person, NEW.social_account_id);
     IF confirmed AND NOT public.standing_agent_live(NEW.workspace_id, NEW.grant_id) THEN
@@ -162,12 +163,14 @@ CREATE TRIGGER trg_restore_pause_guard BEFORE INSERT OR UPDATE ON access_grants
 CREATE TRIGGER trg_restore_pause_guard BEFORE INSERT OR UPDATE ON standing_approvals
   FOR EACH ROW EXECUTE FUNCTION trg_restore_pause_guard();
 
--- The token lookup tells a pause apart, so the app can say why it refuses.
+-- The token lookup tells a pause apart, so the app can say why it refuses. A paused row carries no scopes, so an app
+-- version that doesn't know the pause can do nothing with it either.
 DROP FUNCTION auth_lookup_grant_token(bytea);
 CREATE FUNCTION auth_lookup_grant_token(p_hash bytea)
 RETURNS TABLE (workspace_id uuid, grant_id uuid, token_kind text, scopes text[], sponsor_user_id uuid, paused boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-  SELECT t.workspace_id, t.grant_id, t.kind, g.scopes, g.sponsor_user_id, g.paused_at IS NOT NULL
+  SELECT t.workspace_id, t.grant_id, t.kind, CASE WHEN g.paused_at IS NULL THEN g.scopes ELSE '{}'::text[] END,
+         g.sponsor_user_id, g.paused_at IS NOT NULL
     FROM grant_tokens t JOIN access_grants g ON g.workspace_id = t.workspace_id AND g.id = t.grant_id
    WHERE t.token_hash = p_hash AND t.revoked_at IS NULL AND g.revoked_at IS NULL
      AND (t.expires_at IS NULL OR t.expires_at > now()) AND (g.expires_at IS NULL OR g.expires_at > now())
@@ -219,6 +222,6 @@ END $$;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM instance_state WHERE paused_reason = 'restore_quarantine') THEN
-    PERFORM restore_pause_access();
+    INSERT INTO security_events (kind, detail) VALUES ('instance.access_paused', restore_pause_access());
   END IF;
 END $$;

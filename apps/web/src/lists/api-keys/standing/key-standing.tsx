@@ -18,7 +18,7 @@ interface WaitingProps {
 }
 
 function Waiting({ workspaceId, approval, title }: WaitingProps) {
-  if (!approval.paused) return null;
+  if (!approval.paused || approval.agent.ended) return null;
   if (approval.agent.paused) {
     return (
       <span className="text-muted-foreground">

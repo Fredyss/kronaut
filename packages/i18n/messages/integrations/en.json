@@ -300,5 +300,10 @@
   "integrations_paused_agent_first": "Confirm the agent first.",
   "integrations_paused_not_approver": "You can't confirm this one: it takes an owner or admin who may approve posts on this channel. It can also be revoked and granted again.",
   "integrations_paused_self_approval": "You're responsible for this agent, and this channel doesn't let you approve your own posts. Another owner or admin who may approve can confirm it.",
-  "integrations_paused_ended": "It has ended, so it can't be confirmed any more."
+  "integrations_paused_ended": "It has ended, so it can't be confirmed any more.",
+  "integrations_api_keys_by_you": "Created by you",
+  "integrations_api_keys_by": "Created by {name}",
+  "integrations_api_keys_by_member": "Created by a member",
+  "integrations_paused_more_approvals": "This channel now asks for more than one approval, so a standing approval no longer covers it. Revoke it.",
+  "integrations_paused_needs_consent": "Posts on this channel need a person's consent each time, so a standing approval can't cover them. Revoke it."
 }
