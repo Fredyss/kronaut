@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import { m } from '../../../base/locale/i18n.ts';
 import { issueMessage } from '../issues.ts';
 import type { ComposeWhen } from '../submit/compose-input.ts';
+import { hasPassed } from './passed.ts';
 
 export type Mode = ComposeWhen['mode'];
 
@@ -26,10 +27,7 @@ export function resolveWhen(mode: Mode, date: string, time: string, tz: string):
   } catch {
     return { problem: m.compose_error_when_missing() };
   }
-  const at = local.toZonedDateTime(tz).toInstant();
-  if (Temporal.Instant.compare(at, Temporal.Now.instant()) <= 0) {
-    return { problem: issueMessage('in_past') };
-  }
+  if (hasPassed(local, tz)) return { problem: issueMessage('in_past') };
   return { when: { mode: 'instant', scheduleLocal: local.toString(), scheduleTz: tz } };
 }
 
@@ -45,8 +43,7 @@ export function upcoming(at: string | undefined, tz: string): Temporal.PlainDate
   if (at === undefined) return null;
   try {
     const local = Temporal.PlainDateTime.from(at);
-    const instant = local.toZonedDateTime(tz).toInstant();
-    return Temporal.Instant.compare(instant, Temporal.Now.instant()) > 0 ? local : null;
+    return hasPassed(local, tz) ? null : local;
   } catch {
     return null;
   }

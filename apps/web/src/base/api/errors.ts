@@ -17,6 +17,10 @@ export function errorStatus(error: unknown): number | null {
   return error instanceof ApiRequestError ? error.status : null;
 }
 
+export function retryAfterSeconds(error: unknown): number | null {
+  return error instanceof ApiRequestError ? error.retryAfterSeconds : null;
+}
+
 // A 2xx that fails here lost its body after the server committed, so it is as unsettled as no answer.
 export function isAmbiguous(error: unknown): boolean {
   const status = errorStatus(error);
