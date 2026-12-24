@@ -131,7 +131,11 @@ async function finish(kernel: Kernel, prepared: Prepared): Promise<Response> {
   const headers = headersFor(prepared.requestId, kernel.hsts);
   let outcome: Outcome;
   if (execution.bound.route.idempotency) {
-    const settled = await executeIdempotent({ db: kernel.deps.db, ...prepared });
+    const settled = await executeIdempotent({
+      db: kernel.deps.db,
+      slots: kernel.slots,
+      ...prepared,
+    });
     if (settled.replayed) {
       headers.set('Idempotent-Replayed', 'true');
       return respond(settled.status, settled.body, headers);

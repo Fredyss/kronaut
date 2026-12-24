@@ -13,6 +13,7 @@ import type { HttpDeps } from './kernel.ts';
 import { headersFor, respond } from './respond.ts';
 import type { RouteMatch } from './router.ts';
 import { type FoundRequest, serveRoute } from './serve-route.ts';
+import type { SlotQueue } from './slot-queue.ts';
 
 export interface Kernel {
   readonly deps: HttpDeps;
@@ -21,6 +22,7 @@ export interface Kernel {
   readonly hsts: boolean;
   readonly maxBody: number;
   readonly reenter: Reentry;
+  readonly slots: SlotQueue;
 }
 
 export interface Arrival {
