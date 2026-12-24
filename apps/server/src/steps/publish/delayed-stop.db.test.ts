@@ -21,6 +21,7 @@ import {
   createUser,
   deps,
   fake,
+  fixture,
   owner,
   publish,
   queuedRunAt,
@@ -102,6 +103,100 @@ async function whenDue(seeded: Seeded) {
   await publish(seeded);
   return { ...(await row(seeded)), sent: fake.calls.length - start };
 }
+
+function notices(seeded: Seeded) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('notifications')
+      .select(['kind', 'user_id'])
+      .where('destination_id', '=', seeded.destinationId)
+      .orderBy('kind')
+      .execute(),
+  );
+}
+
+async function admin(): Promise<string> {
+  const id = await editor();
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('memberships')
+      .set({ role: 'admin' })
+      .where('workspace_id', '=', workspaceId)
+      .where('user_id', '=', id)
+      .execute(),
+  );
+  return id;
+}
+
+async function createdBy(seeded: Seeded, userId: string): Promise<void> {
+  await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .updateTable('posts')
+      .set({ created_by_user_id: userId })
+      .where('id', '=', seeded.postId)
+      .execute(),
+  );
+}
+
+describe('who is told that the rest was stopped', () => {
+  const STOPPED = 'destination.blocked';
+
+  it('are the owner and the creator when it stops as the part before is confirmed', async () => {
+    const creatorId = await editor();
+    const seeded = await seed({ items: [reply('later', 30)], schedulerId: creatorId });
+    await createdBy(seeded, creatorId);
+    await approveByPerson(seeded);
+    const sponsorId = await editor();
+    await scheduleByKey(seeded, { standing: false, sponsorId });
+    await sendWhile(seeded, () => member(sponsorId, null));
+    expect(await row(seeded)).toMatchObject(BLOCKED);
+    const told = await notices(seeded);
+    expect(told).toHaveLength(2);
+    expect(told).toEqual(
+      expect.arrayContaining([
+        { kind: STOPPED, user_id: fixture.ownerUserId },
+        { kind: STOPPED, user_id: creatorId },
+      ]),
+    );
+  });
+
+  it('are the owner and the creator when it stops once due', async () => {
+    const schedulerId = await editor();
+    const seeded = await waiting(30, schedulerId);
+    await createdBy(seeded, schedulerId);
+    await member(schedulerId, 'viewer');
+    expect(await whenDue(seeded)).toMatchObject({ ...BLOCKED, sent: 0 });
+    const told = await notices(seeded);
+    expect(told).toHaveLength(2);
+    expect(told).toEqual(
+      expect.arrayContaining([
+        { kind: STOPPED, user_id: fixture.ownerUserId },
+        { kind: STOPPED, user_id: schedulerId },
+      ]),
+    );
+  });
+
+  it('are the other admins too under a standing approval, and nobody twice', async () => {
+    const seeded = await seed({ items: [reply('later', 30)] });
+    const key = await scheduleByKey(seeded, { standing: true });
+    const adminId = await admin();
+    await sendWhile(seeded, () => revoke('standing', key));
+    await member(adminId, null);
+    expect(await notices(seeded)).toEqual([
+      { kind: STOPPED, user_id: adminId },
+      { kind: 'standing_approval.voided', user_id: fixture.ownerUserId },
+    ]);
+  });
+
+  it('is nobody when a person cancels', async () => {
+    const seeded = await seed({ items: [reply('later', 30)] });
+    await sendWhile(seeded, async () => {
+      await updateDestination(seeded, sql`cancel_requested_at = now()`);
+    });
+    expect((await row(seeded)).state).toBe('canceled');
+    expect(await notices(seeded)).toEqual([]);
+  });
+});
 
 describe('a stop that comes while the part before is being sent', () => {
   it('drops the rest when a person cancels', async () => {

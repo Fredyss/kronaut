@@ -398,6 +398,29 @@ describe('a revoke while a part waits', () => {
   });
 
   it.each(['standing approval', 'key'])(
+    'tells the admins who get no other notice when the %s is revoked',
+    async (what) => {
+      const admin = await addMember(`admin-${what}`, false);
+      await owner.withActor(SYSTEM, (trx) =>
+        sql`update memberships set role = 'admin' where user_id = ${admin.id}`.execute(trx),
+      );
+      const { target, revoke } = await covered();
+      await revoke(what);
+      const told = await owner.withActor(SYSTEM, (trx) =>
+        trx
+          .selectFrom('notifications')
+          .select(['user_id', 'kind'])
+          .where('destination_id', '=', target.destinationId)
+          .where('kind', 'in', ['destination.blocked', 'standing_approval.voided'])
+          .execute(),
+      );
+      expect(told).toContainEqual({ user_id: admin.id, kind: 'destination.blocked' });
+      expect(new Set(told.map((notice) => notice.user_id)).size).toBe(told.length);
+      expect(told.map((notice) => notice.kind)).toContain('standing_approval.voided');
+    },
+  );
+
+  it.each(['standing approval', 'key'])(
     'fails a part the rate limit refused when the %s is revoked',
     async (what) => {
       const { target, revoke } = await covered();

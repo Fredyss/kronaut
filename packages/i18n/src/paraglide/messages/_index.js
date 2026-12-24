@@ -246,6 +246,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
@@ -4135,6 +4136,21 @@ export const notification_rejected = /** @type {((inputs?: Notification_Rejected
 	if (locale === "sk") return __sk.notification_rejected(inputs)
 	if (locale === "cs") return __cs.notification_rejected(inputs)
 	return __en.notification_rejected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The post on {account} is live, but its remaining replies or comment were stopped" |
+*
+* @param {Notification_Rest_StoppedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_rest_stopped = /** @type {((inputs: Notification_Rest_StoppedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Rest_StoppedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_rest_stopped(inputs)
+	if (locale === "cs") return __cs.notification_rest_stopped(inputs)
+	return __en.notification_rest_stopped(inputs)
 });
 /**
 * | output |

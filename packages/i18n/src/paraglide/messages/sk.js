@@ -244,6 +244,7 @@
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
@@ -1452,6 +1453,10 @@ export const notification_needs_reauth = /** @type {(inputs: Notification_Needs_
 
 export const notification_rejected = /** @type {(inputs: Notification_RejectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Váš príspevok bol zamietnutý`)
+};
+
+export const notification_rest_stopped = /** @type {(inputs: Notification_Rest_StoppedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Príspevok v kanáli ${i?.account} je uverejnený, no odosielanie jeho ďalších odpovedí alebo komentára sa zastavilo`)
 };
 
 export const notification_review_approved = /** @type {(inputs: Notification_Review_ApprovedInputs) => LocalizedString} */ (i) => {

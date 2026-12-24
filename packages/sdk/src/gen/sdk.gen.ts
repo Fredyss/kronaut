@@ -1372,7 +1372,7 @@ export const destinationsNeedsAction = <ThrowOnError extends boolean = true>(opt
 /**
  * Read my notification preferences
  *
- * The caller's own email preferences in this workspace, per group: failures (failed, unconfirmed and awaiting-manual destinations), approvals (approval requests and decisions) and channels (reconnect and expiry warnings). true means emailed; the default is true for every group. In-app notifications are always shown.
+ * The caller's own email preferences in this workspace, per group: failures (failed, unconfirmed and awaiting-manual destinations, and a live post whose remaining parts were stopped), approvals (approval requests and decisions) and channels (reconnect and expiry warnings). true means emailed; the default is true for every group. In-app notifications are always shown.
  */
 export const notificationsPreferences = <ThrowOnError extends boolean = true>(options: Options<NotificationsPreferencesData, ThrowOnError>): RequestResult<NotificationsPreferencesResponses, NotificationsPreferencesErrors, ThrowOnError> => (options.client ?? client).get<NotificationsPreferencesResponses, NotificationsPreferencesErrors, ThrowOnError>({
     security: [{

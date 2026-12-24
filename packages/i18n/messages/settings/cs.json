@@ -40,7 +40,7 @@
   "settings_policy_title": "Pravidla schvalování",
   "settings_email_title": "Oznámení e-mailem",
   "settings_email_failures": "Selhání",
-  "settings_email_failures_hint": "Příspěvky, které selžou nebo je musíte zveřejnit ručně",
+  "settings_email_failures_hint": "Příspěvky, které selžou, zastaví se v půlce nebo je musíte zveřejnit ručně",
   "settings_email_approvals": "Schvalování",
   "settings_email_approvals_hint": "Žádosti o schválení a rozhodnutí o nich",
   "settings_email_channels": "Problémy s kanály",

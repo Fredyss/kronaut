@@ -291,6 +291,7 @@
   "notifications_mark_failed": "Couldn't mark them as read. Try again.",
   "notification_failed": "Couldn't publish to {account}",
   "notification_unconfirmed": "Not sure it was posted to {account}",
+  "notification_rest_stopped": "The post on {account} is live, but its remaining replies or comment were stopped",
   "notification_awaiting_manual": "Ready for you to post on {account}",
   "notification_needs_reauth": "{account} needs reconnecting",
   "notification_expiring": "{account} needs reconnecting soon",

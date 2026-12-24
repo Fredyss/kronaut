@@ -8,7 +8,7 @@ import {
   recordPostSettlement,
   writeWebhookEvent,
 } from '../../identity/webhooks/events.ts';
-import { notifyFor } from '../../records/notifications/write.ts';
+import { notifyFor, notifyRestStopped } from '../../records/notifications/write.ts';
 
 export type DestinationUpdate = UpdateObject<DB, 'post_destinations'>;
 
@@ -71,10 +71,36 @@ async function failedItemPosition(
   return row === undefined ? {} : { failed_item_position: row.position };
 }
 
+// `told` holds the people who get another notice about the same stop.
+export async function tellRestStopped(
+  trx: TenantDb,
+  ref: DestinationRef,
+  reason: StateReason | null,
+  told: readonly string[] = [],
+): Promise<void> {
+  const row = await trx
+    .selectFrom('post_destinations')
+    .select(['provider', 'published_at', 'version'])
+    .where('workspace_id', '=', ref.workspaceId)
+    .where('id', '=', ref.id)
+    .executeTakeFirstOrThrow();
+  if (row.published_at === null) return;
+  await notifyRestStopped(trx, {
+    workspaceId: ref.workspaceId,
+    postId: ref.postId,
+    destinationId: ref.id,
+    provider: row.provider,
+    socialAccountId: ref.socialAccountId,
+    version: row.version,
+    reason,
+    told,
+  });
+}
+
 export async function auditTransition(
   trx: TenantDb,
   ref: DestinationRef,
-  change: StateChange,
+  change: StateChange & { readonly told?: readonly string[] },
   attemptId: string | null,
 ): Promise<void> {
   const { state, reason } = change;
@@ -118,6 +144,7 @@ export async function auditTransition(
     });
     await writeWebhookEvent(trx, event);
     await notifyFor(trx, event);
+    if (state === 'blocked') await tellRestStopped(trx, ref, reason, change.told);
   }
   await recordPostSettlement(trx, ref.workspaceId, ref.postId);
 }

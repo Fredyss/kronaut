@@ -303,6 +303,7 @@
   "notifications_mark_failed": "Upozornenia sa nepodarilo označiť ako prečítané. Skúste to znova.",
   "notification_failed": "Príspevok sa nepodarilo uverejniť v kanáli {account}",
   "notification_unconfirmed": "Nie je isté, či sa príspevok uverejnil v kanáli {account}",
+  "notification_rest_stopped": "Príspevok v kanáli {account} je uverejnený, no odosielanie jeho ďalších odpovedí alebo komentára sa zastavilo",
   "notification_awaiting_manual": "Príspevok čaká, kým ho uverejníte v kanáli {account}",
   "notification_needs_reauth": "Kanál {account} treba znova pripojiť",
   "notification_expiring": "Kanál {account} bude čoskoro potrebné znova pripojiť",

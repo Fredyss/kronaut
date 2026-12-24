@@ -499,7 +499,7 @@ export const settings_email_failures = /** @type {(inputs: Settings_Email_Failur
 };
 
 export const settings_email_failures_hint = /** @type {(inputs: Settings_Email_Failures_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Příspěvky, které selžou nebo je musíte zveřejnit ručně`)
+	return /** @type {LocalizedString} */ (`Příspěvky, které selžou, zastaví se v půlce nebo je musíte zveřejnit ručně`)
 };
 
 export const settings_email_title = /** @type {(inputs: Settings_Email_TitleInputs) => LocalizedString} */ () => {

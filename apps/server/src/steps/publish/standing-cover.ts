@@ -8,7 +8,7 @@ import { standingParties } from '../../policy/approval-policy/scheduling-permiss
 import { notifyStanding } from '../../records/notifications/write.ts';
 import { failRefusedItem } from './chain-step.ts';
 import { liveDestinations } from './live.ts';
-import { auditTransition, type DestinationRef, transition } from './transition.ts';
+import { auditTransition, type DestinationRef, tellRestStopped, transition } from './transition.ts';
 import { UNFROZEN } from './unfrozen.ts';
 
 export interface CoverDestination {
@@ -45,7 +45,7 @@ async function isLive(trx: TenantDb, ref: DestinationRef, cause: CoverCause): Pr
 async function recordEnd(
   trx: TenantDb,
   destination: CoverDestination,
-  change: typeof BLOCKED | typeof VOIDED,
+  change: (typeof BLOCKED | typeof VOIDED) & { readonly told: readonly string[] },
   cause: CoverCause,
 ): Promise<void> {
   const { ref, standingId } = destination;
@@ -65,6 +65,7 @@ async function recordEnd(
     correlationId: cause.correlationId,
     args: { approval_source: 'standing', standing_approval_id: standingId },
   });
+  if (change.state === 'blocked') await tellRestStopped(trx, ref, change.reason, change.told);
 }
 
 // A destination with a live item stops as blocked (ADR-0085): a draft would hide what is public.
@@ -75,11 +76,12 @@ export async function endDestinationCover(
 ): Promise<DestinationState> {
   const { ref, standingId } = destination;
   const parties = await standingParties(trx, ref.workspaceId, standingId);
+  const told = [parties.granterId, parties.sponsorId];
   const live = await isLive(trx, ref, cause);
   const change = live ? BLOCKED : VOIDED;
   await transition(trx, ref, { ...change, set: live ? {} : VOIDED_RESET[cause.kind] });
   if (live) await failRefusedItem(trx, ref, destination.waited);
-  await recordEnd(trx, destination, change, cause);
+  await recordEnd(trx, destination, { ...change, told }, cause);
   await notifyStanding(trx, {
     workspaceId: ref.workspaceId,
     kind: 'standing_approval.voided',
@@ -88,7 +90,7 @@ export async function endDestinationCover(
     socialAccountId: ref.socialAccountId,
     postId: ref.postId,
     destinationId: ref.id,
-    userIds: [parties.granterId, parties.sponsorId],
+    userIds: told,
   });
   return change.state;
 }

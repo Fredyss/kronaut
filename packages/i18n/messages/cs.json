@@ -303,6 +303,7 @@
   "notifications_mark_failed": "Oznámení se nepodařilo označit jako přečtená. Zkuste to znovu.",
   "notification_failed": "Příspěvek se nepodařilo zveřejnit v kanálu {account}",
   "notification_unconfirmed": "Není jisté, zda se příspěvek zveřejnil v kanálu {account}",
+  "notification_rest_stopped": "Příspěvek v kanálu {account} je zveřejněný, ale odesílání jeho dalších odpovědí nebo komentáře se zastavilo",
   "notification_awaiting_manual": "Příspěvek čeká, až ho zveřejníte v kanálu {account}",
   "notification_needs_reauth": "Kanál {account} je potřeba znovu připojit",
   "notification_expiring": "Kanál {account} bude brzy potřeba znovu připojit",
