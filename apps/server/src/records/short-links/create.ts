@@ -1,7 +1,4 @@
-import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database } from '@kronaut/db';
-import type { HttpClient } from '@kronaut/egress';
-import { openShortenerKey } from '../../infrastructure/credentials/shortener-key.ts';
 import { classifyShortenerFailure, ShortenerFailed } from './failure.ts';
 import {
   type LinkOutcome,
@@ -11,16 +8,15 @@ import {
   recordLinks,
   settleLink,
 } from './links.ts';
-import { createShortener, type Shortener } from './shortener.ts';
+import { type OpenDeps, openShortener } from './open.ts';
+import type { Shortener } from './shortener.ts';
 import { loadShortener, type StoredShortener } from './store.ts';
 import { dubExternalId } from './target.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 
-export interface ShortLinkDeps {
+export interface ShortLinkDeps extends OpenDeps {
   readonly db: Database;
-  readonly keyring: Keyring;
-  readonly http: HttpClient;
 }
 
 export interface LinkRequest extends LinkScope {
@@ -43,19 +39,6 @@ function load(deps: ShortLinkDeps, request: LinkRequest): Promise<Loaded | null>
   });
 }
 
-function shortenerOf(deps: ShortLinkDeps, request: LinkRequest, stored: StoredShortener) {
-  const key = openShortenerKey(
-    deps.keyring,
-    { shortenerId: stored.id, workspaceId: request.workspaceId, provider: stored.provider },
-    stored,
-  );
-  return createShortener({
-    http: deps.http,
-    config: { provider: stored.provider, baseUrl: stored.base_url, domain: stored.domain, key },
-    signal: request.signal,
-  });
-}
-
 async function shorten(
   shortener: Shortener | null,
   request: LinkRequest,
@@ -71,19 +54,11 @@ async function shorten(
   }
 }
 
-function openedShortener(deps: ShortLinkDeps, request: LinkRequest, stored: StoredShortener) {
-  try {
-    return shortenerOf(deps, request, stored);
-  } catch {
-    return null;
-  }
-}
-
 export async function createLinks(deps: ShortLinkDeps, request: LinkRequest): Promise<number> {
   const loaded = await load(deps, request);
   if (loaded === null || loaded.pending.length === 0) return 0;
   const { stored, pending } = loaded;
-  const shortener = openedShortener(deps, request, stored);
+  const shortener = openShortener(deps, request.workspaceId, stored, request.signal);
   let left = 0;
   for (const link of pending) {
     if (request.signal?.aborted === true) {

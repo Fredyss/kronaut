@@ -141,3 +141,50 @@ describe('failure kinds', () => {
     });
   });
 });
+
+describe('click counts', () => {
+  it('reads a Dub link by its id', async () => {
+    http.reply({ body: { ...dubLink('lnk_1', TARGET), clicks: 42 } });
+    expect(await createShortener({ http, config: dub }).readClicks('lnk_1')).toBe(42);
+    expect(http.calls).toEqual([
+      expect.objectContaining({
+        method: 'GET',
+        url: 'https://api.dub.co/links/info?linkId=lnk_1',
+        sensitive: ['authorization'],
+      }),
+    ]);
+  });
+
+  it('reads the visits of a Kutt link by its id', async () => {
+    http.reply({ body: { ...kuttLink('a/b', TARGET), visit_count: 7 } });
+    expect(await createShortener({ http, config: kutt }).readClicks('a/b')).toBe(7);
+    expect(http.calls).toEqual([
+      expect.objectContaining({
+        method: 'GET',
+        url: 'https://kutt.to/api/v2/links/a%2Fb/stats',
+        sensitive: ['x-api-key'],
+      }),
+    ]);
+  });
+
+  it.each(['.', '..'])(
+    'never asks Kutt for the link id %s, which would change the path',
+    async (id) => {
+      const failure = await failureOf(createShortener({ http, config: kutt }).readClicks(id));
+      expect(failure.kind).toBe('invalid_response');
+      expect(http.calls).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['no count', dub, dubLink('x', TARGET)],
+    ['a negative count', dub, { ...dubLink('x', TARGET), clicks: -1 }],
+    ['a count as text', kutt, { ...kuttLink('x', TARGET), visit_count: '3' }],
+    ['another Dub link', dub, { ...dubLink('y', TARGET), clicks: 1 }],
+    ['another Kutt link', kutt, { ...kuttLink('y', TARGET), visit_count: 1 }],
+  ])('refuses an answer with %s', async (_name, config, body) => {
+    http.reply({ body });
+    const failure = await failureOf(createShortener({ http, config }).readClicks('x'));
+    expect(failure.kind).toBe('invalid_response');
+  });
+});

@@ -19,7 +19,7 @@ import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
-import { ChannelsPage, type ChannelsSearch } from './routes/channels.tsx';
+import type { ChannelsSearch } from './routes/channels.tsx';
 import { LocaleRoot } from './routes/locale-root.tsx';
 import { LoginPage, type LoginSearch } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
@@ -141,7 +141,7 @@ const channelsRoute = createRoute({
       ...(pick === undefined ? {} : { pick }),
     };
   },
-  component: ChannelsPage,
+  component: lazyRouteComponent(() => import('./routes/channels.tsx'), 'ChannelsPage'),
 });
 
 const composeRoute = createRoute({

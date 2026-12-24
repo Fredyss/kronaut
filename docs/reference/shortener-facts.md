@@ -32,7 +32,7 @@ Checked 2026-11-04 against DU1–DU12.
   - Invalid URL: no specific code is documented; it is one of `400` (malformed or wrong types) or `422` (invalid data). Match both.
   - Auth failure: `401`; insufficient permission: `403`.
   - Domain not in the workspace: undocumented. DU13 makes adding the domain to the workspace (then DNS) the setup step, but no page says what create returns for a domain the workspace doesn't have.
-- **Click stats** (DU14), for later. `GET /analytics` with `event` (`clicks` default), `groupBy`, `interval`, and `linkId` or `externalId` (`ext_`-prefixed), or `domain`+`key`. Requires Pro or higher. The Link object also carries a `clicks` count.
+- **Click stats** (DU6, DU14). Kronaut reads the Link object's `clicks` ("The number of clicks on the short link", a number, default 0) through `GET /links/info?linkId=`; checked again on a copy of the page from 2026-11-06. How long a click takes to show there is undocumented. `GET /analytics` with `event` (`clicks` default), `groupBy`, `interval`, and `linkId` or `externalId` (`ext_`-prefixed), or `domain`+`key`. It requires Pro or higher, so Kronaut doesn't use it.
 
 **Kutt** (REST API v2)
 
@@ -53,7 +53,7 @@ Checked 2026-11-04 against KU1–KU2. The official API reference is a Redoc page
 - **Rate limits** (KU1). Self-hosted: `ENABLE_RATE_LIMIT` (default `false`) "for some API routes"; which routes and what limits are undocumented. Hosted `kutt.to` limits and plan limits are undocumented.
 - **Errors** (KU2). The spec documents `200` responses only. Status codes and bodies for an invalid URL, rate limiting, auth failure, a disallowed domain or a taken `customurl` are all undocumented.
 - **Long-URL length.** Undocumented.
-- **Click stats** (KU2), for later. `GET /links/{id}/stats` returns `lastDay`, `lastWeek`, `lastMonth`, `lastYear` (each `{stats: {browser, os, country, referrer}, views[]}`), plus the link fields and `visit_count`.
+- **Click stats** (KU2). Kronaut reads `visit_count`; the field was looked up again in the spec on 2026-12-23. `GET /links/{id}/stats` returns `lastDay`, `lastWeek`, `lastMonth`, `lastYear` (each `{stats: {browser, os, country, referrer}, views[]}`), plus the link fields and `visit_count`.
 
 ## Sources
 
