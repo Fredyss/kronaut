@@ -685,6 +685,6 @@
   "warning_link_masked": "{host}: text odkazu uvádza inú stránku.",
   "warning_link_malformed": "{host}: adresa je zapísaná nesprávne a môže viesť inam.",
   "warning_incomplete": "Časť obsahu sa nepodarilo skontrolovať. Prečítajte si ho pozorne.",
-  "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
+  "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú alebo môžu obsahovať odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
   "warning_links": "Odkazy vedú na:"
 }
