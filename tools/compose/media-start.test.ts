@@ -41,6 +41,11 @@ describe('the start script of media-tls', () => {
     'https://{$HOME}',
     'media.example.com',
     'https://',
+    'https://203.0.113.5',
+    'https://-a.example.com',
+    'https://media..example.com',
+    'https://...',
+    'https://media',
     '',
   ])('refuses %j', (url) => {
     const { status, stdout, stderr } = start(url);

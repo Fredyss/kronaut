@@ -110,12 +110,12 @@ Cloudflare's Free, Pro and Business plans don't allow video through their networ
 
 1. **DNS:** delete the `media` route from the tunnel, and its DNS record if one is left. Under **DNS > Records**, add an `A` record `media` with your server's IPv4 address and the proxy status **DNS only** (grey cloud).
 2. **Firewall:** open TCP ports 80 and 443 in your provider's firewall, if it has one. `ufw` needs no rule, because Docker opens the ports it publishes.
-3. **Turn it on:** in `.env`, set `COMPOSE_FILE=compose.yaml:compose.media.yaml`, with `:compose.sites.yaml` at the end if you also serve [a website and docs](website-and-docs.md). `KRONAUT_MEDIA_URL` must be `https://` and the host name alone, without a port or path. On a server that already runs Kronaut, run `docker compose up -d`; on a new one, [step 4](#4-start) does it.
+3. **Turn it on:** in `.env`, set `COMPOSE_FILE=compose.yaml:compose.media.yaml`, with `:compose.sites.yaml` at the end if you also serve [a website and docs](website-and-docs.md). `KRONAUT_MEDIA_URL` must be `https://` and the domain name alone, without a port or path. On a server that already runs Kronaut, run `docker compose up -d`; on a new one, [step 4](#4-start) does it.
 4. **Check, once Kronaut runs:** `curl -i https://media.example.com/m/x` answers 404 over HTTPS, without a certificate error. A 502 means that `media` isn't running; for anything else, read `docker compose logs media-tls`.
 
 The `media-tls` container (Caddy) gets a certificate from Let's Encrypt or ZeroSSL by itself and renews it. It passes on only `GET` and `HEAD` requests for media files, whose links are signed and expire. It can reach the media container, but not the app or the database.
 
-- **Limits:** at most 64 downloads run at the same time and the rest wait, so a burst of requests can't use up the server's memory. A large flood can still slow down or stop media while it lasts; the app is behind the tunnel and isn't on this address.
+- **Limits:** at most 128 downloads run at the same time and the rest wait, so a burst of requests can't use up the server's memory. A download is cut off after 5 minutes. A flood, or many slow downloads at once, can still slow down or stop media while it lasts; the app is behind the tunnel and isn't on this address.
 - **Your own `compose.override.yaml`:** Docker stops reading it by itself once `COMPOSE_FILE` is set. Add `:compose.override.yaml` at the end if you use one.
 - **Turn it off:** take `compose.media.yaml` out of `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`, delete the `A` record, add the `media` route from [Tunnel](#tunnel) back and close ports 80 and 443.
 
@@ -373,7 +373,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   3. Run `docker compose run --rm cli kronaut release`. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.
-- **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically, unless `.env` sets `COMPOSE_FILE`: then add it there. Delete it when you are done.
+- **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically, unless `.env` sets `COMPOSE_FILE`: then add it there. When you are done, delete it and take it out of `COMPOSE_FILE`.
 
   ```yaml
   services:

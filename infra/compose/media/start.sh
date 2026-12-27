@@ -8,8 +8,16 @@ case "$KRONAUT_MEDIA_URL" in
   *) host= ;;
 esac
 case "$host" in
-  '' | *[!A-Za-z0-9.-]*)
-    echo "KRONAUT_MEDIA_URL must be https:// and a host name, with no port or path" >&2
+  *.*) ;;
+  *) host= ;;
+esac
+case "${host##*.}" in
+  *[!0-9]*) ;;
+  *) host= ;;
+esac
+case "$host" in
+  '' | *[!A-Za-z0-9.-]* | [.-]* | *..* | *[.-])
+    echo "KRONAUT_MEDIA_URL must be https:// and a domain name, with no port or path" >&2
     exit 1
     ;;
 esac
