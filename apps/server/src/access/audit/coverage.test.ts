@@ -41,6 +41,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'provider_apps.register': 'provider_app.registered',
     'provider_apps.replace_secret': 'provider_app.secret_replaced',
   },
+  'actors/assistant/assistant.db.test.ts': {
+    'assistant.update': 'assistant.enabled',
+  },
   'actors/cli/cli.db.test.ts': {
     'auth.password_reset': 'user.password_reset',
   },

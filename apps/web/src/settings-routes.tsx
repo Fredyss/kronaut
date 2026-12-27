@@ -125,6 +125,14 @@ function integrationPages(settingsRoute: SettingsRoute) {
   return [
     createRoute({
       getParentRoute: () => settingsRoute,
+      path: 'assistant',
+      component: lazyRouteComponent(
+        () => import('./routes/settings/settings-assistant.tsx'),
+        'AssistantSettingsPage',
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
       path: 'workspace-apps',
       component: lazyRouteComponent(
         () => import('./routes/settings/settings-workspace-apps.tsx'),

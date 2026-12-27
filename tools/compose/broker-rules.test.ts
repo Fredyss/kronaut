@@ -29,12 +29,13 @@ const volumes = (name: string, ...mounts: NonNullable<ComposeService['volumes']>
   changed(name, { volumes: mounts });
 
 describe('the broker in the self-hosted stack (ADR-0095)', () => {
-  it('keeps every mount rule, also with the website and media containers', () => {
+  it('keeps every mount rule, also with the website, the media container and the assistant', () => {
     expect(service('broker').secrets).toEqual(['broker_database_url', 'kek_1']);
     expect(service('app').volumes).toContain('broker_socket:/run/kronaut-broker:ro');
     expect(brokerRuleBreaks(real)).toEqual([]);
     expect(brokerRuleBreaks(read('compose.sites.yaml'))).toEqual([]);
     expect(brokerRuleBreaks(read('compose.media.yaml'))).toEqual([]);
+    expect(brokerRuleBreaks(read('compose.assistant.yaml'))).toEqual([]);
   });
 
   it.each(['app', 'migrate', 'cli', 'media', 'backup', 'postgres'])(
