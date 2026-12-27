@@ -15,12 +15,7 @@ import {
 } from '../../flow/posts/testing.ts';
 
 export type Needed =
-  | 'failed'
-  | 'blocked'
-  | 'unconfirmed'
-  | 'awaiting_manual'
-  | 'published'
-  | 'chain_next';
+  'failed' | 'blocked' | 'unconfirmed' | 'awaiting_manual' | 'published' | 'chain_next';
 
 const STEPS: Record<Needed, readonly string[]> = {
   failed: [`state = 'failed', state_reason = 'permanent_error'`],

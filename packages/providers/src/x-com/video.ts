@@ -14,8 +14,7 @@ const MIN_POLL_MS = 5_000;
 const MAX_POLL_MS = 60_000;
 
 export type Processing =
-  | { readonly kind: 'ready' }
-  | { readonly kind: 'wait'; readonly pollAfterMs: number };
+  { readonly kind: 'ready' } | { readonly kind: 'wait'; readonly pollAfterMs: number };
 
 interface VideoUpload {
   readonly id: string;
