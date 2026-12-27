@@ -275,6 +275,7 @@ INSERT INTO expected_definer VALUES
   ('instance_mark_restored()', false, true),
   ('restore_end_review_links()', false, false),
   ('restore_pause_access()', false, false),
+  ('restore_hold_posts()', false, false),
   ('instance_release(uuid)', false, true),
   ('second_factor_missing(text)', false, true),
   ('second_factor_clear(uuid)', false, true),
@@ -500,7 +501,18 @@ SELECT set_config('app.workspace_id', '', false);
 SELECT instance_pause();
 SELECT pg_temp.must('TEN-07 operator pause keeps the original reason',
   (SELECT paused_reason FROM instance_state) = 'instance_id_mismatch');
+-- The rows above have no post, so the release that marks them runs without the foreign key checks.
+RESET ROLE;
+SET session_replication_role = replica;
+SET ROLE kronaut_operator;
 SELECT instance_release('00000000-0000-7000-8000-00000000f002');
+RESET ROLE;
+SET session_replication_role = origin;
+SELECT pg_temp.must('RES-02 the release holds what is past due or in flight, and nothing else',
+  (SELECT count(*) >= 1000 AND bool_and(restore_held = (state IN ('publishing','verifying')
+     OR (state = 'blocked' AND state_reason = 'restore_quarantine')
+     OR (state IN ('scheduled','retry_wait') AND run_at <= now()))) FROM post_destinations));
+SET ROLE kronaut_operator;
 SELECT pg_temp.must('TEN-07 operator release adopts the new id',
   (SELECT NOT publishing_paused AND instance_id = '00000000-0000-7000-8000-00000000f002' FROM instance_state));
 SELECT pg_temp.must('TEN-07 mark restored bumps the epoch', instance_mark_restored() = 1);

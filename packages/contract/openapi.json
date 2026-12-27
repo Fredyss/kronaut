@@ -20202,7 +20202,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/cancel": {
       "post": {
-        "description": "Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.",
+        "description": "Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, one that destinations.cancel would refuse it.",
         "operationId": "posts.cancel",
         "parameters": [
           {
@@ -21200,7 +21200,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/cancel": {
       "post": {
-        "description": "Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. Once the post is live on one channel, it also cancels a destination that is not live yet. One that is publishing or being verified stops after its current step, and the answer still shows its present state. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.",
+        "description": "Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. Once the post is live on one channel, it also cancels a destination that is not live yet. One that is publishing or being verified stops after its current step, and the answer still shows its present state. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live, and so is any that a restore holds, whatever its state.",
         "operationId": "destinations.cancel",
         "parameters": [
           {
@@ -25214,7 +25214,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/reschedule": {
       "post": {
-        "description": "Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden.",
+        "description": "Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden.",
         "operationId": "posts.reschedule",
         "parameters": [
           {
@@ -27077,7 +27077,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/unschedule": {
       "post": {
-        "description": "Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying.",
+        "description": "Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying, and 409 destination_live for one that may have gone out before a restore: send it again or cancel it.",
         "operationId": "posts.unschedule",
         "parameters": [
           {

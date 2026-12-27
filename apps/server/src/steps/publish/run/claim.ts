@@ -19,7 +19,7 @@ import { firstPullHours } from '../../../records/analytics/seed.ts';
 import { currentInput, hasLateLimit, selectItems } from '../chain.ts';
 import { publishInput } from '../input.ts';
 import type { PublishDeps } from '../task.ts';
-import type { DestinationRef } from '../transition.ts';
+import { type DestinationRef, holdAfterRestore } from '../transition.ts';
 import { type ClaimAccount, checkAccess, checkContent, type Inputs } from './claim-checks.ts';
 import { resetItems } from './claim-items.ts';
 import { renderedTexts } from './render.ts';
@@ -80,6 +80,7 @@ function selectClaimable(trx: TenantDb, job: DestinationJob) {
       'preflight_acked_codes',
       'attempt_count',
       'provider_state',
+      'restore_held',
       sql<boolean>`run_at <= now()`.as('due'),
       sql<boolean>`deadline_at < now()`.as('late'),
       sql<boolean>`exists (
@@ -274,6 +275,10 @@ async function claimIn(
     socialAccountId: dest.social_account_id,
     version: dest.version,
   };
+  if (dest.restore_held) {
+    await holdAfterRestore(trx, ref);
+    return { kind: 'settled', state: 'blocked' };
+  }
   const scope: ClaimScope = { ...claimable, deps, trx, job, ref };
   const access = await checkAccess(scope);
   if (access.kind !== 'access') return access;
