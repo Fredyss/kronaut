@@ -42,6 +42,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
 - **Restore:**
   - `RES-01 restore_pause` (after a restore, also of an older backup, no restored API key or access token gets in, no refresh token is spent or exchanged and no post is covered until a person confirms each one; no key, agent or system job confirms, and neither does an editor, an old sign-in or another workspace; a new key works at once)
   - `RES-02 restore_holds_posts` (after a restore and the release nothing goes out that was past due or in flight in the backup, a thread's next part included, until a person sends it again with the duplicate acknowledgement; a key can neither cancel it nor ask it to stop, and nobody can unschedule or move it first)
+  - `RES-03 restore_holds_feeds` (what a feed finds for the first time after a restore stays a draft, also over several checks and with an image still being fetched; an item that waited for approval is no longer scheduled by it; then the feed posts by itself again; no check while publishing is paused)
 - **Publishing:**
   - `PUB-01 ambiguous_no_blind_retry`
   - `PUB-02 disconnected_or_revoked_blocks`

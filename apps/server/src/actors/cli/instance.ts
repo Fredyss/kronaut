@@ -12,6 +12,7 @@ export interface InstanceCommandDeps {
 // instance without holding back what the backup can't vouch for.
 const PAUSES_ACCESS = 'public.restore_pause_access()';
 const HOLDS_POSTS = 'public.restore_hold_posts()';
+const HOLDS_FEEDS = 'public.restore_hold_feeds()';
 
 async function knows(db: Database, ...steps: readonly string[]): Promise<boolean> {
   return await db.withActor({ kind: 'cli' }, async (trx) => {
@@ -39,7 +40,7 @@ export async function restoreComplete(deps: InstanceCommandDeps): Promise<number
 }
 
 export async function release(deps: InstanceCommandDeps, instanceId: string): Promise<void> {
-  if (!(await knows(deps.db, PAUSES_ACCESS, HOLDS_POSTS))) {
+  if (!(await knows(deps.db, PAUSES_ACCESS, HOLDS_POSTS, HOLDS_FEEDS))) {
     throw new CommandError((m) => m.release_needs_migrate({}));
   }
   await deps.db.withActor({ kind: 'cli' }, (trx) =>

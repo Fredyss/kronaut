@@ -276,6 +276,7 @@ INSERT INTO expected_definer VALUES
   ('restore_end_review_links()', false, false),
   ('restore_pause_access()', false, false),
   ('restore_hold_posts()', false, false),
+  ('restore_hold_feeds()', false, false),
   ('instance_release(uuid)', false, true),
   ('second_factor_missing(text)', false, true),
   ('second_factor_clear(uuid)', false, true),
