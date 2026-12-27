@@ -2,6 +2,9 @@
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
+/** @typedef {{}} Channel_CancelInputs */
+/** @typedef {{}} Channel_Cancel_BodyInputs */
+/** @typedef {{}} Channel_Cancel_TitleInputs */
 /** @typedef {{}} Checks_ConnectedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Checks_DisconnectedInputs */
 /** @typedef {{}} Checks_FailedInputs */
@@ -113,6 +116,18 @@ export const changes_label = /** @type {(inputs: Changes_LabelInputs) => Localiz
 
 export const changes_note_failed = /** @type {(inputs: Changes_Note_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Poznámka se neuložila, proto se o ničem nerozhodlo. Zkuste to znovu.`)
+};
+
+export const channel_cancel = /** @type {(inputs: Channel_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušit tento kanál`)
+};
+
+export const channel_cancel_body = /** @type {(inputs: Channel_Cancel_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na tomto kanálu příspěvek nevyjde. Ostatní kanály zůstanou, jak jsou.`)
+};
+
+export const channel_cancel_title = /** @type {(inputs: Channel_Cancel_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušit tento kanál?`)
 };
 
 export const checks_connected = /** @type {(inputs: Checks_ConnectedInputs) => LocalizedString} */ () => {

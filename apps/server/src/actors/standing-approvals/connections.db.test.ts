@@ -56,7 +56,12 @@ describe('granting to a connected agent', () => {
     const refused = await plan(agent, 'schedule_approved_post', post, 120);
     expect(codeOf(refused)).toBe('approval_required');
     const [standing] = await granted(agent);
-    expect(standing?.agent).toEqual({ name: 'Chat agent', kind: 'oauth', ended: false });
+    expect(standing?.agent).toEqual({
+      name: 'Chat agent',
+      kind: 'oauth',
+      ended: false,
+      paused: false,
+    });
     const placed = await plan(agent, 'schedule_approved_post', post, 120);
     expect(placed.isError).toBeUndefined();
     const moved = await plan(

@@ -73,11 +73,19 @@ export async function claimImport(db: Database, job: MediaJob): Promise<ClaimedI
     const row = await trx
       .selectFrom('media_imports')
       .select(['state', 'url', 'ai_generated', 'requested_by_user_id', 'requested_by_grant_id'])
+      .select(
+        sql<boolean>`exists (select 1 from access_grants g
+          where g.workspace_id = media_imports.workspace_id
+            and g.id = media_imports.requested_by_grant_id and g.paused_at is not null)`.as(
+          'paused',
+        ),
+      )
       .where('workspace_id', '=', job.workspaceId)
       .where('id', '=', job.id)
       .forUpdate()
       .executeTakeFirst();
     if (row === undefined || row.url === null || !OPEN_STATES.includes(row.state)) return null;
+    if (row.paused) throw refuseImport('stalled');
     await trx
       .updateTable('media_imports')
       .set({ state: 'fetching', updated_at: sql<Date>`now()` })

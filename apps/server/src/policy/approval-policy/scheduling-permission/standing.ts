@@ -4,7 +4,15 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 
 export type CoverProblem =
-  'mismatch' | 'revoked' | 'author' | 'key_inactive' | 'granter' | 'policy' | 'window' | 'cap';
+  | 'mismatch'
+  | 'revoked'
+  | 'paused'
+  | 'author'
+  | 'key_inactive'
+  | 'granter'
+  | 'policy'
+  | 'window'
+  | 'cap';
 
 export interface CoverTarget {
   readonly id: string;
