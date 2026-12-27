@@ -58,7 +58,7 @@ afterEach(async () => {
   server = undefined;
 });
 
-const limits = { path: '/m/', maxRunning: 1, maxWaiting: 1, stallMs: 60_000 };
+const limits = { healthPath: '/', maxRunning: 1, maxWaiting: 1, stallMs: 60_000 };
 
 describe('listen with limits', () => {
   it('lets the next request wait until a client leaves', async () => {
@@ -88,7 +88,16 @@ describe('listen with limits', () => {
     expect((await get(port, '/m/file')).status).toBe('200');
   });
 
-  it('answers other paths, such as the health check, while every place is taken', async () => {
+  it.each(['/x/../m/file', '/./m/file', 'http://media.test/m/file'])(
+    'counts %s too, which names the same file',
+    async (path) => {
+      const port = await start({ ...limits, maxWaiting: 0 });
+      await get(port, '/m/endless');
+      expect((await get(port, path)).status).toBe('503');
+    },
+  );
+
+  it('answers the health check while every place is taken', async () => {
     const port = await start({ ...limits, maxWaiting: 0 });
     await get(port, '/m/endless');
     expect((await get(port, '/')).status).toBe('200');

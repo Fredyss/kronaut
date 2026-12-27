@@ -7,7 +7,7 @@ const DRAIN_MS = 10_000;
 type Fetch = Hono['fetch'];
 
 export interface ListenLimits {
-  readonly path: string;
+  readonly healthPath: string;
   readonly maxRunning: number;
   readonly maxWaiting: number;
   readonly stallMs: number;
@@ -21,7 +21,7 @@ function limited(listener: RequestListener, limits: ListenLimits): RequestListen
     if (next !== undefined && running < limits.maxRunning) next();
   };
   return (req, res) => {
-    if (req.url?.startsWith(limits.path) !== true) {
+    if (req.url === limits.healthPath) {
       listener(req, res);
       return;
     }
