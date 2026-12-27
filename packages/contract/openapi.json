@@ -3146,7 +3146,7 @@
     },
     "/v1/workspaces/{workspaceId}/agent-auth/connected": {
       "get": {
-        "description": "The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `redirectHost` is where the app received its sign-in, null for a connection made before it was recorded; `loopback` says it is the person's own device, and `verifiedHost` is null for an app that registered itself. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "description": "The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `redirectHost` is where the app received its sign-in, null for a connection made before it was recorded; `loopback` says it is the person's own device, and `verifiedHost` is null for an app that registered itself. `paused` marks one that a restore brought back and nobody has confirmed yet. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.",
         "operationId": "agent_auth.connected_list",
         "parameters": [
           {
@@ -3231,6 +3231,9 @@
                           "loopback": {
                             "type": "boolean"
                           },
+                          "paused": {
+                            "type": "boolean"
+                          },
                           "redirectHost": {
                             "type": [
                               "string",
@@ -3269,6 +3272,7 @@
                         "required": [
                           "id",
                           "clientName",
+                          "paused",
                           "verifiedHost",
                           "redirectHost",
                           "loopback",
@@ -3311,6 +3315,68 @@
           }
         ],
         "summary": "List the workspace's connected agents",
+        "tags": [
+          "agent-auth"
+        ],
+        "x-kronaut-action": "grants:manage",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/agent-auth/connected/{grantId}/confirm": {
+      "post": {
+        "description": "A restore pauses every connection it brings back: its requests are 403 grant_paused and it can't renew its sign-in (503) until it is confirmed here. An app that renewed its sign-in after the backup was made has to be connected again instead. Each standing approval it holds still needs its own confirmation. Confirming one that isn't paused changes nothing; one that has ended is 409 ended. It needs a sign-in of the last 10 minutes (403 reauth_required). Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "operationId": "agent_auth.connected_confirm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "grantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Confirm a connected agent after a restore",
         "tags": [
           "agent-auth"
         ],
@@ -9788,7 +9854,7 @@
     },
     "/v1/workspaces/{workspaceId}/grants": {
       "get": {
-        "description": "Newest first, revoked and expired keys included; other grant kinds such as OAuth clients are never listed. limit 1–100, default 50; pass nextCursor as cursor for the next page. The token is never listed; `tokenPrefix` names the key. Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "description": "Newest first, revoked and expired keys included, and `paused` ones, which a restore brought back and nobody has confirmed yet; other grant kinds such as OAuth clients are never listed. limit 1–100, default 50; pass nextCursor as cursor for the next page. The token is never listed; `tokenPrefix` names the key. Owners and admins with access to the whole workspace only, signed in; never an API key.",
         "operationId": "grants.list",
         "parameters": [
           {
@@ -9930,9 +9996,16 @@
                           "sponsorId": {
                             "type": "string"
                           },
+                          "sponsorName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "status": {
                             "enum": [
                               "active",
+                              "paused",
                               "expired",
                               "revoked"
                             ],
@@ -9956,6 +10029,7 @@
                           "tokenPrefix",
                           "rateLimitPerMinute",
                           "sponsorId",
+                          "sponsorName",
                           "expiresAt",
                           "revokedAt",
                           "createdAt"
@@ -10221,9 +10295,16 @@
                     "sponsorId": {
                       "type": "string"
                     },
+                    "sponsorName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "active",
+                        "paused",
                         "expired",
                         "revoked"
                       ],
@@ -10250,6 +10331,7 @@
                     "tokenPrefix",
                     "rateLimitPerMinute",
                     "sponsorId",
+                    "sponsorName",
                     "expiresAt",
                     "revokedAt",
                     "createdAt",
@@ -10278,6 +10360,136 @@
           }
         ],
         "summary": "Create an API key",
+        "tags": [
+          "grants"
+        ],
+        "x-kronaut-action": "grants:manage",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/grants/paused": {
+      "get": {
+        "description": "How many API keys and connected agents (`agents`) and how many standing approvals a restore paused and nobody has confirmed or revoked yet. Those that have ended aren't counted. Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "operationId": "grants.paused",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agents": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "standingApprovals": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "agents",
+                    "standingApprovals"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Count what waits for a confirmation after a restore",
+        "tags": [
+          "grants"
+        ],
+        "x-kronaut-action": "grants:manage",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/grants/{grantId}/confirm": {
+      "post": {
+        "description": "A restore pauses every API key it brings back: requests with it are 403 grant_paused until it is confirmed here. It then works as before, but each standing approval it holds still needs its own confirmation. Confirming a key that isn't paused changes nothing; one that was revoked or has expired is 409 ended. It needs a sign-in of the last 10 minutes (403 reauth_required). Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "operationId": "grants.confirm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "grantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Confirm an API key after a restore",
         "tags": [
           "grants"
         ],
@@ -30011,12 +30223,16 @@
                               },
                               "name": {
                                 "type": "string"
+                              },
+                              "paused": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
                               "name",
                               "kind",
-                              "ended"
+                              "ended",
+                              "paused"
                             ],
                             "type": "object"
                           },
@@ -30039,6 +30255,9 @@
                           },
                           "id": {
                             "type": "string"
+                          },
+                          "paused": {
+                            "type": "boolean"
                           },
                           "revokedAt": {
                             "type": [
@@ -30068,6 +30287,7 @@
                           "id",
                           "grantId",
                           "agent",
+                          "paused",
                           "channelId",
                           "grantedBy",
                           "windowStart",
@@ -30210,12 +30430,16 @@
                               },
                               "name": {
                                 "type": "string"
+                              },
+                              "paused": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
                               "name",
                               "kind",
-                              "ended"
+                              "ended",
+                              "paused"
                             ],
                             "type": "object"
                           },
@@ -30238,6 +30462,9 @@
                           },
                           "id": {
                             "type": "string"
+                          },
+                          "paused": {
+                            "type": "boolean"
                           },
                           "revokedAt": {
                             "type": [
@@ -30267,6 +30494,7 @@
                           "id",
                           "grantId",
                           "agent",
+                          "paused",
                           "channelId",
                           "grantedBy",
                           "windowStart",
@@ -30308,6 +30536,68 @@
           }
         ],
         "summary": "Grant standing approvals",
+        "tags": [
+          "standing-approvals"
+        ],
+        "x-kronaut-action": "approvals:decide",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/standing-approvals/{standingApprovalId}/confirm": {
+      "post": {
+        "description": "A restore pauses every standing approval it brings back (`paused`), and it covers no post until it is confirmed here. That takes an owner or admin with the whole workspace who could grant the same one today, with a sign-in of the last 10 minutes (403 reauth_required). Its granter, window and cap stay. While its agent is paused it is 409 agent_paused, one that has ended is 409 ended, and one whose granter could no longer grant it is 409 granter: revoke it, and someone who may approve grants a new one. Confirming one that isn't paused changes nothing. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).",
+        "operationId": "standing_approvals.confirm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "standingApprovalId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Confirm a standing approval after a restore",
         "tags": [
           "standing-approvals"
         ],
