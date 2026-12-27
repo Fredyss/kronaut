@@ -7,22 +7,45 @@ const DRAIN_MS = 10_000;
 type Fetch = Hono['fetch'];
 
 export interface ListenLimits {
-  readonly maxRequests: number;
+  readonly path: string;
+  readonly maxRunning: number;
+  readonly maxWaiting: number;
   readonly stallMs: number;
 }
 
-function limited(listener: RequestListener, maxRequests: number): RequestListener {
+function limited(listener: RequestListener, limits: ListenLimits): RequestListener {
   let running = 0;
+  const waiting = new Set<() => void>();
+  const startNext = (): void => {
+    const [next] = waiting;
+    if (next !== undefined && running < limits.maxRunning) next();
+  };
   return (req, res) => {
-    if (running >= maxRequests) {
-      res.writeHead(503, { 'Retry-After': '5' }).end();
+    if (req.url?.startsWith(limits.path) !== true) {
+      listener(req, res);
       return;
     }
-    running += 1;
-    res.once('close', () => {
-      running -= 1;
-    });
-    listener(req, res);
+    const run = (): void => {
+      waiting.delete(run);
+      running += 1;
+      res.off('close', leave);
+      res.once('close', () => {
+        running -= 1;
+        startNext();
+      });
+      listener(req, res);
+    };
+    const leave = (): void => {
+      waiting.delete(run);
+    };
+    if (running < limits.maxRunning) {
+      run();
+    } else if (waiting.size < limits.maxWaiting) {
+      waiting.add(run);
+      res.once('close', leave);
+    } else {
+      res.writeHead(503, { 'Retry-After': '5' }).end();
+    }
   };
 }
 
@@ -31,9 +54,7 @@ export function listen(fetch: Fetch, port: number, limits?: ListenLimits): Promi
     // Hono answers handler errors itself; a malformed response header can still reject, as before this wrapper.
     const answer = getRequestListener(fetch);
     const listener: RequestListener = (req, res) => void answer(req, res);
-    const server = createServer(
-      limits === undefined ? listener : limited(listener, limits.maxRequests),
-    );
+    const server = createServer(limits === undefined ? listener : limited(listener, limits));
     if (limits !== undefined) server.setTimeout(limits.stallMs);
     server.once('error', reject);
     server.listen(port, () => {

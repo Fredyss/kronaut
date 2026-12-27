@@ -1,6 +1,7 @@
 import { once } from 'node:events';
-import type { Server } from 'node:http';
+import { Agent, get as httpGet, type IncomingMessage, type Server } from 'node:http';
 import { type AddressInfo, connect, type Socket } from 'node:net';
+import { setTimeout } from 'node:timers/promises';
 import { afterEach, describe, expect, it } from 'vitest';
 import { drain, type ListenLimits, listen } from './listen.ts';
 
@@ -21,21 +22,34 @@ function endless(): Response {
 
 async function start(limits?: ListenLimits): Promise<number> {
   server = await listen(
-    (request) => (new URL(request.url).pathname === '/endless' ? endless() : new Response('ok')),
+    (request) => (new URL(request.url).pathname === '/m/endless' ? endless() : new Response(CHUNK)),
     0,
     limits,
   );
   return (server.address() as AddressInfo).port;
 }
 
-async function get(port: number, path: string): Promise<{ socket: Socket; status: string }> {
+function send(port: number, path: string): Socket {
   const socket = connect(port, '127.0.0.1');
   sockets.push(socket);
   socket.on('error', () => undefined);
   socket.write(`GET ${path} HTTP/1.1\r\nHost: media.test\r\nConnection: close\r\n\r\n`);
+  return socket;
+}
+
+async function get(port: number, path: string): Promise<{ socket: Socket; status: string }> {
+  const socket = send(port, path);
   const [head] = (await once(socket, 'data')) as [Buffer];
   socket.pause();
   return { socket, status: head.toString('latin1').slice(9, 12) };
+}
+
+async function fetchStatus(agent: Agent, port: number, path: string): Promise<number | undefined> {
+  const request = httpGet({ agent, port, host: '127.0.0.1', path });
+  const [response] = (await once(request, 'response')) as [IncomingMessage];
+  response.resume();
+  await once(response, 'end');
+  return response.statusCode;
 }
 
 afterEach(async () => {
@@ -44,33 +58,49 @@ afterEach(async () => {
   server = undefined;
 });
 
+const limits = { path: '/m/', maxRunning: 1, maxWaiting: 1, stallMs: 60_000 };
+
 describe('listen with limits', () => {
-  it('answers 503 past the limit and serves again once a client leaves', async () => {
-    const port = await start({ maxRequests: 2, stallMs: 60_000 });
-    const first = await get(port, '/endless');
-    await get(port, '/endless');
-    expect((await get(port, '/')).status).toBe('503');
+  it('lets the next request wait until a client leaves', async () => {
+    const port = await start(limits);
+    const first = await get(port, '/m/endless');
+    const next = get(port, '/m/file');
+    expect(await Promise.race([next, setTimeout(200, 'waiting')])).toBe('waiting');
     first.socket.destroy();
-    await expect.poll(async () => (await get(port, '/')).status).toBe('200');
+    expect((await next).status).toBe('200');
+  });
+
+  it('answers 503 once too many wait, and forgets a waiting client that left', async () => {
+    const port = await start(limits);
+    await get(port, '/m/endless');
+    const waiting = send(port, '/m/file');
+    await expect.poll(async () => (await get(port, '/m/file')).status).toBe('503');
+    waiting.destroy();
+    await setTimeout(100);
+    const again = get(port, '/m/file');
+    expect(await Promise.race([again, setTimeout(200, 'waiting')])).toBe('waiting');
   });
 
   it('gives the place of a client that stopped reading to the next one', async () => {
-    const port = await start({ maxRequests: 1, stallMs: 200 });
-    expect((await get(port, '/endless')).status).toBe('200');
-    expect((await get(port, '/')).status).toBe('503');
-    await expect.poll(async () => (await get(port, '/')).status, { timeout: 4000 }).toBe('200');
+    const port = await start({ ...limits, stallMs: 1000 });
+    await get(port, '/m/endless');
+    await setTimeout(1500);
+    expect((await get(port, '/m/file')).status).toBe('200');
   });
 
-  it('counts a request that ended no longer', async () => {
-    const port = await start({ maxRequests: 1, stallMs: 60_000 });
-    for (let i = 0; i < 3; i += 1) {
-      await expect.poll(async () => (await get(port, '/')).status).toBe('200');
-    }
-  });
-
-  it('has no limit unless one is given', async () => {
-    const port = await start();
-    await get(port, '/endless');
+  it('answers other paths, such as the health check, while every place is taken', async () => {
+    const port = await start({ ...limits, maxWaiting: 0 });
+    await get(port, '/m/endless');
     expect((await get(port, '/')).status).toBe('200');
+  });
+
+  it('never refuses a client that reuses its connections up to the limit', async () => {
+    const port = await start({ ...limits, maxRunning: 8, maxWaiting: 8 });
+    const agent = new Agent({ keepAlive: true, maxSockets: 8 });
+    const statuses = await Promise.all(
+      Array.from({ length: 200 }, () => fetchStatus(agent, port, '/m/file')),
+    );
+    agent.destroy();
+    expect(new Set(statuses)).toEqual(new Set([200]));
   });
 });

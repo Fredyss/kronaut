@@ -62,7 +62,7 @@ export interface StartedServer {
   stop(): Promise<void>;
 }
 
-const MEDIA_LIMITS = { maxRequests: 128, stallMs: 60_000 };
+const MEDIA_LIMITS = { path: '/m/', maxRunning: 128, maxWaiting: 256, stallMs: 60_000 };
 
 type Clock = () => Temporal.Instant;
 
