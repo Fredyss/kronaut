@@ -1,0 +1,33 @@
+{
+	admin off
+	persist_config off
+	http_port 8080
+	https_port 8443
+	servers {
+		protocols h1 h2
+		max_header_size 16KB
+		timeouts {
+			read_header 10s
+			read_body 10s
+			idle 1m
+		}
+	}
+}
+
+{$KRONAUT_MEDIA_URL} {
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+
+	@media {
+		method GET HEAD
+		path /m/*
+	}
+	handle @media {
+		reverse_proxy media:3000 {
+			header_up -X-Forwarded-*
+		}
+	}
+	handle {
+		respond 404
+	}
+}

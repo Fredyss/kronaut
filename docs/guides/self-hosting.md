@@ -1,6 +1,6 @@
 # Self-hosting Kronaut
 
-From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs six containers: `app` (`--role=all`), `broker` (`--role=broker`, which will hold the channel tokens), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port. Cloudflare Tunnel is the only way in.
+From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs six containers: `app` (`--role=all`), `broker` (`--role=broker`, which will hold the channel tokens), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port, and Cloudflare Tunnel is the only way in, unless you turn on [direct media](#direct-media), which publishes the media files alone.
 
 Replace `example.com` with your own domain throughout.
 
@@ -17,7 +17,7 @@ To serve a website and docs from the same server, read [Website and docs](websit
 
 ### Firewall (recommended)
 
-Kronaut needs no incoming port, so close everything except your SSH access. Also stop containers from reaching services that run on the server itself, such as SSH: Docker's internal networks cut a container off from the internet, not from the host. With `ufw`, on Debian or Ubuntu:
+Kronaut needs no incoming port, apart from 80 and 443 with [direct media](#direct-media), so close everything except your SSH access. Also stop containers from reaching services that run on the server itself, such as SSH: Docker's internal networks cut a container off from the internet, not from the host. With `ufw`, on Debian or Ubuntu:
 
 ```sh
 sudo ufw default deny incoming
@@ -29,7 +29,7 @@ sudo ufw enable
 
 - The two ranges are the ones Docker takes its networks from by default. If you reach the server from an address in one of them, for example over a home network or a VPN, leave that line out or you lock yourself out. Keep your SSH session open and try a second one before you close it.
 - If something else on the server serves visitors, allow its ports too, for example `sudo ufw allow 443/tcp`. If one of its containers must reach a service on the host, add that exception after the two deny lines, so that it ends up above them: `sudo ufw prepend allow in from <container subnet> to any port <port> proto tcp`.
-- `ufw` does not filter ports that Docker publishes. Kronaut publishes none, but if `docker ps` shows a port on `0.0.0.0` for another container, bind it to `127.0.0.1` in that stack or block it in your provider's firewall.
+- `ufw` does not filter ports that Docker publishes. Kronaut publishes none, or only 80 and 443 with direct media. If `docker ps` shows a port on `0.0.0.0` for another container, bind it to `127.0.0.1` in that stack or block it in your provider's firewall.
 - Check with `sudo ufw status numbered`: the two `DENY` lines come before the `ALLOW` lines, except for an exception you added for a container.
 
 ## 2. Install
@@ -103,6 +103,17 @@ These are the dashboard names as of 2026-10-24. Sources:
    |---|---|---|
    | `kronaut` | `example.com` | `http://app:3000` |
    | `media` | `example.com` | `http://media:3000` |
+
+### Direct media
+
+Cloudflare's Free, Pro and Business plans don't allow video through their network without one of its paid services ([Cloudflare's page](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/), checked 2026-12-27). If you publish video, let `media.example.com` reach your server directly. The app stays behind the tunnel and Access. The cost: anyone can look up your server's address, and ports 80 and 443 are open, so nothing else on the server may use them.
+
+1. **DNS:** delete the `media` route from the tunnel, and its DNS record if one is left. Under **DNS > Records**, add an `A` record `media` with your server's IPv4 address and the proxy status **DNS only** (grey cloud).
+2. **Firewall:** open TCP ports 80 and 443 in your provider's firewall, if it has one. `ufw` needs no rule, because Docker opens the ports it publishes.
+3. **Turn it on:** in `.env`, set `COMPOSE_FILE=compose.yaml:compose.media.yaml`, with `:compose.sites.yaml` at the end if you also serve [a website and docs](website-and-docs.md). Then run `docker compose up -d`.
+4. **Check:** `curl -i https://media.example.com/` answers 404 over HTTPS, without a certificate error. If it doesn't, read `docker compose logs media-tls`.
+
+The `media-tls` container (Caddy) gets a certificate from Let's Encrypt or ZeroSSL by itself and renews it. It passes on only `GET` and `HEAD` requests for media files, whose links are signed and expire. It can reach the media container, but not the app or the database.
 
 ### Access
 

@@ -166,6 +166,8 @@ jobs:
         env:
           KRONAUT_SITE_DIR: ../../docs
           KRONAUT_DOCS_DIR: ../../docs
+      - run: docker compose --env-file infra/compose/.env.example -f infra/compose/compose.yaml -f infra/compose/compose.media.yaml config --quiet
+      - run: docker compose --env-file infra/compose/.env.example -f infra/compose/compose.yaml -f infra/compose/compose.media.yaml run --rm --no-deps media-tls caddy validate --config /etc/caddy/media/Caddyfile --adapter caddyfile
       - run: docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d --shell=sh infra/compose/init-secrets.sh infra/compose/postgres-init/10-login-roles.sh
       - run: node tools/image-scan/check.ts
         env:

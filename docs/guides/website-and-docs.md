@@ -10,14 +10,14 @@ Replace `example.com` with your own domain throughout.
 | `www.example.com` | a redirect to `example.com` | `http://sites:8080` | no |
 | `docs.example.com` | the docs | `http://sites:8080` | no |
 | `kronaut.example.com` | Kronaut | `http://app:3000` | yes, as in [Self-hosting §3](self-hosting.md#access) |
-| `media.example.com` | media files for the networks | `http://media:3000` | no |
+| `media.example.com` | media files for the networks | `http://media:3000`, or no route with [direct media](self-hosting.md#direct-media) | no |
 
 Keep the app's host from Self-hosting. On a new install, any name directly under your domain works, such as `app.example.com`, but not the bare domain: signed publishing will need a host of its own ([ADR-0096](../adr/0096-signed-publishing.md)), and moving the app later ends its sign-in passkeys ([ADR-0098](../adr/0098-second-factor-sign-in.md)).
 
 ## Set it up
 
 1. **Folders:** put the finished files of each site in a folder, with `index.html` and `404.html` at its top, and name the folders in `infra/compose/.env` as `KRONAUT_SITE_DIR` and `KRONAUT_DOCS_DIR`. Both are required. Keep your files outside the repository, because `site/` in it is the Kronaut project's own page. Do this first: when a folder is missing, `docker compose up -d` stops with `bind source path does not exist` and starts nothing new. Until you have docs, give both the website's folder and don't add the `docs` route.
-2. **Turn it on:** in `infra/compose/.env`, uncomment `COMPOSE_FILE=compose.yaml:compose.sites.yaml`, or add the line if your `.env` is older. Every `docker compose` command then includes the `sites` container. With this line set, Docker no longer reads a `compose.override.yaml` by itself; add it to the end of the list if you use one.
+2. **Turn it on:** in `infra/compose/.env`, uncomment `COMPOSE_FILE=compose.yaml:compose.sites.yaml`, or add the line if your `.env` is older. If the line is already there, add `:compose.sites.yaml` to its end. Every `docker compose` command then includes the `sites` container. With this line set, Docker no longer reads a `compose.override.yaml` by itself; add it to the end of the list if you use one.
 3. **Start:** `docker compose up -d`. `docker compose ps` shows `sites` as `(healthy)`.
 4. **Routes:** in the tunnel's **Routes** tab, select **Add route > Published application** for each `sites` address in the table. For the bare domain, leave the subdomain empty. If Cloudflare reports that a DNS record already exists, delete the old record for that name first, once you are sure nothing else uses it. Then turn on **SSL/TLS > Edge Certificates > Always Use HTTPS** for the domain ([Cloudflare's page](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/)), so that no visit stays on plain HTTP.
 5. **Check:** open each address in a private window. Only the app's address asks for the Access login.
