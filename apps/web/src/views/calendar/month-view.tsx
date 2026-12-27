@@ -6,11 +6,12 @@ import { keptFilter } from '../../records/posts/queries.ts';
 import { DayNumber } from './day-heading.tsx';
 import { EntryLine } from './entry/line.tsx';
 import { DROP_OVER, type GridProps } from './grid.ts';
+import { NewPost } from './new-post.tsx';
 
 const MONTH_ENTRIES = 3;
 
 function MonthDay({ day, ...props }: GridProps & { readonly day: Temporal.PlainDate }) {
-  const { entries, formats, channels, current, now, mover } = props;
+  const { entries, formats, channels, current, now, clock, mover } = props;
   const key = day.toString();
   const list = entries.get(key) ?? [];
   const hidden = list.length - MONTH_ENTRIES;
@@ -18,7 +19,7 @@ function MonthDay({ day, ...props }: GridProps & { readonly day: Temporal.PlainD
     <li
       aria-current={key === now ? 'date' : undefined}
       className={cn(
-        'flex min-h-24 min-w-0 flex-col gap-1 border-t p-1 md:min-h-36 md:gap-1.5 md:p-2 [&:not(:nth-child(7n+1))]:border-l',
+        'relative flex min-h-24 min-w-0 flex-col gap-1 border-t p-1 md:min-h-36 md:gap-1.5 md:p-2 [&:not(:nth-child(7n+1))]:border-l',
         day.month !== current.month && 'bg-muted/50',
         mover.over === key && DROP_OVER,
       )}
@@ -51,6 +52,12 @@ function MonthDay({ day, ...props }: GridProps & { readonly day: Temporal.PlainD
           {calendarText.calendar_more({ count: hidden })}
         </Link>
       ) : null}
+      <NewPost
+        day={day}
+        formats={formats}
+        clock={clock}
+        className="items-center rounded-md max-md:min-h-11 max-md:flex-1 md:absolute md:top-0.5 md:right-0.5 md:size-8"
+      />
     </li>
   );
 }
