@@ -162,7 +162,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Review_EmptyInputs */
 /** @typedef {{}} Integrations_Review_Keep_AgentInputs */
 /** @typedef {{}} Integrations_Review_Kind_AgentInputs */
-/** @typedef {{}} Integrations_Review_Kind_KeyInputs */
 /** @typedef {{}} Integrations_Review_MineInputs */
 /** @typedef {{}} Integrations_Review_NewInputs */
 /** @typedef {{}} Integrations_Review_Revoke_AgentInputs */
@@ -2688,21 +2687,6 @@ export const integrations_review_kind_agent = /** @type {((inputs?: Integrations
 	if (locale === "sk") return __sk.integrations_review_kind_agent(inputs)
 	if (locale === "cs") return __cs.integrations_review_kind_agent(inputs)
 	return __en.integrations_review_kind_agent(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "API key" |
-*
-* @param {Integrations_Review_Kind_KeyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const integrations_review_kind_key = /** @type {((inputs?: Integrations_Review_Kind_KeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_Kind_KeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.integrations_review_kind_key(inputs)
-	if (locale === "cs") return __cs.integrations_review_kind_key(inputs)
-	return __en.integrations_review_kind_key(inputs)
 });
 /**
 * | output |

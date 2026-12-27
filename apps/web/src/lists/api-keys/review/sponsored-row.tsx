@@ -9,7 +9,7 @@ import { SPONSORED_KEY, type Sponsored } from './requests.ts';
 
 const TEXT = {
   api_key: {
-    kind: () => integrationsText.integrations_review_kind_key(),
+    kind: () => integrationsText.integrations_api_keys_token_title(),
     named: (name: string) => integrationsText.integrations_api_keys_revoke_named({ name }),
     title: () => integrationsText.integrations_api_keys_revoke_title(),
     body: () => integrationsText.integrations_api_keys_revoke_body(),

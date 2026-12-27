@@ -160,7 +160,6 @@
 /** @typedef {{}} Integrations_Review_EmptyInputs */
 /** @typedef {{}} Integrations_Review_Keep_AgentInputs */
 /** @typedef {{}} Integrations_Review_Kind_AgentInputs */
-/** @typedef {{}} Integrations_Review_Kind_KeyInputs */
 /** @typedef {{}} Integrations_Review_MineInputs */
 /** @typedef {{}} Integrations_Review_NewInputs */
 /** @typedef {{}} Integrations_Review_Revoke_AgentInputs */
@@ -928,16 +927,12 @@ export const integrations_review_kind_agent = /** @type {(inputs: Integrations_R
 	return /** @type {LocalizedString} */ (`Připojený agent`)
 };
 
-export const integrations_review_kind_key = /** @type {(inputs: Integrations_Review_Kind_KeyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`API klíč`)
-};
-
 export const integrations_review_mine = /** @type {(inputs: Integrations_Review_MineInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ostatní jsou moje`)
 };
 
 export const integrations_review_new = /** @type {(inputs: Integrations_Review_NewInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Mezitím přibyl klíč nebo agent. Projděte si seznam ještě jednou.`)
+	return /** @type {LocalizedString} */ (`Mezitím přibyl klíč nebo agent. Zkontrolujte seznam znovu.`)
 };
 
 export const integrations_review_revoke_agent = /** @type {(inputs: Integrations_Review_Revoke_AgentInputs) => LocalizedString} */ () => {

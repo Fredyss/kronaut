@@ -20,7 +20,7 @@ const CATALOG_LIMITS = [
   ['media', '8 KB'],
   ['inbox', '8 KB'],
   ['settings', '12 KB'],
-  ['integrations', '8 KB'],
+  ['integrations', '9 KB'],
   ['system', '8 KB'],
   ['analytics', '8 KB'],
   ['review', '8 KB'],

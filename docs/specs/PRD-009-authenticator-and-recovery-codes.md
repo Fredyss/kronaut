@@ -222,7 +222,7 @@ Slices 1, 2 and 4 add migrations, with the next free numbers.
 
 **Slice 4:**
 
-- `auth_sponsored_grants(p_user uuid)`: the active keys and agents a person sponsors in every workspace, with `can_revoke` the checked host of an agent's app and the host its sign-in went to. Only the acting user gets an answer. Row-level security shows the app one workspace at a time, so the list needs a function.
+- `auth_sponsored_grants(p_user uuid)`: the active keys and agents a person sponsors in every workspace, with `can_revoke`, the checked host of an agent's app and the host its sign-in went to. Only the acting user gets an answer. Row-level security shows the app one workspace at a time, so the list needs a function.
 - A partial index on `security_events (user_id, id DESC)` for the events that call for a check and for `user.access_reviewed`, in a migration of its own.
 
 **Locks:** every path takes the user's row before any session row, `second_factor_clear` included. Confirming and the password change lock their session first today, so slice 1 turns them round. Creating a key or an agent and confirming the check of slice 4 also take one advisory lock per sponsor, the confirmation after the user's row.

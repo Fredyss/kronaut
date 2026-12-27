@@ -294,7 +294,6 @@
   "integrations_connected_revoked": "Agent revoked",
   "integrations_review_title": "Check your keys and agents",
   "integrations_review_body": "The way you sign in has changed. Someone who knew your old password could have made a key or let an agent in. Revoke what you don't recognize.",
-  "integrations_review_kind_key": "API key",
   "integrations_review_kind_agent": "Connected agent",
   "integrations_review_went_to": "Its sign-in went to {host}",
   "integrations_review_since": "Added {time}",
