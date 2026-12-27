@@ -115,7 +115,7 @@ Cloudflare's Free, Pro and Business plans don't allow video through their networ
 
 The `media-tls` container (Caddy) gets a certificate from Let's Encrypt or ZeroSSL by itself and renews it. It passes on only `GET` and `HEAD` requests for media files, whose links are signed and expire. It can reach the media container, but not the app or the database.
 
-- **Limits:** at most 128 downloads run at the same time and the rest wait, so a burst of requests can't use up the server's memory. A download is cut off after 5 minutes. A flood, or many slow downloads at once, can still slow down or stop media while it lasts; the app is behind the tunnel and isn't on this address.
+- **Limits:** at most 128 downloads run at the same time and the rest wait, so a burst of requests can't use up the server's memory. A download is cut off after 15 minutes, waiting included, so the largest video (300 MB) needs about 3 Mbit/s of upload speed for each network that fetches it at the same time. A flood, or many slow downloads at once, can still slow down or stop media while it lasts; the app is behind the tunnel and isn't on this address.
 - **Your own `compose.override.yaml`:** Docker stops reading it by itself once `COMPOSE_FILE` is set. Add `:compose.override.yaml` at the end if you use one.
 - **Turn it off:** take `compose.media.yaml` out of `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`, delete the `A` record, add the `media` route from [Tunnel](#tunnel) back and close ports 80 and 443.
 

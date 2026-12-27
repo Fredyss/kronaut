@@ -17,7 +17,7 @@
 		timeouts {
 			read_header 5s
 			read_body 5s
-			write 5m
+			write 15m
 			idle 30s
 		}
 	}
