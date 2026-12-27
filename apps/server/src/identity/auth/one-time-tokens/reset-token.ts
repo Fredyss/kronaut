@@ -1,5 +1,5 @@
 import type { Temporal } from 'temporal-polyfill';
-import { TOKEN_PREFIX } from '../../base/crypto/crypto.ts';
+import { TOKEN_PREFIX } from '../../../base/crypto/crypto.ts';
 import {
   bindingOf,
   issueToken,
@@ -15,18 +15,22 @@ const RESET = { prefix: TOKEN_PREFIX.reset, ttlSeconds: 15 * 60 } as const;
 export interface ResetTokenInput {
   readonly userId: string;
   readonly passwordHash: string | null;
+  readonly restored: string;
   readonly now: Temporal.Instant;
 }
 
-export function passwordBinding(passwordHash: string | null): Buffer {
-  return bindingOf(passwordHash ?? '');
+export function resetBinding({
+  passwordHash,
+  restored,
+}: Pick<ResetTokenInput, 'passwordHash' | 'restored'>): Buffer {
+  return bindingOf(`${passwordHash ?? ''}|${restored}`);
 }
 
 export function issueResetToken(
   key: Uint8Array,
-  { userId, passwordHash, now }: ResetTokenInput,
+  { userId, now, ...state }: ResetTokenInput,
 ): string {
-  return issueToken(RESET, key, { userId, binding: passwordBinding(passwordHash), now });
+  return issueToken(RESET, key, { userId, binding: resetBinding(state), now });
 }
 
 export function verifyResetToken(

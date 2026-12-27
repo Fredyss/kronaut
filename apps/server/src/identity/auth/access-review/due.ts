@@ -49,16 +49,19 @@ function writtenAt(uuidv7: string): number {
 }
 
 // The database writes the ids, so they compare on one clock. A grant's created_at is when its transaction began,
-// which can be before a confirmation that the grant then waited for.
+// which can be before a confirmation that the grant then waited for. Ids from one millisecond are in random order, so a
+// tie asks again.
 export async function accessReviewDue(trx: TenantDb, userId: string): Promise<boolean> {
   const event = await newest(trx, userId, CALLS_FOR_REVIEW);
   if (event === undefined) return false;
-  const until = writtenAt(event.id) + LATE_MS;
+  const changed = writtenAt(event.id);
+  const until = changed + LATE_MS;
   const reviewed = await newest(trx, userId, [ACCESS_REVIEWED]);
-  const since = reviewed !== undefined && reviewed.id > event.id ? reviewed : null;
-  if (since !== null && writtenAt(since.id) > until) return false;
+  const reviewedAt = reviewed === undefined ? 0 : writtenAt(reviewed.id);
+  const since = reviewedAt > changed ? reviewedAt : 0;
+  if (since > until) return false;
   const grants = await sponsoredGrants(trx, userId);
   return grants.some(
-    (grant) => grant.created_at.getTime() <= until && (since === null || grant.id > since.id),
+    (grant) => grant.created_at.getTime() <= until && writtenAt(grant.id) >= since,
   );
 }

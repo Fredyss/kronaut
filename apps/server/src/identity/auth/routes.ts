@@ -12,15 +12,20 @@ import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice
 import { accessReviewDue } from './access-review/due.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
+import {
+  RESET_TOKEN_MAX_LENGTH,
+  resetBinding,
+  verifyResetToken,
+} from './one-time-tokens/reset-token.ts';
+import { restoreMark } from './one-time-tokens/restore-mark.ts';
+import type { VerifiedToken } from './one-time-tokens/signed-token.ts';
 import { openSession, setSessionCookie } from './open-session.ts';
 import { hashPassword, replacementProblem } from './password.ts';
 import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
-import { passwordBinding, RESET_TOKEN_MAX_LENGTH, verifyResetToken } from './reset-token.ts';
 import { revokeAllSessions, revokeSession } from './revoke-sessions.ts';
 import { lockAccount } from './second-factor/account.ts';
 import { needsSecondFactor, readFactorState, SecondFactorSchema } from './second-factor/state.ts';
 import { SESSION_COOKIE } from './session.ts';
-import type { VerifiedToken } from './signed-token.ts';
 import { readUserWorkspaces, replacePasswordHash } from './store.ts';
 
 export const LOGIN_PASSWORD_MAX_LENGTH = 1024;
@@ -107,9 +112,9 @@ async function resetPassword(
 ): Promise<string | null> {
   const { userId } = verified;
   const account = await lockAccount(trx, userId);
-  if (account === null || !passwordBinding(account.passwordHash).equals(verified.binding)) {
-    throw new HttpError('invalid_request', INVALID_RESET_LINK);
-  }
+  if (account === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
+  const binding = resetBinding({ ...account, restored: await restoreMark(trx) });
+  if (!binding.equals(verified.binding)) throw new HttpError('invalid_request', INVALID_RESET_LINK);
   const ctx = underLock(deps, arrived);
   const problem = await replacementProblem(account.passwordHash, password);
   if (problem !== null) {

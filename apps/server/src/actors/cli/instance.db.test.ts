@@ -134,6 +134,19 @@ describe('kronaut restore-complete', () => {
     await restoreComplete({ db: operator, logger });
     expect(await anySession()).toBe(0);
   });
+
+  it('names a restore that ran before restores had names, and only that one', async () => {
+    const migrate = async (epoch: number) => {
+      await rows(sql`drop trigger trg_instance_state_restore_id on instance_state`);
+      await rows(sql`drop function instance_state_restore_id()`);
+      await rows(sql`alter table instance_state drop column restore_id`);
+      await rows(sql`update instance_state set restore_epoch = ${epoch}`);
+      await rows(sql.raw(await migrationSql('restore_mark')));
+      return await rows(sql`select restore_id is not null as named from instance_state`);
+    };
+    expect(await migrate(1)).toEqual([{ named: true }]);
+    expect(await migrate(0)).toEqual([{ named: false }]);
+  });
 });
 
 describe('what the second-factor commands print (AUTH-06)', () => {
