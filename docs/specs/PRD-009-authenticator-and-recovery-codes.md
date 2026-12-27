@@ -91,7 +91,7 @@ The setup itself:
 1. The page shows a QR code and the same secret as text.
 2. The person enters the code that their app shows. Only then is anything stored.
 3. The page shows ten recovery codes once, with buttons to copy and download, and a checkbox "I saved them" before it goes on.
-4. Every other session of the person ends. This one continues, counts as opened with `totp` and as just authenticated. Its right to set up ends in the same transaction, so a further change needs password and code.
+4. Every other session of the person ends. This one continues with a new cookie, counts as opened with `totp` and as just authenticated. Its right to set up ends in the same transaction, so a further change needs password and code.
 5. The person gets an email, if mail is set up.
 
 If the answer of step 2 gets lost on the way, the factor is set up but the codes were never seen. The person then makes new ones.
@@ -197,7 +197,7 @@ It checks a secret the person has just been shown, so there is nothing to guess 
 | Right code | factor stored, `totp_last_step` set to this code's step, clean counts, new recovery codes, the session's right ends | 200 with the recovery codes |
 | Wrong code | nothing stored; the same setup can be tried again until it expires | 422, `body.code` `incorrect` |
 | Setup expired, forged, from another session, or older than a password or factor change | nothing stored; the page starts again | 422, `body.code` `setup_expired` |
-| The same setup confirmed twice at once | one after the other through the row lock | one 200, one 422 `setup_expired` |
+| The same setup confirmed twice at once | one after the other through the row lock | one 200, one 401, because the first gave the session a new cookie |
 
 The code isn't compared with the old app's `totp_last_step`: that step belongs to the old secret, and both apps show codes for the same 30 seconds.
 

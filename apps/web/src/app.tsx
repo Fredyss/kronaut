@@ -14,6 +14,7 @@ import {
 import { ApiClientContext } from './base/api/client.ts';
 import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
+import { resendCrossedRequests } from './base/api/resend.ts';
 import { loadLocale, m } from './base/locale/i18n.ts';
 import { browserLanguages, pickLocale } from './base/locale/pick-locale.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
@@ -257,6 +258,7 @@ export function createApp(client: Client, history?: RouterHistory) {
     queryClient.clear();
     void router?.navigate({ to: '/login', search: { reason: 'expired' } });
   }
+  resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
   const openPath = () => router?.state.resolvedLocation?.pathname;
   router = buildRouter({ queryClient, client, openPath }, history);
   return { router, queryClient };
