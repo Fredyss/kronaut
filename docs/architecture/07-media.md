@@ -1,6 +1,6 @@
 # Media
 
-- **v1 hosting:** `./data/media`, served by `--role=media` on `media.<domain>` through the tunnel. CF Access is bypassed for **that hostname only**, never by path on the app.
+- **v1 hosting:** `./data/media`, served by `--role=media` on `media.<domain>`, through the tunnel or, with `compose.media.yaml`, straight from the server through a TLS proxy (Cloudflare's normal plans don't allow video). CF Access is bypassed for **that hostname only**, never by path on the app.
 - **Public hostname required:**
   - IG/Threads/TikTok fetch media from it, OAuth callbacks need it, and Bluesky's confidential client publishes its client-metadata URL on it (ADR-0035).
   - Setup checks reachability before connecting the first channel.

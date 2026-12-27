@@ -7,13 +7,7 @@ const BATCH = 500;
 const KEEP_DAYS = 30;
 
 export type ItemOutcome =
-  | 'fetching_media'
-  | 'scheduled'
-  | 'requested'
-  | 'drafted'
-  | 'skipped'
-  | 'retrying'
-  | 'failed';
+  'fetching_media' | 'scheduled' | 'requested' | 'drafted' | 'skipped' | 'retrying' | 'failed';
 
 export interface SeenAt extends FeedRef {
   readonly at: Date;
