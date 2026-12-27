@@ -1,7 +1,11 @@
 services:
+  media:
+    mem_limit: 256m
+
   media-tls:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-    command: [caddy, run, --config, /etc/caddy/media/Caddyfile, --adapter, caddyfile]
+    entrypoint: [sh, /etc/caddy/media/start.sh]
+    command: [run]
     user: "65532:65532"
     read_only: true
     cap_drop: [ALL]
@@ -18,7 +22,8 @@ services:
       - ./media:/etc/caddy/media:ro
       - media-tls:/data/caddy
     networks: [media, media-public]
-    mem_limit: 128m
+    mem_limit: 512m
+    cpu_shares: 256
     depends_on:
       media:
         condition: service_started

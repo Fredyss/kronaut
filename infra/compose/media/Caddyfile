@@ -3,18 +3,27 @@
 	persist_config off
 	http_port 8080
 	https_port 8443
+	log default {
+		format filter {
+			request>uri query {
+				replace sig REDACTED
+			}
+		}
+	}
 	servers {
-		protocols h1 h2
-		max_header_size 16KB
+		protocols h1
+		strict_sni_host on
+		max_header_size 8KB
 		timeouts {
-			read_header 10s
-			read_body 10s
-			idle 1m
+			read_header 5s
+			read_body 5s
+			write 15m
+			idle 30s
 		}
 	}
 }
 
-{$KRONAUT_MEDIA_URL} {
+https://{$MEDIA_HOST} {
 	header -Server
 	header Strict-Transport-Security "max-age=31536000"
 
@@ -25,9 +34,20 @@
 	handle @media {
 		reverse_proxy media:3000 {
 			header_up -X-Forwarded-*
+			transport http {
+				max_conns_per_host 64
+			}
 		}
 	}
 	handle {
 		respond 404
 	}
+}
+
+http://{$MEDIA_HOST} {
+	redir https://{$MEDIA_HOST}{uri} 308
+}
+
+http:// {
+	abort
 }
