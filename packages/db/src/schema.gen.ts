@@ -1001,6 +1001,7 @@ export interface RssFeeds {
   name: string;
   owner_user_id: string;
   paused_reason: string | null;
+  restore_held: Generated<boolean>;
   state: Generated<string>;
   template: string;
   updated_at: Generated<Timestamp>;

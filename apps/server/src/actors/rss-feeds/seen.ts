@@ -119,7 +119,8 @@ export async function recordItem(trx: TenantDb, ref: SeenAt, record: ItemRecord)
     .execute();
 }
 
-// Measured from the feed's own last check, so a paused feed keeps the items it would see again.
+// Measured from the feed's own last check, so a paused feed keeps the items it would see again. A check that fails or
+// finds an empty feed touches them all.
 export async function collectItems(trx: TenantDb, workspaceId: string) {
   const result = await trx
     .deleteFrom('rss_items')
