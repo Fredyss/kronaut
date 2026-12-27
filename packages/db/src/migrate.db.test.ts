@@ -75,8 +75,8 @@ const ALL = [
   '0067_credential_broker_role',
   '0068_restore_ends_review_links',
   '0069_part_delays',
-  '0070_sponsored_grants',
-  '0071_access_review_index',
+  '0071_sponsored_grants',
+  '0072_access_review_index',
 ];
 
 let container: StartedPostgreSqlContainer;

@@ -28,8 +28,8 @@
 - `0067_credential_broker_role`: the role `kronaut_broker`, with no grants yet (ADR-0095), and `TEMPORARY` on the database taken from everyone again, since a restored backup allows it.
 - `0068_restore_ends_review_links`: `restore_end_review_links()`, which no role may call, revokes every unrevoked review link and deletes the reviewer sessions; `instance_mark_restored()` now calls it and writes the count to its `instance.restored` event. `restore-complete` looks for the function to tell whether a restored schema ends them.
 - `0069_part_delays`: how long a reply or first comment waits ([ADR-0104](../adr/0104-replies-and-comments-can-wait.md)). `variant_items` (the draft) and `destination_items` (the frozen copy the engine reads) gain `delay_minutes smallint`, null or 1 to 1440 and null on the main post. Adds the reason `('retry_wait','part_waiting')`. `trg_dest_rest_approval` refuses (KR004) scheduling a live destination bound to a request for more than 7 days after `published_at`.
-- `0070_sponsored_grants`: the function `auth_sponsored_grants(p_user)` lists the active API keys and OAuth grants a person sponsors in all their workspaces, the checked host of an agent's app, where its sign-in went, and whether they may revoke each (ADR-0113). Like `auth_user_workspaces` it answers only the acting user.
-- `0071_access_review_index`: the partial index `ix_secev_access_review` on `security_events (user_id, id DESC)` for the events that call for a check of keys and agents, and for its confirmation, because every `GET /v1/me` reads the newest ones.
+- `0071_sponsored_grants`: the function `auth_sponsored_grants(p_user)` lists the active API keys and OAuth grants a person sponsors in all their workspaces, the checked host of an agent's app, where its sign-in went, and whether they may revoke each (ADR-0113). Like `auth_user_workspaces` it answers only the acting user.
+- `0072_access_review_index`: the partial index `ix_secev_access_review` on `security_events (user_id, id DESC)` for the events that call for a check of keys and agents, and for its confirmation, because every `GET /v1/me` reads the newest ones.
 
 **Conventions**
 
