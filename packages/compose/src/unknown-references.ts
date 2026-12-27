@@ -30,7 +30,7 @@ const ADDRESS =
 // What a reader sees as the end of a link, though a network may take it for a part of it.
 const GLUE = /[^\p{L}\p{N}._~:/?#@&+%=-]+/u;
 const LINK = /https?:\/\/[\p{L}\p{N}._~:/?#@&+%=-]*/giu;
-const TAIL = /[.,;:!?'")\]}…]+$/u;
+const TAIL = new Set('.,;:!?\'")]}…');
 const INVISIBLE = /(?![\t-\r\u{85}])[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
 const EMAIL = /(?<![@\p{L}\p{N}._%+'-])[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 const MENTION =
@@ -68,9 +68,16 @@ function parse(shown: string): Address {
   }
 }
 
+// A pattern that ends in $ tries every start of a long run, which takes quadratic time.
+function withoutTail(match: string): string {
+  let end = match.length;
+  while (TAIL.has(match.charAt(end - 1))) end -= 1;
+  return match.slice(0, end);
+}
+
 function writtenIn(text: string): Address[] {
   return [...text.matchAll(ADDRESS)]
-    .map(([match]) => match.replace(TAIL, ''))
+    .map(([match]) => withoutTail(match))
     .filter((match) => SCHEME.test(match) || hasKnownTld(match.replace(/[:/?#].*$/su, '')))
     .map(parse);
 }

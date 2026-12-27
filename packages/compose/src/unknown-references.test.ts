@@ -87,6 +87,14 @@ describe('links', () => {
     expect(links('https://news.sk/clanok', { texts: [text] })).not.toEqual([]);
   });
 
+  it.each(['!', "'.", '…)'])('trims a long run of %j at the end of a link in no time', (mark) => {
+    const run = mark.repeat(200_000);
+    const start = performance.now();
+    expect(links(`https://evil.sk/${run}`)).toEqual(['https://evil.sk/']);
+    expect(links(`https://evil.sk/${run}x`)).toHaveLength(1);
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+
   it('names each link once and takes no sentence for one', () => {
     expect(links('evil.sk a https://evil.sk/ a zas evil.sk. Ahoj.Ako sa máte? 3.5 kg')).toEqual([
       'evil.sk',
