@@ -43,6 +43,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Api_Keys_Access_WorkspaceInputs */
 /** @typedef {{}} Integrations_Api_Keys_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Brand_CountInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Api_Keys_ByInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_MemberInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_YouInputs */
 /** @typedef {{}} Integrations_Api_Keys_CancelInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Channel_CountInputs */
 /** @typedef {{}} Integrations_Api_Keys_CopiedInputs */
@@ -100,6 +103,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Api_Keys_Scopes_InvalidInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_ActiveInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_ExpiredInputs */
+/** @typedef {{}} Integrations_Api_Keys_Status_PausedInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_RevokedInputs */
 /** @typedef {{}} Integrations_Api_Keys_TitleInputs */
 /** @typedef {{}} Integrations_Api_Keys_Token_OnceInputs */
@@ -139,6 +143,18 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Consent_UnverifiedInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_VerifiedInputs */
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
+/** @typedef {{}} Integrations_Paused_AgentInputs */
+/** @typedef {{}} Integrations_Paused_Agent_FirstInputs */
+/** @typedef {{}} Integrations_Paused_ConfirmInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Paused_Confirm_NamedInputs */
+/** @typedef {{}} Integrations_Paused_ConfirmedInputs */
+/** @typedef {{}} Integrations_Paused_EndedInputs */
+/** @typedef {{}} Integrations_Paused_GranterInputs */
+/** @typedef {{}} Integrations_Paused_KeyInputs */
+/** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
+/** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
+/** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
+/** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
 /** @typedef {{}} Integrations_Standing_CapInputs */
@@ -871,6 +887,51 @@ export const integrations_api_keys_brand_count = /** @type {((inputs: Integratio
 	if (locale === "sk") return __sk.integrations_api_keys_brand_count(inputs)
 	if (locale === "cs") return __cs.integrations_api_keys_brand_count(inputs)
 	return __en.integrations_api_keys_brand_count(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Created by {name}" |
+*
+* @param {Integrations_Api_Keys_ByInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_by = /** @type {((inputs: Integrations_Api_Keys_ByInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_ByInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_by(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_by(inputs)
+	return __en.integrations_api_keys_by(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Created by a member" |
+*
+* @param {Integrations_Api_Keys_By_MemberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_by_member = /** @type {((inputs?: Integrations_Api_Keys_By_MemberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_By_MemberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_by_member(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_by_member(inputs)
+	return __en.integrations_api_keys_by_member(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Created by you" |
+*
+* @param {Integrations_Api_Keys_By_YouInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_by_you = /** @type {((inputs?: Integrations_Api_Keys_By_YouInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_By_YouInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_by_you(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_by_you(inputs)
+	return __en.integrations_api_keys_by_you(inputs)
 });
 /**
 * | output |
@@ -1733,6 +1794,21 @@ export const integrations_api_keys_status_expired = /** @type {((inputs?: Integr
 /**
 * | output |
 * | --- |
+* | "Paused after a restore" |
+*
+* @param {Integrations_Api_Keys_Status_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_status_paused = /** @type {((inputs?: Integrations_Api_Keys_Status_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_Status_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_status_paused(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_status_paused(inputs)
+	return __en.integrations_api_keys_status_paused(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Revoked" |
 *
 * @param {Integrations_Api_Keys_Status_RevokedInputs} inputs
@@ -2314,6 +2390,186 @@ export const integrations_detail_join = /** @type {((inputs: Integrations_Detail
 	if (locale === "sk") return __sk.integrations_detail_join(inputs)
 	if (locale === "cs") return __cs.integrations_detail_join(inputs)
 	return __en.integrations_detail_join(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Came back with a backup. Confirm it if you still use it, or revoke it. The app may have to sign in again." |
+*
+* @param {Integrations_Paused_AgentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_agent = /** @type {((inputs?: Integrations_Paused_AgentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_AgentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_agent(inputs)
+	if (locale === "cs") return __cs.integrations_paused_agent(inputs)
+	return __en.integrations_paused_agent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirm the agent first." |
+*
+* @param {Integrations_Paused_Agent_FirstInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_agent_first = /** @type {((inputs?: Integrations_Paused_Agent_FirstInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_Agent_FirstInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_agent_first(inputs)
+	if (locale === "cs") return __cs.integrations_paused_agent_first(inputs)
+	return __en.integrations_paused_agent_first(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirm" |
+*
+* @param {Integrations_Paused_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_confirm = /** @type {((inputs?: Integrations_Paused_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_confirm(inputs)
+	if (locale === "cs") return __cs.integrations_paused_confirm(inputs)
+	return __en.integrations_paused_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirm {name}" |
+*
+* @param {Integrations_Paused_Confirm_NamedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_confirm_named = /** @type {((inputs: Integrations_Paused_Confirm_NamedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_Confirm_NamedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_confirm_named(inputs)
+	if (locale === "cs") return __cs.integrations_paused_confirm_named(inputs)
+	return __en.integrations_paused_confirm_named(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirmed. It works again." |
+*
+* @param {Integrations_Paused_ConfirmedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_confirmed = /** @type {((inputs?: Integrations_Paused_ConfirmedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_ConfirmedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_confirmed(inputs)
+	if (locale === "cs") return __cs.integrations_paused_confirmed(inputs)
+	return __en.integrations_paused_confirmed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It has ended, so it can't be confirmed any more." |
+*
+* @param {Integrations_Paused_EndedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_ended = /** @type {((inputs?: Integrations_Paused_EndedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_EndedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_ended(inputs)
+	if (locale === "cs") return __cs.integrations_paused_ended(inputs)
+	return __en.integrations_paused_ended(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Whoever granted it may no longer do so, so it can't be confirmed. Revoke it. Someone who may approve posts of this agent on this channel can grant a new one." |
+*
+* @param {Integrations_Paused_GranterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_granter = /** @type {((inputs?: Integrations_Paused_GranterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_GranterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_granter(inputs)
+	if (locale === "cs") return __cs.integrations_paused_granter(inputs)
+	return __en.integrations_paused_granter(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Came back with a backup. Confirm it if you still use it, or revoke it." |
+*
+* @param {Integrations_Paused_KeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_key = /** @type {((inputs?: Integrations_Paused_KeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_KeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_key(inputs)
+	if (locale === "cs") return __cs.integrations_paused_key(inputs)
+	return __en.integrations_paused_key(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This channel now asks for more than one approval, so a standing approval no longer covers it. Revoke it." |
+*
+* @param {Integrations_Paused_More_ApprovalsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_more_approvals = /** @type {((inputs?: Integrations_Paused_More_ApprovalsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_More_ApprovalsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_more_approvals(inputs)
+	if (locale === "cs") return __cs.integrations_paused_more_approvals(inputs)
+	return __en.integrations_paused_more_approvals(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Posts on this channel need a person's consent each time, so a standing approval can't cover them. Revoke it." |
+*
+* @param {Integrations_Paused_Needs_ConsentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_needs_consent = /** @type {((inputs?: Integrations_Paused_Needs_ConsentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_Needs_ConsentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_needs_consent(inputs)
+	if (locale === "cs") return __cs.integrations_paused_needs_consent(inputs)
+	return __en.integrations_paused_needs_consent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can't confirm this one: it takes an owner or admin who may approve posts on this channel. It can also be revoked and granted again." |
+*
+* @param {Integrations_Paused_Not_ApproverInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_not_approver = /** @type {((inputs?: Integrations_Paused_Not_ApproverInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_Not_ApproverInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_not_approver(inputs)
+	if (locale === "cs") return __cs.integrations_paused_not_approver(inputs)
+	return __en.integrations_paused_not_approver(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You're responsible for this agent, and this channel doesn't let you approve your own posts. Another owner or admin who may approve can confirm it." |
+*
+* @param {Integrations_Paused_Self_ApprovalInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_self_approval = /** @type {((inputs?: Integrations_Paused_Self_ApprovalInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_Self_ApprovalInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_self_approval(inputs)
+	if (locale === "cs") return __cs.integrations_paused_self_approval(inputs)
+	return __en.integrations_paused_self_approval(inputs)
 });
 /**
 * | output |

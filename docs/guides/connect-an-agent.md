@@ -107,6 +107,7 @@ Most MCP clients take a remote server as an address plus headers. In a client th
 - **Claude Code, Cursor, Codex and Hermes Agent can sign in too,** instead of using a key, where the client offers OAuth: Kronaut accepts their loopback redirects to `localhost`, `127.0.0.1` and `[::1]` on any port ([ADR-0097](../adr/0097-localhost-is-a-loopback-redirect.md)). The card shows the key setup for them, which also works behind Cloudflare Access.
 - **Meta Muse isn't listed:** Meta's help pages don't describe custom MCP connectors (checked 2026-12-21). It is added once a live test shows how it connects.
 
+- **After the server was restored from a backup** every key and connected agent is paused: its requests get `403` with `grant_paused`. An owner or admin confirms it on **Settings → API keys**, or revokes it. Standing approvals are confirmed one by one, after their agent.
 - **Only the public address works.** A LAN address, a Tailscale name or `localhost` gets 403, also from the same machine.
 - **No sign-in window with a key:** the key is the whole login.
 - **Keep the key out of chat.** Put it in the client's configuration or a secret store, never in a prompt. With Grok, your program adds the key to each request from its own secret store.

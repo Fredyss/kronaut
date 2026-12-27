@@ -18,6 +18,7 @@ interface ConnectedRow {
   readonly sponsor_name: string | null;
   readonly oauth_redirect_origin: string | null;
   readonly oauth_client_host: string | null;
+  readonly paused_at: Date | null;
 }
 
 export interface ConnectedAgent {
@@ -49,6 +50,7 @@ function liveGrants(trx: TenantDb, workspaceId: string): Promise<ConnectedRow[]>
       'g.created_at',
       'g.oauth_redirect_origin',
       'g.oauth_client_host',
+      'g.paused_at',
       'p.name as sponsor_name',
       (eb) =>
         eb
@@ -84,6 +86,7 @@ export function connectedDto({ row, access }: ConnectedAgent) {
   return {
     id: encodePublicId('grant', row.id),
     clientName: row.name,
+    paused: row.paused_at !== null,
     verifiedHost: row.oauth_client_host,
     redirectHost: origin === null ? null : new URL(origin).host,
     loopback: origin !== null && isLoopbackRedirect(`${origin}/`),

@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PostSummary } from '../../../records/posts/queries.ts';
 import { type EntryActions, EntryActionsContext, EntryMenu } from './menu.tsx';
@@ -42,6 +42,9 @@ async function openMenu() {
       top = next;
       fireEvent.scroll(document);
     },
+    shiftTo(next: number) {
+      top = next;
+    },
   };
 }
 
@@ -56,5 +59,23 @@ describe('the post menu while the page scrolls', () => {
     const page = await openMenu();
     page.scrollTo(240);
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('follows its button when content above moves it without a scroll', async () => {
+    const page = await openMenu();
+    const before = Number.parseFloat(screen.getByRole('menu').style.top);
+    screen.getByRole('menuitem', { name: 'Preview' }).focus();
+    page.shiftTo(353);
+    await waitFor(() =>
+      expect(Number.parseFloat(screen.getByRole('menu').style.top)).toBe(before + 53),
+    );
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Preview' }));
+  });
+
+  it('stays open when the menu itself is scrolled right after its button moved', async () => {
+    const page = await openMenu();
+    page.shiftTo(353);
+    fireEvent.scroll(screen.getByRole('menu'));
+    expect(screen.queryByRole('menu')).not.toBeNull();
   });
 });
