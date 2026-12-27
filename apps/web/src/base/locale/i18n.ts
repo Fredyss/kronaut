@@ -71,20 +71,6 @@ export function applyLocale(locale: Locale): void {
   for (const group of routeCatalogs) group.apply(locale);
 }
 
-export function pickLocale(userLocale: string | undefined, languages: readonly string[]): Locale {
-  if (userLocale !== undefined && isLocale(userLocale)) return userLocale;
-  for (const tag of languages) {
-    const primary = tag.split('-')[0]?.toLowerCase();
-    if (primary !== undefined && isLocale(primary)) return primary;
-  }
-  return baseLocale;
-}
-
-export function browserLanguages(): readonly string[] {
-  if (typeof navigator === 'undefined') return [];
-  return navigator.languages.length > 0 ? navigator.languages : [navigator.language];
-}
-
 export function localeName(locale: Locale): string {
   switch (locale) {
     case 'sk':

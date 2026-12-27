@@ -175,6 +175,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -361,6 +363,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
+/** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -380,6 +384,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Standing_Revoke_TitleInputs */
 /** @typedef {{}} Standing_RevokedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
+/** @typedef {{}} Standing_Row_PausedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
@@ -3073,6 +3078,36 @@ export const issue_delay_needs_automatic = /** @type {((inputs?: Issue_Delay_Nee
 	if (locale === "sk") return __sk.issue_delay_needs_automatic(inputs)
 	if (locale === "cs") return __cs.issue_delay_needs_automatic(inputs)
 	return __en.issue_delay_needs_automatic(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The main post can't have a delay." |
+*
+* @param {Issue_Delay_Not_AllowedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delay_not_allowed = /** @type {((inputs?: Issue_Delay_Not_AllowedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delay_Not_AllowedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delay_not_allowed(inputs)
+	if (locale === "cs") return __cs.issue_delay_not_allowed(inputs)
+	return __en.issue_delay_not_allowed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The delays of the replies and the first comment add up to more than 24 hours." |
+*
+* @param {Issue_Delays_Too_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delays_too_long = /** @type {((inputs?: Issue_Delays_Too_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delays_Too_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delays_too_long(inputs)
+	if (locale === "cs") return __cs.issue_delays_too_long(inputs)
+	return __en.issue_delays_too_long(inputs)
 });
 /**
 * | output |
@@ -5880,6 +5915,37 @@ export const reset_title = /** @type {((inputs?: Reset_TitleInputs, options?: { 
 /**
 * | countPlural | output |
 * | --- | --- |
+* | "one" | "{count} API key, agent or standing approval is paused after a restore. It does nothing until you confirm it." |
+* | * | "{count} API keys, agents and standing approvals are paused after a restore. They do nothing until you confirm each one." |
+*
+* @param {Restore_Pause_NoticeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const restore_pause_notice = /** @type {((inputs: Restore_Pause_NoticeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Restore_Pause_NoticeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.restore_pause_notice(inputs)
+	if (locale === "cs") return __cs.restore_pause_notice(inputs)
+	return __en.restore_pause_notice(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Review" |
+*
+* @param {Restore_Pause_ReviewInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const restore_pause_review = /** @type {((inputs?: Restore_Pause_ReviewInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Restore_Pause_ReviewInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.restore_pause_review(inputs)
+	if (locale === "cs") return __cs.restore_pause_review(inputs)
+	return __en.restore_pause_review(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
 * | "one" | "Ends after {count} post" |
 * | * | "Ends after {count} posts" |
 *
@@ -6171,6 +6237,21 @@ export const standing_row_cap = /** @type {((inputs: Standing_Row_CapInputs, opt
 	if (locale === "sk") return __sk.standing_row_cap(inputs)
 	if (locale === "cs") return __cs.standing_row_cap(inputs)
 	return __en.standing_row_cap(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Paused after a restore" |
+*
+* @param {Standing_Row_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_row_paused = /** @type {((inputs?: Standing_Row_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Row_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_row_paused(inputs)
+	if (locale === "cs") return __cs.standing_row_paused(inputs)
+	return __en.standing_row_paused(inputs)
 });
 /**
 * | output |

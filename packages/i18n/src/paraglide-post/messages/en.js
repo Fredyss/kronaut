@@ -2,6 +2,9 @@
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
+/** @typedef {{}} Channel_CancelInputs */
+/** @typedef {{}} Channel_Cancel_BodyInputs */
+/** @typedef {{}} Channel_Cancel_TitleInputs */
 /** @typedef {{}} Checks_ConnectedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Checks_DisconnectedInputs */
 /** @typedef {{}} Checks_FailedInputs */
@@ -113,6 +116,18 @@ export const changes_label = /** @type {(inputs: Changes_LabelInputs) => Localiz
 
 export const changes_note_failed = /** @type {(inputs: Changes_Note_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your note wasn't saved, so nothing was decided. Try again.`)
+};
+
+export const channel_cancel = /** @type {(inputs: Channel_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cancel this channel`)
+};
+
+export const channel_cancel_body = /** @type {(inputs: Channel_Cancel_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The post won't go out on this channel. Other channels stay as they are.`)
+};
+
+export const channel_cancel_title = /** @type {(inputs: Channel_Cancel_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cancel this channel?`)
 };
 
 export const checks_connected = /** @type {(inputs: Checks_ConnectedInputs) => LocalizedString} */ () => {

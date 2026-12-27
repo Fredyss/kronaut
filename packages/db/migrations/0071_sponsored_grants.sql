@@ -1,7 +1,7 @@
 -- The keys and agents a person answers for, over all their workspaces, so they can check them after a sign-in change
 -- (ADR-0098). An OAuth grant counts as gone once no token of it works any more (ADR-0088).
 -- A workspace closed for deletion counts too, because its keys work again if it is reopened; nobody gets in to revoke
--- them until then (ADR-0113).
+-- them until then (ADR-0113). So does one that waits for its confirmation after a restore (ADR-0111).
 CREATE FUNCTION auth_sponsored_grants(p_user uuid)
 RETURNS TABLE (workspace_id uuid, workspace_name text, can_revoke boolean, id uuid, kind text, name text,
                client_host text, redirect_origin text, created_at timestamptz)

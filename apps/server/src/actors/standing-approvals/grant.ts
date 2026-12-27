@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { writeResourceAudit } from '../../access/audit/write.ts';
 import { requireChannel } from '../../access/channels/channel-ref.ts';
+import { requireOpenSession } from '../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import type { RequestContext } from '../../base/http/request.ts';
@@ -103,9 +104,19 @@ function isLiveDuplicate(error: unknown): boolean {
   return code === '23505' && constraint === 'ux_standing_live';
 }
 
-async function mayCover(trx: TenantDb, ctx: RequestContext, grant: ChannelGrant): Promise<string> {
-  const { accountId, path, sponsorId, providers } = grant;
-  const { workspaceId } = grant.input;
+export interface CoverRequest {
+  readonly workspaceId: string;
+  readonly accountId: string;
+  readonly path: string;
+  readonly sponsorId: string;
+  readonly providers: ProviderRegistry;
+}
+
+export async function mayCover(
+  trx: TenantDb,
+  ctx: RequestContext,
+  { workspaceId, accountId, path, sponsorId, providers }: CoverRequest,
+): Promise<string> {
   const account = await requireChannel(trx, { workspaceId, accountId });
   const policy = await channelPolicy(trx, workspaceId, account.brand_id);
   const unit = {
@@ -137,7 +148,7 @@ async function grantChannel(
 ): Promise<string> {
   const { input, accountId, start } = grant;
   const { workspaceId, grantId } = input;
-  const userId = await mayCover(trx, ctx, grant);
+  const userId = await mayCover(trx, ctx, { ...grant, workspaceId });
   await refuseLive(trx, grant);
   const dailyCap = input.dailyCap ?? DAILY_CAP_DEFAULT;
   const { id, window_start: storedStart } = await trx
@@ -176,6 +187,7 @@ export async function grantStanding(
   input: GrantInput,
   providers: ProviderRegistry,
 ): Promise<string[]> {
+  await requireOpenSession(trx, ctx.session);
   const agent = await liveAgent(trx, input.workspaceId, input.grantId);
   const start = windowStart(ctx.now, input.windowStart);
   checkWindow(ctx.now, start, input.windowEnd);

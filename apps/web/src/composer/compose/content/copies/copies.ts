@@ -9,7 +9,7 @@ function fingerprint(content: Content, postTypes: readonly PostTypeRules[]): str
   const items = itemDocs(content)
     .filter(({ item }) => postTypes.some((postType) => takesItem(postType, item)))
     .filter((entry) => !isBlank(entry.doc))
-    .map((entry) => [entry.item.kind, docText(entry.doc)]);
+    .map((entry) => [entry.item.kind, docText(entry.doc), entry.delayMinutes]);
   return JSON.stringify([
     docText(doc),
     images.map(({ id, altText }) => [id, altText]),

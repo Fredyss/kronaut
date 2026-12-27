@@ -18,7 +18,7 @@ import { HttpError } from '../../../base/http/errors.ts';
 import { ExpectedVersion, PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
-import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import { dequeuePublish } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { postPolicy } from '../../../policy/approval-policy/policy.ts';
 import { transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, refuseLive } from '../draft/progress.ts';

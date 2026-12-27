@@ -304,6 +304,14 @@ describe('whose keys and agents it shows (AUTH-06)', () => {
     ]);
   });
 
+  it('shows a key that waits for its confirmation after a restore', async () => {
+    const who = await owner('restored');
+    const key = await addKey(who.workspaceId, who.id);
+    await rig.rows(sql`
+      update access_grants set paused_at = now() where sponsor_user_id = ${who.id}`);
+    expect((await listed(who.cookie)).map(({ id }) => id)).toEqual([key]);
+  });
+
   it('shows an agent that can no longer renew its access for as long as it still has some', async () => {
     const who = await owner('last-hour');
     await connectAgent(rig.instance.app, who.cookie, who.workspaceId);

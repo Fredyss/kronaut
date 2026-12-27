@@ -1,17 +1,15 @@
 import { Button, Label, SettingsCard, Textarea } from '@kronaut/ui';
 import { useId } from 'react';
 import { m as settingsText } from '../../../i18n/settings.ts';
+import { type Sample, type StyleDraft, sampleOf } from './draft.ts';
 import {
   DESCRIPTION_MAX,
   SAMPLE_MAX,
   SAMPLES_MAX,
-  type Sample,
-  type StyleDraft,
   type StyleProblems,
-  sampleOf,
   WORD_MAX,
   WORDS_MAX,
-} from './draft.ts';
+} from './problems.ts';
 
 type Tone = Pick<StyleDraft, 'description' | 'use' | 'avoid' | 'samples'>;
 

@@ -116,7 +116,7 @@ A person who must have a second factor and has none sees a bar above the app: "A
 
 ### Checking keys and agents
 
-After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". An agent whose app Kronaut couldn't check says "Not verified", because anyone can give an app a known name, and the page names the host its sign-in went to. A workspace closed for deletion counts too (ADR-0113). Its keys can be revoked only once it is open again, and undoing the deletion doesn't ask again about a key the person already confirmed. They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
+After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". An agent whose app Kronaut couldn't check says "Not verified", because anyone can give an app a known name, and the page names the host its sign-in went to. A workspace closed for deletion counts too (ADR-0113). Its keys can be revoked only once it is open again, and undoing the deletion doesn't ask again about a key the person already confirmed. One that waits for its confirmation after a restore (ADR-0111) is listed too. They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
 
 - a password change or reset;
 - the first factor, or a replaced or removed one;
@@ -218,7 +218,7 @@ Slices 1, 2 and 4 add migrations, with the next free numbers.
 - `second_factor_missing(p_rp_id text)`: id and address of each member who must have a second factor and has none. Operator only. `p_rp_id` is unused until step 3, when passkeys count.
 - `second_factor_clear(p_user uuid)`: locks the user's row, deletes recovery codes, TOTP seed, counters, switched-off marks and sessions of one person, and writes `cli.second_factor_cleared`. It returns false instead while someone may be guessing codes: the newest `auth.code_failed` is compared with the newest password event by id. Operator only.
 - A partial index on `security_events (user_id, id DESC)` for the four factor events, in a migration of its own.
-- `instance_mark_restored()` also deletes every row of `sessions`. A restore to before slice 2 brings the older function back. `restore-complete` then still pauses publishing, sees that the schema can't end them all (`restore_end_review_links()`, the newer part of a restore, doesn't exist), ends with an error and tells the operator to run `migrate` and then `restore-complete` again. It doesn't refuse up front, because the pause must come before the app starts.
+- `instance_mark_restored()` also deletes every row of `sessions`. A restore to before slice 2 brings the older function back. `restore-complete` then still pauses publishing, sees that the schema can't end them all (`restore_pause_access()`, the newest part of a restore, doesn't exist), ends with an error and tells the operator to run `migrate` and then `restore-complete` again. It doesn't refuse up front, because the pause must come before the app starts.
 
 **Slice 4:**
 

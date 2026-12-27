@@ -3,9 +3,15 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { newState, openPending, type PendingRecord, sealPending, sha256Hex } from '../connect.ts';
 import { ConnectFailure } from '../connect-failure.ts';
 import type { ChannelRouteDeps } from '../deps.ts';
+import {
+  newState,
+  openPending,
+  type PendingRecord,
+  sealPending,
+  sha256Hex,
+} from '../pending/pending-connect.ts';
 
 const SELECTION_TTL_SECONDS = 900;
 export const MAX_SELECTION_CANDIDATES = 500;

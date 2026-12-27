@@ -18,8 +18,7 @@ export type Refusal =
   | 'media_unavailable'
   | 'item_order'
   | 'publish_type'
-  | 'rich_content'
-  | 'delayed_parts';
+  | 'rich_content';
 
 export interface OpenedForm {
   readonly contents: Contents;
@@ -54,8 +53,7 @@ function itemsProblem([first, ...rest]: readonly Item[]): Refusal | null {
     (item, index) => item.role === 'main' || (item.role === 'comment' && index !== last),
   );
   if (misplaced) return 'item_order';
-  if (rest.some((item) => item.media.length > 0)) return 'reply_media';
-  return rest.some((item) => item.delayMinutes != null) ? 'delayed_parts' : null;
+  return rest.some((item) => item.media.length > 0) ? 'reply_media' : null;
 }
 
 function mediaProblem(media: readonly Media[], assets: Assets): Refusal | null {
@@ -87,6 +85,10 @@ export function libraryImage(asset: MediaAsset): PickedImage | null {
   return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
 }
 
+function toLaterPart({ doc, delayMinutes }: Item) {
+  return { doc: toDoc(doc), delayMinutes: delayMinutes ?? null };
+}
+
 function toContent(items: readonly Item[], assets: Assets): Content | Refusal {
   const [main] = items;
   const problem = itemsProblem(items) ?? mediaProblem(main?.media ?? [], assets);
@@ -104,8 +106,8 @@ function toContent(items: readonly Item[], assets: Assets): Content | Refusal {
       video === undefined ? null : { id: video.media.mediaId, altText: video.media.altText ?? '' },
     replies: items
       .filter((item) => item.role === 'thread')
-      .map((item) => ({ id: crypto.randomUUID(), doc: toDoc(item.doc) })),
-    comment: comment === undefined ? null : { doc: toDoc(comment.doc) },
+      .map((item) => ({ id: crypto.randomUUID(), ...toLaterPart(item) })),
+    comment: comment === undefined ? null : toLaterPart(comment),
   };
 }
 

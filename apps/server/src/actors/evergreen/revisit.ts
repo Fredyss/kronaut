@@ -1,8 +1,9 @@
 import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import { lockCurrent } from '../../access/post-access/locks.ts';
 import { plainLocal } from '../../base/http/time.ts';
-import { ownerActing } from '../../flow/posts/owner/owner.ts';
+import { ownerActing, ownerWaits } from '../../flow/posts/owner/owner.ts';
 import { type OwnerEnv, openTurn, resumeTurn } from '../../flow/posts/owner/turn.ts';
 import { voidMissedRequest } from '../../steps/approvals/missed.ts';
 import type { ChannelScope } from './pool.ts';
@@ -45,6 +46,7 @@ export function waitingCopies(trx: TenantDb, scope: ChannelScope) {
     .select(['e.post_id', 'e.owner_user_id', 'e.owner_grant_id', 'c.id as copy_id'])
     .select(['c.schedule_local', 'c.schedule_tz'])
     .where('e.state', '=', 'active')
+    .where(sql<boolean>`not ${ownerWaits('e')}`)
     .where('c.publish_summary', '=', 'draft')
     .where('r.slot_at', '>', toDate(scope.now.add({ minutes: LEAD_MINUTES })))
     .orderBy('r.slot_at')

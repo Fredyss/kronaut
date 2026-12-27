@@ -4,7 +4,7 @@ import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../identity/auth/email.ts';
 import { issueResetToken } from '../../identity/auth/reset-token.ts';
-import { revokeAllSessions } from '../../identity/auth/session.ts';
+import { revokeAllSessions } from '../../identity/auth/revoke-sessions.ts';
 import { CommandError, UsageError } from './errors.ts';
 
 export interface UserCommandDeps {

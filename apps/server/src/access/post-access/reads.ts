@@ -52,12 +52,14 @@ export function brandFilter(param: string | undefined): BrandFilter {
   return brandId === null ? 'unknown' : { brandId };
 }
 
+const ON_CHANNEL = sql`(s.state <> 'canceled' OR s.published_at IS NOT NULL)`;
+
 export function onBrand(brandId: string | null) {
   const match = brandId === null ? sql`a.brand_id IS NULL` : sql`a.brand_id = ${brandId}`;
   return sql<boolean>`EXISTS (
     SELECT 1 FROM post_destinations s
     JOIN social_accounts a ON a.workspace_id = s.workspace_id AND a.id = s.social_account_id
-    WHERE s.workspace_id = p.workspace_id AND s.post_id = p.id AND s.state <> 'canceled' AND ${match})`;
+    WHERE s.workspace_id = p.workspace_id AND s.post_id = p.id AND ${ON_CHANNEL} AND ${match})`;
 }
 
 type GroupFilter = { readonly groupId: string } | 'unknown' | undefined;
@@ -72,7 +74,7 @@ export function onGroup(groupId: string) {
   return sql<boolean>`EXISTS (
     SELECT 1 FROM post_destinations s
     JOIN account_group_members m ON m.workspace_id = s.workspace_id AND m.social_account_id = s.social_account_id
-    WHERE s.workspace_id = p.workspace_id AND s.post_id = p.id AND s.state <> 'canceled'
+    WHERE s.workspace_id = p.workspace_id AND s.post_id = p.id AND ${ON_CHANNEL}
       AND m.group_id = ${groupId})`;
 }
 

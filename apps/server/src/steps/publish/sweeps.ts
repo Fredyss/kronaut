@@ -8,7 +8,7 @@ import {
   enqueueVerify,
   ensurePublishJob,
   ensureVerifyJob,
-} from '../../infrastructure/jobs/jobs.ts';
+} from '../../infrastructure/jobs/destination-jobs.ts';
 import { currentItem, hasLateLimit, selectItems } from './chain.ts';
 import { failedReason, failLaterItem, failUnsentItem, laterItem } from './chain-step.ts';
 import { firstCheckAt, retry } from './plan.ts';

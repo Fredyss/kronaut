@@ -11,34 +11,16 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../base/http/request.ts';
-import { createWaitingLines } from '../../base/http/waiting-lines.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
-import { verifyPassword } from './password.ts';
 import { SESSION_INVALID } from './profile.ts';
+import { oneProofAtATime, type Proof, SessionCode, verifyProof, wrongProof } from './proof.ts';
+import { revokeSession } from './revoke-sessions.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
 import { type LockedAccount, lockAccount } from './second-factor/account.ts';
-import { clearWrongCodes, countWrongCode } from './second-factor/attempts.ts';
-import { CODE_MAX_LENGTH, useCode } from './second-factor/codes.ts';
-import { revokeSession } from './session.ts';
 
 export const REAUTH_MAX_FAILURES = 5;
 
-const WRONG_PASSWORD = 'The password is incorrect.';
 export const LOCKED_OUT = 'Too many failed attempts: sign in again.';
-const WRONG_PASSWORD_OR_CODE = 'The password or the code is incorrect.';
-
-const MAX_WAITING_PER_PERSON = 4;
-const RETRY_AFTER_SECONDS = 5;
-
-export const oneProofAtATime = createWaitingLines({
-  maxWaiting: MAX_WAITING_PER_PERSON,
-  refusal: () =>
-    new HttpError('rate_limited', 'Too many requests. Try again later.', {
-      retryAfterSeconds: RETRY_AFTER_SECONDS,
-    }),
-});
-
-export const SessionCode = z.string().max(CODE_MAX_LENGTH).optional();
 
 const reauthenticateRoute = defineRoute({
   id: 'auth.reauthenticate',
@@ -142,30 +124,6 @@ export async function lockForSession(trx: TenantDb, session: SessionInfo): Promi
   return account;
 }
 
-export interface Proof {
-  readonly password: string;
-  readonly code: string | undefined;
-}
-
-export async function verifyProof(
-  trx: TenantDb,
-  ctx: RequestContext,
-  deps: AuthDeps,
-  { account, proof }: { readonly account: LockedAccount; readonly proof: Proof },
-): Promise<'password' | 'code' | null> {
-  if (!(await verifyPassword(account.passwordHash, proof.password))) return 'password';
-  if (account.seed === null) return null;
-  if (account.counts.totp.off || proof.code === undefined || proof.code === '') return 'code';
-  const key = deps.keys.loginAttempt;
-  const typed = { kind: 'totp', code: proof.code } as const;
-  if (await useCode(trx, ctx, deps, { account, typed })) {
-    await clearWrongCodes(trx, key, account.userId, ['totp']);
-    return null;
-  }
-  await countWrongCode(trx, ctx, key, { account, kind: 'totp' });
-  return 'code';
-}
-
 export interface Refusal {
   readonly message: string;
   readonly revoked: boolean;
@@ -184,10 +142,6 @@ export async function refuseProof(
   const reason = failure === 'code' ? 'invalid_code' : 'invalid_credentials';
   const revoked = await recordFailure(trx, ctx, session, reason);
   return { message: wrongProof(account), revoked };
-}
-
-export function wrongProof(account: LockedAccount): string {
-  return account.seed === null ? WRONG_PASSWORD : WRONG_PASSWORD_OR_CODE;
 }
 
 async function attempt(

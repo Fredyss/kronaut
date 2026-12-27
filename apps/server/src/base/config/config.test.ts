@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadBrokerConfig } from './broker-config.ts';
-import { ConfigError, envValue, loadServerConfig, parseRole } from './config.ts';
+import { loadServerConfig, parseRole } from './config.ts';
+import { ConfigError, envValue } from './env.ts';
 
 const SECRET = Buffer.alloc(32, 7).toString('base64');
 const BASE = {

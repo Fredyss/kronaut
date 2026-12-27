@@ -82,14 +82,43 @@ function placeMenu(button: DOMRect, height: number): Place {
   return { top, maxHeight: room };
 }
 
+function moved(from: DOMRect, to: DOMRect): boolean {
+  return Math.abs(to.top - from.top) >= 1 || Math.abs(to.left - from.left) >= 1;
+}
+
+// Content that loads above can move the button without a scroll event, so its place is read in
+// every frame. A person's scroll fires its event before the frame and still closes the menu.
+function useButtonRect(anchor: HTMLElement) {
+  const [rect, setRect] = useState(() => anchor.getBoundingClientRect());
+  const latest = useRef(rect);
+  useEffect(() => {
+    let frame = 0;
+    const follow = () => {
+      const now = anchor.getBoundingClientRect();
+      if (moved(latest.current, now)) {
+        latest.current = now;
+        setRect(now);
+      }
+      frame = requestAnimationFrame(follow);
+    };
+    frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
+  }, [anchor]);
+  return { rect, latest };
+}
+
+function naturalHeight(menu: HTMLElement | null): number {
+  return menu === null ? 0 : menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
+}
+
 function Popup({ id, anchor, label, children, onClose }: PopupProps) {
   const menu = useRef<HTMLDivElement>(null);
   const closing = useRef(onClose);
   closing.current = onClose;
-  const [rect] = useState(() => anchor.getBoundingClientRect());
+  const { rect, latest } = useButtonRect(anchor);
   const [place, setPlace] = useState<Place>({ top: rect.bottom + GAP });
   useLayoutEffect(() => {
-    setPlace(placeMenu(rect, menu.current?.offsetHeight ?? 0));
+    setPlace(placeMenu(rect, naturalHeight(menu.current)));
   }, [rect]);
   useEffect(() => {
     menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
@@ -98,10 +127,10 @@ function Popup({ id, anchor, label, children, onClose }: PopupProps) {
       if (!menu.current?.contains(target) && !anchor.contains(target)) closing.current(false);
     };
     const leave = () => closing.current(false);
-    // Content that loads above makes the browser scroll by its height, and the button stays put.
-    const scrolled = () => {
-      const now = anchor.getBoundingClientRect();
-      if (Math.abs(now.top - rect.top) >= 1 || Math.abs(now.left - rect.left) >= 1) leave();
+    // The browser also scrolls to make up for content that loads above; the button then stays put.
+    const scrolled = (event: Event) => {
+      if (menu.current?.contains(event.target as Node)) return;
+      if (moved(latest.current, anchor.getBoundingClientRect())) leave();
     };
     document.addEventListener('pointerdown', away);
     window.addEventListener('resize', leave);
@@ -111,7 +140,7 @@ function Popup({ id, anchor, label, children, onClose }: PopupProps) {
       window.removeEventListener('resize', leave);
       window.removeEventListener('scroll', scrolled, true);
     };
-  }, [anchor, rect]);
+  }, [anchor, latest]);
   return createPortal(
     <div
       ref={menu}
