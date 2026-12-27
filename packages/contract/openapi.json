@@ -14616,7 +14616,7 @@
     },
     "/v1/workspaces/{workspaceId}/needs-action": {
       "get": {
-        "description": "The unconfirmed, failed, blocked and awaiting-manual destinations of the posts the caller can see, newest first (limit 1–200, default 100). With brand, only the destinations of posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the destinations of posts with a non-canceled destination on a channel in that group; an unknown group gives an empty list, and a key without groups:read gets 403. Both filters combine.",
+        "description": "The unconfirmed, failed, blocked and awaiting-manual destinations of the posts the caller can see, newest first (limit 1–200, default 100). With brand, only the destinations of posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the destinations of posts with a destination that is live or not canceled on a channel in that group; an unknown group gives an empty list, and a key without groups:read gets 403. Both filters combine.",
         "operationId": "destinations.needs_action",
         "parameters": [
           {
@@ -15951,7 +15951,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts": {
       "get": {
-        "description": "Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most 500 posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default 50). With waiting=true and no range, the posts with an open approval request, soonest time asked for first and those that ask for none last (same limit); waiting=for_me keeps only those the signed-in member can still decide, so it is empty for a key. With waiting=true, a range also holds the posts whose approvalRequest, open or approved but not scheduled, asks for a time in it: their destinations have no scheduledAt yet. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes.",
+        "description": "Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most 500 posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default 50). With waiting=true and no range, the posts with an open approval request, soonest time asked for first and those that ask for none last (same limit); waiting=for_me keeps only those the signed-in member can still decide, so it is empty for a key. With waiting=true, a range also holds the posts whose approvalRequest, open or approved but not scheduled, asks for a time in it: their destinations have no scheduledAt yet. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a destination that is live or not canceled on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes.",
         "operationId": "posts.list",
         "parameters": [
           {
@@ -20822,7 +20822,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/cancel": {
       "post": {
-        "description": "Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.",
+        "description": "Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. Once the post is live on one channel, it also cancels a destination that is not live yet. One that is publishing or being verified stops after its current step, and the answer still shows its present state. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.",
         "operationId": "destinations.cancel",
         "parameters": [
           {

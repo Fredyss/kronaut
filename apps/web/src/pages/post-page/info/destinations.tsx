@@ -13,7 +13,7 @@ import { shownSignature } from '../../../records/posts/post-signature.ts';
 import type { Destination, Post } from '../../../records/posts/queries.ts';
 import { Parts } from '../stage/parts.tsx';
 import { type Assets, type Item, ownItems } from '../stage/versions.ts';
-import { CancelRest } from './cancel-rest.tsx';
+import { CancelRest, stopOf } from './cancel-rest.tsx';
 import { CopyLink } from './copy-link.tsx';
 import { Facts } from './facts.tsx';
 
@@ -142,6 +142,20 @@ function DestinationRow(props: RowProps) {
   );
 }
 
+interface StoppableProps {
+  readonly workspaceId: string;
+  readonly post: Post;
+  readonly destination: Destination;
+}
+
+function Stoppable({ workspaceId, post, destination }: StoppableProps) {
+  const stop = stopOf(post, destination);
+  if (stop === null) return null;
+  return (
+    <CancelRest workspaceId={workspaceId} postId={post.id} destination={destination} stop={stop} />
+  );
+}
+
 interface DestinationsProps {
   readonly workspaceId: string;
   readonly post: Post;
@@ -168,9 +182,9 @@ export function Destinations({ workspaceId, post, role, channels, shared }: Dest
             deciding={post.approval?.state === 'open'}
             shared={shared}
             cancelRest={
-              destination.nextPartAt == null || !CANCEL_ROLES.has(role) ? null : (
-                <CancelRest workspaceId={workspaceId} postId={post.id} destination={destination} />
-              )
+              CANCEL_ROLES.has(role) ? (
+                <Stoppable workspaceId={workspaceId} post={post} destination={destination} />
+              ) : null
             }
             shortLinks={
               <ShortLinks

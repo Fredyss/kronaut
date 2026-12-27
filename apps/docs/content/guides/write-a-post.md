@@ -30,6 +30,7 @@ Kronaut converts each video to an MP4 that the networks accept. A network may ta
 
 - **Add reply** makes a thread on Bluesky, Mastodon, Threads and X. Each reply is text.
 - **Add first comment** adds a comment after the post on Instagram and Facebook.
+- **A delay** beside a reply or the first comment sends it 1 minute to 24 hours after the part before it is live. All delays of one post add up to at most 24 hours. Whoever approves the post sees them. A post you publish by hand can't have one.
 
 A channel that can't do either publishes the main post only, and the composer tells you.
 

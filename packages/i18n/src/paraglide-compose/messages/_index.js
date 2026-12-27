@@ -25,6 +25,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Channel_Video_UnsupportedInputs */
 /** @typedef {{}} Compose_Channels_TitleInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Check_ContentInputs */
+/** @typedef {{}} Compose_Comment_DelayInputs */
 /** @typedef {{}} Compose_Comment_LabelInputs */
 /** @typedef {{}} Compose_Connect_ChannelInputs */
 /** @typedef {{}} Compose_Consent_FirstInputs */
@@ -32,6 +33,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Compose_Delay_AfterInputs */
+/** @typedef {{}} Compose_Delay_NoneInputs */
 /** @typedef {{}} Compose_Discord_Ping_EveryoneInputs */
 /** @typedef {{}} Compose_Discord_SilentInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Edit_Canceled_NoteInputs */
@@ -99,7 +102,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
-/** @typedef {{}} Compose_Refused_Delayed_PartsInputs */
 /** @typedef {{}} Compose_Refused_Item_OrderInputs */
 /** @typedef {{}} Compose_Refused_Many_VideosInputs */
 /** @typedef {{}} Compose_Refused_Media_UnavailableInputs */
@@ -112,6 +114,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Reload_PostInputs */
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_DelayInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
 /** @typedef {{}} Compose_Start_Image_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
@@ -524,6 +527,21 @@ export const compose_check_content = /** @type {((inputs: Compose_Check_ContentI
 /**
 * | output |
 * | --- |
+* | "Delay of the first comment" |
+*
+* @param {Compose_Comment_DelayInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_comment_delay = /** @type {((inputs?: Compose_Comment_DelayInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Comment_DelayInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_comment_delay(inputs)
+	if (locale === "cs") return __cs.compose_comment_delay(inputs)
+	return __en.compose_comment_delay(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "First comment" |
 *
 * @param {Compose_Comment_LabelInputs} inputs
@@ -625,6 +643,36 @@ export const compose_customized = /** @type {((inputs?: Compose_CustomizedInputs
 	if (locale === "sk") return __sk.compose_customized(inputs)
 	if (locale === "cs") return __cs.compose_customized(inputs)
 	return __en.compose_customized(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{time} after the part before" |
+*
+* @param {Compose_Delay_AfterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_delay_after = /** @type {((inputs: Compose_Delay_AfterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Delay_AfterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_delay_after(inputs)
+	if (locale === "cs") return __cs.compose_delay_after(inputs)
+	return __en.compose_delay_after(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Right after the part before" |
+*
+* @param {Compose_Delay_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_delay_none = /** @type {((inputs?: Compose_Delay_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Delay_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_delay_none(inputs)
+	if (locale === "cs") return __cs.compose_delay_none(inputs)
+	return __en.compose_delay_none(inputs)
 });
 /**
 * | output |
@@ -1636,21 +1684,6 @@ export const compose_refused_channel_unavailable = /** @type {((inputs?: Compose
 /**
 * | output |
 * | --- |
-* | "This post can't be edited here because a reply or the first comment has a delay, which the composer can't show yet." |
-*
-* @param {Compose_Refused_Delayed_PartsInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const compose_refused_delayed_parts = /** @type {((inputs?: Compose_Refused_Delayed_PartsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Refused_Delayed_PartsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.compose_refused_delayed_parts(inputs)
-	if (locale === "cs") return __cs.compose_refused_delayed_parts(inputs)
-	return __en.compose_refused_delayed_parts(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "This post can't be edited because its items are in an order the composer can't show." |
 *
 * @param {Compose_Refused_Item_OrderInputs} inputs
@@ -1827,6 +1860,21 @@ export const compose_remove_reply = /** @type {((inputs: Compose_Remove_ReplyInp
 	if (locale === "sk") return __sk.compose_remove_reply(inputs)
 	if (locale === "cs") return __cs.compose_remove_reply(inputs)
 	return __en.compose_remove_reply(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delay of reply {position}" |
+*
+* @param {Compose_Reply_DelayInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_reply_delay = /** @type {((inputs: Compose_Reply_DelayInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Reply_DelayInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_reply_delay(inputs)
+	if (locale === "cs") return __cs.compose_reply_delay(inputs)
+	return __en.compose_reply_delay(inputs)
 });
 /**
 * | output |
