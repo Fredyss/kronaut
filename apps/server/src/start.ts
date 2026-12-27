@@ -62,6 +62,8 @@ export interface StartedServer {
   stop(): Promise<void>;
 }
 
+const MEDIA_LIMITS = { maxRequests: 128, stallMs: 60_000 };
+
 type Clock = () => Temporal.Instant;
 
 function started(http: Server | null, stop: () => Promise<void>): StartedServer {
@@ -91,7 +93,7 @@ async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedSe
     signingKey: deriveMediaSigningKey(config.secret),
     clock,
   });
-  const http = await listen(media.fetch, config.port);
+  const http = await listen(media.fetch, config.port, MEDIA_LIMITS);
   return started(http, () => drain(http));
 }
 
