@@ -1,17 +1,16 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, storageKey } from '@kronaut/media';
-import { Decrypter, Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
+import { Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
-import tar from 'tar-stream';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -22,7 +21,18 @@ import {
 import { type ExportResult, exportArchive } from './backup/export.ts';
 import { type ImportDeps, importArchive } from './backup/import.ts';
 import { type PgTools, spawnPgTools } from './backup/pg-tools.ts';
-import { dockerArgs, dockerLauncher, insertAccess, olderMarkRestored, psql } from './testing.ts';
+import { decryptAll, packTar, untar } from './testing/archive.ts';
+import {
+  beforePause,
+  dockerArgs,
+  dockerLauncher,
+  insertKey,
+  insertOpenLink,
+  insertOptIn,
+  migrationSql,
+  olderMarkRestored,
+  psql,
+} from './testing.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const NOW = Temporal.Instant.from('2026-10-23T09:30:00Z');
@@ -63,45 +73,6 @@ async function publicTables(url: string): Promise<number> {
   } finally {
     await db.destroy();
   }
-}
-
-async function decryptAll(file: string, identity: string): Promise<Buffer> {
-  const decrypter = new Decrypter();
-  decrypter.addIdentity(identity);
-  return Buffer.from(await decrypter.decrypt(await readFile(file)));
-}
-
-async function untar(bytes: Buffer): Promise<Map<string, Buffer>> {
-  const entries = new Map<string, Buffer>();
-  const extract = tar.extract();
-  extract.end(bytes);
-  for await (const entry of extract) {
-    const chunks: Buffer[] = [];
-    for await (const chunk of entry) chunks.push(chunk as Buffer);
-    entries.set(entry.header.name, Buffer.concat(chunks));
-  }
-  return entries;
-}
-
-async function packTar(
-  entries: { name: string; body: Buffer; type?: 'file' | 'symlink'; linkname?: string }[],
-): Promise<Buffer> {
-  const pack = tar.pack();
-  for (const entry of entries) {
-    pack.entry(
-      {
-        name: entry.name,
-        type: entry.type ?? 'file',
-        size: entry.type === 'symlink' ? 0 : entry.body.byteLength,
-        ...(entry.linkname === undefined ? {} : { linkname: entry.linkname }),
-      },
-      entry.body,
-    );
-  }
-  pack.finalize();
-  const chunks: Buffer[] = [];
-  for await (const chunk of pack) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
 }
 
 let test: TestDatabase;
@@ -174,6 +145,11 @@ async function seed(): Promise<void> {
     `.execute(trx);
     return result.rows[0]?.id ?? '';
   });
+  await rows(
+    owner,
+    sql`insert into sessions (token_hash, user_id, expires_at, idle_expires_at, reauthenticated_at)
+        values (${randomBytes(32)}, ${userId}, now() + interval '1 day', now() + interval '1 day', now())`,
+  );
   const actor: Actor = { kind: 'user', id: userId };
   workspaceId = await app.withActor(actor, async (trx) => {
     const result = await sql<{ workspace_id: string }>`
@@ -182,7 +158,9 @@ async function seed(): Promise<void> {
     return result.rows[0]?.workspace_id ?? '';
   });
   await app.withTenant(workspaceId, actor, async (trx) => {
-    await insertAccess(trx, { workspaceId, userId });
+    await insertOpenLink(trx, { workspaceId, userId });
+    await insertKey(trx, { workspaceId, userId });
+    await insertOptIn(trx, { workspaceId, userId });
     accountId = (
       await trx
         .insertInto('social_accounts')
@@ -289,7 +267,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 72,
+      schema_version: 73,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
@@ -423,14 +401,16 @@ describe('kronaut export / import', () => {
     { from: 'this version', target: 'current', older: false },
     { from: 'a version before second factors', target: 'older', older: true },
   ])(
-    'ends every session, review link and assistant opt-in of a backup made by $from',
+    'ends every session, review link and assistant opt-in, and pauses every key, of a backup made by $from',
     async ({ target, older }) => {
       const openLinks = sql`select id from review_links where revoked_at is null`;
-      const optIns = sql`select workspace_id from assistant_settings`;
       expect(await rows(owner, sql`select user_id from sessions`)).toHaveLength(1);
+      const unpausedKeys = sql`select id from access_grants where paused_at is null`;
       expect(await rows(owner, openLinks)).toHaveLength(1);
+      expect(await rows(owner, unpausedKeys)).toHaveLength(1);
+      const optIns = sql`select workspace_id from assistant_settings`;
       expect(await rows(owner, optIns)).toHaveLength(1);
-      const before = older ? await olderMarkRestored() : '';
+      const before = older ? `${await beforePause()}\n${await olderMarkRestored()}` : '';
       const deps = importDeps(target, {
         pg: {
           ...pg,
@@ -444,6 +424,8 @@ describe('kronaut export / import', () => {
         expect(await rows(restored, sql`select user_id from sessions`)).toEqual([]);
         expect(await rows(restored, openLinks)).toEqual([]);
         expect(await rows(restored, optIns)).toEqual([]);
+        if (older) await rows(restored, sql.raw(await migrationSql('restore_pause')));
+        expect(await rows(restored, unpausedKeys)).toEqual([]);
       } finally {
         await restored.destroy();
       }

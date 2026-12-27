@@ -200,7 +200,7 @@ One function in `packages/signing`, `signedInstant(local, zone, offset)`, turns 
 | The main post under a standing sign-off | the planned time − 60 seconds, when the planned time lies in the window | the planned time + 6 hours |
 | A later part before the first delay | when the part before it is confirmed | no end once the main post is live (ADR-0104) |
 | A part from the first delay on | its due time, from the broker's own `settled_at` of the part before (ADR-0104) | its due time + 6 hours |
-| The first part of a rest that is sent later | the time of the sign-off with `from`. Without one, the due time the destination holds (`dueTimeOf` in PRD-013), when it lies in the signed slot or the standing window | that time + 6 hours. The time itself is at most 7 days after the main post went live (ADR-0104) |
+| The first part of a rest that is sent later | the time of the sign-off with `from`. Without one, the due time the destination holds (`dueTimeOf` in `@kronaut/core`), when it lies in the signed slot or the standing window | that time + 6 hours. The time itself is at most 7 days after the main post went live (ADR-0104) |
 
 - Six hours is today's deadline, `PUBLISH_DEADLINE_MS`. The tolerance is added so that a post moved within it keeps its full six hours.
 - A part without an end is still sent once at most, in its order, with the signed text.

@@ -305,7 +305,7 @@ Further changes in slice 2:
 
 - **The app loses `DELETE` on `workspaces`.** Today one injected statement could remove a workspace. Afterwards the database itself keeps the 7 days.
 - **A trigger on `workspaces`** lets `deletion_requested_at` change only from null to `now()`, or back to null within 7 days by `clock_timestamp()` while the workspace has an owner. Without it the app could date a request back. A caller other than the app role may also move a set date to `now()`; the next point needs that.
-- **`instance_mark_restored()`** sets `deletion_requested_at` to `now()` where it is set. `import` runs it in the same transaction as the restore, so a refusal here would undo the whole restore. The migration starts from the function as `0068` left it and keeps what is there: a restore ends every session and every review link.
+- **`instance_mark_restored()`** sets `deletion_requested_at` to `now()` where it is set. `import` runs it in the same transaction as the restore, so a refusal here would undo the whole restore. The migration starts from the newest version of the function and keeps what is there: a restore ends every session and every review link, and pauses API keys, agents and standing approvals.
 - **`workspaces.deletion_audit_rows`** (`bigint NOT NULL DEFAULT 0`) is that counter. Only the function may write it, and the receipt adds it to the rows `delete_workspace` still removes.
 - **`instance_state.deletion_log_id`** (`uuid`, null at first). The app can only read it and fills it through the function above; see [Backups](#backups-and-restores).
 - **`sweep_due_webhook_deliveries`** leaves out closed workspaces.

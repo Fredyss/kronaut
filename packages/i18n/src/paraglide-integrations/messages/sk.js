@@ -41,6 +41,9 @@
 /** @typedef {{}} Integrations_Api_Keys_Access_WorkspaceInputs */
 /** @typedef {{}} Integrations_Api_Keys_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Brand_CountInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Api_Keys_ByInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_MemberInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_YouInputs */
 /** @typedef {{}} Integrations_Api_Keys_CancelInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Channel_CountInputs */
 /** @typedef {{}} Integrations_Api_Keys_CopiedInputs */
@@ -98,6 +101,7 @@
 /** @typedef {{}} Integrations_Api_Keys_Scopes_InvalidInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_ActiveInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_ExpiredInputs */
+/** @typedef {{}} Integrations_Api_Keys_Status_PausedInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_RevokedInputs */
 /** @typedef {{}} Integrations_Api_Keys_TitleInputs */
 /** @typedef {{}} Integrations_Api_Keys_Token_OnceInputs */
@@ -137,6 +141,18 @@
 /** @typedef {{}} Integrations_Consent_UnverifiedInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_VerifiedInputs */
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
+/** @typedef {{}} Integrations_Paused_AgentInputs */
+/** @typedef {{}} Integrations_Paused_Agent_FirstInputs */
+/** @typedef {{}} Integrations_Paused_ConfirmInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Paused_Confirm_NamedInputs */
+/** @typedef {{}} Integrations_Paused_ConfirmedInputs */
+/** @typedef {{}} Integrations_Paused_EndedInputs */
+/** @typedef {{}} Integrations_Paused_GranterInputs */
+/** @typedef {{}} Integrations_Paused_KeyInputs */
+/** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
+/** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
+/** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
+/** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
 /** @typedef {{}} Integrations_Standing_CapInputs */
@@ -411,6 +427,18 @@ export const integrations_api_keys_brand_count = /** @type {(inputs: Integration
 	return /** @type {LocalizedString} */ (`${i?.count} značiek`)
 };
 
+export const integrations_api_keys_by = /** @type {(inputs: Integrations_Api_Keys_ByInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vytvoril(a) ${i?.name}`)
+};
+
+export const integrations_api_keys_by_member = /** @type {(inputs: Integrations_Api_Keys_By_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvoril iný člen`)
+};
+
+export const integrations_api_keys_by_you = /** @type {(inputs: Integrations_Api_Keys_By_YouInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvorili ste vy`)
+};
+
 export const integrations_api_keys_cancel = /** @type {(inputs: Integrations_Api_Keys_CancelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zrušiť`)
 };
@@ -651,6 +679,10 @@ export const integrations_api_keys_status_expired = /** @type {(inputs: Integrat
 	return /** @type {LocalizedString} */ (`Vypršal`)
 };
 
+export const integrations_api_keys_status_paused = /** @type {(inputs: Integrations_Api_Keys_Status_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pozastavený po obnove`)
+};
+
 export const integrations_api_keys_status_revoked = /** @type {(inputs: Integrations_Api_Keys_Status_RevokedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zrušený`)
 };
@@ -805,6 +837,54 @@ export const integrations_consent_verified = /** @type {(inputs: Integrations_Co
 
 export const integrations_detail_join = /** @type {(inputs: Integrations_Detail_JoinInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.list} · ${i?.part}`)
+};
+
+export const integrations_paused_agent = /** @type {(inputs: Integrations_Paused_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vrátil sa so zálohou. Ak ho stále používate, potvrďte ho, inak ho odvolajte. Aplikácia sa možno bude musieť znova prihlásiť.`)
+};
+
+export const integrations_paused_agent_first = /** @type {(inputs: Integrations_Paused_Agent_FirstInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Najprv potvrďte agenta.`)
+};
+
+export const integrations_paused_confirm = /** @type {(inputs: Integrations_Paused_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potvrdiť`)
+};
+
+export const integrations_paused_confirm_named = /** @type {(inputs: Integrations_Paused_Confirm_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Potvrdiť ${i?.name}`)
+};
+
+export const integrations_paused_confirmed = /** @type {(inputs: Integrations_Paused_ConfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potvrdené. Znova to funguje.`)
+};
+
+export const integrations_paused_ended = /** @type {(inputs: Integrations_Paused_EndedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už sa skončilo, preto sa nedá potvrdiť.`)
+};
+
+export const integrations_paused_granter = /** @type {(inputs: Integrations_Paused_GranterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kto toto schválenie udelil, už na to nemá oprávnenie, preto sa nedá potvrdiť. Zrušte ho. Nové môže udeliť niekto, kto smie na tomto kanáli schvaľovať príspevky tohto agenta.`)
+};
+
+export const integrations_paused_key = /** @type {(inputs: Integrations_Paused_KeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vrátil sa so zálohou. Ak ho stále používate, potvrďte ho, inak ho zrušte.`)
+};
+
+export const integrations_paused_more_approvals = /** @type {(inputs: Integrations_Paused_More_ApprovalsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento kanál už vyžaduje viac než jedno schválenie, preto ho trvalé schválenie nepokrýva. Zrušte ho.`)
+};
+
+export const integrations_paused_needs_consent = /** @type {(inputs: Integrations_Paused_Needs_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevky na tomto kanáli potrebujú zakaždým súhlas človeka, preto ich trvalé schválenie nemôže pokryť. Zrušte ho.`)
+};
+
+export const integrations_paused_not_approver = /** @type {(inputs: Integrations_Paused_Not_ApproverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Toto schválenie nemôžete potvrdiť. Môže to vlastník alebo administrátor, ktorý smie schvaľovať príspevky na tomto kanáli. Dá sa aj zrušiť a udeliť znova.`)
+};
+
+export const integrations_paused_self_approval = /** @type {(inputs: Integrations_Paused_Self_ApprovalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Za tohto agenta zodpovedáte vy a na tomto kanáli nemôžete schvaľovať vlastné príspevky. Potvrdiť to môže iný vlastník alebo administrátor, ktorý smie schvaľovať.`)
 };
 
 export const integrations_read_only = /** @type {(inputs: Integrations_Read_OnlyInputs) => LocalizedString} */ () => {

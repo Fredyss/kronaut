@@ -42,6 +42,15 @@ function ownerActor(row: Owned): Actor {
   throw new Error('an owned row has exactly one owner');
 }
 
+// What a paused key or agent set up waits with it, instead of ending as if its owner were gone (ADR-0111).
+export function ownerWaits(table: 'e' | 'post_series') {
+  return sql<boolean>`exists (
+    select 1 from access_grants g
+     where g.workspace_id = ${sql.ref(`${table}.workspace_id`)}
+       and g.id = ${sql.ref(`${table}.owner_grant_id`)}
+       and g.paused_at is not null and not access_grant_ended(g.workspace_id, g.id))`;
+}
+
 export async function ownerActing(
   trx: TenantDb,
   workspaceId: string,
