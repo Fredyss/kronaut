@@ -15,7 +15,7 @@ import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
-import { createMediaServer } from './actors/media/server.ts';
+import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
 import { stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
@@ -61,8 +61,6 @@ export interface StartedServer {
   readonly port: number | null;
   stop(): Promise<void>;
 }
-
-const MEDIA_LIMITS = { healthPath: '/', maxRunning: 128, maxWaiting: 256, stallMs: 60_000 };
 
 type Clock = () => Temporal.Instant;
 

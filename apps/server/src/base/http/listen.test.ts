@@ -3,7 +3,8 @@ import { Agent, get as httpGet, type IncomingMessage, type Server } from 'node:h
 import { type AddressInfo, connect, type Socket } from 'node:net';
 import { setTimeout } from 'node:timers/promises';
 import { afterEach, describe, expect, it } from 'vitest';
-import { drain, type ListenLimits, listen } from './listen.ts';
+import type { ListenLimits } from './limits.ts';
+import { drain, listen } from './listen.ts';
 
 const CHUNK = new Uint8Array(64 * 1024);
 
@@ -58,7 +59,7 @@ afterEach(async () => {
   server = undefined;
 });
 
-const limits = { healthPath: '/', maxRunning: 1, maxWaiting: 1, stallMs: 60_000 };
+const limits = { healthPath: '/', maxRunning: 1, maxWaiting: 1, waitMs: 30_000, stallMs: 60_000 };
 
 describe('listen with limits', () => {
   it('lets the next request wait until a client leaves', async () => {
@@ -86,6 +87,27 @@ describe('listen with limits', () => {
     await get(port, '/m/endless');
     await setTimeout(1500);
     expect((await get(port, '/m/file')).status).toBe('200');
+  });
+
+  it('answers 503 when the wait runs out', async () => {
+    const port = await start({ ...limits, waitMs: 200 });
+    await get(port, '/m/endless');
+    expect((await get(port, '/m/file')).status).toBe('503');
+  });
+
+  it('keeps no place for requests sent behind a download whose client left', async () => {
+    const port = await start({ ...limits, maxRunning: 5, maxWaiting: 0 });
+    const socket = connect(port, '127.0.0.1');
+    sockets.push(socket);
+    socket.on('error', () => undefined);
+    const request = (path: string) => `GET ${path} HTTP/1.1\r\nHost: media.test\r\n\r\n`;
+    socket.write(request('/m/endless') + request('/m/endless').repeat(4));
+    await setTimeout(200);
+    socket.destroy();
+    await setTimeout(200);
+    for (let i = 0; i < 5; i += 1) {
+      expect((await get(port, '/m/endless')).status).toBe('200');
+    }
   });
 
   it.each(['/x/../m/file', '/./m/file', 'http://media.test/m/file'])(

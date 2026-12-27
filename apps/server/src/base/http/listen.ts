@@ -1,53 +1,11 @@
 import { createServer, type RequestListener, type Server } from 'node:http';
 import { getRequestListener } from '@hono/node-server';
 import type { Hono } from 'hono';
+import { type ListenLimits, limited } from './limits.ts';
 
 const DRAIN_MS = 10_000;
 
 type Fetch = Hono['fetch'];
-
-export interface ListenLimits {
-  readonly healthPath: string;
-  readonly maxRunning: number;
-  readonly maxWaiting: number;
-  readonly stallMs: number;
-}
-
-function limited(listener: RequestListener, limits: ListenLimits): RequestListener {
-  let running = 0;
-  const waiting = new Set<() => void>();
-  const startNext = (): void => {
-    const [next] = waiting;
-    if (next !== undefined && running < limits.maxRunning) next();
-  };
-  return (req, res) => {
-    if (req.url === limits.healthPath) {
-      listener(req, res);
-      return;
-    }
-    const run = (): void => {
-      waiting.delete(run);
-      running += 1;
-      res.off('close', leave);
-      res.once('close', () => {
-        running -= 1;
-        startNext();
-      });
-      listener(req, res);
-    };
-    const leave = (): void => {
-      waiting.delete(run);
-    };
-    if (running < limits.maxRunning) {
-      run();
-    } else if (waiting.size < limits.maxWaiting) {
-      waiting.add(run);
-      res.once('close', leave);
-    } else {
-      res.writeHead(503, { 'Retry-After': '5' }).end();
-    }
-  };
-}
 
 export function listen(fetch: Fetch, port: number, limits?: ListenLimits): Promise<Server> {
   return new Promise((resolve, reject) => {
