@@ -15,7 +15,7 @@ import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
-import { createMediaServer } from './actors/media/server.ts';
+import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
 import { stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
@@ -91,7 +91,7 @@ async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedSe
     signingKey: deriveMediaSigningKey(config.secret),
     clock,
   });
-  const http = await listen(media.fetch, config.port);
+  const http = await listen(media.fetch, config.port, MEDIA_LIMITS);
   return started(http, () => drain(http));
 }
 

@@ -4,6 +4,7 @@
 - **Public hostname required:**
   - IG/Threads/TikTok fetch media from it, OAuth callbacks need it, and Bluesky's confidential client publishes its client-metadata URL on it (ADR-0035).
   - Setup checks reachability before connecting the first channel.
+- **Limits of `--role=media`:** at most 128 requests run at once, the health check aside. The next 256 wait up to 45 seconds for a place. When that time runs out, or more than 256 wait, the answer is 503 with `Retry-After`. A client that stops reading, or reads only a few KB a second, is cut off after 1 to 2 minutes, so it can't hold a place. The container is capped at 256 MB, or 512 MB with `compose.media.yaml`.
 - **Signed URLs:** `?exp=&sig=` HMAC.
   - **Signed at attempt time**, with TTL ~1 h for images and ~6 h for video; re-signed on each retry.
   - IG/Threads containers live 24 h.
