@@ -748,6 +748,7 @@ export interface PostDestinations {
   remote_id: string | null;
   remote_url: string | null;
   resolution: string | null;
+  restore_held: Generated<boolean>;
   run_at: Timestamp | null;
   scheduled_at: Timestamp | null;
   scheduled_by_grant_id: string | null;

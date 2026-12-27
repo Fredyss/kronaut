@@ -19,20 +19,11 @@ export type { ProviderHttp, ProviderHttpRequest, ProviderHttpResponse } from './
 
 export type StepEffect = 'none' | 'private' | 'public';
 export type VerifyMode =
-  | 'idempotency_key'
-  | 'deterministic_id'
-  | 'status_by_ref'
-  | 'list_recent_match'
-  | 'none';
+  'idempotency_key' | 'deterministic_id' | 'status_by_ref' | 'list_recent_match' | 'none';
 export type RefreshKind = 'none' | 'self_refresh' | 'reusable' | 'rotating' | 'single_use';
 export type Delivery = 'api' | 'reminder' | 'unsupported';
 export type TextCounting =
-  | 'x-weighted'
-  | 'mastodon'
-  | 'threads'
-  | 'graphemes'
-  | 'utf16'
-  | 'utf8-bytes';
+  'x-weighted' | 'mastodon' | 'threads' | 'graphemes' | 'utf16' | 'utf8-bytes';
 export type AvailabilityState = 'stable' | 'experimental' | 'limited' | 'unavailable';
 export const PREVIEW_ARCHETYPES = [
   'short-feed',

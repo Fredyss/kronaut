@@ -39,7 +39,8 @@ export async function requestEnder(
 }
 
 // A live post's open parts stop with the cover (ADR-0104). A destination that retries its main post
-// keeps its binding until the claim, which checks the cover again and voids it there.
+// keeps its binding until the claim, which checks the cover again and voids it there. One a restore holds
+// stays for the claim too, which blocks it: a draft would hide that it may be live (ADR-0020).
 async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet<string>) {
   if (ids.size === 0) return [];
   const rows = await trx
@@ -113,6 +114,7 @@ export async function endCover(
     const ended = rows.filter(
       (row) =>
         (row.state === 'scheduled' || partsWait(row)) &&
+        !row.restore_doubt &&
         row.standing_approval_id !== null &&
         ids.has(row.standing_approval_id),
     );

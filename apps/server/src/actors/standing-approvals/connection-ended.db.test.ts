@@ -6,6 +6,8 @@ import {
   accountA,
   accountB,
   app,
+  CLI,
+  call,
   db,
   jobRunAt,
   owner,
@@ -93,11 +95,37 @@ describe('when a connection ends', () => {
     const destination = await destinationOf(post);
     expect(destination).toMatchObject({ state: 'draft', state_reason: 'approval_voided' });
     expect(await voidedBy(destination.id)).toEqual([
-      { actor_kind: 'user', actor_id: ownerId, surface: 'worker' },
+      {
+        ...{ actor_kind: 'user', actor_id: ownerId, surface: 'worker' },
+        ...{ decision: 'allow', policy_version: expect.any(Number) },
+      },
     ]);
     expect(await notificationsFor(ownerId, 'standing_approval.voided', post)).toHaveLength(1);
     expect(await endedNotices(standings)).toEqual([]);
     expect(await listed(agent)).toEqual([]);
+  });
+
+  it('leaves a post that a restore holds where it is, for the worker to block (RES-02)', async () => {
+    const agent = await connect();
+    await granted(agent);
+    const post = await scheduledPost(agent);
+    const { id } = await destinationOf(post);
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ restore_held: true })
+        .where('id', '=', id)
+        .execute(),
+    );
+    const moved = await call('POST', `posts/${post.id}/reschedule`, ownerAuth, {
+      expectedVersion: post.version,
+      scheduleLocal: '2099-01-08T09:00',
+      scheduleTz: 'Europe/Bratislava',
+    });
+    expect(moved.status).toBe(409);
+    expect((await disconnect(agent)).status).toBe(204);
+    await settle(agent);
+    expect(await destinationOf(post)).toMatchObject({ state: 'scheduled' });
   });
 
   it('tells the granter once when the app itself ended it, even with nothing scheduled', async () => {
@@ -190,7 +218,10 @@ describe('when a connection ends', () => {
     const destination = await destinationOf(post);
     expect(destination).toMatchObject({ state: 'draft', state_reason: 'approval_voided' });
     expect(await voidedBy(destination.id)).toEqual([
-      { actor_kind: 'system', actor_id: null, surface: 'worker' },
+      {
+        ...{ actor_kind: 'system', actor_id: null, surface: 'worker' },
+        ...{ decision: null, policy_version: null },
+      },
     ]);
     expect(await endedNotices(standings)).toHaveLength(1);
   });

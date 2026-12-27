@@ -81,6 +81,7 @@ export function destinationRows(trx: TenantDb, workspaceId: string, postId: stri
       'published_at',
       'scheduled_local',
       'scheduled_tz',
+      sql<boolean>`restore_in_doubt(restore_held, state, run_at)`.as('restore_doubt'),
     ])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', '=', postId)

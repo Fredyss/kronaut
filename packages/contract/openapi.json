@@ -1025,7 +1025,7 @@
     },
     "/v1/auth/password/change": {
       "post": {
-        "description": "Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). It waits in the same line as re-authentication and gets the same 429.",
+        "description": "Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays, with a new cookie, and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). It waits in the same line as re-authentication and gets the same 429.",
         "operationId": "auth.password_change",
         "requestBody": {
           "content": {
@@ -1348,7 +1348,7 @@
     },
     "/v1/auth/totp/confirm": {
       "post": {
-        "description": "Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. Answers ten new recovery codes, which no later call shows again. Every other session of the user is signed out. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again.",
+        "description": "Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. Answers ten new recovery codes, which no later call shows again. Every other session of the user is signed out, and this one gets a new cookie. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again.",
         "operationId": "auth.totp_confirm",
         "requestBody": {
           "content": {
@@ -1426,7 +1426,7 @@
     },
     "/v1/auth/totp/remove": {
       "post": {
-        "description": "Removes the app and the recovery codes, and signs every other session of the user out. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.",
+        "description": "Removes the app and the recovery codes, signs every other session of the user out and gives this one a new cookie. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.",
         "operationId": "auth.totp_remove",
         "requestBody": {
           "content": {
@@ -1572,6 +1572,9 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "accessReviewDue": {
+                      "type": "boolean"
+                    },
                     "instanceAdmin": {
                       "type": "boolean"
                     },
@@ -1682,6 +1685,7 @@
                   "required": [
                     "user",
                     "secondFactor",
+                    "accessReviewDue",
                     "instanceAdmin",
                     "instanceAdminsConfigured",
                     "sourceUrl",
@@ -1817,6 +1821,168 @@
           }
         ],
         "summary": "Change my name or language",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": "self",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/me/access-review": {
+      "get": {
+        "description": "Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can. It is also false in a workspace that is closed for deletion. `verifiedHost` is the host that published the details of an agent's app; null means that nobody checked its name. `redirectHost` is where the app received its sign-in, null for a connection made before it was recorded. Both are always null for an API key.",
+        "operationId": "auth.access_review",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "canRevoke": {
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "api_key",
+                              "oauth"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "redirectHost": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "verifiedHost": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "workspaceId": {
+                            "type": "string"
+                          },
+                          "workspaceName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "verifiedHost",
+                          "redirectHost",
+                          "workspaceId",
+                          "workspaceName",
+                          "canRevoke",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The API keys and agents I answer for",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": "self",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      },
+      "post": {
+        "description": "`shown` holds the ids that the user saw. 409 when an active key or agent is missing from it: nothing is confirmed, so load the list again.",
+        "operationId": "auth.access_review_confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "shown": {
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "maxItems": 2000,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "shown"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Confirm that the API keys and agents are mine",
         "tags": [
           "auth"
         ],
@@ -20306,7 +20472,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/cancel": {
       "post": {
-        "description": "Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.",
+        "description": "Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, one that destinations.cancel would refuse it.",
         "operationId": "posts.cancel",
         "parameters": [
           {
@@ -21304,7 +21470,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/cancel": {
       "post": {
-        "description": "Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. Once the post is live on one channel, it also cancels a destination that is not live yet. One that is publishing or being verified stops after its current step, and the answer still shows its present state. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.",
+        "description": "Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. Once the post is live on one channel, it also cancels a destination that is not live yet. One that is publishing or being verified stops after its current step, and the answer still shows its present state. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live, and so is any that a restore holds, whatever its state.",
         "operationId": "destinations.cancel",
         "parameters": [
           {
@@ -25318,7 +25484,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/reschedule": {
       "post": {
-        "description": "Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden.",
+        "description": "Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden.",
         "operationId": "posts.reschedule",
         "parameters": [
           {
@@ -27181,7 +27347,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/unschedule": {
       "post": {
-        "description": "Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying.",
+        "description": "Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying, and 409 destination_live for one that may have gone out before a restore: send it again or cancel it.",
         "operationId": "posts.unschedule",
         "parameters": [
           {

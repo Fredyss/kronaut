@@ -9,7 +9,7 @@ Docker Compose on one Linux server, reached through a Cloudflare Tunnel. It's fr
 | `app` | the web app, the API and the publishing |
 | `media` | serves images and videos to the networks through signed links |
 | `postgres` | the database, the only part that keeps state besides the media files |
-| `cloudflared` | the tunnel, the only way in; no port is open to the internet |
+| `cloudflared` | the tunnel, the only way in; no port is open to the internet unless you turn on [direct media](/self-hosting/cloudflare#direct-media) |
 | `backup` | an encrypted backup every night |
 
 ## The way through

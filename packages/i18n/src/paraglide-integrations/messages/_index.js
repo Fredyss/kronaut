@@ -156,6 +156,18 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
 /** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
+/** @typedef {{}} Integrations_Review_AskInputs */
+/** @typedef {{}} Integrations_Review_BodyInputs */
+/** @typedef {{}} Integrations_Review_ContinueInputs */
+/** @typedef {{}} Integrations_Review_EmptyInputs */
+/** @typedef {{}} Integrations_Review_Keep_AgentInputs */
+/** @typedef {{}} Integrations_Review_Kind_AgentInputs */
+/** @typedef {{}} Integrations_Review_MineInputs */
+/** @typedef {{}} Integrations_Review_NewInputs */
+/** @typedef {{}} Integrations_Review_Revoke_AgentInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Review_SinceInputs */
+/** @typedef {{}} Integrations_Review_TitleInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Review_Went_ToInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
 /** @typedef {{}} Integrations_Standing_CapInputs */
 /** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
@@ -2585,6 +2597,186 @@ export const integrations_read_only = /** @type {((inputs?: Integrations_Read_On
 	if (locale === "sk") return __sk.integrations_read_only(inputs)
 	if (locale === "cs") return __cs.integrations_read_only(inputs)
 	return __en.integrations_read_only(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not yours? Ask an owner or admin of this workspace to revoke it." |
+*
+* @param {Integrations_Review_AskInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_ask = /** @type {((inputs?: Integrations_Review_AskInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_AskInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_ask(inputs)
+	if (locale === "cs") return __cs.integrations_review_ask(inputs)
+	return __en.integrations_review_ask(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The way you sign in has changed. Someone who knew your old password could have made a key or let an agent in. Revoke what you don't recognize." |
+*
+* @param {Integrations_Review_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_body = /** @type {((inputs?: Integrations_Review_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_body(inputs)
+	if (locale === "cs") return __cs.integrations_review_body(inputs)
+	return __en.integrations_review_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Continue" |
+*
+* @param {Integrations_Review_ContinueInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_continue = /** @type {((inputs?: Integrations_Review_ContinueInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_ContinueInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_continue(inputs)
+	if (locale === "cs") return __cs.integrations_review_continue(inputs)
+	return __en.integrations_review_continue(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No active keys or agents are left." |
+*
+* @param {Integrations_Review_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_empty = /** @type {((inputs?: Integrations_Review_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_empty(inputs)
+	if (locale === "cs") return __cs.integrations_review_empty(inputs)
+	return __en.integrations_review_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep agent" |
+*
+* @param {Integrations_Review_Keep_AgentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_keep_agent = /** @type {((inputs?: Integrations_Review_Keep_AgentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_Keep_AgentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_keep_agent(inputs)
+	if (locale === "cs") return __cs.integrations_review_keep_agent(inputs)
+	return __en.integrations_review_keep_agent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connected agent" |
+*
+* @param {Integrations_Review_Kind_AgentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_kind_agent = /** @type {((inputs?: Integrations_Review_Kind_AgentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_Kind_AgentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_kind_agent(inputs)
+	if (locale === "cs") return __cs.integrations_review_kind_agent(inputs)
+	return __en.integrations_review_kind_agent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The rest is mine" |
+*
+* @param {Integrations_Review_MineInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_mine = /** @type {((inputs?: Integrations_Review_MineInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_MineInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_mine(inputs)
+	if (locale === "cs") return __cs.integrations_review_mine(inputs)
+	return __en.integrations_review_mine(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A key or agent was added in the meantime. Check the list again." |
+*
+* @param {Integrations_Review_NewInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_new = /** @type {((inputs?: Integrations_Review_NewInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_NewInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_new(inputs)
+	if (locale === "cs") return __cs.integrations_review_new(inputs)
+	return __en.integrations_review_new(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke" |
+*
+* @param {Integrations_Review_Revoke_AgentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_revoke_agent = /** @type {((inputs?: Integrations_Review_Revoke_AgentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_Revoke_AgentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_revoke_agent(inputs)
+	if (locale === "cs") return __cs.integrations_review_revoke_agent(inputs)
+	return __en.integrations_review_revoke_agent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Added {time}" |
+*
+* @param {Integrations_Review_SinceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_since = /** @type {((inputs: Integrations_Review_SinceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_SinceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_since(inputs)
+	if (locale === "cs") return __cs.integrations_review_since(inputs)
+	return __en.integrations_review_since(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Check your keys and agents" |
+*
+* @param {Integrations_Review_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_title = /** @type {((inputs?: Integrations_Review_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_title(inputs)
+	if (locale === "cs") return __cs.integrations_review_title(inputs)
+	return __en.integrations_review_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Its sign-in went to {host}" |
+*
+* @param {Integrations_Review_Went_ToInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_went_to = /** @type {((inputs: Integrations_Review_Went_ToInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_Went_ToInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_went_to(inputs)
+	if (locale === "cs") return __cs.integrations_review_went_to(inputs)
+	return __en.integrations_review_went_to(inputs)
 });
 /**
 * | output |

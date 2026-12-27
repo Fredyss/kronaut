@@ -4,13 +4,7 @@ import { m } from '../locale/i18n.ts';
 import { detailCodes, type ErrorDetail, errorCode, errorDetails, isAmbiguous } from './errors.ts';
 
 type FailureClass =
-  | 'reauth'
-  | 'step-up'
-  | 'changed'
-  | 'refresh-and-retry'
-  | 'field'
-  | 'ambiguous'
-  | 'generic';
+  'reauth' | 'step-up' | 'changed' | 'refresh-and-retry' | 'field' | 'ambiguous' | 'generic';
 
 const CLASS: Readonly<Record<ApiErrorCode, FailureClass>> = {
   invalid_request: 'field',

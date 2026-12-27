@@ -8,11 +8,15 @@ export interface InstanceCommandDeps {
   readonly logger: Logger;
 }
 
-// A database restored to before restore_pause_access existed marks the restore without ending or pausing every access.
-async function endsAccess(db: Database): Promise<boolean> {
+// An older schema lacks one of these: it marks a restore without ending or pausing every access, or releases the
+// instance without holding back what the backup can't vouch for.
+const PAUSES_ACCESS = 'public.restore_pause_access()';
+const HOLDS_POSTS = 'public.restore_hold_posts()';
+
+async function knows(db: Database, ...steps: readonly string[]): Promise<boolean> {
   return await db.withActor({ kind: 'cli' }, async (trx) => {
     const result = await sql<{ found: boolean }>`
-      select to_regprocedure('public.restore_pause_access()') is not null as found
+      select bool_and(to_regprocedure(step) is not null) as found from unnest(${steps}::text[]) step
     `.execute(trx);
     return result.rows[0]?.found === true;
   });
@@ -28,14 +32,14 @@ export async function restoreComplete(deps: InstanceCommandDeps): Promise<number
     return row.epoch;
   });
   deps.logger.info({ epoch }, 'restore marked complete; publishing paused');
-  if (!(await endsAccess(deps.db))) {
+  if (!(await knows(deps.db, PAUSES_ACCESS))) {
     throw new CommandError((m) => m.restore_needs_migrate({}));
   }
   return epoch;
 }
 
 export async function release(deps: InstanceCommandDeps, instanceId: string): Promise<void> {
-  if (!(await endsAccess(deps.db))) {
+  if (!(await knows(deps.db, PAUSES_ACCESS, HOLDS_POSTS))) {
     throw new CommandError((m) => m.release_needs_migrate({}));
   }
   await deps.db.withActor({ kind: 'cli' }, (trx) =>

@@ -9,6 +9,7 @@ import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
+import { accessReviewDue } from './access-review/due.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
 import { openSession, setSessionCookie } from './open-session.ts';
@@ -65,6 +66,7 @@ const meRoute = defineRoute({
   response: z.object({
     user: UserSchema,
     secondFactor: SecondFactorSchema,
+    accessReviewDue: z.boolean(),
     instanceAdmin: z.boolean(),
     instanceAdminsConfigured: z.boolean(),
     sourceUrl: z.string(),
@@ -151,7 +153,7 @@ function bindPasswordReset(deps: AuthDeps) {
 function bindMe(deps: AuthDeps) {
   return bindRoute(meRoute, async (_input, ctx) => {
     const session = requireSession(ctx);
-    const { user, factor, workspaces } = await deps.db.withActor(
+    const { user, factor, workspaces, reviewDue } = await deps.db.withActor(
       { kind: 'user', id: session.userId },
       async (trx) => {
         const row = await readUser(trx, session.userId);
@@ -159,6 +161,7 @@ function bindMe(deps: AuthDeps) {
           user: row,
           factor: await readFactorState(trx, session, ctx.now),
           workspaces: await readUserWorkspaces(trx, session.userId),
+          reviewDue: await accessReviewDue(trx, session.userId),
         };
       },
     );
@@ -173,6 +176,7 @@ function bindMe(deps: AuthDeps) {
       body: {
         user,
         secondFactor: { ...factor, needed: needsSecondFactor(workspaces, instanceAdmin) },
+        accessReviewDue: reviewDue,
         instanceAdmin,
         instanceAdminsConfigured: (deps.instanceAdmins ?? []).length > 0,
         sourceUrl: deps.sourceUrl ?? DEFAULT_SOURCE_URL,

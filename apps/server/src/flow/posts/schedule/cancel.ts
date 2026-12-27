@@ -36,7 +36,7 @@ const postCancelRoute = defineRoute({
   idempotency: true,
   summary: 'Cancel a post',
   description:
-    'Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.',
+    'Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, one that destinations.cancel would refuse it.',
   tags: ['posts'],
 });
 
@@ -54,13 +54,14 @@ export function cancelRoutes(): BoundRoute[] {
         const held = await onlyPersonCancels(trx, workspaceId, ctx.principal, rows);
         const canceled = rows.filter((row) => CANCELABLE.has(row.state) && !held.has(row.id));
         const stopping = rows.filter(
-          (row) => IN_FLIGHT.has(row.state) && row.cancel_requested_at === null,
+          (row) =>
+            IN_FLIGHT.has(row.state) && row.cancel_requested_at === null && !held.has(row.id),
         );
         if (canceled.length === 0 && stopping.length === 0) {
           throw new HttpError('conflict', 'The post has nothing left to cancel.');
         }
         await bumpPost(trx, workspaceId, postId);
-        await requestStop(trx, workspaceId, stopping);
+        await requestStop(trx, ctx, { workspaceId, postId }, stopping);
         if (canceled.length === 0) return await readPost(trx, workspaceId, postId, ctx.principal);
 
         await cancelLocked(

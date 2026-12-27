@@ -151,6 +151,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'auth.setup_link': 'user.setup_link_mailed',
     'auth.setup_link_open': 'user.setup_link_opened',
   },
+  'identity/auth/access-review/access-review.db.test.ts': {
+    'auth.access_review_confirm': 'user.access_reviewed',
+  },
   'identity/auth/second-factor/setup.db.test.ts': {
     'auth.recovery_codes': 'user.recovery_codes_renewed',
     'auth.totp_confirm': 'user.second_factor_added',
