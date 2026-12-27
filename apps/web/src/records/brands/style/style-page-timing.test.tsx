@@ -71,6 +71,23 @@ describe('the brand style page while something is under way', () => {
     expect(router.state.location.pathname).toBe(PAGE);
   });
 
+  it('saves although the session got a new cookie on the way', async () => {
+    let refused = 0;
+    const { router, bodies } = mountStyle({
+      answers: {
+        [SAVE]: () =>
+          refused++ === 0
+            ? refusal(401, 'unauthenticated')
+            : Response.json({ ...STYLE, version: 4 }),
+      },
+    });
+    await changeAndSave('#112233');
+    await waitFor(() => expect(bodies(SAVE)).toHaveLength(2));
+    expect(bodies(SAVE)[1]).toEqual(bodies(SAVE)[0]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(router.state.location.pathname).toBe('/settings/brands/brand_a');
+  });
+
   it('goes to the sign-in page when the session has ended', async () => {
     const { router } = mountStyle({ answers: { [SAVE]: () => refusal(401, 'unauthenticated') } });
     await changeAndSave('#112233');

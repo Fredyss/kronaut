@@ -64,13 +64,17 @@ afterAll(async () => {
 });
 
 async function due(cookie: string): Promise<boolean> {
-  const response = await rig.instance.app.request(`${BASE}/v1/me`, { headers: { cookie } });
+  const response = await rig.instance.app.request(`${BASE}/v1/me`, {
+    headers: { cookie: rig.current(cookie) },
+  });
   expect(response.status).toBe(200);
   return ((await response.json()) as { accessReviewDue: boolean }).accessReviewDue;
 }
 
 async function listed(cookie: string): Promise<Item[]> {
-  const response = await rig.instance.app.request(URL_PATH, { headers: { cookie } });
+  const response = await rig.instance.app.request(URL_PATH, {
+    headers: { cookie: rig.current(cookie) },
+  });
   expect(response.status).toBe(200);
   return ((await response.json()) as { items: Item[] }).items;
 }
@@ -78,7 +82,7 @@ async function listed(cookie: string): Promise<Item[]> {
 async function confirm(cookie: string, shown: readonly string[]): Promise<number> {
   const response = await rig.instance.app.request(URL_PATH, {
     method: 'POST',
-    headers: { cookie, origin: BASE, 'content-type': 'application/json' },
+    headers: { cookie: rig.current(cookie), origin: BASE, 'content-type': 'application/json' },
     body: JSON.stringify({ shown }),
   });
   return response.status;
@@ -123,7 +127,7 @@ async function createKey(who: { readonly cookie: string; readonly workspaceId: s
   const path = `/v1/workspaces/${encodePublicId('workspace', who.workspaceId)}/grants`;
   const response = await rig.instance.app.request(`${BASE}${path}`, {
     method: 'POST',
-    headers: { cookie: who.cookie, origin: BASE, 'content-type': 'application/json' },
+    headers: { cookie: rig.current(who.cookie), origin: BASE, 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'Second', scopes: ['posts:read'] }),
   });
   expect(response.status).toBe(201);
@@ -133,7 +137,7 @@ async function consentedAgent(who: { readonly cookie: string; readonly workspace
   const { app } = rig.instance;
   const clientId = await registerAgent(app);
   const { verifier, challenge } = pkce();
-  const consent = await consentAt(app, who.cookie, who.workspaceId, {
+  const consent = await consentAt(app, rig.current(who.cookie), who.workspaceId, {
     ...authorizeParams(clientId, who.workspaceId, challenge),
     scopes: [],
   });
