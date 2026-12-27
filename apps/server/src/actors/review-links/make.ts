@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { writeResourceAudit } from '../../access/audit/write.ts';
 import { hmacToken, randomToken, TOKEN_PREFIX } from '../../base/crypto/crypto.ts';
+import { requireOpenSession } from '../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import type { RequestContext } from '../../base/http/request.ts';
@@ -113,6 +114,7 @@ export async function makeLink(
 ): Promise<Made> {
   const userId = ctx.session?.userId;
   if (userId === undefined) throw new HttpError('internal', 'The route needs a session.');
+  await requireOpenSession(trx, ctx.session);
   await authorizeLink(trx, ctx, input, deps.mailEnabled);
   await checkExpiry(trx, input.expiresAt);
   const normalized = normalizeEmail(input.inviteeEmail);

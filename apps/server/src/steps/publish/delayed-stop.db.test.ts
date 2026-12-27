@@ -334,6 +334,31 @@ describe('a change while a part waits is found when it is due', () => {
     expect(await whenDue(seeded)).toMatchObject({ ...BLOCKED, sent: 0 });
   });
 
+  it.each([
+    ['the agent', 'access_grants', true],
+    ['the agent of a post a person approved', 'access_grants', false],
+    ['the standing approval, though its window is over', 'standing_approvals', true],
+  ] as const)('a restore paused %s (ADR-0111)', async (_, table, standing) => {
+    const seeded = await waiting();
+    if (!standing) await approveByPerson(seeded);
+    const { keyId, standingId } = await scheduleByKey(seeded, { standing });
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      if (table === 'access_grants') {
+        await trx
+          .updateTable(table)
+          .set({ paused_at: new Date() })
+          .where('id', '=', keyId)
+          .execute();
+        return;
+      }
+      await sql`update standing_approvals set created_at = now() - interval '2 hours',
+                window_start = now() - interval '2 hours', window_end = now(), paused_at = now()
+                where id = ${standingId}`.execute(trx);
+    });
+    expect(await whenDue(seeded)).toMatchObject({ ...BLOCKED, sent: 0 });
+  });
+
   it('standing window over: the part still goes out', async () => {
     const seeded = await waiting();
     const { standingId } = await scheduleByKey(seeded, { standing: true });

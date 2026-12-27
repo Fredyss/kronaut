@@ -559,6 +559,8 @@
   "issue_tag_unknown": "Tento štítok už neexistuje. Odstráňte ho a uložte znova.",
   "issue_setting_required": "Chýba povinné nastavenie pre túto sieť.",
   "issue_delay_needs_automatic": "Príspevok, ktorý uverejňujete ručne, nemôže mať odpoveď ani prvý komentár s oneskorením.",
+  "issue_delay_not_allowed": "Hlavný príspevok nemôže mať oneskorenie.",
+  "issue_delays_too_long": "Oneskorenia odpovedí a prvého komentára majú spolu viac ako 24 hodín.",
   "issue_rest_too_late": "Schválenie platí pre zvyšok len 7 dní od uverejnenia príspevku. Zrušte zvyšok a napíšte ho ručne.",
   "issue_forbidden_characters": "Text obsahuje znaky, ktoré táto sieť nepovoľuje.",
   "issue_forum_channel_unsupported": "Kronaut nevie uverejňovať vo fórach ani v mediálnych kanáloch Discordu. Pripojte textový kanál.",
@@ -627,6 +629,20 @@
   "standing_keep": "Ponechať",
   "standing_revoked": "Trvalé schválenie je zrušené.",
   "standing_notice": "Naplánoval to API kľúč na základe trvalého schválenia. Ak to presuniete, odplánujete alebo zrušíte, kľúč to môže naplánovať znova.",
+  "standing_row_paused": "Pozastavené po obnove",
+  "restore_pause_notice": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Po obnove je pozastavená {count} položka medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ju nepotvrdíte, nič nerobí.",
+        "countPlural=few": "Po obnove sú pozastavené {count} položky medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.",
+        "countPlural=many": "Po obnove je pozastavených {count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.",
+        "countPlural=*": "Po obnove je pozastavených {count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia."
+      }
+    }
+  ],
+  "restore_pause_review": "Skontrolovať",
   "tiktok_panel_title": "TikTok: {channel}",
   "tiktok_unreachable": "TikTok momentálne nie je dostupný.",
   "tiktok_retry": "Skúsiť znova",

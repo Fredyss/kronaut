@@ -15,6 +15,7 @@ const ME = {
 };
 
 const SIGNED_IN: Readonly<Record<string, object>> = {
+  '/v1/workspaces/ws_1/grants/paused': { agents: 0, standingApprovals: 0 },
   '/v1/me': ME,
   '/v1/workspaces/ws_1/posts': { items: [], truncated: false },
   '/v1/workspaces/ws_1/channels': { items: [] },

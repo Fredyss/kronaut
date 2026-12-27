@@ -22,7 +22,10 @@ interface GrantTokenRow {
   token_kind: string;
   scopes: string[];
   sponsor_user_id: string;
+  paused: boolean;
 }
+
+export type FoundGrant = GrantTokenRecord | 'paused';
 
 export function bearerToken(header: string): string | null {
   return BEARER.exec(header.trim())?.[1] ?? null;
@@ -52,7 +55,7 @@ export async function findGrantToken(
   key: Uint8Array,
   token: string,
   onMcp: boolean,
-): Promise<GrantTokenRecord | null> {
+): Promise<FoundGrant | null> {
   if (!isGrantToken(token)) return null;
   const hash = hashGrantToken(key, token);
   const result = await db.withActor({ kind: 'system' }, (trx) =>
@@ -61,6 +64,7 @@ export async function findGrantToken(
   const row = result.rows[0];
   if (row === undefined || row.token_kind === 'refresh') return null;
   if (row.token_kind === 'access' && !onMcp) return null;
+  if (row.paused !== false) return 'paused';
   return {
     workspaceId: row.workspace_id,
     grantId: row.grant_id,
