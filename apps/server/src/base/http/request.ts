@@ -48,6 +48,10 @@ export interface RouteReply {
   readonly retryAfterSeconds?: number;
 }
 
+// 'read' is for what a write reads before slow work: it takes no lock, and the write itself still checks the caller.
+// 'alone' is for a write to the caller's own membership, which other writes of the same person hold shared.
+export type TenantUse = 'read' | 'write' | 'alone';
+
 export interface RequestContext {
   readonly requestId: string;
   readonly principal: Principal | null;
@@ -59,7 +63,7 @@ export interface RequestContext {
   readonly clientIp: string | null;
   readonly acceptLanguage: string | null;
   readonly via: Via | null;
-  tenant<T>(fn: (db: TenantDb) => Promise<T>): Promise<T>;
+  tenant<T>(fn: (db: TenantDb) => Promise<T>, use?: TenantUse): Promise<T>;
   readonly authorize: <A extends Action>(
     action: A,
     resource: ResourceFor<A>,

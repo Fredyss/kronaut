@@ -23,6 +23,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `AUTHZ-03 resource_scope` (Vienna grant vs Brno, unassigned accounts and groups)
   - `AUTHZ-04 grant_lifecycle` (revocation immediate and actionable, expiry, channels untouched, sponsor demotion)
   - `AUTHZ-05 agent_approval_boundary` (agent content needs approval even under mode `none`)
+  - `AUTHZ-06 rights_during_a_write` (a write that waits while its person is demoted, removed, restricted or signed out changes nothing; a write that comes after a sign-out waits for it, and one person's writes run beside each other)
 - **Approvals:**
   - `APR-01 binding_matrix` ([Security](../architecture/06-security.md))
   - `APR-02 worker_rehash` (direct DB tamper is blocked)

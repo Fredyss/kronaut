@@ -4,6 +4,7 @@ import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import { stopWrites } from '../../base/http/caller/write-lock.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import {
   type BoundRoute,
@@ -76,7 +77,7 @@ export async function recordFailure(
     detail: { session: session.sessionId, reason },
   });
   if ((await failuresSinceReauth(trx, session)) < REAUTH_MAX_FAILURES) return false;
-  await revokeSession(trx, session.sessionId);
+  await revokeSession(trx, session);
   return true;
 }
 
@@ -112,6 +113,7 @@ async function confirm(
 // Holding both rows serialises attempts, so parallel guesses cannot outrun the lockout.
 export async function lockForSession(trx: TenantDb, session: SessionInfo): Promise<LockedAccount> {
   const account = await lockAccount(trx, session.userId);
+  await stopWrites(trx, session.userId);
   const locked = await trx
     .selectFrom('sessions')
     .select('id')

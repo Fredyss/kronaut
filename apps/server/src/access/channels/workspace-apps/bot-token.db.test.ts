@@ -10,7 +10,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openTransactions, requestAs, type TestRequest } from '../../../base/http/testing.ts';
 import { loadProviderApp } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
+import { whileDemoted } from '../../../testing/lock-wait.ts';
 import {
+  admin,
   app,
   asOwner,
   BASE,
@@ -215,4 +217,11 @@ describe('bot token registration', () => {
     expect(JSON.stringify(audits)).not.toContain('CANARY');
     expect(lines.join('\n')).not.toContain('CANARY');
   });
+});
+
+it('refuses a token of a member who lost the role while the request waited', async () => {
+  expect((await saveToken(TOKEN)).status).toBe(200);
+  const { status } = await whileDemoted(root, workspaceId, () => saveToken(ROTATED, admin));
+  expect(status).toBe(403);
+  expect(await openedToken()).toBe(TOKEN);
 });

@@ -1,6 +1,5 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { requireOpenSession } from '../../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { auditKey, type GrantActor, type RevocableKind } from './save.ts';
 
@@ -20,7 +19,6 @@ export async function confirmGrant(
 ): Promise<void> {
   const { workspaceId } = actor;
   await actor.ctx.tenant(async (trx) => {
-    await requireOpenSession(trx, actor.ctx.session);
     const grant = await trx
       .selectFrom('access_grants')
       .select(['paused_at', ENDED.as('ended')])
