@@ -8,6 +8,7 @@
 			request>uri query {
 				replace sig REDACTED
 			}
+			request>headers delete
 		}
 	}
 	servers {
