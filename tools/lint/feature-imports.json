@@ -187,6 +187,7 @@
   "server/steps/publish -> infrastructure/credentials/credential-store.ts",
   "server/steps/publish -> infrastructure/credentials/provider-call.ts",
   "server/steps/publish -> infrastructure/jobs/destination-jobs.ts",
+  "server/steps/publish -> policy/approval-policy/policy.ts",
   "server/steps/publish -> policy/approval-policy/scheduling-permission/bindings.ts",
   "server/steps/publish -> policy/approval-policy/scheduling-permission/claim.ts",
   "server/steps/publish -> policy/approval-policy/scheduling-permission/rest-window.ts",

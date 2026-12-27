@@ -57,19 +57,33 @@ export async function cancelLocked(
 
 export async function requestStop(
   trx: TenantDb,
-  workspaceId: string,
+  ctx: RequestContext,
+  post: PostRef,
   stopping: readonly LockedDestination[],
 ): Promise<void> {
-  if (stopping.length > 0) {
-    await trx
-      .updateTable('post_destinations')
-      .set({ cancel_requested_at: sql<Date>`now()` })
-      .where('workspace_id', '=', workspaceId)
-      .where(
-        'id',
-        'in',
-        stopping.map((row) => row.id),
-      )
-      .execute();
+  if (stopping.length === 0) return;
+  await trx
+    .updateTable('post_destinations')
+    .set({ cancel_requested_at: sql<Date>`now()` })
+    .where('workspace_id', '=', post.workspaceId)
+    .where(
+      'id',
+      'in',
+      stopping.map((row) => row.id),
+    )
+    .execute();
+  const actor = await auditActor(trx, post.workspaceId, ctx);
+  const correlationId = randomUUID();
+  for (const row of stopping) {
+    await writeDestinationAudit(trx, {
+      ctx,
+      actor,
+      post,
+      row,
+      action: 'destination.cancel_requested',
+      postVersion: row.frozen_post_version,
+      errorCode: null,
+      correlationId,
+    });
   }
 }

@@ -60,7 +60,7 @@ export function cancelRoutes(): BoundRoute[] {
           throw new HttpError('conflict', 'The post has nothing left to cancel.');
         }
         await bumpPost(trx, workspaceId, postId);
-        await requestStop(trx, workspaceId, stopping);
+        await requestStop(trx, ctx, { workspaceId, postId }, stopping);
         if (canceled.length === 0) return await readPost(trx, workspaceId, postId, ctx.principal);
 
         await cancelLocked(

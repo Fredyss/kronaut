@@ -84,7 +84,7 @@ export function destinationCancelRoutes(): BoundRoute[] {
         }
         await bumpPost(trx, workspaceId, postId);
         if (IN_FLIGHT.has(row.state)) {
-          await requestStop(trx, workspaceId, [row]);
+          await requestStop(trx, ctx, { workspaceId, postId }, [row]);
           return await readPost(trx, workspaceId, postId, ctx.principal);
         }
         const reason = row.state === 'awaiting_manual' ? 'skipped_manual' : 'user_canceled';
