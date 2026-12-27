@@ -93,6 +93,23 @@ describe('kronaut restore-complete', () => {
     await release({ db: operator, logger }, randomUUID());
   });
 
+  it('releases nothing on a schema that cannot hold posts back', async () => {
+    await restoreComplete({ db: operator, logger });
+    await rows(sql`drop function restore_hold_posts()`);
+    try {
+      await expect(release({ db: operator, logger }, randomUUID())).rejects.toThrow(
+        'kronaut migrate',
+      );
+      expect(await rows(sql`select publishing_paused from instance_state`)).toEqual([
+        { publishing_paused: true },
+      ]);
+    } finally {
+      const migration = await migrationSql('restore_holds_posts');
+      const from = migration.indexOf('CREATE FUNCTION restore_hold_posts');
+      await rows(sql.raw(migration.slice(from)));
+    }
+  });
+
   it('pauses an older schema, asks to migrate, and works after that', async () => {
     await rows(sql.raw(await beforePause()));
     await rows(sql`drop function restore_end_review_links()`);

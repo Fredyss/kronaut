@@ -170,6 +170,28 @@ describe('tz_recompute', () => {
     ]);
   });
 
+  it('leaves a past-due post alone after a restore, since it may have gone out (ADR-0020)', async () => {
+    const post = await scheduled(await create(ownerAuth, draft()));
+    const { id } = await destinationOf(post);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations
+             set tzdb_version = ${OLD_TZDB}, scheduled_at = now() - interval '10 minutes',
+                 run_at = now() - interval '10 minutes' where id = ${id}`.execute(trx),
+    );
+    const before = await destinationOf(post);
+    await owner.withActor(CLI, (trx) =>
+      sql`insert into instance_state (instance_id, publishing_paused, paused_reason)
+          values (gen_random_uuid(), true, 'restore_quarantine')`.execute(trx),
+    );
+    try {
+      expect(await recomputeTimes(db, logger)).toContain('checked 0, moved 0');
+      expect(await destinationOf(post)).toEqual(before);
+    } finally {
+      await owner.withActor(CLI, (trx) => sql`delete from instance_state`.execute(trx));
+    }
+    expect(await recomputeTimes(db, logger)).toContain('checked 1, moved 1');
+  });
+
   it('writes no audit row when the new rules give the same time', async () => {
     const same = await destinationOf(await scheduled(await create(ownerAuth, draft())));
     await owner.withActor(SYSTEM, (trx) =>

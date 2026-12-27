@@ -186,3 +186,13 @@ export async function auditTransition(
   await announceTransition(trx, ref, change, attemptId);
   await recordPostSettlement(trx, ref.workspaceId, ref.postId);
 }
+
+export async function holdAfterRestore(
+  trx: TenantDb,
+  ref: DestinationRef,
+  attemptId: string | null = null,
+): Promise<void> {
+  const held = { state: 'blocked', reason: 'restore_quarantine' } as const;
+  await transition(trx, ref, { ...held, set: { lease_until: null } });
+  await auditTransition(trx, ref, held, attemptId);
+}

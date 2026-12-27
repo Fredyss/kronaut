@@ -40,7 +40,7 @@ const postUnscheduleRoute = defineRoute({
   idempotency: true,
   summary: 'Unschedule a post',
   description:
-    'Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying.',
+    'Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying, and 409 destination_live for one that may have gone out before a restore: send it again or cancel it.',
   tags: ['posts'],
 });
 

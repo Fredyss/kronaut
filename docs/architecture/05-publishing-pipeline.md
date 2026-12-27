@@ -112,6 +112,7 @@ The reaper runs every minute with a 30 s grace. An expired lease:
 
 - **with** `public_send_at` → `verifying/interrupted_after_send`. The attempt stays open, so a late finalize can still record what the provider returned; the verifier closes it before its own attempt (`ux_attempt_open` allows one open attempt per destination).
 - **without** it, the attempt is closed as `interrupted`, then:
+  - `restore_held` set → `blocked/restore_quarantine`, whatever else is set ([Restore quarantine](#restore-quarantine-adr-0020));
   - `cancel_requested_at` set → `canceled/user_canceled`;
   - otherwise `retry_wait/interrupted_safe` with backoff, or `failed/attempts_exhausted` / `late_window_exceeded`.
 
@@ -234,7 +235,7 @@ When an item is confirmed and another is left:
 - **Only items that go out count.** A `skipped` item and its delay are ignored.
 - **The account stays free while a part waits,** since only `publishing` holds it. `attempt_count` starts at 0 for each part.
 - **Late limit:** from the first delayed item on, the claim's late check and `deadline_at` in retry planning apply again. A retry keeps the item's `deadline_at`. Past it the item is not sent: `failed/thread_incomplete`.
-- **What stops a waiting part:** a cancel, and a revoke of its standing approval or key, end it in that request; the end of a connected agent's connection does it in its own job ([When a connection ends](#when-a-connection-ends)). Everything the claim checks (scheduler, key, policy, channel) is checked again when the part is due.
+- **What stops a waiting part:** a cancel, and a revoke of its standing approval or key, end it in that request (one that a [restore](#restore-quarantine-adr-0020) holds waits for its next claim instead); the end of a connected agent's connection does it in its own job ([When a connection ends](#when-a-connection-ends)). Everything the claim checks (scheduler, key, policy, channel) is checked again when the part is due.
 - **The same while the part before is being sent:** the destination isn't waiting yet, so the transaction that confirms that part looks for a cancel (also one asked while it was `verifying`), a revoke and a scheduler or sponsor who is no longer a member, and then moves on from `retry_wait` to `canceled/user_canceled` or `blocked/policy_denied`. The next item is never enqueued.
 - **Send again on a live destination:** when a person calls it, `scheduled_*` and the post's own schedule keep the main post's time; only `run_at` and `deadline_at` move. A person's approval covers the rest for 7 days after `published_at`, whatever the approved slot; later it is 422 `preflight_failed` with `rest_too_late`. A key's call keeps the approved slot, and the 7 days as well. The first open part goes out at the chosen time without its own delay; later parts keep theirs. `trg_dest_rest_approval` holds the 7 days in the database.
 - **Reminders:** a destination published by hand can't wait, so a delay on a part its network takes fails preflight with `delay_needs_automatic`.
@@ -318,10 +319,24 @@ The approval events are written in the transaction that opens or decides the req
 
 ## Restore quarantine (ADR-0020)
 
-- After a restore (`restore_epoch` bump), or when the DB and config `instance_id` differ, publishing pauses.
+- After a restore (`restore_epoch` bump), or when the DB and config `instance_id` differ, publishing pauses. A different id also replaces the reason of an operator's pause, since a copy may have been made during one.
 - Every sweep that leads to an external side effect (due, lease reaper, verifier, token refresh, webhooks, media GC) returns nothing while paused.
 - `sweep_quarantine_destinations` lists past-due `scheduled` and `retry_wait` rows → `blocked/restore_quarantine`. The backup can't say whether they went out later, so each may be live: a person sends it again with the duplicate acknowledgement, or cancels it. A grant can do neither.
-- `publishing` and `verifying` rows are left as they are. After release, the lease reaper and the verifier classify them by `public_send_at`, so a restore never turns an ambiguous send into a fresh one.
+- `publishing` and `verifying` rows are left as they are while publishing is paused. The backup knows only what had been sent when it was made; the original server may have gone on. So `instance_release` marks every destination in flight, every past-due one and every one the sweep has blocked with `restore_held`, and nothing more of a marked one goes out without a person. It does so after a restore and whenever it adopts a new `instance_id`. The release of an operator's own pause under the same id marks nothing.
+
+  | What the worker finds on a marked destination | Outcome |
+  |---|---|
+  | a claim is due (past due at the release, the next part of a chain, a retry after `absent`) | `blocked/restore_quarantine`, nothing is sent |
+  | an expired lease without `public_send_at`, whatever its attempts or a requested cancel | `blocked/restore_quarantine` |
+  | an expired lease with `public_send_at` | `verifying`, as always |
+  | its standing approval, key or connection is ended first | it stays until the claim, then the first row |
+  | the verifier finds the only or last part live | `published`, the mark goes |
+  | the verifier finds another part live | `retry_wait`, then the first row. When the next part has a delay: `canceled` if a cancel was asked before, `blocked/policy_denied` with the mark kept if its cover or scheduler is gone |
+  | the verifier can prove that nothing went out | `retry_wait`, then the first row; `failed` past the late limit or when no attempt is left |
+  | the verifier can't tell | `unconfirmed`, as always |
+  | the network refused it for good | `failed`; sending it again still needs the duplicate acknowledgement |
+
+  **How the mark goes:** a person sends the destination again with the acknowledgement or cancels it, or it turns out to be `published`. Until then it can't be unscheduled, moved or returned to draft (`409 destination_live`), because nothing would warn of a duplicate afterwards. A grant can't cancel a marked one or ask it to stop. The same holds while publishing is still paused after a restore, before the mark is set: `restore_in_doubt()` answers for both. `trg_dest_restore_held` refuses a grant every way out and anyone clearing the mark alone, and only a release sets it.
 - A restore also pauses every API key, connected agent and standing approval until a person confirms each one ([ADR-0111](../adr/0111-agents-wait-after-a-restore.md)). A post that comes due before that isn't sent: under a paused standing approval it goes back to draft, or to `blocked/policy_denied` when its main post is already live and a reply or first comment was waiting; one a paused agent scheduled after a person's approval is also `blocked/policy_denied`. A series or evergreen post that belongs to a paused agent waits, stays active and goes on after the confirmation. So people confirm first and the operator releases after.
 - Only the operator CLI releases the instance (`instance_release`). Each held destination is then resolved in the needs-action inbox; a bulk release with a preview is not built yet.
 
@@ -373,7 +388,7 @@ A destination that loses its cover goes to `draft/approval_voided`, or to `block
 - Store wall time + IANA tz + derived UTC + `tzdb_version`.
 - DST gap → move forward; overlap → earlier offset (`tz_resolution` recorded).
 - **tzdata updates**: the wall time is the truth, the UTC instant is derived.
-  - The hourly `tz_recompute` cron task walks `sweep_workspaces`. Inside `withTenant()` it re-resolves every `scheduled` destination that isn't live yet and whose `tzdb_version` differs from the running process's `process.versions.tz`.
+  - The hourly `tz_recompute` cron task walks `sweep_workspaces`. Inside `withTenant()` it re-resolves every `scheduled` destination that isn't live yet and whose `tzdb_version` differs from the running process's `process.versions.tz`. It leaves one alone that a restore holds or will hold (see [Restore quarantine](#restore-quarantine-adr-0020)), because a new time would let it go out again.
   - It applies the same gap and overlap rules, and moves `scheduled_at`, `run_at` and `deadline_at` by the same delta. It then stamps `tz_resolution` and the new `tzdb_version`, and re-enqueues the publish job at the new instant. Each time it moves writes `destination.time_recomputed` with the system as the actor and the old instant, the new one and the `tzdb_version` in `args_summary`; a time that stays the same writes no row.
   - Rows that are already sending or verifying are never touched. The approval stays valid, because it binds the wall time and zone (ADR-0011).
 - The UI always shows the resolved instant and zone.

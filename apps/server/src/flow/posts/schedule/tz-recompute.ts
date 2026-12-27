@@ -42,6 +42,7 @@ function lockStale(trx: TenantDb, workspaceId: string, tzdb: string, after: stri
     .where(sql<boolean>`tzdb_version is distinct from ${tzdb}`)
     .where('lease_until', 'is', null)
     .where('claimed_attempt_id', 'is', null)
+    .where(sql<boolean>`not restore_in_doubt(restore_held, state, run_at)`)
     .where(({ not, exists, selectFrom }) =>
       not(
         exists(
