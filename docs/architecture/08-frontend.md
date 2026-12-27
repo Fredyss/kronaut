@@ -158,11 +158,12 @@
   - **Channels that stop working:** a stored destination that becomes unusable while the post is open blocks Save until it's unticked, so a save never drops one silently.
   - **Conflicts:** an edit is based on the version that was opened. A `version_conflict` is never retried, because that would overwrite someone else's change: the composer says the post changed and offers to reload it. Unchanged content isn't sent.
   - **Approvals:** on a post in review, a line says that saving changed content withdraws the open request. The server voids it (04).
+- **New session cookie:** a password or factor change gives the session a new cookie. A request of another tab that crosses it is refused, so the app sends it once more after half a second and shows the sign-in page only when that is refused too. Uploads and requests under `/v1/auth/` other than signing out aren't sent again.
 - **Autosave:** IndexedDB on every change (1 s debounce) + server revision; a multi-tab conflict banner.
 - **Budgets** (gzipped, CI `size-limit`):
   - shell + calendar ≤ 150 KB
   - shell message catalogs (en, sk, cs) lazy, ≤ 12 KB for en and ≤ 14 KB for sk and cs; en is preloaded
-  - each route catalog (per group and locale) ≤ 8 KB, except settings ≤ 12 KB, which holds the texts of most settings pages, the brand style and the second factor among them; the next page with many texts gets a group of its own
+  - each route catalog (per group and locale) ≤ 8 KB, except integrations ≤ 9 KB, which holds the keys, agents, their check and webhooks, and settings ≤ 12 KB, which holds the texts of most settings pages, the brand style and the second factor among them; the next page with many texts gets a group of its own
   - CSS ≤ 25 KB
   - route chunks ≤ 40 KB
   - editor ≤ 130 KB (preloaded on hover)
@@ -203,7 +204,7 @@
 - **Length:**
   - sk/cs UI strings run ~20–35% longer than English, so there are no fixed-width buttons.
   - Playwright visual snapshots run in `cs` (the longest).
-  - The `cs` visual snapshots are **not in yet**. Today `pnpm test:e2e` (`apps/server/e2e/`) runs a Chromium smoke suite against the real server, the built web app and a throwaway Postgres: setting the first password and signing in and out, signing in with an authenticator code, setting up and replacing an authenticator app, the channel list, scheduling a post with Slovak diacritics, and the display name and language settings. It also runs every drive of the agent's UI check ([Verify the UI](../../tools/verify/README.md)): the composer, the calendar post menu, API keys, the second factor, the add-channel dialog and approvals.
+  - The `cs` visual snapshots are **not in yet**. Today `pnpm test:e2e` (`apps/server/e2e/`) runs a Chromium smoke suite against the real server, the built web app and a throwaway Postgres: setting the first password and signing in and out, signing in with an authenticator code, setting up and replacing an authenticator app and checking the keys after it, the channel list, scheduling a post with Slovak diacritics, and the display name and language settings. It also runs every drive of the agent's UI check ([Verify the UI](../../tools/verify/README.md)): the composer, the calendar post menu, API keys, the second factor, the add-channel dialog and approvals.
 - **Server-side text:** text that only the server shows, in emails and on the data deletion status page, is in the mail catalog (`messages/mail/`), and the CLI has its own (`messages/cli/`), so neither ships to the browser. An email takes a line that the app shows too, such as a notification's, from the shell catalog. The machine-readable `code` stays English.
 - **Translation flow:**
   - English source → AI draft → native review by you.

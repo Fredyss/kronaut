@@ -11,8 +11,7 @@ import { notifyFor } from '../../records/notifications/write.ts';
 import type { AccountIncident } from './plan.ts';
 
 export type CredentialFence =
-  | { readonly id: string; readonly version: number }
-  | { readonly unchangedSince: Date };
+  { readonly id: string; readonly version: number } | { readonly unchangedSince: Date };
 
 export type ChannelIncidentKind = AccountIncident | 'auth_expiring';
 

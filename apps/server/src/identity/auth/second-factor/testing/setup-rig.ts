@@ -34,6 +34,9 @@ export interface SetupRig {
   mailWorks(works: boolean): void;
   tick(duration: Temporal.DurationLike): void;
   now(): Temporal.Instant;
+  // What a browser that once got this cookie would send now.
+  current(cookie: string): string;
+  renewed(cookie: string, response: Response): void;
   rows<T>(query: RawBuilder<T>): Promise<T[]>;
   stop(): Promise<void>;
 }
@@ -43,6 +46,11 @@ export function setupRig(urls: { readonly ownerUrl: string; readonly appUrl: str
   const db = createDatabase({ connectionString: urls.appUrl });
   const sent: MailMessage[] = [];
   const lines: string[] = [];
+  const renewals = new Map<string, string>();
+  const current = (cookie: string): string => {
+    const next = renewals.get(cookie);
+    return next === undefined ? cookie : current(next);
+  };
   let ahead = Temporal.Duration.from({ seconds: 0 });
   let works = true;
   const now = () => Temporal.Now.instant().add(ahead);
@@ -75,6 +83,11 @@ export function setupRig(urls: { readonly ownerUrl: string; readonly appUrl: str
       ahead = ahead.add(duration);
     },
     now,
+    current,
+    renewed: (cookie, response) => {
+      const next = cookieOf(response);
+      if (next !== '') renewals.set(current(cookie), next);
+    },
     rows: (query) => root.withActor(CLI, async (trx) => (await query.execute(trx)).rows),
     stop: async () => {
       await Promise.all([db.destroy(), root.destroy()]);
@@ -92,14 +105,16 @@ export async function post(
   body?: unknown,
   cookie?: string,
 ): Promise<Response> {
-  return await rig.instance.app.request(`${BASE}/v1/auth/${path}`, {
+  const response = await rig.instance.app.request(`${BASE}/v1/auth/${path}`, {
     method: 'POST',
     headers: {
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      ...(cookie === undefined ? {} : { cookie, origin: BASE }),
+      ...(cookie === undefined ? {} : { cookie: rig.current(cookie), origin: BASE }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+  if (cookie !== undefined) rig.renewed(cookie, response);
+  return response;
 }
 
 export function cookieOf(response: Response): string {
@@ -108,7 +123,8 @@ export function cookieOf(response: Response): string {
 }
 
 export async function me(rig: SetupRig, cookie: string) {
-  const response = await rig.instance.app.request(`${BASE}/v1/me`, { headers: { cookie } });
+  const headers = { cookie: rig.current(cookie) };
+  const response = await rig.instance.app.request(`${BASE}/v1/me`, { headers });
   if (response.status !== 200) return null;
   const body = (await response.json()) as {
     secondFactor: {

@@ -2,6 +2,7 @@ import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { auditsAbout } from '../../access/audit/testing.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
@@ -86,6 +87,14 @@ async function asked(post: PostDto, account: string) {
   return [state, at !== null];
 }
 
+async function whoAsked(post: PostDto, account: string) {
+  const { id } = await rowOf(post, account);
+  const rows = await owner.withActor(SYSTEM, (trx) => auditsAbout(trx, id));
+  return rows
+    .filter(({ action }) => action === 'destination.cancel_requested')
+    .map(({ actor_kind, surface }) => [actor_kind, surface]);
+}
+
 async function cancel(post: PostDto, account: string, auth: Auth = ownerAuth): Promise<Response> {
   const publicId = post.destinations.find(({ accountId }) => accountId === account)?.id;
   const { version } = await rowOf(post, account);
@@ -126,6 +135,8 @@ describe('stopping one channel of a post', () => {
     expect(await asked(post, accountA)).toEqual([state, true]);
     expect(await asked(post, accountB)).toEqual(['scheduled', false]);
     expect((await cancel(post, accountA)).status).toBe(409);
+    expect(await whoAsked(post, accountA)).toEqual([['user', 'ui']]);
+    expect(await whoAsked(post, accountB)).toEqual([]);
   });
 
   it.each([
@@ -140,5 +151,7 @@ describe('stopping one channel of a post', () => {
     await ok(await cancel(post, accountB, key));
     expect(await asked(post, accountB)).toEqual([state, true]);
     expect(await asked(post, accountA)).toEqual(['retry_wait', false]);
+    expect(await whoAsked(post, accountB)).toEqual([['grant', 'api']]);
+    expect(await whoAsked(post, accountA)).toEqual([]);
   });
 });

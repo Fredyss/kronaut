@@ -104,6 +104,7 @@ describe('session self routes', () => {
       user: { id: encodePublicId('user', userId), displayName: 'Self', email: EMAIL, locale: 'en' },
       instanceAdmin: false,
       instanceAdminsConfigured: false,
+      accessReviewDue: false,
       secondFactor: { totp: 'none', recoveryCodesLeft: 0, needed: true, setupUntil: null },
       sourceUrl: 'https://github.com/Fredyss/kronaut',
       workspaces: [

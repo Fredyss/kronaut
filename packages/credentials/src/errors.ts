@@ -1,9 +1,5 @@
 export type CredentialErrorCode =
-  | 'invalid_key'
-  | 'unknown_kek'
-  | 'decrypt_failed'
-  | 'unsupported_aad_version'
-  | 'invalid_aad';
+  'invalid_key' | 'unknown_kek' | 'decrypt_failed' | 'unsupported_aad_version' | 'invalid_aad';
 
 const MESSAGES: Readonly<Record<CredentialErrorCode, string>> = {
   invalid_key: 'Invalid key material or key configuration',

@@ -1,7 +1,13 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { errorOf, loginAs, PASSWORD, provisionTestWorkspace } from '../../../base/http/testing.ts';
+import {
+  BASE,
+  errorOf,
+  loginAs,
+  PASSWORD,
+  provisionTestWorkspace,
+} from '../../../base/http/testing.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import { oneProofAtATime } from '../proof.ts';
 import {
@@ -160,7 +166,23 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
       post(rig, 'totp/confirm', body, who.cookie),
       post(rig, 'totp/confirm', body, who.cookie),
     ]);
-    expect(answers.map(({ status }) => status).sort()).toEqual([200, 422]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 401]);
+  });
+
+  it.each(['set up', 'removed'])('leaves a copied cookie dead once it is %s', async (change) => {
+    const who =
+      change === 'removed' ? await withFactor(rig, 'copied-off') : await withRight('copied');
+    const copy = rig.current(who.cookie);
+    if ('secret' in who) {
+      const proof = { password: PASSWORD, code: codeFor(rig, who.secret) };
+      expect((await post(rig, 'totp/remove', proof, copy)).status).toBe(204);
+    } else {
+      await finish(rig, copy, await begin(rig, copy));
+    }
+    const headers = { cookie: copy };
+    const refused = await rig.instance.app.request(`${BASE}/v1/me`, { headers });
+    expect(refused.status).toBe(401);
+    expect(await me(rig, copy)).not.toBeNull();
   });
 
   it('dies with a password change', async () => {
@@ -168,6 +190,14 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
     const { setup, secret } = await begin(rig, who.cookie);
     const change = { currentPassword: PASSWORD, newPassword: 'a brand new passphrase' };
     expect((await post(rig, 'password/change', change, who.cookie)).status).toBe(204);
+    await expectConfirm(who.cookie, { setup, code: codeFor(rig, secret) }, 'setup_expired');
+  });
+
+  it('dies with the account state it was started on, even in the same session', async () => {
+    const who = await withRight('state');
+    const { setup, secret } = await begin(rig, who.cookie);
+    await rig.rows(sql`
+      insert into security_events (user_id, kind) values (${who.id}, 'user.second_factor_removed')`);
     await expectConfirm(who.cookie, { setup, code: codeFor(rig, secret) }, 'setup_expired');
   });
 

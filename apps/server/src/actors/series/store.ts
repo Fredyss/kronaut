@@ -110,8 +110,7 @@ export async function findSeries(
 type Owner = ReturnType<typeof ownerColumns>;
 
 type SeriesChange =
-  | { readonly state: 'stopped' }
-  | { readonly state: 'active'; readonly owner: Owner };
+  { readonly state: 'stopped' } | { readonly state: 'active'; readonly owner: Owner };
 
 export interface SeriesTarget {
   readonly workspaceId: string;

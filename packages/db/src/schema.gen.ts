@@ -748,6 +748,7 @@ export interface PostDestinations {
   remote_id: string | null;
   remote_url: string | null;
   resolution: string | null;
+  restore_held: Generated<boolean>;
   run_at: Timestamp | null;
   scheduled_at: Timestamp | null;
   scheduled_by_grant_id: string | null;
@@ -1024,6 +1025,7 @@ export interface RssFeeds {
   name: string;
   owner_user_id: string;
   paused_reason: string | null;
+  restore_held: Generated<boolean>;
   state: Generated<string>;
   template: string;
   updated_at: Generated<Timestamp>;

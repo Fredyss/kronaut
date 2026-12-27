@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { auditsAbout } from '../../access/audit/testing.ts';
 import {
   type Auth,
+  CLI,
   errorOf,
   fake,
   grantAuth,
@@ -110,6 +111,20 @@ describe('destinations.return_to_draft', () => {
     expect((await errorOf(refused)).code).toBe('conflict');
     expect((await destinationRow(target.destinationId)).state).toBe('failed');
     await ok(await returnToDraft(target, ownerAuth));
+  });
+
+  it('refuses one that a restore holds, to a person too (RES-02)', async () => {
+    const target = await failedWithConsent();
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ restore_held: true })
+        .where('id', '=', target.destinationId)
+        .execute(),
+    );
+    const response = await returnToDraft(target, ownerAuth);
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toMatchObject({ code: 'destination_live' });
   });
 
   it('refuses a destination that is not failed', async () => {

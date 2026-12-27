@@ -277,6 +277,7 @@ INSERT INTO expected_definer VALUES
   ('auth_login_lookup(text)', true, false),
   ('auth_create_user(text,text,text,text,text)', true, false),
   ('auth_user_workspaces(uuid)', true, false),
+  ('auth_sponsored_grants(uuid)', true, false),
   ('workspace_member_profiles()', true, false),
   ('workspace_member_email(text)', true, false),
   ('provision_organization(text,text,text,text)', true, false),
@@ -286,6 +287,8 @@ INSERT INTO expected_definer VALUES
   ('instance_mark_restored()', false, true),
   ('restore_end_review_links()', false, false),
   ('restore_pause_access()', false, false),
+  ('restore_hold_posts()', false, false),
+  ('restore_hold_feeds()', false, false),
   ('instance_release(uuid)', false, true),
   ('second_factor_missing(text)', false, true),
   ('second_factor_clear(uuid)', false, true),
@@ -511,7 +514,18 @@ SELECT set_config('app.workspace_id', '', false);
 SELECT instance_pause();
 SELECT pg_temp.must('TEN-07 operator pause keeps the original reason',
   (SELECT paused_reason FROM instance_state) = 'instance_id_mismatch');
+-- The rows above have no post, so the release that marks them runs without the foreign key checks.
+RESET ROLE;
+SET session_replication_role = replica;
+SET ROLE kronaut_operator;
 SELECT instance_release('00000000-0000-7000-8000-00000000f002');
+RESET ROLE;
+SET session_replication_role = origin;
+SELECT pg_temp.must('RES-02 the release holds what is past due or in flight, and nothing else',
+  (SELECT count(*) >= 1000 AND bool_and(restore_held = (state IN ('publishing','verifying')
+     OR (state = 'blocked' AND state_reason = 'restore_quarantine')
+     OR (state IN ('scheduled','retry_wait') AND run_at <= now()))) FROM post_destinations));
+SET ROLE kronaut_operator;
 SELECT pg_temp.must('TEN-07 operator release adopts the new id',
   (SELECT NOT publishing_paused AND instance_id = '00000000-0000-7000-8000-00000000f002' FROM instance_state));
 SELECT pg_temp.must('TEN-07 mark restored bumps the epoch', instance_mark_restored() = 1);
@@ -583,6 +597,10 @@ SELECT pg_temp.must_fail('auth: workspace picker refuses another user',
   $$SELECT * FROM auth_user_workspaces('00000000-0000-7000-8000-000000000003')$$, 'KR006');
 SELECT pg_temp.must_fail('auth: workspace picker refuses a null user',
   $$SELECT * FROM auth_user_workspaces(NULL)$$, 'KR006');
+SELECT pg_temp.must_fail('auth: sponsored grants refuse another user',
+  $$SELECT * FROM auth_sponsored_grants('00000000-0000-7000-8000-000000000003')$$, 'KR006');
+SELECT pg_temp.must_fail('auth: sponsored grants refuse a null user',
+  $$SELECT * FROM auth_sponsored_grants(NULL)$$, 'KR006');
 SELECT pg_temp.must('auth: login lookup', (SELECT user_id FROM auth_login_lookup('b@x')) = :U2);
 SELECT pg_temp.must('auth: valid session', (SELECT user_id FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = :U2);
 SELECT pg_temp.must('auth: session tells how it was opened', (SELECT opened_with FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = 'password');

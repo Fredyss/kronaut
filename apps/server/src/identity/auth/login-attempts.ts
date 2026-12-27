@@ -9,8 +9,7 @@ export interface LoginAttempt {
 }
 
 export type Counted =
-  | { readonly allowed: true }
-  | { readonly allowed: false; readonly retryAfterSeconds: number };
+  { readonly allowed: true } | { readonly allowed: false; readonly retryAfterSeconds: number };
 
 interface Limit {
   readonly firstWait: number;

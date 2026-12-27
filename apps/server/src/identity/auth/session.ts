@@ -60,17 +60,25 @@ function hashSessionToken(key: Uint8Array, token: string): Buffer {
   return hmacToken(key, token);
 }
 
+export function newSessionToken(key: Uint8Array): {
+  readonly token: string;
+  readonly hash: Buffer;
+} {
+  const token = randomToken(TOKEN_PREFIX.session);
+  return { token, hash: hashSessionToken(key, token) };
+}
+
 export async function createSession(
   db: TenantDb,
   key: Uint8Array,
   { userId, now, openedWith, reauthenticatedAt, enrolUntil }: NewSession,
 ): Promise<CreatedSession> {
-  const token = randomToken(TOKEN_PREFIX.session);
+  const { token, hash } = newSessionToken(key);
   const expiresAt = now.add({ milliseconds: SESSION_ABSOLUTE_MS });
   const row = await db
     .insertInto('sessions')
     .values({
-      token_hash: hashSessionToken(key, token),
+      token_hash: hash,
       user_id: userId,
       expires_at: expiresAt.toString(),
       idle_expires_at: now.add({ milliseconds: SESSION_IDLE_MS }).toString(),

@@ -103,7 +103,7 @@ describe('publish sweeps', () => {
     );
     try {
       expect(await sweepDue(deps)).toMatch(/^quarantined=[1-9]\d* enqueued=0$/);
-      expect(await reapLeases(deps)).toBe('retry=0 verifying=0 failed=0 canceled=0');
+      expect(await reapLeases(deps)).toBe('retry=0 verifying=0 failed=0 canceled=0 held=0');
     } finally {
       await owner.withActor(CLI, (trx) =>
         sql`update instance_state set publishing_paused = false, paused_reason = null`.execute(trx),

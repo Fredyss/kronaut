@@ -18,10 +18,7 @@ export interface VoteRequest {
 }
 
 export type VoteRefusal =
-  | 'link_ended'
-  | 'creator_cannot_approve'
-  | 'reviewer_links_off'
-  | 'invitee_is_member';
+  'link_ended' | 'creator_cannot_approve' | 'reviewer_links_off' | 'invitee_is_member';
 
 function snapshotAllows(snapshot: unknown, flag: string): boolean {
   return (

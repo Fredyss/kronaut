@@ -28,8 +28,7 @@ function resetError(error: unknown): string {
   return apiErrorMessage(code);
 }
 
-export function ResetPasswordPage() {
-  const token = useLinkToken();
+function PasswordForm({ token }: { readonly token: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const client = useApiClient();
   const navigate = useNavigate();
@@ -50,7 +49,6 @@ export function ResetPasswordPage() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (token === null) return;
     const form = new FormData(event.currentTarget);
     const password = String(form.get('password') ?? '');
     const confirm = String(form.get('confirm') ?? '');
@@ -60,6 +58,46 @@ export function ResetPasswordPage() {
   };
 
   const message = problem ?? (reset.error === null ? null : resetError(reset.error));
+  return (
+    <form className="flex flex-col gap-5" onSubmit={submit}>
+      {message === null ? null : (
+        <p role="alert" className="text-destructive text-sm">
+          {message}
+        </p>
+      )}
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="reset-password">{m.reset_password()}</Label>
+        <Input
+          id="reset-password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          aria-describedby="reset-password-hint"
+          required
+        />
+        <p id="reset-password-hint" className="text-muted-foreground text-xs">
+          {passwordHint()}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="reset-confirm">{m.reset_confirm()}</Label>
+        <Input
+          id="reset-confirm"
+          name="confirm"
+          type="password"
+          autoComplete="new-password"
+          required
+        />
+      </div>
+      <Button type="submit" disabled={reset.isPending}>
+        {reset.isPending ? m.reset_submitting() : m.reset_submit()}
+      </Button>
+    </form>
+  );
+}
+
+export function ResetPasswordPage() {
+  const token = useLinkToken();
   return (
     <AuthLayout>
       <Card>
@@ -75,40 +113,7 @@ export function ResetPasswordPage() {
               {m.reset_missing_token()}
             </p>
           ) : (
-            <form className="flex flex-col gap-5" onSubmit={submit}>
-              {message === null ? null : (
-                <p role="alert" className="text-destructive text-sm">
-                  {message}
-                </p>
-              )}
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="reset-password">{m.reset_password()}</Label>
-                <Input
-                  id="reset-password"
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  aria-describedby="reset-password-hint"
-                  required
-                />
-                <p id="reset-password-hint" className="text-muted-foreground text-xs">
-                  {passwordHint()}
-                </p>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="reset-confirm">{m.reset_confirm()}</Label>
-                <Input
-                  id="reset-confirm"
-                  name="confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                />
-              </div>
-              <Button type="submit" disabled={reset.isPending}>
-                {reset.isPending ? m.reset_submitting() : m.reset_submit()}
-              </Button>
-            </form>
+            <PasswordForm key={token} token={token} />
           )}
         </CardContent>
       </Card>

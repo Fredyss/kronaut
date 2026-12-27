@@ -20,5 +20,5 @@
 
 ## Gotchas
 
-- The drive never sets a factor up: the signed-in owner is shared by all drives. `apps/server/e2e/second-factor.e2e.ts` does the whole setup and a replacement with a person of its own.
+- The drive never sets a factor up: the signed-in owner is shared by all drives. `apps/server/e2e/second-factor.e2e.ts` does the whole setup, a replacement and the check of keys after it with a person of its own.
 - The bar stays hidden in `localStorage` for a week, so a new browser context shows it again.

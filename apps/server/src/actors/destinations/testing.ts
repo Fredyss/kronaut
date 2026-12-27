@@ -15,6 +15,8 @@ import {
 } from '../../flow/posts/testing.ts';
 
 export type Needed =
+  | 'scheduled'
+  | 'verifying'
   | 'failed'
   | 'blocked'
   | 'unconfirmed'
@@ -23,6 +25,12 @@ export type Needed =
   | 'chain_next';
 
 const STEPS: Record<Needed, readonly string[]> = {
+  scheduled: [],
+  verifying: [
+    `state = 'publishing', state_reason = null, lease_until = now() + interval '2 minutes',
+     claimed_attempt_id = gen_random_uuid()`,
+    `state = 'verifying', state_reason = 'ambiguous_response', lease_until = null`,
+  ],
   failed: [`state = 'failed', state_reason = 'permanent_error'`],
   blocked: [`state = 'blocked', state_reason = 'account_needs_reauth'`],
   awaiting_manual: [`state = 'awaiting_manual', state_reason = null`],
