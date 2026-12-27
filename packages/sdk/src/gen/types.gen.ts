@@ -659,6 +659,7 @@ export type AuthMeResponses = {
      * OK
      */
     200: {
+        accessReviewDue: boolean;
         instanceAdmin: boolean;
         instanceAdminsConfigured: boolean;
         secondFactor: {
@@ -719,6 +720,70 @@ export type AuthMeUpdateResponses = {
 };
 
 export type AuthMeUpdateResponse = AuthMeUpdateResponses[keyof AuthMeUpdateResponses];
+
+export type AuthAccessReviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/access-review';
+};
+
+export type AuthAccessReviewErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthAccessReviewError = AuthAccessReviewErrors[keyof AuthAccessReviewErrors];
+
+export type AuthAccessReviewResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            canRevoke: boolean;
+            createdAt: string;
+            id: string;
+            kind: 'api_key' | 'oauth';
+            name: string;
+            redirectHost: string | null;
+            verifiedHost: string | null;
+            workspaceId: string;
+            workspaceName: string;
+        }>;
+    };
+};
+
+export type AuthAccessReviewResponse = AuthAccessReviewResponses[keyof AuthAccessReviewResponses];
+
+export type AuthAccessReviewConfirmData = {
+    body: {
+        shown: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/access-review';
+};
+
+export type AuthAccessReviewConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthAccessReviewConfirmError = AuthAccessReviewConfirmErrors[keyof AuthAccessReviewConfirmErrors];
+
+export type AuthAccessReviewConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AuthAccessReviewConfirmResponse = AuthAccessReviewConfirmResponses[keyof AuthAccessReviewConfirmResponses];
 
 export type MetaDeletionStatusData = {
     body?: never;

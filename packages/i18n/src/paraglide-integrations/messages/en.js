@@ -154,6 +154,18 @@
 /** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
 /** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
+/** @typedef {{}} Integrations_Review_AskInputs */
+/** @typedef {{}} Integrations_Review_BodyInputs */
+/** @typedef {{}} Integrations_Review_ContinueInputs */
+/** @typedef {{}} Integrations_Review_EmptyInputs */
+/** @typedef {{}} Integrations_Review_Keep_AgentInputs */
+/** @typedef {{}} Integrations_Review_Kind_AgentInputs */
+/** @typedef {{}} Integrations_Review_MineInputs */
+/** @typedef {{}} Integrations_Review_NewInputs */
+/** @typedef {{}} Integrations_Review_Revoke_AgentInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Review_SinceInputs */
+/** @typedef {{}} Integrations_Review_TitleInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Review_Went_ToInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
 /** @typedef {{}} Integrations_Standing_CapInputs */
 /** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
@@ -881,6 +893,54 @@ export const integrations_paused_self_approval = /** @type {(inputs: Integration
 
 export const integrations_read_only = /** @type {(inputs: Integrations_Read_OnlyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Only owners and admins can change these settings.`)
+};
+
+export const integrations_review_ask = /** @type {(inputs: Integrations_Review_AskInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not yours? Ask an owner or admin of this workspace to revoke it.`)
+};
+
+export const integrations_review_body = /** @type {(inputs: Integrations_Review_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The way you sign in has changed. Someone who knew your old password could have made a key or let an agent in. Revoke what you don't recognize.`)
+};
+
+export const integrations_review_continue = /** @type {(inputs: Integrations_Review_ContinueInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Continue`)
+};
+
+export const integrations_review_empty = /** @type {(inputs: Integrations_Review_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No active keys or agents are left.`)
+};
+
+export const integrations_review_keep_agent = /** @type {(inputs: Integrations_Review_Keep_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep agent`)
+};
+
+export const integrations_review_kind_agent = /** @type {(inputs: Integrations_Review_Kind_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Connected agent`)
+};
+
+export const integrations_review_mine = /** @type {(inputs: Integrations_Review_MineInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The rest is mine`)
+};
+
+export const integrations_review_new = /** @type {(inputs: Integrations_Review_NewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A key or agent was added in the meantime. Check the list again.`)
+};
+
+export const integrations_review_revoke_agent = /** @type {(inputs: Integrations_Review_Revoke_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoke`)
+};
+
+export const integrations_review_since = /** @type {(inputs: Integrations_Review_SinceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Added ${i?.time}`)
+};
+
+export const integrations_review_title = /** @type {(inputs: Integrations_Review_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Check your keys and agents`)
+};
+
+export const integrations_review_went_to = /** @type {(inputs: Integrations_Review_Went_ToInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Its sign-in went to ${i?.host}`)
 };
 
 export const integrations_secret_done = /** @type {(inputs: Integrations_Secret_DoneInputs) => LocalizedString} */ () => {

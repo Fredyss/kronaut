@@ -31,6 +31,7 @@ import { calendarSearch } from './views/calendar/search.ts';
 type RouterContext = {
   readonly queryClient: QueryClient;
   readonly client: Client;
+  readonly openPath: () => string | undefined;
 };
 
 function Root() {
@@ -80,13 +81,12 @@ const reviewRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/review.tsx'), 'ReviewPage'),
 });
 
-async function signedIn({
-  context,
-  location,
-}: {
+type OpenedPage = {
   readonly context: RouterContext;
   readonly location: ParsedLocation;
-}): Promise<void> {
+};
+
+async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
     const me = await context.queryClient.ensureQueryData(meQuery(context.client));
     await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
@@ -98,10 +98,21 @@ async function signedIn({
   }
 }
 
+// Only when the path changes, so a page with unsaved work stays.
+function reviewFirst({ context, location }: OpenedPage): void {
+  const me = context.queryClient.getQueryData(meQuery(context.client).queryKey);
+  if (me?.accessReviewDue && location.pathname !== context.openPath()) {
+    throw redirect({ to: '/access-review', search: { next: location.href } });
+  }
+}
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
-  beforeLoad: signedIn,
+  beforeLoad: async (page) => {
+    await signedIn(page);
+    reviewFirst(page);
+  },
   component: AppShell,
 });
 
@@ -115,6 +126,7 @@ const agentConsentRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/agent-auth/authorize',
   validateSearch: consentSearch,
+  beforeLoad: reviewFirst,
   component: lazyRouteComponent(
     () => import('./routes/settings/integrations-api-keys.tsx'),
     'AgentConsentPage',
@@ -127,6 +139,17 @@ const secondFactorRoute = createRoute({
   component: lazyRouteComponent(
     () => import('./routes/settings/settings-second-factor.tsx'),
     'SecondFactorPage',
+  ),
+});
+
+const accessReviewRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: '/access-review',
+  validateSearch: (search: Record<string, unknown>): { readonly next?: string } =>
+    typeof search.next === 'string' ? { next: search.next } : {},
+  component: lazyRouteComponent(
+    () => import('./routes/settings/integrations-api-keys.tsx'),
+    'AccessReviewPage',
   ),
 });
 
@@ -201,7 +224,7 @@ const routeTree = rootRoute.addChildren([
   resetPasswordRoute,
   setupLinkRoute,
   reviewRoute,
-  signedInRoute.addChildren([agentConsentRoute, secondFactorRoute]),
+  signedInRoute.addChildren([agentConsentRoute, secondFactorRoute, accessReviewRoute]),
   appRoute.addChildren([
     homeRoute,
     channelsRoute,
@@ -234,7 +257,8 @@ export function createApp(client: Client, history?: RouterHistory) {
     queryClient.clear();
     void router?.navigate({ to: '/login', search: { reason: 'expired' } });
   }
-  router = buildRouter({ queryClient, client }, history);
+  const openPath = () => router?.state.resolvedLocation?.pathname;
+  router = buildRouter({ queryClient, client, openPath }, history);
   return { router, queryClient };
 }
 
