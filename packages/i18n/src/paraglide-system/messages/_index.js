@@ -9,6 +9,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Api_TitleInputs */
 /** @typedef {{ version: NonNullable<unknown> }} System_Api_VersionInputs */
 /** @typedef {{}} System_Api_WarnInputs */
+/** @typedef {{}} System_Broker_AboutInputs */
+/** @typedef {{ command: NonNullable<unknown> }} System_Broker_FixInputs */
+/** @typedef {{}} System_Broker_Not_AnsweringInputs */
+/** @typedef {{}} System_Broker_TitleInputs */
+/** @typedef {{}} System_Broker_UnreachableInputs */
 /** @typedef {{ duration: NonNullable<unknown> }} System_Cron_DurationInputs */
 /** @typedef {{}} System_Cron_FailedInputs */
 /** @typedef {{ when: NonNullable<unknown> }} System_Cron_Last_RunInputs */
@@ -241,6 +246,81 @@ export const system_api_warn = /** @type {((inputs?: System_Api_WarnInputs, opti
 	if (locale === "sk") return __sk.system_api_warn(inputs)
 	if (locale === "cs") return __cs.system_api_warn(inputs)
 	return __en.system_api_warn(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The separate part of Kronaut that will handle stored passwords and keys." |
+*
+* @param {System_Broker_AboutInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_about = /** @type {((inputs?: System_Broker_AboutInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_AboutInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_about(inputs)
+	if (locale === "cs") return __cs.system_broker_about(inputs)
+	return __en.system_broker_about(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut can't reach the broker. Check on the server that its container is running and read its log: {command}" |
+*
+* @param {System_Broker_FixInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_fix = /** @type {((inputs: System_Broker_FixInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_FixInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_fix(inputs)
+	if (locale === "cs") return __cs.system_broker_fix(inputs)
+	return __en.system_broker_fix(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not answering" |
+*
+* @param {System_Broker_Not_AnsweringInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_not_answering = /** @type {((inputs?: System_Broker_Not_AnsweringInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_Not_AnsweringInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_not_answering(inputs)
+	if (locale === "cs") return __cs.system_broker_not_answering(inputs)
+	return __en.system_broker_not_answering(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Broker" |
+*
+* @param {System_Broker_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_title = /** @type {((inputs?: System_Broker_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_title(inputs)
+	if (locale === "cs") return __cs.system_broker_title(inputs)
+	return __en.system_broker_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not reachable" |
+*
+* @param {System_Broker_UnreachableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_unreachable = /** @type {((inputs?: System_Broker_UnreachableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_UnreachableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_unreachable(inputs)
+	if (locale === "cs") return __cs.system_broker_unreachable(inputs)
+	return __en.system_broker_unreachable(inputs)
 });
 /**
 * | output |

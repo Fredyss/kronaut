@@ -8,8 +8,9 @@ import {
   enqueueVerify,
   ensurePublishJob,
   ensureVerifyJob,
-} from '../../infrastructure/jobs/jobs.ts';
-import { currentLaterItem, failedReason, failLaterItem } from './chain-step.ts';
+} from '../../infrastructure/jobs/destination-jobs.ts';
+import { currentItem, hasLateLimit, selectItems } from './chain.ts';
+import { failedReason, failLaterItem, failUnsentItem, laterItem } from './chain-step.ts';
 import { firstCheckAt, retry } from './plan.ts';
 import type { PublishDeps } from './task.ts';
 import { auditTransition, type DestinationRef, transition } from './transition.ts';
@@ -191,9 +192,10 @@ async function reapUnsent(
   attemptId: string,
 ): Promise<'retry' | 'failed'> {
   const { workspaceId, id } = ref;
-  const later = await currentLaterItem(trx, { workspaceId, id });
+  const items = await selectItems(trx, { workspaceId, id });
+  const later = laterItem(currentItem(items));
   const deadline =
-    dest.deadline_at === null || later !== undefined ? null : dest.deadline_at.getTime();
+    dest.deadline_at === null || !hasLateLimit(items) ? null : dest.deadline_at.getTime();
   const retried = retry('interrupted_safe', 'interrupted', {
     afterPublic: false,
     attemptCount: dest.attempt_count,
@@ -220,13 +222,7 @@ async function reapUnsent(
     return 'retry';
   }
   if (later === undefined) {
-    await trx
-      .updateTable('destination_items')
-      .set({ state: 'failed' })
-      .where('workspace_id', '=', workspaceId)
-      .where('destination_id', '=', id)
-      .where('state', '=', 'sending')
-      .execute();
+    await failUnsentItem(trx, { workspaceId, id });
   } else {
     await failLaterItem(trx, { workspaceId, id }, later);
   }

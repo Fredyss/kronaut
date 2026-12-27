@@ -8,7 +8,9 @@ export type ApiError = {
     error: {
         code: string;
         details?: Array<{
+            character?: string;
             code: string;
+            limit?: number;
             path: string;
         }>;
         message: string;
@@ -395,7 +397,9 @@ export type AuthPasswordResetResponses = {
     /**
      * OK
      */
-    204: void;
+    200: {
+        setup: boolean;
+    };
 };
 
 export type AuthPasswordResetResponse = AuthPasswordResetResponses[keyof AuthPasswordResetResponses];
@@ -459,6 +463,181 @@ export type AuthReauthenticateResponses = {
 
 export type AuthReauthenticateResponse = AuthReauthenticateResponses[keyof AuthReauthenticateResponses];
 
+export type AuthRecoveryCodesData = {
+    body: {
+        code: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/recovery-codes';
+};
+
+export type AuthRecoveryCodesErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthRecoveryCodesError = AuthRecoveryCodesErrors[keyof AuthRecoveryCodesErrors];
+
+export type AuthRecoveryCodesResponses = {
+    /**
+     * OK
+     */
+    200: {
+        recoveryCodes: Array<string>;
+    };
+};
+
+export type AuthRecoveryCodesResponse = AuthRecoveryCodesResponses[keyof AuthRecoveryCodesResponses];
+
+export type AuthSetupLinkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/setup-link';
+};
+
+export type AuthSetupLinkErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthSetupLinkError = AuthSetupLinkErrors[keyof AuthSetupLinkErrors];
+
+export type AuthSetupLinkResponses = {
+    /**
+     * OK
+     */
+    200: {
+        mailed: boolean;
+    };
+};
+
+export type AuthSetupLinkResponse = AuthSetupLinkResponses[keyof AuthSetupLinkResponses];
+
+export type AuthSetupLinkOpenData = {
+    body: {
+        password: string;
+        token: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/setup-link/open';
+};
+
+export type AuthSetupLinkOpenErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthSetupLinkOpenError = AuthSetupLinkOpenErrors[keyof AuthSetupLinkOpenErrors];
+
+export type AuthSetupLinkOpenResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AuthSetupLinkOpenResponse = AuthSetupLinkOpenResponses[keyof AuthSetupLinkOpenResponses];
+
+export type AuthTotpConfirmData = {
+    body: {
+        code: string;
+        setup: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/totp/confirm';
+};
+
+export type AuthTotpConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthTotpConfirmError = AuthTotpConfirmErrors[keyof AuthTotpConfirmErrors];
+
+export type AuthTotpConfirmResponses = {
+    /**
+     * OK
+     */
+    200: {
+        recoveryCodes: Array<string>;
+    };
+};
+
+export type AuthTotpConfirmResponse = AuthTotpConfirmResponses[keyof AuthTotpConfirmResponses];
+
+export type AuthTotpRemoveData = {
+    body: {
+        code: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/totp/remove';
+};
+
+export type AuthTotpRemoveErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthTotpRemoveError = AuthTotpRemoveErrors[keyof AuthTotpRemoveErrors];
+
+export type AuthTotpRemoveResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AuthTotpRemoveResponse = AuthTotpRemoveResponses[keyof AuthTotpRemoveResponses];
+
+export type AuthTotpStartData = {
+    body: {
+        code?: string;
+        password?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/totp/start';
+};
+
+export type AuthTotpStartErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthTotpStartError = AuthTotpStartErrors[keyof AuthTotpStartErrors];
+
+export type AuthTotpStartResponses = {
+    /**
+     * OK
+     */
+    200: {
+        secret: string;
+        setup: string;
+        uri: string;
+    };
+};
+
+export type AuthTotpStartResponse = AuthTotpStartResponses[keyof AuthTotpStartResponses];
+
 export type AuthMeData = {
     body?: never;
     path?: never;
@@ -483,6 +662,9 @@ export type AuthMeResponses = {
         instanceAdmin: boolean;
         instanceAdminsConfigured: boolean;
         secondFactor: {
+            needed: boolean;
+            recoveryCodesLeft: number;
+            setupUntil: string | null;
             totp: 'on' | 'off' | 'none';
         };
         sourceUrl: string;
@@ -787,22 +969,38 @@ export type ReviewPostsResponses = {
         items: Array<{
             approval: {
                 /**
+                 * The link's creator, or a key they sponsor, opened this request and the policy doesn't let them approve it, so an approval here never counts (ADR-0090).
+                 */
+                creatorRequested: boolean;
+                /**
                  * The link's creator already approved, in the app or through another of their links, so an approval here adds no vote (ADR-0090).
                  */
                 creatorVoted: boolean;
                 destinationIds: Array<string>;
                 /**
+                 * The approval also covers network settings, such as a title or a switch turned on, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.
+                 */
+                hasUnseenSettings: boolean;
+                /**
                  * A destination of the request needs a person to consent in the app, so a reviewer cannot approve it.
                  */
                 needsConsent: boolean;
                 note: string | null;
+                /**
+                 * Whether the approval policy lets a reviewer decide this request: it has to allow it now and have allowed it when the request was opened (ADR-0090).
+                 */
+                policyAllows: boolean;
                 requestId: string;
+                /**
+                 * How many minutes the post may move from its scheduled time without a new approval; null when the request binds no time, and then the post's scheduleLocal is null too.
+                 */
+                toleranceMin: number | null;
                 /**
                  * What to look at in the frozen content before deciding. A warning never blocks an approval.
                  */
                 warnings: {
                     /**
-                     * False when the frozen content of a destination could not be read, so these warnings miss it.
+                     * False when some of the frozen content could not be read or was too long to check, so these warnings miss it.
                      */
                     complete: boolean;
                     /**
@@ -831,7 +1029,7 @@ export type ReviewPostsResponses = {
                         typed: string | null;
                     }>;
                     /**
-                     * Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls.
+                     * Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls, or were too long to check.
                      */
                     settings: boolean;
                     /**
@@ -845,6 +1043,7 @@ export type ReviewPostsResponses = {
                 channelName: string;
                 id: string;
                 items: Array<{
+                    delayMinutes: number | null;
                     doc: {
                         [key: string]: unknown;
                     };
@@ -868,6 +1067,9 @@ export type ReviewPostsResponses = {
                 state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             }>;
             id: string;
+            /**
+             * While an approval request is open, the time that request binds; null when it binds none.
+             */
             scheduleLocal: string | null;
             scheduleTz: string | null;
         }>;
@@ -1034,15 +1236,50 @@ export type AgentAuthConnectedListResponses = {
             connectedAt: string;
             id: string;
             lastUsedAt: string | null;
+            loopback: boolean;
+            paused: boolean;
+            redirectHost: string | null;
             resourceScope: 'workspace' | 'restricted';
             scopes: Array<string>;
             sponsorId: string;
             sponsorName: string | null;
+            verifiedHost: string | null;
         }>;
     };
 };
 
 export type AgentAuthConnectedListResponse = AgentAuthConnectedListResponses[keyof AgentAuthConnectedListResponses];
+
+export type AgentAuthConnectedConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        grantId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/agent-auth/connected/{grantId}/confirm';
+};
+
+export type AgentAuthConnectedConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthConnectedConfirmError = AgentAuthConnectedConfirmErrors[keyof AgentAuthConnectedConfirmErrors];
+
+export type AgentAuthConnectedConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AgentAuthConnectedConfirmResponse = AgentAuthConnectedConfirmResponses[keyof AgentAuthConnectedConfirmResponses];
 
 export type AgentAuthConnectedRevokeData = {
     body?: never;
@@ -1181,6 +1418,7 @@ export type AnalyticsSummaryData = {
         channel?: string;
         brand?: string;
         group?: string;
+        publishType?: string;
     };
     url: '/v1/workspaces/{workspaceId}/analytics/summary';
 };
@@ -1281,6 +1519,10 @@ export type ApprovalsPolicyResponses = {
      */
     200: {
         brands: Array<{
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             brandId: string | null;
             mode: 'none' | 'required';
@@ -1290,12 +1532,20 @@ export type ApprovalsPolicyResponses = {
             version: number;
         }>;
         effective: {
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             mode: 'none' | 'required';
             requiredApprovals: number;
             rescheduleToleranceMin: number;
         };
         workspace: {
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             brandId: string | null;
             mode: 'none' | 'required';
@@ -1311,6 +1561,10 @@ export type ApprovalsPolicyResponse = ApprovalsPolicyResponses[keyof ApprovalsPo
 
 export type ApprovalsPolicyUpdateData = {
     body: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         expectedVersion?: number;
         mode: 'none' | 'required';
@@ -1341,6 +1595,10 @@ export type ApprovalsPolicyUpdateResponses = {
      * OK
      */
     200: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         brandId: string | null;
         mode: 'none' | 'required';
@@ -1386,6 +1644,10 @@ export type ApprovalsBrandPolicyDeleteResponse = ApprovalsBrandPolicyDeleteRespo
 
 export type ApprovalsBrandPolicyUpdateData = {
     body: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         expectedVersion?: number;
         mode: 'none' | 'required';
@@ -1417,6 +1679,10 @@ export type ApprovalsBrandPolicyUpdateResponses = {
      * OK
      */
     200: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         brandId: string | null;
         mode: 'none' | 'required';
@@ -1498,7 +1764,7 @@ export type ApprovalsDecideResponses = {
          */
         warnings: {
             /**
-             * False when the frozen content of a destination could not be read, so these warnings miss it.
+             * False when some of the frozen content could not be read or was too long to check, so these warnings miss it.
              */
             complete: boolean;
             /**
@@ -1600,7 +1866,7 @@ export type ApprovalsWithdrawResponses = {
          */
         warnings: {
             /**
-             * False when the frozen content of a destination could not be read, so these warnings miss it.
+             * False when some of the frozen content could not be read or was too long to check, so these warnings miss it.
              */
             complete: boolean;
             /**
@@ -1637,6 +1903,271 @@ export type ApprovalsWithdrawResponses = {
 };
 
 export type ApprovalsWithdrawResponse = ApprovalsWithdrawResponses[keyof ApprovalsWithdrawResponses];
+
+export type BrandImagesMakeData = {
+    body: {
+        /**
+         * Which of the brand's colours is behind the text; the first readable one of main, accent, light and dark when left out.
+         */
+        background?: 'main' | 'accent' | 'light' | 'dark';
+        /**
+         * The brand image this one was made from, so it keeps who wrote its words.
+         */
+        basedOn?: string;
+        brandId: string;
+        format: 'square' | 'portrait' | 'story' | 'landscape';
+        /**
+         * One of the brand's layouts.
+         */
+        layout: 'headline' | 'photo' | 'quote' | 'event' | 'number' | 'list' | 'product';
+        /**
+         * An image from the media library.
+         */
+        photoId?: string;
+        /**
+         * The texts of the layout by their id.
+         */
+        texts: {
+            [key: string]: string;
+        };
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brand-images';
+};
+
+export type BrandImagesMakeErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandImagesMakeError = BrandImagesMakeErrors[keyof BrandImagesMakeErrors];
+
+export type BrandImagesMakeResponses = {
+    /**
+     * OK
+     */
+    201: {
+        aiGenerated: boolean;
+        altText: string | null;
+        bytes: number | null;
+        createdAt: string;
+        duplicateOf: string | null;
+        durationMs: number | null;
+        frameRate: number | null;
+        height: number | null;
+        id: string;
+        kind: 'image' | 'video';
+        mime: string | null;
+        rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
+        sha256: string | null;
+        state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
+        width: number | null;
+    };
+};
+
+export type BrandImagesMakeResponse = BrandImagesMakeResponses[keyof BrandImagesMakeResponses];
+
+export type BrandImagesPreviewData = {
+    body: {
+        /**
+         * Which of the brand's colours is behind the text; the first readable one of main, accent, light and dark when left out.
+         */
+        background?: 'main' | 'accent' | 'light' | 'dark';
+        brandId: string;
+        format: 'square' | 'portrait' | 'story' | 'landscape';
+        /**
+         * One of the brand's layouts.
+         */
+        layout: 'headline' | 'photo' | 'quote' | 'event' | 'number' | 'list' | 'product';
+        look?: {
+            colours: {
+                accent: string;
+                dark: string;
+                light: string;
+                main: string;
+            };
+            headingFont: 'geist' | 'archivo' | 'anton' | 'bricolage-grotesque' | 'space-grotesk' | 'syne' | 'unbounded' | 'fraunces' | 'instrument-serif';
+            logos: {
+                onDark: string | null;
+                onLight: string | null;
+            };
+            textFont: 'inter' | 'geist' | 'dm-sans' | 'space-grotesk' | 'source-serif-4';
+        };
+        /**
+         * An image from the media library.
+         */
+        photoId?: string;
+        /**
+         * The texts of the layout by their id.
+         */
+        texts: {
+            [key: string]: string;
+        };
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brand-images/preview';
+};
+
+export type BrandImagesPreviewErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandImagesPreviewError = BrandImagesPreviewErrors[keyof BrandImagesPreviewErrors];
+
+export type BrandImagesPreviewResponses = {
+    /**
+     * OK
+     */
+    200: {
+        dataBase64: string;
+        height: number;
+        width: number;
+    };
+};
+
+export type BrandImagesPreviewResponse = BrandImagesPreviewResponses[keyof BrandImagesPreviewResponses];
+
+export type BrandImagesGetData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        mediaId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brand-images/{mediaId}';
+};
+
+export type BrandImagesGetErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandImagesGetError = BrandImagesGetErrors[keyof BrandImagesGetErrors];
+
+export type BrandImagesGetResponses = {
+    /**
+     * OK
+     */
+    200: {
+        agentWords: boolean;
+        background: 'main' | 'accent' | 'light' | 'dark';
+        brandId: string;
+        format: string;
+        layout: string;
+        layoutVersion: number;
+        mediaId: string;
+        photoId: string | null;
+        styleVersion: number;
+        texts: {
+            [key: string]: string;
+        };
+    };
+};
+
+export type BrandImagesGetResponse = BrandImagesGetResponses[keyof BrandImagesGetResponses];
+
+export type BrandsStylesData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brand-styles';
+};
+
+export type BrandsStylesErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandsStylesError = BrandsStylesErrors[keyof BrandsStylesErrors];
+
+export type BrandsStylesResponses = {
+    /**
+     * OK
+     */
+    200: {
+        catalogue: {
+            formats: Array<{
+                height: number;
+                id: 'square' | 'portrait' | 'story' | 'landscape';
+                width: number;
+            }>;
+            headingFonts: Array<{
+                id: string;
+                name: string;
+            }>;
+            layouts: Array<{
+                id: string;
+                photo: 'none' | 'optional' | 'required';
+                texts: Array<{
+                    id: string;
+                    maxLength: number;
+                    required: boolean;
+                }>;
+            }>;
+            textFonts: Array<{
+                id: string;
+                name: string;
+            }>;
+        };
+        items: Array<{
+            backgrounds: Array<'main' | 'accent' | 'light' | 'dark'>;
+            brandId: string;
+            colours: {
+                accent: string;
+                dark: string;
+                light: string;
+                main: string;
+            };
+            headingFont: string;
+            layouts: Array<string>;
+            logos: {
+                onDark: {
+                    height: number;
+                    id: string;
+                    url: string;
+                    width: number;
+                } | null;
+                onLight: {
+                    height: number;
+                    id: string;
+                    url: string;
+                    width: number;
+                } | null;
+            };
+            textFont: string;
+            tone: {
+                avoid: Array<string>;
+                description: string;
+                samples: Array<string>;
+                use: Array<string>;
+            };
+            updatedAt: string;
+            version: number;
+        }>;
+    };
+};
+
+export type BrandsStylesResponse = BrandsStylesResponses[keyof BrandsStylesResponses];
 
 export type BrandsListData = {
     body?: never;
@@ -1750,6 +2281,130 @@ export type BrandsUpdateResponses = {
 };
 
 export type BrandsUpdateResponse = BrandsUpdateResponses[keyof BrandsUpdateResponses];
+
+export type BrandsLogoAddData = {
+    body: {
+        dataBase64: string;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        brandId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brands/{brandId}/logos';
+};
+
+export type BrandsLogoAddErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandsLogoAddError = BrandsLogoAddErrors[keyof BrandsLogoAddErrors];
+
+export type BrandsLogoAddResponses = {
+    /**
+     * OK
+     */
+    201: {
+        height: number;
+        id: string;
+        url: string;
+        width: number;
+    };
+};
+
+export type BrandsLogoAddResponse = BrandsLogoAddResponses[keyof BrandsLogoAddResponses];
+
+export type BrandsStyleSaveData = {
+    body: {
+        colours: {
+            accent: string;
+            dark: string;
+            light: string;
+            main: string;
+        };
+        expectedVersion: number;
+        headingFont: 'geist' | 'archivo' | 'anton' | 'bricolage-grotesque' | 'space-grotesk' | 'syne' | 'unbounded' | 'fraunces' | 'instrument-serif';
+        layouts: Array<'headline' | 'photo' | 'quote' | 'event' | 'number' | 'list' | 'product'>;
+        logos: {
+            onDark: string | null;
+            onLight: string | null;
+        };
+        textFont: 'inter' | 'geist' | 'dm-sans' | 'space-grotesk' | 'source-serif-4';
+        tone: {
+            avoid: Array<string>;
+            description: string;
+            samples: Array<string>;
+            use: Array<string>;
+        };
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        brandId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brands/{brandId}/style';
+};
+
+export type BrandsStyleSaveErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandsStyleSaveError = BrandsStyleSaveErrors[keyof BrandsStyleSaveErrors];
+
+export type BrandsStyleSaveResponses = {
+    /**
+     * OK
+     */
+    200: {
+        backgrounds: Array<'main' | 'accent' | 'light' | 'dark'>;
+        brandId: string;
+        colours: {
+            accent: string;
+            dark: string;
+            light: string;
+            main: string;
+        };
+        headingFont: string;
+        layouts: Array<string>;
+        logos: {
+            onDark: {
+                height: number;
+                id: string;
+                url: string;
+                width: number;
+            } | null;
+            onLight: {
+                height: number;
+                id: string;
+                url: string;
+                width: number;
+            } | null;
+        };
+        textFont: string;
+        tone: {
+            avoid: Array<string>;
+            description: string;
+            samples: Array<string>;
+            use: Array<string>;
+        };
+        updatedAt: string;
+        version: number;
+    };
+};
+
+export type BrandsStyleSaveResponse = BrandsStyleSaveResponses[keyof BrandsStyleSaveResponses];
 
 export type ChannelsListData = {
     body?: never;
@@ -2436,7 +3091,8 @@ export type GrantsListResponses = {
             revokedAt: string | null;
             scopes: Array<string>;
             sponsorId: string;
-            status: 'active' | 'expired' | 'revoked';
+            sponsorName: string | null;
+            status: 'active' | 'paused' | 'expired' | 'revoked';
             tokenPrefix: string | null;
         }>;
         nextCursor: string | null;
@@ -2494,13 +3150,75 @@ export type GrantsCreateResponses = {
         revokedAt: string | null;
         scopes: Array<string>;
         sponsorId: string;
-        status: 'active' | 'expired' | 'revoked';
+        sponsorName: string | null;
+        status: 'active' | 'paused' | 'expired' | 'revoked';
         token: string;
         tokenPrefix: string | null;
     };
 };
 
 export type GrantsCreateResponse = GrantsCreateResponses[keyof GrantsCreateResponses];
+
+export type GrantsPausedData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/grants/paused';
+};
+
+export type GrantsPausedErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GrantsPausedError = GrantsPausedErrors[keyof GrantsPausedErrors];
+
+export type GrantsPausedResponses = {
+    /**
+     * OK
+     */
+    200: {
+        agents: number;
+        standingApprovals: number;
+    };
+};
+
+export type GrantsPausedResponse = GrantsPausedResponses[keyof GrantsPausedResponses];
+
+export type GrantsConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        grantId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/grants/{grantId}/confirm';
+};
+
+export type GrantsConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GrantsConfirmError = GrantsConfirmErrors[keyof GrantsConfirmErrors];
+
+export type GrantsConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type GrantsConfirmResponse = GrantsConfirmResponses[keyof GrantsConfirmResponses];
 
 export type GrantsRevokeData = {
     body?: never;
@@ -2558,8 +3276,15 @@ export type GroupsListResponses = {
     200: {
         items: Array<{
             channelIds: Array<string>;
+            channelSettings: Array<{
+                channelId: string;
+                settings: {
+                    [key: string]: unknown;
+                };
+            }>;
             id: string;
             name: string;
+            savedTextId: string | null;
         }>;
     };
 };
@@ -2595,8 +3320,15 @@ export type GroupsCreateResponses = {
      */
     201: {
         channelIds: Array<string>;
+        channelSettings: Array<{
+            channelId: string;
+            settings: {
+                [key: string]: unknown;
+            };
+        }>;
         id: string;
         name: string;
+        savedTextId: string | null;
     };
 };
 
@@ -2663,8 +3395,15 @@ export type GroupsUpdateResponses = {
      */
     200: {
         channelIds: Array<string>;
+        channelSettings: Array<{
+            channelId: string;
+            settings: {
+                [key: string]: unknown;
+            };
+        }>;
         id: string;
         name: string;
+        savedTextId: string | null;
     };
 };
 
@@ -2733,6 +3472,97 @@ export type GroupsAddChannelResponses = {
 };
 
 export type GroupsAddChannelResponse = GroupsAddChannelResponses[keyof GroupsAddChannelResponses];
+
+export type GroupsUpdateChannelSettingsData = {
+    body: {
+        settings: {
+            [key: string]: unknown;
+        };
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        groupId: string;
+        channelId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/groups/{groupId}/channels/{channelId}/settings';
+};
+
+export type GroupsUpdateChannelSettingsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GroupsUpdateChannelSettingsError = GroupsUpdateChannelSettingsErrors[keyof GroupsUpdateChannelSettingsErrors];
+
+export type GroupsUpdateChannelSettingsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        channelIds: Array<string>;
+        channelSettings: Array<{
+            channelId: string;
+            settings: {
+                [key: string]: unknown;
+            };
+        }>;
+        id: string;
+        name: string;
+        savedTextId: string | null;
+    };
+};
+
+export type GroupsUpdateChannelSettingsResponse = GroupsUpdateChannelSettingsResponses[keyof GroupsUpdateChannelSettingsResponses];
+
+export type GroupsSetSavedTextData = {
+    body: {
+        savedTextId: string | null;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        groupId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/groups/{groupId}/saved-text';
+};
+
+export type GroupsSetSavedTextErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GroupsSetSavedTextError = GroupsSetSavedTextErrors[keyof GroupsSetSavedTextErrors];
+
+export type GroupsSetSavedTextResponses = {
+    /**
+     * OK
+     */
+    200: {
+        channelIds: Array<string>;
+        channelSettings: Array<{
+            channelId: string;
+            settings: {
+                [key: string]: unknown;
+            };
+        }>;
+        id: string;
+        name: string;
+        savedTextId: string | null;
+    };
+};
+
+export type GroupsSetSavedTextResponse = GroupsSetSavedTextResponses[keyof GroupsSetSavedTextResponses];
 
 export type LinkShortenerRemoveData = {
     body?: never;
@@ -2941,6 +3771,7 @@ export type MediaListResponses = {
         items: Array<{
             aiGenerated: boolean;
             altText: string | null;
+            brandImage: boolean;
             bytes: number | null;
             createdAt: string;
             duplicateOf: string | null;
@@ -3772,6 +4603,10 @@ export type PostsImportData = {
                 variant?: number | null;
             }>;
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -3838,6 +4673,10 @@ export type PostsImportCheckData = {
                 variant?: number | null;
             }>;
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -3934,6 +4773,10 @@ export type PostsListResponses = {
                 customized: boolean;
                 id: string;
                 lastErrorCode: string | null;
+                /**
+                 * When the next open part of a live destination is due; null when no part is waiting to be sent.
+                 */
+                nextPartAt: string | null;
                 provider: string;
                 publishType: string;
                 publishedAt: string | null;
@@ -3983,6 +4826,10 @@ export type PostsCreateData = {
             variant?: number | null;
         }>;
         items: Array<{
+            /**
+             * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+             */
+            delayMinutes?: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -3995,6 +4842,10 @@ export type PostsCreateData = {
         title?: string;
         variants?: Array<{
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4049,6 +4900,10 @@ export type PostsCreateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4072,6 +4927,10 @@ export type PostsCreateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4097,6 +4956,10 @@ export type PostsCreateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4189,6 +5052,10 @@ export type PostsGetResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4212,6 +5079,10 @@ export type PostsGetResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4237,6 +5108,10 @@ export type PostsGetResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4270,6 +5145,10 @@ export type PostsUpdateData = {
         }>;
         expectedVersion: number;
         items?: Array<{
+            /**
+             * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+             */
+            delayMinutes?: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4282,6 +5161,10 @@ export type PostsUpdateData = {
         title?: string | null;
         variants?: Array<{
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4337,6 +5220,10 @@ export type PostsUpdateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4360,6 +5247,10 @@ export type PostsUpdateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4385,6 +5276,10 @@ export type PostsUpdateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4465,7 +5360,7 @@ export type PostsApprovalRequestsResponses = {
              */
             warnings: {
                 /**
-                 * False when the frozen content of a destination could not be read, so these warnings miss it.
+                 * False when some of the frozen content could not be read or was too long to check, so these warnings miss it.
                  */
                 complete: boolean;
                 /**
@@ -4566,6 +5461,10 @@ export type PostsRequestApprovalResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4589,6 +5488,10 @@ export type PostsRequestApprovalResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4614,6 +5517,10 @@ export type PostsRequestApprovalResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4680,6 +5587,10 @@ export type PostsCancelResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4703,6 +5614,10 @@ export type PostsCancelResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4728,6 +5643,10 @@ export type PostsCancelResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4891,6 +5810,10 @@ export type DestinationsCancelResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4914,6 +5837,10 @@ export type DestinationsCancelResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4939,6 +5866,10 @@ export type DestinationsCancelResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5006,6 +5937,10 @@ export type DestinationsMarkPublishedResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5029,6 +5964,10 @@ export type DestinationsMarkPublishedResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5054,6 +5993,10 @@ export type DestinationsMarkPublishedResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5121,6 +6064,10 @@ export type DestinationsReturnToDraftResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5144,6 +6091,10 @@ export type DestinationsReturnToDraftResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5169,6 +6120,10 @@ export type DestinationsReturnToDraftResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5252,6 +6207,10 @@ export type DestinationsSendAgainResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5275,6 +6234,10 @@ export type DestinationsSendAgainResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5300,6 +6263,10 @@ export type DestinationsSendAgainResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5364,6 +6331,10 @@ export type PostsDuplicateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5387,6 +6358,10 @@ export type PostsDuplicateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5412,6 +6387,10 @@ export type PostsDuplicateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5616,6 +6595,7 @@ export type PostsPreflightResponses = {
             accountId: string;
             id: string;
             items: Array<{
+                delayMinutes: number | null;
                 mediaCount: number;
                 role: 'main' | 'thread' | 'comment';
                 text: string;
@@ -5688,6 +6668,10 @@ export type PostsRescheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5711,6 +6695,10 @@ export type PostsRescheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5736,6 +6724,10 @@ export type PostsRescheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5831,6 +6823,10 @@ export type PostsScheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5854,6 +6850,10 @@ export type PostsScheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5879,6 +6879,10 @@ export type PostsScheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5936,6 +6940,42 @@ export type ShortLinksPostResponses = {
 };
 
 export type ShortLinksPostResponse = ShortLinksPostResponses[keyof ShortLinksPostResponses];
+
+export type ShortLinksPostClicksData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/posts/{postId}/short-links/clicks';
+};
+
+export type ShortLinksPostClicksErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ShortLinksPostClicksError = ShortLinksPostClicksErrors[keyof ShortLinksPostClicksErrors];
+
+export type ShortLinksPostClicksResponses = {
+    /**
+     * OK
+     */
+    200: {
+        links: Array<{
+            clicks: number | null;
+            destinationId: string;
+            longUrl: string;
+            readAt: string | null;
+            shortUrl: string;
+        }>;
+    };
+};
+
+export type ShortLinksPostClicksResponse = ShortLinksPostClicksResponses[keyof ShortLinksPostClicksResponses];
 
 export type PostsTagsReplaceData = {
     body: {
@@ -6024,6 +7064,10 @@ export type PostsUnscheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6047,6 +7091,10 @@ export type PostsUnscheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6072,6 +7120,10 @@ export type PostsUnscheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6896,12 +7948,19 @@ export type StandingApprovalsListResponses = {
      */
     200: {
         items: Array<{
+            agent: {
+                ended: boolean;
+                kind: 'api_key' | 'oauth';
+                name: string;
+                paused: boolean;
+            };
             channelId: string;
             createdAt: string;
             dailyCap: number;
             grantId: string;
             grantedBy: string;
             id: string;
+            paused: boolean;
             revokedAt: string | null;
             revokedBy: string | null;
             used: number;
@@ -6915,7 +7974,7 @@ export type StandingApprovalsListResponse = StandingApprovalsListResponses[keyof
 
 export type StandingApprovalsGrantData = {
     body: {
-        channelId: string;
+        channelIds: Array<string>;
         dailyCap?: number;
         grantId: string;
         windowEnd: string;
@@ -6945,21 +8004,61 @@ export type StandingApprovalsGrantResponses = {
      * OK
      */
     201: {
-        channelId: string;
-        createdAt: string;
-        dailyCap: number;
-        grantId: string;
-        grantedBy: string;
-        id: string;
-        revokedAt: string | null;
-        revokedBy: string | null;
-        used: number;
-        windowEnd: string;
-        windowStart: string;
+        items: Array<{
+            agent: {
+                ended: boolean;
+                kind: 'api_key' | 'oauth';
+                name: string;
+                paused: boolean;
+            };
+            channelId: string;
+            createdAt: string;
+            dailyCap: number;
+            grantId: string;
+            grantedBy: string;
+            id: string;
+            paused: boolean;
+            revokedAt: string | null;
+            revokedBy: string | null;
+            used: number;
+            windowEnd: string;
+            windowStart: string;
+        }>;
     };
 };
 
 export type StandingApprovalsGrantResponse = StandingApprovalsGrantResponses[keyof StandingApprovalsGrantResponses];
+
+export type StandingApprovalsConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        standingApprovalId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/standing-approvals/{standingApprovalId}/confirm';
+};
+
+export type StandingApprovalsConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type StandingApprovalsConfirmError = StandingApprovalsConfirmErrors[keyof StandingApprovalsConfirmErrors];
+
+export type StandingApprovalsConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type StandingApprovalsConfirmResponse = StandingApprovalsConfirmResponses[keyof StandingApprovalsConfirmResponses];
 
 export type StandingApprovalsRevokeData = {
     body?: never;
@@ -7022,6 +8121,7 @@ export type SystemStatusResponses = {
             sunsetOn: string | null;
             version: string;
         }>;
+        broker: 'ok' | 'unreachable' | 'not_answering';
         cron: Array<{
             detail: string | null;
             finishedAt: string | null;

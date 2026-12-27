@@ -99,6 +99,7 @@ export interface FakeProvider {
   readonly checks: readonly FakeCall[];
   readonly refreshes: readonly FakeRefreshCall[];
   script(...behaviours: FakeBehaviour[]): void;
+  fallback(behaviour: FakeBehaviour | undefined): void;
   scriptVerify(...behaviours: FakeVerify[]): void;
   scriptPoll(...behaviours: FakePoll[]): void;
   configure(config: FakeVerifyConfig): void;
@@ -135,7 +136,7 @@ export const fakeManifest: ProviderManifest & { readonly auth: RedirectAuth } = 
       async: { pollIntervalMs: 1000, giveUpAfterMs: 3_600_000 },
     },
   ],
-  settings: z.object({ link: z.string().optional() }),
+  settings: z.object({ link: z.string().optional(), loud: z.boolean().optional() }),
   cost: { model: 'free' },
   verify: { mode: 'none', windowMs: 0 },
   rateLimits: [],
@@ -204,6 +205,9 @@ export function fakeProvider(): FakeProvider {
     refreshes: q.refreshes,
     script: (...behaviours) => {
       q.queue.push(...behaviours);
+    },
+    fallback: (behaviour) => {
+      q.fallback = behaviour;
     },
     scriptVerify: (...behaviours) => {
       q.verifyQueue.push(...behaviours);

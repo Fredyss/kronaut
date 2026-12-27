@@ -15,7 +15,7 @@ Copy the **signing secret** (`whsec_…`) when it is shown. You won't see it aga
 | `destination.published` | A post is live on one channel. |
 | `destination.failed` | It couldn't be published on one channel. |
 | `destination.unconfirmed` | It isn't known whether it went out. |
-| `destination.blocked` | Kronaut stopped it before sending. |
+| `destination.blocked` | Kronaut stopped it before sending. If the main post was already live, only the rest was stopped. |
 | `destination.awaiting_manual` | Someone has to post it by hand. |
 | `post.completed` | Every channel of a post has finished. |
 | `post.approval_requested` | Someone asked for an approval. |

@@ -10,7 +10,8 @@ import { createProviderRegistry } from '../../base/providers/providers.ts';
 import { cronTaskList } from '../../cron.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
-import { DISCONNECTED_CREDENTIAL_DAYS } from './retention.ts';
+import { whileHeld } from '../../testing/lock-wait.ts';
+import { DISCONNECTED_CREDENTIAL_DAYS, purgeDisconnectedCredentials } from './retention.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const RETAINED = 'retained';
@@ -89,6 +90,30 @@ async function runRetention(): Promise<unknown> {
   );
   expect(run.outcome).toBe('ok');
   return JSON.parse(run.detail ?? '');
+}
+
+function deletionsOf(accountIds: readonly string[]) {
+  return fixture.owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('audit_events')
+      .select(['resource_kind', 'resource_id', 'social_account_ids', 'actor_kind', 'surface'])
+      .select('args_summary')
+      .where('action', '=', 'channel.credentials_deleted')
+      .where('resource_id', 'in', accountIds)
+      .orderBy('resource_id')
+      .execute(),
+  );
+}
+
+function deletedFor(accountId: string) {
+  return {
+    resource_kind: 'social_account',
+    resource_id: accountId,
+    social_account_ids: [accountId],
+    actor_kind: 'system',
+    surface: 'worker',
+    args_summary: { reason: 'retention' },
+  };
 }
 
 async function withData(accountId: string, provider: string): Promise<string> {
@@ -181,6 +206,57 @@ describe('credential retention', () => {
     expect(kept).toContain(active);
     expect(kept).toContain(recent);
     expect(kept).not.toContain(expired);
+    expect(await deletionsOf([active, recent, expired])).toEqual([deletedFor(expired)]);
+    expect(await runRetention()).toMatchObject({ credentials: 0 });
+    expect(await deletionsOf([expired])).toHaveLength(1);
+  });
+
+  it('works through more channels than one batch holds, with one row for each', async () => {
+    const drop = DISCONNECTED_CREDENTIAL_DAYS + 1;
+    const expired = [
+      await account('disconnected', drop),
+      await account('disconnected', drop),
+      await account('disconnected', drop),
+    ].sort();
+    const providers = createProviderRegistry([], [], () => ({}) as HttpClient);
+    const counts = JSON.parse(await purgeDisconnectedCredentials(fixture.db, providers, 2));
+    expect(counts).toMatchObject({ credentials: 3 });
+    expect(await deletionsOf(expired)).toEqual(expired.map(deletedFor));
+  });
+});
+
+describe('credential retention beside another change of the channel', () => {
+  it('writes no row when something else deleted the credentials first', async () => {
+    const id = await account('disconnected', DISCONNECTED_CREDENTIAL_DAYS + 1);
+    const counts = await whileHeld(
+      fixture.owner,
+      async (trx) => {
+        await trx
+          .selectFrom('social_accounts')
+          .select('id')
+          .where('id', '=', id)
+          .forUpdate()
+          .executeTakeFirstOrThrow();
+        await trx.deleteFrom('account_credentials').where('social_account_id', '=', id).execute();
+      },
+      runRetention,
+    );
+    expect(counts).toMatchObject({ credentials: 0 });
+    expect(await withCredentials()).not.toContain(id);
+    expect(await deletionsOf([id])).toEqual([]);
+  });
+
+  it('keeps the credentials of a channel that is connected again while it runs', async () => {
+    const id = await account('disconnected', DISCONNECTED_CREDENTIAL_DAYS + 1);
+    const counts = await whileHeld(
+      fixture.owner,
+      (trx) =>
+        trx.updateTable('social_accounts').set({ status: 'active' }).where('id', '=', id).execute(),
+      runRetention,
+    );
+    expect(counts).toMatchObject({ credentials: 0 });
+    expect(await withCredentials()).toContain(id);
+    expect(await deletionsOf([id])).toEqual([]);
   });
 });
 

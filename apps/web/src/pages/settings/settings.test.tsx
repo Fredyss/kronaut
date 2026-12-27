@@ -13,6 +13,7 @@ const VALUES = {
   mode: 'required',
   requiredApprovals: 1,
   allowSelfApproval: false,
+  allowReviewerLinks: false,
   rescheduleToleranceMin: 0,
 };
 
@@ -90,6 +91,18 @@ describe('approval settings', () => {
       allowSelfApproval: true,
       expectedVersion: 3,
     });
+  });
+
+  it('lets an owner allow clients to approve through a review link, off until then', async () => {
+    const calls = mount('owner', () => Response.json(stored(4)));
+    const box = await screen.findByLabelText<HTMLInputElement>(
+      'Clients can approve through a review link',
+    );
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Approval settings saved.');
+    expect(calls[0]?.body).toEqual({ ...VALUES, allowReviewerLinks: true, expectedVersion: 3 });
   });
 
   it('shows the policy read-only to an editor', async () => {

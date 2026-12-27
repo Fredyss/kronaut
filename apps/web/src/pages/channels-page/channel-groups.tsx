@@ -6,6 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
+import { m as channelsText } from '../../i18n/channels.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import { type Group, groupsQuery } from '../../records/groups/queries.ts';
 
@@ -22,7 +23,7 @@ function preload(): void {
 
 function GroupsMenu({ workspaceId, channel, groups }: LineProps & { groups: readonly Group[] }) {
   const { open, toggle, root, button, panelId } = useDisclosure();
-  const label = m.channels_groups_edit_of({ name: channel.displayName });
+  const label = channelsText.channels_groups_edit_of({ name: channel.displayName });
   return (
     <div ref={root} className="relative">
       <Button
@@ -37,7 +38,7 @@ function GroupsMenu({ workspaceId, channel, groups }: LineProps & { groups: read
         onMouseEnter={preload}
         onFocus={preload}
       >
-        {m.channels_groups_edit()}
+        {channelsText.channels_groups_edit()}
       </Button>
       {open ? (
         <div
@@ -70,7 +71,7 @@ function GroupLine({ workspaceId, channel, editable }: LineProps & { editable: b
     <div className="flex flex-wrap items-center gap-2">
       {mine.length === 0 ? null : (
         <ul
-          aria-label={m.channels_groups_of({ name: channel.displayName })}
+          aria-label={channelsText.channels_groups_of({ name: channel.displayName })}
           className="flex flex-wrap gap-1"
         >
           {mine.map((group) => (

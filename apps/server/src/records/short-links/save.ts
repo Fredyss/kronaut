@@ -35,6 +35,7 @@ export interface ShortenerChange {
 type Ctx = Pick<RequestContext, 'tenant' | 'principal' | 'requestId' | 'via'>;
 
 const NONE = () => new HttpError('not_found', 'The workspace has no link shortener.');
+const CHANGED = () => new HttpError('conflict', 'The link shortener changed.');
 
 async function checkKey(http: HttpClient, config: ShortenerConfig): Promise<void> {
   try {
@@ -96,7 +97,7 @@ export async function connectShortener(
   deps: SaveDeps,
   workspaceId: string,
   body: ShortenerConnect,
-): Promise<StoredShortener> {
+): Promise<() => Promise<StoredShortener>> {
   const config: ShortenerConfig = {
     provider: body.provider,
     baseUrl: shortenerBaseUrl(body.provider, body.baseUrl),
@@ -104,7 +105,7 @@ export async function connectShortener(
     key: shortenerKey(body.apiKey),
   };
   await checkKey(deps.http, config);
-  return await ctx.tenant(async (trx) => {
+  const write = async (trx: TenantDb) => {
     if ((await loadShortener(trx, workspaceId, true)) !== null) {
       throw new HttpError('conflict', 'The workspace already has a link shortener.');
     }
@@ -132,7 +133,24 @@ export async function connectShortener(
     const stored = await loadShortener(trx, workspaceId);
     if (stored === null) throw new Error('link shortener missing after insert');
     return stored;
-  });
+  };
+  return () => ctx.tenant(write);
+}
+
+function nextKey(
+  deps: SaveDeps,
+  workspaceId: string,
+  stored: StoredShortener,
+  next: { readonly baseUrl: string; readonly apiKey: string | undefined },
+): string {
+  if (next.apiKey !== undefined) return shortenerKey(next.apiKey);
+  if (next.baseUrl !== stored.base_url) {
+    throw new HttpError('unprocessable', 'A new base URL needs the API key again.', {
+      details: [{ path: 'body.apiKey', code: 'api_key_required' }],
+    });
+  }
+  const { id, provider } = stored;
+  return openShortenerKey(deps.keyring, { shortenerId: id, workspaceId, provider }, stored);
 }
 
 function nextConfig(
@@ -142,15 +160,13 @@ function nextConfig(
   body: ShortenerChange,
 ) {
   const { provider } = stored;
+  const baseUrl =
+    body.baseUrl === undefined ? stored.base_url : shortenerBaseUrl(provider, body.baseUrl);
   return {
     provider,
-    baseUrl:
-      body.baseUrl === undefined ? stored.base_url : shortenerBaseUrl(provider, body.baseUrl),
+    baseUrl,
     domain: body.domain === undefined ? stored.domain : shortenerDomain(body.domain),
-    key:
-      body.apiKey === undefined
-        ? openShortenerKey(deps.keyring, { shortenerId: stored.id, workspaceId, provider }, stored)
-        : shortenerKey(body.apiKey),
+    key: nextKey(deps, workspaceId, stored, { baseUrl, apiKey: body.apiKey }),
   } satisfies ShortenerConfig;
 }
 
@@ -159,15 +175,16 @@ export async function updateShortener(
   deps: SaveDeps,
   workspaceId: string,
   body: ShortenerChange,
-): Promise<StoredShortener> {
+): Promise<() => Promise<StoredShortener>> {
   const before = await ctx.tenant((trx) => loadShortener(trx, workspaceId));
   if (before === null) throw NONE();
   const config = nextConfig(deps, workspaceId, before, body);
   await checkKey(deps.http, config);
-  return await ctx.tenant(async (trx) => {
+  const write = async (trx: TenantDb) => {
     const current = await loadShortener(trx, workspaceId, true);
     if (current === null) throw NONE();
-    if (current.id !== before.id) throw new HttpError('conflict', 'The link shortener changed.');
+    if (current.id !== before.id) throw CHANGED();
+    if (current.updated_at.getTime() !== before.updated_at.getTime()) throw CHANGED();
     await trx
       .updateTable('link_shorteners')
       .set({
@@ -192,7 +209,8 @@ export async function updateShortener(
       },
     );
     return (await loadShortener(trx, workspaceId)) ?? current;
-  });
+  };
+  return () => ctx.tenant(write);
 }
 
 export async function removeShortener(ctx: Ctx, workspaceId: string): Promise<void> {

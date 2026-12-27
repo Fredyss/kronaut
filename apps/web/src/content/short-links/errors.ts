@@ -23,6 +23,10 @@ const FIELD_ERRORS = byPathAndCode<Field>({
     'apiKey',
     () => settingsText.settings_short_links_api_key_invalid(),
   ],
+  'body.apiKey:api_key_required': [
+    'apiKey',
+    () => settingsText.settings_short_links_api_key_required(),
+  ],
   'body.apiKey:shortener_unauthorized': [
     'apiKey',
     () => settingsText.settings_short_links_unauthorized(),

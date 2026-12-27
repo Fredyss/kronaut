@@ -37,6 +37,15 @@ describe('shortenerErrors', () => {
     });
   });
 
+  it('asks for the key at the key field when the change needs it', () => {
+    const error = refused(422, 'unprocessable', [
+      { path: 'body.apiKey', code: 'api_key_required' },
+    ]);
+    expect(shortenerErrors(error)).toEqual({
+      apiKey: settingsText.settings_short_links_api_key_required(),
+    });
+  });
+
   it('shows a conflict and unknown failures for the whole form', () => {
     expect(shortenerErrors(refused(409, 'conflict'))).toEqual({
       form: settingsText.settings_short_links_conflict(),

@@ -63,6 +63,7 @@ beforeAll(async () => {
     authenticate,
     guardSession,
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    mailer: null,
   };
   resetKey = deps.keys.reset;
   app = createHttpApp(deps, [...authRoutes(deps), ...signInRoutes(deps)]);
@@ -103,7 +104,7 @@ describe('session self routes', () => {
       user: { id: encodePublicId('user', userId), displayName: 'Self', email: EMAIL, locale: 'en' },
       instanceAdmin: false,
       instanceAdminsConfigured: false,
-      secondFactor: { totp: 'none' },
+      secondFactor: { totp: 'none', recoveryCodesLeft: 0, needed: true, setupUntil: null },
       sourceUrl: 'https://github.com/Fredyss/kronaut',
       workspaces: [
         {
@@ -268,14 +269,14 @@ describe('password reset link', () => {
     const me = () => app.request(`${BASE}/v1/me`, { headers: { cookie } });
     expect((await me()).status).toBe(200);
     const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
-    expect((await postReset(token)).status).toBe(204);
+    expect((await postReset(token)).status).toBe(200);
     expect((await me()).status).toBe(401);
   });
 
   it('works only once', async () => {
     const user = await createResetUser('once');
     const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
-    expect((await postReset(token)).status).toBe(204);
+    expect((await postReset(token)).status).toBe(200);
     expect(await rejection(await postReset(token, 'yet another password'))).toEqual(RESET_REJECTED);
   });
 
@@ -292,7 +293,7 @@ describe('password reset link', () => {
       now: NOW.subtract({ minutes: 1 }),
     });
     expect(first).not.toBe(second);
-    expect((await postReset(second)).status).toBe(204);
+    expect((await postReset(second)).status).toBe(200);
     expect(await rejection(await postReset(first, 'yet another password'))).toEqual(RESET_REJECTED);
   });
 
@@ -314,7 +315,17 @@ describe('password reset link', () => {
     const body = (await weak.json()) as { error: { code: string; details: unknown } };
     expect(body.error.code).toBe('unprocessable');
     expect(body.error.details).toEqual([{ path: 'password', code: 'too_short' }]);
-    expect((await postReset(token)).status).toBe(204);
+    expect((await postReset(token)).status).toBe(200);
+  });
+
+  it('refuses the password the account already has, and keeps the link usable', async () => {
+    const user = await createResetUser('same');
+    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const same = await postReset(token, PASSWORD);
+    expect(same.status).toBe(422);
+    const body = (await same.json()) as { error: { details: unknown } };
+    expect(body.error.details).toEqual([{ path: 'password', code: 'unchanged' }]);
+    expect((await postReset(token)).status).toBe(200);
   });
 
   it('rejects a link for an erased account', async () => {

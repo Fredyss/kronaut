@@ -1,26 +1,25 @@
-import { readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { resolve } from 'node:path';
 import { isMailAddress, SMTP_TLS_MODES, type SmtpConfig, type SmtpTls } from '@kronaut/egress/smtp';
+import {
+  ConfigError,
+  defaultReadFile,
+  type Env,
+  envValue,
+  parseBaseUrl,
+  parseSecret,
+  parseUuid,
+  type ReadFile,
+  requireEnv,
+} from './env.ts';
 
 const SERVER_ROLES = ['all', 'api', 'worker', 'media'] as const;
 export type ServerRole = (typeof SERVER_ROLES)[number];
+const BROKER_ROLE = 'broker';
+export type ProcessRole = ServerRole | typeof BROKER_ROLE;
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
-
-export type Env = Readonly<Record<string, string | undefined>>;
-export type ReadFile = (path: string) => string;
-
-export class ConfigError extends Error {
-  readonly variable: string;
-
-  constructor(variable: string, message: string) {
-    super(`${variable}: ${message}`);
-    this.name = 'ConfigError';
-    this.variable = variable;
-  }
-}
 
 export interface AccessConfig {
   readonly aud: string;
@@ -44,55 +43,16 @@ export interface ServerConfig {
   readonly smtp: SmtpConfig | null;
   readonly instanceAdmins: readonly string[];
   readonly sourceUrl: string;
+  readonly brokerSocket: string;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
 const TEAM_DOMAIN = /^[a-z0-9-]+\.cloudflareaccess\.com$/;
 const WORKER_ID = /^[A-Za-z0-9._:-]{1,128}$/;
-const MIN_SECRET_BYTES = 32;
 const SMTPS_PORT = 465;
-const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
+const DEFAULT_BROKER_SOCKET = '/run/kronaut-broker/broker.sock';
 export const DEFAULT_SOURCE_URL = 'https://github.com/Fredyss/kronaut';
 
-function defaultReadFile(path: string): string {
-  return readFileSync(path, 'utf8');
-}
-
-function present(value: string | undefined): value is string {
-  return value !== undefined && value !== '';
-}
-
-export function envValue(
-  env: Env,
-  name: string,
-  readFile: ReadFile = defaultReadFile,
-): string | undefined {
-  const direct = env[name];
-  const file = env[`${name}_FILE`];
-  if (present(direct) && present(file)) {
-    throw new ConfigError(name, 'set the variable or its _FILE form, not both');
-  }
-  if (present(file)) {
-    let content: string;
-    try {
-      content = readFile(file);
-    } catch {
-      throw new ConfigError(name, 'cannot read the _FILE path');
-    }
-    const trimmed = content.trim();
-    return trimmed === '' ? undefined : trimmed;
-  }
-  return present(direct) ? direct : undefined;
-}
-
-export function requireEnv(env: Env, name: string, readFile?: ReadFile): string {
-  const value = envValue(env, name, readFile);
-  if (value === undefined) throw new ConfigError(name, 'is required');
-  return value;
-}
-
-export function parseRole(argv: readonly string[]): ServerRole {
+export function parseRole(argv: readonly string[]): ProcessRole {
   let value: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -100,47 +60,11 @@ export function parseRole(argv: readonly string[]): ServerRole {
     else if (arg?.startsWith('--role=')) value = arg.slice('--role='.length);
   }
   if (value === undefined) return 'all';
-  if (!(SERVER_ROLES as readonly string[]).includes(value)) {
-    throw new ConfigError('--role', `must be one of ${SERVER_ROLES.join(', ')}`);
+  const roles: readonly string[] = [...SERVER_ROLES, BROKER_ROLE];
+  if (!roles.includes(value)) {
+    throw new ConfigError('--role', `must be one of ${roles.join(', ')}`);
   }
-  return value as ServerRole;
-}
-
-export function parseBaseUrl(name: string, value: string): URL {
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new ConfigError(name, 'must be an absolute URL');
-  }
-  const local = LOCAL_HOSTS.has(url.hostname);
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
-    throw new ConfigError(name, 'must use https');
-  }
-  if (url.username !== '' || url.password !== '' || url.search !== '' || url.hash !== '') {
-    throw new ConfigError(name, 'must not carry credentials, a query or a fragment');
-  }
-  if (url.pathname !== '/') throw new ConfigError(name, 'must not have a path');
-  return url;
-}
-
-export function parseSecret(name: string, value: string): Uint8Array {
-  if (!BASE64.test(value)) throw new ConfigError(name, 'must be base64');
-  const decoded = Buffer.from(
-    value,
-    value.includes('-') || value.includes('_') ? 'base64url' : 'base64',
-  );
-  if (decoded.length < MIN_SECRET_BYTES) {
-    decoded.fill(0);
-    throw new ConfigError(name, `must decode to at least ${MIN_SECRET_BYTES} bytes`);
-  }
-  return new Uint8Array(decoded);
-}
-
-export function parseUuid(name: string, value: string): string {
-  const lowered = value.toLowerCase();
-  if (!UUID.test(lowered)) throw new ConfigError(name, 'must be a uuid');
-  return lowered;
+  return value as ProcessRole;
 }
 
 function parsePort(name: string, value: string | undefined, fallback: number): number {
@@ -152,7 +76,7 @@ function parsePort(name: string, value: string | undefined, fallback: number): n
   return port;
 }
 
-function parseLogLevel(value: string | undefined): LogLevel {
+export function parseLogLevel(value: string | undefined): LogLevel {
   if (value === undefined) return 'info';
   if (!(LOG_LEVELS as readonly string[]).includes(value)) {
     throw new ConfigError('KRONAUT_LOG_LEVEL', `must be one of ${LOG_LEVELS.join(', ')}`);
@@ -221,7 +145,7 @@ function parseSmtp(env: Env, readFile: ReadFile): SmtpConfig | null {
   return { host, port, user, password, from, tls };
 }
 
-function parseInstanceAdmins(value: string | undefined): string[] {
+export function parseInstanceAdmins(value: string | undefined): string[] {
   const emails = (value ?? '')
     .split(',')
     .map((email) => email.trim().normalize('NFC').toLowerCase())
@@ -251,11 +175,12 @@ function parseWebDir(value: string | undefined): string | null {
   return value === undefined ? null : resolve(value);
 }
 
-export function loadServerConfig(
-  env: Env,
-  argv: readonly string[],
-  readFile: ReadFile = defaultReadFile,
-): ServerConfig {
+export interface PublicUrls {
+  readonly publicUrl: URL;
+  readonly mediaUrl: URL;
+}
+
+export function parsePublicUrls(env: Env, readFile?: ReadFile): PublicUrls {
   const publicUrl = parseBaseUrl(
     'KRONAUT_PUBLIC_URL',
     requireEnv(env, 'KRONAUT_PUBLIC_URL', readFile),
@@ -270,7 +195,21 @@ export function loadServerConfig(
       'must be a different origin from KRONAUT_PUBLIC_URL',
     );
   }
+  return { publicUrl, mediaUrl };
+}
+
+export function brokerSocket(env: Env, readFile?: ReadFile): string {
+  return resolve(envValue(env, 'KRONAUT_BROKER_SOCKET', readFile) ?? DEFAULT_BROKER_SOCKET);
+}
+
+export function loadServerConfig(
+  env: Env,
+  argv: readonly string[],
+  readFile: ReadFile = defaultReadFile,
+): ServerConfig {
   const role = parseRole(argv);
+  if (role === BROKER_ROLE) throw new ConfigError('--role', 'broker has a config of its own');
+  const { publicUrl, mediaUrl } = parsePublicUrls(env, readFile);
   return {
     role,
     port: parsePort('KRONAUT_PORT', envValue(env, 'KRONAUT_PORT', readFile), 3000),
@@ -287,5 +226,6 @@ export function loadServerConfig(
     smtp: parseSmtp(env, readFile),
     instanceAdmins: parseInstanceAdmins(envValue(env, 'KRONAUT_INSTANCE_ADMINS', readFile)),
     sourceUrl: parseSourceUrl(envValue(env, 'KRONAUT_SOURCE_URL', readFile)),
+    brokerSocket: brokerSocket(env, readFile),
   };
 }

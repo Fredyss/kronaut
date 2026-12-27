@@ -1,6 +1,7 @@
 import { type Client, mediaUpload } from '@kronaut/sdk';
+import { toBase64 } from '../../../base/api/file-bytes.ts';
+import { freshPatience, type Patience, whenFree } from '../../../base/api/when-free.ts';
 import { distinctImages } from '../content/contents.ts';
-import { toBase64 } from '../media/media.ts';
 import type { ComposeImage, ComposeInput } from './compose-input.ts';
 import {
   type FailedImage,
@@ -22,6 +23,10 @@ interface MediaTarget {
   readonly uploads: UploadCache;
 }
 
+interface UploadRun extends MediaTarget {
+  readonly patience: Patience;
+}
+
 type NewImage = ComposeImage & { readonly file: File };
 
 async function send(s: MediaTarget, image: NewImage, key: string) {
@@ -40,7 +45,7 @@ async function send(s: MediaTarget, image: NewImage, key: string) {
 }
 
 async function upload(
-  s: MediaTarget,
+  s: UploadRun,
   image: NewImage,
   failed: FailedImage,
   targets: readonly SubmitTarget[],
@@ -49,7 +54,7 @@ async function upload(
   const entry = s.uploads.get(cacheKey) ?? { key: crypto.randomUUID(), uploaded: null };
   s.uploads.set(cacheKey, entry);
   try {
-    entry.uploaded ??= await send(s, image, entry.key);
+    entry.uploaded ??= await whenFree(s.patience, () => send(s, image, entry.key));
   } catch (error) {
     throw new SubmitError('upload', error, targets, failed);
   }
@@ -60,17 +65,18 @@ async function upload(
 }
 
 export async function uploadMedia(
-  s: MediaTarget,
+  target: MediaTarget,
   input: ComposeInput,
   targets: readonly SubmitTarget[],
 ) {
+  const run: UploadRun = { ...target, patience: freshPatience() };
   const ids = new Map<string, string>();
   const lists = [input.content, ...input.variants].map((content) => content.images);
   for (const { image, content, index } of distinctImages(lists)) {
     const { file } = image;
     const variant = content === 0 ? null : content - 1;
     const id =
-      file === null ? image.id : await upload(s, { ...image, file }, { index, variant }, targets);
+      file === null ? image.id : await upload(run, { ...image, file }, { index, variant }, targets);
     ids.set(image.id, id);
   }
   return ids;

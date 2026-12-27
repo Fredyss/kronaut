@@ -1,7 +1,10 @@
-import { appendSignature } from '@kronaut/compose/text';
+import { appendSignature, toPlainText } from '@kronaut/compose/text';
+import { minutesText } from '../../../base/locale/minutes.ts';
+import { m as composeText } from '../../../i18n/compose.ts';
 import type { PreviewTarget } from '../preview/preview.tsx';
+import type { PreviewReply } from '../preview/replies.tsx';
 import { effective } from './contents.ts';
-import { itemDocs } from './items.ts';
+import { type ItemDoc, itemDocs, postTypeFor, takesItem } from './items.ts';
 import type { LimitTarget } from './text-limits.tsx';
 import type { ContentsState } from './use-contents.ts';
 
@@ -26,14 +29,30 @@ export function limitTargets(state: ContentsState): LimitTarget[] {
   });
 }
 
-export function previewTargets(state: ContentsState): PreviewTarget[] {
-  return limitTargets(state).flatMap(({ channel, doc, shown }) => {
+function toReply({ item, doc, delayMinutes }: ItemDoc, locale: string): PreviewReply {
+  const label =
+    item.kind === 'comment'
+      ? composeText.compose_comment_label()
+      : composeText.compose_reply_label({ position: item.position });
+  const delay =
+    delayMinutes === null
+      ? null
+      : composeText.compose_delay_after({ time: minutesText(locale, delayMinutes) });
+  return { label, text: toPlainText(doc), delay };
+}
+
+export function previewTargets(state: ContentsState, locale: string): PreviewTarget[] {
+  return limitTargets(state).flatMap(({ channel, doc, media, shown, items: all }) => {
     const choice = state.choiceOf(channel);
     if (!shown || choice.kind !== 'ok') return [];
     const { images } = effective(state.contents, channel.id);
     const entry = videoOf(state, channel.id);
     const video = entry?.url ?? null;
     const poster = entry?.poster ?? null;
-    return [{ channel, doc, images, video, poster, publishType: choice.publishType }];
+    const postType = postTypeFor(channel, media);
+    const replies = all
+      .filter(({ item }) => postType !== undefined && takesItem(postType, item))
+      .map((entry) => toReply(entry, locale));
+    return [{ channel, doc, images, video, poster, publishType: choice.publishType, replies }];
   });
 }

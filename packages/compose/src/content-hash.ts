@@ -21,6 +21,7 @@ export interface HashItem {
   readonly doc: unknown;
   readonly docSchemaV: number;
   readonly media: readonly HashMedia[];
+  readonly delayMinutes?: number | undefined;
 }
 
 export interface ContentHashInput {
@@ -53,6 +54,7 @@ function hashItemPayload(item: HashItem) {
     role: item.role,
     doc: canonicalizeDoc(item.doc, item.docSchemaV),
     media: item.media.map(hashMediaPayload),
+    ...(item.delayMinutes === undefined ? {} : { delay_minutes: item.delayMinutes }),
   };
 }
 

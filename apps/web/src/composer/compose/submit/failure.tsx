@@ -10,6 +10,7 @@ import { destinationIndex, issueMessage } from '../issues.ts';
 import {
   isStalePick,
   MarkedImageError,
+  PastTimeError,
   type SubmitError,
   type SubmitStep,
   type SubmitTarget,
@@ -47,6 +48,7 @@ function failureHeadline(error: SubmitError, nameOf: ChannelName): string {
   if (cause instanceof MarkedImageError) {
     return composeText.compose_error_ai_marked({ position: (error.image?.index ?? 0) + 1 });
   }
+  if (cause instanceof PastTimeError) return issueMessage('in_past');
   if (error.step === 'upload') return uploadHeadline(error, nameOf);
   const refusal = postRefusal(cause);
   if (refusal === 'outside_approved_schedule') return m.approval_outside_schedule();

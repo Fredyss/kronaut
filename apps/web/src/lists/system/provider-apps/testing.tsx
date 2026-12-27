@@ -83,6 +83,7 @@ const STATUS = '/v1/workspaces/ws_1/system';
 const APPS = '/v1/workspaces/ws_1/system/provider-apps';
 const WINDOW = { autoTotal: 0, duplicates: 0, onTimePct: null, unconfirmedPct: null };
 const SYSTEM_STATUS = {
+  broker: 'ok',
   slo: { day: WINDOW, week: WINDOW, targets: { duplicates: 0, onTimePct: 99, unconfirmedPct: 1 } },
   cron: [],
   incidents: [],

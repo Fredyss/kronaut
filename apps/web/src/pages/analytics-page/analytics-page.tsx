@@ -1,5 +1,5 @@
 import { analyticsSummary, type Client } from '@kronaut/sdk';
-import { cn, Select } from '@kronaut/ui';
+import { cn } from '@kronaut/ui';
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { Temporal } from 'temporal-polyfill';
@@ -10,15 +10,16 @@ import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m as text } from '../../i18n/analytics.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
-import { BrandFilter } from '../../records/brands/brand-filter.tsx';
 import { channelsQuery } from '../../records/channels/queries.ts';
-import { GroupFilter } from '../../records/groups/group-filter.tsx';
+import { channelNames } from './channel-names.ts';
 import { ChannelTable } from './channel-table.tsx';
 import { DayChart } from './day-chart.tsx';
 import { dailyCounts, rangeOf, type Summary } from './derive.ts';
+import { type FilterPatch, Filters } from './filters.tsx';
 import { Kpis } from './kpis.tsx';
-import { type AnalyticsSearch, analyticsSearch, DEFAULT_RANGE, RANGE_DAYS } from './search.ts';
+import { analyticsSearch, DEFAULT_RANGE, isFiltered } from './search.ts';
 import { TopPosts } from './top-posts.tsx';
+import { Trend } from './trend.tsx';
 
 const route = getRouteApi('/app/analytics');
 
@@ -27,39 +28,61 @@ interface SummaryQuery {
   readonly to: string;
   readonly brand?: string;
   readonly group?: string;
+  readonly channel?: string;
+  readonly publishType?: string;
 }
 
-function summaryQuery(client: Client, workspaceId: string, query: SummaryQuery) {
+interface FilteredSummary {
+  readonly summary: Summary;
+  readonly filtered: boolean;
+}
+
+function summaryQuery(client: Client, workspaceId: string, query: SummaryQuery, filtered: boolean) {
   return queryOptions({
     queryKey: ['analytics-summary', workspaceId, query],
-    queryFn: async () => (await analyticsSummary({ client, path: { workspaceId }, query })).data,
+    queryFn: async (): Promise<FilteredSummary> => ({
+      summary: (await analyticsSummary({ client, path: { workspaceId }, query })).data,
+      filtered,
+    }),
   });
 }
 
-function Report({
-  summary,
-  workspaceId,
-}: {
-  readonly summary: Summary;
+interface ReportProps extends FilteredSummary {
   readonly workspaceId: string;
-}) {
+}
+
+function Report({ summary, workspaceId, filtered }: ReportProps) {
   const client = useApiClient();
   const channels = useQuery(channelsQuery(client, workspaceId)).data ?? [];
-  const known = new Map(channels.map((channel) => [channel.id, channel.displayName]));
+  const known = channelNames(channels);
   const names = new Map(
     summary.channels.map((row) => [
       row.channelId,
       known.get(row.channelId) ?? providerUi(row.provider).name(),
     ]),
   );
-  if (summary.totals.destinations === 0 && summary.channels.length === 0) {
-    return <p className="text-muted-foreground">{text.stats_empty()}</p>;
+  const table = <ChannelTable channels={summary.channels} names={names} />;
+  if (summary.totals.destinations === 0) {
+    return (
+      <>
+        <p className="text-muted-foreground">
+          {filtered ? text.stats_empty_filtered() : text.stats_empty()}
+        </p>
+        {summary.channels.length === 0 ? null : (
+          <>
+            <Kpis summary={summary} />
+            {table}
+          </>
+        )}
+      </>
+    );
   }
   return (
     <>
       <Kpis summary={summary} />
+      <Trend summary={summary} />
       <DayChart counts={dailyCounts(summary)} />
-      <ChannelTable channels={summary.channels} names={names} />
+      {table}
       <TopPosts posts={summary.topPosts} names={names} />
     </>
   );
@@ -77,14 +100,16 @@ export function AnalyticsPage() {
     ...range,
     ...(search.brand === undefined ? {} : { brand: search.brand }),
     ...(search.group === undefined ? {} : { group: search.group }),
+    ...(search.channel === undefined ? {} : { channel: search.channel }),
+    ...(search.type === undefined ? {} : { publishType: search.type }),
   };
   const allowed = workspace !== undefined && ANALYTICS_ROLES.has(workspace.role);
   const summary = useQuery({
-    ...summaryQuery(client, workspace?.id ?? '', query),
+    ...summaryQuery(client, workspace?.id ?? '', query, isFiltered(search)),
     enabled: allowed,
     placeholderData: keepPreviousData,
   });
-  const choose = (patch: Partial<Record<keyof AnalyticsSearch, string | undefined>>) =>
+  const choose = (patch: FilterPatch) =>
     void navigate({ to: '/analytics', search: (prev) => analyticsSearch({ ...prev, ...patch }) });
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
@@ -96,28 +121,8 @@ export function AnalyticsPage() {
           </p>
         </div>
         {workspace === undefined || !allowed ? null : (
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              aria-label={text.stats_range_label()}
-              value={String(days)}
-              onChange={(event) => choose({ days: event.currentTarget.value })}
-            >
-              {RANGE_DAYS.map((option) => (
-                <option key={option} value={option}>
-                  {text.stats_range_days({ count: option })}
-                </option>
-              ))}
-            </Select>
-            <BrandFilter
-              workspaceId={workspace.id}
-              brand={search.brand}
-              onChange={(brand) => choose({ brand })}
-            />
-            <GroupFilter
-              workspaceId={workspace.id}
-              group={search.group}
-              onChange={(group) => choose({ group })}
-            />
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Filters workspaceId={workspace.id} search={search} onChange={choose} />
             <span
               aria-hidden="true"
               className={cn(
@@ -142,7 +147,7 @@ interface BodyProps {
   readonly workspace: { readonly id: string } | undefined;
   readonly allowed: boolean;
   readonly summary: {
-    readonly data: Summary | undefined;
+    readonly data: FilteredSummary | undefined;
     readonly isError: boolean;
     readonly isPlaceholderData: boolean;
   };
@@ -168,7 +173,7 @@ function Body({ workspace, allowed, summary }: BodyProps) {
         aria-busy={stale}
         className={cn('flex flex-col gap-6 transition-opacity', stale && 'opacity-50')}
       >
-        <Report summary={summary.data} workspaceId={workspace.id} />
+        <Report {...summary.data} workspaceId={workspace.id} />
       </div>
     </>
   );

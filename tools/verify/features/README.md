@@ -8,8 +8,12 @@ One file per feature an agent can drive. Each has the same four sections: what i
 - [API keys](./api-keys.md): create a key, see its secret once, revoke it.
 - [Channel connect](./channel-connect.md): the channel list and the add-channel dialog.
 - [Approvals](./approvals.md): the approval rule, a request and the decision on the post page.
+- [Analytics](./analytics.md): results by publish day, with filters by period, channel and post type.
 - [Source code link](./source-code-link.md): the link to the instance's source under Settings.
 - [Review page](./review-page.md): what a review link's invitee sees, and their comments.
+- [Brand images](./brand-images.md): a brand's logo, colors, fonts and tone, and an image made from a layout.
+- [Second factor](./second-factor.md): the bar, the setup link and the card under Settings → Account.
+- [Group preset](./group-preset.md): the starter text a group keeps for new posts.
 - [Write outcome](./write-outcome.md): a save whose answer is lost, "Not confirmed", and a retry that doesn't write twice.
 
 `pnpm check` fails when a feature file lacks a section, the list above misses a file, or a feature and its drive don't come in pairs.

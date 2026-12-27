@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { m } from '../../base/locale/i18n.ts';
+import { m } from '../../i18n/channels.ts';
 
 export function OwnAppsLink() {
   return (

@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -108,10 +107,11 @@ describe.skipIf(!hasFfmpeg)('video tools against ffmpeg', () => {
     await expectKind(extractPoster(input, 4000, { ffmpeg: join(dir, 'no-ffmpeg') }), 'missing');
   });
 
-  it('reports a garbage input as failed', async () => {
-    const garbage = join(dir, 'garbage.mp4');
-    await writeFile(garbage, randomBytes(4096));
-    await expectKind(probeVideo(garbage), 'failed');
+  it('reports a cut-off input as failed', async () => {
+    const cutOff = join(dir, 'cut-off.mp4');
+    const whole = await readFile(join(dir, 'landscape.mp4'));
+    await writeFile(cutOff, whole.subarray(0, 4096));
+    await expectKind(probeVideo(cutOff), 'failed');
   });
 
   it('reports a tool killed by a signal as killed', async () => {

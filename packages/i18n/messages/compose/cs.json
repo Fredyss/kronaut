@@ -122,6 +122,10 @@
   "compose_add_comment": "Přidat první komentář",
   "compose_comment_label": "První komentář",
   "compose_remove_comment": "Odebrat první komentář",
+  "compose_delay_none": "Hned po předchozí části",
+  "compose_delay_after": "{time} po předchozí části",
+  "compose_reply_delay": "Zpoždění odpovědi {position}",
+  "compose_comment_delay": "Zpoždění prvního komentáře",
   "compose_main_only": "{channel} zveřejní jen hlavní příspěvek.",
   "compose_tab_problems": "obsahuje chyby",
   "compose_check_content": "Zkontrolujte obsah pro {channels}.",
@@ -173,6 +177,11 @@
   "compose_brand_clear_of": "Zrušit výběr kanálů značky {name}",
   "compose_groups": "Přidat skupinu",
   "compose_group_add_of": "Přidat kanály ze skupiny {name}",
+  "compose_starter_ask": "Nahradit váš text úvodním textem skupiny {name}?",
+  "compose_starter_failed": "Úvodní text skupiny {name} se nepodařilo načíst.",
+  "compose_starter_filled": "Úvodní text skupiny {name} je vyplněný.",
+  "compose_starter_replace": "Nahradit",
+  "compose_starter_keep": "Ponechat můj text",
   "compose_issue_group_changed": "Skupina, přes kterou jste tento kanál vybrali, se mezitím změnila, proto se kanál teď považuje za vybraný ručně.",
   "compose_text_placeholder": "Co chcete říct?",
   "compose_image_details": "Podrobnosti obrázku {position}",
@@ -200,5 +209,8 @@
   "compose_out_request_untimed": "Požádá o schválení bez termínu",
   "compose_out_draft": "Zůstane konceptem",
   "compose_out_unset": "Čas zatím není vybraný",
-  "compose_consent_first": "Nejdřív dokončete nastavení pro TikTok"
+  "compose_consent_first": "Nejdřív dokončete nastavení pro TikTok",
+  "compose_copy_unchanged": "Tato změna se netýká: {channels}. Přizpůsobený obsah zůstává, jak je.",
+  "compose_copy_behind": "Obsah v záložce Všechny kanály se od poslední úpravy této verze změnil. Zkontrolujte, jestli je tato verze pořád aktuální.",
+  "compose_start_image_failed": "Obrázek se nepodařilo přidat. Možná byl smazán."
 }

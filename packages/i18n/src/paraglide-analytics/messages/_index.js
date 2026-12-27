@@ -2,9 +2,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Stats_ChannelInputs */
+/** @typedef {{}} Stats_Channel_FilterInputs */
+/** @typedef {{}} Stats_Channel_Filter_AllInputs */
+/** @typedef {{}} Stats_Channel_Filter_GoneInputs */
 /** @typedef {{}} Stats_Channels_TitleInputs */
 /** @typedef {{}} Stats_DayInputs */
 /** @typedef {{}} Stats_EmptyInputs */
+/** @typedef {{}} Stats_Empty_FilteredInputs */
 /** @typedef {{}} Stats_EngagementsInputs */
 /** @typedef {{}} Stats_Engagements_HintInputs */
 /** @typedef {{}} Stats_Follower_ChangeInputs */
@@ -26,6 +30,16 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Stats_Rate_HintInputs */
 /** @typedef {{}} Stats_Show_TableInputs */
 /** @typedef {{}} Stats_Top_TitleInputs */
+/** @typedef {{}} Stats_Trend_GapInputs */
+/** @typedef {{}} Stats_Trend_NoneInputs */
+/** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_NoteInputs */
+/** @typedef {{}} Stats_Trend_NothingInputs */
+/** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Stats_Trend_SpanInputs */
+/** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_TitleInputs */
+/** @typedef {{}} Stats_Trend_WhenInputs */
+/** @typedef {{ type: NonNullable<unknown> }} Stats_TypeInputs */
+/** @typedef {{}} Stats_Type_FilterInputs */
+/** @typedef {{}} Stats_Type_Filter_AllInputs */
 /** @typedef {{}} Stats_ViewsInputs */
 /** @typedef {{}} Stats_Views_HintInputs */
 import * as __en from "./en.js"
@@ -45,6 +59,51 @@ export const stats_channel = /** @type {((inputs?: Stats_ChannelInputs, options?
 	if (locale === "sk") return __sk.stats_channel(inputs)
 	if (locale === "cs") return __cs.stats_channel(inputs)
 	return __en.stats_channel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Filter by channel" |
+*
+* @param {Stats_Channel_FilterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_channel_filter = /** @type {((inputs?: Stats_Channel_FilterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Channel_FilterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_channel_filter(inputs)
+	if (locale === "cs") return __cs.stats_channel_filter(inputs)
+	return __en.stats_channel_filter(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "All channels" |
+*
+* @param {Stats_Channel_Filter_AllInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_channel_filter_all = /** @type {((inputs?: Stats_Channel_Filter_AllInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Channel_Filter_AllInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_channel_filter_all(inputs)
+	if (locale === "cs") return __cs.stats_channel_filter_all(inputs)
+	return __en.stats_channel_filter_all(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Selected channel" |
+*
+* @param {Stats_Channel_Filter_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_channel_filter_gone = /** @type {((inputs?: Stats_Channel_Filter_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Channel_Filter_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_channel_filter_gone(inputs)
+	if (locale === "cs") return __cs.stats_channel_filter_gone(inputs)
+	return __en.stats_channel_filter_gone(inputs)
 });
 /**
 * | output |
@@ -90,6 +149,21 @@ export const stats_empty = /** @type {((inputs?: Stats_EmptyInputs, options?: { 
 	if (locale === "sk") return __sk.stats_empty(inputs)
 	if (locale === "cs") return __cs.stats_empty(inputs)
 	return __en.stats_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing matches these filters in this period." |
+*
+* @param {Stats_Empty_FilteredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_empty_filtered = /** @type {((inputs?: Stats_Empty_FilteredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Empty_FilteredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_empty_filtered(inputs)
+	if (locale === "cs") return __cs.stats_empty_filtered(inputs)
+	return __en.stats_empty_filtered(inputs)
 });
 /**
 * | output |
@@ -407,6 +481,166 @@ export const stats_top_title = /** @type {((inputs?: Stats_Top_TitleInputs, opti
 	if (locale === "sk") return __sk.stats_top_title(inputs)
 	if (locale === "cs") return __cs.stats_top_title(inputs)
 	return __en.stats_top_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Something was published, but there is no number for it: not read yet, or not reported by the network." |
+*
+* @param {Stats_Trend_GapInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_trend_gap = /** @type {((inputs?: Stats_Trend_GapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_GapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_trend_gap(inputs)
+	if (locale === "cs") return __cs.stats_trend_gap(inputs)
+	return __en.stats_trend_gap(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "There are no numbers for this period: not read yet, or not reported by the networks." |
+*
+* @param {Stats_Trend_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_trend_none = /** @type {((inputs?: Stats_Trend_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_trend_none(inputs)
+	if (locale === "cs") return __cs.stats_trend_none(inputs)
+	return __en.stats_trend_none(inputs)
+});
+/**
+* | unit | output |
+* | --- | --- |
+* | "week" | "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days. The first bar c..." |
+* | * | "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days." |
+*
+* @param {Stats_Trend_NoteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_trend_note = /** @type {((inputs: Stats_Trend_NoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_NoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_trend_note(inputs)
+	if (locale === "cs") return __cs.stats_trend_note(inputs)
+	return __en.stats_trend_note(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing published" |
+*
+* @param {Stats_Trend_NothingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_trend_nothing = /** @type {((inputs?: Stats_Trend_NothingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_NothingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_trend_nothing(inputs)
+	if (locale === "cs") return __cs.stats_trend_nothing(inputs)
+	return __en.stats_trend_nothing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{from} – {to}" |
+*
+* @param {Stats_Trend_SpanInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_trend_span = /** @type {((inputs: Stats_Trend_SpanInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_SpanInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_trend_span(inputs)
+	if (locale === "cs") return __cs.stats_trend_span(inputs)
+	return __en.stats_trend_span(inputs)
+});
+/**
+* | unit | output |
+* | --- | --- |
+* | "week" | "Results by publish week" |
+* | * | "Results by publish day" |
+*
+* @param {Stats_Trend_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_trend_title = /** @type {((inputs: Stats_Trend_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_trend_title(inputs)
+	if (locale === "cs") return __cs.stats_trend_title(inputs)
+	return __en.stats_trend_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Published on" |
+*
+* @param {Stats_Trend_WhenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_trend_when = /** @type {((inputs?: Stats_Trend_WhenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_WhenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_trend_when(inputs)
+	if (locale === "cs") return __cs.stats_trend_when(inputs)
+	return __en.stats_trend_when(inputs)
+});
+/**
+* | type | output |
+* | --- | --- |
+* | "post" | "Post" |
+* | "image" | "Image" |
+* | "carousel" | "Carousel" |
+* | "reel" | "Reel" |
+* | "video" | "Video" |
+* | "pin" | "Pin" |
+* | "message" | "Message" |
+* | "media" | "Message with media" |
+* | * | "{type}" |
+*
+* @param {Stats_TypeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_type = /** @type {((inputs: Stats_TypeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_TypeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_type(inputs)
+	if (locale === "cs") return __cs.stats_type(inputs)
+	return __en.stats_type(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Filter by post type" |
+*
+* @param {Stats_Type_FilterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_type_filter = /** @type {((inputs?: Stats_Type_FilterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Type_FilterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_type_filter(inputs)
+	if (locale === "cs") return __cs.stats_type_filter(inputs)
+	return __en.stats_type_filter(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "All post types" |
+*
+* @param {Stats_Type_Filter_AllInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_type_filter_all = /** @type {((inputs?: Stats_Type_Filter_AllInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Type_Filter_AllInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_type_filter_all(inputs)
+	if (locale === "cs") return __cs.stats_type_filter_all(inputs)
+	return __en.stats_type_filter_all(inputs)
 });
 /**
 * | output |

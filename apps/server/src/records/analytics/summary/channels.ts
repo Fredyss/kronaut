@@ -8,6 +8,7 @@ export interface AccountFilter {
   readonly channelId: string | undefined;
   readonly brand: { readonly brandId: string | null } | undefined;
   readonly groupId: string | undefined;
+  readonly publishType: string | undefined;
 }
 
 export interface SummaryScope {
@@ -15,6 +16,7 @@ export interface SummaryScope {
   readonly scope: AccessScope | null;
   readonly accountIds: readonly string[];
   readonly range: DayRange;
+  readonly publishType: string | undefined;
 }
 
 export async function accountRows(trx: TenantDb, workspaceId: string, filter: AccountFilter) {

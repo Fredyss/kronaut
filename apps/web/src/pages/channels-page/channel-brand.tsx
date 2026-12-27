@@ -5,6 +5,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { m as channelsText } from '../../i18n/channels.ts';
 import { activeBrands, brandsKey, brandsQuery } from '../../records/brands/queries.ts';
 import { type Channel, channelsKey } from '../../records/channels/queries.ts';
 import { postsKey } from '../../records/posts/queries.ts';
@@ -21,7 +22,7 @@ export function useSetBrand(workspaceId: string, channelId: string) {
     },
     {
       refresh: () => [channelsKey(workspaceId), brandsKey(workspaceId), postsKey(workspaceId)],
-      done: () => toast(m.channels_brand_saved()),
+      done: () => toast(channelsText.channels_brand_saved()),
       report: 'toast',
       says: { codes: { brand_archived: () => m.channels_brand_archived() } },
     },
@@ -36,7 +37,7 @@ function BrandSelect({ workspaceId, channel }: { workspaceId: string; channel: C
   const value = save.isPending ? save.variables : channel.brandId;
   return (
     <Select
-      aria-label={m.channels_brand_of({ name: channel.displayName })}
+      aria-label={channelsText.channels_brand_of({ name: channel.displayName })}
       value={value ?? ''}
       disabled={save.isPending}
       onChange={(event) => save.mutate(event.currentTarget.value || null)}

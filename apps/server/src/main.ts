@@ -1,7 +1,9 @@
 import { installGlobalDispatcher } from '@kronaut/egress';
-import { pino } from 'pino';
-import { ConfigError, loadServerConfig, type ServerConfig } from './base/config/config.ts';
-import { startServer } from './start.ts';
+import { type Logger, pino } from 'pino';
+import { loadBrokerConfig } from './base/config/broker-config.ts';
+import { type LogLevel, loadServerConfig, parseRole } from './base/config/config.ts';
+import { ConfigError } from './base/config/env.ts';
+import type { StartedBroker } from './start-broker.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 30_000;
 const REDACT = [
@@ -17,9 +19,42 @@ const REDACT = [
   '*.headers.cookie',
 ];
 
-let config: ServerConfig;
+interface Process {
+  readonly logLevel: LogLevel;
+  readonly base: Readonly<Record<string, string>>;
+  start(logger: Logger): Promise<StartedBroker & { readonly port?: number | null }>;
+}
+
+// Each role loads only its own code: the broker stays small and never holds the app's modules.
+function processOf(env: NodeJS.ProcessEnv, argv: readonly string[]): Process {
+  if (parseRole(argv) === 'broker') {
+    const config = loadBrokerConfig(env);
+    return {
+      logLevel: config.logLevel,
+      base: { role: 'broker' },
+      start: async (logger) =>
+        (await import('./start-broker.ts')).startBroker(config, { logger, env }),
+    };
+  }
+  const config = loadServerConfig(env, argv);
+  return {
+    logLevel: config.logLevel,
+    base: { role: config.role, worker: config.workerId },
+    start: async (logger) =>
+      (await import('./start.ts')).startServer(config, {
+        logger,
+        env,
+        onFailure: (err) => {
+          logger.fatal({ err }, 'job worker failed');
+          void shutdown(1);
+        },
+      }),
+  };
+}
+
+let role: Process;
 try {
-  config = loadServerConfig(process.env, process.argv.slice(2));
+  role = processOf(process.env, process.argv.slice(2));
 } catch (err) {
   if (!(err instanceof ConfigError)) throw err;
   pino({ base: null }).fatal(err.message);
@@ -27,21 +62,15 @@ try {
 }
 
 const logger = pino({
-  level: config.logLevel,
-  base: { role: config.role, worker: config.workerId },
+  level: role.logLevel,
+  base: role.base,
   redact: { paths: REDACT, censor: '[redacted]' },
 });
 
 installGlobalDispatcher();
 
 let exiting = false;
-const started = startServer(config, {
-  logger,
-  onFailure: (err) => {
-    logger.fatal({ err }, 'job worker failed');
-    void shutdown(1);
-  },
-});
+const started = role.start(logger);
 
 async function shutdown(code: number): Promise<void> {
   if (exiting) return;

@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ email: NonNullable<unknown> }} Admin_Without_AccountInputs */
 /** @typedef {{}} Archive_ChangedInputs */
 /** @typedef {{}} Archive_CorruptInputs */
 /** @typedef {{}} Archive_Dump_FirstInputs */
@@ -26,6 +27,11 @@
 /** @typedef {{}} Expected_One_EmailInputs */
 /** @typedef {{}} Expected_One_ProviderInputs */
 /** @typedef {{}} Expected_Review_ArgsInputs */
+/** @typedef {{}} Factor_ClearedInputs */
+/** @typedef {{}} Factor_GuessedInputs */
+/** @typedef {{}} Factor_Link_FailedInputs */
+/** @typedef {{}} Factor_Link_HintInputs */
+/** @typedef {{}} Factor_Mail_FailedInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -54,11 +60,16 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{}} Release_Needs_MigrateInputs */
+/** @typedef {{}} Restore_Check_PeopleInputs */
+/** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
 /** @typedef {{}} Secret_Stdin_TtyInputs */
+/** @typedef {{}} Setup_Link_Has_FactorInputs */
+/** @typedef {{}} Setup_Link_No_PasswordInputs */
 /** @typedef {{ pattern: NonNullable<unknown> }} Slug_InvalidInputs */
 /** @typedef {{}} Slug_UnderivableInputs */
 /** @typedef {{}} Target_Db_Not_EmptyInputs */
@@ -84,6 +95,10 @@
 /** @typedef {{}} Wrong_Argument_CountInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const admin_without_account = /** @type {(inputs: Admin_Without_AccountInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`účet neexistuje: ${i?.email}`)
+};
 
 export const archive_changed = /** @type {(inputs: Archive_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`archív sa počas importu zmenil`)
@@ -193,6 +208,26 @@ export const expected_review_args = /** @type {(inputs: Expected_Review_ArgsInpu
 	return /** @type {LocalizedString} */ (`zadajte sieť a stav posúdenia`)
 };
 
+export const factor_cleared = /** @type {(inputs: Factor_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`druhý faktor je zrušený a všetky relácie tejto osoby sú ukončené; na prihlásenie jej teraz stačí heslo`)
+};
+
+export const factor_guessed = /** @type {(inputs: Factor_GuessedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`niekto hádal kódy tejto osoby, takže pozná jej heslo; nič sa nezmenilo. Spustite \`kronaut user reset-password <email>\`, počkajte, kým si osoba nastaví nové heslo, a potom spustite tento príkaz znova`)
+};
+
+export const factor_link_failed = /** @type {(inputs: Factor_Link_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`odkaz na nastavenie sa nepodarilo vytvoriť; spustite \`kronaut user second-factor-link <email>\``)
+};
+
+export const factor_link_hint = /** @type {(inputs: Factor_Link_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nový si môže nastaviť týmto odkazom, raz a do 15 minút; bude potrebovať svoje heslo`)
+};
+
+export const factor_mail_failed = /** @type {(inputs: Factor_Mail_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`e-mail sa nepodarilo zaradiť na odoslanie; povedzte tejto osobe sami, že jej druhý faktor bol zrušený`)
+};
+
 export const identity_empty = /** @type {(inputs: Identity_EmptyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`súbor s identitou neobsahuje žiadnu identitu age`)
 };
@@ -210,7 +245,7 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 };
 
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`spustite \`kronaut migrate\`, skontrolujte príspevky v karanténe a potom spustite \`kronaut release\``)
+	return /** @type {LocalizedString} */ (`spustite \`kronaut migrate\`, nechajte vlastníkov a administrátorov potvrdiť v aplikácii API kľúče, agentov a trvalé schválenia, skontrolujte príspevky v karanténe a potom spustite \`kronaut release\``)
 };
 
 export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedString} */ () => {
@@ -314,6 +349,18 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 	return /** @type {LocalizedString} */ (`zaregistrovať sa dá len bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com alebo youtube`)
 };
 
+export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`databáza je staršia ako táto verzia, preto sa nič neuvoľnilo. Najprv spustite \`kronaut migrate\``)
+};
+
+export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`všetky relácie aj odkazy na posúdenie sú ukončené a API kľúče, agenti a trvalé schválenia sú pozastavené, kým ich vlastník alebo administrátor jednotlivo nepotvrdí v aplikácii. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy`)
+};
+
+export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie, odkazy na posúdenie, API kľúče alebo agenti môžu stále fungovať. Spustite \`kronaut migrate\` a potom znova \`kronaut restore-complete\``)
+};
+
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`obnovená databáza nemá stav inštancie`)
 };
@@ -332,6 +379,14 @@ export const secret_stdin_lines = /** @type {(inputs: Secret_Stdin_LinesInputs) 
 
 export const secret_stdin_tty = /** @type {(inputs: Secret_Stdin_TtyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`pošlite tajný kľúč aplikácie rúrou na stdin`)
+};
+
+export const setup_link_has_factor = /** @type {(inputs: Setup_Link_Has_FactorInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento účet už druhý faktor má; ak ho osoba stratila, najprv ho zrušte`)
+};
+
+export const setup_link_no_password = /** @type {(inputs: Setup_Link_No_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento účet ešte nemá heslo; spustite radšej \`kronaut user reset-password <email>\``)
 };
 
 export const slug_invalid = /** @type {(inputs: Slug_InvalidInputs) => LocalizedString} */ (i) => {

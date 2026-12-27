@@ -39,12 +39,14 @@ const OPEN = {
   mode: 'none',
   requiredApprovals: 2,
   allowSelfApproval: true,
+  allowReviewerLinks: true,
   rescheduleToleranceMin: 30,
 };
 const STRICTEST = {
   mode: 'required',
   requiredApprovals: 1,
   allowSelfApproval: false,
+  allowReviewerLinks: false,
   rescheduleToleranceMin: 0,
 };
 
@@ -149,7 +151,8 @@ describe('approval policy', () => {
   it('rejects unknown fields and out-of-range values', async () => {
     for (const body of [
       { ...OPEN, stages: 2 },
-      { ...OPEN, allowReviewerLinks: true },
+      { ...OPEN, allowReviewerLinks: 'yes' },
+      { ...OPEN, allowReviewerLinks: undefined },
       { ...OPEN, requiredApprovals: 6 },
       { ...OPEN, rescheduleToleranceMin: 525_601 },
     ]) {
@@ -225,6 +228,7 @@ describe('approval policy', () => {
         mode: 'none',
         required_approvals: 2,
         allow_self_approval: true,
+        allow_reviewer_links: true,
         reschedule_tolerance_min: 30,
         previous_version: null,
       },

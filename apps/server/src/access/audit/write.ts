@@ -65,7 +65,7 @@ export async function auditActor(trx: TenantDb, workspaceId: string, caller: Aud
   throw new HttpError('internal', 'No actor is bound to this request.');
 }
 
-export type AuditActor = Awaited<ReturnType<typeof auditActor>>;
+export type AuditActor = Awaited<ReturnType<typeof auditActor | typeof workerActor>>;
 
 export interface PolicyBasis {
   readonly version: number | null;
@@ -167,12 +167,13 @@ export interface ResourceAudit {
   readonly resourceKind: string;
   readonly resourceId: string;
   readonly accountIds?: readonly string[];
+  readonly postId?: string;
   readonly args: Args;
 }
 
 export async function writeResourceAudit(
   trx: TenantDb,
-  ctx: RequestContext,
+  ctx: AuditSource,
   audit: ResourceAudit,
 ): Promise<void> {
   const { workspaceId, accountIds } = audit;
@@ -184,6 +185,7 @@ export async function writeResourceAudit(
       action: audit.action,
       resource_kind: audit.resourceKind,
       resource_id: audit.resourceId,
+      post_id: audit.postId ?? null,
       ...(accountIds === undefined ? {} : { social_account_ids: [...accountIds] }),
       outcome: 'ok',
       args_summary: JSON.stringify(audit.args),

@@ -35,7 +35,10 @@ export interface AccessGrants {
   kind: string;
   last_used_at: Timestamp | null;
   name: string;
+  oauth_client_host: string | null;
   oauth_client_id: string | null;
+  oauth_redirect_origin: string | null;
+  paused_at: Timestamp | null;
   rate_limit_per_min: number | null;
   resource_scope: Generated<string>;
   revoked_at: Timestamp | null;
@@ -93,6 +96,7 @@ export interface AccountGroupMembers {
   added_at: Generated<Timestamp>;
   added_by: string | null;
   group_id: string;
+  settings: Json | null;
   social_account_id: string;
   workspace_id: string;
 }
@@ -104,6 +108,7 @@ export interface AccountGroups {
   description: string | null;
   id: Generated<string>;
   name: string;
+  saved_text_id: string | null;
   updated_at: Generated<Timestamp>;
   workspace_id: string;
 }
@@ -227,6 +232,36 @@ export interface AuditSeals {
   workspace_id: string;
 }
 
+export interface BrandImages {
+  agent_words: Generated<boolean>;
+  background: string;
+  brand_id: string;
+  created_at: Generated<Timestamp>;
+  created_by_grant_id: string | null;
+  created_by_user_id: string | null;
+  format: string;
+  layout: string;
+  layout_version: number;
+  media_asset_id: string;
+  photo_id: string | null;
+  style_version: number;
+  texts: Json;
+  words_grant_id: string | null;
+  workspace_id: string;
+}
+
+export interface BrandLogos {
+  brand_id: string;
+  bytes: Int8;
+  created_at: Generated<Timestamp>;
+  height: number;
+  id: Generated<string>;
+  sha256: Buffer;
+  storage_key: string;
+  width: number;
+  workspace_id: string;
+}
+
 export interface Brands {
   approved_domains: Generated<string[]>;
   archived_at: Timestamp | null;
@@ -238,6 +273,24 @@ export interface Brands {
   timezone: string | null;
   updated_at: Generated<Timestamp>;
   website_url: string | null;
+  workspace_id: string;
+}
+
+export interface BrandStyles {
+  brand_id: string;
+  colour_accent: string;
+  colour_dark: string;
+  colour_light: string;
+  colour_main: string;
+  created_at: Generated<Timestamp>;
+  heading_font: string;
+  layouts: string[];
+  logo_on_dark_id: string | null;
+  logo_on_light_id: string | null;
+  text_font: string;
+  tone: Json;
+  updated_at: Generated<Timestamp>;
+  version: Generated<number>;
   workspace_id: string;
 }
 
@@ -330,6 +383,7 @@ export interface DestinationConsents {
 export interface DestinationItems {
   anchor: Json | null;
   confirmed_at: Timestamp | null;
+  delay_minutes: number | null;
   destination_id: string;
   position: number;
   provider_state: Generated<Json>;
@@ -1001,6 +1055,9 @@ export interface Sessions {
 
 export interface ShortLinks {
   attempts: Generated<number>;
+  clicks: Int8 | null;
+  clicks_due_at: Timestamp | null;
+  clicks_read_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   destination_id: string;
   error_code: string | null;
@@ -1048,6 +1105,7 @@ export interface StandingApprovals {
   grant_id: string;
   granted_by_user_id: string;
   id: Generated<string>;
+  paused_at: Timestamp | null;
   revoked_at: Timestamp | null;
   revoked_by_user_id: string | null;
   social_account_id: string;
@@ -1104,6 +1162,7 @@ export interface Users {
 
 export interface VariantItems {
   created_at: Generated<Timestamp>;
+  delay_minutes: number | null;
   doc: Json;
   doc_schema_v: number;
   id: Generated<string>;
@@ -1201,6 +1260,9 @@ export interface DB {
   approval_requests: ApprovalRequests;
   audit_events: AuditEvents;
   audit_seals: AuditSeals;
+  brand_images: BrandImages;
+  brand_logos: BrandLogos;
+  brand_styles: BrandStyles;
   brands: Brands;
   campaigns: Campaigns;
   channel_incidents: ChannelIncidents;

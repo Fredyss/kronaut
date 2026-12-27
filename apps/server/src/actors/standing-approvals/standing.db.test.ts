@@ -82,7 +82,7 @@ function inDays(days: number): string {
 function grantCall(key: Key, body: object = {}, auth: Auth = ownerAuth) {
   return call('POST', 'standing-approvals', auth, {
     grantId: key.publicId,
-    channelId: accountA,
+    channelIds: [accountA],
     windowEnd: inDays(7),
     ...body,
   });
@@ -91,7 +91,10 @@ function grantCall(key: Key, body: object = {}, auth: Auth = ownerAuth) {
 async function granted(key: Key, body: object = {}): Promise<{ id: string; used: number }> {
   const response = await grantCall(key, body);
   expect(response.status).toBe(201);
-  return (await response.json()) as { id: string; used: number };
+  const { items } = (await response.json()) as { items: { id: string; used: number }[] };
+  const [first] = items;
+  if (first === undefined) throw new Error('nothing was granted');
+  return first;
 }
 
 async function keyPost(key: Key): Promise<PostDto> {
@@ -156,7 +159,7 @@ describe('granting', () => {
 
   it("lists only a restricted member's channels", async () => {
     await granted(await newKey());
-    const theirs = await granted(await newKey(), { channelId: accountB });
+    const theirs = await granted(await newKey(), { channelIds: [accountB] });
     const memberId = await createUser('standing-scoped');
     await owner.withActor(CLI, async (trx) => {
       await trx
@@ -449,7 +452,7 @@ describe('what a revoke writes when the cover ends', () => {
     });
   });
 
-  it('blocks a live destination with its freeze and items kept, and sends no event', async () => {
+  it('blocks a live destination with its freeze and items kept, and sends the event', async () => {
     const { post, before } = await revokedAfter('confirmed');
     expect(await jobRunAt(before.id)).toBeUndefined();
     expect(await written(before.id, post)).toEqual({
@@ -467,7 +470,7 @@ describe('what a revoke writes when the cover ends', () => {
           },
         },
       ],
-      events: [],
+      events: ['destination.blocked'],
       items: 1,
       notices: [`standing_voided:${before.id}:${before.version}`],
     });

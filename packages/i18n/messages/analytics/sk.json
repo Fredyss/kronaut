@@ -48,5 +48,53 @@
   "stats_top_title": "Najúspešnejšie príspevky",
   "stats_post": "Príspevok",
   "stats_published_at": "Uverejnené",
-  "stats_open_post": "Otvoriť príspevok"
+  "stats_open_post": "Otvoriť príspevok",
+  "stats_empty_filtered": "V tomto období nič nezodpovedá týmto filtrom.",
+  "stats_channel_filter": "Filtrovať podľa kanála",
+  "stats_channel_filter_all": "Všetky kanály",
+  "stats_channel_filter_gone": "Vybraný kanál",
+  "stats_type_filter": "Filtrovať podľa typu príspevku",
+  "stats_type_filter_all": "Všetky typy príspevkov",
+  "stats_type": [
+    {
+      "declarations": ["input type"],
+      "selectors": ["type"],
+      "match": {
+        "type=post": "Príspevok",
+        "type=image": "Obrázok",
+        "type=carousel": "Karusel",
+        "type=reel": "Reel",
+        "type=video": "Video",
+        "type=pin": "Pin",
+        "type=message": "Správa",
+        "type=media": "Správa s médiami",
+        "type=*": "{type}"
+      }
+    }
+  ],
+  "stats_trend_title": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=week": "Výsledky podľa týždňa uverejnenia",
+        "unit=*": "Výsledky podľa dňa uverejnenia"
+      }
+    }
+  ],
+  "stats_trend_note": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=week": "Každý stĺpec sčítava najnovšie čísla toho, čo sa vtedy uverejnilo. Novším príspevkom čísla ešte rastú: Kronaut ich načítava najviac 30 dní. Prvý stĺpec môže zahŕňať menej ako sedem dní.",
+        "unit=*": "Každý stĺpec sčítava najnovšie čísla toho, čo sa vtedy uverejnilo. Novším príspevkom čísla ešte rastú: Kronaut ich načítava najviac 30 dní."
+      }
+    }
+  ],
+  "stats_trend_gap": "Niečo sa uverejnilo, no číslo chýba: ešte sa nenačítalo alebo ho sieť neuvádza.",
+  "stats_trend_none": "Za toto obdobie čísla chýbajú: ešte sa nenačítali alebo ich siete neuvádzajú.",
+  "stats_trend_nothing": "Nič sa neuverejnilo",
+  "stats_trend_span": "{from} – {to}",
+  "stats_trend_when": "Dátum uverejnenia"
 }

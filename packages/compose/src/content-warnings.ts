@@ -42,13 +42,13 @@ function withoutLegitimate(text: string): string {
   return text.replace(LEGITIMATE, '').replace(DIRECTION_CONTROL, '').replace(DIRECTION_MARK, '');
 }
 
-// Channels share most of a post and differ in a line such as the signature, so a line several texts hold counts once.
-function hiddenIn(texts: readonly string[]): string[] {
+// Channels share most of a post and differ in a line such as the signature, so a line several channels hold counts once.
+function hiddenIn(channels: readonly (readonly string[])[]): string[] {
   const most = new Map<string, number>();
   const kept: string[] = [];
-  for (const text of texts) {
+  for (const texts of channels) {
     const here = new Map<string, number>();
-    for (const line of withoutLegitimate(text).split('\n')) {
+    for (const line of texts.flatMap((text) => text.split('\n'))) {
       const times = (here.get(line) ?? 0) + 1;
       here.set(line, times);
       if (times <= (most.get(line) ?? 0)) continue;
@@ -61,7 +61,7 @@ function hiddenIn(texts: readonly string[]): string[] {
 
 // Tag characters mirror ASCII, so an instruction written in them can be shown to the approver.
 function decodeTags(text: string): string {
-  const decoded = (withoutLegitimate(text).match(HIDDEN) ?? [])
+  const decoded = (text.match(HIDDEN) ?? [])
     .map((char) => (char.codePointAt(0) ?? 0) - TAG_BASE)
     .filter((code) => code >= 0x20 && code <= 0x7e)
     .map((code) => String.fromCodePoint(code))
@@ -69,13 +69,23 @@ function decodeTags(text: string): string {
   return decoded.trim() === '' ? '' : decoded;
 }
 
-export function contentWarnings(texts: readonly string[]): ContentWarnings {
-  const distinct = [
-    ...new Set(texts.map((text) => text.replaceAll(/\r\n?/g, '\n').normalize('NFC'))),
-  ];
-  const instructions = [...new Set(distinct.map(decodeTags))].filter((decoded) => decoded !== '');
+function decodeChannel(texts: readonly string[]): string {
+  return texts
+    .map(decodeTags)
+    .filter((decoded) => decoded !== '')
+    .join(' ');
+}
+
+export function contentWarnings(channels: readonly (readonly string[])[]): ContentWarnings {
+  const read = channels.map((texts) =>
+    texts.map((text) => text.replaceAll(/\r\n?/g, '\n').normalize('NFC')),
+  );
+  const distinct = [...new Set(read.flat())];
+  const stripped = new Map(distinct.map((text) => [text, withoutLegitimate(text)]));
+  const odd = read.map((texts) => texts.map((text) => stripped.get(text) ?? ''));
+  const instructions = [...new Set(odd.map(decodeChannel))].filter((decoded) => decoded !== '');
   return {
-    hiddenCharacters: hiddenIn(distinct).length,
+    hiddenCharacters: hiddenIn(odd).length,
     hiddenText: instructions.length === 0 ? null : instructions.join(' '),
     textDirection: distinct.some((text) => text.search(DIRECTION_CONTROL) !== -1),
     links: findHosts(distinct),

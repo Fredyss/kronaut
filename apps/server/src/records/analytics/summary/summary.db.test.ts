@@ -1,5 +1,6 @@
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { errorOf } from '../../../base/http/testing.ts';
@@ -235,6 +236,60 @@ describe('analytics summary', () => {
       remoteUrl: null,
     });
     expect((await summary(JANUARY, reader)).topPosts[0]?.excerpt).toBe('Ahoj');
+  });
+});
+
+describe('the publish type filter', () => {
+  const MAY = 'from=2027-05-01&to=2027-05-31';
+
+  it('narrows every figure to destinations of that type and keeps follower counts whole', async () => {
+    const reel = await publishOne('reel');
+    const plain = await publishOne('plain', reel.channel);
+    await publishedAt(reel, '2027-05-03T10:00:00Z');
+    await publishedAt(plain, '2027-05-04T10:00:00Z');
+    replies.set(reel.remoteId, { likes: 4, views: 40 });
+    replies.set(plain.remoteId, { likes: 9, views: 90 });
+    await pullAt(Temporal.Instant.from('2027-05-10T10:00:00Z'));
+    const typed = await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      return await trx
+        .updateTable('post_destinations')
+        .set({ publish_type: 'reel' })
+        .where('id', '=', reel.destinationId)
+        .executeTakeFirstOrThrow();
+    });
+    expect(typed.numUpdatedRows).toBe(1n);
+
+    const whole = await summary(`${MAY}&channel=${reel.channel}`);
+    expect(whole.totals).toMatchObject({ destinations: 2, engagements: 13 });
+    const body = await summary(`${MAY}&channel=${reel.channel}&publishType=reel`);
+    expect(body.totals).toEqual({
+      destinations: 1,
+      metrics: { likes: 4, views: 40 },
+      engagements: 4,
+      viewed: { engagements: 4, views: 40 },
+    });
+    expect(body.days).toEqual([{ day: '2027-05-03', destinations: 1, engagements: 4, views: 40 }]);
+    expect(body.topPosts.map((post) => post.destinationId)).toEqual([
+      encodePublicId('destination', reel.destinationId),
+    ]);
+    expect(channelOf(whole, reel)?.followers).toHaveLength(1);
+    expect(channelOf(body, reel)?.followers).toEqual(channelOf(whole, reel)?.followers);
+  });
+
+  it('counts nothing for a type no destination has', async () => {
+    const body = await summary(`${JANUARY}&publishType=story`);
+    expect(body.totals.destinations).toBe(0);
+    expect(body.days).toEqual([]);
+    expect(body.topPosts).toEqual([]);
+  });
+
+  it('answers a malformed type with an empty summary', async () => {
+    for (const type of ['Reel', 'a%00b', 'a'.repeat(41), '']) {
+      expect(await summary(`${JANUARY}&publishType=${type}`)).toEqual(
+        emptyOf('2027-01-01', '2027-01-31'),
+      );
+    }
   });
 });
 

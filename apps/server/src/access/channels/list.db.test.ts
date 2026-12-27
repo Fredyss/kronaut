@@ -145,8 +145,8 @@ beforeAll(async () => {
   );
   const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
   app = createHttpApp(deps, [
-    ...authRoutes({ ...deps, keyring }),
-    ...signInRoutes({ ...deps, keyring }),
+    ...authRoutes({ ...deps, keyring, mailer: null }),
+    ...signInRoutes({ ...deps, keyring, mailer: null }),
     ...channelRoutes({
       db,
       keys: deps.keys,

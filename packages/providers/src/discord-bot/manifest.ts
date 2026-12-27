@@ -30,6 +30,7 @@ export const discordBotManifest: ProviderManifest<DiscordMessageSettings> = {
   },
   postTypes: [DISCORD_MESSAGE],
   settings: discordMessageSettings,
+  presetSettings: ['silent', 'pingEveryone'],
   cost: { model: 'free' },
   verify: { mode: 'list_recent_match', windowMs: 60 * 60 * 1000 },
   rateLimits: [],

@@ -16,4 +16,4 @@ What each role may do in a workspace.
 - **Approving is separate.** Anyone with the right to approve can do so on top of their role.
 - **Whoever set up the server** creates the first owner. [Create the owner](/self-hosting/start).
 
-Adding more members from the app isn't built yet. To let someone outside read and comment on posts, use a [review link](/guides/review-links).
+Adding more members from the app isn't built yet. To let someone outside read, comment on and, if you allow it, approve posts, use a [review link](/guides/review-links).

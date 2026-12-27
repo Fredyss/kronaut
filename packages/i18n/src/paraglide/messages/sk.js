@@ -56,89 +56,16 @@
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
 /** @typedef {{}} Channel_Status_Needs_ReauthInputs */
-/** @typedef {{}} Channels_AddInputs */
-/** @typedef {{}} Channels_All_NetworksInputs */
 /** @typedef {{}} Channels_Brand_ArchivedInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Brand_OfInputs */
-/** @typedef {{}} Channels_Brand_SavedInputs */
-/** @typedef {{}} Channels_Chat_Bot_Not_AdminInputs */
-/** @typedef {{}} Channels_Chat_HintInputs */
-/** @typedef {{}} Channels_Chat_LabelInputs */
-/** @typedef {{}} Channels_Chat_No_BotInputs */
-/** @typedef {{}} Channels_Chat_Not_A_ChannelInputs */
-/** @typedef {{}} Channels_Chat_Not_FoundInputs */
-/** @typedef {{}} Channels_Chat_Own_AppsInputs */
-/** @typedef {{}} Channels_Chat_PlaceholderInputs */
-/** @typedef {{}} Channels_Connect_Bad_UrlInputs */
-/** @typedef {{}} Channels_Connect_BodyInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Connect_ButtonInputs */
-/** @typedef {{}} Channels_Connect_Check_HandleInputs */
-/** @typedef {{}} Channels_Connect_NoneInputs */
-/** @typedef {{}} Channels_Connect_Not_Set_UpInputs */
-/** @typedef {{}} Channels_Connect_TitleInputs */
-/** @typedef {{}} Channels_Connect_UnavailableInputs */
-/** @typedef {{}} Channels_ConnectedInputs */
-/** @typedef {{ names: NonNullable<unknown> }} Channels_Connected_ListInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Connected_NamedInputs */
-/** @typedef {{}} Channels_DisconnectInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Disconnect_BodyInputs */
-/** @typedef {{}} Channels_Disconnect_ConfirmInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Disconnect_DataInputs */
 /** @typedef {{}} Channels_Disconnect_DiscordInputs */
 /** @typedef {{}} Channels_Disconnect_Discord_BotInputs */
 /** @typedef {{}} Channels_Disconnect_GoogleInputs */
 /** @typedef {{}} Channels_Disconnect_TelegramInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_DisconnectedInputs */
-/** @typedef {{}} Channels_Empty_BodyInputs */
 /** @typedef {{}} Channels_Empty_TitleInputs */
-/** @typedef {{}} Channels_Error_App_ConfigInputs */
-/** @typedef {{}} Channels_Error_ForbiddenInputs */
-/** @typedef {{}} Channels_Error_GenericInputs */
-/** @typedef {{}} Channels_Error_No_AccountsInputs */
-/** @typedef {{}} Channels_Error_Provider_DeniedInputs */
-/** @typedef {{}} Channels_Error_Provider_ErrorInputs */
-/** @typedef {{}} Channels_Error_Server_ErrorInputs */
-/** @typedef {{}} Channels_Error_Session_MismatchInputs */
-/** @typedef {{}} Channels_Error_State_InvalidInputs */
-/** @typedef {{ max: NonNullable<unknown> }} Channels_Error_Too_Many_AccountsInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Channels_ExpiresInputs */
-/** @typedef {{ value: NonNullable<unknown> }} Channels_FollowersInputs */
-/** @typedef {{ change: NonNullable<unknown> }} Channels_Followers_ChangeInputs */
-/** @typedef {{}} Channels_Google_AccessInputs */
-/** @typedef {{}} Channels_Google_PrivacyInputs */
-/** @typedef {{}} Channels_Groups_EditInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Groups_Edit_OfInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Groups_OfInputs */
-/** @typedef {{}} Channels_Handle_LabelInputs */
-/** @typedef {{}} Channels_Handle_PlaceholderInputs */
-/** @typedef {{}} Channels_Insights_ReconnectInputs */
-/** @typedef {{}} Channels_Not_Set_UpInputs */
-/** @typedef {{}} Channels_Open_ProfileInputs */
-/** @typedef {{}} Channels_Pick_BodyInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Pick_ConfirmInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Pick_ConnectedInputs */
-/** @typedef {{}} Channels_Pick_ExpiredInputs */
-/** @typedef {{}} Channels_Pick_TitleInputs */
-/** @typedef {{}} Channels_QueueInputs */
-/** @typedef {{}} Channels_ReconnectInputs */
-/** @typedef {{}} Channels_Server_InvalidInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Server_LabelInputs */
-/** @typedef {{}} Channels_Server_PlaceholderInputs */
-/** @typedef {{}} Channels_Server_Rate_LimitedInputs */
-/** @typedef {{}} Channels_Server_RejectedInputs */
-/** @typedef {{}} Channels_Server_UnreachableInputs */
-/** @typedef {{}} Channels_Shorten_LinksInputs */
-/** @typedef {{}} Channels_Shorten_Links_OffInputs */
-/** @typedef {{}} Channels_Shorten_Links_OnInputs */
-/** @typedef {{}} Channels_SignatureInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Signature_NamedInputs */
-/** @typedef {{}} Channels_Signature_NoneInputs */
-/** @typedef {{}} Channels_Signature_SavedInputs */
-/** @typedef {{}} Channels_SubtitleInputs */
-/** @typedef {{}} Channels_TitleInputs */
-/** @typedef {{}} Channels_Youtube_TermsInputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} Compose_Add_To_QueueInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
@@ -151,6 +78,7 @@
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Issue_Reply_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Limit_ChannelInputs */
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
@@ -159,6 +87,7 @@
 /** @typedef {{}} Compose_PublishingInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Queue_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown>, tz: NonNullable<unknown> }} Compose_Queue_NextInputs */
+/** @typedef {{ position: NonNullable<unknown>, channels: NonNullable<unknown> }} Compose_Reply_NearInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_LongInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_Many_LinksInputs */
 /** @typedef {{}} Compose_Request_ApprovalInputs */
@@ -196,6 +125,7 @@
 /** @typedef {{}} Destination_State_CanceledInputs */
 /** @typedef {{}} Destination_State_DraftInputs */
 /** @typedef {{}} Destination_State_FailedInputs */
+/** @typedef {{}} Destination_State_Part_WaitingInputs */
 /** @typedef {{}} Destination_State_PublishedInputs */
 /** @typedef {{}} Destination_State_PublishingInputs */
 /** @typedef {{}} Destination_State_Retry_WaitInputs */
@@ -226,6 +156,8 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
+/** @typedef {{}} Factor_Bar_HideInputs */
+/** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -240,6 +172,9 @@
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
+/** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -262,6 +197,7 @@
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
@@ -312,10 +248,12 @@
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_Agent_EndedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
@@ -329,12 +267,11 @@
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
+/** @typedef {{}} Password_UnchangedInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
 /** @typedef {{}} Post_Action_EditInputs */
 /** @typedef {{}} Post_Action_StatsInputs */
-/** @typedef {{}} Post_Copy_LinkInputs */
-/** @typedef {{}} Post_CustomizedInputs */
 /** @typedef {{}} Post_Delete_BodyInputs */
 /** @typedef {{}} Post_Delete_ConfirmInputs */
 /** @typedef {{}} Post_Delete_ForbiddenInputs */
@@ -351,22 +288,14 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
-/** @typedef {{}} Post_Link_CopiedInputs */
-/** @typedef {{}} Post_Link_Copy_FailedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
-/** @typedef {{}} Post_Schedule_AsapInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
-/** @typedef {{}} Post_Schedule_NoneInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
 /** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
 /** @typedef {{}} Post_Short_Link_PendingInputs */
 /** @typedef {{}} Post_Short_Links_TitleInputs */
-/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -391,9 +320,6 @@
 /** @typedef {{}} Provider_TiktokInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
-/** @typedef {{}} Queue_AddInputs */
-/** @typedef {{}} Queue_EvergreenInputs */
-/** @typedef {{}} Queue_SavedInputs */
 /** @typedef {{}} Queue_ZoneInputs */
 /** @typedef {{}} Reason_Account_DisabledInputs */
 /** @typedef {{}} Reason_Account_DisconnectedInputs */
@@ -435,6 +361,8 @@
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
+/** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -454,7 +382,7 @@
 /** @typedef {{}} Standing_Revoke_TitleInputs */
 /** @typedef {{}} Standing_RevokedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
-/** @typedef {{}} Standing_Row_TitleInputs */
+/** @typedef {{}} Standing_Row_PausedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
@@ -769,120 +697,8 @@ export const channel_status_needs_reauth = /** @type {(inputs: Channel_Status_Ne
 	return /** @type {LocalizedString} */ (`Treba znova pripojiť`)
 };
 
-export const channels_add = /** @type {(inputs: Channels_AddInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pridať kanál`)
-};
-
-export const channels_all_networks = /** @type {(inputs: Channels_All_NetworksInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Všetky siete`)
-};
-
 export const channels_brand_archived = /** @type {(inputs: Channels_Brand_ArchivedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Táto značka je archivovaná. Vyberte inú.`)
-};
-
-export const channels_brand_of = /** @type {(inputs: Channels_Brand_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Značka kanála ${i?.name}`)
-};
-
-export const channels_brand_saved = /** @type {(inputs: Channels_Brand_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kanál patrí k inej značke`)
-};
-
-export const channels_chat_bot_not_admin = /** @type {(inputs: Channels_Chat_Bot_Not_AdminInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Váš bot nie je správcom tohto kanála s právom uverejňovať správy. Zmeňte to v nastaveniach kanála a skúste to znova.`)
-};
-
-export const channels_chat_hint = /** @type {(inputs: Channels_Chat_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Najprv z bota vášho pracovného priestoru urobte správcu kanála s právom uverejňovať správy.`)
-};
-
-export const channels_chat_label = /** @type {(inputs: Channels_Chat_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Používateľské meno alebo ID kanála`)
-};
-
-export const channels_chat_no_bot = /** @type {(inputs: Channels_Chat_No_BotInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Váš pracovný priestor nemá funkčného bota pre Telegram. Vlastník alebo správca ho môže pridať v Nastaveniach, v časti Vlastné aplikácie.`)
-};
-
-export const channels_chat_not_a_channel = /** @type {(inputs: Channels_Chat_Not_A_ChannelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Toto je skupina alebo osoba. Pridať sa dajú len kanály.`)
-};
-
-export const channels_chat_not_found = /** @type {(inputs: Channels_Chat_Not_FoundInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Telegram tento kanál nenašiel. Skontrolujte používateľské meno alebo najprv pridajte do kanála svojho bota.`)
-};
-
-export const channels_chat_own_apps = /** @type {(inputs: Channels_Chat_Own_AppsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nastaviť bota`)
-};
-
-export const channels_chat_placeholder = /** @type {(inputs: Channels_Chat_PlaceholderInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`@vaskanal`)
-};
-
-export const channels_connect_bad_url = /** @type {(inputs: Channels_Connect_Bad_UrlInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sieť vrátila nebezpečnú prihlasovaciu adresu, preto sa pripájanie zastavilo.`)
-};
-
-export const channels_connect_body = /** @type {(inputs: Channels_Connect_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Prihlásite sa v sieti a potom sa vrátite sem.`)
-};
-
-export const channels_connect_button = /** @type {(inputs: Channels_Connect_ButtonInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Pripojiť ${i?.name}`)
-};
-
-export const channels_connect_check_handle = /** @type {(inputs: Channels_Connect_Check_HandleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sieť požiadavku neprijala. Skontrolujte používateľské meno a skúste to znova.`)
-};
-
-export const channels_connect_none = /** @type {(inputs: Channels_Connect_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na tomto serveri zatiaľ nie je nastavená žiadna sieť. Požiadajte správcu servera, aby ju zaregistroval.`)
-};
-
-export const channels_connect_not_set_up = /** @type {(inputs: Channels_Connect_Not_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Táto sieť nie je na tomto serveri nastavená.`)
-};
-
-export const channels_connect_title = /** @type {(inputs: Channels_Connect_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pripojiť kanál`)
-};
-
-export const channels_connect_unavailable = /** @type {(inputs: Channels_Connect_UnavailableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sieť je momentálne nedostupná. Skúste to neskôr.`)
-};
-
-export const channels_connected = /** @type {(inputs: Channels_ConnectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kanál je pripojený.`)
-};
-
-export const channels_connected_list = /** @type {(inputs: Channels_Connected_ListInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Pripojené kanály: ${i?.names}.`)
-};
-
-export const channels_connected_named = /** @type {(inputs: Channels_Connected_NamedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Kanál ${i?.name} je pripojený.`)
-};
-
-export const channels_disconnect = /** @type {(inputs: Channels_DisconnectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odpojiť`)
-};
-
-export const channels_disconnect_body = /** @type {(inputs: Channels_Disconnect_BodyInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Odpojiť ${i?.name}? Príspevky naplánované do tohto kanála sa nezverejnia. Neskôr ho môžete znova pripojiť.`)
-};
-
-export const channels_disconnect_confirm = /** @type {(inputs: Channels_Disconnect_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odpojiť kanál`)
-};
-
-export const channels_disconnect_data = /** @type {(inputs: Channels_Disconnect_DataInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Kronaut vymaže názov a štatistiky tohto kanála do ${i?.count} dňa od jeho odpojenia.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Kronaut vymaže názov a štatistiky tohto kanála do ${i?.count} dní od jeho odpojenia.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Kronaut vymaže názov a štatistiky tohto kanála do ${i?.count} dňa od jeho odpojenia.`);
-	return /** @type {LocalizedString} */ (`Kronaut vymaže názov a štatistiky tohto kanála do ${i?.count} dní od jeho odpojenia.`)
 };
 
 export const channels_disconnect_discord = /** @type {(inputs: Channels_Disconnect_DiscordInputs) => LocalizedString} */ () => {
@@ -901,212 +717,12 @@ export const channels_disconnect_telegram = /** @type {(inputs: Channels_Disconn
 	return /** @type {LocalizedString} */ (`Kronaut na tento kanál len zabudne. Ak nechcete, aby bot ďalej uverejňoval, odoberte ho v Telegrame zo správcov kanála.`)
 };
 
-export const channels_disconnected = /** @type {(inputs: Channels_DisconnectedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Kanál ${i?.name} bol odpojený.`)
-};
-
-export const channels_empty_body = /** @type {(inputs: Channels_Empty_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pridajte kanál a môžete začať publikovať.`)
-};
-
 export const channels_empty_title = /** @type {(inputs: Channels_Empty_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zatiaľ žiadne kanály`)
 };
 
-export const channels_error_app_config = /** @type {(inputs: Channels_Error_App_ConfigInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Táto sieť nie je na serveri správne nastavená. Obráťte sa na správcu servera.`)
-};
-
-export const channels_error_forbidden = /** @type {(inputs: Channels_Error_ForbiddenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V tomto pracovnom priestore nemôžete pripájať kanály.`)
-};
-
-export const channels_error_generic = /** @type {(inputs: Channels_Error_GenericInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kanál sa nepodarilo pripojiť. Skúste to znova.`)
-};
-
-export const channels_error_no_accounts = /** @type {(inputs: Channels_Error_No_AccountsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Žiadny účet nebol sprístupnený. Pripojte kanál znova a vyberte aspoň jednu stránku, na ktorej môžete uverejňovať príspevky.`)
-};
-
-export const channels_error_provider_denied = /** @type {(inputs: Channels_Error_Provider_DeniedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pripojenie bolo v sieti zrušené.`)
-};
-
-export const channels_error_provider_error = /** @type {(inputs: Channels_Error_Provider_ErrorInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sieť pripojenie nedokončila. Skúste to znova.`)
-};
-
-export const channels_error_server_error = /** @type {(inputs: Channels_Error_Server_ErrorInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kanál sa nepodarilo uložiť. Skúste to znova.`)
-};
-
-export const channels_error_session_mismatch = /** @type {(inputs: Channels_Error_Session_MismatchInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pripojenie sa dokončilo pod iným prihlásením. Začnite znova.`)
-};
-
-export const channels_error_state_invalid = /** @type {(inputs: Channels_Error_State_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkaz na pripojenie vypršal alebo už bol použitý. Začnite znova.`)
-};
-
-export const channels_error_too_many_accounts = /** @type {(inputs: Channels_Error_Too_Many_AccountsInputs) => LocalizedString} */ (i) => {
-	const maxPlural = __paraglideRegistry.plural("sk", i?.max, {}, true);
-	if (maxPlural === "one") return /** @type {LocalizedString} */ (`Sprístupnili ste priveľa účtov. Pripojte kanál znova a vyberte najviac ${i?.max} účet.`);
-	if (maxPlural === "few") return /** @type {LocalizedString} */ (`Sprístupnili ste priveľa účtov. Pripojte kanál znova a vyberte najviac ${i?.max} účty.`);
-	if (maxPlural === "many") return /** @type {LocalizedString} */ (`Sprístupnili ste priveľa účtov. Pripojte kanál znova a vyberte najviac ${i?.max} účtu.`);
-	return /** @type {LocalizedString} */ (`Sprístupnili ste priveľa účtov. Pripojte kanál znova a vyberte najviac ${i?.max} účtov.`)
-};
-
 export const channels_expires = /** @type {(inputs: Channels_ExpiresInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Prístup vyprší ${i?.date}`)
-};
-
-export const channels_followers = /** @type {(inputs: Channels_FollowersInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Sledovatelia: ${i?.value}`)
-};
-
-export const channels_followers_change = /** @type {(inputs: Channels_Followers_ChangeInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.change} za 30 dní`)
-};
-
-export const channels_google_access = /** @type {(inputs: Channels_Google_AccessInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Spravovať prístup v účte Google`)
-};
-
-export const channels_google_privacy = /** @type {(inputs: Channels_Google_PrivacyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pravidlá ochrany súkromia Google`)
-};
-
-export const channels_groups_edit = /** @type {(inputs: Channels_Groups_EditInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Skupiny`)
-};
-
-export const channels_groups_edit_of = /** @type {(inputs: Channels_Groups_Edit_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Upraviť skupiny kanála ${i?.name}`)
-};
-
-export const channels_groups_of = /** @type {(inputs: Channels_Groups_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Skupiny kanála ${i?.name}`)
-};
-
-export const channels_handle_label = /** @type {(inputs: Channels_Handle_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vaše používateľské meno (nepovinné)`)
-};
-
-export const channels_handle_placeholder = /** @type {(inputs: Channels_Handle_PlaceholderInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`vasemeno.bsky.social`)
-};
-
-export const channels_insights_reconnect = /** @type {(inputs: Channels_Insights_ReconnectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Znova pripojte kanál a získajte podrobné štatistiky`)
-};
-
-export const channels_not_set_up = /** @type {(inputs: Channels_Not_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nie je nastavené`)
-};
-
-export const channels_open_profile = /** @type {(inputs: Channels_Open_ProfileInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Otvoriť profil`)
-};
-
-export const channels_pick_body = /** @type {(inputs: Channels_Pick_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vyberte kanály, do ktorých má Kronaut uverejňovať. Ďalšie môžete pripojiť neskôr.`)
-};
-
-export const channels_pick_confirm = /** @type {(inputs: Channels_Pick_ConfirmInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Pripojiť ${i?.count} kanál`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Pripojiť ${i?.count} kanály`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Pripojiť ${i?.count} kanála`);
-	return /** @type {LocalizedString} */ (`Pripojiť ${i?.count} kanálov`)
-};
-
-export const channels_pick_connected = /** @type {(inputs: Channels_Pick_ConnectedInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} kanál je pripojený.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} kanály sú pripojené.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} kanála je pripojených.`);
-	return /** @type {LocalizedString} */ (`${i?.count} kanálov je pripojených.`)
-};
-
-export const channels_pick_expired = /** @type {(inputs: Channels_Pick_ExpiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Platnosť výberu vypršala. Spustite pripojenie znova a vyberte kanály.`)
-};
-
-export const channels_pick_title = /** @type {(inputs: Channels_Pick_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vyberte kanály na pripojenie`)
-};
-
-export const channels_queue = /** @type {(inputs: Channels_QueueInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Front`)
-};
-
-export const channels_reconnect = /** @type {(inputs: Channels_ReconnectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Znova pripojiť`)
-};
-
-export const channels_server_invalid = /** @type {(inputs: Channels_Server_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zadajte názov servera, napríklad mastodon.social.`)
-};
-
-export const channels_server_label = /** @type {(inputs: Channels_Server_LabelInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Váš server ${i?.name}`)
-};
-
-export const channels_server_placeholder = /** @type {(inputs: Channels_Server_PlaceholderInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`mastodon.social`)
-};
-
-export const channels_server_rate_limited = /** @type {(inputs: Channels_Server_Rate_LimitedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V poslednom čase sa nastavilo priveľa serverov. Skúste to znova o hodinu.`)
-};
-
-export const channels_server_rejected = /** @type {(inputs: Channels_Server_RejectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tento server Kronaut neprijal. Skontrolujte názov alebo skúste iný server.`)
-};
-
-export const channels_server_unreachable = /** @type {(inputs: Channels_Server_UnreachableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`K tomuto serveru sa nepodarilo pripojiť. Skúste to neskôr.`)
-};
-
-export const channels_shorten_links = /** @type {(inputs: Channels_Shorten_LinksInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Skracovať odkazy`)
-};
-
-export const channels_shorten_links_off = /** @type {(inputs: Channels_Shorten_Links_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkazy v tomto kanáli sa nebudú skracovať`)
-};
-
-export const channels_shorten_links_on = /** @type {(inputs: Channels_Shorten_Links_OnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkazy v tomto kanáli sa budú skracovať`)
-};
-
-export const channels_signature = /** @type {(inputs: Channels_SignatureInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Podpis`)
-};
-
-export const channels_signature_named = /** @type {(inputs: Channels_Signature_NamedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Podpis: ${i?.name}`)
-};
-
-export const channels_signature_none = /** @type {(inputs: Channels_Signature_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Žiadny`)
-};
-
-export const channels_signature_saved = /** @type {(inputs: Channels_Signature_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Podpis sa uložil`)
-};
-
-export const channels_subtitle = /** @type {(inputs: Channels_SubtitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sociálne účty, na ktoré tento pracovný priestor publikuje.`)
-};
-
-export const channels_title = /** @type {(inputs: Channels_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kanály`)
-};
-
-export const channels_youtube_terms = /** @type {(inputs: Channels_Youtube_TermsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zmluvné podmienky YouTube`)
 };
 
 export const close = /** @type {(inputs: CloseInputs) => LocalizedString} */ () => {
@@ -1115,6 +731,10 @@ export const close = /** @type {(inputs: CloseInputs) => LocalizedString} */ () 
 
 export const compose_add_to_queue = /** @type {(inputs: Compose_Add_To_QueueInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pridať do frontu`)
+};
+
+export const compose_comment_near = /** @type {(inputs: Compose_Comment_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Prvý komentár sa blíži k limitu pre ${i?.channels}.`)
 };
 
 export const compose_comment_too_long = /** @type {(inputs: Compose_Comment_Too_LongInputs) => LocalizedString} */ (i) => {
@@ -1165,6 +785,10 @@ export const compose_limit_forbidden = /** @type {(inputs: Compose_Limit_Forbidd
 	return /** @type {LocalizedString} */ (`Pre ${i?.channel} text nesmie obsahovať ${i?.chars}`)
 };
 
+export const compose_limit_near = /** @type {(inputs: Compose_Limit_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Text sa blíži k limitu pre ${i?.channels}.`)
+};
+
 export const compose_limit_too_long = /** @type {(inputs: Compose_Limit_Too_LongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Pre ${i?.channel} je text príliš dlhý (${i?.count}/${i?.max})`)
 };
@@ -1199,6 +823,10 @@ export const compose_queue_empty = /** @type {(inputs: Compose_Queue_EmptyInputs
 
 export const compose_queue_next = /** @type {(inputs: Compose_Queue_NextInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.channel}: ${i?.when} (${i?.tz})`)
+};
+
+export const compose_reply_near = /** @type {(inputs: Compose_Reply_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odpoveď ${i?.position} sa blíži k limitu pre ${i?.channels}.`)
 };
 
 export const compose_reply_too_long = /** @type {(inputs: Compose_Reply_Too_LongInputs) => LocalizedString} */ (i) => {
@@ -1353,6 +981,10 @@ export const destination_state_failed = /** @type {(inputs: Destination_State_Fa
 	return /** @type {LocalizedString} */ (`Zlyhal`)
 };
 
+export const destination_state_part_waiting = /** @type {(inputs: Destination_State_Part_WaitingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uverejnený, ďalšia časť ešte príde`)
+};
+
 export const destination_state_published = /** @type {(inputs: Destination_State_PublishedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Uverejnený`)
 };
@@ -1474,6 +1106,14 @@ export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => L
 	return /** @type {LocalizedString} */ (`Vyradený: kópiu sa nepodarilo vytvoriť.`)
 };
 
+export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skryť na týždeň`)
+};
+
+export const factor_bar_text = /** @type {(inputs: Factor_Bar_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridajte si druhý krok prihlásenia`)
+};
+
 export const group_filter = /** @type {(inputs: Group_FilterInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Filtrovať podľa skupiny`)
 };
@@ -1532,6 +1172,18 @@ export const issue_business_account_required = /** @type {(inputs: Issue_Busines
 
 export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_DepletedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vašej aplikácii X došli kredity API, takže Kronaut nemôže uverejňovať na žiadny kanál X. Dokúpte kredity v konzole pre vývojárov X a potom príspevok odošlite znova.`)
+};
+
+export const issue_delay_needs_automatic = /** @type {(inputs: Issue_Delay_Needs_AutomaticInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok, ktorý uverejňujete ručne, nemôže mať odpoveď ani prvý komentár s oneskorením.`)
+};
+
+export const issue_delay_not_allowed = /** @type {(inputs: Issue_Delay_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hlavný príspevok nemôže mať oneskorenie.`)
+};
+
+export const issue_delays_too_long = /** @type {(inputs: Issue_Delays_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Oneskorenia odpovedí a prvého komentára majú spolu viac ako 24 hodín.`)
 };
 
 export const issue_file_too_large = /** @type {(inputs: Issue_File_Too_LargeInputs) => LocalizedString} */ () => {
@@ -1620,6 +1272,10 @@ export const issue_repeat_manual_only = /** @type {(inputs: Issue_Repeat_Manual_
 
 export const issue_resolution_too_high = /** @type {(inputs: Issue_Resolution_Too_HighInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Rozlíšenie videa je pre túto sieť príliš vysoké.`)
+};
+
+export const issue_rest_too_late = /** @type {(inputs: Issue_Rest_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválenie platí pre zvyšok len 7 dní od uverejnenia príspevku. Zrušte zvyšok a napíšte ho ručne.`)
 };
 
 export const issue_setting_required = /** @type {(inputs: Issue_Setting_RequiredInputs) => LocalizedString} */ () => {
@@ -1822,6 +1478,10 @@ export const notification_rejected = /** @type {(inputs: Notification_RejectedIn
 	return /** @type {LocalizedString} */ (`Váš príspevok bol zamietnutý`)
 };
 
+export const notification_rest_stopped = /** @type {(inputs: Notification_Rest_StoppedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Príspevok v kanáli ${i?.account} je uverejnený, no odosielanie jeho ďalších odpovedí alebo komentára sa zastavilo`)
+};
+
 export const notification_review_approved = /** @type {(inputs: Notification_Review_ApprovedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Recenzent schválil príspevok pre kanál ${i?.account}`)
 };
@@ -1838,12 +1498,16 @@ export const notification_review_rejected = /** @type {(inputs: Notification_Rev
 	return /** @type {LocalizedString} */ (`Recenzent zamietol príspevok pre kanál ${i?.account}`)
 };
 
+export const notification_standing_agent_ended = /** @type {(inputs: Notification_Standing_Agent_EndedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Pripojenie aplikácie s trvalým schválením pre kanál ${i?.account} sa skončilo, takže jej príspevky tam znova potrebujú schválenie`)
+};
+
 export const notification_standing_revoked = /** @type {(inputs: Notification_Standing_RevokedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Trvalé schválenie pre kanál ${i?.account} bolo zrušené`)
 };
 
 export const notification_standing_used = /** @type {(inputs: Notification_Standing_UsedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Kľúč API naplánoval príspevok do kanála ${i?.account} na základe vášho trvalého schválenia`)
+	return /** @type {LocalizedString} */ (`Agent naplánoval príspevok do kanála ${i?.account} na základe vášho trvalého schválenia`)
 };
 
 export const notification_standing_voided = /** @type {(inputs: Notification_Standing_VoidedInputs) => LocalizedString} */ (i) => {
@@ -1898,6 +1562,10 @@ export const password_too_long = /** @type {(inputs: Password_Too_LongInputs) =>
 	return /** @type {LocalizedString} */ (`Heslo je príliš dlhé.`)
 };
 
+export const password_unchanged = /** @type {(inputs: Password_UnchangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Toto je vaše súčasné heslo. Zvoľte si iné.`)
+};
+
 export const post_action_delete = /** @type {(inputs: Post_Action_DeleteInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odstrániť`)
 };
@@ -1912,14 +1580,6 @@ export const post_action_edit = /** @type {(inputs: Post_Action_EditInputs) => L
 
 export const post_action_stats = /** @type {(inputs: Post_Action_StatsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Štatistiky`)
-};
-
-export const post_copy_link = /** @type {(inputs: Post_Copy_LinkInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kopírovať odkaz`)
-};
-
-export const post_customized = /** @type {(inputs: Post_CustomizedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Text upravený pre tento kanál`)
 };
 
 export const post_delete_body = /** @type {(inputs: Post_Delete_BodyInputs) => LocalizedString} */ () => {
@@ -1939,7 +1599,7 @@ export const post_delete_keep = /** @type {(inputs: Post_Delete_KeepInputs) => L
 };
 
 export const post_delete_live = /** @type {(inputs: Post_Delete_LiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Príspevok sa práve uverejňuje. Skúste to znova, keď sa dokončí.`)
+	return /** @type {LocalizedString} */ (`Príspevok sa práve uverejňuje alebo ešte má odoslať ďalšie časti. Skúste to znova, keď sa dokončí, alebo najprv zrušte zvyšok.`)
 };
 
 export const post_delete_published = /** @type {(inputs: Post_Delete_PublishedInputs) => LocalizedString} */ (i) => {
@@ -1998,14 +1658,6 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`${i?.count} obrázkov`)
 };
 
-export const post_link_copied = /** @type {(inputs: Post_Link_CopiedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkaz je skopírovaný.`)
-};
-
-export const post_link_copy_failed = /** @type {(inputs: Post_Link_Copy_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkaz sa nepodarilo skopírovať.`)
-};
-
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nový príspevok`)
 };
@@ -2020,26 +1672,6 @@ export const post_preview_empty = /** @type {(inputs: Post_Preview_EmptyInputs) 
 
 export const post_preview_title = /** @type {(inputs: Post_Preview_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Náhľad príspevku`)
-};
-
-export const post_published_at = /** @type {(inputs: Post_Published_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Uverejnené ${i?.when}`)
-};
-
-export const post_schedule_asap = /** @type {(inputs: Post_Schedule_AsapInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Čo najskôr`)
-};
-
-export const post_schedule_at = /** @type {(inputs: Post_Schedule_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Naplánovaný na ${i?.when}`)
-};
-
-export const post_schedule_at_tz = /** @type {(inputs: Post_Schedule_At_TzInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Naplánovaný na ${i?.when} (${i?.tz})`)
-};
-
-export const post_schedule_none = /** @type {(inputs: Post_Schedule_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nenaplánovaný`)
 };
 
 export const post_scheduled_at = /** @type {(inputs: Post_Scheduled_AtInputs) => LocalizedString} */ (i) => {
@@ -2064,10 +1696,6 @@ export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_Pendi
 
 export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skrátené odkazy`)
-};
-
-export const post_signature = /** @type {(inputs: Post_SignatureInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Podpis: ${i?.text}`)
 };
 
 export const post_summary_canceled = /** @type {(inputs: Post_Summary_CanceledInputs) => LocalizedString} */ () => {
@@ -2164,18 +1792,6 @@ export const provider_x_com = /** @type {(inputs: Provider_X_ComInputs) => Local
 
 export const provider_youtube = /** @type {(inputs: Provider_YoutubeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`YouTube`)
-};
-
-export const queue_add = /** @type {(inputs: Queue_AddInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pridať čas`)
-};
-
-export const queue_evergreen = /** @type {(inputs: Queue_EvergreenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Voľné termíny sa 24 h vopred doplnia nadčasovými príspevkami.`)
-};
-
-export const queue_saved = /** @type {(inputs: Queue_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Front bol uložený.`)
 };
 
 export const queue_zone = /** @type {(inputs: Queue_ZoneInputs) => LocalizedString} */ () => {
@@ -2342,6 +1958,18 @@ export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Nastavte si heslo`)
 };
 
+export const restore_pause_notice = /** @type {(inputs: Restore_Pause_NoticeInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Po obnove je pozastavená ${i?.count} položka medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ju nepotvrdíte, nič nerobí.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Po obnove sú pozastavené ${i?.count} položky medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Po obnove je pozastavených ${i?.count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`);
+	return /** @type {LocalizedString} */ (`Po obnove je pozastavených ${i?.count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`)
+};
+
+export const restore_pause_review = /** @type {(inputs: Restore_Pause_ReviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skontrolovať`)
+};
+
 export const series_count = /** @type {(inputs: Series_CountInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Končí po ${i?.count} príspevku`);
@@ -2436,8 +2064,8 @@ export const standing_row_cap = /** @type {(inputs: Standing_Row_CapInputs) => L
 	return /** @type {LocalizedString} */ (`Denný limit: ${i?.count}`)
 };
 
-export const standing_row_title = /** @type {(inputs: Standing_Row_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Trvalé schválenie pre API kľúč`)
+export const standing_row_paused = /** @type {(inputs: Standing_Row_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pozastavené po obnove`)
 };
 
 export const standing_row_until = /** @type {(inputs: Standing_Row_UntilInputs) => LocalizedString} */ (i) => {
@@ -2686,7 +2314,7 @@ export const warning_links = /** @type {(inputs: Warning_LinksInputs) => Localiz
 };
 
 export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.`)
+	return /** @type {LocalizedString} */ (`Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú alebo môžu obsahovať odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.`)
 };
 
 export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {

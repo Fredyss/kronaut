@@ -20,6 +20,7 @@ export function FilterSelect({
   const known = value === undefined || options.some((option) => option.id === value);
   return (
     <Select
+      className="min-w-0 max-w-full"
       aria-label={label}
       value={value ?? ''}
       onChange={(event) => onChange(event.currentTarget.value || undefined)}

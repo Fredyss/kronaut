@@ -7,6 +7,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { m as channelsText } from '../../i18n/channels.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
 import { type ConnectRequest, connectError } from '../../records/channels/connect-option.tsx';
 import { useDisconnect } from '../../records/channels/disconnect.tsx';
@@ -76,7 +77,7 @@ function useConnect(workspaceId: string) {
       (await channelsConnectStart({ client, path: { workspaceId }, body })).data,
     onSuccess: ({ authorizationUrl }) => {
       if (httpsUrl(authorizationUrl) === null) {
-        toast(m.channels_connect_bad_url(), 'destructive');
+        toast(channelsText.channels_connect_bad_url(), 'destructive');
         return;
       }
       window.location.assign(authorizationUrl);
@@ -131,11 +132,13 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
       )}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="font-semibold text-2xl tracking-tight">{m.channels_title()}</h1>
-          <p className="text-muted-foreground text-sm">{m.channels_subtitle()}</p>
+          <h1 className="font-semibold text-2xl tracking-tight">{channelsText.channels_title()}</h1>
+          <p className="text-muted-foreground text-sm">{channelsText.channels_subtitle()}</p>
         </div>
         {providers === undefined ? null : (
-          <Button onClick={() => setAdding({ initial: null })}>{m.channels_add()}</Button>
+          <Button onClick={() => setAdding({ initial: null })}>
+            {channelsText.channels_add()}
+          </Button>
         )}
       </header>
       {channels.isError ? (
@@ -147,7 +150,7 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-12 text-center">
           <h2 className="font-medium text-lg">{m.channels_empty_title()}</h2>
           {providers === undefined ? null : (
-            <p className="text-muted-foreground text-sm">{m.channels_empty_body()}</p>
+            <p className="text-muted-foreground text-sm">{channelsText.channels_empty_body()}</p>
           )}
         </div>
       ) : (

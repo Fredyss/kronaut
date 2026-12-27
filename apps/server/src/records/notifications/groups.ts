@@ -5,6 +5,7 @@ export type EmailGroup = (typeof EMAIL_GROUPS)[number];
 const GROUP_OF: ReadonlyMap<string, EmailGroup> = new Map([
   ['destination.failed', 'failures'],
   ['destination.unconfirmed', 'failures'],
+  ['destination.blocked', 'failures'],
   ['destination.awaiting_manual', 'failures'],
   ['post.approval_requested', 'approvals'],
   ['post.approved', 'approvals'],
@@ -12,6 +13,7 @@ const GROUP_OF: ReadonlyMap<string, EmailGroup> = new Map([
   ['standing_approval.used', 'approvals'],
   ['standing_approval.voided', 'approvals'],
   ['standing_approval.revoked', 'approvals'],
+  ['standing_approval.agent_ended', 'approvals'],
   ['review_link.commented', 'approvals'],
   ['review_link.approved', 'approvals'],
   ['review_link.rejected', 'approvals'],

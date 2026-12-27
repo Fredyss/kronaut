@@ -6,17 +6,17 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `TEN-01 idor_generated` (every id-param route/tool, B→A gets 404)
   - `TEN-02 cross_ref_db_reject` (composite FKs on groups, destinations, locations)
   - `TEN-03 worker_export_isolation`
-  - `TEN-04 global_table_default_deny` (exact grant matrix for `kronaut_app` and `kronaut_operator`; own-row and own-organization RLS; neither can create temporary tables)
-  - `TEN-05 definer_allowlist` (exact `SECURITY DEFINER` list, pinned `search_path`, no `PUBLIC` execute)
+  - `TEN-04 global_table_default_deny` (exact grant matrix for `kronaut_app`, `kronaut_operator` and `kronaut_broker`; own-row and own-organization RLS; none of them can create temporary tables)
+  - `TEN-05 definer_allowlist` (exact `SECURITY DEFINER` list, pinned `search_path`, no `PUBLIC` execute, none for `kronaut_broker`)
   - `TEN-06 sweeps_cross_workspace_bounded` (ids only, cap 1000, deterministic order, paused → empty)
-  - `TEN-07 operator_only_instance_release` (the app can fence; only the operator can release or mark restored)
+  - `TEN-07 operator_only_instance_release` (the app can fence; only the operator can release, mark restored, and list or clear second factors)
 - **Authentication and contract:**
   - `AUTH-01 route_enumeration_401`
   - `AUTH-02 contract_completeness` (auth, action, resource and response schema declared; unknown keys stripped)
   - `AUTH-03 session_lifecycle`
   - `AUTH-04 token_purpose_and_origin`
   - `AUTH-05 password_notices` (a change or a reset that replaces a password mails its owner once, in their language, without a link, address or token; a first password and a refused change mail nobody; a pause delays the mail; an expired, refused or given-up one leaves a warning with the user id only)
-  - `AUTH-06 second_factor` (a right password alone opens no session; every row of the outcome tables for a code at sign-in and in an open session; a challenge ends after 5 minutes and with every password or factor change; a sign-in beside such a change opens no session on the old state; a session opened with a recovery code can't approve until it is confirmed)
+  - `AUTH-06 second_factor` (a right password alone opens no session; every row of the outcome tables for a code at sign-in and in an open session; a challenge ends after 5 minutes and with every password or factor change; a sign-in beside such a change opens no session on the old state; a session opened with a recovery code can't approve until it is confirmed; a password alone never leads to a first factor; a setup link works once, for 15 minutes, and dies with every password or factor change; every row of the outcome table for confirming a setup; each change ends the other sessions and sends one mail; whoever must have a factor can't remove it; the operator's clear ends one person's factor and sessions, and refuses while someone guesses codes; every restore ends every member session)
 - **Authorization:**
   - `AUTHZ-01 scope_matrix_snapshot`
   - `AUTHZ-02 non_grantable_scopes` (API and DB CHECK; no API key manages API keys)
@@ -32,13 +32,15 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `APR-06 approval_step_up`
 - **Review links:**
   - `REV-01 link_scope_and_pii`
-  - `REV-02 link_lifecycle_otp_lockout`
+  - `REV-02 link_lifecycle_otp_lockout` (every restore ends every link, its sessions and its approvals on open requests)
   - `REV-03 review_headers_xss`
   - `REV-04 reviewer_self_approval` (a link made by the requester, or by the sponsor of the requesting key, counts only where self-approval is allowed)
   - `REV-05 reviewer_live_checks` (a decision is refused when the policy doesn't allow reviewer approvals, the creator loses `can_approve` or access, the invitee's email matches a member's after normalization, or the link is revoked or expired; an approval already given stops counting the same way, except on expiry)
   - `REV-06 reviewer_session_window` (a decision more than 12 h after the code was verified is refused; a forwarded token without the code can't decide)
   - `REV-07 reviewer_never_consents` (a request holding a consent-needing destination can't be approved by a reviewer)
   - `REV-08 reviewer_set_and_vote` (a soft-deleted post leaves the set; one normalized email votes once across links; a member's own approval and approvals through their links count as one vote, so one member can't meet a two-approval policy alone; a reviewer whose link's creator has already voted adds no vote, and the reviewer page says so before they decide)
+- **Restore:**
+  - `RES-01 restore_pause` (after a restore, also of an older backup, no restored API key or access token gets in, no refresh token is spent or exchanged and no post is covered until a person confirms each one; no key, agent or system job confirms, and neither does an editor, an old sign-in or another workspace; a new key works at once)
 - **Publishing:**
   - `PUB-01 ambiguous_no_blind_retry`
   - `PUB-02 disconnected_or_revoked_blocks`

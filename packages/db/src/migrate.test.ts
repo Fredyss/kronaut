@@ -76,7 +76,7 @@ describe('loadMigrations', () => {
 });
 
 describe('loadMigrations concurrently rule', () => {
-  const index = 'create index concurrently on t (c);';
+  const index = 'create index concurrently i on t (c);';
 
   it('accepts a file whose only statement is concurrent', async () => {
     await add('0002_a.sql', `-- why\n${index}\n/* done */\n`);
@@ -94,6 +94,37 @@ describe('loadMigrations concurrently rule', () => {
     await expect(loadMigrations(baseline, migrations)).rejects.toThrow(
       /migration 0002_a: CREATE INDEX CONCURRENTLY must be the only statement in its file/,
     );
+  });
+
+  it.each([
+    'create index concurrently on t (c);',
+    'create index concurrently if not exists on t (c);',
+    'create index concurrently if not exists i on t (c);',
+    'create unique index concurrently "Mixed" on t (c);',
+  ])('rejects an index the runner could not name to clear it: %s', async (sql) => {
+    await add('0002_a.sql', sql);
+    await expect(loadMigrations(baseline, migrations)).rejects.toThrow(
+      /migration 0002_a: CREATE INDEX CONCURRENTLY needs a plain, unquoted index name/,
+    );
+  });
+
+  it.each(['i', '"I"'])('rejects a concurrent drop that could not run twice: %s', async (name) => {
+    await add('0002_a.sql', `drop index concurrently ${name};`);
+    await expect(loadMigrations(baseline, migrations)).rejects.toThrow(
+      /migration 0002_a: DROP INDEX CONCURRENTLY needs IF EXISTS/,
+    );
+  });
+
+  it.each([
+    ['create index concurrently i on t (c);', 'i'],
+    ['CREATE UNIQUE INDEX CONCURRENTLY u_2 ON t (c);', 'u_2'],
+    ['DROP INDEX CONCURRENTLY\n  IF EXISTS i;', null],
+    ['drop index concurrently if exists i;', null],
+    ['create index i on t (c);', null],
+  ])('knows which index %s builds', async (sql, name) => {
+    await add('0002_a.sql', sql);
+    const [, second] = await loadMigrations(baseline, migrations);
+    expect(second?.builtIndex).toBe(name);
   });
 
   it('ignores the word inside comments, strings and dollar quotes', async () => {
@@ -132,7 +163,7 @@ describe('loadMigrations transaction rule', () => {
   });
 
   it('runs a concurrent index outside a transaction', async () => {
-    await add('0002_a.sql', 'create index concurrently on t (c);');
+    await add('0002_a.sql', 'create index concurrently i on t (c);');
     const [, second] = await loadMigrations(baseline, migrations);
     expect(second?.transactional).toBe(false);
   });

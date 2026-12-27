@@ -2,7 +2,7 @@ import { toast } from '@kronaut/ui';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { useLocale } from '../../base/locale/context.ts';
-import { m } from '../../base/locale/i18n.ts';
+import { m } from '../../i18n/channels.ts';
 import type { Channel } from './queries.ts';
 
 const route = getRouteApi('/app/channels');

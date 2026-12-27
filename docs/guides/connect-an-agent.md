@@ -33,7 +33,7 @@ Open **Settings → API keys** and select **Create API key**.
   | See posts | connect at all, check and preview drafts, read the result |
   | See channels, See brands, See groups | find where it can post |
   | Create and edit drafts | write and change drafts |
-  | Upload media, See media | add an image or a video from a link and get its id back |
+  | Upload media, See media | add an image or a video from a link and get its id back; make an image from one of your brand's layouts, for a key with access to the whole workspace |
   | Submit posts for approval | ask you to approve |
   | Schedule posts | schedule a post you approved |
   | Cancel scheduled posts | take a scheduled post back |
@@ -107,6 +107,7 @@ Most MCP clients take a remote server as an address plus headers. In a client th
 - **Claude Code, Cursor, Codex and Hermes Agent can sign in too,** instead of using a key, where the client offers OAuth: Kronaut accepts their loopback redirects to `localhost`, `127.0.0.1` and `[::1]` on any port ([ADR-0097](../adr/0097-localhost-is-a-loopback-redirect.md)). The card shows the key setup for them, which also works behind Cloudflare Access.
 - **Meta Muse isn't listed:** Meta's help pages don't describe custom MCP connectors (checked 2026-12-21). It is added once a live test shows how it connects.
 
+- **After the server was restored from a backup** every key and connected agent is paused: its requests get `403` with `grant_paused`. An owner or admin confirms it on **Settings → API keys**, or revokes it. Standing approvals are confirmed one by one, after their agent.
 - **Only the public address works.** A LAN address, a Tailscale name or `localhost` gets 403, also from the same machine.
 - **No sign-in window with a key:** the key is the whole login.
 - **Keep the key out of chat.** Put it in the client's configuration or a secret store, never in a prompt. With Grok, your program adds the key to each request from its own secret store.
@@ -131,8 +132,8 @@ Ask it in plain words, for example: "Draft a post for my Bluesky channel about o
 
 What it does, tool by tool:
 
-1. `list_channels` and `get_brand_context`: where it can post, and your signatures and templates.
-2. `draft_campaign`: one draft with a destination on each channel. `add_media_from_url` first when the post has an image or a video; the link must be `https`.
+1. `list_channels` and `get_brand_context`: where it can post, your signatures and templates, and each brand's style.
+2. `draft_campaign`: one draft with a destination on each channel. `add_media_from_url` first when the post has an image or a video; the link must be `https`. `make_brand_image` when it should be an image in your brand's style. A post with such an image always needs your approval, or a standing one, even if you add the image to it yourself.
 3. `validate_draft` and `preview_post`: what each network would refuse, and the text as it would go out.
 4. `request_approval`, with the time it should go out.
 

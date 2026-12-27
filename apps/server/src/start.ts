@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -9,7 +8,7 @@ import type { Mailer } from '@kronaut/egress/smtp';
 import { createLocalStore, deriveMediaSigningKey } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
-import { type Runner, run } from 'graphile-worker';
+import { type Runner, run, type Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -20,9 +19,14 @@ import { createMediaServer } from './actors/media/server.ts';
 import { stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
+import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
-import type { Env, ServerConfig, ServerRole } from './base/config/config.ts';
-import { ConfigError } from './base/config/config.ts';
+import { createBrokerClient } from './base/broker/client.ts';
+import { overSocket } from './base/broker/socket-exchange.ts';
+import type { ServerConfig, ServerRole } from './base/config/config.ts';
+import type { Env } from './base/config/env.ts';
+import { ConfigError } from './base/config/env.ts';
+import { APP_VERSION } from './base/config/version.ts';
 import { type AccessVerifier, bootAccess } from './base/http/caller/access.ts';
 import { drain, listen } from './base/http/listen.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeline/kernel.ts';
@@ -41,11 +45,8 @@ import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
 import { publishDeps, publishTask } from './steps/publish/task.ts';
 import { verifyTask } from './steps/publish/verify/verify.ts';
 
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-    version: string;
-  }
-).version;
+// The feed check runs from the cron list; nothing queues refresh_credential.
+type WorkerJob = Exclude<(typeof JOBS)[keyof typeof JOBS], 'rss' | 'refresh_credential'>;
 
 const SYSTEM: Actor = { kind: 'system' };
 const WORKER_CONCURRENCY = 4;
@@ -194,8 +195,9 @@ async function startWorker(boot: Boot): Promise<void> {
       [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http: importHttp, logger }),
       [JOBS.metaLifecycle]: metaLifecycleTask({ db, logger }),
       [JOBS.shortLinks]: shortLinksTask(publishing),
+      [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
       [JOBS.securityNotice]: securityNoticeTask({ db, mailer: state.mailer, logger }),
-    },
+    } satisfies Record<WorkerJob, Task>,
     parsedCronItems: cronItems(email !== null),
   });
   state.runner = jobs;
@@ -259,6 +261,7 @@ async function startApi(boot: Boot): Promise<void> {
     providers,
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
+    broker: createBrokerClient(overSocket(config.brokerSocket)),
   });
   const api = createHttpApp(deps, routes);
   state.http = await listen(api.fetch, config.port);

@@ -69,4 +69,41 @@ describe('init-secrets.sh', () => {
     expect(run()).toEqual([]);
     expect(existsSync(join(root, 'data'))).toBe(false);
   });
+
+  const secret = (name: string): string => readFileSync(join(root, 'secrets', name), 'utf8').trim();
+  const BROKER_FILES = ['postgres_broker_password', 'broker_login_password', 'broker_database_url'];
+
+  it('makes the three broker files from one password', () => {
+    stub('uname', 'echo Darwin');
+    run();
+    const password = secret('postgres_broker_password');
+    expect(password).toMatch(/^[0-9a-f]{64}$/);
+    expect(secret('broker_login_password')).toBe(password);
+    expect(secret('broker_database_url')).toBe(
+      `postgres://kronaut_broker_login:${password}@postgres:5432/kronaut`,
+    );
+    expect(secret('postgres_app_password')).not.toBe(password);
+  });
+
+  it('adds only the broker files to an instance that has the others', () => {
+    stub('uname', 'echo Darwin');
+    run();
+    const kept = ['migration_database_url', 'database_url', 'operator_database_url', 'kek_1'];
+    const before = kept.map(secret);
+    for (const file of BROKER_FILES) rmSync(join(root, 'secrets', file), { force: true });
+    run();
+    expect(kept.map(secret)).toEqual(before);
+    expect(BROKER_FILES.every((file) => existsSync(join(root, 'secrets', file)))).toBe(true);
+    const made = BROKER_FILES.map(secret);
+    run();
+    expect(BROKER_FILES.map(secret)).toEqual(made);
+  });
+
+  it.each(BROKER_FILES)('stops when only %s is missing', (missing) => {
+    stub('uname', 'echo Darwin');
+    run();
+    rmSync(join(root, 'secrets', missing), { force: true });
+    expect(() => run()).toThrow(/must be created together/);
+    expect(existsSync(join(root, 'secrets', missing))).toBe(false);
+  });
 });

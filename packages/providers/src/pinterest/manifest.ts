@@ -114,6 +114,7 @@ export const pinterestManifest: ProviderManifest<PinterestSettings> = {
   ],
   settings: pinterestSettings,
   requiredSettings: ['boardId'],
+  presetSettings: ['boardId'],
   cost: { model: 'free' },
   verify: { mode: 'list_recent_match', windowMs: 60 * 60 * 1000 },
   rateLimits: [

@@ -155,6 +155,7 @@ describe('posts.list', () => {
       'customized',
       'id',
       'lastErrorCode',
+      'nextPartAt',
       'provider',
       'publishType',
       'publishedAt',

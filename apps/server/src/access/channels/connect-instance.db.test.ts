@@ -10,6 +10,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
+import { auditsAbout } from '../audit/testing.ts';
 import { registrationBucketKey } from './instance-apps.ts';
 import {
   app,
@@ -19,7 +20,6 @@ import {
   CODE,
   connectedId,
   db,
-  lines,
   owner,
   SYSTEM,
   startConnect,
@@ -284,17 +284,21 @@ describe('instance-scoped connect callback', () => {
       finishFailure = null;
     }
     expect((await apps()).map((r) => r.status)).toEqual(['misconfigured']);
+    const [broken] = await apps();
+    expect(await asOwner((trx) => auditsAbout(trx, broken?.id ?? ''))).toEqual([
+      expect.objectContaining({
+        actor_kind: 'system',
+        surface: 'ui',
+        action: 'provider_app.misconfigured',
+        error_code: 'invalid_client',
+        request_id: expect.any(String),
+      }),
+    ]);
     const before = registrations.length;
     await begin(HOST);
     expect(registrations.length).toBe(before + 1);
     const rows = await apps();
     expect(rows.map((r) => r.status)).toEqual(['misconfigured', 'active']);
     expect(starts.at(-1)?.app.clientId).toBe(rows[1]?.client_id);
-  });
-
-  it('never logs the client secret or the access token', async () => {
-    connectedId(await callback(await begin(HOST)));
-    expect(lines.length).toBeGreaterThan(0);
-    expect(lines.join('\n')).not.toContain('CANARY_');
   });
 });

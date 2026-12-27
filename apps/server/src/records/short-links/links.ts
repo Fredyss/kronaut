@@ -55,6 +55,7 @@ export function pendingLinks(trx: TenantDb, scope: LinkScope): Promise<PendingLi
     .where('destination_id', '=', scope.destinationId)
     .where('state', '=', 'pending')
     .where('attempts', '<', LINK_ATTEMPTS)
+    .orderBy('attempts')
     .orderBy('created_at')
     .orderBy('url_sha256')
     .execute();

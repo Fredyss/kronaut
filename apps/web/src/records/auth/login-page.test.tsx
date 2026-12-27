@@ -4,6 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { safeNext } from './next.ts';
 
 afterEach(cleanup);
@@ -14,6 +15,7 @@ const ME = {
 };
 
 const SIGNED_IN: Readonly<Record<string, object>> = {
+  '/v1/workspaces/ws_1/grants/paused': { agents: 0, standingApprovals: 0 },
   '/v1/me': ME,
   '/v1/workspaces/ws_1/posts': { items: [], truncated: false },
   '/v1/workspaces/ws_1/channels': { items: [] },
@@ -30,6 +32,18 @@ const SIGNED_IN: Readonly<Record<string, object>> = {
     agentPublished: true,
   },
 };
+
+warmUp(async () => {
+  const client = createApiClient({
+    baseUrl: 'http://kronaut.test',
+    fetch: async (input) =>
+      Response.json(SIGNED_IN[new URL((input as Request).url).pathname] ?? {}),
+  });
+  const history = createMemoryHistory({ initialEntries: ['/?view=week'] });
+  const { router, queryClient } = createApp(client, history);
+  render(<App router={router} queryClient={queryClient} client={client} />);
+  await screen.findByRole('list', { name: 'Calendar' }, COLD);
+});
 
 describe('login', () => {
   it('redirects a 401 to /login with a same-origin next, then signs in', async () => {

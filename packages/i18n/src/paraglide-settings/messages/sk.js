@@ -1,5 +1,52 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Factor_AppInputs */
+/** @typedef {{}} Factor_App_NoneInputs */
+/** @typedef {{}} Factor_App_OffInputs */
+/** @typedef {{}} Factor_App_OnInputs */
+/** @typedef {{}} Factor_Card_TitleInputs */
+/** @typedef {{}} Factor_CodesInputs */
+/** @typedef {{}} Factor_Codes_BodyInputs */
+/** @typedef {{}} Factor_Codes_CopiedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Factor_Codes_LeftInputs */
+/** @typedef {{}} Factor_Codes_SavedInputs */
+/** @typedef {{}} Factor_Codes_TitleInputs */
+/** @typedef {{}} Factor_ContinueInputs */
+/** @typedef {{}} Factor_CopyInputs */
+/** @typedef {{}} Factor_Copy_FailedInputs */
+/** @typedef {{}} Factor_DoneInputs */
+/** @typedef {{}} Factor_DownloadInputs */
+/** @typedef {{}} Factor_IntroInputs */
+/** @typedef {{}} Factor_LaterInputs */
+/** @typedef {{}} Factor_Link_Open_BodyInputs */
+/** @typedef {{}} Factor_Link_SendInputs */
+/** @typedef {{}} Factor_Link_SentInputs */
+/** @typedef {{}} Factor_Link_UnsentInputs */
+/** @typedef {{}} Factor_Link_WaitInputs */
+/** @typedef {{}} Factor_Link_WhyInputs */
+/** @typedef {{}} Factor_Link_Wrong_PasswordInputs */
+/** @typedef {{}} Factor_NeededInputs */
+/** @typedef {{}} Factor_Open_AppInputs */
+/** @typedef {{}} Factor_Qr_LabelInputs */
+/** @typedef {{}} Factor_RemoveInputs */
+/** @typedef {{}} Factor_Remove_BodyInputs */
+/** @typedef {{}} Factor_Remove_LabelInputs */
+/** @typedef {{}} Factor_RemovedInputs */
+/** @typedef {{}} Factor_RenewInputs */
+/** @typedef {{}} Factor_Renew_BodyInputs */
+/** @typedef {{}} Factor_ReplaceInputs */
+/** @typedef {{}} Factor_Replace_BodyInputs */
+/** @typedef {{}} Factor_Replace_RightInputs */
+/** @typedef {{}} Factor_Replace_TitleInputs */
+/** @typedef {{}} Factor_Right_OverInputs */
+/** @typedef {{}} Factor_ScanInputs */
+/** @typedef {{}} Factor_Secret_LabelInputs */
+/** @typedef {{}} Factor_Set_UpInputs */
+/** @typedef {{}} Factor_Setup_ExpiredInputs */
+/** @typedef {{}} Factor_TitleInputs */
+/** @typedef {{}} Factor_Turn_OnInputs */
 /** @typedef {{}} Settings_Account_TitleInputs */
+/** @typedef {{}} Settings_Allow_ReviewersInputs */
+/** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
 /** @typedef {{}} Settings_Allow_SelfInputs */
 /** @typedef {{}} Settings_Api_Keys_NavInputs */
 /** @typedef {{}} Settings_Approval_RequiredInputs */
@@ -114,6 +161,28 @@
 /** @typedef {{}} Settings_Group_Name_TakenInputs */
 /** @typedef {{}} Settings_Group_NewInputs */
 /** @typedef {{}} Settings_Group_No_ChannelsInputs */
+/** @typedef {{}} Settings_Group_PresetInputs */
+/** @typedef {{}} Settings_Group_Preset_AudienceInputs */
+/** @typedef {{}} Settings_Group_Preset_BoardInputs */
+/** @typedef {{}} Settings_Group_Preset_IntroInputs */
+/** @typedef {{}} Settings_Group_Preset_KidsInputs */
+/** @typedef {{}} Settings_Group_Preset_No_BoardsInputs */
+/** @typedef {{}} Settings_Group_Preset_No_SettingsInputs */
+/** @typedef {{}} Settings_Group_Preset_Not_KidsInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Group_Preset_OfInputs */
+/** @typedef {{}} Settings_Group_Preset_Ping_EveryoneInputs */
+/** @typedef {{}} Settings_Group_Preset_PrivateInputs */
+/** @typedef {{}} Settings_Group_Preset_PublicInputs */
+/** @typedef {{}} Settings_Group_Preset_SavedInputs */
+/** @typedef {{}} Settings_Group_Preset_SilentInputs */
+/** @typedef {{}} Settings_Group_Preset_TextInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_EmptyInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_GoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_NoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_UnavailableInputs */
+/** @typedef {{}} Settings_Group_Preset_UnlistedInputs */
+/** @typedef {{}} Settings_Group_Preset_UnsetInputs */
+/** @typedef {{}} Settings_Group_Preset_VisibilityInputs */
 /** @typedef {{}} Settings_Group_SavedInputs */
 /** @typedef {{}} Settings_Groups_EmptyInputs */
 /** @typedef {{}} Settings_Groups_IntroInputs */
@@ -186,7 +255,9 @@
 /** @typedef {{}} Settings_Short_Links_Api_KeyInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_InvalidInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_KeepInputs */
+/** @typedef {{}} Settings_Short_Links_Api_Key_Keep_Base_UrlInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_MissingInputs */
+/** @typedef {{}} Settings_Short_Links_Api_Key_RequiredInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_SetInputs */
 /** @typedef {{}} Settings_Short_Links_Base_UrlInputs */
 /** @typedef {{}} Settings_Short_Links_Base_Url_HintInputs */
@@ -216,6 +287,95 @@
 /** @typedef {{}} Settings_Short_Links_UnauthorizedInputs */
 /** @typedef {{}} Settings_Short_Links_UnreachableInputs */
 /** @typedef {{}} Settings_Source_Code_LinkInputs */
+/** @typedef {{}} Settings_Style_ArchivedInputs */
+/** @typedef {{}} Settings_Style_BackInputs */
+/** @typedef {{}} Settings_Style_ChangedInputs */
+/** @typedef {{}} Settings_Style_Color_AccentInputs */
+/** @typedef {{}} Settings_Style_Color_DarkInputs */
+/** @typedef {{}} Settings_Style_Color_InvalidInputs */
+/** @typedef {{}} Settings_Style_Color_LightInputs */
+/** @typedef {{}} Settings_Style_Color_MainInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_Color_PickInputs */
+/** @typedef {{}} Settings_Style_ColorsInputs */
+/** @typedef {{}} Settings_Style_Example_DateInputs */
+/** @typedef {{}} Settings_Style_Example_FactInputs */
+/** @typedef {{}} Settings_Style_Example_HeadlineInputs */
+/** @typedef {{}} Settings_Style_Example_LabelInputs */
+/** @typedef {{}} Settings_Style_Example_NameInputs */
+/** @typedef {{}} Settings_Style_Example_NumberInputs */
+/** @typedef {{}} Settings_Style_Example_PlaceInputs */
+/** @typedef {{}} Settings_Style_Example_Point1Inputs */
+/** @typedef {{}} Settings_Style_Example_Point2Inputs */
+/** @typedef {{}} Settings_Style_Example_Point3Inputs */
+/** @typedef {{}} Settings_Style_Example_PriceInputs */
+/** @typedef {{}} Settings_Style_Example_ProductInputs */
+/** @typedef {{}} Settings_Style_Example_QuoteInputs */
+/** @typedef {{}} Settings_Style_Example_RoleInputs */
+/** @typedef {{}} Settings_Style_Example_TextInputs */
+/** @typedef {{}} Settings_Style_Example_TitleInputs */
+/** @typedef {{}} Settings_Style_Font_HeadingInputs */
+/** @typedef {{}} Settings_Style_Font_TextInputs */
+/** @typedef {{}} Settings_Style_FontsInputs */
+/** @typedef {{}} Settings_Style_IntroInputs */
+/** @typedef {{}} Settings_Style_Layout_EventInputs */
+/** @typedef {{}} Settings_Style_Layout_HeadlineInputs */
+/** @typedef {{}} Settings_Style_Layout_ListInputs */
+/** @typedef {{}} Settings_Style_Layout_NumberInputs */
+/** @typedef {{}} Settings_Style_Layout_PhotoInputs */
+/** @typedef {{}} Settings_Style_Layout_ProductInputs */
+/** @typedef {{}} Settings_Style_Layout_QuoteInputs */
+/** @typedef {{}} Settings_Style_LayoutsInputs */
+/** @typedef {{}} Settings_Style_Layouts_HintInputs */
+/** @typedef {{}} Settings_Style_Layouts_MissingInputs */
+/** @typedef {{}} Settings_Style_Leave_BodyInputs */
+/** @typedef {{}} Settings_Style_Leave_ConfirmInputs */
+/** @typedef {{}} Settings_Style_Leave_KeepInputs */
+/** @typedef {{}} Settings_Style_Leave_TitleInputs */
+/** @typedef {{}} Settings_Style_LogoInputs */
+/** @typedef {{}} Settings_Style_Logo_BrokenInputs */
+/** @typedef {{}} Settings_Style_Logo_EmptyInputs */
+/** @typedef {{}} Settings_Style_Logo_HintInputs */
+/** @typedef {{}} Settings_Style_Logo_ManyInputs */
+/** @typedef {{}} Settings_Style_Logo_MissingInputs */
+/** @typedef {{}} Settings_Style_Logo_NarrowInputs */
+/** @typedef {{}} Settings_Style_Logo_NoneInputs */
+/** @typedef {{}} Settings_Style_Logo_On_DarkInputs */
+/** @typedef {{}} Settings_Style_Logo_On_LightInputs */
+/** @typedef {{}} Settings_Style_Logo_PixelsInputs */
+/** @typedef {{}} Settings_Style_Logo_RemoveInputs */
+/** @typedef {{}} Settings_Style_Logo_ReplaceInputs */
+/** @typedef {{}} Settings_Style_Logo_SizeInputs */
+/** @typedef {{}} Settings_Style_Logo_TypeInputs */
+/** @typedef {{}} Settings_Style_Logo_UploadInputs */
+/** @typedef {{}} Settings_Style_Logo_UploadingInputs */
+/** @typedef {{}} Settings_Style_OpenInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_Open_OfInputs */
+/** @typedef {{}} Settings_Style_PreviewInputs */
+/** @typedef {{}} Settings_Style_Preview_AltInputs */
+/** @typedef {{}} Settings_Style_Preview_BackgroundInputs */
+/** @typedef {{}} Settings_Style_Preview_Background_AutoInputs */
+/** @typedef {{}} Settings_Style_Preview_ContrastInputs */
+/** @typedef {{}} Settings_Style_Preview_FailedInputs */
+/** @typedef {{}} Settings_Style_Preview_FixInputs */
+/** @typedef {{}} Settings_Style_Preview_LayoutInputs */
+/** @typedef {{}} Settings_Style_Preview_No_LogoInputs */
+/** @typedef {{}} Settings_Style_ReloadInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Settings_Style_SampleInputs */
+/** @typedef {{}} Settings_Style_Sample_AddInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Settings_Style_Sample_RemoveInputs */
+/** @typedef {{}} Settings_Style_SamplesInputs */
+/** @typedef {{}} Settings_Style_SaveInputs */
+/** @typedef {{}} Settings_Style_SavedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_TitleInputs */
+/** @typedef {{}} Settings_Style_ToneInputs */
+/** @typedef {{}} Settings_Style_Tone_AvoidInputs */
+/** @typedef {{}} Settings_Style_Tone_DescriptionInputs */
+/** @typedef {{}} Settings_Style_Tone_HintInputs */
+/** @typedef {{}} Settings_Style_Tone_UseInputs */
+/** @typedef {{}} Settings_Style_UnknownInputs */
+/** @typedef {{ colors: NonNullable<unknown> }} Settings_Style_UnreadableInputs */
+/** @typedef {{}} Settings_Style_Words_HintInputs */
+/** @typedef {{ words: NonNullable<unknown>, characters: NonNullable<unknown> }} Settings_Style_Words_LimitInputs */
 /** @typedef {{}} Settings_System_TitleInputs */
 /** @typedef {{ color: NonNullable<unknown> }} Settings_Tag_ColorInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Settings_Tag_Color_OfInputs */
@@ -288,8 +448,200 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
+export const factor_app = /** @type {(inputs: Factor_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Overovacia aplikácia`)
+};
+
+export const factor_app_none = /** @type {(inputs: Factor_App_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na prihlásenie vám teraz stačí heslo. Pridajte overovaciu aplikáciu, aby ukradnuté heslo nestačilo.`)
+};
+
+export const factor_app_off = /** @type {(inputs: Factor_App_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vypnutá po mnohých chybných kódoch. Znova ju zapnete prihlásením so záložným kódom.`)
+};
+
+export const factor_app_on = /** @type {(inputs: Factor_App_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zapnutá. Pri prihlásení zadávate kód z aplikácie.`)
+};
+
+export const factor_card_title = /** @type {(inputs: Factor_Card_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Druhý krok prihlásenia`)
+};
+
+export const factor_codes = /** @type {(inputs: Factor_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Záložné kódy`)
+};
+
+export const factor_codes_body = /** @type {(inputs: Factor_Codes_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak stratíte telefón, prihlásite sa jedným z týchto kódov. Každý platí len raz. Znova ich už neuvidíte, preto si ich odložte na bezpečné miesto mimo telefónu.`)
+};
+
+export const factor_codes_copied = /** @type {(inputs: Factor_Codes_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Záložné kódy sú skopírované`)
+};
+
+export const factor_codes_left = /** @type {(inputs: Factor_Codes_LeftInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Zostáva ${i?.count} kód`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Zostávajú ${i?.count} kódy`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Zostáva ${i?.count} kódu`);
+	return /** @type {LocalizedString} */ (`Zostáva ${i?.count} kódov`)
+};
+
+export const factor_codes_saved = /** @type {(inputs: Factor_Codes_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mám ich uložené`)
+};
+
+export const factor_codes_title = /** @type {(inputs: Factor_Codes_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložte si záložné kódy`)
+};
+
+export const factor_continue = /** @type {(inputs: Factor_ContinueInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokračovať`)
+};
+
+export const factor_copy = /** @type {(inputs: Factor_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírovať`)
+};
+
+export const factor_copy_failed = /** @type {(inputs: Factor_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírovanie zlyhalo. Označte kódy a skopírujte ich ručne.`)
+};
+
+export const factor_done = /** @type {(inputs: Factor_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hotovo`)
+};
+
+export const factor_download = /** @type {(inputs: Factor_DownloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stiahnuť`)
+};
+
+export const factor_intro = /** @type {(inputs: Factor_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut si pri prihlásení vyžiada aj kód z aplikácie vo vašom telefóne. Pripravte si overovaciu aplikáciu. Potrvá to asi dve minúty.`)
+};
+
+export const factor_later = /** @type {(inputs: Factor_LaterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Teraz nie`)
+};
+
+export const factor_link_open_body = /** @type {(inputs: Factor_Link_Open_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokračujte zadaním hesla do Kronautu.`)
+};
+
+export const factor_link_send = /** @type {(inputs: Factor_Link_SendInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poslať odkaz e-mailom`)
+};
+
+export const factor_link_sent = /** @type {(inputs: Factor_Link_SentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz je odoslaný. Otvorte ho do 15 minút a zadajte svoje heslo.`)
+};
+
+export const factor_link_unsent = /** @type {(inputs: Factor_Link_UnsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`E-mail sa nepodarilo odoslať. Skúste to o minútu znova alebo požiadajte o odkaz toho, kto tento Kronaut prevádzkuje.`)
+};
+
+export const factor_link_wait = /** @type {(inputs: Factor_Link_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz sme práve poslali. O ďalší môžete požiadať o minútu.`)
+};
+
+export const factor_link_why = /** @type {(inputs: Factor_Link_WhyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aby sme vedeli, že ste to vy, nastavenie sa začína odkazom z vášho e-mailu.`)
+};
+
+export const factor_link_wrong_password = /** @type {(inputs: Factor_Link_Wrong_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Heslo nie je správne.`)
+};
+
+export const factor_needed = /** @type {(inputs: Factor_NeededInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaša rola druhý krok vyžaduje, preto aplikáciu môžete vymeniť, ale nie odstrániť.`)
+};
+
+export const factor_open_app = /** @type {(inputs: Factor_Open_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otvoriť v aplikácii v tomto telefóne`)
+};
+
+export const factor_qr_label = /** @type {(inputs: Factor_Qr_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`QR kód pre overovaciu aplikáciu`)
+};
+
+export const factor_remove = /** @type {(inputs: Factor_RemoveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odstrániť aplikáciu`)
+};
+
+export const factor_remove_body = /** @type {(inputs: Factor_Remove_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na prihlásenie bude znova stačiť heslo. Záložné kódy zmažeme a ostatné zariadenia odhlásime.`)
+};
+
+export const factor_remove_label = /** @type {(inputs: Factor_Remove_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prihlasovať sa len heslom`)
+};
+
+export const factor_removed = /** @type {(inputs: Factor_RemovedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Overovacia aplikácia je odstránená. Ostatné zariadenia sú odhlásené.`)
+};
+
+export const factor_renew = /** @type {(inputs: Factor_RenewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvoriť nové kódy`)
+};
+
+export const factor_renew_body = /** @type {(inputs: Factor_Renew_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dostanete desať nových záložných kódov. Staré prestanú platiť.`)
+};
+
+export const factor_replace = /** @type {(inputs: Factor_ReplaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vymeniť`)
+};
+
+export const factor_replace_body = /** @type {(inputs: Factor_Replace_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zadajte heslo a kód z aplikácie, ktorú používate teraz. Stará aplikácia aj staré záložné kódy fungujú, kým výmenu nedokončíte.`)
+};
+
+export const factor_replace_right = /** @type {(inputs: Factor_Replace_RightInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prihlásili ste sa záložným kódom, preto si teraz môžete nastaviť novú aplikáciu. Stará prestane fungovať, keď výmenu dokončíte.`)
+};
+
+export const factor_replace_title = /** @type {(inputs: Factor_Replace_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Výmena overovacej aplikácie`)
+};
+
+export const factor_right_over = /** @type {(inputs: Factor_Right_OverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čas na nastavenie vypršal. Požiadajte o nový odkaz.`)
+};
+
+export const factor_scan = /** @type {(inputs: Factor_ScanInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Naskenujte tento kód v overovacej aplikácii a zadajte číslo, ktoré ukáže.`)
+};
+
+export const factor_secret_label = /** @type {(inputs: Factor_Secret_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nedá sa naskenovať? Zadajte do aplikácie tento kľúč:`)
+};
+
+export const factor_set_up = /** @type {(inputs: Factor_Set_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastaviť`)
+};
+
+export const factor_setup_expired = /** @type {(inputs: Factor_Setup_ExpiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavenie vypršalo. Začnite znova.`)
+};
+
+export const factor_title = /** @type {(inputs: Factor_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridajte si druhý krok`)
+};
+
+export const factor_turn_on = /** @type {(inputs: Factor_Turn_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zapnúť`)
+};
+
 export const settings_account_title = /** @type {(inputs: Settings_Account_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Účet`)
+};
+
+export const settings_allow_reviewers = /** @type {(inputs: Settings_Allow_ReviewersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Klienti môžu schvaľovať cez odkaz na posúdenie`)
+};
+
+export const settings_allow_reviewers_hint = /** @type {(inputs: Settings_Allow_Reviewers_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevky potom môže schváliť alebo zamietnuť aj človek mimo pracovného priestoru, a to aj tie od agenta. Počíta sa to ako hlas člena, ktorý odkaz vytvoril. Platí pre žiadosti o schválenie odoslané, kým je táto voľba zapnutá.`)
 };
 
 export const settings_allow_self = /** @type {(inputs: Settings_Allow_SelfInputs) => LocalizedString} */ () => {
@@ -465,7 +817,7 @@ export const settings_email_failures = /** @type {(inputs: Settings_Email_Failur
 };
 
 export const settings_email_failures_hint = /** @type {(inputs: Settings_Email_Failures_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Príspevky, ktoré zlyhajú alebo ich musíte uverejniť ručne`)
+	return /** @type {LocalizedString} */ (`Príspevky, ktoré zlyhajú, zastavia sa v polovici alebo ich musíte uverejniť ručne`)
 };
 
 export const settings_email_title = /** @type {(inputs: Settings_Email_TitleInputs) => LocalizedString} */ () => {
@@ -768,6 +1120,94 @@ export const settings_group_no_channels = /** @type {(inputs: Settings_Group_No_
 	return /** @type {LocalizedString} */ (`Najprv pripojte kanál.`)
 };
 
+export const settings_group_preset = /** @type {(inputs: Settings_Group_PresetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prednastavenie`)
+};
+
+export const settings_group_preset_audience = /** @type {(inputs: Settings_Group_Preset_AudienceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Publikum`)
+};
+
+export const settings_group_preset_board = /** @type {(inputs: Settings_Group_Preset_BoardInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nástenka`)
+};
+
+export const settings_group_preset_intro = /** @type {(inputs: Settings_Group_Preset_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Úvodný text a nastavenia kanálov pre nové príspevky. Editor ich vyplní, keď do príspevku pridáte túto skupinu.`)
+};
+
+export const settings_group_preset_kids = /** @type {(inputs: Settings_Group_Preset_KidsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Určené pre deti`)
+};
+
+export const settings_group_preset_no_boards = /** @type {(inputs: Settings_Group_Preset_No_BoardsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento účet nemá žiadne verejné nástenky. Vytvorte nástenku na Pintereste a potom kanál znova pripojte.`)
+};
+
+export const settings_group_preset_no_settings = /** @type {(inputs: Settings_Group_Preset_No_SettingsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žiadny kanál v tejto skupine nemá nastavenia, ktoré by sa dali uložiť.`)
+};
+
+export const settings_group_preset_not_kids = /** @type {(inputs: Settings_Group_Preset_Not_KidsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nie je určené pre deti`)
+};
+
+export const settings_group_preset_of = /** @type {(inputs: Settings_Group_Preset_OfInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Prednastavenie skupiny ${i?.name}`)
+};
+
+export const settings_group_preset_ping_everyone = /** @type {(inputs: Settings_Group_Preset_Ping_EveryoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Povoliť @everyone a @here`)
+};
+
+export const settings_group_preset_private = /** @type {(inputs: Settings_Group_Preset_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súkromné`)
+};
+
+export const settings_group_preset_public = /** @type {(inputs: Settings_Group_Preset_PublicInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Verejné`)
+};
+
+export const settings_group_preset_saved = /** @type {(inputs: Settings_Group_Preset_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prednastavenie je uložené`)
+};
+
+export const settings_group_preset_silent = /** @type {(inputs: Settings_Group_Preset_SilentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odoslať bez upozornení`)
+};
+
+export const settings_group_preset_text = /** @type {(inputs: Settings_Group_Preset_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Úvodný text`)
+};
+
+export const settings_group_preset_text_empty = /** @type {(inputs: Settings_Group_Preset_Text_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Najprv pridajte text v časti Uložené texty.`)
+};
+
+export const settings_group_preset_text_gone = /** @type {(inputs: Settings_Group_Preset_Text_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento uložený text už neexistuje. Vyberte iný.`)
+};
+
+export const settings_group_preset_text_none = /** @type {(inputs: Settings_Group_Preset_Text_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žiadny`)
+};
+
+export const settings_group_preset_text_unavailable = /** @type {(inputs: Settings_Group_Preset_Text_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nedostupný text`)
+};
+
+export const settings_group_preset_unlisted = /** @type {(inputs: Settings_Group_Preset_UnlistedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nezaradené`)
+};
+
+export const settings_group_preset_unset = /** @type {(inputs: Settings_Group_Preset_UnsetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nenastavené`)
+};
+
+export const settings_group_preset_visibility = /** @type {(inputs: Settings_Group_Preset_VisibilityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Viditeľnosť`)
+};
+
 export const settings_group_saved = /** @type {(inputs: Settings_Group_SavedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skupina je uložená`)
 };
@@ -972,7 +1412,7 @@ export const settings_saved_text_delete = /** @type {(inputs: Settings_Saved_Tex
 };
 
 export const settings_saved_text_delete_body = /** @type {(inputs: Settings_Saved_Text_Delete_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Príspevky, ktoré ho už použili, si svoj text ponechajú.`)
+	return /** @type {LocalizedString} */ (`Príspevky, ktoré ho už použili, si svoj text ponechajú. Skupiny, ktoré ho majú ako úvodný text, oň prídu.`)
 };
 
 export const settings_saved_text_delete_channels = /** @type {(inputs: Settings_Saved_Text_Delete_ChannelsInputs) => LocalizedString} */ (i) => {
@@ -1063,8 +1503,16 @@ export const settings_short_links_api_key_keep = /** @type {(inputs: Settings_Sh
 	return /** @type {LocalizedString} */ (`Ak pole necháte prázdne, zostane súčasný kľúč.`)
 };
 
+export const settings_short_links_api_key_keep_base_url = /** @type {(inputs: Settings_Short_Links_Api_Key_Keep_Base_UrlInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak pole necháte prázdne, zostane súčasný kľúč. Ak zmeníte základnú adresu URL, zadajte kľúč znova.`)
+};
+
 export const settings_short_links_api_key_missing = /** @type {(inputs: Settings_Short_Links_Api_Key_MissingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kľúč API chýba`)
+};
+
+export const settings_short_links_api_key_required = /** @type {(inputs: Settings_Short_Links_Api_Key_RequiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pre novú základnú adresu URL zadajte kľúč API znova.`)
 };
 
 export const settings_short_links_api_key_set = /** @type {(inputs: Settings_Short_Links_Api_Key_SetInputs) => LocalizedString} */ () => {
@@ -1183,6 +1631,362 @@ export const settings_short_links_unreachable = /** @type {(inputs: Settings_Sho
 
 export const settings_source_code_link = /** @type {(inputs: Settings_Source_Code_LinkInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zdrojový kód`)
+};
+
+export const settings_style_archived = /** @type {(inputs: Settings_Style_ArchivedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Táto značka je archivovaná. Ak chcete zmeniť jej štýl, obnovte ju.`)
+};
+
+export const settings_style_back = /** @type {(inputs: Settings_Style_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Všetky značky`)
+};
+
+export const settings_style_changed = /** @type {(inputs: Settings_Style_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento štýl medzitým zmenil niekto iný. Načítajte ho a uvidíte jeho zmeny, vaše sa však stratia.`)
+};
+
+export const settings_style_color_accent = /** @type {(inputs: Settings_Style_Color_AccentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Doplnková`)
+};
+
+export const settings_style_color_dark = /** @type {(inputs: Settings_Style_Color_DarkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tmavá`)
+};
+
+export const settings_style_color_invalid = /** @type {(inputs: Settings_Style_Color_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zadajte kód farby, napríklad #1A2B3C.`)
+};
+
+export const settings_style_color_light = /** @type {(inputs: Settings_Style_Color_LightInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Svetlá`)
+};
+
+export const settings_style_color_main = /** @type {(inputs: Settings_Style_Color_MainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hlavná`)
+};
+
+export const settings_style_color_pick = /** @type {(inputs: Settings_Style_Color_PickInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vybrať farbu: ${i?.name}`)
+};
+
+export const settings_style_colors = /** @type {(inputs: Settings_Style_ColorsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Farby`)
+};
+
+export const settings_style_example_date = /** @type {(inputs: Settings_Style_Example_DateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`12. júna`)
+};
+
+export const settings_style_example_fact = /** @type {(inputs: Settings_Style_Example_FactInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`objednávok odosielame do jedného dňa`)
+};
+
+export const settings_style_example_headline = /** @type {(inputs: Settings_Style_Example_HeadlineInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nová sezóna sa začína dnes`)
+};
+
+export const settings_style_example_label = /** @type {(inputs: Settings_Style_Example_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Novinka`)
+};
+
+export const settings_style_example_name = /** @type {(inputs: Settings_Style_Example_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Alex Novák`)
+};
+
+export const settings_style_example_number = /** @type {(inputs: Settings_Style_Example_NumberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`87 %`)
+};
+
+export const settings_style_example_place = /** @type {(inputs: Settings_Style_Example_PlaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hlavná sála`)
+};
+
+export const settings_style_example_point1 = /** @type {(inputs: Settings_Style_Example_Point1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Týždeň si naplánujte v pondelok`)
+};
+
+export const settings_style_example_point2 = /** @type {(inputs: Settings_Style_Example_Point2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V každom príspevku len jedna myšlienka`)
+};
+
+export const settings_style_example_point3 = /** @type {(inputs: Settings_Style_Example_Point3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odpovedzte do jedného dňa`)
+};
+
+export const settings_style_example_price = /** @type {(inputs: Settings_Style_Example_PriceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`79 €`)
+};
+
+export const settings_style_example_product = /** @type {(inputs: Settings_Style_Example_ProductInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Batoh na každý deň`)
+};
+
+export const settings_style_example_quote = /** @type {(inputs: Settings_Style_Example_QuoteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Robíme menej vecí, no robíme ich poriadne.`)
+};
+
+export const settings_style_example_role = /** @type {(inputs: Settings_Style_Example_RoleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vedenie štúdia`)
+};
+
+export const settings_style_example_text = /** @type {(inputs: Settings_Style_Example_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otvárame o deviatej. Príďte včas.`)
+};
+
+export const settings_style_example_title = /** @type {(inputs: Settings_Style_Example_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Večer v otvorenom štúdiu`)
+};
+
+export const settings_style_font_heading = /** @type {(inputs: Settings_Style_Font_HeadingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nadpisy`)
+};
+
+export const settings_style_font_text = /** @type {(inputs: Settings_Style_Font_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text`)
+};
+
+export const settings_style_fonts = /** @type {(inputs: Settings_Style_FontsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Písma`)
+};
+
+export const settings_style_intro = /** @type {(inputs: Settings_Style_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Každý obrázok pre túto značku dostane toto logo, tieto farby a tieto písma. Tón hovorí pripojeným agentom, ako značka píše.`)
+};
+
+export const settings_style_layout_event = /** @type {(inputs: Settings_Style_Layout_EventInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Udalosť`)
+};
+
+export const settings_style_layout_headline = /** @type {(inputs: Settings_Style_Layout_HeadlineInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulok`)
+};
+
+export const settings_style_layout_list = /** @type {(inputs: Settings_Style_Layout_ListInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zoznam`)
+};
+
+export const settings_style_layout_number = /** @type {(inputs: Settings_Style_Layout_NumberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Číslo`)
+};
+
+export const settings_style_layout_photo = /** @type {(inputs: Settings_Style_Layout_PhotoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fotka`)
+};
+
+export const settings_style_layout_product = /** @type {(inputs: Settings_Style_Layout_ProductInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Produkt`)
+};
+
+export const settings_style_layout_quote = /** @type {(inputs: Settings_Style_Layout_QuoteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Citát`)
+};
+
+export const settings_style_layouts = /** @type {(inputs: Settings_Style_LayoutsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Rozloženia`)
+};
+
+export const settings_style_layouts_hint = /** @type {(inputs: Settings_Style_Layouts_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte rozloženia, ktoré táto značka používa.`)
+};
+
+export const settings_style_layouts_missing = /** @type {(inputs: Settings_Style_Layouts_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte aspoň jedno rozloženie.`)
+};
+
+export const settings_style_leave_body = /** @type {(inputs: Settings_Style_Leave_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zmeny tohto štýlu nie sú uložené.`)
+};
+
+export const settings_style_leave_confirm = /** @type {(inputs: Settings_Style_Leave_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odísť`)
+};
+
+export const settings_style_leave_keep = /** @type {(inputs: Settings_Style_Leave_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokračovať v úpravách`)
+};
+
+export const settings_style_leave_title = /** @type {(inputs: Settings_Style_Leave_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odísť bez uloženia?`)
+};
+
+export const settings_style_logo = /** @type {(inputs: Settings_Style_LogoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Logo`)
+};
+
+export const settings_style_logo_broken = /** @type {(inputs: Settings_Style_Logo_BrokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento súbor je poškodený. Skúste logo exportovať znova.`)
+};
+
+export const settings_style_logo_empty = /** @type {(inputs: Settings_Style_Logo_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Logo je úplne priehľadné.`)
+};
+
+export const settings_style_logo_hint = /** @type {(inputs: Settings_Style_Logo_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`PNG alebo WebP, najviac 2 MB. Stačí jedno logo. S oboma bude dobre viditeľné na každom pozadí.`)
+};
+
+export const settings_style_logo_many = /** @type {(inputs: Settings_Style_Logo_ManyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahralo sa priveľa log, ktoré sa nepoužili. Skúste to znova zajtra.`)
+};
+
+export const settings_style_logo_missing = /** @type {(inputs: Settings_Style_Logo_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridajte aspoň jedno logo.`)
+};
+
+export const settings_style_logo_narrow = /** @type {(inputs: Settings_Style_Logo_NarrowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Logo je príliš malé alebo príliš úzke.`)
+};
+
+export const settings_style_logo_none = /** @type {(inputs: Settings_Style_Logo_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez loga`)
+};
+
+export const settings_style_logo_on_dark = /** @type {(inputs: Settings_Style_Logo_On_DarkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na tmavé pozadie`)
+};
+
+export const settings_style_logo_on_light = /** @type {(inputs: Settings_Style_Logo_On_LightInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na svetlé pozadie`)
+};
+
+export const settings_style_logo_pixels = /** @type {(inputs: Settings_Style_Logo_PixelsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Logo má viac než 25 megapixelov. Zmenšite ho.`)
+};
+
+export const settings_style_logo_remove = /** @type {(inputs: Settings_Style_Logo_RemoveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odstrániť`)
+};
+
+export const settings_style_logo_replace = /** @type {(inputs: Settings_Style_Logo_ReplaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahradiť`)
+};
+
+export const settings_style_logo_size = /** @type {(inputs: Settings_Style_Logo_SizeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Logo má viac než 2 MB.`)
+};
+
+export const settings_style_logo_type = /** @type {(inputs: Settings_Style_Logo_TypeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Logo musí byť obrázok PNG alebo WebP.`)
+};
+
+export const settings_style_logo_upload = /** @type {(inputs: Settings_Style_Logo_UploadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahrať`)
+};
+
+export const settings_style_logo_uploading = /** @type {(inputs: Settings_Style_Logo_UploadingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahráva sa…`)
+};
+
+export const settings_style_open = /** @type {(inputs: Settings_Style_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Štýl`)
+};
+
+export const settings_style_open_of = /** @type {(inputs: Settings_Style_Open_OfInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Štýl značky ${i?.name}`)
+};
+
+export const settings_style_preview = /** @type {(inputs: Settings_Style_PreviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Náhľad`)
+};
+
+export const settings_style_preview_alt = /** @type {(inputs: Settings_Style_Preview_AltInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ukážkový obrázok v štýle značky`)
+};
+
+export const settings_style_preview_background = /** @type {(inputs: Settings_Style_Preview_BackgroundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pozadie`)
+};
+
+export const settings_style_preview_background_auto = /** @type {(inputs: Settings_Style_Preview_Background_AutoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Automaticky`)
+};
+
+export const settings_style_preview_contrast = /** @type {(inputs: Settings_Style_Preview_ContrastInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text sa na tomto pozadí ťažko číta. Vyberte svetlejšiu alebo tmavšiu farbu.`)
+};
+
+export const settings_style_preview_failed = /** @type {(inputs: Settings_Style_Preview_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ukážkový obrázok sa teraz nedá zobraziť.`)
+};
+
+export const settings_style_preview_fix = /** @type {(inputs: Settings_Style_Preview_FixInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Opravte označené polia a zobrazí sa ukážkový obrázok.`)
+};
+
+export const settings_style_preview_layout = /** @type {(inputs: Settings_Style_Preview_LayoutInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Rozloženie`)
+};
+
+export const settings_style_preview_no_logo = /** @type {(inputs: Settings_Style_Preview_No_LogoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahrajte logo a zobrazí sa ukážkový obrázok.`)
+};
+
+export const settings_style_reload = /** @type {(inputs: Settings_Style_ReloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Načítať uložený štýl`)
+};
+
+export const settings_style_sample = /** @type {(inputs: Settings_Style_SampleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ukážka textu ${i?.number}`)
+};
+
+export const settings_style_sample_add = /** @type {(inputs: Settings_Style_Sample_AddInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridať ukážku textu`)
+};
+
+export const settings_style_sample_remove = /** @type {(inputs: Settings_Style_Sample_RemoveInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odstrániť ukážku textu ${i?.number}`)
+};
+
+export const settings_style_samples = /** @type {(inputs: Settings_Style_SamplesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ukážky textov`)
+};
+
+export const settings_style_save = /** @type {(inputs: Settings_Style_SaveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložiť štýl`)
+};
+
+export const settings_style_saved = /** @type {(inputs: Settings_Style_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Štýl je uložený`)
+};
+
+export const settings_style_title = /** @type {(inputs: Settings_Style_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Štýl značky ${i?.name}`)
+};
+
+export const settings_style_tone = /** @type {(inputs: Settings_Style_ToneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tón`)
+};
+
+export const settings_style_tone_avoid = /** @type {(inputs: Settings_Style_Tone_AvoidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Slová, ktorým sa vyhnúť`)
+};
+
+export const settings_style_tone_description = /** @type {(inputs: Settings_Style_Tone_DescriptionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ako značka píše`)
+};
+
+export const settings_style_tone_hint = /** @type {(inputs: Settings_Style_Tone_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pripojení agenti si to prečítajú, skôr než začnú pre značku písať.`)
+};
+
+export const settings_style_tone_use = /** @type {(inputs: Settings_Style_Tone_UseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Slová, ktoré používať`)
+};
+
+export const settings_style_unknown = /** @type {(inputs: Settings_Style_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Táto značka neexistuje.`)
+};
+
+export const settings_style_unreadable = /** @type {(inputs: Settings_Style_UnreadableInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Text sa na týchto farbách ťažko číta, preto ich obrázky nepoužívajú ako pozadie: ${i?.colors}.`)
+};
+
+export const settings_style_words_hint = /** @type {(inputs: Settings_Style_Words_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Oddeľte ich čiarkami.`)
+};
+
+export const settings_style_words_limit = /** @type {(inputs: Settings_Style_Words_LimitInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Najviac ${i?.words} slov alebo spojení, každé s dĺžkou do ${i?.characters} znakov.`)
 };
 
 export const settings_system_title = /** @type {(inputs: Settings_System_TitleInputs) => LocalizedString} */ () => {

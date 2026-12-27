@@ -22,7 +22,7 @@ import {
   type ScheduleRun,
   scheduleLocked,
 } from './schedule.ts';
-import { endCoverLocked } from './standing-end.ts';
+import { endCoverLocked, requestEnder } from './standing-end.ts';
 import { authorizeUnschedule, unscheduleLocked } from './unschedule.ts';
 
 const IN_FLIGHT: ReadonlySet<string> = new Set(['publishing', 'verifying', 'retry_wait']);
@@ -92,7 +92,8 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
         const locks = await lockDestinations(trx, workspaceId, postId);
         checkReschedulable(locks);
         const lost = lostCover(ctx.principal, locks);
-        await endCoverLocked(trx, { ctx, workspaceId, postId, rows: lost });
+        const by = await requestEnder(trx, workspaceId, ctx);
+        await endCoverLocked(trx, { by, workspaceId, postId, rows: lost });
         const rows = locks.filter((row) => !lost.includes(row));
         if (!rows.some((row) => row.state === 'scheduled')) {
           return await readPost(trx, workspaceId, postId, ctx.principal);

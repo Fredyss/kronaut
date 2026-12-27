@@ -91,6 +91,7 @@ function direct(range: DayRange, filter: Partial<AccountFilter>, counts: number[
         channelId: undefined,
         brand: undefined,
         groupId: undefined,
+        publishType: undefined,
         ...filter,
       },
     }),

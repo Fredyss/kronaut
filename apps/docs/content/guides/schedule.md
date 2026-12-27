@@ -9,7 +9,7 @@ In the composer, choose **Schedule** and set the date and the time. The time zon
 In the **Calendar**, drag a post to another day to move it. With the keyboard, hold Shift and press the arrow keys. All channels of the post move together.
 
 - **Only posts with a fixed time can be moved this way.** To move a queued post, select **Edit**, then **Schedule**, and pick a time.
-- **A published post** stays where it is. When you drag it or press the same keys, Kronaut offers a copy for that time instead. The copy is a draft that opens in the composer.
+- **A published post** stays where it is. When you drag it or press the same keys, Kronaut offers a copy instead, for today at the earliest. The copy is a draft that opens in the composer.
 - **An approved post** may move only as far as the approval rules allow. Further than that, Kronaut puts it back and it needs a new approval first.
 
 The calendar also marks a planned post that is less than half an hour from another post on the same channel, and a post with its own version for a channel. Both are hints and block nothing.
@@ -37,7 +37,8 @@ Turn on **Evergreen** on the page of a good post, and Kronaut copies it into que
 ## Take a post back
 
 - **Back to draft:** open the post, select **Edit**, choose **Keep as draft** and save. It stays a draft until someone schedules it again. In a series, this skips only this one post.
-- **Delete**, in the post's menu in the **Calendar**, removes the post from Kronaut and cancels what is still scheduled. Posts that are already live stay on the network.
+- **Delete**, in the post's menu in the **Calendar**, removes the post from Kronaut and cancels what is still scheduled. Posts that are already live stay on the network. While a live post still has a reply or first comment to send, Kronaut refuses to delete it: select **Cancel the rest** on the post's page first.
+- **One channel:** once a post is live on one channel, **Cancel this channel** on the post's page stops another one that hasn't gone out yet.
 - **A series** ends with **Stop series** on the page of one of its posts. The next post is usually made already and still goes out, so take it back or delete it too.
 
 **When an agent works in your workspace,** it can schedule a draft again while your approval still counts or while it has a [standing approval](/agents/standing-approvals). To stop such a post for good, delete it.

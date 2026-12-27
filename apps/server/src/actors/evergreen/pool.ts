@@ -2,6 +2,7 @@ import { type Schedule, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
+import { ownerWaits } from '../../flow/posts/owner/owner.ts';
 
 const REUSE_DAYS = 30;
 const IN_FLIGHT = ['scheduled', 'publishing', 'retry_wait', 'verifying', 'awaiting_manual'];
@@ -126,6 +127,7 @@ export function eligiblePool(trx: TenantDb, scope: ChannelScope, limit: number) 
     .where('e.workspace_id', '=', scope.workspaceId)
     .where('e.state', '=', 'active')
     .where('p.deleted_at', 'is', null)
+    .where(sql<boolean>`not ${ownerWaits('e')}`)
     .where(onChannel(accountId))
     .where(sql<boolean>`not ${usedSince(accountId, since)}`)
     .where(sql<boolean>`not ${ownRecent(accountId, since)}`)

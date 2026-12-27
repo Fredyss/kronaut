@@ -1,6 +1,7 @@
 import { m } from '../../base/locale/i18n.ts';
 import { isBlank } from '../../records/posts/doc.ts';
 import type { Content } from './content/contents.ts';
+import { delaysTooLong } from './content/items.ts';
 
 const ISSUES: Readonly<Record<string, () => string>> = {
   text_too_long: () => m.issue_text_too_long(),
@@ -31,6 +32,10 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   too_large: () => m.issue_too_large(),
   tag_unknown: () => m.issue_tag_unknown(),
   setting_required: () => m.issue_setting_required(),
+  delay_needs_automatic: () => m.issue_delay_needs_automatic(),
+  delay_not_allowed: () => m.issue_delay_not_allowed(),
+  delays_too_long: () => m.issue_delays_too_long(),
+  rest_too_late: () => m.issue_rest_too_late(),
   forbidden_characters: () => m.issue_forbidden_characters(),
   forum_channel_unsupported: () => m.issue_forum_channel_unsupported(),
   missing_permissions: () => m.issue_missing_permissions(),
@@ -52,8 +57,14 @@ export function destinationIndex(path: string): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
-export function blankItemProblem({ replies, comment }: Content): string | null {
+export function delaysProblem(content: Content): string | null {
+  return delaysTooLong(content) ? issueMessage('delays_too_long') : null;
+}
+
+export function itemProblem(content: Content): string | null {
+  const { replies, comment } = content;
   const blank = replies.findIndex((reply) => isBlank(reply.doc));
   if (blank !== -1) return m.compose_issue_reply_empty({ position: blank + 1 });
-  return comment !== null && isBlank(comment.doc) ? m.compose_issue_comment_empty() : null;
+  if (comment !== null && isBlank(comment.doc)) return m.compose_issue_comment_empty();
+  return delaysProblem(content);
 }

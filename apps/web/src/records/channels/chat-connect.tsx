@@ -6,8 +6,8 @@ import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
-import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
+import { m } from '../../i18n/channels.ts';
 import { OwnAppsLink } from './own-apps-link.tsx';
 import { channelsKey } from './queries.ts';
 

@@ -284,12 +284,12 @@ describe('standing approvals', () => {
     );
     const response = await call('POST', 'standing-approvals', ownerAuth, {
       grantId: encodePublicId('grant', key.id),
-      channelId: accountA,
+      channelIds: [accountA],
       windowEnd: Temporal.Now.instant().add({ hours: 24 }).toString(),
     });
     expect(response.status).toBe(422);
     expect((await errorOf(response)).details).toEqual([
-      { path: 'body.channelId', code: 'cannot_schedule' },
+      { path: 'body.channelIds.0', code: 'cannot_schedule' },
     ]);
   });
 });

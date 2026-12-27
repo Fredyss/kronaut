@@ -159,6 +159,16 @@ it('marks a person’s post when a key makes it publish by itself', async () => 
   await expectApprovalNeeded(await rejected(changed, key));
 });
 
+it('marks a person’s post when a key removes a channel that has a text of its own', async () => {
+  const post = await create(ownerAuth, {
+    ...draft(),
+    variants: [{ items: [{ doc: doc('Vlastný text') }] }],
+    destinations: [toAccount(accountA), toAccount(accountB, { variant: 0 })],
+  });
+  const change = { variants: [], destinations: [toAccount(accountA)] };
+  expect(await marked(await patched(post, change, key))).toBe(true);
+});
+
 describe('a key that writes nothing', () => {
   it('leaves a person’s post unmarked when it removes a channel', async () => {
     const destinations = [toAccount(accountA), toAccount(accountB)];

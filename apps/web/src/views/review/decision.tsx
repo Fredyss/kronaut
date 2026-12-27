@@ -75,16 +75,45 @@ function problemShown(
   return outcome;
 }
 
+function moveText(toleranceMin: number | null): string | null {
+  if (toleranceMin === null) return m.review_no_time_bound();
+  return toleranceMin === 0 ? null : m.review_may_move({ count: toleranceMin });
+}
+
+function canApprove(approval: ReviewApproval): boolean {
+  return !approval.needsConsent && !approval.creatorRequested;
+}
+
+function voteText(approval: ReviewApproval): string | null {
+  if (!approval.policyAllows) return approval.yourDecision === null ? m.review_policy_off() : null;
+  if (approval.needsConsent) return m.review_needs_consent();
+  if (approval.creatorRequested) return m.review_creator_requested();
+  return approval.creatorVoted ? m.review_creator_voted() : null;
+}
+
 function Notes({ approval }: { readonly approval: ReviewApproval }) {
+  const texts = [
+    moveText(approval.toleranceMin),
+    approval.hasUnseenSettings && approval.warnings?.settings !== true
+      ? m.review_unseen_settings()
+      : null,
+    voteText(approval),
+  ];
   return (
     <>
       {approval.note === null ? null : (
-        <Note text={m.review_approval_note({ note: approval.note })} />
+        <figure className="flex flex-col gap-1 text-sm">
+          <figcaption className="font-medium">{m.review_note_title()}</figcaption>
+          <blockquote dir="auto" className="whitespace-pre-wrap break-words border-s-2 ps-3">
+            {approval.note}
+          </blockquote>
+        </figure>
       )}
-      {approval.needsConsent ? <Note text={m.review_needs_consent()} /> : null}
-      {approval.creatorVoted && !approval.needsConsent ? (
-        <Note text={m.review_creator_voted()} />
-      ) : null}
+      {texts
+        .filter((text) => text !== null)
+        .map((text) => (
+          <Note key={text} text={text} />
+        ))}
     </>
   );
 }
@@ -117,14 +146,14 @@ export function Decision({ approval, verified, locked, outcome, onOutcome }: Dec
           {outcomeText(problem)}
         </p>
       )}
-      {decided !== null ? null : locked ? (
+      {decided !== null || !approval.policyAllows ? null : locked ? (
         <Note text={m.review_decide_locked()} />
       ) : (
         <>
           {verified ? null : <Note text={m.review_verify_to_decide()} />}
           <Choices
             disabled={!verified || decide.isPending}
-            approvable={!approval.needsConsent}
+            approvable={canApprove(approval)}
             onChoose={(choice) => decide.mutate(choice)}
           />
           {decide.isPending ? <Note text={m.review_deciding()} /> : null}

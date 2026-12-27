@@ -82,7 +82,8 @@ interface Post {
 
 type Respond = (post: Post, attempt: number) => Response | undefined;
 
-const granted = () => Response.json(standing('sa_new', 'grt_1', 'acct_b'), { status: 201 });
+const granted = () =>
+  Response.json({ items: [standing('sa_new', 'grt_1', 'acct_b')] }, { status: 201 });
 
 function failure(status: number, code: string, details: string[] = []): Response {
   const list = details.map((detail) => ({ path: 'body', code: detail }));
@@ -308,7 +309,7 @@ describe('API key standing approvals', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const sent = grantPosts(posts);
     expect(sent.map((post) => post.body)).toEqual([
-      { grantId: 'grt_1', channelId: 'acct_b', windowEnd: windowEnd(ends), dailyCap: 5 },
+      { grantId: 'grt_1', channelIds: ['acct_b'], windowEnd: windowEnd(ends), dailyCap: 5 },
     ]);
     expect(sent[0]?.key).toMatch(/.+/);
     await waitFor(() => expect(reads.standing).toBe(2));

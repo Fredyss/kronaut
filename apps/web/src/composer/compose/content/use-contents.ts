@@ -12,12 +12,14 @@ import {
   type Contents,
   contentOf,
   customize,
-  EMPTY_CONTENTS,
   editContent,
   editImages,
   effective,
+  type PickedImage,
   reset,
+  startingWith,
 } from './contents.ts';
+import { useSeenBases } from './copies/copies.ts';
 import { itemSupport, itemsState, postTypeFor } from './items.ts';
 import { useSettings } from './use-settings.ts';
 import { useSignatures } from './use-signatures.ts';
@@ -38,9 +40,9 @@ function useContentMedia(
   const images = useImages({
     images: content.images,
     edit: (change) => edit((c) => ({ ...c, images: change(c.images) })),
-    setThumb: (id, thumb) =>
+    patchFile: (id, patch) =>
       setContents((current) =>
-        editImages(current, (image) => (image.id === id ? { ...image, thumb } : image)),
+        editImages(current, (image) => (image.id === id ? { ...image, ...patch } : image)),
       ),
   });
   return useMedia({
@@ -54,14 +56,20 @@ function useContentMedia(
   });
 }
 
+interface ContentsStart {
+  readonly opened?: OpenedForm | undefined;
+  readonly image?: PickedImage | undefined;
+}
+
 export function useContents(
   workspaceId: string,
   list: readonly Channel[],
   selected: ReadonlySet<string>,
-  seed?: OpenedForm,
+  { opened: seed, image }: ContentsStart = {},
 ) {
-  const [contents, setContents] = useState<Contents>(seed?.contents ?? EMPTY_CONTENTS);
+  const [contents, setContents] = useState<Contents>(() => seed?.contents ?? startingWith(image));
   const [active, setActive] = useState<ContentKey>(null);
+  const [revision, setRevision] = useState(0);
   const videos = useVideos(workspaceId, videoIds(contents), seed?.videos);
   const mediaFor = (channelId: string): MediaFacts => {
     const content = effective(contents, channelId);
@@ -81,7 +89,11 @@ export function useContents(
   if (shown !== active) setActive(shown);
   const target = shown !== null && contents.customized.has(shown) ? shown : null;
   const content = contentOf(contents, target) ?? contents.base;
-  const edit: Edit = (change) => setContents((current) => editContent(current, target, change));
+  const copies = useSeenBases(contents);
+  const edit: Edit = (change) => {
+    if (target !== null) copies.see(target);
+    setContents((current) => editContent(current, target, change));
+  };
 
   const media = useContentMedia(content, edit, setContents, videos);
   const scope = list.filter((channel) =>
@@ -99,9 +111,18 @@ export function useContents(
     editing: shown === null || target !== null,
     doc: content.doc,
     setDoc: (doc: Doc) => edit((c) => ({ ...c, doc })),
-    customize: (channelId: string) => setContents((current) => customize(current, channelId)),
+    revision,
+    replaceText: (doc: Doc) => {
+      setContents((current) => editContent(current, null, (c) => ({ ...c, doc })));
+      setRevision((current) => current + 1);
+    },
+    customize: (channelId: string) => {
+      copies.see(channelId);
+      setContents((current) => customize(current, channelId));
+    },
     reset: (channelId: string) => setContents((current) => reset(current, channelId)),
     media,
+    behind: tabs.filter(copies.behind),
     items: itemsState(content, edit, support),
     videos: videos.entries,
     mediaFor,

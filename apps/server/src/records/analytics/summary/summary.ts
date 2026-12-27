@@ -10,6 +10,8 @@ import type { AccountFilter } from './channels.ts';
 import { emptySummary, readSummary } from './read.ts';
 import { summaryRoute } from './schema.ts';
 
+const PUBLISH_TYPE = /^[a-z0-9_]{1,40}$/;
+
 type SummaryQuery = z.output<typeof summaryRoute.query>;
 
 function accountFilter(query: SummaryQuery, scope: AccessScope | null): AccountFilter | 'unknown' {
@@ -17,8 +19,10 @@ function accountFilter(query: SummaryQuery, scope: AccessScope | null): AccountF
     query.channel === undefined ? undefined : decodePublicId('socialAccount', query.channel);
   const brand = brandFilter(query.brand);
   const group = groupFilter(query.group);
+  const { publishType } = query;
   if (channelId === null || brand === 'unknown' || group === 'unknown') return 'unknown';
-  return { scope, channelId, brand, groupId: group?.groupId };
+  if (publishType !== undefined && !PUBLISH_TYPE.test(publishType)) return 'unknown';
+  return { scope, channelId, brand, groupId: group?.groupId, publishType };
 }
 
 export function bindSummary(): BoundRoute {

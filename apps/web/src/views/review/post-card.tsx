@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@kronaut/ui';
 import { useEffect } from 'react';
+import { useLocale } from '../../base/locale/context.ts';
 import { useWallFormat } from '../../base/locale/format.ts';
+import { minutesText } from '../../base/locale/minutes.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m } from '../../i18n/review.ts';
 import { docParagraphs } from '../../records/posts/doc.ts';
@@ -17,12 +19,18 @@ const ROLE_LABEL: Readonly<Record<ReviewItem['role'], (() => string) | null>> = 
 };
 
 function ItemView({ item }: { readonly item: ReviewItem }) {
+  const { locale } = useLocale();
   const label = ROLE_LABEL[item.role];
   const paragraphs = docParagraphs(item.doc).filter((paragraph) => paragraph.text !== '');
   return (
     <div className="flex flex-col gap-2">
       {label === null ? null : (
-        <p className="font-medium text-muted-foreground text-xs">{label()}</p>
+        <div className="flex flex-wrap gap-x-2 text-muted-foreground text-xs">
+          <p className="font-medium">{label()}</p>
+          {item.delayMinutes == null ? null : (
+            <p>{m.review_delay({ time: minutesText(locale, item.delayMinutes) })}</p>
+          )}
+        </div>
       )}
       {paragraphs.length === 0 && item.media.length === 0 ? (
         <p className="text-muted-foreground text-sm italic">{m.review_no_text()}</p>
@@ -38,7 +46,12 @@ function ItemView({ item }: { readonly item: ReviewItem }) {
   );
 }
 
-function DestinationView({ destination }: { readonly destination: ReviewDestination }) {
+interface DestinationProps {
+  readonly destination: ReviewDestination;
+  readonly outsideApproval: boolean;
+}
+
+export function DestinationView({ destination, outsideApproval }: DestinationProps) {
   const network = providerUi(destination.network);
   return (
     <section className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0">
@@ -47,6 +60,9 @@ function DestinationView({ destination }: { readonly destination: ReviewDestinat
         <span>{destination.channelName}</span>
         <span className="font-normal text-muted-foreground">{network.name()}</span>
       </h3>
+      {outsideApproval ? (
+        <p className="text-muted-foreground text-sm">{m.review_outside_approval()}</p>
+      ) : null}
       {destination.items.map((item, index) => (
         <ItemView key={`${item.role}:${index}`} item={item} />
       ))}
@@ -65,6 +81,7 @@ interface PostCardProps {
 export function PostCard({ post, canComment, canDecide, verified, locked }: PostCardProps) {
   const wall = useWallFormat();
   const [outcome, setOutcome] = useOutcome(post.id);
+  const covered = canDecide ? post.approval?.destinationIds : undefined;
   const openId = post.approval?.requestId ?? null;
   const stale = outcome !== null && openId !== null && outcome.requestId !== openId;
   useEffect(() => {
@@ -84,7 +101,11 @@ export function PostCard({ post, canComment, canDecide, verified, locked }: Post
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {post.destinations.map((destination) => (
-          <DestinationView key={destination.id} destination={destination} />
+          <DestinationView
+            key={destination.id}
+            destination={destination}
+            outsideApproval={covered !== undefined && !covered.includes(destination.id)}
+          />
         ))}
         {post.approval !== null && canDecide ? (
           <Decision

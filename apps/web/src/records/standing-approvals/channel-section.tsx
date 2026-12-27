@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { m } from '../../base/locale/i18n.ts';
+import { m } from '../../i18n/channels.ts';
 import { standingApprovalsQuery } from './queries.ts';
 import { StandingApprovalRow } from './standing-row.tsx';
 

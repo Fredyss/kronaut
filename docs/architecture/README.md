@@ -6,7 +6,7 @@ Kronaut is a self-hostable social media scheduler: plan, approve and publish pos
 
 | Target | Budget |
 |---|---|
-| Containers | 5 (app, media, postgres, cloudflared, backup) |
+| Containers | 6 (app, broker, media, postgres, cloudflared, backup) |
 | Idle RAM | < 250 MB total |
 | Cold start | < 5 s |
 | Prod transitive deps | < 200 (CI-gated) |
@@ -25,7 +25,7 @@ The same order as in [`CLAUDE.md`](../../CLAUDE.md), highest first:
 4. [Reference](../reference/): provider facts and the security and reliability test catalogues.
 5. [Specs](../specs/README.md): open PRDs and their factory tasks, deleted once merged. They work inside 1–3, never against them.
 
-Domain terms are defined in the [Glossary](../../GLOSSARY.md); use them as written.
+Domain terms are defined in the [Glossary](../../GLOSSARY.md), and the words for how the project is built in the [Process glossary](../process/GLOSSARY.md); use them as written.
 
 ## Chapters
 
@@ -57,6 +57,7 @@ Domain terms are defined in the [Glossary](../../GLOSSARY.md); use them as writt
 - [Self-hosting guide](../guides/self-hosting.md)
 - [Connect an agent](../guides/connect-an-agent.md): from a running server to a post an agent wrote and a person approved.
 - [Claude Code dev container](../guides/claude-devcontainer.md)
+- [TypeScript rules](../guides/typescript.md): how to write TypeScript here, with good and bad examples.
 - [Fixing review findings](../guides/fixing-review-findings.md): the checks before every push, from the findings that kept coming back.
 - [Specs](../specs/README.md): PRDs, factory tasks and how to write them.
 - **AI factory:** [`.factory/config.yaml`](../../.factory/config.yaml) tells the factory which docs bind it, which paths are shared and which it may never change. Merges of agent work follow [ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md) and, for `main`, [ADR-0102](../adr/0102-what-claude-may-merge-into-main.md), which is proposed and not in effect: the maintainer still merges every PR into `main`.

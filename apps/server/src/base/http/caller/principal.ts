@@ -74,6 +74,34 @@ export async function bindUserIn(
   return { principal, accessScope };
 }
 
+// The lock makes a restore wait for this write, or this write see that the restore ended the session.
+export async function sessionOpen(trx: TenantDb, sessionId: string): Promise<boolean> {
+  const row = await trx
+    .selectFrom('sessions')
+    .select('id')
+    .where('id', '=', sessionId)
+    .forKeyShare()
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+// The row lock keeps a role change or removal waiting until the caller's write commits.
+export async function bindUserForWrite(
+  trx: TenantDb,
+  workspaceId: string,
+  session: Pick<SessionInfo, 'userId' | 'reauthenticatedAt'>,
+): Promise<Bound<UserPrincipal> | null> {
+  const { userId, reauthenticatedAt } = session;
+  await trx
+    .selectFrom('memberships')
+    .select('user_id')
+    .where('workspace_id', '=', workspaceId)
+    .where('user_id', '=', userId)
+    .forShare()
+    .execute();
+  return await bindUserIn(trx, workspaceId, userId, reauthenticatedAt);
+}
+
 export async function bindUser(
   db: Database,
   workspaceId: string,

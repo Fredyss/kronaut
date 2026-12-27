@@ -10,12 +10,17 @@ export interface ComposeImage {
   readonly aiGenerated: boolean;
 }
 
+export interface ComposePart {
+  readonly doc: Doc;
+  readonly delayMinutes?: number | null;
+}
+
 export interface ComposeContent {
   readonly doc: Doc;
   readonly images: readonly ComposeImage[];
   readonly video: { readonly id: string; readonly altText: string } | null;
-  readonly replies: readonly { readonly doc: Doc }[];
-  readonly comment: { readonly doc: Doc } | null;
+  readonly replies: readonly ComposePart[];
+  readonly comment: ComposePart | null;
 }
 
 export interface ComposeDestination {

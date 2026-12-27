@@ -1,8 +1,12 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Stats_ChannelInputs */
+/** @typedef {{}} Stats_Channel_FilterInputs */
+/** @typedef {{}} Stats_Channel_Filter_AllInputs */
+/** @typedef {{}} Stats_Channel_Filter_GoneInputs */
 /** @typedef {{}} Stats_Channels_TitleInputs */
 /** @typedef {{}} Stats_DayInputs */
 /** @typedef {{}} Stats_EmptyInputs */
+/** @typedef {{}} Stats_Empty_FilteredInputs */
 /** @typedef {{}} Stats_EngagementsInputs */
 /** @typedef {{}} Stats_Engagements_HintInputs */
 /** @typedef {{}} Stats_Follower_ChangeInputs */
@@ -24,6 +28,16 @@
 /** @typedef {{}} Stats_Rate_HintInputs */
 /** @typedef {{}} Stats_Show_TableInputs */
 /** @typedef {{}} Stats_Top_TitleInputs */
+/** @typedef {{}} Stats_Trend_GapInputs */
+/** @typedef {{}} Stats_Trend_NoneInputs */
+/** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_NoteInputs */
+/** @typedef {{}} Stats_Trend_NothingInputs */
+/** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Stats_Trend_SpanInputs */
+/** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_TitleInputs */
+/** @typedef {{}} Stats_Trend_WhenInputs */
+/** @typedef {{ type: NonNullable<unknown> }} Stats_TypeInputs */
+/** @typedef {{}} Stats_Type_FilterInputs */
+/** @typedef {{}} Stats_Type_Filter_AllInputs */
 /** @typedef {{}} Stats_ViewsInputs */
 /** @typedef {{}} Stats_Views_HintInputs */
 import * as __paraglideRegistry from "../registry.js"
@@ -31,6 +45,18 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const stats_channel = /** @type {(inputs: Stats_ChannelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Channel`)
+};
+
+export const stats_channel_filter = /** @type {(inputs: Stats_Channel_FilterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Filter by channel`)
+};
+
+export const stats_channel_filter_all = /** @type {(inputs: Stats_Channel_Filter_AllInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`All channels`)
+};
+
+export const stats_channel_filter_gone = /** @type {(inputs: Stats_Channel_Filter_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Selected channel`)
 };
 
 export const stats_channels_title = /** @type {(inputs: Stats_Channels_TitleInputs) => LocalizedString} */ () => {
@@ -43,6 +69,10 @@ export const stats_day = /** @type {(inputs: Stats_DayInputs) => LocalizedString
 
 export const stats_empty = /** @type {(inputs: Stats_EmptyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nothing was published in this period.`)
+};
+
+export const stats_empty_filtered = /** @type {(inputs: Stats_Empty_FilteredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nothing matches these filters in this period.`)
 };
 
 export const stats_engagements = /** @type {(inputs: Stats_EngagementsInputs) => LocalizedString} */ () => {
@@ -131,6 +161,56 @@ export const stats_show_table = /** @type {(inputs: Stats_Show_TableInputs) => L
 
 export const stats_top_title = /** @type {(inputs: Stats_Top_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Top posts`)
+};
+
+export const stats_trend_gap = /** @type {(inputs: Stats_Trend_GapInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Something was published, but there is no number for it: not read yet, or not reported by the network.`)
+};
+
+export const stats_trend_none = /** @type {(inputs: Stats_Trend_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`There are no numbers for this period: not read yet, or not reported by the networks.`)
+};
+
+export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ (i) => {
+	if (i?.unit === "week") return /** @type {LocalizedString} */ (`Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days. The first bar can cover fewer than seven days.`);
+	return /** @type {LocalizedString} */ (`Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days.`)
+};
+
+export const stats_trend_nothing = /** @type {(inputs: Stats_Trend_NothingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nothing published`)
+};
+
+export const stats_trend_span = /** @type {(inputs: Stats_Trend_SpanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.from} – ${i?.to}`)
+};
+
+export const stats_trend_title = /** @type {(inputs: Stats_Trend_TitleInputs) => LocalizedString} */ (i) => {
+	if (i?.unit === "week") return /** @type {LocalizedString} */ (`Results by publish week`);
+	return /** @type {LocalizedString} */ (`Results by publish day`)
+};
+
+export const stats_trend_when = /** @type {(inputs: Stats_Trend_WhenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Published on`)
+};
+
+export const stats_type = /** @type {(inputs: Stats_TypeInputs) => LocalizedString} */ (i) => {
+	if (i?.type === "post") return /** @type {LocalizedString} */ (`Post`);
+	if (i?.type === "image") return /** @type {LocalizedString} */ (`Image`);
+	if (i?.type === "carousel") return /** @type {LocalizedString} */ (`Carousel`);
+	if (i?.type === "reel") return /** @type {LocalizedString} */ (`Reel`);
+	if (i?.type === "video") return /** @type {LocalizedString} */ (`Video`);
+	if (i?.type === "pin") return /** @type {LocalizedString} */ (`Pin`);
+	if (i?.type === "message") return /** @type {LocalizedString} */ (`Message`);
+	if (i?.type === "media") return /** @type {LocalizedString} */ (`Message with media`);
+	return /** @type {LocalizedString} */ (`${i?.type}`)
+};
+
+export const stats_type_filter = /** @type {(inputs: Stats_Type_FilterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Filter by post type`)
+};
+
+export const stats_type_filter_all = /** @type {(inputs: Stats_Type_Filter_AllInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`All post types`)
 };
 
 export const stats_views = /** @type {(inputs: Stats_ViewsInputs) => LocalizedString} */ () => {

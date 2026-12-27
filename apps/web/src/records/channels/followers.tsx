@@ -3,6 +3,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { useNumberFormat, useSignedFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
+import { m as channelsText } from '../../i18n/channels.ts';
 import { type Channel, channelMetricsQuery } from './queries.ts';
 
 const DAY_MS = 86_400_000;
@@ -14,11 +15,15 @@ function utcDay(ms: number): string {
 
 function Count({ value }: { readonly value: number | null }) {
   const number = useNumberFormat();
-  if (value !== null) return m.channels_followers({ value: number(value) });
+  if (value !== null) return channelsText.channels_followers({ value: number(value) });
   return (
     <>
-      <span aria-hidden="true">{m.channels_followers({ value: m.analytics_missing() })}</span>
-      <span className="sr-only">{m.channels_followers({ value: m.analytics_not_reported() })}</span>
+      <span aria-hidden="true">
+        {channelsText.channels_followers({ value: m.analytics_missing() })}
+      </span>
+      <span className="sr-only">
+        {channelsText.channels_followers({ value: m.analytics_not_reported() })}
+      </span>
     </>
   );
 }
@@ -40,7 +45,7 @@ function InsightsHint({ channel, onReconnect, pending }: Omit<FollowersProps, 'w
       disabled={pending}
       onClick={onReconnect}
     >
-      {m.channels_insights_reconnect()}
+      {channelsText.channels_insights_reconnect()}
     </button>
   );
 }
@@ -76,7 +81,9 @@ function FollowerCount({ workspaceId, channel }: FollowersProps) {
   return (
     <span className="text-muted-foreground">
       <Count value={latest.value} />
-      {change === null ? null : ` ${m.channels_followers_change({ change: signed(change) })}`}
+      {change === null
+        ? null
+        : ` ${channelsText.channels_followers_change({ change: signed(change) })}`}
     </span>
   );
 }

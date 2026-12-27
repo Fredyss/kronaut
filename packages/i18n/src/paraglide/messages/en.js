@@ -56,89 +56,16 @@
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
 /** @typedef {{}} Channel_Status_Needs_ReauthInputs */
-/** @typedef {{}} Channels_AddInputs */
-/** @typedef {{}} Channels_All_NetworksInputs */
 /** @typedef {{}} Channels_Brand_ArchivedInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Brand_OfInputs */
-/** @typedef {{}} Channels_Brand_SavedInputs */
-/** @typedef {{}} Channels_Chat_Bot_Not_AdminInputs */
-/** @typedef {{}} Channels_Chat_HintInputs */
-/** @typedef {{}} Channels_Chat_LabelInputs */
-/** @typedef {{}} Channels_Chat_No_BotInputs */
-/** @typedef {{}} Channels_Chat_Not_A_ChannelInputs */
-/** @typedef {{}} Channels_Chat_Not_FoundInputs */
-/** @typedef {{}} Channels_Chat_Own_AppsInputs */
-/** @typedef {{}} Channels_Chat_PlaceholderInputs */
-/** @typedef {{}} Channels_Connect_Bad_UrlInputs */
-/** @typedef {{}} Channels_Connect_BodyInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Connect_ButtonInputs */
-/** @typedef {{}} Channels_Connect_Check_HandleInputs */
-/** @typedef {{}} Channels_Connect_NoneInputs */
-/** @typedef {{}} Channels_Connect_Not_Set_UpInputs */
-/** @typedef {{}} Channels_Connect_TitleInputs */
-/** @typedef {{}} Channels_Connect_UnavailableInputs */
-/** @typedef {{}} Channels_ConnectedInputs */
-/** @typedef {{ names: NonNullable<unknown> }} Channels_Connected_ListInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Connected_NamedInputs */
-/** @typedef {{}} Channels_DisconnectInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Disconnect_BodyInputs */
-/** @typedef {{}} Channels_Disconnect_ConfirmInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Disconnect_DataInputs */
 /** @typedef {{}} Channels_Disconnect_DiscordInputs */
 /** @typedef {{}} Channels_Disconnect_Discord_BotInputs */
 /** @typedef {{}} Channels_Disconnect_GoogleInputs */
 /** @typedef {{}} Channels_Disconnect_TelegramInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_DisconnectedInputs */
-/** @typedef {{}} Channels_Empty_BodyInputs */
 /** @typedef {{}} Channels_Empty_TitleInputs */
-/** @typedef {{}} Channels_Error_App_ConfigInputs */
-/** @typedef {{}} Channels_Error_ForbiddenInputs */
-/** @typedef {{}} Channels_Error_GenericInputs */
-/** @typedef {{}} Channels_Error_No_AccountsInputs */
-/** @typedef {{}} Channels_Error_Provider_DeniedInputs */
-/** @typedef {{}} Channels_Error_Provider_ErrorInputs */
-/** @typedef {{}} Channels_Error_Server_ErrorInputs */
-/** @typedef {{}} Channels_Error_Session_MismatchInputs */
-/** @typedef {{}} Channels_Error_State_InvalidInputs */
-/** @typedef {{ max: NonNullable<unknown> }} Channels_Error_Too_Many_AccountsInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Channels_ExpiresInputs */
-/** @typedef {{ value: NonNullable<unknown> }} Channels_FollowersInputs */
-/** @typedef {{ change: NonNullable<unknown> }} Channels_Followers_ChangeInputs */
-/** @typedef {{}} Channels_Google_AccessInputs */
-/** @typedef {{}} Channels_Google_PrivacyInputs */
-/** @typedef {{}} Channels_Groups_EditInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Groups_Edit_OfInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Groups_OfInputs */
-/** @typedef {{}} Channels_Handle_LabelInputs */
-/** @typedef {{}} Channels_Handle_PlaceholderInputs */
-/** @typedef {{}} Channels_Insights_ReconnectInputs */
-/** @typedef {{}} Channels_Not_Set_UpInputs */
-/** @typedef {{}} Channels_Open_ProfileInputs */
-/** @typedef {{}} Channels_Pick_BodyInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Pick_ConfirmInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Pick_ConnectedInputs */
-/** @typedef {{}} Channels_Pick_ExpiredInputs */
-/** @typedef {{}} Channels_Pick_TitleInputs */
-/** @typedef {{}} Channels_QueueInputs */
-/** @typedef {{}} Channels_ReconnectInputs */
-/** @typedef {{}} Channels_Server_InvalidInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Server_LabelInputs */
-/** @typedef {{}} Channels_Server_PlaceholderInputs */
-/** @typedef {{}} Channels_Server_Rate_LimitedInputs */
-/** @typedef {{}} Channels_Server_RejectedInputs */
-/** @typedef {{}} Channels_Server_UnreachableInputs */
-/** @typedef {{}} Channels_Shorten_LinksInputs */
-/** @typedef {{}} Channels_Shorten_Links_OffInputs */
-/** @typedef {{}} Channels_Shorten_Links_OnInputs */
-/** @typedef {{}} Channels_SignatureInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Signature_NamedInputs */
-/** @typedef {{}} Channels_Signature_NoneInputs */
-/** @typedef {{}} Channels_Signature_SavedInputs */
-/** @typedef {{}} Channels_SubtitleInputs */
-/** @typedef {{}} Channels_TitleInputs */
-/** @typedef {{}} Channels_Youtube_TermsInputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} Compose_Add_To_QueueInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
@@ -151,6 +78,7 @@
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Issue_Reply_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Limit_ChannelInputs */
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
@@ -159,6 +87,7 @@
 /** @typedef {{}} Compose_PublishingInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Queue_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown>, tz: NonNullable<unknown> }} Compose_Queue_NextInputs */
+/** @typedef {{ position: NonNullable<unknown>, channels: NonNullable<unknown> }} Compose_Reply_NearInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_LongInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_Many_LinksInputs */
 /** @typedef {{}} Compose_Request_ApprovalInputs */
@@ -196,6 +125,7 @@
 /** @typedef {{}} Destination_State_CanceledInputs */
 /** @typedef {{}} Destination_State_DraftInputs */
 /** @typedef {{}} Destination_State_FailedInputs */
+/** @typedef {{}} Destination_State_Part_WaitingInputs */
 /** @typedef {{}} Destination_State_PublishedInputs */
 /** @typedef {{}} Destination_State_PublishingInputs */
 /** @typedef {{}} Destination_State_Retry_WaitInputs */
@@ -226,6 +156,8 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
+/** @typedef {{}} Factor_Bar_HideInputs */
+/** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -240,6 +172,9 @@
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
+/** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -262,6 +197,7 @@
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
@@ -312,10 +248,12 @@
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_Agent_EndedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
@@ -329,12 +267,11 @@
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
+/** @typedef {{}} Password_UnchangedInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
 /** @typedef {{}} Post_Action_EditInputs */
 /** @typedef {{}} Post_Action_StatsInputs */
-/** @typedef {{}} Post_Copy_LinkInputs */
-/** @typedef {{}} Post_CustomizedInputs */
 /** @typedef {{}} Post_Delete_BodyInputs */
 /** @typedef {{}} Post_Delete_ConfirmInputs */
 /** @typedef {{}} Post_Delete_ForbiddenInputs */
@@ -351,22 +288,14 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
-/** @typedef {{}} Post_Link_CopiedInputs */
-/** @typedef {{}} Post_Link_Copy_FailedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
-/** @typedef {{}} Post_Schedule_AsapInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
-/** @typedef {{}} Post_Schedule_NoneInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
 /** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
 /** @typedef {{}} Post_Short_Link_PendingInputs */
 /** @typedef {{}} Post_Short_Links_TitleInputs */
-/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -391,9 +320,6 @@
 /** @typedef {{}} Provider_TiktokInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
-/** @typedef {{}} Queue_AddInputs */
-/** @typedef {{}} Queue_EvergreenInputs */
-/** @typedef {{}} Queue_SavedInputs */
 /** @typedef {{}} Queue_ZoneInputs */
 /** @typedef {{}} Reason_Account_DisabledInputs */
 /** @typedef {{}} Reason_Account_DisconnectedInputs */
@@ -435,6 +361,8 @@
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
+/** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -454,7 +382,7 @@
 /** @typedef {{}} Standing_Revoke_TitleInputs */
 /** @typedef {{}} Standing_RevokedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
-/** @typedef {{}} Standing_Row_TitleInputs */
+/** @typedef {{}} Standing_Row_PausedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
@@ -765,118 +693,8 @@ export const channel_status_needs_reauth = /** @type {(inputs: Channel_Status_Ne
 	return /** @type {LocalizedString} */ (`Needs reconnecting`)
 };
 
-export const channels_add = /** @type {(inputs: Channels_AddInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Add channel`)
-};
-
-export const channels_all_networks = /** @type {(inputs: Channels_All_NetworksInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`All networks`)
-};
-
 export const channels_brand_archived = /** @type {(inputs: Channels_Brand_ArchivedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That brand is archived. Pick another one.`)
-};
-
-export const channels_brand_of = /** @type {(inputs: Channels_Brand_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Brand of ${i?.name}`)
-};
-
-export const channels_brand_saved = /** @type {(inputs: Channels_Brand_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Channel moved to another brand`)
-};
-
-export const channels_chat_bot_not_admin = /** @type {(inputs: Channels_Chat_Bot_Not_AdminInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your bot isn't an admin of this channel with the right to post messages. Change that in the channel's settings and try again.`)
-};
-
-export const channels_chat_hint = /** @type {(inputs: Channels_Chat_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`First make your workspace's bot an admin of the channel with the right to post messages.`)
-};
-
-export const channels_chat_label = /** @type {(inputs: Channels_Chat_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Channel username or ID`)
-};
-
-export const channels_chat_no_bot = /** @type {(inputs: Channels_Chat_No_BotInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your workspace has no working Telegram bot. An owner or admin can add one in Settings, Own apps.`)
-};
-
-export const channels_chat_not_a_channel = /** @type {(inputs: Channels_Chat_Not_A_ChannelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This is a group or a person. Only channels can be added.`)
-};
-
-export const channels_chat_not_found = /** @type {(inputs: Channels_Chat_Not_FoundInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Telegram can't find this channel. Check the username, or add your bot to the channel first.`)
-};
-
-export const channels_chat_own_apps = /** @type {(inputs: Channels_Chat_Own_AppsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Set up the bot`)
-};
-
-export const channels_chat_placeholder = /** @type {(inputs: Channels_Chat_PlaceholderInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`@yourchannel`)
-};
-
-export const channels_connect_bad_url = /** @type {(inputs: Channels_Connect_Bad_UrlInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network returned an unsafe sign-in address, so connecting stopped.`)
-};
-
-export const channels_connect_body = /** @type {(inputs: Channels_Connect_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You'll sign in on the network, then come back here.`)
-};
-
-export const channels_connect_button = /** @type {(inputs: Channels_Connect_ButtonInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Connect ${i?.name}`)
-};
-
-export const channels_connect_check_handle = /** @type {(inputs: Channels_Connect_Check_HandleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network didn't accept this. Check the handle and try again.`)
-};
-
-export const channels_connect_none = /** @type {(inputs: Channels_Connect_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No networks are set up on this server yet. Ask the server admin to register one.`)
-};
-
-export const channels_connect_not_set_up = /** @type {(inputs: Channels_Connect_Not_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This network isn't set up on this server.`)
-};
-
-export const channels_connect_title = /** @type {(inputs: Channels_Connect_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Connect a channel`)
-};
-
-export const channels_connect_unavailable = /** @type {(inputs: Channels_Connect_UnavailableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network can't be reached right now. Try again later.`)
-};
-
-export const channels_connected = /** @type {(inputs: Channels_ConnectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The channel is connected.`)
-};
-
-export const channels_connected_list = /** @type {(inputs: Channels_Connected_ListInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Connected: ${i?.names}.`)
-};
-
-export const channels_connected_named = /** @type {(inputs: Channels_Connected_NamedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.name} is connected.`)
-};
-
-export const channels_disconnect = /** @type {(inputs: Channels_DisconnectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Disconnect`)
-};
-
-export const channels_disconnect_body = /** @type {(inputs: Channels_Disconnect_BodyInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Disconnect ${i?.name}? Scheduled posts to it won't be published. You can connect it again later.`)
-};
-
-export const channels_disconnect_confirm = /** @type {(inputs: Channels_Disconnect_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Disconnect channel`)
-};
-
-export const channels_disconnect_data = /** @type {(inputs: Channels_Disconnect_DataInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Kronaut deletes this channel's name and stats within ${i?.count} day after you disconnect it.`);
-	return /** @type {LocalizedString} */ (`Kronaut deletes this channel's name and stats within ${i?.count} days after you disconnect it.`)
 };
 
 export const channels_disconnect_discord = /** @type {(inputs: Channels_Disconnect_DiscordInputs) => LocalizedString} */ () => {
@@ -895,206 +713,12 @@ export const channels_disconnect_telegram = /** @type {(inputs: Channels_Disconn
 	return /** @type {LocalizedString} */ (`Kronaut only forgets this channel. To stop the bot from posting, remove it from the channel's admins in Telegram.`)
 };
 
-export const channels_disconnected = /** @type {(inputs: Channels_DisconnectedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.name} disconnected.`)
-};
-
-export const channels_empty_body = /** @type {(inputs: Channels_Empty_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Add a channel to start publishing.`)
-};
-
 export const channels_empty_title = /** @type {(inputs: Channels_Empty_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No channels yet`)
 };
 
-export const channels_error_app_config = /** @type {(inputs: Channels_Error_App_ConfigInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This network isn't set up correctly on this server. Ask the server admin.`)
-};
-
-export const channels_error_forbidden = /** @type {(inputs: Channels_Error_ForbiddenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You can't connect channels in this workspace.`)
-};
-
-export const channels_error_generic = /** @type {(inputs: Channels_Error_GenericInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Connecting the channel didn't work. Try again.`)
-};
-
-export const channels_error_no_accounts = /** @type {(inputs: Channels_Error_No_AccountsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No account was shared. Connect again and select at least one Page you can post to.`)
-};
-
-export const channels_error_provider_denied = /** @type {(inputs: Channels_Error_Provider_DeniedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The connection was cancelled on the network.`)
-};
-
-export const channels_error_provider_error = /** @type {(inputs: Channels_Error_Provider_ErrorInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network didn't finish the connection. Try again.`)
-};
-
-export const channels_error_server_error = /** @type {(inputs: Channels_Error_Server_ErrorInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The channel couldn't be saved. Try again.`)
-};
-
-export const channels_error_session_mismatch = /** @type {(inputs: Channels_Error_Session_MismatchInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The connection finished under a different sign-in. Start again.`)
-};
-
-export const channels_error_state_invalid = /** @type {(inputs: Channels_Error_State_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The connection link expired or was already used. Start again.`)
-};
-
-export const channels_error_too_many_accounts = /** @type {(inputs: Channels_Error_Too_Many_AccountsInputs) => LocalizedString} */ (i) => {
-	const maxPlural = __paraglideRegistry.plural("en", i?.max, {}, true);
-	if (maxPlural === "one") return /** @type {LocalizedString} */ (`Too many accounts were shared. Connect again and select at most ${i?.max} account.`);
-	return /** @type {LocalizedString} */ (`Too many accounts were shared. Connect again and select at most ${i?.max} accounts.`)
-};
-
 export const channels_expires = /** @type {(inputs: Channels_ExpiresInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Access expires ${i?.date}`)
-};
-
-export const channels_followers = /** @type {(inputs: Channels_FollowersInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Followers: ${i?.value}`)
-};
-
-export const channels_followers_change = /** @type {(inputs: Channels_Followers_ChangeInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.change} in 30 days`)
-};
-
-export const channels_google_access = /** @type {(inputs: Channels_Google_AccessInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Manage access at Google`)
-};
-
-export const channels_google_privacy = /** @type {(inputs: Channels_Google_PrivacyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Google Privacy Policy`)
-};
-
-export const channels_groups_edit = /** @type {(inputs: Channels_Groups_EditInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Groups`)
-};
-
-export const channels_groups_edit_of = /** @type {(inputs: Channels_Groups_Edit_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Change the groups of ${i?.name}`)
-};
-
-export const channels_groups_of = /** @type {(inputs: Channels_Groups_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Groups of ${i?.name}`)
-};
-
-export const channels_handle_label = /** @type {(inputs: Channels_Handle_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your handle (optional)`)
-};
-
-export const channels_handle_placeholder = /** @type {(inputs: Channels_Handle_PlaceholderInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`yourname.bsky.social`)
-};
-
-export const channels_insights_reconnect = /** @type {(inputs: Channels_Insights_ReconnectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Reconnect to add insights`)
-};
-
-export const channels_not_set_up = /** @type {(inputs: Channels_Not_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Not set up`)
-};
-
-export const channels_open_profile = /** @type {(inputs: Channels_Open_ProfileInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Open profile`)
-};
-
-export const channels_pick_body = /** @type {(inputs: Channels_Pick_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pick the channels Kronaut should post to. You can connect more later.`)
-};
-
-export const channels_pick_confirm = /** @type {(inputs: Channels_Pick_ConfirmInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Connect ${i?.count} channel`);
-	return /** @type {LocalizedString} */ (`Connect ${i?.count} channels`)
-};
-
-export const channels_pick_connected = /** @type {(inputs: Channels_Pick_ConnectedInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} channel is connected.`);
-	return /** @type {LocalizedString} */ (`${i?.count} channels are connected.`)
-};
-
-export const channels_pick_expired = /** @type {(inputs: Channels_Pick_ExpiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This selection expired. Connect again to choose channels.`)
-};
-
-export const channels_pick_title = /** @type {(inputs: Channels_Pick_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Choose channels to connect`)
-};
-
-export const channels_queue = /** @type {(inputs: Channels_QueueInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Queue`)
-};
-
-export const channels_reconnect = /** @type {(inputs: Channels_ReconnectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Reconnect`)
-};
-
-export const channels_server_invalid = /** @type {(inputs: Channels_Server_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Enter a server name like mastodon.social.`)
-};
-
-export const channels_server_label = /** @type {(inputs: Channels_Server_LabelInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Your ${i?.name} server`)
-};
-
-export const channels_server_placeholder = /** @type {(inputs: Channels_Server_PlaceholderInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`mastodon.social`)
-};
-
-export const channels_server_rate_limited = /** @type {(inputs: Channels_Server_Rate_LimitedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Too many servers were set up recently. Try again in an hour.`)
-};
-
-export const channels_server_rejected = /** @type {(inputs: Channels_Server_RejectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`That server didn't accept Kronaut. Check the name or try another server.`)
-};
-
-export const channels_server_unreachable = /** @type {(inputs: Channels_Server_UnreachableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`That server couldn't be reached. Try again later.`)
-};
-
-export const channels_shorten_links = /** @type {(inputs: Channels_Shorten_LinksInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Shorten links`)
-};
-
-export const channels_shorten_links_off = /** @type {(inputs: Channels_Shorten_Links_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Links on this channel won't be shortened`)
-};
-
-export const channels_shorten_links_on = /** @type {(inputs: Channels_Shorten_Links_OnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Links on this channel will be shortened`)
-};
-
-export const channels_signature = /** @type {(inputs: Channels_SignatureInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Signature`)
-};
-
-export const channels_signature_named = /** @type {(inputs: Channels_Signature_NamedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Signature: ${i?.name}`)
-};
-
-export const channels_signature_none = /** @type {(inputs: Channels_Signature_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`None`)
-};
-
-export const channels_signature_saved = /** @type {(inputs: Channels_Signature_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Signature saved`)
-};
-
-export const channels_subtitle = /** @type {(inputs: Channels_SubtitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The social accounts this workspace publishes to.`)
-};
-
-export const channels_title = /** @type {(inputs: Channels_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Channels`)
-};
-
-export const channels_youtube_terms = /** @type {(inputs: Channels_Youtube_TermsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`YouTube Terms of Service`)
 };
 
 export const close = /** @type {(inputs: CloseInputs) => LocalizedString} */ () => {
@@ -1103,6 +727,10 @@ export const close = /** @type {(inputs: CloseInputs) => LocalizedString} */ () 
 
 export const compose_add_to_queue = /** @type {(inputs: Compose_Add_To_QueueInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Add to queue`)
+};
+
+export const compose_comment_near = /** @type {(inputs: Compose_Comment_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The first comment is close to the text limit for ${i?.channels}.`)
 };
 
 export const compose_comment_too_long = /** @type {(inputs: Compose_Comment_Too_LongInputs) => LocalizedString} */ (i) => {
@@ -1153,6 +781,10 @@ export const compose_limit_forbidden = /** @type {(inputs: Compose_Limit_Forbidd
 	return /** @type {LocalizedString} */ (`The text for ${i?.channel} can't contain ${i?.chars}`)
 };
 
+export const compose_limit_near = /** @type {(inputs: Compose_Limit_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Close to the text limit for ${i?.channels}.`)
+};
+
 export const compose_limit_too_long = /** @type {(inputs: Compose_Limit_Too_LongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Too long for ${i?.channel} (${i?.count}/${i?.max})`)
 };
@@ -1185,6 +817,10 @@ export const compose_queue_empty = /** @type {(inputs: Compose_Queue_EmptyInputs
 
 export const compose_queue_next = /** @type {(inputs: Compose_Queue_NextInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.channel}: ${i?.when} (${i?.tz})`)
+};
+
+export const compose_reply_near = /** @type {(inputs: Compose_Reply_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Reply ${i?.position} is close to the text limit for ${i?.channels}.`)
 };
 
 export const compose_reply_too_long = /** @type {(inputs: Compose_Reply_Too_LongInputs) => LocalizedString} */ (i) => {
@@ -1337,6 +973,10 @@ export const destination_state_failed = /** @type {(inputs: Destination_State_Fa
 	return /** @type {LocalizedString} */ (`Failed`)
 };
 
+export const destination_state_part_waiting = /** @type {(inputs: Destination_State_Part_WaitingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Live, next part to come`)
+};
+
 export const destination_state_published = /** @type {(inputs: Destination_State_PublishedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Published`)
 };
@@ -1458,6 +1098,14 @@ export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => L
 	return /** @type {LocalizedString} */ (`Removed: a copy couldn't be created.`)
 };
 
+export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hide for a week`)
+};
+
+export const factor_bar_text = /** @type {(inputs: Factor_Bar_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add a second step to your sign-in`)
+};
+
 export const group_filter = /** @type {(inputs: Group_FilterInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Filter by group`)
 };
@@ -1514,6 +1162,18 @@ export const issue_business_account_required = /** @type {(inputs: Issue_Busines
 
 export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_DepletedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your X app has run out of API credits, so Kronaut can't post to any X channel. Buy credits in the X developer console, then send the post again.`)
+};
+
+export const issue_delay_needs_automatic = /** @type {(inputs: Issue_Delay_Needs_AutomaticInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A reply or comment can't have a delay if you publish by hand.`)
+};
+
+export const issue_delay_not_allowed = /** @type {(inputs: Issue_Delay_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The main post can't have a delay.`)
+};
+
+export const issue_delays_too_long = /** @type {(inputs: Issue_Delays_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The delays of the replies and the first comment add up to more than 24 hours.`)
 };
 
 export const issue_file_too_large = /** @type {(inputs: Issue_File_Too_LargeInputs) => LocalizedString} */ () => {
@@ -1602,6 +1262,10 @@ export const issue_repeat_manual_only = /** @type {(inputs: Issue_Repeat_Manual_
 
 export const issue_resolution_too_high = /** @type {(inputs: Issue_Resolution_Too_HighInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The video's resolution is too high for this network.`)
+};
+
+export const issue_rest_too_late = /** @type {(inputs: Issue_Rest_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand.`)
 };
 
 export const issue_setting_required = /** @type {(inputs: Issue_Setting_RequiredInputs) => LocalizedString} */ () => {
@@ -1804,6 +1468,10 @@ export const notification_rejected = /** @type {(inputs: Notification_RejectedIn
 	return /** @type {LocalizedString} */ (`Your post was rejected`)
 };
 
+export const notification_rest_stopped = /** @type {(inputs: Notification_Rest_StoppedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The post on ${i?.account} is live, but its remaining replies or comment were stopped`)
+};
+
 export const notification_review_approved = /** @type {(inputs: Notification_Review_ApprovedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`A reviewer approved a post for ${i?.account}`)
 };
@@ -1820,12 +1488,16 @@ export const notification_review_rejected = /** @type {(inputs: Notification_Rev
 	return /** @type {LocalizedString} */ (`A reviewer rejected a post for ${i?.account}`)
 };
 
+export const notification_standing_agent_ended = /** @type {(inputs: Notification_Standing_Agent_EndedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The connection of an app with a standing approval for ${i?.account} ended, so its posts there need an approval again`)
+};
+
 export const notification_standing_revoked = /** @type {(inputs: Notification_Standing_RevokedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`A standing approval for ${i?.account} was revoked`)
 };
 
 export const notification_standing_used = /** @type {(inputs: Notification_Standing_UsedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`An API key scheduled a post for ${i?.account} under your standing approval`)
+	return /** @type {LocalizedString} */ (`An agent scheduled a post for ${i?.account} under your standing approval`)
 };
 
 export const notification_standing_voided = /** @type {(inputs: Notification_Standing_VoidedInputs) => LocalizedString} */ (i) => {
@@ -1876,6 +1548,10 @@ export const password_too_long = /** @type {(inputs: Password_Too_LongInputs) =>
 	return /** @type {LocalizedString} */ (`This password is too long.`)
 };
 
+export const password_unchanged = /** @type {(inputs: Password_UnchangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`That is your current password. Choose a different one.`)
+};
+
 export const post_action_delete = /** @type {(inputs: Post_Action_DeleteInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Delete`)
 };
@@ -1890,14 +1566,6 @@ export const post_action_edit = /** @type {(inputs: Post_Action_EditInputs) => L
 
 export const post_action_stats = /** @type {(inputs: Post_Action_StatsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Stats`)
-};
-
-export const post_copy_link = /** @type {(inputs: Post_Copy_LinkInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Copy link`)
-};
-
-export const post_customized = /** @type {(inputs: Post_CustomizedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Text customized for this channel`)
 };
 
 export const post_delete_body = /** @type {(inputs: Post_Delete_BodyInputs) => LocalizedString} */ () => {
@@ -1917,7 +1585,7 @@ export const post_delete_keep = /** @type {(inputs: Post_Delete_KeepInputs) => L
 };
 
 export const post_delete_live = /** @type {(inputs: Post_Delete_LiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This post is being published right now. Try again once it has finished.`)
+	return /** @type {LocalizedString} */ (`This post is going out or has parts left to send. Try again once it has finished, or cancel the rest first.`)
 };
 
 export const post_delete_published = /** @type {(inputs: Post_Delete_PublishedInputs) => LocalizedString} */ (i) => {
@@ -1970,14 +1638,6 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`${i?.count} images`)
 };
 
-export const post_link_copied = /** @type {(inputs: Post_Link_CopiedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Link copied.`)
-};
-
-export const post_link_copy_failed = /** @type {(inputs: Post_Link_Copy_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Couldn't copy the link.`)
-};
-
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`New post`)
 };
@@ -1992,26 +1652,6 @@ export const post_preview_empty = /** @type {(inputs: Post_Preview_EmptyInputs) 
 
 export const post_preview_title = /** @type {(inputs: Post_Preview_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Post preview`)
-};
-
-export const post_published_at = /** @type {(inputs: Post_Published_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Published ${i?.when}`)
-};
-
-export const post_schedule_asap = /** @type {(inputs: Post_Schedule_AsapInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`As soon as possible`)
-};
-
-export const post_schedule_at = /** @type {(inputs: Post_Schedule_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Scheduled for ${i?.when}`)
-};
-
-export const post_schedule_at_tz = /** @type {(inputs: Post_Schedule_At_TzInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Scheduled for ${i?.when} (${i?.tz})`)
-};
-
-export const post_schedule_none = /** @type {(inputs: Post_Schedule_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Not scheduled`)
 };
 
 export const post_scheduled_at = /** @type {(inputs: Post_Scheduled_AtInputs) => LocalizedString} */ (i) => {
@@ -2036,10 +1676,6 @@ export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_Pendi
 
 export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Short links`)
-};
-
-export const post_signature = /** @type {(inputs: Post_SignatureInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Signature: ${i?.text}`)
 };
 
 export const post_summary_canceled = /** @type {(inputs: Post_Summary_CanceledInputs) => LocalizedString} */ () => {
@@ -2136,18 +1772,6 @@ export const provider_x_com = /** @type {(inputs: Provider_X_ComInputs) => Local
 
 export const provider_youtube = /** @type {(inputs: Provider_YoutubeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`YouTube`)
-};
-
-export const queue_add = /** @type {(inputs: Queue_AddInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Add time`)
-};
-
-export const queue_evergreen = /** @type {(inputs: Queue_EvergreenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Free slots are filled from evergreen posts 24 h ahead.`)
-};
-
-export const queue_saved = /** @type {(inputs: Queue_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Queue saved.`)
 };
 
 export const queue_zone = /** @type {(inputs: Queue_ZoneInputs) => LocalizedString} */ () => {
@@ -2314,6 +1938,16 @@ export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Set your password`)
 };
 
+export const restore_pause_notice = /** @type {(inputs: Restore_Pause_NoticeInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} API key, agent or standing approval is paused after a restore. It does nothing until you confirm it.`);
+	return /** @type {LocalizedString} */ (`${i?.count} API keys, agents and standing approvals are paused after a restore. They do nothing until you confirm each one.`)
+};
+
+export const restore_pause_review = /** @type {(inputs: Restore_Pause_ReviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Review`)
+};
+
 export const series_count = /** @type {(inputs: Series_CountInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Ends after ${i?.count} post`);
@@ -2403,8 +2037,8 @@ export const standing_row_cap = /** @type {(inputs: Standing_Row_CapInputs) => L
 	return /** @type {LocalizedString} */ (`Daily cap ${i?.count}`)
 };
 
-export const standing_row_title = /** @type {(inputs: Standing_Row_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`API key standing approval`)
+export const standing_row_paused = /** @type {(inputs: Standing_Row_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Paused after a restore`)
 };
 
 export const standing_row_until = /** @type {(inputs: Standing_Row_UntilInputs) => LocalizedString} */ (i) => {
@@ -2647,7 +2281,7 @@ export const warning_links = /** @type {(inputs: Warning_LinksInputs) => Localiz
 };
 
 export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.`)
+	return /** @type {LocalizedString} */ (`The network settings, which this page doesn't show, contain or may contain a link or hidden characters. Ask the sender about them.`)
 };
 
 export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {

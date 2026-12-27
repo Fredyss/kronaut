@@ -9,8 +9,9 @@ import {
   latestFollowers,
   rangeOf,
   totalFollowerChange,
+  trendOf,
 } from './derive.ts';
-import { analyticsSearch } from './search.ts';
+import { analyticsSearch, isFiltered } from './search.ts';
 
 function channel(overrides: Partial<ChannelSummary>): ChannelSummary {
   return {
@@ -38,6 +39,14 @@ describe('the analytics range', () => {
     expect(analyticsSearch({ days: '7' })).toEqual({ days: 7 });
     expect(analyticsSearch({ days: 30 })).toEqual({});
     expect(analyticsSearch({ days: '12' })).toEqual({});
+  });
+
+  it('keeps a well-formed channel and post type and drops anything else', () => {
+    const channel = `acct_${'0'.repeat(26)}`;
+    expect(analyticsSearch({ channel, type: 'reel' })).toEqual({ channel, type: 'reel' });
+    expect(analyticsSearch({ channel: 'acct_1', type: 'Reel!' })).toEqual({});
+    expect(isFiltered(analyticsSearch({ days: 7 }))).toBe(false);
+    expect(isFiltered(analyticsSearch({ type: 'reel' }))).toBe(true);
   });
 });
 
@@ -97,5 +106,43 @@ describe('the analytics figures', () => {
       channel({ channelId: 'c', engagements: 12 }),
     ]);
     expect(ranked.map((row) => row.channelId)).toEqual(['c', 'b', 'a']);
+  });
+});
+
+describe('the trend', () => {
+  it('has a point per publish day and tells an unreported number from a day without posts', () => {
+    const days = [
+      { day: '2027-01-01', destinations: 2, engagements: 0, views: null },
+      { day: '2027-01-03', destinations: 1, engagements: 4, views: 90 },
+    ];
+    const none = { destinations: 0, engagements: null, views: null };
+    expect(trendOf({ from: '2027-01-01', to: '2027-01-03', days })).toEqual({
+      unit: 'day',
+      points: [
+        { from: '2027-01-01', to: '2027-01-01', destinations: 2, engagements: 0, views: null },
+        { from: '2027-01-02', to: '2027-01-02', ...none },
+        { from: '2027-01-03', to: '2027-01-03', destinations: 1, engagements: 4, views: 90 },
+      ],
+    });
+  });
+
+  it('adds up weeks that end on the last day once the range is longer than a month', () => {
+    const range = rangeOf(90, Temporal.PlainDate.from('2027-03-31'));
+    const days = [
+      { day: range.from, destinations: 1, engagements: 1, views: null },
+      { day: '2027-03-25', destinations: 1, engagements: 2, views: null },
+      { day: '2027-03-31', destinations: 1, engagements: null, views: 5 },
+    ];
+    const { unit, points } = trendOf({ ...range, days });
+    expect(unit).toBe('week');
+    expect(points).toHaveLength(13);
+    expect(points[0]).toMatchObject({ from: '2027-01-01', to: '2027-01-06', engagements: 1 });
+    expect(points.at(-1)).toEqual({
+      from: '2027-03-25',
+      to: '2027-03-31',
+      destinations: 2,
+      engagements: 2,
+      views: 5,
+    });
   });
 });

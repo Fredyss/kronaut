@@ -7,7 +7,10 @@ import { type Drive, type DriveContext, url } from './support.ts';
 
 const postText = (ctx: DriveContext) => `Verify review ${ctx.run}`;
 const commentText = (ctx: DriveContext) => `Swap the photo ${ctx.run}`;
+const replyText = (ctx: DriveContext) => `Verify later ${ctx.run}`;
 const tokens = new Map<string, string>();
+const postIds = new Map<string, string>();
+const DELAY = /1 hr 30 min after the part before/;
 
 function doc(text: string) {
   return { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] };
@@ -38,9 +41,13 @@ async function makeLink(page: Page, ctx: DriveContext): Promise<string> {
   );
   const channel = channels.items.find((item) => item.displayName === CHANNEL.displayName);
   const post = await write(page, ctx, `${ws}/posts`, {
-    items: [{ doc: doc(postText(ctx)) }],
+    items: [
+      { doc: doc(postText(ctx)) },
+      { role: 'thread', doc: doc(replyText(ctx)), delayMinutes: 90 },
+    ],
     destinations: [{ accountId: channel?.id, publishType: 'post' }],
   });
+  postIds.set(ctx.run, String(post.id));
   const expiresAt = Temporal.Now.instant()
     .add({ hours: 24 * 7 })
     .toString();
@@ -64,6 +71,8 @@ export const reviewPage: Drive = {
         await expect(page.getByRole('heading', { name: reviewEn.review_title({}) })).toBeVisible();
         await expect(page.getByText(postText(ctx))).toBeVisible();
         await expect(page.getByText(CHANNEL.displayName)).toBeVisible();
+        await expect(page.getByText(replyText(ctx))).toBeVisible();
+        await expect(page.getByText(DELAY)).toBeVisible();
         expect(new URL(page.url()).hash).toBe('');
       },
     },
@@ -84,6 +93,14 @@ export const reviewPage: Drive = {
         await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(
           reviewEn.review_title({}),
         );
+      },
+    },
+    {
+      name: 'See the same delay on the post page',
+      run: async (page, ctx) => {
+        await page.goto(url(ctx, `/posts/${postIds.get(ctx.run) ?? ''}`));
+        await expect(page.getByText(replyText(ctx))).toBeVisible();
+        await expect(page.getByText(DELAY)).toBeVisible();
       },
     },
   ],

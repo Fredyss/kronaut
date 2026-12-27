@@ -4,10 +4,12 @@ import { EgressError } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { openTransactions } from '../../base/http/testing.ts';
 import {
   accountA,
   CLI,
   call,
+  db,
   grantAuth,
   owner,
   ownerAuth,
@@ -39,6 +41,8 @@ afterAll(async () => {
 afterEach(async () => {
   server.reset();
   await owner.withActor(CLI, (trx) => trx.deleteFrom('link_shorteners').execute());
+  const seen = [...bodies.splice(0), ...logs.splice(0)].join('\n');
+  for (const key of [KEY, NEW_KEY]) expect(seen).not.toContain(key);
 });
 
 async function shortenerCall(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', body?: unknown) {
@@ -74,6 +78,17 @@ function storedRows() {
 }
 
 describe('connecting a shortener', () => {
+  it('checks the key before its transaction opens, on connect and on change', async () => {
+    const open: number[] = [];
+    const before = async () => {
+      open.push(await openTransactions(db));
+    };
+    server.reply({ body: [], before }, { body: [], before });
+    expect((await shortenerCall('POST', { provider: 'dub', apiKey: KEY })).status).toBe(201);
+    expect((await shortenerCall('PATCH', { apiKey: NEW_KEY })).status).toBe(200);
+    expect(open).toEqual([0, 0]);
+  });
+
   it('checks the key, seals it and returns only hasKey', async () => {
     server.reply({ body: [] });
     const created = await shortenerCall('POST', { provider: 'dub', apiKey: KEY });
@@ -179,6 +194,92 @@ describe('changing and removing the shortener', () => {
   });
 });
 
+describe('changing the base URL', () => {
+  const OLD_URL = 'https://kutt.to';
+  const NEW_URL = 'https://links.example.test';
+
+  async function connectKutt() {
+    server.reply({ body: { apikey: KEY } });
+    const created = await shortenerCall('POST', {
+      provider: 'kutt',
+      baseUrl: OLD_URL,
+      apiKey: KEY,
+    });
+    expect(created.status).toBe(201);
+    server.reset();
+  }
+
+  it.each([NEW_URL, `${OLD_URL}/team`, `${OLD_URL}:8443`])(
+    'needs the key again for %s and makes no call without it',
+    async (baseUrl) => {
+      await connectKutt();
+      const refused = await shortenerCall('PATCH', { baseUrl });
+      expect(refused.status).toBe(422);
+      expect(refused.json.error.details).toEqual([
+        { path: 'body.apiKey', code: 'api_key_required' },
+      ]);
+      expect(server.calls).toEqual([]);
+      expect(await storedRows()).toMatchObject([{ base_url: OLD_URL }]);
+    },
+  );
+
+  it('saves a new base URL together with a key', async () => {
+    await connectKutt();
+    server.reply({ body: {} });
+    const saved = await shortenerCall('PATCH', { baseUrl: NEW_URL, apiKey: NEW_KEY });
+    expect(saved.json).toMatchObject({ baseUrl: NEW_URL });
+    expect(server.calls.map((seen) => [seen.url, seen.headers['x-api-key']])).toEqual([
+      [`${NEW_URL}/api/v2/users`, NEW_KEY],
+    ]);
+  });
+
+  it('keeps the key when the same base URL is only written differently', async () => {
+    await connectKutt();
+    server.reply({ body: {} });
+    const saved = await shortenerCall('PATCH', {
+      baseUrl: 'https://KUTT.to/api/v2/',
+      domain: 'go.example.test',
+    });
+    expect(saved.json).toMatchObject({ baseUrl: OLD_URL, domain: 'go.example.test' });
+    expect(server.calls[0]?.headers['x-api-key']).toBe(KEY);
+  });
+
+  it('checks a key only with the base URL sent with it', async () => {
+    await connectKutt();
+    server.reply({ status: 404 });
+    const saved = await shortenerCall('PATCH', { baseUrl: 'https://api.dub.co', apiKey: NEW_KEY });
+    expect(saved.status).toBe(422);
+    expect(server.calls.map((seen) => new URL(seen.url).origin)).toEqual(['https://api.dub.co']);
+    expect(await storedRows()).toMatchObject([{ provider: 'kutt', base_url: OLD_URL }]);
+  });
+
+  const MOVED = { baseUrl: NEW_URL, apiKey: NEW_KEY };
+
+  it.each([
+    ['a domain', { domain: 'go.example.test' }, MOVED, { base_url: NEW_URL, domain: null }],
+    ['a key', { apiKey: KEY }, MOVED, { base_url: NEW_URL, domain: null }],
+    [
+      'a second domain',
+      { domain: 'go.example.test' },
+      { domain: 'first.example.test' },
+      { base_url: OLD_URL, domain: 'first.example.test' },
+    ],
+  ])('refuses %s when another change was saved during the check', async (_, late, first, kept) => {
+    await connectKutt();
+    server.reply({
+      body: {},
+      before: async () => {
+        server.reply({ body: {} });
+        expect((await shortenerCall('PATCH', first)).status).toBe(200);
+      },
+    });
+    const refused = await shortenerCall('PATCH', late);
+    expect(refused.status).toBe(409);
+    expect(refused.json.error.code).toBe('conflict');
+    expect(await storedRows()).toMatchObject([kept]);
+  });
+});
+
 describe('the channel switch', () => {
   it('turns shortening off per channel, shows it in the list and audits it', async () => {
     const path = `channels/${accountA}/shorten-links`;
@@ -221,7 +322,7 @@ describe('SEC-03 shortener_key_secret', () => {
       sql<{ text: string }>`select coalesce(string_agg(payload::text, ' '), '') as text
         from graphile_worker._private_jobs`.execute(trx),
     );
-    const seen = [...bodies, ...logs, audit.rows[0]?.text ?? '', jobs.rows[0]?.text ?? ''];
+    const seen = [audit.rows[0]?.text ?? '', jobs.rows[0]?.text ?? ''];
     for (const text of seen) {
       expect(text).not.toContain(KEY);
       expect(text).not.toContain(NEW_KEY);

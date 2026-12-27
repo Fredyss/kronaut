@@ -8,5 +8,6 @@ The public page of Kronaut at kronautai.com: plain static files with no build st
 - **App pictures:** `calendar`, `approval` and `composer` in `img/` are screenshots of the real app filled with sample posts. The `clip-*` and `step-*` files are cut from them. Take new ones when those screens change.
 - **Photos and video:** from [Pexels](https://www.pexels.com/license/). The brands named in the sample posts are made up.
 - **Only what the app does:** the page never promises more than the current version. When a network has published its first real post, mark it live in `index.html` and `llms.txt`.
+- **Docs links:** they go to docs.kronautai.com, built from `apps/docs`. Put the docs online before this page, or together with it.
 - **Language:** English only for now. The app itself also speaks Slovak and Czech.
 - **Font:** Geist, SIL Open Font License 1.1, the same file the app uses.

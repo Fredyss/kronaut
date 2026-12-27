@@ -7,6 +7,7 @@ import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
 import { sealAppSecret } from '../../infrastructure/credentials/credential-store.ts';
 import { takeWindowQuota } from '../../infrastructure/quota/window-quota.ts';
+import { auditBrokenApp } from './audit/system-audit.ts';
 import { type ChannelRouteDeps, providerContext, redirectUri, SYSTEM } from './deps.ts';
 
 const REGISTRATIONS_PER_HOUR = 10;
@@ -106,15 +107,30 @@ export async function instanceAppId(
 
 export async function markAppMisconfigured(
   db: Database,
-  { appId, workspaceId }: { readonly appId: string; readonly workspaceId: string },
+  target: {
+    readonly appId: string;
+    readonly workspaceId: string;
+    readonly code: string;
+    readonly requestId: string;
+  },
 ): Promise<void> {
-  await db.withTenant(workspaceId, SYSTEM, (trx) =>
-    trx
+  const { appId, workspaceId, code, requestId } = target;
+  await db.withTenant(workspaceId, SYSTEM, async (trx) => {
+    const flipped = await trx
       .updateTable('provider_apps')
       .set({ status: 'misconfigured' })
       .where('id', '=', appId)
       .where((eb) => eb.or([eb('instance_host', '<>', ''), eb('workspace_id', '=', workspaceId)]))
       .where('status', '=', 'active')
-      .execute(),
-  );
+      .returning('id')
+      .executeTakeFirst();
+    if (flipped === undefined) return;
+    await auditBrokenApp(trx, {
+      workspaceId,
+      surface: 'ui',
+      appId,
+      errorCode: code,
+      requestId,
+    });
+  });
 }

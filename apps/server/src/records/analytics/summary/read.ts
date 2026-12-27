@@ -79,6 +79,7 @@ export async function readSummary(trx: TenantDb, request: SummaryRequest): Promi
     scope: filter.scope,
     accountIds: accounts.map((account) => account.id),
     range,
+    publishType: filter.publishType,
   };
   const aggregate = decodeAggregate(await readAggregate(trx, scope));
   const channels = await channelSummaries(trx, scope, accounts, aggregate);

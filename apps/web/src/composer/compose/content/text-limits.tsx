@@ -1,15 +1,12 @@
 import {
   checkText,
-  countText,
   type TextRules,
   toPlainText,
   type ValidationIssue,
 } from '@kronaut/compose/text';
-import { cn } from '@kronaut/ui';
 import { useEffect } from 'react';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
-import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
@@ -17,7 +14,14 @@ import { PostCostNote } from '../cost/post-cost.tsx';
 import { DuplicateTextNote } from '../duplicate/duplicate-text.tsx';
 import { checkVideo, type VideoMeta, videoIssueLine } from '../media/video-rules.ts';
 import type { MediaFacts } from './choice.ts';
-import { type ItemDoc, type LimitItem, type PostTypeRules, postTypeFor } from './items.ts';
+import {
+  type ItemDoc,
+  type LimitItem,
+  type PostTypeRules,
+  postTypeFor,
+  takesItem,
+} from './items.ts';
+import { Usage } from './usage.tsx';
 
 export interface LimitTarget {
   readonly channel: Channel;
@@ -69,9 +73,9 @@ function forbiddenIn(rules: Rules, text: string): boolean {
 }
 
 function itemRules(postType: PostTypeRules, item: LimitItem): TextRules | null {
-  if (item.kind === 'comment') return postType.comment ? { text: postType.comment.text } : null;
-  const { thread } = postType;
-  return thread && item.position <= thread.maxItems ? mainRules(postType) : null;
+  if (!takesItem(postType, item)) return null;
+  if (item.kind === 'thread') return mainRules(postType);
+  return postType.comment ? { text: postType.comment.text } : null;
 }
 
 function targetFor(target: LimitTarget): Target[] {
@@ -142,16 +146,6 @@ function entriesFor(targets: readonly Target[], list: (names: string[]) => strin
   });
 }
 
-function usage(text: string, rules: TextRules): { readonly count: number; readonly max: number } {
-  let worst = { count: 0, max: 0, ratio: -1 };
-  for (const { counting, max, urlWeight } of rules.text) {
-    const count = countText(text, counting, urlWeight === undefined ? {} : { urlWeight });
-    const ratio = max === 0 ? Number.POSITIVE_INFINITY : count / max;
-    if (ratio > worst.ratio) worst = { count, max, ratio };
-  }
-  return worst;
-}
-
 function linksLine({ item, label: channel }: Entry, max: number): string {
   if (item?.kind === 'thread') {
     return m.compose_reply_too_many_links({ position: item.position, channel, max });
@@ -183,35 +177,6 @@ function issueLines(entry: Entry, format: (n: number) => string, locale: string)
   return [...text, ...forbiddenLines(entry, locale), ...video];
 }
 
-function Usage({
-  entries,
-  format,
-}: {
-  readonly entries: readonly Entry[];
-  readonly format: (n: number) => string;
-}) {
-  return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-muted-foreground text-sm tabular-nums">
-      {entries.map((entry) => {
-        const { count, max } = usage(entry.text, entry.rules);
-        return (
-          <li
-            key={entry.key}
-            className={cn('flex items-center gap-1.5', count > max && 'text-destructive')}
-          >
-            <ProviderIcon provider={entry.provider} className="size-3.5" />
-            {m.compose_limit_usage({
-              network: entry.label,
-              count: format(count),
-              max: format(max),
-            })}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function useFormat() {
   const { locale } = useLocale();
   return {
@@ -234,7 +199,9 @@ export function ItemCounters({
     targets.flatMap(targetFor).filter((t) => t.shown && JSON.stringify(t.item) === same),
     list,
   );
-  return entries.length === 0 ? null : <Usage entries={entries} format={format} />;
+  return entries.length === 0 ? null : (
+    <Usage item={item} entries={entries} format={format} list={list} />
+  );
 }
 
 export default function TextLimits({ targets, issuesId, note, onIssuesChange }: TextLimitsProps) {
@@ -270,7 +237,12 @@ export default function TextLimits({ targets, issuesId, note, onIssuesChange }: 
   if (entries.length === 0 && note === null) return null;
   return (
     <div className="flex flex-col gap-2">
-      <Usage entries={entries.filter((entry) => entry.item === null)} format={format} />
+      <Usage
+        item={null}
+        entries={entries.filter((entry) => entry.item === null)}
+        format={format}
+        list={list}
+      />
       <PostCostNote targets={targets} />
       <DuplicateTextNote targets={targets} />
       <div id={issuesId} role="status">

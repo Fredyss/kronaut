@@ -11,6 +11,7 @@ Open **Settings → Approvals**. Owners and admins can change the rules:
 - **Posts need approval:** nothing is scheduled without one.
 - **Approvals needed:** how many people have to say yes, from 1 to 5.
 - **Requesters can approve their own posts:** useful when you work alone.
+- **Clients can approve through a review link:** someone outside the workspace can approve or reject the posts you [share for review](/guides/review-links). Off at first.
 - **Allowed shift after approval:** how many minutes an approved post may move without asking again.
 
 Posts by an agent or an API key need an approval even when this is off.
@@ -48,4 +49,4 @@ It covers the exact text, media, settings, channels and time you saw. If any of 
 
 ## Who can approve
 
-The right to approve is given to a person separately, on top of their [role](/guides/roles). Whoever set up the workspace has it. The app can't add more members yet, so keep **Approvals needed** at 1 while you are the only one who can approve. A client without an account can read and comment through a [review link](/guides/review-links).
+The right to approve is given to a person separately, on top of their [role](/guides/roles). Whoever set up the workspace has it. The app can't add more members yet, so keep **Approvals needed** at 1 while you are the only one who can approve. A client without an account can read and comment through a [review link](/guides/review-links), and approve too when an owner or admin allows it.

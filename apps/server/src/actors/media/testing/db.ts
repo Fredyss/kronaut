@@ -69,7 +69,7 @@ export interface MediaDb {
     path: string,
     options?: MediaCall,
   ): Promise<Response>;
-  member(tenant: Tenant, label: string, role: Role): Promise<Auth>;
+  member(tenant: Tenant, label: string, role: Role, restricted?: boolean): Promise<Auth>;
   grant(tenant: Tenant, scopes: readonly string[], restricted?: boolean): Promise<MediaGrant>;
   ingest(
     tenant: Tenant,
@@ -145,7 +145,11 @@ async function provision(db: Database, label: string): Promise<Tenant> {
   return { userId, workspaceId };
 }
 
-async function scopeToBrand(trx: TenantDb, workspaceId: string, grantId: string): Promise<void> {
+async function scopeToBrand(
+  trx: TenantDb,
+  workspaceId: string,
+  principal: { readonly grant_id: string } | { readonly user_id: string },
+): Promise<void> {
   const slug = `brand-${randomBytes(4).toString('hex')}`;
   const { id } = await trx
     .insertInto('brands')
@@ -154,7 +158,7 @@ async function scopeToBrand(trx: TenantDb, workspaceId: string, grantId: string)
     .executeTakeFirstOrThrow();
   await trx
     .insertInto('access_scopes')
-    .values({ workspace_id: workspaceId, grant_id: grantId, brand_id: id })
+    .values({ workspace_id: workspaceId, ...principal, brand_id: id })
     .execute();
 }
 
@@ -197,14 +201,20 @@ export async function startMediaDb(
       const url = `${BASE}/v1/workspaces/${ws}/${path}`;
       return requestAs(app, caller, { method, url, body, key });
     },
-    async member(tenant, memberLabel, role) {
+    async member(tenant, memberLabel, role, restricted = false) {
       const userId = await createTestUser(db, memberLabel);
-      await owner.withActor(CLI, (trx) =>
-        trx
+      await owner.withActor(CLI, async (trx) => {
+        await trx
           .insertInto('memberships')
-          .values({ workspace_id: tenant.workspaceId, user_id: userId, role })
-          .execute(),
-      );
+          .values({
+            workspace_id: tenant.workspaceId,
+            user_id: userId,
+            role,
+            resource_scope: restricted ? 'restricted' : 'workspace',
+          })
+          .execute();
+        if (restricted) await scopeToBrand(trx, tenant.workspaceId, { user_id: userId });
+      });
       return await loginAs(app, memberLabel);
     },
     async grant(tenant, scopes, restricted = false) {
@@ -213,7 +223,7 @@ export async function startMediaDb(
       const spec = { workspaceId, sponsorUserId, scopes, restricted };
       const id = await owner.withActor(CLI, async (trx) => {
         const grantId = await insertTestGrant(trx, deps.keys.grant, token, spec);
-        if (restricted) await scopeToBrand(trx, workspaceId, grantId);
+        if (restricted) await scopeToBrand(trx, workspaceId, { grant_id: grantId });
         return grantId;
       });
       return { id, auth: { bearer: token } };

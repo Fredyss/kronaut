@@ -4,11 +4,25 @@
 
 **Destination:** one post on one channel. A post has a destination for each channel it goes to; each destination is scheduled, published, failed or canceled on its own.
 
+**Part:** the main post, a reply or the first comment of one destination. Parts go out one after another. Avoid: item in user-facing text (the code's word).
+
+**Live:** a destination whose main post is on the network, also while later parts are still to come. It is published once its last part is out.
+
+**Delay:** how long a reply or the first comment waits after the part before it is live. It is approved with the text. Not a time on the clock, and not a post that runs late.
+
+**Waiting part:** a part of a live destination that isn't out yet because its delay is still running. Cancel, or a lost right, stops it like a scheduled post; the live post stays.
+
 **Campaign:** in agent tools, one post with its destinations across channels. Not a series of posts.
 
 **Channel:** one connected account, page or board on a social network that posts are published to.
 
-**Brand:** a group of channels for one client or product, which can have its own approval policy.
+**Brand:** a group of channels for one client or product, which can have its own approval policy and its own style.
+
+**Brand style:** how a brand looks and sounds: its logo, colours, fonts and tone, and the layouts it uses. A brand has at most one.
+
+**Layout:** a ready arrangement of logo, texts and photo that Kronaut ships and fills with a brand's style. Avoid: template, which is a kind of saved text.
+
+**Brand image:** an image Kronaut made from a layout and a brand's style. It never changes; another one is made instead.
 
 **Saved text:** a signature or template a member writes once and reuses, optionally added automatically to posts on chosen channels.
 
@@ -20,9 +34,11 @@
 
 **Approval:** a person's decision that a post may be scheduled as it is. Only people approve; an API key or agent never does.
 
-**Standing approval:** a person's approval given ahead of time for one API key, one channel and a time window, with a daily cap. Posts that key schedules there need no approval of each one; it doesn't look at the content, and only revoking it stops the key.
+**Standing approval:** a person's approval given ahead of time for one agent (an API key or a connected agent), one channel and a time window, with a daily cap. Posts that agent schedules there need no approval of each one; it doesn't look at the content, and only revoking it, ending the agent's key or connection, or a restore pause stops the agent.
 
-**Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval, a standing approval for the key, or an exempt policy grants it; an API key never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
+**Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval, a standing approval for the agent, or an exempt policy grants it; an agent never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
+
+**Restore pause:** the state of an API key, connected agent or standing approval that a restore brought back and that no owner or admin has confirmed yet. It does nothing until then. Not the same as paused publishing, which holds back every post on the server.
 
 **API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace. Avoid in user-facing text: grant (the code, the `/grants` routes and ADR-0013 call it an access grant).
 
@@ -42,11 +58,13 @@
 
 **Setup link:** a one-time link that lets an account without a second factor add its first one.
 
+**Audit log:** the lasting record of what changed in a workspace and who changed it. An action that was refused isn't in it, and sign-ins are kept apart from it, with each person's account.
+
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
 **Agent:** a program outside Kronaut, usually an AI, that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in. The assistant isn't an agent.
 
-**Agent-written content:** a post an agent or the assistant wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it. A standing approval never covers the assistant's text.
+**Agent-written content:** a post an agent or the assistant wrote or changed, or that uses a brand image with an agent's words, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it. A standing approval never covers the assistant's text.
 
 **Assistant:** Kronaut's own writing help for a person in the app. It only makes proposals: it never saves, schedules or approves. Avoid: agent, bot.
 
@@ -64,6 +82,8 @@
 
 **Account group:** a saved set of channels for picking them together in the composer and filtering the calendar. A group never gives anyone access to its channels.
 
+**Preset:** what an account group keeps for new posts: one saved text as the starter text, and network settings per channel. The composer fills it into a new post when the group is picked; it never changes a post that exists.
+
 **Queue slot:** a weekly time on one channel's timetable, such as Monday 9:00 in that channel's time zone. "Add to queue" gives each destination the next free slot of its own channel.
 
 **Series:** a post that repeats on a rule, such as every Monday, counted in local time. Each repeat is an ordinary post that is approved and published on its own; only the next one exists at a time.
@@ -79,3 +99,9 @@
 **Verifying:** a destination's state while Kronaut checks whether the network published a post after an unclear answer. Kronaut never sends it again on its own while it checks.
 
 **Unconfirmed:** a destination whose post may or may not have gone out, after checking couldn't tell. Kronaut never sends it again on its own; a person checks the network, then marks it published or sends it again.
+
+**Broker:** the separate piece of Kronaut that alone can use the stored secrets of workspaces and people. The rest of Kronaut asks it for a result and never gets a stored secret.
+
+**Send record:** what the broker knows about each part it sent: that it is live, that it may be live, or that it isn't.
+
+**Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which follows a send that is known not to have arrived.

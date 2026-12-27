@@ -58,89 +58,16 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
 /** @typedef {{}} Channel_Status_Needs_ReauthInputs */
-/** @typedef {{}} Channels_AddInputs */
-/** @typedef {{}} Channels_All_NetworksInputs */
 /** @typedef {{}} Channels_Brand_ArchivedInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Brand_OfInputs */
-/** @typedef {{}} Channels_Brand_SavedInputs */
-/** @typedef {{}} Channels_Chat_Bot_Not_AdminInputs */
-/** @typedef {{}} Channels_Chat_HintInputs */
-/** @typedef {{}} Channels_Chat_LabelInputs */
-/** @typedef {{}} Channels_Chat_No_BotInputs */
-/** @typedef {{}} Channels_Chat_Not_A_ChannelInputs */
-/** @typedef {{}} Channels_Chat_Not_FoundInputs */
-/** @typedef {{}} Channels_Chat_Own_AppsInputs */
-/** @typedef {{}} Channels_Chat_PlaceholderInputs */
-/** @typedef {{}} Channels_Connect_Bad_UrlInputs */
-/** @typedef {{}} Channels_Connect_BodyInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Connect_ButtonInputs */
-/** @typedef {{}} Channels_Connect_Check_HandleInputs */
-/** @typedef {{}} Channels_Connect_NoneInputs */
-/** @typedef {{}} Channels_Connect_Not_Set_UpInputs */
-/** @typedef {{}} Channels_Connect_TitleInputs */
-/** @typedef {{}} Channels_Connect_UnavailableInputs */
-/** @typedef {{}} Channels_ConnectedInputs */
-/** @typedef {{ names: NonNullable<unknown> }} Channels_Connected_ListInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Connected_NamedInputs */
-/** @typedef {{}} Channels_DisconnectInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Disconnect_BodyInputs */
-/** @typedef {{}} Channels_Disconnect_ConfirmInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Disconnect_DataInputs */
 /** @typedef {{}} Channels_Disconnect_DiscordInputs */
 /** @typedef {{}} Channels_Disconnect_Discord_BotInputs */
 /** @typedef {{}} Channels_Disconnect_GoogleInputs */
 /** @typedef {{}} Channels_Disconnect_TelegramInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_DisconnectedInputs */
-/** @typedef {{}} Channels_Empty_BodyInputs */
 /** @typedef {{}} Channels_Empty_TitleInputs */
-/** @typedef {{}} Channels_Error_App_ConfigInputs */
-/** @typedef {{}} Channels_Error_ForbiddenInputs */
-/** @typedef {{}} Channels_Error_GenericInputs */
-/** @typedef {{}} Channels_Error_No_AccountsInputs */
-/** @typedef {{}} Channels_Error_Provider_DeniedInputs */
-/** @typedef {{}} Channels_Error_Provider_ErrorInputs */
-/** @typedef {{}} Channels_Error_Server_ErrorInputs */
-/** @typedef {{}} Channels_Error_Session_MismatchInputs */
-/** @typedef {{}} Channels_Error_State_InvalidInputs */
-/** @typedef {{ max: NonNullable<unknown> }} Channels_Error_Too_Many_AccountsInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Channels_ExpiresInputs */
-/** @typedef {{ value: NonNullable<unknown> }} Channels_FollowersInputs */
-/** @typedef {{ change: NonNullable<unknown> }} Channels_Followers_ChangeInputs */
-/** @typedef {{}} Channels_Google_AccessInputs */
-/** @typedef {{}} Channels_Google_PrivacyInputs */
-/** @typedef {{}} Channels_Groups_EditInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Groups_Edit_OfInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Groups_OfInputs */
-/** @typedef {{}} Channels_Handle_LabelInputs */
-/** @typedef {{}} Channels_Handle_PlaceholderInputs */
-/** @typedef {{}} Channels_Insights_ReconnectInputs */
-/** @typedef {{}} Channels_Not_Set_UpInputs */
-/** @typedef {{}} Channels_Open_ProfileInputs */
-/** @typedef {{}} Channels_Pick_BodyInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Pick_ConfirmInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Channels_Pick_ConnectedInputs */
-/** @typedef {{}} Channels_Pick_ExpiredInputs */
-/** @typedef {{}} Channels_Pick_TitleInputs */
-/** @typedef {{}} Channels_QueueInputs */
-/** @typedef {{}} Channels_ReconnectInputs */
-/** @typedef {{}} Channels_Server_InvalidInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Server_LabelInputs */
-/** @typedef {{}} Channels_Server_PlaceholderInputs */
-/** @typedef {{}} Channels_Server_Rate_LimitedInputs */
-/** @typedef {{}} Channels_Server_RejectedInputs */
-/** @typedef {{}} Channels_Server_UnreachableInputs */
-/** @typedef {{}} Channels_Shorten_LinksInputs */
-/** @typedef {{}} Channels_Shorten_Links_OffInputs */
-/** @typedef {{}} Channels_Shorten_Links_OnInputs */
-/** @typedef {{}} Channels_SignatureInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Channels_Signature_NamedInputs */
-/** @typedef {{}} Channels_Signature_NoneInputs */
-/** @typedef {{}} Channels_Signature_SavedInputs */
-/** @typedef {{}} Channels_SubtitleInputs */
-/** @typedef {{}} Channels_TitleInputs */
-/** @typedef {{}} Channels_Youtube_TermsInputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} Compose_Add_To_QueueInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
@@ -153,6 +80,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Issue_Reply_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Limit_ChannelInputs */
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
@@ -161,6 +89,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_PublishingInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Queue_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown>, tz: NonNullable<unknown> }} Compose_Queue_NextInputs */
+/** @typedef {{ position: NonNullable<unknown>, channels: NonNullable<unknown> }} Compose_Reply_NearInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_LongInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_Many_LinksInputs */
 /** @typedef {{}} Compose_Request_ApprovalInputs */
@@ -198,6 +127,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Destination_State_CanceledInputs */
 /** @typedef {{}} Destination_State_DraftInputs */
 /** @typedef {{}} Destination_State_FailedInputs */
+/** @typedef {{}} Destination_State_Part_WaitingInputs */
 /** @typedef {{}} Destination_State_PublishedInputs */
 /** @typedef {{}} Destination_State_PublishingInputs */
 /** @typedef {{}} Destination_State_Retry_WaitInputs */
@@ -228,6 +158,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
+/** @typedef {{}} Factor_Bar_HideInputs */
+/** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -242,6 +174,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
+/** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -264,6 +199,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
@@ -314,10 +250,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_Agent_EndedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
@@ -331,12 +269,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
+/** @typedef {{}} Password_UnchangedInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
 /** @typedef {{}} Post_Action_EditInputs */
 /** @typedef {{}} Post_Action_StatsInputs */
-/** @typedef {{}} Post_Copy_LinkInputs */
-/** @typedef {{}} Post_CustomizedInputs */
 /** @typedef {{}} Post_Delete_BodyInputs */
 /** @typedef {{}} Post_Delete_ConfirmInputs */
 /** @typedef {{}} Post_Delete_ForbiddenInputs */
@@ -353,22 +290,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
-/** @typedef {{}} Post_Link_CopiedInputs */
-/** @typedef {{}} Post_Link_Copy_FailedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
-/** @typedef {{}} Post_Schedule_AsapInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
-/** @typedef {{}} Post_Schedule_NoneInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
 /** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
 /** @typedef {{}} Post_Short_Link_PendingInputs */
 /** @typedef {{}} Post_Short_Links_TitleInputs */
-/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -393,9 +322,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Provider_TiktokInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
-/** @typedef {{}} Queue_AddInputs */
-/** @typedef {{}} Queue_EvergreenInputs */
-/** @typedef {{}} Queue_SavedInputs */
 /** @typedef {{}} Queue_ZoneInputs */
 /** @typedef {{}} Reason_Account_DisabledInputs */
 /** @typedef {{}} Reason_Account_DisconnectedInputs */
@@ -437,6 +363,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
+/** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -456,7 +384,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Standing_Revoke_TitleInputs */
 /** @typedef {{}} Standing_RevokedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
-/** @typedef {{}} Standing_Row_TitleInputs */
+/** @typedef {{}} Standing_Row_PausedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
@@ -1395,36 +1323,6 @@ export const channel_status_needs_reauth = /** @type {((inputs?: Channel_Status_
 /**
 * | output |
 * | --- |
-* | "Add channel" |
-*
-* @param {Channels_AddInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_add = /** @type {((inputs?: Channels_AddInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_AddInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_add(inputs)
-	if (locale === "cs") return __cs.channels_add(inputs)
-	return __en.channels_add(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "All networks" |
-*
-* @param {Channels_All_NetworksInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_all_networks = /** @type {((inputs?: Channels_All_NetworksInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_All_NetworksInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_all_networks(inputs)
-	if (locale === "cs") return __cs.channels_all_networks(inputs)
-	return __en.channels_all_networks(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "That brand is archived. Pick another one." |
 *
 * @param {Channels_Brand_ArchivedInputs} inputs
@@ -1436,382 +1334,6 @@ export const channels_brand_archived = /** @type {((inputs?: Channels_Brand_Arch
 	if (locale === "sk") return __sk.channels_brand_archived(inputs)
 	if (locale === "cs") return __cs.channels_brand_archived(inputs)
 	return __en.channels_brand_archived(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Brand of {name}" |
-*
-* @param {Channels_Brand_OfInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_brand_of = /** @type {((inputs: Channels_Brand_OfInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Brand_OfInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_brand_of(inputs)
-	if (locale === "cs") return __cs.channels_brand_of(inputs)
-	return __en.channels_brand_of(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Channel moved to another brand" |
-*
-* @param {Channels_Brand_SavedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_brand_saved = /** @type {((inputs?: Channels_Brand_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Brand_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_brand_saved(inputs)
-	if (locale === "cs") return __cs.channels_brand_saved(inputs)
-	return __en.channels_brand_saved(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Your bot isn't an admin of this channel with the right to post messages. Change that in the channel's settings and try again." |
-*
-* @param {Channels_Chat_Bot_Not_AdminInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_chat_bot_not_admin = /** @type {((inputs?: Channels_Chat_Bot_Not_AdminInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_Bot_Not_AdminInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_chat_bot_not_admin(inputs)
-	if (locale === "cs") return __cs.channels_chat_bot_not_admin(inputs)
-	return __en.channels_chat_bot_not_admin(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "First make your workspace's bot an admin of the channel with the right to post messages." |
-*
-* @param {Channels_Chat_HintInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_chat_hint = /** @type {((inputs?: Channels_Chat_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_chat_hint(inputs)
-	if (locale === "cs") return __cs.channels_chat_hint(inputs)
-	return __en.channels_chat_hint(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Channel username or ID" |
-*
-* @param {Channels_Chat_LabelInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_chat_label = /** @type {((inputs?: Channels_Chat_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_chat_label(inputs)
-	if (locale === "cs") return __cs.channels_chat_label(inputs)
-	return __en.channels_chat_label(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Your workspace has no working Telegram bot. An owner or admin can add one in Settings, Own apps." |
-*
-* @param {Channels_Chat_No_BotInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_chat_no_bot = /** @type {((inputs?: Channels_Chat_No_BotInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_No_BotInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_chat_no_bot(inputs)
-	if (locale === "cs") return __cs.channels_chat_no_bot(inputs)
-	return __en.channels_chat_no_bot(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "This is a group or a person. Only channels can be added." |
-*
-* @param {Channels_Chat_Not_A_ChannelInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_chat_not_a_channel = /** @type {((inputs?: Channels_Chat_Not_A_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_Not_A_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_chat_not_a_channel(inputs)
-	if (locale === "cs") return __cs.channels_chat_not_a_channel(inputs)
-	return __en.channels_chat_not_a_channel(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Telegram can't find this channel. Check the username, or add your bot to the channel first." |
-*
-* @param {Channels_Chat_Not_FoundInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_chat_not_found = /** @type {((inputs?: Channels_Chat_Not_FoundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_Not_FoundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_chat_not_found(inputs)
-	if (locale === "cs") return __cs.channels_chat_not_found(inputs)
-	return __en.channels_chat_not_found(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Set up the bot" |
-*
-* @param {Channels_Chat_Own_AppsInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_chat_own_apps = /** @type {((inputs?: Channels_Chat_Own_AppsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_Own_AppsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_chat_own_apps(inputs)
-	if (locale === "cs") return __cs.channels_chat_own_apps(inputs)
-	return __en.channels_chat_own_apps(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "@yourchannel" |
-*
-* @param {Channels_Chat_PlaceholderInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_chat_placeholder = /** @type {((inputs?: Channels_Chat_PlaceholderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_PlaceholderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_chat_placeholder(inputs)
-	if (locale === "cs") return __cs.channels_chat_placeholder(inputs)
-	return __en.channels_chat_placeholder(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The network returned an unsafe sign-in address, so connecting stopped." |
-*
-* @param {Channels_Connect_Bad_UrlInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connect_bad_url = /** @type {((inputs?: Channels_Connect_Bad_UrlInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connect_Bad_UrlInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connect_bad_url(inputs)
-	if (locale === "cs") return __cs.channels_connect_bad_url(inputs)
-	return __en.channels_connect_bad_url(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "You'll sign in on the network, then come back here." |
-*
-* @param {Channels_Connect_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connect_body = /** @type {((inputs?: Channels_Connect_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connect_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connect_body(inputs)
-	if (locale === "cs") return __cs.channels_connect_body(inputs)
-	return __en.channels_connect_body(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Connect {name}" |
-*
-* @param {Channels_Connect_ButtonInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connect_button = /** @type {((inputs: Channels_Connect_ButtonInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connect_ButtonInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connect_button(inputs)
-	if (locale === "cs") return __cs.channels_connect_button(inputs)
-	return __en.channels_connect_button(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The network didn't accept this. Check the handle and try again." |
-*
-* @param {Channels_Connect_Check_HandleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connect_check_handle = /** @type {((inputs?: Channels_Connect_Check_HandleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connect_Check_HandleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connect_check_handle(inputs)
-	if (locale === "cs") return __cs.channels_connect_check_handle(inputs)
-	return __en.channels_connect_check_handle(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "No networks are set up on this server yet. Ask the server admin to register one." |
-*
-* @param {Channels_Connect_NoneInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connect_none = /** @type {((inputs?: Channels_Connect_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connect_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connect_none(inputs)
-	if (locale === "cs") return __cs.channels_connect_none(inputs)
-	return __en.channels_connect_none(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "This network isn't set up on this server." |
-*
-* @param {Channels_Connect_Not_Set_UpInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connect_not_set_up = /** @type {((inputs?: Channels_Connect_Not_Set_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connect_Not_Set_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connect_not_set_up(inputs)
-	if (locale === "cs") return __cs.channels_connect_not_set_up(inputs)
-	return __en.channels_connect_not_set_up(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Connect a channel" |
-*
-* @param {Channels_Connect_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connect_title = /** @type {((inputs?: Channels_Connect_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connect_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connect_title(inputs)
-	if (locale === "cs") return __cs.channels_connect_title(inputs)
-	return __en.channels_connect_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The network can't be reached right now. Try again later." |
-*
-* @param {Channels_Connect_UnavailableInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connect_unavailable = /** @type {((inputs?: Channels_Connect_UnavailableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connect_UnavailableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connect_unavailable(inputs)
-	if (locale === "cs") return __cs.channels_connect_unavailable(inputs)
-	return __en.channels_connect_unavailable(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The channel is connected." |
-*
-* @param {Channels_ConnectedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connected = /** @type {((inputs?: Channels_ConnectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_ConnectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connected(inputs)
-	if (locale === "cs") return __cs.channels_connected(inputs)
-	return __en.channels_connected(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Connected: {names}." |
-*
-* @param {Channels_Connected_ListInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connected_list = /** @type {((inputs: Channels_Connected_ListInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connected_ListInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connected_list(inputs)
-	if (locale === "cs") return __cs.channels_connected_list(inputs)
-	return __en.channels_connected_list(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "{name} is connected." |
-*
-* @param {Channels_Connected_NamedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_connected_named = /** @type {((inputs: Channels_Connected_NamedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Connected_NamedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_connected_named(inputs)
-	if (locale === "cs") return __cs.channels_connected_named(inputs)
-	return __en.channels_connected_named(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Disconnect" |
-*
-* @param {Channels_DisconnectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_disconnect = /** @type {((inputs?: Channels_DisconnectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_DisconnectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_disconnect(inputs)
-	if (locale === "cs") return __cs.channels_disconnect(inputs)
-	return __en.channels_disconnect(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Disconnect {name}? Scheduled posts to it won't be published. You can connect it again later." |
-*
-* @param {Channels_Disconnect_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_disconnect_body = /** @type {((inputs: Channels_Disconnect_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Disconnect_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_disconnect_body(inputs)
-	if (locale === "cs") return __cs.channels_disconnect_body(inputs)
-	return __en.channels_disconnect_body(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Disconnect channel" |
-*
-* @param {Channels_Disconnect_ConfirmInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_disconnect_confirm = /** @type {((inputs?: Channels_Disconnect_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Disconnect_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_disconnect_confirm(inputs)
-	if (locale === "cs") return __cs.channels_disconnect_confirm(inputs)
-	return __en.channels_disconnect_confirm(inputs)
-});
-/**
-* | countPlural | output |
-* | --- | --- |
-* | "one" | "Kronaut deletes this channel's name and stats within {count} day after you disconnect it." |
-* | * | "Kronaut deletes this channel's name and stats within {count} days after you disconnect it." |
-*
-* @param {Channels_Disconnect_DataInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_disconnect_data = /** @type {((inputs: Channels_Disconnect_DataInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Disconnect_DataInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_disconnect_data(inputs)
-	if (locale === "cs") return __cs.channels_disconnect_data(inputs)
-	return __en.channels_disconnect_data(inputs)
 });
 /**
 * | output |
@@ -1876,36 +1398,6 @@ export const channels_disconnect_telegram = /** @type {((inputs?: Channels_Disco
 /**
 * | output |
 * | --- |
-* | "{name} disconnected." |
-*
-* @param {Channels_DisconnectedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_disconnected = /** @type {((inputs: Channels_DisconnectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_DisconnectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_disconnected(inputs)
-	if (locale === "cs") return __cs.channels_disconnected(inputs)
-	return __en.channels_disconnected(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Add a channel to start publishing." |
-*
-* @param {Channels_Empty_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_empty_body = /** @type {((inputs?: Channels_Empty_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Empty_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_empty_body(inputs)
-	if (locale === "cs") return __cs.channels_empty_body(inputs)
-	return __en.channels_empty_body(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "No channels yet" |
 *
 * @param {Channels_Empty_TitleInputs} inputs
@@ -1921,157 +1413,6 @@ export const channels_empty_title = /** @type {((inputs?: Channels_Empty_TitleIn
 /**
 * | output |
 * | --- |
-* | "This network isn't set up correctly on this server. Ask the server admin." |
-*
-* @param {Channels_Error_App_ConfigInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_app_config = /** @type {((inputs?: Channels_Error_App_ConfigInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_App_ConfigInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_app_config(inputs)
-	if (locale === "cs") return __cs.channels_error_app_config(inputs)
-	return __en.channels_error_app_config(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "You can't connect channels in this workspace." |
-*
-* @param {Channels_Error_ForbiddenInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_forbidden = /** @type {((inputs?: Channels_Error_ForbiddenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_ForbiddenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_forbidden(inputs)
-	if (locale === "cs") return __cs.channels_error_forbidden(inputs)
-	return __en.channels_error_forbidden(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Connecting the channel didn't work. Try again." |
-*
-* @param {Channels_Error_GenericInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_generic = /** @type {((inputs?: Channels_Error_GenericInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_GenericInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_generic(inputs)
-	if (locale === "cs") return __cs.channels_error_generic(inputs)
-	return __en.channels_error_generic(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "No account was shared. Connect again and select at least one Page you can post to." |
-*
-* @param {Channels_Error_No_AccountsInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_no_accounts = /** @type {((inputs?: Channels_Error_No_AccountsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_No_AccountsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_no_accounts(inputs)
-	if (locale === "cs") return __cs.channels_error_no_accounts(inputs)
-	return __en.channels_error_no_accounts(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The connection was cancelled on the network." |
-*
-* @param {Channels_Error_Provider_DeniedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_provider_denied = /** @type {((inputs?: Channels_Error_Provider_DeniedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_Provider_DeniedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_provider_denied(inputs)
-	if (locale === "cs") return __cs.channels_error_provider_denied(inputs)
-	return __en.channels_error_provider_denied(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The network didn't finish the connection. Try again." |
-*
-* @param {Channels_Error_Provider_ErrorInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_provider_error = /** @type {((inputs?: Channels_Error_Provider_ErrorInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_Provider_ErrorInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_provider_error(inputs)
-	if (locale === "cs") return __cs.channels_error_provider_error(inputs)
-	return __en.channels_error_provider_error(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The channel couldn't be saved. Try again." |
-*
-* @param {Channels_Error_Server_ErrorInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_server_error = /** @type {((inputs?: Channels_Error_Server_ErrorInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_Server_ErrorInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_server_error(inputs)
-	if (locale === "cs") return __cs.channels_error_server_error(inputs)
-	return __en.channels_error_server_error(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The connection finished under a different sign-in. Start again." |
-*
-* @param {Channels_Error_Session_MismatchInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_session_mismatch = /** @type {((inputs?: Channels_Error_Session_MismatchInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_Session_MismatchInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_session_mismatch(inputs)
-	if (locale === "cs") return __cs.channels_error_session_mismatch(inputs)
-	return __en.channels_error_session_mismatch(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The connection link expired or was already used. Start again." |
-*
-* @param {Channels_Error_State_InvalidInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_state_invalid = /** @type {((inputs?: Channels_Error_State_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_State_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_state_invalid(inputs)
-	if (locale === "cs") return __cs.channels_error_state_invalid(inputs)
-	return __en.channels_error_state_invalid(inputs)
-});
-/**
-* | maxPlural | output |
-* | --- | --- |
-* | "one" | "Too many accounts were shared. Connect again and select at most {max} account." |
-* | * | "Too many accounts were shared. Connect again and select at most {max} accounts." |
-*
-* @param {Channels_Error_Too_Many_AccountsInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_error_too_many_accounts = /** @type {((inputs: Channels_Error_Too_Many_AccountsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Error_Too_Many_AccountsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_error_too_many_accounts(inputs)
-	if (locale === "cs") return __cs.channels_error_too_many_accounts(inputs)
-	return __en.channels_error_too_many_accounts(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Access expires {date}" |
 *
 * @param {Channels_ExpiresInputs} inputs
@@ -2083,533 +1424,6 @@ export const channels_expires = /** @type {((inputs: Channels_ExpiresInputs, opt
 	if (locale === "sk") return __sk.channels_expires(inputs)
 	if (locale === "cs") return __cs.channels_expires(inputs)
 	return __en.channels_expires(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Followers: {value}" |
-*
-* @param {Channels_FollowersInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_followers = /** @type {((inputs: Channels_FollowersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_FollowersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_followers(inputs)
-	if (locale === "cs") return __cs.channels_followers(inputs)
-	return __en.channels_followers(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "{change} in 30 days" |
-*
-* @param {Channels_Followers_ChangeInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_followers_change = /** @type {((inputs: Channels_Followers_ChangeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Followers_ChangeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_followers_change(inputs)
-	if (locale === "cs") return __cs.channels_followers_change(inputs)
-	return __en.channels_followers_change(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Manage access at Google" |
-*
-* @param {Channels_Google_AccessInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_google_access = /** @type {((inputs?: Channels_Google_AccessInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Google_AccessInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_google_access(inputs)
-	if (locale === "cs") return __cs.channels_google_access(inputs)
-	return __en.channels_google_access(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Google Privacy Policy" |
-*
-* @param {Channels_Google_PrivacyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_google_privacy = /** @type {((inputs?: Channels_Google_PrivacyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Google_PrivacyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_google_privacy(inputs)
-	if (locale === "cs") return __cs.channels_google_privacy(inputs)
-	return __en.channels_google_privacy(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Groups" |
-*
-* @param {Channels_Groups_EditInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_groups_edit = /** @type {((inputs?: Channels_Groups_EditInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Groups_EditInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_groups_edit(inputs)
-	if (locale === "cs") return __cs.channels_groups_edit(inputs)
-	return __en.channels_groups_edit(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Change the groups of {name}" |
-*
-* @param {Channels_Groups_Edit_OfInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_groups_edit_of = /** @type {((inputs: Channels_Groups_Edit_OfInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Groups_Edit_OfInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_groups_edit_of(inputs)
-	if (locale === "cs") return __cs.channels_groups_edit_of(inputs)
-	return __en.channels_groups_edit_of(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Groups of {name}" |
-*
-* @param {Channels_Groups_OfInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_groups_of = /** @type {((inputs: Channels_Groups_OfInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Groups_OfInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_groups_of(inputs)
-	if (locale === "cs") return __cs.channels_groups_of(inputs)
-	return __en.channels_groups_of(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Your handle (optional)" |
-*
-* @param {Channels_Handle_LabelInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_handle_label = /** @type {((inputs?: Channels_Handle_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Handle_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_handle_label(inputs)
-	if (locale === "cs") return __cs.channels_handle_label(inputs)
-	return __en.channels_handle_label(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "yourname.bsky.social" |
-*
-* @param {Channels_Handle_PlaceholderInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_handle_placeholder = /** @type {((inputs?: Channels_Handle_PlaceholderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Handle_PlaceholderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_handle_placeholder(inputs)
-	if (locale === "cs") return __cs.channels_handle_placeholder(inputs)
-	return __en.channels_handle_placeholder(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Reconnect to add insights" |
-*
-* @param {Channels_Insights_ReconnectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_insights_reconnect = /** @type {((inputs?: Channels_Insights_ReconnectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Insights_ReconnectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_insights_reconnect(inputs)
-	if (locale === "cs") return __cs.channels_insights_reconnect(inputs)
-	return __en.channels_insights_reconnect(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Not set up" |
-*
-* @param {Channels_Not_Set_UpInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_not_set_up = /** @type {((inputs?: Channels_Not_Set_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Not_Set_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_not_set_up(inputs)
-	if (locale === "cs") return __cs.channels_not_set_up(inputs)
-	return __en.channels_not_set_up(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Open profile" |
-*
-* @param {Channels_Open_ProfileInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_open_profile = /** @type {((inputs?: Channels_Open_ProfileInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Open_ProfileInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_open_profile(inputs)
-	if (locale === "cs") return __cs.channels_open_profile(inputs)
-	return __en.channels_open_profile(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Pick the channels Kronaut should post to. You can connect more later." |
-*
-* @param {Channels_Pick_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_pick_body = /** @type {((inputs?: Channels_Pick_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Pick_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_pick_body(inputs)
-	if (locale === "cs") return __cs.channels_pick_body(inputs)
-	return __en.channels_pick_body(inputs)
-});
-/**
-* | countPlural | output |
-* | --- | --- |
-* | "one" | "Connect {count} channel" |
-* | * | "Connect {count} channels" |
-*
-* @param {Channels_Pick_ConfirmInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_pick_confirm = /** @type {((inputs: Channels_Pick_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Pick_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_pick_confirm(inputs)
-	if (locale === "cs") return __cs.channels_pick_confirm(inputs)
-	return __en.channels_pick_confirm(inputs)
-});
-/**
-* | countPlural | output |
-* | --- | --- |
-* | "one" | "{count} channel is connected." |
-* | * | "{count} channels are connected." |
-*
-* @param {Channels_Pick_ConnectedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_pick_connected = /** @type {((inputs: Channels_Pick_ConnectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Pick_ConnectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_pick_connected(inputs)
-	if (locale === "cs") return __cs.channels_pick_connected(inputs)
-	return __en.channels_pick_connected(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "This selection expired. Connect again to choose channels." |
-*
-* @param {Channels_Pick_ExpiredInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_pick_expired = /** @type {((inputs?: Channels_Pick_ExpiredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Pick_ExpiredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_pick_expired(inputs)
-	if (locale === "cs") return __cs.channels_pick_expired(inputs)
-	return __en.channels_pick_expired(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Choose channels to connect" |
-*
-* @param {Channels_Pick_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_pick_title = /** @type {((inputs?: Channels_Pick_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Pick_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_pick_title(inputs)
-	if (locale === "cs") return __cs.channels_pick_title(inputs)
-	return __en.channels_pick_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Queue" |
-*
-* @param {Channels_QueueInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_queue = /** @type {((inputs?: Channels_QueueInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_QueueInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_queue(inputs)
-	if (locale === "cs") return __cs.channels_queue(inputs)
-	return __en.channels_queue(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Reconnect" |
-*
-* @param {Channels_ReconnectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_reconnect = /** @type {((inputs?: Channels_ReconnectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_ReconnectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_reconnect(inputs)
-	if (locale === "cs") return __cs.channels_reconnect(inputs)
-	return __en.channels_reconnect(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Enter a server name like mastodon.social." |
-*
-* @param {Channels_Server_InvalidInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_server_invalid = /** @type {((inputs?: Channels_Server_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Server_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_server_invalid(inputs)
-	if (locale === "cs") return __cs.channels_server_invalid(inputs)
-	return __en.channels_server_invalid(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Your {name} server" |
-*
-* @param {Channels_Server_LabelInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_server_label = /** @type {((inputs: Channels_Server_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Server_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_server_label(inputs)
-	if (locale === "cs") return __cs.channels_server_label(inputs)
-	return __en.channels_server_label(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "mastodon.social" |
-*
-* @param {Channels_Server_PlaceholderInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_server_placeholder = /** @type {((inputs?: Channels_Server_PlaceholderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Server_PlaceholderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_server_placeholder(inputs)
-	if (locale === "cs") return __cs.channels_server_placeholder(inputs)
-	return __en.channels_server_placeholder(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Too many servers were set up recently. Try again in an hour." |
-*
-* @param {Channels_Server_Rate_LimitedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_server_rate_limited = /** @type {((inputs?: Channels_Server_Rate_LimitedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Server_Rate_LimitedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_server_rate_limited(inputs)
-	if (locale === "cs") return __cs.channels_server_rate_limited(inputs)
-	return __en.channels_server_rate_limited(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "That server didn't accept Kronaut. Check the name or try another server." |
-*
-* @param {Channels_Server_RejectedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_server_rejected = /** @type {((inputs?: Channels_Server_RejectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Server_RejectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_server_rejected(inputs)
-	if (locale === "cs") return __cs.channels_server_rejected(inputs)
-	return __en.channels_server_rejected(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "That server couldn't be reached. Try again later." |
-*
-* @param {Channels_Server_UnreachableInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_server_unreachable = /** @type {((inputs?: Channels_Server_UnreachableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Server_UnreachableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_server_unreachable(inputs)
-	if (locale === "cs") return __cs.channels_server_unreachable(inputs)
-	return __en.channels_server_unreachable(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Shorten links" |
-*
-* @param {Channels_Shorten_LinksInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_shorten_links = /** @type {((inputs?: Channels_Shorten_LinksInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Shorten_LinksInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_shorten_links(inputs)
-	if (locale === "cs") return __cs.channels_shorten_links(inputs)
-	return __en.channels_shorten_links(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Links on this channel won't be shortened" |
-*
-* @param {Channels_Shorten_Links_OffInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_shorten_links_off = /** @type {((inputs?: Channels_Shorten_Links_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Shorten_Links_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_shorten_links_off(inputs)
-	if (locale === "cs") return __cs.channels_shorten_links_off(inputs)
-	return __en.channels_shorten_links_off(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Links on this channel will be shortened" |
-*
-* @param {Channels_Shorten_Links_OnInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_shorten_links_on = /** @type {((inputs?: Channels_Shorten_Links_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Shorten_Links_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_shorten_links_on(inputs)
-	if (locale === "cs") return __cs.channels_shorten_links_on(inputs)
-	return __en.channels_shorten_links_on(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Signature" |
-*
-* @param {Channels_SignatureInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_signature = /** @type {((inputs?: Channels_SignatureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_SignatureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_signature(inputs)
-	if (locale === "cs") return __cs.channels_signature(inputs)
-	return __en.channels_signature(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Signature: {name}" |
-*
-* @param {Channels_Signature_NamedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_signature_named = /** @type {((inputs: Channels_Signature_NamedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Signature_NamedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_signature_named(inputs)
-	if (locale === "cs") return __cs.channels_signature_named(inputs)
-	return __en.channels_signature_named(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "None" |
-*
-* @param {Channels_Signature_NoneInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_signature_none = /** @type {((inputs?: Channels_Signature_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Signature_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_signature_none(inputs)
-	if (locale === "cs") return __cs.channels_signature_none(inputs)
-	return __en.channels_signature_none(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Signature saved" |
-*
-* @param {Channels_Signature_SavedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_signature_saved = /** @type {((inputs?: Channels_Signature_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Signature_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_signature_saved(inputs)
-	if (locale === "cs") return __cs.channels_signature_saved(inputs)
-	return __en.channels_signature_saved(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The social accounts this workspace publishes to." |
-*
-* @param {Channels_SubtitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_subtitle = /** @type {((inputs?: Channels_SubtitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_SubtitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_subtitle(inputs)
-	if (locale === "cs") return __cs.channels_subtitle(inputs)
-	return __en.channels_subtitle(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Channels" |
-*
-* @param {Channels_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_title = /** @type {((inputs?: Channels_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_title(inputs)
-	if (locale === "cs") return __cs.channels_title(inputs)
-	return __en.channels_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "YouTube Terms of Service" |
-*
-* @param {Channels_Youtube_TermsInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const channels_youtube_terms = /** @type {((inputs?: Channels_Youtube_TermsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Youtube_TermsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.channels_youtube_terms(inputs)
-	if (locale === "cs") return __cs.channels_youtube_terms(inputs)
-	return __en.channels_youtube_terms(inputs)
 });
 /**
 * | output |
@@ -2640,6 +1454,21 @@ export const compose_add_to_queue = /** @type {((inputs?: Compose_Add_To_QueueIn
 	if (locale === "sk") return __sk.compose_add_to_queue(inputs)
 	if (locale === "cs") return __cs.compose_add_to_queue(inputs)
 	return __en.compose_add_to_queue(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The first comment is close to the text limit for {channels}." |
+*
+* @param {Compose_Comment_NearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_comment_near = /** @type {((inputs: Compose_Comment_NearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Comment_NearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_comment_near(inputs)
+	if (locale === "cs") return __cs.compose_comment_near(inputs)
+	return __en.compose_comment_near(inputs)
 });
 /**
 * | output |
@@ -2824,6 +1653,21 @@ export const compose_limit_forbidden = /** @type {((inputs: Compose_Limit_Forbid
 /**
 * | output |
 * | --- |
+* | "Close to the text limit for {channels}." |
+*
+* @param {Compose_Limit_NearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_limit_near = /** @type {((inputs: Compose_Limit_NearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Limit_NearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_limit_near(inputs)
+	if (locale === "cs") return __cs.compose_limit_near(inputs)
+	return __en.compose_limit_near(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Too long for {channel} ({count}/{max})" |
 *
 * @param {Compose_Limit_Too_LongInputs} inputs
@@ -2941,6 +1785,21 @@ export const compose_queue_next = /** @type {((inputs: Compose_Queue_NextInputs,
 	if (locale === "sk") return __sk.compose_queue_next(inputs)
 	if (locale === "cs") return __cs.compose_queue_next(inputs)
 	return __en.compose_queue_next(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Reply {position} is close to the text limit for {channels}." |
+*
+* @param {Compose_Reply_NearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_reply_near = /** @type {((inputs: Compose_Reply_NearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Reply_NearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_reply_near(inputs)
+	if (locale === "cs") return __cs.compose_reply_near(inputs)
+	return __en.compose_reply_near(inputs)
 });
 /**
 * | output |
@@ -3501,6 +2360,21 @@ export const destination_state_failed = /** @type {((inputs?: Destination_State_
 /**
 * | output |
 * | --- |
+* | "Live, next part to come" |
+*
+* @param {Destination_State_Part_WaitingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const destination_state_part_waiting = /** @type {((inputs?: Destination_State_Part_WaitingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Destination_State_Part_WaitingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.destination_state_part_waiting(inputs)
+	if (locale === "cs") return __cs.destination_state_part_waiting(inputs)
+	return __en.destination_state_part_waiting(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Published" |
 *
 * @param {Destination_State_PublishedInputs} inputs
@@ -3952,6 +2826,36 @@ export const evergreen_reason = /** @type {((inputs: Evergreen_ReasonInputs, opt
 /**
 * | output |
 * | --- |
+* | "Hide for a week" |
+*
+* @param {Factor_Bar_HideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_bar_hide = /** @type {((inputs?: Factor_Bar_HideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Bar_HideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_bar_hide(inputs)
+	if (locale === "cs") return __cs.factor_bar_hide(inputs)
+	return __en.factor_bar_hide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a second step to your sign-in" |
+*
+* @param {Factor_Bar_TextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_bar_text = /** @type {((inputs?: Factor_Bar_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Bar_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_bar_text(inputs)
+	if (locale === "cs") return __cs.factor_bar_text(inputs)
+	return __en.factor_bar_text(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Filter by group" |
 *
 * @param {Group_FilterInputs} inputs
@@ -4159,6 +3063,51 @@ export const issue_credits_depleted = /** @type {((inputs?: Issue_Credits_Deplet
 	if (locale === "sk") return __sk.issue_credits_depleted(inputs)
 	if (locale === "cs") return __cs.issue_credits_depleted(inputs)
 	return __en.issue_credits_depleted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A reply or comment can't have a delay if you publish by hand." |
+*
+* @param {Issue_Delay_Needs_AutomaticInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delay_needs_automatic = /** @type {((inputs?: Issue_Delay_Needs_AutomaticInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delay_Needs_AutomaticInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delay_needs_automatic(inputs)
+	if (locale === "cs") return __cs.issue_delay_needs_automatic(inputs)
+	return __en.issue_delay_needs_automatic(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The main post can't have a delay." |
+*
+* @param {Issue_Delay_Not_AllowedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delay_not_allowed = /** @type {((inputs?: Issue_Delay_Not_AllowedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delay_Not_AllowedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delay_not_allowed(inputs)
+	if (locale === "cs") return __cs.issue_delay_not_allowed(inputs)
+	return __en.issue_delay_not_allowed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The delays of the replies and the first comment add up to more than 24 hours." |
+*
+* @param {Issue_Delays_Too_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delays_too_long = /** @type {((inputs?: Issue_Delays_Too_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delays_Too_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delays_too_long(inputs)
+	if (locale === "cs") return __cs.issue_delays_too_long(inputs)
+	return __en.issue_delays_too_long(inputs)
 });
 /**
 * | output |
@@ -4489,6 +3438,21 @@ export const issue_resolution_too_high = /** @type {((inputs?: Issue_Resolution_
 	if (locale === "sk") return __sk.issue_resolution_too_high(inputs)
 	if (locale === "cs") return __cs.issue_resolution_too_high(inputs)
 	return __en.issue_resolution_too_high(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand." |
+*
+* @param {Issue_Rest_Too_LateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_rest_too_late = /** @type {((inputs?: Issue_Rest_Too_LateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Rest_Too_LateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_rest_too_late(inputs)
+	if (locale === "cs") return __cs.issue_rest_too_late(inputs)
+	return __en.issue_rest_too_late(inputs)
 });
 /**
 * | output |
@@ -5243,6 +4207,21 @@ export const notification_rejected = /** @type {((inputs?: Notification_Rejected
 /**
 * | output |
 * | --- |
+* | "The post on {account} is live, but its remaining replies or comment were stopped" |
+*
+* @param {Notification_Rest_StoppedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_rest_stopped = /** @type {((inputs: Notification_Rest_StoppedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Rest_StoppedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_rest_stopped(inputs)
+	if (locale === "cs") return __cs.notification_rest_stopped(inputs)
+	return __en.notification_rest_stopped(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "A reviewer approved a post for {account}" |
 *
 * @param {Notification_Review_ApprovedInputs} inputs
@@ -5303,6 +4282,21 @@ export const notification_review_rejected = /** @type {((inputs: Notification_Re
 /**
 * | output |
 * | --- |
+* | "The connection of an app with a standing approval for {account} ended, so its posts there need an approval again" |
+*
+* @param {Notification_Standing_Agent_EndedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_standing_agent_ended = /** @type {((inputs: Notification_Standing_Agent_EndedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Standing_Agent_EndedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_standing_agent_ended(inputs)
+	if (locale === "cs") return __cs.notification_standing_agent_ended(inputs)
+	return __en.notification_standing_agent_ended(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "A standing approval for {account} was revoked" |
 *
 * @param {Notification_Standing_RevokedInputs} inputs
@@ -5318,7 +4312,7 @@ export const notification_standing_revoked = /** @type {((inputs: Notification_S
 /**
 * | output |
 * | --- |
-* | "An API key scheduled a post for {account} under your standing approval" |
+* | "An agent scheduled a post for {account} under your standing approval" |
 *
 * @param {Notification_Standing_UsedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -5500,6 +4494,21 @@ export const password_too_long = /** @type {((inputs?: Password_Too_LongInputs, 
 /**
 * | output |
 * | --- |
+* | "That is your current password. Choose a different one." |
+*
+* @param {Password_UnchangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const password_unchanged = /** @type {((inputs?: Password_UnchangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_UnchangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.password_unchanged(inputs)
+	if (locale === "cs") return __cs.password_unchanged(inputs)
+	return __en.password_unchanged(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Delete" |
 *
 * @param {Post_Action_DeleteInputs} inputs
@@ -5556,36 +4565,6 @@ export const post_action_stats = /** @type {((inputs?: Post_Action_StatsInputs, 
 	if (locale === "sk") return __sk.post_action_stats(inputs)
 	if (locale === "cs") return __cs.post_action_stats(inputs)
 	return __en.post_action_stats(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Copy link" |
-*
-* @param {Post_Copy_LinkInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_copy_link = /** @type {((inputs?: Post_Copy_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Copy_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_copy_link(inputs)
-	if (locale === "cs") return __cs.post_copy_link(inputs)
-	return __en.post_copy_link(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Text customized for this channel" |
-*
-* @param {Post_CustomizedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_customized = /** @type {((inputs?: Post_CustomizedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_CustomizedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_customized(inputs)
-	if (locale === "cs") return __cs.post_customized(inputs)
-	return __en.post_customized(inputs)
 });
 /**
 * | output |
@@ -5650,7 +4629,7 @@ export const post_delete_keep = /** @type {((inputs?: Post_Delete_KeepInputs, op
 /**
 * | output |
 * | --- |
-* | "This post is being published right now. Try again once it has finished." |
+* | "This post is going out or has parts left to send. Try again once it has finished, or cancel the rest first." |
 *
 * @param {Post_Delete_LiveInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -5833,36 +4812,6 @@ export const post_images = /** @type {((inputs: Post_ImagesInputs, options?: { l
 /**
 * | output |
 * | --- |
-* | "Link copied." |
-*
-* @param {Post_Link_CopiedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_link_copied = /** @type {((inputs?: Post_Link_CopiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Link_CopiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_link_copied(inputs)
-	if (locale === "cs") return __cs.post_link_copied(inputs)
-	return __en.post_link_copied(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Couldn't copy the link." |
-*
-* @param {Post_Link_Copy_FailedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_link_copy_failed = /** @type {((inputs?: Post_Link_Copy_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Link_Copy_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_link_copy_failed(inputs)
-	if (locale === "cs") return __cs.post_link_copy_failed(inputs)
-	return __en.post_link_copy_failed(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "New post" |
 *
 * @param {Post_New_TitleInputs} inputs
@@ -5919,81 +4868,6 @@ export const post_preview_title = /** @type {((inputs?: Post_Preview_TitleInputs
 	if (locale === "sk") return __sk.post_preview_title(inputs)
 	if (locale === "cs") return __cs.post_preview_title(inputs)
 	return __en.post_preview_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Published {when}" |
-*
-* @param {Post_Published_AtInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_published_at = /** @type {((inputs: Post_Published_AtInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Published_AtInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_published_at(inputs)
-	if (locale === "cs") return __cs.post_published_at(inputs)
-	return __en.post_published_at(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "As soon as possible" |
-*
-* @param {Post_Schedule_AsapInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_schedule_asap = /** @type {((inputs?: Post_Schedule_AsapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_AsapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_schedule_asap(inputs)
-	if (locale === "cs") return __cs.post_schedule_asap(inputs)
-	return __en.post_schedule_asap(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Scheduled for {when}" |
-*
-* @param {Post_Schedule_AtInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_schedule_at = /** @type {((inputs: Post_Schedule_AtInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_AtInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_schedule_at(inputs)
-	if (locale === "cs") return __cs.post_schedule_at(inputs)
-	return __en.post_schedule_at(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Scheduled for {when} ({tz})" |
-*
-* @param {Post_Schedule_At_TzInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_schedule_at_tz = /** @type {((inputs: Post_Schedule_At_TzInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_At_TzInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_schedule_at_tz(inputs)
-	if (locale === "cs") return __cs.post_schedule_at_tz(inputs)
-	return __en.post_schedule_at_tz(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Not scheduled" |
-*
-* @param {Post_Schedule_NoneInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_schedule_none = /** @type {((inputs?: Post_Schedule_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_schedule_none(inputs)
-	if (locale === "cs") return __cs.post_schedule_none(inputs)
-	return __en.post_schedule_none(inputs)
 });
 /**
 * | output |
@@ -6062,21 +4936,6 @@ export const post_short_links_title = /** @type {((inputs?: Post_Short_Links_Tit
 	if (locale === "sk") return __sk.post_short_links_title(inputs)
 	if (locale === "cs") return __cs.post_short_links_title(inputs)
 	return __en.post_short_links_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Signature: {text}" |
-*
-* @param {Post_SignatureInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_signature = /** @type {((inputs: Post_SignatureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_SignatureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_signature(inputs)
-	if (locale === "cs") return __cs.post_signature(inputs)
-	return __en.post_signature(inputs)
 });
 /**
 * | output |
@@ -6437,51 +5296,6 @@ export const provider_youtube = /** @type {((inputs?: Provider_YoutubeInputs, op
 	if (locale === "sk") return __sk.provider_youtube(inputs)
 	if (locale === "cs") return __cs.provider_youtube(inputs)
 	return __en.provider_youtube(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Add time" |
-*
-* @param {Queue_AddInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const queue_add = /** @type {((inputs?: Queue_AddInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Queue_AddInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.queue_add(inputs)
-	if (locale === "cs") return __cs.queue_add(inputs)
-	return __en.queue_add(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Free slots are filled from evergreen posts 24 h ahead." |
-*
-* @param {Queue_EvergreenInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const queue_evergreen = /** @type {((inputs?: Queue_EvergreenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Queue_EvergreenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.queue_evergreen(inputs)
-	if (locale === "cs") return __cs.queue_evergreen(inputs)
-	return __en.queue_evergreen(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Queue saved." |
-*
-* @param {Queue_SavedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const queue_saved = /** @type {((inputs?: Queue_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Queue_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.queue_saved(inputs)
-	if (locale === "cs") return __cs.queue_saved(inputs)
-	return __en.queue_saved(inputs)
 });
 /**
 * | output |
@@ -7101,6 +5915,37 @@ export const reset_title = /** @type {((inputs?: Reset_TitleInputs, options?: { 
 /**
 * | countPlural | output |
 * | --- | --- |
+* | "one" | "{count} API key, agent or standing approval is paused after a restore. It does nothing until you confirm it." |
+* | * | "{count} API keys, agents and standing approvals are paused after a restore. They do nothing until you confirm each one." |
+*
+* @param {Restore_Pause_NoticeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const restore_pause_notice = /** @type {((inputs: Restore_Pause_NoticeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Restore_Pause_NoticeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.restore_pause_notice(inputs)
+	if (locale === "cs") return __cs.restore_pause_notice(inputs)
+	return __en.restore_pause_notice(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Review" |
+*
+* @param {Restore_Pause_ReviewInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const restore_pause_review = /** @type {((inputs?: Restore_Pause_ReviewInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Restore_Pause_ReviewInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.restore_pause_review(inputs)
+	if (locale === "cs") return __cs.restore_pause_review(inputs)
+	return __en.restore_pause_review(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
 * | "one" | "Ends after {count} post" |
 * | * | "Ends after {count} posts" |
 *
@@ -7396,17 +6241,17 @@ export const standing_row_cap = /** @type {((inputs: Standing_Row_CapInputs, opt
 /**
 * | output |
 * | --- |
-* | "API key standing approval" |
+* | "Paused after a restore" |
 *
-* @param {Standing_Row_TitleInputs} inputs
+* @param {Standing_Row_PausedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const standing_row_title = /** @type {((inputs?: Standing_Row_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Row_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+export const standing_row_paused = /** @type {((inputs?: Standing_Row_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Row_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.standing_row_title(inputs)
-	if (locale === "cs") return __cs.standing_row_title(inputs)
-	return __en.standing_row_title(inputs)
+	if (locale === "sk") return __sk.standing_row_paused(inputs)
+	if (locale === "cs") return __cs.standing_row_paused(inputs)
+	return __en.standing_row_paused(inputs)
 });
 /**
 * | output |
@@ -8284,7 +7129,7 @@ export const warning_links = /** @type {((inputs?: Warning_LinksInputs, options?
 /**
 * | output |
 * | --- |
-* | "The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them." |
+* | "The network settings, which this page doesn't show, contain or may contain a link or hidden characters. Ask the sender about them." |
 *
 * @param {Warning_SettingsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

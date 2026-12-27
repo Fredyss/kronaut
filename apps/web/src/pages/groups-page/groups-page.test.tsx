@@ -13,7 +13,13 @@ const ME = {
   workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
 };
 
-const LAUNCH = { id: 'grp_a', name: 'Launch', channelIds: [] };
+const LAUNCH = {
+  id: 'grp_a',
+  name: 'Launch',
+  channelIds: [],
+  savedTextId: null,
+  channelSettings: [],
+};
 
 function mount() {
   const created: unknown[] = [];

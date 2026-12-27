@@ -1,50 +1,62 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
+type Budget = readonly [chunks: string | readonly string[], limit: string];
+
 const ASSETS = 'dist/web/assets';
 const HASHED = /^-[\w-]{8}\.js$/;
 
 // Only what index.html loads is the shell; chunks shared by lazy routes arrive later and are budgeted apart.
 // The preloaded English catalog is budgeted with the other catalogs.
-function shellChunks() {
+function shellChunks(): string[] {
   const html = readFileSync('dist/web/index.html', 'utf8');
   return [...new Set(html.match(/assets\/[^"']+\.js/g) ?? [])]
     .filter((path) => !path.startsWith('assets/en-'))
     .map((path) => `dist/web/${path}`);
 }
 
-const ROUTE_CATALOGS = [
+const CATALOG_LIMITS = [
   ['compose', '8 KB'],
   ['calendar', '8 KB'],
   ['media', '8 KB'],
   ['inbox', '8 KB'],
-  ['settings', '11 KB'],
+  ['settings', '12 KB'],
   ['integrations', '8 KB'],
   ['system', '8 KB'],
   ['analytics', '8 KB'],
   ['review', '8 KB'],
   ['post', '8 KB'],
-].flatMap(([group, limit]) =>
-  ['en', 'sk', 'cs'].map((locale) => [
+  ['channels', '8 KB'],
+] as const;
+
+const ROUTE_CATALOGS = CATALOG_LIMITS.flatMap(([group, limit]) =>
+  ['en', 'sk', 'cs'].map((locale): [string, Budget] => [
     `${group}-${locale} messages JS`,
     [`messages-${group}-${locale}`, limit],
   ]),
 );
 
-const LAZY = {
+const LAZY: Readonly<Record<string, Budget>> = {
   'en messages JS': ['en', '12 KB'],
   'sk messages JS': ['sk', '14 KB'],
   'cs messages JS': ['cs', '14 KB'],
   'composer route JS': [['compose', 'compose-page'], '40 KB'],
   'post status route JS': ['post', '40 KB'],
   'calendar route JS': ['calendar', '40 KB'],
+  'channels route JS': [['channels', 'connect-option'], '40 KB'],
   'inbox route JS': ['inbox', '40 KB'],
-  'media library route JS': ['media', '40 KB'],
+  'media library route JS': [['media', 'tile'], '40 KB'],
   'settings layout JS': ['settings-layout', '40 KB'],
   'account settings route JS': ['settings-account', '40 KB'],
+  'second factor route JS': [
+    ['settings-second-factor', 'settings-setup-link', 'recovery-codes', 'second-factor-bar'],
+    '15 KB',
+  ],
+  'reset password route JS': [['reset-password', 'link-token'], '3 KB'],
   'approval settings route JS': ['settings-approvals', '40 KB'],
   'notification settings route JS': ['settings-notifications', '40 KB'],
   'tag settings route JS': ['settings-tags', '40 KB'],
   'brand settings route JS': ['settings-brands', '40 KB'],
+  'brand style route JS': [['settings-brand-style', 'style-page'], '40 KB'],
   'group settings route JS': ['settings-groups', '40 KB'],
   'saved text settings route JS': ['settings-saved-texts', '40 KB'],
   'review link settings route JS': ['settings-review-links', '40 KB'],
@@ -60,6 +72,7 @@ const LAZY = {
   'editor JS': ['editor', '130 KB'],
   'text limits JS': ['text-limits', '5 KB'],
   'X counter JS': ['x-count', '7 KB'],
+  'brand image dialog JS': ['make-dialog', '15 KB'],
   'preview JS': ['preview', '10 KB'],
   'post actions JS': ['entry-actions', '10 KB'],
   'queue editor JS': ['queue-editor', '10 KB'],
@@ -78,24 +91,24 @@ const LAZY = {
   'standing approvals JS': ['channel-section', '5 KB'],
   'standing approvals shared JS': [['standing', 'reauthenticate', 'password-dialog'], '6 KB'],
   'sign-in code JS': [['code-step', 'code-field'], '3 KB'],
-  'content warnings JS': ['content-warnings', '1 KB'],
+  'content warnings and delay JS': [['content-warnings', 'minutes'], '1 KB'],
   'TikTok consent JS': ['consent', '4 KB'],
   'approval form JS': ['approval-body', '5 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
-const PENDING = new Set();
+const PENDING = new Set<string>();
 
 const ASSET_FILES = readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
 
 // A glob like post-*.js would also catch post-media-*.js, so match the chunk name exactly.
-function namedChunks(names) {
+function namedChunks(names: string | readonly string[]): string[] {
   return ASSET_FILES.filter((file) =>
     [names].flat().some((name) => file.startsWith(name) && HASHED.test(file.slice(name.length))),
   ).map((file) => `${ASSETS}/${file}`);
 }
 
-function sharedLazyChunks(shell) {
+function sharedLazyChunks(shell: readonly string[]): string[] {
   const named = Object.values(LAZY).flatMap(([names]) => namedChunks(names));
   return ASSET_FILES.map((file) => `${ASSETS}/${file}`).filter(
     (path) => !shell.includes(path) && !named.includes(path),

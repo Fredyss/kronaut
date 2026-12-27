@@ -110,6 +110,8 @@
 /** @typedef {{}} Calendar_Share_Copy_FailedInputs */
 /** @typedef {{}} Calendar_Share_DecideInputs */
 /** @typedef {{}} Calendar_Share_Decide_HintInputs */
+/** @typedef {{}} Calendar_Share_Decide_OffInputs */
+/** @typedef {{}} Calendar_Share_Decide_SomeInputs */
 /** @typedef {{}} Calendar_Share_DoneInputs */
 /** @typedef {{}} Calendar_Share_EmailInputs */
 /** @typedef {{}} Calendar_Share_Email_HintInputs */
@@ -629,7 +631,15 @@ export const calendar_share_decide = /** @type {(inputs: Calendar_Share_DecideIn
 };
 
 export const calendar_share_decide_hint = /** @type {(inputs: Calendar_Share_Decide_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours.`)
+	return /** @type {LocalizedString} */ (`Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours. For posts that you or your API keys sent for approval, it counts only if requesters can approve their own posts.`)
+};
+
+export const calendar_share_decide_off = /** @type {(inputs: Calendar_Share_Decide_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The approval rules don't allow deciding through a review link, so they can't approve or reject. An owner or admin can turn it on under Settings, Approvals. Posts already waiting for approval then need a new request.`)
+};
+
+export const calendar_share_decide_some = /** @type {(inputs: Calendar_Share_Decide_SomeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Some approval rules in this workspace don't allow deciding through a review link. They can't approve or reject the posts those rules cover.`)
 };
 
 export const calendar_share_done = /** @type {(inputs: Calendar_Share_DoneInputs) => LocalizedString} */ () => {

@@ -2,14 +2,18 @@ import { authLogout } from '@kronaut/sdk';
 import { Button, buttonVariants, toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate } from '@tanstack/react-router';
+import { lazy, Suspense } from 'react';
 import { NotificationsBell } from '../../actions/notifications/bell.tsx';
 import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
-import { meQuery } from '../../base/api/me.ts';
+import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
+import { RestorePauseNotice } from '../../records/restore-pause/notice.tsx';
 import { ThemeToggle } from '../../records/theme/theme.tsx';
 import { Rail } from './rail.tsx';
+
+const SecondFactorBar = lazy(() => import('./second-factor-bar.tsx'));
 
 function AccountMenu({ name, email }: { readonly name: string; readonly email: string | null }) {
   const { open, toggle, root, button, panelId } = useDisclosure();
@@ -91,6 +95,14 @@ export function AppShell() {
             <AccountMenu name={name} email={me.user.email} />
           </div>
         </header>
+        {workspace !== undefined && isManager(workspace.role) ? (
+          <RestorePauseNotice workspaceId={workspace.id} />
+        ) : null}
+        {me.secondFactor?.needed && me.secondFactor.totp === 'none' ? (
+          <Suspense>
+            <SecondFactorBar userId={me.user.id} />
+          </Suspense>
+        ) : null}
         <main className="flex flex-1 flex-col">
           <Outlet />
         </main>

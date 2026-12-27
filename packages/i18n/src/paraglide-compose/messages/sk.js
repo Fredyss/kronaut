@@ -23,11 +23,16 @@
 /** @typedef {{}} Compose_Channel_Video_UnsupportedInputs */
 /** @typedef {{}} Compose_Channels_TitleInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Check_ContentInputs */
+/** @typedef {{}} Compose_Comment_DelayInputs */
 /** @typedef {{}} Compose_Comment_LabelInputs */
 /** @typedef {{}} Compose_Connect_ChannelInputs */
 /** @typedef {{}} Compose_Consent_FirstInputs */
+/** @typedef {{}} Compose_Copy_BehindInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Compose_Delay_AfterInputs */
+/** @typedef {{}} Compose_Delay_NoneInputs */
 /** @typedef {{}} Compose_Discord_Ping_EveryoneInputs */
 /** @typedef {{}} Compose_Discord_SilentInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Edit_Canceled_NoteInputs */
@@ -107,7 +112,14 @@
 /** @typedef {{}} Compose_Reload_PostInputs */
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_DelayInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
+/** @typedef {{}} Compose_Start_Image_FailedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FailedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FilledInputs */
+/** @typedef {{}} Compose_Starter_KeepInputs */
+/** @typedef {{}} Compose_Starter_ReplaceInputs */
 /** @typedef {{}} Compose_Tab_AllInputs */
 /** @typedef {{}} Compose_Tab_ProblemsInputs */
 /** @typedef {{}} Compose_Tabs_LabelInputs */
@@ -252,6 +264,10 @@ export const compose_check_content = /** @type {(inputs: Compose_Check_ContentIn
 	return /** @type {LocalizedString} */ (`Skontrolujte obsah pre ${i?.channels}.`)
 };
 
+export const compose_comment_delay = /** @type {(inputs: Compose_Comment_DelayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Oneskorenie prvého komentára`)
+};
+
 export const compose_comment_label = /** @type {(inputs: Compose_Comment_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Prvý komentár`)
 };
@@ -264,12 +280,28 @@ export const compose_consent_first = /** @type {(inputs: Compose_Consent_FirstIn
 	return /** @type {LocalizedString} */ (`Najprv dokončite nastavenia pre TikTok`)
 };
 
+export const compose_copy_behind = /** @type {(inputs: Compose_Copy_BehindInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obsah v záložke Všetky kanály sa od poslednej úpravy tejto verzie zmenil. Skontrolujte, či je táto verzia stále aktuálna.`)
+};
+
+export const compose_copy_unchanged = /** @type {(inputs: Compose_Copy_UnchangedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Táto zmena sa netýka: ${i?.channels}. Prispôsobený obsah zostáva, ako je.`)
+};
+
 export const compose_customize = /** @type {(inputs: Compose_CustomizeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Prispôsobiť pre ${i?.channel}`)
 };
 
 export const compose_customized = /** @type {(inputs: Compose_CustomizedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Prispôsobené`)
+};
+
+export const compose_delay_after = /** @type {(inputs: Compose_Delay_AfterInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.time} po predchádzajúcej časti`)
+};
+
+export const compose_delay_none = /** @type {(inputs: Compose_Delay_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hneď po predchádzajúcej časti`)
 };
 
 export const compose_discord_ping_everyone = /** @type {(inputs: Compose_Discord_Ping_EveryoneInputs) => LocalizedString} */ () => {
@@ -596,8 +628,36 @@ export const compose_remove_reply = /** @type {(inputs: Compose_Remove_ReplyInpu
 	return /** @type {LocalizedString} */ (`Odstrániť odpoveď ${i?.position}`)
 };
 
+export const compose_reply_delay = /** @type {(inputs: Compose_Reply_DelayInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Oneskorenie odpovede ${i?.position}`)
+};
+
 export const compose_reply_label = /** @type {(inputs: Compose_Reply_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Odpoveď ${i?.position}`)
+};
+
+export const compose_start_image_failed = /** @type {(inputs: Compose_Start_Image_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obrázok sa nepodarilo pridať. Možno bol zmazaný.`)
+};
+
+export const compose_starter_ask = /** @type {(inputs: Compose_Starter_AskInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Nahradiť váš text úvodným textom skupiny ${i?.name}?`)
+};
+
+export const compose_starter_failed = /** @type {(inputs: Compose_Starter_FailedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Úvodný text skupiny ${i?.name} sa nepodarilo načítať.`)
+};
+
+export const compose_starter_filled = /** @type {(inputs: Compose_Starter_FilledInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Úvodný text skupiny ${i?.name} je vyplnený.`)
+};
+
+export const compose_starter_keep = /** @type {(inputs: Compose_Starter_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ponechať môj text`)
+};
+
+export const compose_starter_replace = /** @type {(inputs: Compose_Starter_ReplaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahradiť`)
 };
 
 export const compose_tab_all = /** @type {(inputs: Compose_Tab_AllInputs) => LocalizedString} */ () => {

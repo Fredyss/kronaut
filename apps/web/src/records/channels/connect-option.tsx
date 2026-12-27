@@ -1,8 +1,8 @@
 import { Button, Input, Label } from '@kronaut/ui';
 import { type FormEvent, useId } from 'react';
 import { detailCodes, errorDetails, errorStatus } from '../../base/api/errors.ts';
-import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
+import { m } from '../../i18n/channels.ts';
 
 export interface ConnectRequest {
   readonly provider: string;

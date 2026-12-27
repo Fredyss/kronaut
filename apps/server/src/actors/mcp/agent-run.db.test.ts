@@ -207,7 +207,7 @@ describe('an agent run over MCP', () => {
     expect(codeOf(refused)).toBe('approval_required');
     const granted = await call('POST', 'standing-approvals', ownerAuth, {
       grantId: grantPublicId,
-      channelId: accountA,
+      channelIds: [accountA],
       windowEnd: Temporal.Now.instant()
         .add({ hours: 7 * 24 })
         .toString(),
