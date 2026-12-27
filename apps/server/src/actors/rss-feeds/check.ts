@@ -2,10 +2,17 @@ import { encodePublicId } from '@kronaut/core';
 import type { Actor } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Task } from 'graphile-worker';
+import { sql } from 'kysely';
 import * as z from 'zod';
 import type { FeedJob } from '../../infrastructure/jobs/jobs.ts';
 import type { JobDeps } from '../../infrastructure/jobs/workspace-sweep.ts';
-import { classifyFeedFailure, type FeedError, type Fetched, fetchFeed } from './fetch.ts';
+import {
+  classifyFeedFailure,
+  type FeedError,
+  type Fetched,
+  fetchFeed,
+  NO_VALIDATORS,
+} from './fetch.ts';
 import { type CheckOutcome, settleCheck } from './settle.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -16,14 +23,16 @@ export interface FeedCheckDeps extends JobDeps {
   readonly http: HttpClient;
 }
 
+// Only a full list of items shows that a feed has caught up after a restore, so a held one is never asked what changed.
 function dueFeed(deps: FeedCheckDeps, job: FeedJob) {
   return deps.db.withTenant(job.workspaceId, SYSTEM, (trx) =>
     trx
       .selectFrom('rss_feeds')
-      .select(['url', 'etag', 'last_modified'])
+      .select(['url', 'etag', 'last_modified', 'restore_held'])
       .where('workspace_id', '=', job.workspaceId)
       .where('id', '=', job.id)
       .where('state', '=', 'active')
+      .where(sql<boolean>`not instance_paused()`)
       .executeTakeFirst(),
   );
 }
@@ -31,11 +40,11 @@ function dueFeed(deps: FeedCheckDeps, job: FeedJob) {
 type Due = NonNullable<Awaited<ReturnType<typeof dueFeed>>>;
 
 async function fetchOrFail(deps: FeedCheckDeps, due: Due): Promise<Fetched | FeedError> {
+  const validators = due.restore_held
+    ? NO_VALIDATORS
+    : { etag: due.etag, lastModified: due.last_modified };
   try {
-    return await fetchFeed(deps.http, due.url, {
-      etag: due.etag,
-      lastModified: due.last_modified,
-    });
+    return await fetchFeed(deps.http, due.url, validators);
   } catch (error) {
     return classifyFeedFailure(error);
   }
