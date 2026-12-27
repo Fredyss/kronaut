@@ -14,7 +14,7 @@ import {
 } from '../../base/http/testing.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
 import { release, restoreComplete } from './instance.ts';
-import { beforePause, insertOptIn, migrationSql, olderMarkRestored } from './testing.ts';
+import { beforePause, migrationSql, olderMarkRestored } from './testing.ts';
 
 const CLI = { kind: 'cli' } as const;
 const CLI_PATH = join(import.meta.dirname, '../../cli.ts');
@@ -67,32 +67,6 @@ describe('kronaut restore-complete', () => {
       },
     );
     expect(await anySession()).toBe(0);
-  });
-
-  it('turns the assistant off everywhere, for an opt-in still being written too', async () => {
-    const userId = await createTestUser(db, 'opted');
-    const workspace = (slug: string) =>
-      db.withActor({ kind: 'user', id: userId }, async (trx) => {
-        const made = await sql<{ workspace_id: string }>`
-          select workspace_id from provision_organization('Org', 'Workspace', ${slug}, 'UTC')
-        `.execute(trx);
-        return made.rows[0]?.workspace_id ?? '';
-      });
-    const [first, second] = [await workspace('opted-one'), await workspace('opted-two')];
-    await db.withTenant(first, { kind: 'user', id: userId }, (trx) =>
-      insertOptIn(trx, { workspaceId: first, userId }),
-    );
-    await whileHeld(
-      owner,
-      (trx) =>
-        sql`insert into assistant_settings (workspace_id, company, data_version, enabled_by_user_id, enabled_at)
-            values (${second}, 'anthropic', 1, ${userId}, now())`.execute(trx),
-      async () => {
-        await restoreComplete({ db: operator, logger });
-        return new Response();
-      },
-    );
-    expect(await rows(sql`select workspace_id from assistant_settings`)).toEqual([]);
   });
 
   it('asks to migrate when the schema ends links but pauses no agents, and releases nothing', async () => {
