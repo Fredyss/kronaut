@@ -72,8 +72,9 @@ export function brandImageRoutes({ store }: { readonly store: MediaStore }): Bou
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('media:write', { workspaceId });
       const made = await making(workspaceId, async () => {
-        const gathered = await ctx.tenant((trx) =>
-          gather(trx, store, { workspaceId, content: body }),
+        const gathered = await ctx.tenant(
+          (trx) => gather(trx, store, { workspaceId, content: body }),
+          'read',
         );
         const image = await draw(gathered.request);
         const input = { workspaceId, store, gathered, basedOn: body.basedOn };
@@ -86,8 +87,9 @@ export function brandImageRoutes({ store }: { readonly store: MediaStore }): Bou
       ctx.authorize('media:write', { workspaceId });
       const { look, ...content } = body;
       const { bytes, width, height } = await previewing(workspaceId, async () => {
-        const gathered = await ctx.tenant((trx) =>
-          gather(trx, store, { workspaceId, content, look }),
+        const gathered = await ctx.tenant(
+          (trx) => gather(trx, store, { workspaceId, content, look }),
+          'read',
         );
         return await draw({ ...gathered.request, sketch: true });
       });

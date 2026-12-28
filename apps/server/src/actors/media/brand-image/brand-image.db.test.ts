@@ -3,8 +3,10 @@ import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { stopWrites } from '../../../base/http/caller/write-lock.ts';
 import type { Auth } from '../../../base/http/testing.ts';
 import { picture, styleBody } from '../../../steps/brands/style/testing.ts';
+import { whileHeld } from '../../../testing/lock-wait.ts';
 import type { MediaAssetDto } from '../dto.ts';
 import { sniffImage } from '../sniff/sniff.ts';
 import { type MediaDb, startMediaDb, uuidOf } from '../testing/db.ts';
@@ -208,6 +210,28 @@ describe('many images at once', () => {
     expect(new Set(statuses)).toEqual(new Set([201, 503]));
     expect(statuses.filter((status) => status === 503).length).toBeGreaterThanOrEqual(6);
     await make();
+  });
+
+  it('hold up no sign-out while they are drawn', async () => {
+    let gathered: unknown;
+    const response = await whileHeld(
+      owner,
+      async (trx) => {
+        await stopWrites(trx, media.a.userId);
+      },
+      () => send('POST', 'brand-images', { brandId, ...HEADLINE }),
+      async () => {
+        const { rows } = await owner.withActor({ kind: 'cli' }, (trx) =>
+          sql`select 1 from pg_locks w join pg_locks r on r.pid = w.pid
+               where not w.granted and w.locktype = 'advisory' and r.relation = 'brand_styles'::regclass`.execute(
+            trx,
+          ),
+        );
+        gathered = rows.length;
+      },
+    );
+    expect(response.status).toBe(201);
+    expect(gathered).toBeGreaterThan(0);
   });
 });
 

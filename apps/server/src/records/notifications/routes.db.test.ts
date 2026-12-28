@@ -25,6 +25,7 @@ import {
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { FAKE_PROVIDER } from '../../steps/publish/testing.ts';
+import { lockWaiters, whileHeld } from '../../testing/lock-wait.ts';
 
 let test: TestDatabase;
 let otherId: string;
@@ -313,6 +314,23 @@ describe('notifications.preferences', () => {
   it('refuses an API key', async () => {
     expect((await call('GET', 'notification-preferences', grantAuth)).status).toBe(401);
     expect((await call('PUT', 'notification-preferences', grantAuth, ALL_ON)).status).toBe(401);
+  });
+
+  it('saves both of two that arrive at the same moment', async () => {
+    const put = () => call('PUT', 'notification-preferences', ownerAuth, ALL_ON);
+    const both = await whileHeld(
+      owner,
+      (trx) =>
+        trx
+          .selectFrom('memberships')
+          .select('user_id')
+          .where('user_id', '=', ownerId)
+          .forNoKeyUpdate()
+          .execute(),
+      () => Promise.all([put(), put()]),
+      () => expect.poll(() => lockWaiters(owner)).toBe(2),
+    );
+    expect(both.map((response) => response.status)).toEqual([200, 200]);
   });
 
   it('lets a viewer read and write their own preferences', async () => {

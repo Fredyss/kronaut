@@ -9,12 +9,14 @@ import {
   draft,
   errorOf,
   insertGrant,
+  owner,
   ownerAuth,
   ownerId,
   requested,
   startPosts,
   stopPosts,
 } from '../../flow/posts/testing.ts';
+import { whileHeld } from '../../testing/lock-wait.ts';
 import type { ApprovalRequestDto } from './dto.ts';
 import {
   addMember,
@@ -178,6 +180,23 @@ describe('deciding', () => {
       details: [{ path: 'authorization', code: 'reauth_required' }],
     });
     expect((await openRequestOf(post)).decisions).toEqual([]);
+  });
+
+  it('refuses a member who may no longer approve once the decision has waited', async () => {
+    const [post, request] = await opened();
+    const former = await addMember('former', true);
+    const response = await whileHeld(
+      owner,
+      (trx) =>
+        trx
+          .updateTable('memberships')
+          .set({ can_approve: false })
+          .where('user_id', '=', former.id)
+          .execute(),
+      () => decideCall(request, 'approve', former.auth),
+    );
+    expect(response.status).toBe(403);
+    expect(await openRequestOf(post)).toMatchObject({ state: 'open', decisions: [] });
   });
 
   it('refuses a decision on a closed request and a second one by the same user', async () => {
