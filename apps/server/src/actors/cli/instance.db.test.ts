@@ -89,6 +89,11 @@ describe('kronaut restore-complete', () => {
       ...before,
       { detail: { agents_paused: 0, standing_approvals_paused: 0 } },
     ]);
+    await expect(restoreComplete({ db: operator, logger })).rejects.toThrow('kronaut migrate');
+    await expect(release({ db: operator, logger }, randomUUID())).rejects.toThrow(
+      'kronaut migrate',
+    );
+    await rows(sql.raw(await migrationSql('restore_pauses_webhooks')));
     await restoreComplete({ db: operator, logger });
     await release({ db: operator, logger }, randomUUID());
   });
@@ -131,6 +136,7 @@ describe('kronaut restore-complete', () => {
     await rows(sql.raw(await migrationSql('second_factor_recovery')));
     await rows(sql.raw(await migrationSql('restore_ends_review_links')));
     await rows(sql.raw(await migrationSql('restore_pause')));
+    await rows(sql.raw(await migrationSql('restore_pauses_webhooks')));
     await restoreComplete({ db: operator, logger });
     expect(await anySession()).toBe(0);
   });

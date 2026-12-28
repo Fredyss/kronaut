@@ -8,6 +8,8 @@ Owners and admins open **Settings → Webhooks**, select **Add endpoint**, enter
 
 Copy the **signing secret** (`whsec_…`) when it is shown. You won't see it again. **Send test** sends a `webhook.test` event within a minute.
 
+After the server is restored from a backup, nothing is sent to an endpoint until an owner or admin confirms it under **Settings → Webhooks**. The events wait and go out once it is confirmed and publishing runs again, except those older than 30 days. An endpoint that is off records no events, as always.
+
 ## Events
 
 | Event | When |

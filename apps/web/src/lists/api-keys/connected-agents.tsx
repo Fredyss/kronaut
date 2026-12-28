@@ -10,7 +10,7 @@ import { m as integrationsText } from '../../i18n/integrations.ts';
 import { channelsQuery } from '../../records/channels/queries.ts';
 import { standingApprovalsQuery } from '../../records/standing-approvals/queries.ts';
 import { type ConnectedAgent, connectedAgentsQuery, useRevokeAgent } from './connected.ts';
-import { ConfirmButton } from './paused/confirm-button.tsx';
+import { ConfirmPaused } from './paused/confirm-button.tsx';
 import { pausedFirst } from './paused/order.ts';
 import { reachText } from './reach.ts';
 import { scopeLabel } from './scopes.ts';
@@ -68,7 +68,7 @@ function AgentRow({
     <li className="flex flex-wrap items-center gap-3 px-6 py-3">
       <AgentDetails agent={agent} />
       {agent.paused ? (
-        <ConfirmButton
+        <ConfirmPaused
           workspaceId={workspaceId}
           item={{ kind: 'agent', id: agent.id }}
           name={agent.clientName}

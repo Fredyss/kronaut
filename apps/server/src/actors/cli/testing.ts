@@ -62,6 +62,9 @@ export async function migrationSql(name: string): Promise<string> {
 }
 
 const DROP_PAUSE = `
+  DROP TRIGGER trg_restore_pause_guard ON public.webhook_endpoints;
+  DROP FUNCTION public.restore_pause_webhooks();
+  ALTER TABLE public.webhook_endpoints DROP COLUMN paused_at;
   DROP TRIGGER trg_restore_pause_guard ON public.access_grants;
   DROP TRIGGER trg_restore_pause_guard ON public.standing_approvals;
   DROP FUNCTION public.restore_pause_access(), public.trg_restore_pause_guard();
@@ -90,6 +93,23 @@ export async function insertKey(trx: TenantDb, { workspaceId, userId }: LinkOwne
       name: 'Agent',
       sponsor_user_id: userId,
       scopes: ['posts:read'],
+    })
+    .execute();
+}
+
+export async function insertHook(trx: TenantDb, { workspaceId, userId }: LinkOwner): Promise<void> {
+  const sealed = randomBytes(16);
+  await trx
+    .insertInto('webhook_endpoints')
+    .values({
+      workspace_id: workspaceId,
+      url: 'https://hooks.example.test/a',
+      events: ['post.approved'],
+      secret_ciphertext: sealed,
+      secret_nonce: sealed,
+      secret_wrapped_dek: sealed,
+      kek_version: 1,
+      created_by_user_id: userId,
     })
     .execute();
 }

@@ -18,5 +18,8 @@ export function endpointErrors(error: unknown): EndpointErrors {
 
 export const TEST_SAYS: Says = {
   codes: { rate_limited: () => integrationsText.integrations_webhooks_test_limit() },
-  details: { endpoint_disabled: () => integrationsText.integrations_webhooks_test_disabled() },
+  details: {
+    endpoint_disabled: () => integrationsText.integrations_webhooks_test_disabled(),
+    endpoint_paused: () => integrationsText.integrations_webhooks_test_paused(),
+  },
 };

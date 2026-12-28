@@ -26,6 +26,7 @@ import {
   beforePause,
   dockerArgs,
   dockerLauncher,
+  insertHook,
   insertKey,
   insertOpenLink,
   migrationSql,
@@ -159,6 +160,7 @@ async function seed(): Promise<void> {
   await app.withTenant(workspaceId, actor, async (trx) => {
     await insertOpenLink(trx, { workspaceId, userId });
     await insertKey(trx, { workspaceId, userId });
+    await insertHook(trx, { workspaceId, userId });
     accountId = (
       await trx
         .insertInto('social_accounts')
@@ -265,7 +267,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 77,
+      schema_version: 78,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
@@ -401,13 +403,15 @@ describe('kronaut export / import', () => {
     { from: 'this version', target: 'current', older: false },
     { from: 'a version before second factors', target: 'older', older: true },
   ])(
-    'ends every session and review link, and pauses every key, of a backup made by $from',
+    'ends every session and review link, and pauses every key and webhook, of a backup made by $from',
     async ({ target, older }) => {
       const openLinks = sql`select id from review_links where revoked_at is null`;
       expect(await rows(owner, sql`select user_id from sessions`)).toHaveLength(1);
       const unpausedKeys = sql`select id from access_grants where paused_at is null`;
+      const unpausedHooks = sql`select id from webhook_endpoints where paused_at is null`;
       expect(await rows(owner, openLinks)).toHaveLength(1);
       expect(await rows(owner, unpausedKeys)).toHaveLength(1);
+      expect(await rows(owner, unpausedHooks)).toHaveLength(1);
       const before = older ? `${await beforePause()}\n${await olderMarkRestored()}` : '';
       const deps = importDeps(target, {
         pg: {
@@ -421,8 +425,12 @@ describe('kronaut export / import', () => {
       try {
         expect(await rows(restored, sql`select user_id from sessions`)).toEqual([]);
         expect(await rows(restored, openLinks)).toEqual([]);
-        if (older) await rows(restored, sql.raw(await migrationSql('restore_pause')));
+        if (older) {
+          await rows(restored, sql.raw(await migrationSql('restore_pause')));
+          await rows(restored, sql.raw(await migrationSql('restore_pauses_webhooks')));
+        }
         expect(await rows(restored, unpausedKeys)).toEqual([]);
+        expect(await rows(restored, unpausedHooks)).toEqual([]);
       } finally {
         await restored.destroy();
       }

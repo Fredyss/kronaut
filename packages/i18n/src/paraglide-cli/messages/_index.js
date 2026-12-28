@@ -656,7 +656,7 @@ export const import_done = /** @type {((inputs: Import_DoneInputs, options?: { l
 /**
 * | output |
 * | --- |
-* | "run `kronaut migrate`, have owners and admins confirm API keys, agents and standing approvals in the app, review the quarantined posts, then run `kronaut rel..." |
+* | "run `kronaut migrate`, have owners and admins confirm API keys, agents, standing approvals and webhooks in the app, review the quarantined posts, then run `k..." |
 *
 * @param {Import_NextInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1036,7 +1036,7 @@ export const release_needs_migrate = /** @type {((inputs?: Release_Needs_Migrate
 /**
 * | output |
 * | --- |
-* | "every session and every review link has ended, and API keys, agents and standing approvals are paused until an owner or admin confirms each one in the app. S..." |
+* | "every session and every review link has ended, and API keys, agents, standing approvals and webhooks are paused until an owner or admin confirms each one in ..." |
 *
 * @param {Restore_Check_PeopleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1051,7 +1051,7 @@ export const restore_check_people = /** @type {((inputs?: Restore_Check_PeopleIn
 /**
 * | output |
 * | --- |
-* | "publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys or agents may still work. Run `kronaut mi..." |
+* | "publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys, agents or webhooks may still work. Run `..." |
 *
 * @param {Restore_Needs_MigrateInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

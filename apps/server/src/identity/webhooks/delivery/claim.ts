@@ -49,6 +49,7 @@ function lockDue(trx: TenantDb, row: SweepRow) {
     .where('d.state', 'in', ['pending', 'retry_wait', 'delivering'])
     .where(sql<boolean>`d.next_attempt_at <= now()`)
     .where(sql<boolean>`not instance_paused()`)
+    .where('e.paused_at', 'is', null)
     .forUpdate('d')
     .skipLocked()
     .executeTakeFirst();

@@ -1,4 +1,5 @@
 import {
+  webhooksConfirm,
   webhooksCreate,
   webhooksDelete,
   webhooksRotateSecret,
@@ -13,6 +14,7 @@ import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
+import { restorePauseKey } from '../../records/restore-pause/queries.ts';
 import { TEST_SAYS } from './errors.ts';
 import { type WebhookEvent, webhooksKey } from './queries.ts';
 
@@ -77,7 +79,7 @@ export function useEndpointWrites(
   const client = useApiClient();
   const settled = useInvalidate(workspaceId);
   const path = { workspaceId, webhookId };
-  const refresh = () => [webhooksKey(workspaceId)];
+  const refresh = () => [webhooksKey(workspaceId), restorePauseKey(workspaceId)];
   const toggle = useKeyedWrite(
     {
       kind: 'replace',
@@ -131,4 +133,19 @@ export function useEndpointWrites(
     },
   );
   return { toggle, test, rotate, remove };
+}
+
+export function useConfirmEndpoint(workspaceId: string, webhookId: string) {
+  return useKeyedWrite(
+    {
+      kind: 'replace',
+      request: () => ({ path: { workspaceId, webhookId } }),
+      route: (client, keyed) => webhooksConfirm({ client, ...keyed }),
+    },
+    {
+      refresh: () => [webhooksKey(workspaceId), restorePauseKey(workspaceId)],
+      done: () => toast(integrationsText.integrations_webhooks_confirmed()),
+      report: 'inline',
+    },
+  );
 }

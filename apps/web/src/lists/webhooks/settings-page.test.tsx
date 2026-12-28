@@ -29,6 +29,7 @@ function endpoint(id: string, url: string, extra: Record<string, unknown> = {}) 
     disabledReason: null,
     consecutiveFailures: 0,
     failingSince: null,
+    paused: false,
     previousSecretExpiresAt: null,
     createdAt: STAMP,
     updatedAt: STAMP,
@@ -51,6 +52,10 @@ function mount(endpoints: Row[]) {
     }
     const text = await request.text();
     calls.push(`${request.method} ${path.replace(BASE, '')} ${text}`);
+    if (path.endsWith('/confirm')) {
+      endpoints.splice(0, endpoints.length, ...endpoints.map((it) => ({ ...it, paused: false })));
+      return new Response(null, { status: 204 });
+    }
     if (path.endsWith('/test')) {
       return Response.json(
         { error: { code: 'rate_limited', message: '', details: [] } },
@@ -127,5 +132,18 @@ describe('webhook settings', () => {
     expect((sendDown as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Send a test event to up.example.com' }));
     expect(await screen.findByText(/too many test events/)).toBeDefined();
+  });
+
+  it('confirms an endpoint that a restore paused, and sends it no test before that', async () => {
+    const calls = mount([endpoint('whk_1', 'https://back.example.com/in', { paused: true })]);
+    expect(await screen.findByText(/^Came back with a backup/)).toBeDefined();
+    const test = () =>
+      screen.getByRole('button', { name: 'Send a test event to back.example.com' });
+    expect((test() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm back.example.com' }));
+    expect(await screen.findAllByText(/^Confirmed\. Events are sent while/)).not.toHaveLength(0);
+    await waitFor(() => expect(screen.queryByText(/^Came back with a backup/)).toBeNull());
+    expect((test() as HTMLButtonElement).disabled).toBe(false);
+    expect(calls).toEqual(['POST /whk_1/confirm ']);
   });
 });

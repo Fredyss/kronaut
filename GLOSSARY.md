@@ -38,7 +38,7 @@
 
 **Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval, a standing approval for the agent, or an exempt policy grants it; an agent never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
 
-**Restore pause:** the state of an API key, connected agent or standing approval that a restore brought back and that no owner or admin has confirmed yet. It does nothing until then. Not the same as paused publishing, which holds back every post on the server.
+**Restore pause:** the state of an API key, connected agent, standing approval or webhook that a restore brought back and that no owner or admin has confirmed yet. It does nothing until then; the events of a webhook wait. Not the same as paused publishing, which holds back every post on the server.
 
 **API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace. Avoid in user-facing text: grant (the code, the `/grants` routes and ADR-0013 call it an access grant).
 

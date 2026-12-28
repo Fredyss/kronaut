@@ -124,6 +124,7 @@ const confirmRoute = defineRoute({
 const PausedSchema = z.object({
   agents: z.number().int(),
   standingApprovals: z.number().int(),
+  webhooks: z.number().int(),
 });
 
 const pausedRoute = defineRoute({
@@ -135,7 +136,7 @@ const pausedRoute = defineRoute({
   params: WorkspaceParams,
   response: PausedSchema,
   summary: 'Count what waits for a confirmation after a restore',
-  description: `How many API keys and connected agents (\`agents\`) and how many standing approvals a restore paused and nobody has confirmed or revoked yet. Those that have ended aren't counted. ${RULES}`,
+  description: `How many API keys and connected agents (\`agents\`), how many standing approvals and how many webhook endpoints (\`webhooks\`) a restore paused and nobody has confirmed, revoked or deleted yet. Those that have ended and endpoints that are turned off aren't counted. ${RULES}`,
   tags: ['grants'],
 });
 

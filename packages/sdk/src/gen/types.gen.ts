@@ -3328,6 +3328,7 @@ export type GrantsPausedResponses = {
     200: {
         agents: number;
         standingApprovals: number;
+        webhooks: number;
     };
 };
 
@@ -8523,6 +8524,7 @@ export type WebhooksListResponses = {
             events: Array<string>;
             failingSince: string | null;
             id: string;
+            paused: boolean;
             previousSecretExpiresAt: string | null;
             updatedAt: string;
             url: string;
@@ -8567,6 +8569,7 @@ export type WebhooksCreateResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         secret: string;
         updatedAt: string;
@@ -8647,12 +8650,44 @@ export type WebhooksUpdateResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         updatedAt: string;
     };
 };
 
 export type WebhooksUpdateResponse = WebhooksUpdateResponses[keyof WebhooksUpdateResponses];
+
+export type WebhooksConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        webhookId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/webhooks/{webhookId}/confirm';
+};
+
+export type WebhooksConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WebhooksConfirmError = WebhooksConfirmErrors[keyof WebhooksConfirmErrors];
+
+export type WebhooksConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type WebhooksConfirmResponse = WebhooksConfirmResponses[keyof WebhooksConfirmResponses];
 
 export type WebhooksDeliveriesData = {
     body?: never;
@@ -8731,6 +8766,7 @@ export type WebhooksRotateSecretResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         secret: string;
         updatedAt: string;

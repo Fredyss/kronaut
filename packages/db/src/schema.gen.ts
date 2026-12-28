@@ -1228,6 +1228,7 @@ export interface WebhookEndpoints {
   failing_since: Timestamp | null;
   id: Generated<string>;
   kek_version: number;
+  paused_at: Timestamp | null;
   previous_secret_ciphertext: Buffer | null;
   previous_secret_expires_at: Timestamp | null;
   previous_secret_nonce: Buffer | null;
