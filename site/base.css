@@ -198,6 +198,8 @@ footer details p {
     right: 0;
     top: 68px;
     background: var(--night);
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
     padding: 6px var(--gut) 22px;
     display: grid;
   }
