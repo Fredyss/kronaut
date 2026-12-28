@@ -12,7 +12,7 @@ import {
   enqueueWorkspaceNotice,
   WORKSPACE_NOTICES,
   type WorkspaceNoticeJob,
-} from '../../infrastructure/jobs/jobs.ts';
+} from '../../infrastructure/jobs/workspace-jobs.ts';
 import type { EmailDeps } from './email.ts';
 
 const SYSTEM: Actor = { kind: 'system' };

@@ -1,6 +1,6 @@
 import { toast } from '@kronaut/ui';
 import type { ReactNode } from 'react';
-import { m } from '../../../base/locale/i18n.ts';
+import { m } from '../../../i18n/post.ts';
 
 async function copy(url: string): Promise<void> {
   try {

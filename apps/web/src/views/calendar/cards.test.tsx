@@ -173,6 +173,16 @@ describe('a post with one channel scheduled and another waiting', () => {
 });
 
 describe('the state on a card', () => {
+  it('says in the week view that the rest of a live post is scheduled', async () => {
+    const live = {
+      ...destination('a', 'bluesky', 'scheduled'),
+      publishedAt: AT,
+      nextPartAt: '2026-10-14T07:30:00.000Z',
+    };
+    mount('week', { ranged: [post([live])] });
+    expect(within(await card()).getByText('Live, next part to come')).toBeDefined();
+  });
+
   it('shows a post that waits for approval at the time it asks for', async () => {
     const { queries } = mount('week', { ranged: [WAITING] });
     const waiting = await card();

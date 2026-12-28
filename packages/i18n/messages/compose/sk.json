@@ -122,6 +122,10 @@
   "compose_add_comment": "Pridať prvý komentár",
   "compose_comment_label": "Prvý komentár",
   "compose_remove_comment": "Odstrániť prvý komentár",
+  "compose_delay_none": "Hneď po predchádzajúcej časti",
+  "compose_delay_after": "{time} po predchádzajúcej časti",
+  "compose_reply_delay": "Oneskorenie odpovede {position}",
+  "compose_comment_delay": "Oneskorenie prvého komentára",
   "compose_main_only": "{channel} uverejní iba hlavný príspevok.",
   "compose_tab_problems": "obsahuje chyby",
   "compose_check_content": "Skontrolujte obsah pre {channels}.",
@@ -207,5 +211,6 @@
   "compose_out_unset": "Čas ešte nie je vybraný",
   "compose_consent_first": "Najprv dokončite nastavenia pre TikTok",
   "compose_copy_unchanged": "Táto zmena sa netýka: {channels}. Prispôsobený obsah zostáva, ako je.",
-  "compose_copy_behind": "Obsah v záložke Všetky kanály sa od poslednej úpravy tejto verzie zmenil. Skontrolujte, či je táto verzia stále aktuálna."
+  "compose_copy_behind": "Obsah v záložke Všetky kanály sa od poslednej úpravy tejto verzie zmenil. Skontrolujte, či je táto verzia stále aktuálna.",
+  "compose_start_image_failed": "Obrázok sa nepodarilo pridať. Možno bol zmazaný."
 }

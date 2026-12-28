@@ -68,13 +68,14 @@ const ORGANIZATION: readonly ExportedTable[] = [
   exported(
     'access_grants',
     `workspace_id id kind name sponsor_user_id oauth_client_id oauth_redirect_origin
-     oauth_client_host scopes resource_scope rate_limit_per_min expires_at revoked_at revoked_by last_used_at created_at updated_at`,
+     oauth_client_host scopes resource_scope rate_limit_per_min expires_at revoked_at revoked_by last_used_at created_at updated_at paused_at`,
   ),
   exported(
     'standing_approvals',
     `workspace_id id grant_id social_account_id granted_by_user_id window_start window_end
-     daily_cap created_at revoked_at revoked_by_user_id`,
+     daily_cap created_at revoked_at revoked_by_user_id paused_at`,
   ),
+  exported('assistant_settings', 'workspace_id company data_version enabled_by_user_id enabled_at'),
   exported(
     'brands',
     `workspace_id id name slug default_language timezone website_url approved_domains archived_at
@@ -139,7 +140,7 @@ const CHANNELS: readonly ExportedTable[] = [
   exported(
     'rss_feeds',
     `workspace_id id url name mode template owner_user_id state paused_reason etag last_modified
-     last_checked_at last_error failing_since created_at updated_at`,
+     last_checked_at last_error failing_since created_at updated_at restore_held`,
   ),
   exported('rss_feed_channels', 'workspace_id feed_id social_account_id'),
   exported(
@@ -178,7 +179,7 @@ const POSTS: readonly ExportedTable[] = [
   ),
   exported(
     'variant_items',
-    'workspace_id id post_id variant_id position role doc doc_schema_v created_at updated_at',
+    'workspace_id id post_id variant_id position role delay_minutes doc doc_schema_v created_at updated_at',
   ),
   exported(
     'item_media',
@@ -273,7 +274,7 @@ const PUBLISHING: readonly ExportedTable[] = [
      approved_scheduled_tz approved_tolerance_min preflight preflight_acked_codes attempt_count
      cancel_requested_at remote_id remote_url published_at resolution verified_at
      last_error_code last_error_message created_at updated_at skip_signature frozen_signature
-     standing_approval_id agent_mark_exempt`,
+     standing_approval_id agent_mark_exempt restore_held`,
     {
       left: {
         'internal state': 'lease_until claimed_attempt_id provider_state provider_state_v',
@@ -283,7 +284,7 @@ const PUBLISHING: readonly ExportedTable[] = [
   exported(
     'destination_items',
     `workspace_id destination_id position role state rendered_text rendered_sha256
-     send_started_at confirmed_at remote_id remote_url reply_to_remote_id anchor`,
+     send_started_at confirmed_at remote_id remote_url reply_to_remote_id anchor delay_minutes`,
     { left: { 'internal state': 'provider_state' } },
   ),
   exported('destination_media', 'workspace_id destination_id media_asset_id'),

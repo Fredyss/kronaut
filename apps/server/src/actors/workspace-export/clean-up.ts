@@ -2,7 +2,7 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
-import { workspaceExportJobKey } from '../../infrastructure/jobs/jobs.ts';
+import { workspaceExportJobKey } from '../../infrastructure/jobs/workspace-jobs.ts';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 import type { ExportFile, ExportFiles } from './files.ts';
 import { type ExportRef, KEEP_ROW_DAYS, lockExport, markExpired } from './store.ts';

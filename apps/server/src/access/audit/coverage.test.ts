@@ -41,6 +41,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'provider_apps.register': 'provider_app.registered',
     'provider_apps.replace_secret': 'provider_app.secret_replaced',
   },
+  'actors/assistant/assistant.db.test.ts': {
+    'assistant.update': 'assistant.enabled',
+  },
   'actors/cli/cli.db.test.ts': {
     'auth.password_reset': 'user.password_reset',
   },
@@ -130,6 +133,11 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'flow/posts/schedule/signature.db.test.ts': {
     'channels.set_signature': 'channel.signature_updated',
   },
+  'actors/standing-approvals/restored.db.test.ts': {
+    'agent_auth.connected_confirm': 'grant.confirmed',
+    'grants.confirm': 'grant.confirmed',
+    'standing_approvals.confirm': 'standing_approval.confirmed',
+  },
   'identity/auth/grants/grants.db.test.ts': {
     'grants.create': 'grant.created',
     'grants.revoke': 'grant.revoked',
@@ -146,6 +154,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'identity/auth/second-factor/setup-link.db.test.ts': {
     'auth.setup_link': 'user.setup_link_mailed',
     'auth.setup_link_open': 'user.setup_link_opened',
+  },
+  'identity/auth/access-review/access-review.db.test.ts': {
+    'auth.access_review_confirm': 'user.access_reviewed',
   },
   'identity/auth/second-factor/setup.db.test.ts': {
     'auth.recovery_codes': 'user.recovery_codes_renewed',

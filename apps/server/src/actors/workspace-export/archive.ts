@@ -23,7 +23,7 @@ export function createArchive(path: string, signal: AbortSignal): Archive {
   const file = createWriteStream(path, { flags: 'wx', mode: FILE_MODE, flush: true });
   const written = pipeline(output, file, { signal });
   written.catch(() => {});
-  zip.on('error', (error) => output.destroy(error));
+  zip.on('error', (error: Error) => output.destroy(error));
   const stopped = written.then(() => {
     throw new Error('the archive closed before its last entry');
   });

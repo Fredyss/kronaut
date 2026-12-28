@@ -4,6 +4,7 @@ import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
 import type { MediaStore } from '@kronaut/media';
 import { channelRoutes } from './access/channels/routes.ts';
+import { assistantRoutes } from './actors/assistant/routes.ts';
 import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
 import { mcpRoutes } from './actors/mcp/routes.ts';
@@ -34,6 +35,7 @@ import { systemRoutes } from './base/http/system-routes.ts';
 import type { ProviderRegistry } from './base/providers/providers.ts';
 import { postRoutes } from './flow/posts/routes.ts';
 import { endCover, requestEnder } from './flow/posts/schedule/standing-end.ts';
+import { accessReviewRoutes } from './identity/auth/access-review/review-routes.ts';
 import { authenticate } from './identity/auth/authenticate.ts';
 import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
 import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
@@ -87,6 +89,7 @@ export interface ApiRouteDeps {
   readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
   readonly mailer?: Mailer | null | undefined;
+  readonly assistantConfigured?: boolean | undefined;
   readonly broker: BrokerClient;
 }
 
@@ -105,6 +108,19 @@ function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
   ];
 }
 
+function instanceRoutes({
+  http,
+  providers,
+  cronTasks,
+  broker,
+}: Pick<ApiRouteDeps, 'http' | 'providers' | 'cronTasks' | 'broker'>) {
+  const instanceAdmins = http.instanceAdmins ?? [];
+  return [
+    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins, broker }),
+    ...systemProviderAppRoutes({ providers, instanceAdmins, publicBaseUrl: http.publicBaseUrl }),
+  ];
+}
+
 function accountRoutes(deps: AuthDeps) {
   return [
     ...authRoutes(deps),
@@ -115,6 +131,7 @@ function accountRoutes(deps: AuthDeps) {
     ...setupLinkRoutes(deps),
     ...setupRoutes(deps),
     ...secondFactorChangeRoutes(deps),
+    ...accessReviewRoutes(deps),
   ];
 }
 
@@ -145,10 +162,10 @@ export function apiRoutes({
   shortenerHttp,
   metadataHttp,
   mailer = null,
+  assistantConfigured = false,
   broker,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
-  const instanceAdmins = http.instanceAdmins ?? [];
   const routes = [
     ...systemRoutes(http),
     ...accountRoutes({ ...http, keyring, mailer }),
@@ -180,14 +197,10 @@ export function apiRoutes({
     ...standingApprovalRoutes({ providers }),
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
+    ...assistantRoutes({ configured: assistantConfigured }),
     ...webhookRoutes({ keyring }),
     ...workspaceExportRoutes(exportFiles),
-    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins, broker }),
-    ...systemProviderAppRoutes({
-      providers,
-      instanceAdmins,
-      publicBaseUrl: http.publicBaseUrl,
-    }),
+    ...instanceRoutes({ http, providers, cronTasks, broker }),
     ...channelRoutes({
       db: http.db,
       keys: http.keys,

@@ -32,4 +32,6 @@ You need the right to approve on that channel. When your own key gets it, the ru
 
 **Revoke** it on the same page or on the post. Every post still scheduled under it goes back to draft at once. If a part of a thread is already live, the rest is blocked instead. The same happens when you revoke the key.
 
+After the server is restored from a backup, a standing approval is paused, and so is its key. An owner or admin who may approve on the channel confirms both on **Settings → API keys**, the key first. Until then nothing goes out under it.
+
 You get a notification each time the approval is used, and when a post loses it.

@@ -41,6 +41,14 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | archive / restore (a brand) | archivovať / obnoviť | archivovat / obnovit | An archived brand stays in history but can't take channels. |
 | workspace export | export pracovného priestoru | export pracovního prostoru | A copy of one workspace for its owner. Never "záloha"; that is a backup of the whole server. |
 | group | skupina (2–4 skupiny, 5+ skupín) | skupina (2–4 skupiny, 5+ skupin) | A saved set of channels the composer adds at once. It never grants access; not a brand. |
+| assistant | asistent | asistent | Kronaut's own writing help. Never "agent"; that is a program someone connects. |
+| brief | zadanie | zadání | What a person tells the assistant to write about. Not "brief", which only agencies say. |
+| AI company | firma s AI | firma s AI | The company whose model the assistant uses. |
+| operator | prevádzkovateľ | provozovatel | Whoever runs this Kronaut server. |
+| style (of a brand) | štýl | styl | A brand's logo, colors, fonts, layouts and tone. |
+| layout | rozloženie | rozvržení | A ready arrangement that a brand image fills. Never "template"; that is a saved text. |
+| brand image | obrázok značky | obrázek značky | An image made from a layout in the brand's style. |
+| tone | tón | tón | How a brand writes; agents read it. |
 | broker | broker | broker | The separate part of Kronaut that uses stored secrets. Kept as it is: the server's container has the same name. |
 | preset | prednastavenie (2–4 prednastavenia, 5+ prednastavení) | přednastavení | A group's starter text and channel settings for new posts. Not "predvoľba", which is a user preference, nor "šablóna", which is a template. |
 | starter text | úvodný text | úvodní text | The saved text a new post for a group starts with. |

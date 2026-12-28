@@ -33,8 +33,7 @@ export type AccessReason =
   | 'invalid';
 
 export type AccessResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly reason: AccessReason };
+  { readonly ok: true } | { readonly ok: false; readonly reason: AccessReason };
 
 export interface AccessGate {
   verify(token: string | null): Promise<AccessResult>;

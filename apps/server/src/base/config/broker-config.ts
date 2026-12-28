@@ -1,14 +1,11 @@
 import {
   brokerSocket,
-  type Env,
-  envValue,
   type LogLevel,
   type PublicUrls,
   parseLogLevel,
   parsePublicUrls,
-  type ReadFile,
-  requireEnv,
 } from './config.ts';
+import { type Env, envValue, type ReadFile, requireEnv } from './env.ts';
 
 // Only the broker's own container sees this one, so the app can't fill it and get the broker killed as hung.
 const DEFAULT_PROBE_SOCKET = '/tmp/kronaut-broker-probe.sock';

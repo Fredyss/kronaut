@@ -4,8 +4,9 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Auth, expectError } from '../../base/http/testing.ts';
+import { EXPORTS_PER_DAY } from './requests.ts';
 import { runExport } from './run.ts';
-import { EXPORTS_PER_DAY, type ExportRef } from './store.ts';
+import type { ExportRef } from './store.ts';
 import { type ExportsDb, startExports, type Tenant } from './testing/setup.ts';
 import { zipContent } from './testing/zip.ts';
 

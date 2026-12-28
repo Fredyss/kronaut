@@ -1,13 +1,16 @@
 import { execFile } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import type { PgLauncher } from './backup/pg-tools.ts';
 
 const DB = join(import.meta.dirname, '../../../../../packages/db');
 const BASELINE = join(DB, 'schema/v1.sql');
 const MIGRATIONS = join(DB, 'migrations');
-const MARK_RESTORED = /CREATE FUNCTION instance_mark_restored\(\)[\s\S]*?END \$\$;/;
+const MARK_RESTORED = /CREATE (?:OR REPLACE )?FUNCTION instance_mark_restored\(\)[\s\S]*?END \$\$;/;
 
 const execFileAsync = promisify(execFile);
 
@@ -56,4 +59,54 @@ export async function migrationSql(name: string): Promise<string> {
   const file = (await readdir(MIGRATIONS)).find((entry) => entry.endsWith(`_${name}.sql`));
   if (file === undefined) throw new Error(`no migration is called ${name}`);
   return await readFile(join(MIGRATIONS, file), 'utf8');
+}
+
+const DROP_PAUSE = `
+  DROP TRIGGER trg_restore_pause_guard ON public.access_grants;
+  DROP TRIGGER trg_restore_pause_guard ON public.standing_approvals;
+  DROP FUNCTION public.restore_pause_access(), public.trg_restore_pause_guard();
+  DROP FUNCTION public.access_grant_live(uuid, uuid), public.access_grant_ended(uuid, uuid);
+  ALTER TABLE public.access_grants DROP COLUMN paused_at;
+  ALTER TABLE public.standing_approvals DROP COLUMN paused_at;`;
+
+// Takes the schema back to before the restore pause (ADR-0111), so a test can migrate it again.
+export async function beforePause(): Promise<string> {
+  const found = MARK_RESTORED.exec(await migrationSql('restore_ends_review_links'));
+  if (found === null) throw new Error('the review link migration has no instance_mark_restored');
+  return `${DROP_PAUSE}\n${found[0].replace('FUNCTION ', 'FUNCTION public.')}`;
+}
+
+export interface LinkOwner {
+  readonly workspaceId: string;
+  readonly userId: string;
+}
+
+export async function insertKey(trx: TenantDb, { workspaceId, userId }: LinkOwner): Promise<void> {
+  await trx
+    .insertInto('access_grants')
+    .values({
+      workspace_id: workspaceId,
+      kind: 'api_key',
+      name: 'Agent',
+      sponsor_user_id: userId,
+      scopes: ['posts:read'],
+    })
+    .execute();
+}
+
+export async function insertOpenLink(
+  trx: TenantDb,
+  { workspaceId, userId }: LinkOwner,
+): Promise<void> {
+  await trx
+    .insertInto('review_links')
+    .values({
+      workspace_id: workspaceId,
+      token_hash: randomBytes(32),
+      invitee_email: 'client@outside.test',
+      invitee_email_normalized: 'client@outside.test',
+      expires_at: sql<Date>`now() + interval '7 days'`,
+      created_by: userId,
+    })
+    .execute();
 }

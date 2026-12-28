@@ -8,9 +8,11 @@ One file per feature an agent can drive. Each has the same four sections: what i
 - [API keys](./api-keys.md): create a key, see its secret once, revoke it.
 - [Channel connect](./channel-connect.md): the channel list and the add-channel dialog.
 - [Approvals](./approvals.md): the approval rule, a request and the decision on the post page.
+- [Assistant settings](./assistant-settings.md): what the assistant sends and to whom, turning it on and off.
 - [Analytics](./analytics.md): results by publish day, with filters by period, channel and post type.
 - [Source code link](./source-code-link.md): the link to the instance's source under Settings.
 - [Review page](./review-page.md): what a review link's invitee sees, and their comments.
+- [Brand images](./brand-images.md): a brand's logo, colors, fonts and tone, and an image made from a layout.
 - [Second factor](./second-factor.md): the bar, the setup link and the card under Settings → Account.
 - [Group preset](./group-preset.md): the starter text a group keeps for new posts.
 - [Workspace data](./workspace-data.md): make, download and delete an export of the workspace.

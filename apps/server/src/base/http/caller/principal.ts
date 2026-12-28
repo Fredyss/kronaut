@@ -74,11 +74,13 @@ export async function bindUserIn(
   return { principal, accessScope };
 }
 
+// The lock makes a restore wait for this write, or this write see that the restore ended the session.
 export async function sessionOpen(trx: TenantDb, sessionId: string): Promise<boolean> {
   const row = await trx
     .selectFrom('sessions')
     .select('id')
     .where('id', '=', sessionId)
+    .forKeyShare()
     .executeTakeFirst();
   return row !== undefined;
 }

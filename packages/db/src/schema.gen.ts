@@ -38,6 +38,7 @@ export interface AccessGrants {
   oauth_client_host: string | null;
   oauth_client_id: string | null;
   oauth_redirect_origin: string | null;
+  paused_at: Timestamp | null;
   rate_limit_per_min: number | null;
   resource_scope: Generated<string>;
   revoked_at: Timestamp | null;
@@ -181,6 +182,30 @@ export interface ApprovalRequests {
   state: Generated<string>;
   updated_at: Generated<Timestamp>;
   void_reason: string | null;
+  workspace_id: string;
+}
+
+export interface AssistantRuns {
+  answer: Json | null;
+  cost_micro_usd: Int8 | null;
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  id: Generated<string>;
+  idempotency_key: string;
+  model: string;
+  month: string;
+  request_hash: Buffer;
+  reserved_micro_usd: Int8;
+  state: Generated<string>;
+  user_id: string;
+  workspace_id: string;
+}
+
+export interface AssistantSettings {
+  company: string;
+  data_version: number;
+  enabled_at: Timestamp;
+  enabled_by_user_id: string;
   workspace_id: string;
 }
 
@@ -382,6 +407,7 @@ export interface DestinationConsents {
 export interface DestinationItems {
   anchor: Json | null;
   confirmed_at: Timestamp | null;
+  delay_minutes: number | null;
   destination_id: string;
   position: number;
   provider_state: Generated<Json>;
@@ -495,6 +521,7 @@ export interface InstanceState {
   paused_reason: string | null;
   publishing_paused: Generated<boolean>;
   restore_epoch: Generated<number>;
+  restore_id: string | null;
   singleton: Generated<boolean>;
   updated_at: Generated<Timestamp>;
 }
@@ -722,6 +749,7 @@ export interface PostDestinations {
   remote_id: string | null;
   remote_url: string | null;
   resolution: string | null;
+  restore_held: Generated<boolean>;
   run_at: Timestamp | null;
   scheduled_at: Timestamp | null;
   scheduled_by_grant_id: string | null;
@@ -998,6 +1026,7 @@ export interface RssFeeds {
   name: string;
   owner_user_id: string;
   paused_reason: string | null;
+  restore_held: Generated<boolean>;
   state: Generated<string>;
   template: string;
   updated_at: Generated<Timestamp>;
@@ -1103,6 +1132,7 @@ export interface StandingApprovals {
   grant_id: string;
   granted_by_user_id: string;
   id: Generated<string>;
+  paused_at: Timestamp | null;
   revoked_at: Timestamp | null;
   revoked_by_user_id: string | null;
   social_account_id: string;
@@ -1159,6 +1189,7 @@ export interface Users {
 
 export interface VariantItems {
   created_at: Generated<Timestamp>;
+  delay_minutes: number | null;
   doc: Json;
   doc_schema_v: number;
   id: Generated<string>;
@@ -1269,6 +1300,8 @@ export interface DB {
   approval_policies: ApprovalPolicies;
   approval_request_destinations: ApprovalRequestDestinations;
   approval_requests: ApprovalRequests;
+  assistant_runs: AssistantRuns;
+  assistant_settings: AssistantSettings;
   audit_events: AuditEvents;
   audit_seals: AuditSeals;
   brand_images: BrandImages;

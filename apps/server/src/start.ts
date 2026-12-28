@@ -12,9 +12,10 @@ import { type Runner, run, type Task, type TaskList } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
+import { assistantReady } from './actors/assistant/ready.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
-import { createMediaServer } from './actors/media/server.ts';
+import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
 import { type Staging, stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
@@ -24,8 +25,8 @@ import { workspaceExportTask } from './actors/workspace-export/run.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
 import { createBrokerClient } from './base/broker/client.ts';
 import { overSocket } from './base/broker/socket-exchange.ts';
-import type { Env, ServerConfig, ServerRole } from './base/config/config.ts';
-import { ConfigError } from './base/config/config.ts';
+import type { ServerConfig, ServerRole } from './base/config/config.ts';
+import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
 import { type AccessVerifier, bootAccess } from './base/http/caller/access.ts';
 import { drain, listen } from './base/http/listen.ts';
@@ -34,8 +35,8 @@ import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
 import { cronItems, cronTaskList, cronTasks } from './cron.ts';
 import { securityNoticeTask } from './identity/auth/security-notice.ts';
-import { fence } from './infrastructure/jobs/fence.ts';
 import { type Heartbeat, startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
+import { fence } from './infrastructure/jobs/instance-fence.ts';
 import { type LockSweep, openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
@@ -83,7 +84,7 @@ async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedSe
     signingKey: deriveMediaSigningKey(config.secret),
     clock,
   });
-  const http = await listen(media.fetch, config.port);
+  const http = await listen(media.fetch, config.port, MEDIA_LIMITS);
   return started(http, () => drain(http));
 }
 
@@ -260,6 +261,7 @@ async function startApi(boot: Boot): Promise<void> {
     providers,
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
+    assistantConfigured: assistantReady(config.assistant, logger),
     broker: createBrokerClient(overSocket(config.brokerSocket)),
   });
   const api = createHttpApp(deps, routes);

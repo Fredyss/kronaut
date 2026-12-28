@@ -26,7 +26,8 @@ import {
   reauthenticatedHoursAgo,
   setPolicy,
 } from '../../steps/approvals/testing.ts';
-import { oneProofAtATime, REAUTH_MAX_FAILURES } from './reauth.ts';
+import { oneProofAtATime } from './proof.ts';
+import { REAUTH_MAX_FAILURES } from './reauth.ts';
 
 const WRONG = 'not the right password';
 const lines: string[] = [];

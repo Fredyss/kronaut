@@ -2,9 +2,6 @@ import type { BaseContext } from '@kronaut/core';
 import * as z from 'zod';
 import { permanent, transient } from '../_kit/failure.ts';
 import { readJson, send } from '../_kit/http.ts';
-import { INSTAGRAM_SCOPES } from './manifest.ts';
-
-export { graphGet, longLivedToken } from '../_kit/meta-graph.ts';
 
 export const AUTHORIZE_URL = 'https://www.instagram.com/oauth/authorize';
 const TOKEN_URL = 'https://api.instagram.com/oauth/access_token';
@@ -12,8 +9,6 @@ export const GRAPH_ORIGIN = 'https://graph.instagram.com';
 export const GRAPH_VERSION = 'v26.0';
 export const PUBLISH_SCOPE = 'instagram_business_content_publish';
 export const COMMENTS_SCOPE = 'instagram_business_manage_comments';
-export { INSTAGRAM_INSIGHTS_SCOPE as INSIGHTS_SCOPE } from './manifest.ts';
-export const SCOPES = INSTAGRAM_SCOPES;
 export const PROFILE_FIELDS = 'id,user_id,username,name,account_type,profile_picture_url';
 
 const igId = z

@@ -148,6 +148,20 @@ function firstPullMs(): number {
   return (scenario.analytics?.pullHours?.[0] ?? 1) * HOUR_MS;
 }
 
+async function sendAs(destinationId: string, remoteId: string): Promise<void> {
+  fake.script({ kind: 'publish', remoteId });
+  const deps = publishDeps({
+    db,
+    providers: registry(),
+    keyring,
+    media,
+    logger,
+    workerId: 'analytics-test',
+    publicBaseUrl: BASE,
+  });
+  await runPublish(deps, { workspaceId, id: destinationId });
+}
+
 export async function publishOne(
   label: string,
   existing?: string,
@@ -168,17 +182,7 @@ export async function publishOne(
       .executeTakeFirstOrThrow(),
   );
   const remoteId = `remote-${label}-${published}`;
-  fake.script({ kind: 'publish', remoteId });
-  const deps = publishDeps({
-    db,
-    providers: registry(),
-    keyring,
-    media,
-    logger,
-    workerId: 'analytics-test',
-    publicBaseUrl: BASE,
-  });
-  await runPublish(deps, { workspaceId, id: destination.id });
+  await sendAs(destination.id, remoteId);
   const row = await owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('post_destinations as d')
@@ -194,6 +198,34 @@ export async function publishOne(
   expect(row.next_pull_at?.getTime()).toBe((row.published_at?.getTime() ?? 0) + firstPullMs());
   await pin(destination.id);
   return { ...result, publishedAt: PUBLISHED_AT };
+}
+
+export async function publishWaiting(label: string): Promise<Published> {
+  const channel = await insertAccount(label);
+  const media = fake.manifest.postTypes[0]?.media;
+  if (media === undefined) throw new Error('the fake provider has no post type');
+  fake.configureChain({ thread: { maxItems: 5, media } });
+  const { items, destinations } = draft(channel);
+  const later = { ...items[0], role: 'thread', delayMinutes: 60 };
+  const post = await scheduled(await create(ownerAuth, { items: [...items, later], destinations }));
+  const destination = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .updateTable('post_destinations')
+      .set({ run_at: sql<Date>`now() - interval '1 second'` })
+      .where('post_id', '=', internal(post.id))
+      .returning('id')
+      .executeTakeFirstOrThrow(),
+  );
+  await sendAs(destination.id, `remote-${label}`);
+  fake.configureChain({});
+  await pin(destination.id);
+  return {
+    post,
+    destinationId: destination.id,
+    channel,
+    remoteId: `remote-${label}`,
+    publishedAt: PUBLISHED_AT,
+  };
 }
 
 async function pin(destinationId: string): Promise<void> {

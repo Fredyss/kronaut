@@ -14,7 +14,7 @@ export interface Copy {
 export function copyable(role: string, { destinations }: Entry): boolean {
   return (
     canDuplicate(role) &&
-    destinations.some((d) => d.state === 'published') &&
+    destinations.some((d) => d.state === 'published' || d.publishedAt !== null) &&
     destinations.every((d) => d.state === 'published' || d.state === 'canceled')
   );
 }

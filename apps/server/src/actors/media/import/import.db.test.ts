@@ -260,12 +260,12 @@ describe('running an import', () => {
 
   it('names the member whose import brings a deleted image back, and the AI mark it sets', async () => {
     const image = pngFixture({ width: 3, height: 5 });
-    const original = await fx.ingest(b, image);
-    expect((await fx.call(b, 'DELETE', `media/${original.id}`)).status).toBe(204);
-    const { job } = await startImport(fx, b, { aiGenerated: true });
+    const original = await fx.ingest(a, image);
+    expect((await fx.call(a, 'DELETE', `media/${original.id}`)).status).toBe(204);
+    const { job } = await startImport(fx, a, { aiGenerated: true });
     expect(await runMediaImport(deps(scriptedHttp({ chunks: [image] })), job)).toBe('done');
-    const by = { actor_kind: 'user', actor_id: b.userId, sponsor_user_id: null };
-    expect(await mediaTrail(fx.db, b, uuidOf(original))).toEqual([
+    const by = { actor_kind: 'user', actor_id: a.userId, sponsor_user_id: null };
+    expect(await mediaTrail(fx.db, a, uuidOf(original))).toEqual([
       { action: 'media.deleted', ...by, surface: 'ui', has_request: true },
       { action: 'media.ai_marked', ...by, surface: 'worker', has_request: false },
       { action: 'media.restored', ...by, surface: 'worker', has_request: false },

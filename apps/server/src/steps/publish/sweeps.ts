@@ -8,11 +8,17 @@ import {
   enqueueVerify,
   ensurePublishJob,
   ensureVerifyJob,
-} from '../../infrastructure/jobs/jobs.ts';
-import { currentLaterItem, failedReason, failLaterItem, failUnsentItem } from './chain-step.ts';
+} from '../../infrastructure/jobs/destination-jobs.ts';
+import { currentItem, hasLateLimit, selectItems } from './chain.ts';
+import { failedReason, failLaterItem, failUnsentItem, laterItem } from './chain-step.ts';
 import { firstCheckAt, retry } from './plan.ts';
 import type { PublishDeps } from './task.ts';
-import { auditTransition, type DestinationRef, transition } from './transition.ts';
+import {
+  auditTransition,
+  type DestinationRef,
+  holdAfterRestore,
+  transition,
+} from './transition.ts';
 
 export type SweepDeps = Pick<PublishDeps, 'db' | 'logger' | 'now' | 'randomInt'>;
 
@@ -41,6 +47,7 @@ async function lockDestination(trx: TenantDb, row: SweepRow) {
       'claimed_attempt_id',
       'cancel_requested_at',
       'run_at',
+      'restore_held',
       sql<boolean>`run_at <= now()`.as('due'),
       sql<boolean>`lease_until < now() - interval '30 seconds'`.as('expired'),
       sql<boolean>`instance_paused()`.as('paused'),
@@ -90,8 +97,7 @@ async function quarantine(deps: SweepDeps): Promise<number> {
     if (!WAITING.includes(dest.state) || dest.due !== true || dest.paused !== true) {
       return undefined;
     }
-    await transition(trx, ref, { state: 'blocked', reason: 'restore_quarantine' });
-    await auditTransition(trx, ref, { state: 'blocked', reason: 'restore_quarantine' }, null);
+    await holdAfterRestore(trx, ref);
     return true;
   });
   if (blocked.length > 0) {
@@ -137,7 +143,7 @@ async function reap(
   deps: SweepDeps,
   trx: TenantDb,
   { ref, dest }: Locked,
-): Promise<'retry' | 'verifying' | 'failed' | 'canceled' | undefined> {
+): Promise<'retry' | 'verifying' | 'failed' | 'canceled' | 'held' | undefined> {
   if (dest.state !== 'publishing' || dest.expired !== true || dest.paused === true) {
     return undefined;
   }
@@ -164,6 +170,10 @@ async function reap(
       .execute();
   }
 
+  if (dest.restore_held) {
+    await holdAfterRestore(trx, ref, attemptId);
+    return 'held';
+  }
   if (dest.cancel_requested_at !== null) {
     await transition(trx, ref, {
       state: 'canceled',
@@ -191,9 +201,10 @@ async function reapUnsent(
   attemptId: string,
 ): Promise<'retry' | 'failed'> {
   const { workspaceId, id } = ref;
-  const later = await currentLaterItem(trx, { workspaceId, id });
+  const items = await selectItems(trx, { workspaceId, id });
+  const later = laterItem(currentItem(items));
   const deadline =
-    dest.deadline_at === null || later !== undefined ? null : dest.deadline_at.getTime();
+    dest.deadline_at === null || !hasLateLimit(items) ? null : dest.deadline_at.getTime();
   const retried = retry('interrupted_safe', 'interrupted', {
     afterPublic: false,
     attemptCount: dest.attempt_count,
@@ -234,7 +245,7 @@ export async function reapLeases(deps: SweepDeps): Promise<string> {
     reap(deps, trx, locked),
   );
   const count = (kind: string) => reaped.filter((result) => result === kind).length;
-  return `retry=${count('retry')} verifying=${count('verifying')} failed=${count('failed')} canceled=${count('canceled')}`;
+  return `retry=${count('retry')} verifying=${count('verifying')} failed=${count('failed')} canceled=${count('canceled')} held=${count('held')}`;
 }
 
 export async function reconcile(deps: SweepDeps): Promise<string> {

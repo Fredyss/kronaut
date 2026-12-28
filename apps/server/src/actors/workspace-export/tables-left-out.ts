@@ -9,7 +9,7 @@ export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
     'user_recovery_codes',
   ],
   'only the id, name and email of a member go out, in members.json': ['users'],
-  'stored answers that are gone within days': ['idempotency_keys'],
+  'stored answers that are gone within days': ['assistant_runs', 'idempotency_keys'],
   'work in progress': ['account_metric_pulls', 'destination_metric_pulls', 'media_imports'],
   'made again from the master': ['media_renditions'],
   'a copy of what other tables say, or belonging to one member': [

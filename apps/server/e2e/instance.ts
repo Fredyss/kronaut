@@ -63,6 +63,7 @@ function config(
     workerId: 'e2e-api',
     webDir: WEB_DIR,
     smtp: null,
+    assistant: { apiKey: 'e2e-no-key', model: 'claude-sonnet-5-6', monthlyCapUsd: 10 },
     instanceAdmins: [],
     sourceUrl: DEFAULT_SOURCE_URL,
     brokerSocket: join(dataDir, 'broker.sock'),
@@ -75,7 +76,8 @@ async function boot(
 ): Promise<Seeded & { server: StartedServer; broker: StartedBroker; baseUrl: string }> {
   const logger = pino({ level: process.env.E2E_LOG === undefined ? 'silent' : 'info' });
   const env = { KRONAUT_KEK_1: randomBytes(32).toString('base64') };
-  const settings = config(test, await freePort(), await freePort(), dataDir);
+  const mediaPort = await freePort();
+  const settings = config(test, await freePort(), mediaPort, dataDir);
   await installQueue(test);
   const seeded = await seed({
     test,
@@ -95,11 +97,14 @@ async function boot(
     },
     { logger, env },
   );
-  const server = await startServer(settings, {
+  const options = {
     logger,
     env,
-    onFailure: (err) => logger.error({ err }, 'server failed'),
-  });
+    onFailure: (err: unknown) => logger.error({ err }, 'server failed'),
+  };
+  const media = await startServer({ ...settings, role: 'media', port: mediaPort }, options);
+  const api = await startServer(settings, options);
+  const server = { ...api, stop: async () => void (await Promise.all([api.stop(), media.stop()])) };
   return { server, broker, baseUrl: settings.publicUrl.origin, ...seeded };
 }
 

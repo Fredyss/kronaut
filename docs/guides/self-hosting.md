@@ -1,6 +1,6 @@
 # Self-hosting Kronaut
 
-From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs six containers: `app` (`--role=all`), `broker` (`--role=broker`, which will hold the channel tokens), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port. Cloudflare Tunnel is the only way in.
+From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs six containers: `app` (`--role=all`), `broker` (`--role=broker`, which will hold the channel tokens), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port, and Cloudflare Tunnel is the only way in, unless you turn on [direct media](#direct-media), which publishes the media files alone.
 
 Replace `example.com` with your own domain throughout.
 
@@ -17,7 +17,7 @@ To serve a website and docs from the same server, read [Website and docs](websit
 
 ### Firewall (recommended)
 
-Kronaut needs no incoming port, so close everything except your SSH access. Also stop containers from reaching services that run on the server itself, such as SSH: Docker's internal networks cut a container off from the internet, not from the host. With `ufw`, on Debian or Ubuntu:
+Kronaut needs no incoming port, apart from 80 and 443 with [direct media](#direct-media), so close everything except your SSH access. Also stop containers from reaching services that run on the server itself, such as SSH: Docker's internal networks cut a container off from the internet, not from the host. With `ufw`, on Debian or Ubuntu:
 
 ```sh
 sudo ufw default deny incoming
@@ -28,8 +28,9 @@ sudo ufw enable
 ```
 
 - The two ranges are the ones Docker takes its networks from by default. If you reach the server from an address in one of them, for example over a home network or a VPN, leave that line out or you lock yourself out. Keep your SSH session open and try a second one before you close it.
-- If something else on the server serves visitors, allow its ports too, for example `sudo ufw allow 443/tcp`. If one of its containers must reach a service on the host, allow that first.
-- Check with `sudo ufw status numbered`: the two `DENY` lines come before the `ALLOW` lines.
+- If something else on the server serves visitors, allow its ports too, for example `sudo ufw allow 443/tcp`. If one of its containers must reach a service on the host, add that exception after the two deny lines, so that it ends up above them: `sudo ufw prepend allow in from <container subnet> to any port <port> proto tcp`.
+- `ufw` does not filter ports that Docker publishes. Kronaut publishes none, or only 80 and 443 with direct media. If `docker ps` shows a port on `0.0.0.0` for another container, bind it to `127.0.0.1` in that stack or block it in your provider's firewall.
+- Check with `sudo ufw status numbered`: the two `DENY` lines come before the `ALLOW` lines, except for an exception you added for a container.
 
 ## 2. Install
 
@@ -102,6 +103,21 @@ These are the dashboard names as of 2026-10-24. Sources:
    |---|---|---|
    | `kronaut` | `example.com` | `http://app:3000` |
    | `media` | `example.com` | `http://media:3000` |
+
+### Direct media
+
+Cloudflare's Free, Pro and Business plans don't allow video through their network without one of its paid services ([Cloudflare's page](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/), checked 2026-12-27). If you publish video, let `media.example.com` reach your server directly. The app stays behind the tunnel and Access. The cost: anyone can look up your server's address, and ports 80 and 443 are open, so nothing else on the server may use them.
+
+1. **DNS:** delete the `media` route from the tunnel, and its DNS record if one is left. Under **DNS > Records**, add an `A` record `media` with your server's IPv4 address and the proxy status **DNS only** (grey cloud).
+2. **Firewall:** open TCP ports 80 and 443 in your provider's firewall, if it has one. `ufw` needs no rule, because Docker opens the ports it publishes.
+3. **Turn it on:** in `.env`, set `COMPOSE_FILE=compose.yaml:compose.media.yaml`, with `:compose.sites.yaml` at the end if you also serve [a website and docs](website-and-docs.md). `KRONAUT_MEDIA_URL` must be `https://` and the domain name alone, without a port or path. On a server that already runs Kronaut, run `docker compose up -d`; on a new one, [step 4](#4-start) does it.
+4. **Check, once Kronaut runs:** `curl -i https://media.example.com/m/x` answers 404 over HTTPS, without a certificate error. A 502 means that `media` isn't running; for anything else, read `docker compose logs media-tls`.
+
+The `media-tls` container (Caddy) gets a certificate from Let's Encrypt or ZeroSSL by itself and renews it. It passes on only `GET` and `HEAD` requests for media files, whose links are signed and expire. It can reach the media container, but not the app or the database.
+
+- **Limits:** at most 128 downloads run at the same time and the rest wait, so a burst of requests can't use up the server's memory. A download is cut off after 15 minutes, waiting included, so the largest video (300 MB) needs about 3 Mbit/s of upload speed for each network that fetches it at the same time. A flood, or many slow downloads at once, can still slow down or stop media while it lasts; the app is behind the tunnel and isn't on this address.
+- **Your own `compose.override.yaml`:** Docker stops reading it by itself once `COMPOSE_FILE` is set. Add `:compose.override.yaml` at the end if you use one.
+- **Turn it off:** take `compose.media.yaml` out of `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`, delete the `A` record, add the `media` route from [Tunnel](#tunnel) back and close ports 80 and 443.
 
 ### Access
 
@@ -206,6 +222,24 @@ Kronaut can email in-app notifications, such as approval requests, through your 
    ```
 
 3. Apply both: `docker compose up -d --force-recreate app`.
+
+### Built-in assistant (optional)
+
+Kronaut is getting an assistant that suggests posts from a short brief. This version only has its settings: with a key set, owners and admins can turn it on at `/settings/assistant`, but nothing is sent to an AI company yet. It uses Claude from Anthropic, on your account and at your cost.
+
+1. In the [Claude Console](https://platform.claude.com/settings/workspaces), create a workspace for Kronaut and set its **Monthly spend limit** under **Spend limits**. This limit holds even when Kronaut's own count is wrong, for example after you restore a backup.
+2. On the [API keys](https://platform.claude.com/settings/keys) page, choose that workspace and select **Create key**. Put the key on the server and fix its owner:
+
+   ```sh
+   rm -f ../../secrets/ai_api_key
+   (umask 077; cat > ../../secrets/ai_api_key)   # paste the key, press Enter, then Ctrl-D
+   sh init-secrets.sh
+   ```
+
+3. In `.env`, set `KRONAUT_AI_MODEL` and `KRONAUT_AI_MONTHLY_CAP_USD`; the comments in `.env.example` list the models. Then add `COMPOSE_FILE=compose.yaml:compose.assistant.yaml`, or add `:compose.assistant.yaml` to that line if you already have one, for example for the [website and docs](website-and-docs.md). With this line set, Docker no longer reads a `compose.override.yaml` by itself; add it to the end of the list if you use one.
+4. Apply it: `docker compose up -d --force-recreate app`.
+
+To take the key away again, remove `:compose.assistant.yaml` from the line and run the same command.
 
 ## 5. Provider apps
 
@@ -350,10 +384,14 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
-  Everyone has to sign in again. The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
-- **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
-- **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
-- **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.
+  Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. For the same reason API keys, connected agents and standing approvals are paused until an owner or admin confirms each one. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
+
+  1. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again.
+  2. Review the posts that were due, and cancel those that had gone out already. Posts that were being sent show up in the inbox after the release.
+  3. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
+- **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
+- **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.
+- **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically, unless `.env` sets `COMPOSE_FILE`: then add it there. When you are done, delete it and take it out of `COMPOSE_FILE`.
 
   ```yaml
   services:
@@ -392,6 +430,7 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
 - **Settings → System says the broker is unreachable or doesn't answer,** or `broker` keeps restarting: run `docker compose logs broker` and read the last line with `"level":60`.
   - `password authentication failed`: `migrate` sets this password on every run. Run `docker compose up -d --force-recreate migrate broker`.
   - `must be a login of kronaut_broker alone`: somebody changed the database roles by hand. The message says what is wrong. Take that change back; running `migrate` again repairs the attributes and memberships of the login itself.
+  - `too many connections for role "kronaut_app_login"` in the log of `app`: that login may hold 75 connections, which is enough for this stack. If you run more copies of `app`, see [Operations](../architecture/11-operations.md).
   - Anything else: fix the cause, then run `docker compose up -d broker`. A running app keeps working meanwhile, but `docker compose up -d` starts a new one only once `broker` is healthy.
 - **`Permission denied` when you write a file in `secrets/`:** the file belongs to a container user already. Delete it with `rm -f`, write it again and rerun `sh init-secrets.sh`.
 - **`backup` logs `EACCES`:** `data/backups` doesn't belong to uid 65532. Rerun `sh init-secrets.sh`, then `docker compose restart backup`. The script doesn't touch a directory you set in `KRONAUT_BACKUP_DIR`; for that one see [§6](#6-backups-upgrades-and-logs).
@@ -402,7 +441,7 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
 - **A provider can't fetch `/oauth/…`:** the bypass application is missing, or its path doesn't match. Test with `curl -i https://kronaut.example.com/oauth/bluesky/oauth-client-metadata.json` from a machine that isn't logged in to Access.
 - **The tunnel is down:**
   - Run `docker compose logs cloudflared`. "Provided Tunnel token is not valid" means the token file is wrong: rewrite it as in step 3, rerun `init-secrets.sh`, then run `docker compose restart cloudflared`.
-  - Check that the route Service URLs are exactly `http://app:3000` and `http://media:3000`.
+  - Check that the route Service URLs are exactly `http://app:3000` and `http://media:3000`. With [direct media](#direct-media) there is no `media` route.
   - `cloudflared` waits for `app` to be healthy, so check `docker compose ps` first.
 - **`migrate` fails:** run `docker compose logs migrate`.
   - `password authentication failed`: the secrets were regenerated after the database volume was created. The init script in `postgres-init/` creates the login roles only on the volume's first start. Restore the old `secrets/`, or, on a stack with no data yet, run `docker compose down -v` and start again.
@@ -413,4 +452,4 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
   - The file's owner doesn't match the container user. Rerun `sh init-secrets.sh`. It sets `postgres_*` to uid 70 and everything else to uid 65532, all `0400`.
   - Rootless Docker and `userns-remap` shift uids, so the script's owners won't match there. Run the stack with rootful Docker, or chown the files to the remapped uids yourself.
   - On SELinux hosts, the bind-mounted files may also need a label: `chcon -t container_file_t ../../secrets/*`.
-- **`bind source path does not exist` for a secret:** a file is missing from `secrets/`. Rerun `init-secrets.sh`; it prints what it created. `cloudflared_token` is the only file you add yourself.
+- **`bind source path does not exist` for a secret:** a file is missing from `secrets/`. Rerun `init-secrets.sh`; it prints what it created. The files you add yourself are `cloudflared_token` and, with the [assistant](#built-in-assistant-optional), `ai_api_key`.

@@ -17,11 +17,7 @@ export interface GrantEvent {
 }
 
 export type RevokeReason =
-  | 'code_reused'
-  | 'refresh_reused'
-  | 'replaced'
-  | 'client_revoked'
-  | 'family_expired';
+  'code_reused' | 'refresh_reused' | 'replaced' | 'client_revoked' | 'family_expired';
 
 function actorColumns(actor: OAuthActor) {
   if (actor.kind === 'system') return { actor_kind: 'system', actor_id: null };

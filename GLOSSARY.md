@@ -4,6 +4,14 @@
 
 **Destination:** one post on one channel. A post has a destination for each channel it goes to; each destination is scheduled, published, failed or canceled on its own.
 
+**Part:** the main post, a reply or the first comment of one destination. Parts go out one after another. Avoid: item in user-facing text (the code's word).
+
+**Live:** a destination whose main post is on the network, also while later parts are still to come. It is published once its last part is out.
+
+**Delay:** how long a reply or the first comment waits after the part before it is live. It is approved with the text. Not a time on the clock, and not a post that runs late.
+
+**Waiting part:** a part of a live destination that isn't out yet because its delay is still running. Cancel, or a lost right, stops it like a scheduled post; the live post stays.
+
 **Campaign:** in agent tools, one post with its destinations across channels. Not a series of posts.
 
 **Channel:** one connected account, page or board on a social network that posts are published to.
@@ -26,9 +34,11 @@
 
 **Approval:** a person's decision that a post may be scheduled as it is. Only people approve; an API key or agent never does.
 
-**Standing approval:** a person's approval given ahead of time for one agent (an API key or a connected agent), one channel and a time window, with a daily cap. Posts that agent schedules there need no approval of each one; it doesn't look at the content, and only revoking it, or ending the agent's key or connection, stops the agent.
+**Standing approval:** a person's approval given ahead of time for one agent (an API key or a connected agent), one channel and a time window, with a daily cap. Posts that agent schedules there need no approval of each one; it doesn't look at the content, and only revoking it, ending the agent's key or connection, or a restore pause stops the agent.
 
 **Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval, a standing approval for the agent, or an exempt policy grants it; an agent never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
+
+**Restore pause:** the state of an API key, connected agent or standing approval that a restore brought back and that no owner or admin has confirmed yet. It does nothing until then. Not the same as paused publishing, which holds back every post on the server.
 
 **API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace. Avoid in user-facing text: grant (the code, the `/grants` routes and ADR-0013 call it an access grant).
 
@@ -93,8 +103,6 @@
 **Unconfirmed:** a destination whose post may or may not have gone out, after checking couldn't tell. Kronaut never sends it again on its own; a person checks the network, then marks it published or sends it again.
 
 **Broker:** the separate piece of Kronaut that alone can use the stored secrets of workspaces and people. The rest of Kronaut asks it for a result and never gets a stored secret.
-
-**Part:** the main post of a destination, or one of its replies or comments. Parts go out in order, each on its own.
 
 **Send record:** what the broker knows about each part it sent: that it is live, that it may be live, or that it isn't.
 

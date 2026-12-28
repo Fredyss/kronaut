@@ -72,6 +72,14 @@ function workspacePages(settingsRoute: SettingsRoute) {
     }),
     createRoute({
       getParentRoute: () => settingsRoute,
+      path: 'brands/$brandId',
+      component: lazyRouteComponent(
+        () => import('./routes/settings/settings-brand-style.tsx'),
+        'BrandStylePage',
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
       path: 'groups',
       component: lazyRouteComponent(
         () => import('./routes/settings/settings-groups.tsx'),
@@ -110,19 +118,30 @@ function workspacePages(settingsRoute: SettingsRoute) {
         'ShortLinkSettingsPage',
       ),
     }),
-    createRoute({
-      getParentRoute: () => settingsRoute,
-      path: 'workspace-data',
-      component: lazyRouteComponent(
-        () => import('./routes/settings/settings-workspace-data.tsx'),
-        'WorkspaceDataSettingsPage',
-      ),
-    }),
   ] as const;
+}
+
+function workspaceDataPage(settingsRoute: SettingsRoute) {
+  return createRoute({
+    getParentRoute: () => settingsRoute,
+    path: 'workspace-data',
+    component: lazyRouteComponent(
+      () => import('./routes/settings/settings-workspace-data.tsx'),
+      'WorkspaceDataSettingsPage',
+    ),
+  });
 }
 
 function integrationPages(settingsRoute: SettingsRoute) {
   return [
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: 'assistant',
+      component: lazyRouteComponent(
+        () => import('./routes/settings/settings-assistant.tsx'),
+        'AssistantSettingsPage',
+      ),
+    }),
     createRoute({
       getParentRoute: () => settingsRoute,
       path: 'workspace-apps',
@@ -169,6 +188,7 @@ export function settingsRoutes(appRoute: AppRoute) {
   return settingsRoute.addChildren([
     ...accountPages(settingsRoute),
     ...workspacePages(settingsRoute),
+    workspaceDataPage(settingsRoute),
     ...integrationPages(settingsRoute),
   ]);
 }

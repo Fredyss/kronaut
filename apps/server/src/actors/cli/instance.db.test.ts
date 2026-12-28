@@ -13,8 +13,8 @@ import {
   type TestInstance,
 } from '../../base/http/testing.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
-import { restoreComplete } from './instance.ts';
-import { migrationSql, olderMarkRestored } from './testing.ts';
+import { release, restoreComplete } from './instance.ts';
+import { beforePause, migrationSql, olderMarkRestored } from './testing.ts';
 
 const CLI = { kind: 'cli' } as const;
 const CLI_PATH = join(import.meta.dirname, '../../cli.ts');
@@ -69,7 +69,53 @@ describe('kronaut restore-complete', () => {
     expect(await anySession()).toBe(0);
   });
 
+  it('asks to migrate when the schema ends links but pauses no agents, and releases nothing', async () => {
+    await rows(sql.raw(await beforePause()));
+    await expect(restoreComplete({ db: operator, logger })).rejects.toThrow('kronaut migrate');
+    await expect(release({ db: operator, logger }, randomUUID())).rejects.toThrow(
+      'kronaut migrate',
+    );
+    expect(await rows(sql`select publishing_paused from instance_state`)).toEqual([
+      { publishing_paused: true },
+    ]);
+
+    const pauses = () =>
+      rows(
+        sql`select detail from security_events where kind = 'instance.access_paused' order by id`,
+      );
+    const before = await pauses();
+    await rows(sql.raw(await migrationSql('restore_pause')));
+    expect(await pauses()).toEqual([
+      ...before,
+      { detail: { agents_paused: 0, standing_approvals_paused: 0 } },
+    ]);
+    await restoreComplete({ db: operator, logger });
+    await release({ db: operator, logger }, randomUUID());
+  });
+
+  it.each(['posts', 'feeds'])(
+    'releases nothing on a schema that cannot hold %s back',
+    async (what) => {
+      await restoreComplete({ db: operator, logger });
+      await rows(sql.raw(`drop function restore_hold_${what}()`));
+      try {
+        await expect(release({ db: operator, logger }, randomUUID())).rejects.toThrow(
+          'kronaut migrate',
+        );
+        expect(await rows(sql`select publishing_paused from instance_state`)).toEqual([
+          { publishing_paused: true },
+        ]);
+      } finally {
+        const migration = await migrationSql(`restore_holds_${what}`);
+        const from = migration.indexOf(`CREATE FUNCTION restore_hold_${what}`);
+        await rows(sql.raw(migration.slice(from)));
+      }
+    },
+  );
+
   it('pauses an older schema, asks to migrate, and works after that', async () => {
+    await rows(sql.raw(await beforePause()));
+    await rows(sql`drop function restore_end_review_links()`);
     await rows(sql`drop function second_factor_missing(text), second_factor_clear(uuid)`);
     await rows(sql.raw(await olderMarkRestored()));
     await rows(sql`update instance_state set publishing_paused = false, paused_reason = null`);
@@ -83,8 +129,23 @@ describe('kronaut restore-complete', () => {
     expect(await anySession()).toBe(1);
 
     await rows(sql.raw(await migrationSql('second_factor_recovery')));
+    await rows(sql.raw(await migrationSql('restore_ends_review_links')));
+    await rows(sql.raw(await migrationSql('restore_pause')));
     await restoreComplete({ db: operator, logger });
     expect(await anySession()).toBe(0);
+  });
+
+  it('names a restore that ran before restores had names, and only that one', async () => {
+    const migrate = async (epoch: number) => {
+      await rows(sql`drop trigger trg_instance_state_restore_id on instance_state`);
+      await rows(sql`drop function instance_state_restore_id()`);
+      await rows(sql`alter table instance_state drop column restore_id`);
+      await rows(sql`update instance_state set restore_epoch = ${epoch}`);
+      await rows(sql.raw(await migrationSql('restore_mark')));
+      return await rows(sql`select restore_id is not null as named from instance_state`);
+    };
+    expect(await migrate(1)).toEqual([{ named: true }]);
+    expect(await migrate(0)).toEqual([{ named: false }]);
   });
 });
 

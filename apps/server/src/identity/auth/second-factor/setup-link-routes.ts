@@ -13,6 +13,7 @@ import {
 import { normalizeEmail } from '../email.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { clearAttempts, type LoginAttempt } from '../login-attempts.ts';
+import { SIGNED_TOKEN_MAX_LENGTH } from '../one-time-tokens/signed-token.ts';
 import {
   openSession,
   recordWrongPassword,
@@ -23,7 +24,6 @@ import { verifyPassword } from '../password.ts';
 import { readUser } from '../profile.ts';
 import { actorOf, lockForSession } from '../reauth.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
-import { SIGNED_TOKEN_MAX_LENGTH } from '../signed-token.ts';
 import { lookupLogin } from '../store.ts';
 import { lockAccount } from './account.ts';
 import {
