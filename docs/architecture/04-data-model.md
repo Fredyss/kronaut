@@ -35,7 +35,8 @@
 - `0074_restore_holds_feeds`: `restore_held` on `rss_feeds` (ADR-0020), set on every feed by `restore_hold_feeds()`, which no role may call and which also turns `requested` items into `drafted`. `instance_release()` calls it together with `restore_hold_posts()` and adds `feeds_held` to its event; `kronaut release` looks for it too.
 - `0075_assistant`: the built-in assistant ([PRD-011](../specs/PRD-011-built-in-assistant.md)). `assistant_settings` holds a workspace's opt-in: `company`, `data_version`, `enabled_by_user_id`, `enabled_at`; no row means none. `assistant_runs`, for the calls to the model, has no writer yet: `user_id` + `idempotency_key` (unique per workspace), `request_hash`, `state` (`running`, `done` or `failed`), `answer`, the `month` the money was reserved in, `reserved_micro_usd` and `cost_micro_usd` (NULL while unknown), `model`. It never holds a prompt or a brief. An `internal_ai` grant has exactly the scope `posts:draft` (`ck_access_grants_assistant_scopes`) and takes no token: a token needs an existing grant of another kind (`trg_grant_token_kind_guard`, KR006). The workspace, id and kind of any grant never change, and a revoked `internal_ai` grant stays revoked (`trg_access_grant_identity_guard`, KR005).
 - `0076_access_grants_assistant_index`: the partial unique index `ux_access_grants_assistant` on `access_grants (workspace_id, sponsor_user_id) WHERE kind = 'internal_ai' AND revoked_at IS NULL`: one live assistant grant per member.
-- `0077_restore_turns_assistant_off`: a trigger on `instance_state.restore_epoch` deletes every row of `assistant_settings`, so a restore turns the assistant off in every workspace, since a backup can't know who turned it off later. The migration itself also clears the table once, for a backup from before the trigger.
+- `0077_restore_mark`: `instance_state.restore_id` names the last restore. A trigger sets a new one whenever `restore_epoch` changes, because restoring one backup twice gives the same epoch. One-time links and half-done sign-ins are bound to both.
+- `0078_restore_turns_assistant_off`: a trigger on `instance_state.restore_epoch` deletes every row of `assistant_settings`, so a restore turns the assistant off in every workspace, since a backup can't know who turned it off later. The migration itself also clears the table once, for a backup from before the trigger.
 
 **Conventions**
 
@@ -63,7 +64,7 @@
 
 | Group | Tables |
 |---|---|
-| Instance | `instance_state` (restore_epoch, publishing_paused, instance_id), `worker_heartbeats`, `cron_runs` |
+| Instance | `instance_state` (restore_epoch, restore_id, publishing_paused, instance_id), `worker_heartbeats`, `cron_runs` |
 | Billing seam (ADR-0019) | `organizations`, `entitlement_overrides`, `usage_counters` |
 | Identity | `users`, `sessions`, `user_recovery_codes`, `security_events`, `memberships` (role + `can_approve`), `deletion_receipts` |
 | Context | `brands`, `brand_logos`, `brand_styles` (one per brand: colours, fonts, layouts, tone, `version`; ADR-0105), `locations`, `campaigns`, `account_groups`, `account_group_members` |

@@ -521,6 +521,7 @@ export interface InstanceState {
   paused_reason: string | null;
   publishing_paused: Generated<boolean>;
   restore_epoch: Generated<number>;
+  restore_id: string | null;
   singleton: Generated<boolean>;
   updated_at: Generated<Timestamp>;
 }

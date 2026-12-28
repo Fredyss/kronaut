@@ -3,7 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { constantTimeEqual, TOKEN_PREFIX } from '../../../base/crypto/crypto.ts';
-import { issueToken, type VerifiedToken, verifyToken } from '../signed-token.ts';
+import { issueToken, type VerifiedToken, verifyToken } from '../one-time-tokens/signed-token.ts';
 import { accountBinding, type LockedAccount, lockAccount } from './account.ts';
 
 const LINK = { prefix: TOKEN_PREFIX.setupLink, ttlSeconds: 15 * 60 } as const;

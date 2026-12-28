@@ -22,7 +22,7 @@ import {
   redirectCode,
   registerAgent,
 } from '../oauth/testing.ts';
-import { issueResetToken } from '../reset-token.ts';
+import { issueResetToken } from '../one-time-tokens/reset-token.ts';
 import {
   begin,
   codeFor,
@@ -34,6 +34,7 @@ import {
   setupRig,
   withFactor,
 } from '../second-factor/testing/setup-rig.ts';
+import { NEVER_RESTORED } from '../testing.ts';
 import { lockSponsor } from './lock.ts';
 
 const NEW_PASSWORD = 'another long password 42';
@@ -180,6 +181,7 @@ describe('checking keys and agents after a sign-in change (AUTH-06)', () => {
     const token = issueResetToken(rig.instance.deps.keys.reset, {
       userId: who.id,
       passwordHash: user?.hash ?? null,
+      restored: NEVER_RESTORED,
       now: rig.now(),
     });
     expect((await post(rig, 'password', { token, password: NEW_PASSWORD })).status).toBe(200);
@@ -267,6 +269,7 @@ describe('checking keys and agents after a sign-in change (AUTH-06)', () => {
     const token = issueResetToken(rig.instance.deps.keys.reset, {
       userId: id,
       passwordHash: null,
+      restored: NEVER_RESTORED,
       now: rig.now(),
     });
     const cookie = cookieOf(await post(rig, 'password', { token, password: NEW_PASSWORD }));
@@ -306,6 +309,20 @@ describe('whose keys and agents it shows (AUTH-06)', () => {
     expect((await listed(who.cookie)).map(({ id, canRevoke }) => [id, canRevoke])).toEqual([
       [key, false],
     ]);
+  });
+
+  it('asks about a key written in the same millisecond as the confirmation', async () => {
+    const who = await owner('tie');
+    await addKey(who.workspaceId, who.id);
+    await changePassword(who.cookie);
+    expect(await confirmAll(who.cookie)).toBe(204);
+    expect(await due(who.cookie)).toBe(false);
+    await rig.rows(sql`
+      insert into access_grants (id, workspace_id, kind, name, sponsor_user_id, scopes, created_at)
+      select overlay(id::text placing '7000-8000-000000000000' from 15)::uuid,
+             ${who.workspaceId}, 'api_key', 'Tie', ${who.id}, '{posts:read}', now()
+        from security_events where user_id = ${who.id} and kind = 'user.access_reviewed'`);
+    expect(await due(who.cookie)).toBe(true);
   });
 
   it('shows a key that waits for its confirmation after a restore', async () => {
