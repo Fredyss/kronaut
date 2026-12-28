@@ -96,7 +96,7 @@ function bindLogout(deps: AuthDeps) {
   return bindRoute(logoutRoute, async (_input, ctx) => {
     const session = requireSession(ctx);
     await deps.db.withActor({ kind: 'user', id: session.userId }, (trx) =>
-      revokeSession(trx, session.sessionId),
+      revokeSession(trx, session),
     );
     ctx.clearCookie(SESSION_COOKIE);
     return { body: undefined };

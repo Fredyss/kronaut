@@ -218,7 +218,7 @@ async function saveAsCaller<T>(
   const { workspace_id: workspaceId, user_id: id } = record;
   try {
     return await deps.db.withTenant(workspaceId, { kind: 'user', id }, async (trx) => {
-      const open = await sessionOpen(trx, session.sessionId);
+      const open = await sessionOpen(trx, session);
       if (!open) throw new ConnectFailure('session_mismatch');
       requireConnect(await bindUserForWrite(trx, workspaceId, session), workspaceId, ctx.now);
       return await save(trx);
