@@ -36,7 +36,7 @@ Setting one up stays voluntary until step 6.
 
 The [Glossary](../../GLOSSARY.md) changes in slice 1:
 
-- **Passkey** (new): a key on a person's device or in their password manager that signs them in to Kronaut after a fingerprint, a face or a PIN. Kronaut keeps only its public half. Avoid: key alone (that is an API key), sign-off key (that signs off posts).
+- **Passkey** (new): a key on a person's device or in their password manager that signs them in to Kronaut after a fingerprint, a face or a PIN. Kronaut keeps only its public half. The one that signs off posts is a sign-off key, never just a passkey. Avoid: key alone (that is an API key).
 - **Second factor:** what a person proves besides, or instead of, their password: a passkey, a code from an authenticator app, or a recovery code.
 - **Recovery code:** one of ten codes, each good for one sign-in with the password when the passkey or the authenticator app is gone.
 - **Step-up:** confirming who you are before approving. A passkey does it alone; otherwise the password, with a code when an authenticator app is set up.
@@ -64,7 +64,7 @@ The waits after wrong passwords and codes never hold up a passkey. Only the limi
 The dialog that asks for password and code today offers the passkey first when the account has one that counts. It is enough alone, for:
 
 - step-up before approving, and the other places that ask for it;
-- changing the password. The current password isn't asked for then, so someone who forgot it can set a new one. The new one must still differ from it (422 `unchanged`);
+- changing the password. The current password isn't asked for then, so someone who forgot it can set a new one. The new one must still differ from it (422 `unchanged`), and is compared with it only after the passkey was accepted. Otherwise a stolen session could test guesses without them being counted;
 - every factor change below, and new recovery codes.
 
 **A password alone no longer confirms anything on an account that has a passkey,** also when it has no authenticator app.
@@ -86,21 +86,23 @@ The setup page offers "Passkey (recommended)" and "Authenticator app". Then:
 3. **First factor:** the page shows ten recovery codes, as with the authenticator app. Every other session ends, this one gets a new cookie, counts as opened with `passkey` and as just authenticated.
 4. **A further one:** no new codes and no session ends. Codes come with the first factor.
 5. The right to set up ends in the same transaction. The person gets an email.
+6. A further one added with proof leaves the session as just authenticated, as an accepted proof does in the setup of the app today.
 
-A passkey added on a recovery code leaves the session as `recovery_code`: it can't approve until the person confirms, which the new passkey can do.
+A passkey added on a recovery code leaves the session as `recovery_code`: it can't approve until the person confirms, which the new passkey can do. The page then offers to remove the lost factor. Only that removal ends the other sessions, for example on a lost phone, so the page says so.
 
-Adding an **authenticator app** beside a passkey follows the same table and rules 4 and 5. Replacing an app works as today and makes new codes; a passkey may prove it.
+Adding an **authenticator app** beside a passkey follows the same table and rules 4 to 6. Replacing an app works as today and makes new codes; a passkey may prove it.
 
-A person can have at most ten passkeys, stale ones included.
+A person can have at most ten passkeys that count. Stale ones aren't in that number, or ten of them would lock out someone who can only add and not yet remove.
 
 ### Seeing, naming and removing
 
-Settings → Account lists each passkey with its name, when it was added, when it was last used and whether the password manager syncs it. A stale one says "Made for another address" or "No longer accepted", and that it can be removed. The person can rename any without proof.
+Settings → Account lists each passkey with its name, when it was added, when it was last used and whether the password manager syncs it. A stale one says "Made for another address" or "No longer accepted", and that it can be removed. A new name needs proof like the other changes: with swapped names, a stolen session could make the owner remove the wrong one.
 
 | Change | Needs | Effect |
 | --- | --- | --- |
+| Rename a passkey | a passkey that counts, or password and authenticator code | the new name, nothing else |
 | Remove a passkey | a passkey that counts (also the one being removed), or password and authenticator code | that passkey is gone; other sessions end, this one gets a new cookie and loses its right to set up; email |
-| Remove the authenticator app | the same | the app and its counter are gone; the rest as above |
+| Remove the authenticator app | the same | the app and its counter are gone; the rest as for a passkey |
 
 - **If another factor stays,** the answer holds ten new recovery codes and the old ones stop working (ADR-0098). The page shows them once.
 - **If none stays,** the recovery codes and both counters go too.
@@ -116,7 +118,7 @@ Each passkey stores the host it was made for. After `KRONAUT_PUBLIC_URL` moves, 
 
 The Self-hosting guide says before a move: have everyone check that they still have recovery codes.
 
-On a host that looks like a bare domain (`example.com`, `example.co.uk`), the page warns before the first passkey: signed publishing will need a host below it, and that move ends these passkeys. It is a guess from the number of labels and only a warning, so it needs no list of public suffixes.
+**The warning on a bare domain** comes before the first passkey, because signed publishing will need a host below it and that move ends these passkeys. A host with two labels (`example.com`) always gets it. One with three (`app.example.com`, `example.co.uk`) can't be told apart without a list of public suffixes, so the page names the host and says: "If this is your whole domain, with nothing of yours in front of it, …". It is only a text; nothing is refused.
 
 ### Being asked, and checking keys and agents
 
@@ -138,10 +140,11 @@ Checked in this order. A refusal opens nothing.
 | Challenge forged, expired (5 minutes), for another purpose, or from before a restore | none | 401 `unauthenticated` |
 | Unknown passkey, stale one, or an account that was erased | none | the same 401 |
 | User handle missing or of another account | none | the same 401 |
-| Wrong signature, origin, host, algorithm or type; from a frame of another site; no user verification | none | the same 401 |
+| Wrong signature, origin, host, algorithm or type; from a frame of another site; no user verification; or "may sync" isn't what was stored | none | the same 401 |
 | The passkey was removed, or the operator cleared the account, while the request waited for the lock | none | the same 401 |
 | The same answer sent twice, also at once | the second finds the used challenge under the row lock | one 200, one 401 |
-| A passkey that isn't synced whose counter doesn't go up | writes `auth.passkey_counter`; nothing is locked | the same 401 |
+| Stored and new counter both zero: the device has no counter | nothing to judge | 200 |
+| A passkey that can't sync, with a counter above zero on either side, whose new one isn't higher | writes `auth.passkey_counter`; nothing is locked | the same 401 |
 | A synced passkey whose counter doesn't go up | the higher value stays | 200 |
 | All right | session, both code counters to zero and on, counter, sync state and last use stored, `auth.login_succeeded` | 200 `signed_in` |
 | The process dies before the commit | none | none; the person tries again |
@@ -155,9 +158,12 @@ A 401 for an unknown passkey comes a little sooner than one for a wrong signatur
 | Event | Effect | Answer |
 | --- | --- | --- |
 | Right passkey of this person | `reauthenticated_at` moves for a step-up; `auth.passkey_used` uses the challenge up | as for a right password and code |
-| Any refusal above, or another person's passkey | none; doesn't count towards the five | 422 at `body.passkey`, `passkey_refused` |
+| Any refusal above, or another person's passkey. A missing user handle is fine here, because the session names the person and the request listed their passkeys; a wrong one is refused | none; doesn't count towards the five | 422 at `body.passkey`, `passkey_refused` |
 | Challenge from another session, already used, or older than a password or factor change | none | the same |
-| Password alone, on an account whose only working factor is a passkey | failure of the session +1 | as for a wrong password |
+| Right passkey, but the change itself is refused (`unchanged`, `second_factor_needed`) | the challenge is used up, nothing else changes | that 422 |
+| Password without a right authenticator code, on any account that has a second factor, stuck ones included | failure of the session +1 | as for a wrong password on that route |
+| Password and a code, but the account has only passkeys | the same | the same |
+| No proof at all on an account with a second factor, and no right to set up | none; not counted | 422 `proof_needed` |
 | Both a passkey and a password in one request | none | 400 `invalid_request` |
 
 ### Adding a passkey
@@ -172,7 +178,7 @@ A 401 for an unknown passkey comes a little sooner than one for a wrong signatur
 | The person closes the browser's window | nothing stored | the page stays; trying again starts a new challenge |
 | The same answer sent twice | the first moves the account's state on | one 200, one 422; after a first factor the second gets 401, because the cookie is new |
 | The answer gets lost after a first factor was stored | the passkey works, the codes were never seen | the person makes new codes |
-| Ten passkeys already | nothing stored | 409 `conflict` |
+| Ten passkeys that count already | nothing stored | 409 `conflict` |
 
 ## Which algorithms
 
@@ -188,8 +194,8 @@ In December 2026 the ground moved. NIST asked organizations on 3 December to "ag
 Ed25519 isn't offered.
 
 - **Accepting ES256 is still the safer choice.** To use a weakness in P-256 an attacker needs the public key, which only Kronaut's database holds. A phished code needs nothing but a fake page.
-- **Each passkey stores its algorithm,** and one list in the passkey module says what is offered and what is accepted.
-- **Retiring one** is a small PR of its own: first it is no longer offered, and the page asks its owners to add a new passkey. Later it is no longer accepted, and those passkeys turn stale. `second_factor_missing` then takes the list too. OWASP names 31 December 2027 as the last day for ES256. If someone shows a real break, it goes at once.
+- **Each passkey stores its algorithm,** inside its public key, and one list in the passkey module says what is offered and what is accepted.
+- **Retiring one** is a small PR of its own: first it is no longer offered, and the page asks its owners to add a new passkey. The device may do that beside the old one or in its place, so the page then offers to remove the old entry. Later it is no longer accepted, and those passkeys turn stale. That step gives `auth_login_lookup` and `second_factor_missing` the list too. OWASP names 31 December 2027 as the last day for ES256. If someone shows a real break, it goes at once.
 - **Codes don't depend on any of this:** the authenticator app and recovery codes use only HMACs. So the page suggests a second way to sign in beside a passkey.
 
 ## Data
@@ -197,16 +203,16 @@ Ed25519 isn't offered.
 Slice 1 adds one migration, with the number the queue gives it.
 
 - **`user_passkeys`:** `id`, `user_id → users ON DELETE CASCADE`, `credential_id bytea` (unique over the instance, at most 1023 bytes), `public_key bytea`, `algorithm integer`, `rp_id text`, `name text` (1 to 60 characters), `sign_count bigint`, `synced boolean` (may sync at all, fixed), `backed_up boolean`, `transports text[]`, `created_at`, `last_used_at`. Row security `self_only`. The app gets `SELECT`, `INSERT`, `DELETE` and `UPDATE (name, sign_count, backed_up, last_used_at)`, as in ADR-0098.
-- **`auth_lookup_passkey(p_credential_id bytea)`** returns `user_id`, `public_key`, `algorithm`, `rp_id` of a person who isn't erased. The app may call it before the actor is known.
+- **`auth_lookup_passkey(p_credential_id bytea)`** returns `user_id` and `public_key` of a person who isn't erased. The algorithm is in the key; the host is read under the lock. The app may call it before the actor is known.
 - **`auth_login_lookup(p_email_normalized text, p_rp_id text)`** returns `user_id`, `password_hash` and `second_factor`: `working`, `stuck` or `none`.
   - The one-argument version stays for servers that still run the older image, and **returns no password hash for an account with a passkey and no authenticator app.** An older server knows no passkeys and would let such an account in with the password alone; without a hash it refuses. A later migration drops it.
-- **`second_factor_missing(p_rp_id text)`** leaves out people with a passkey for that host, and **`second_factor_clear(p_user uuid)`** deletes passkeys. Their signatures stay.
+- **`second_factor_missing(p_rp_id text)`** returns the people who must have a second factor and have neither a passkey for that host nor an authenticator app that is switched on, and **`second_factor_clear(p_user uuid)`** deletes passkeys. Their signatures stay.
 - TEN-04 to TEN-07 in `packages/db/test/privileges.sql` list the new objects.
 - `erase_person` of [PRD-012](PRD-012-export-and-erasure.md) deletes passkeys. Whichever of the two merges second adds it.
 
 **Events.** No new factor event, so the partial indexes and everything bound to the newest factor event keep working. `user.second_factor_added`, `…_replaced` and `…_removed` gain `factor` (`passkey` or `totp`) in their detail, and `further: true` for one added beside another. The check of keys and agents skips `further`, as it skips a first password.
 
-**The user handle** that WebAuthn asks for is the 16 bytes of the user's id. It holds nothing about the person. PRD-016's sign-off keys must use another one, so that neither key overwrites the other on a shared host.
+**The user handle** that WebAuthn asks for is the 16 bytes of the user's id. It holds nothing about the person. PRD-016's sign-off keys must use another one (its plan now says so), so that neither key overwrites the other on a shared host.
 
 **The challenge needs no table:**
 
@@ -221,24 +227,28 @@ Slice 1 adds one migration, with the number the queue gives it.
 
 - **Works once:** a passkey sign-in writes the first 128 bits of the challenge's SHA-256 into `auth.login_succeeded`, and every accepted confirmation writes them into a new event `auth.passkey_used`, also where the route itself stores nothing. Under the lock on the user's row, a second use within the 5 minutes finds it. This is how setup links work today. Adding needs no such mark, because storing the passkey changes the account's state.
 
-**Locks:** the signature is checked before any lock, with the key from `auth_lookup_passkey`, so a request without a valid passkey can't hold up anyone's account. Then the user's row is locked, the passkey is read again, and challenge and counter are judged. The user's row still comes before any session row.
+**Locks:** the signature is checked before any lock, with the key from `auth_lookup_passkey`, so a request without a valid passkey can't hold up anyone's account. Then the user's row is locked, the passkey is read again, and the used challenge, the host and the counter are judged. The user's row still comes before any session row.
 
 ## The modules
 
 | Module | Interface | What it hides |
 | --- | --- | --- |
-| `infrastructure/passkeys` (new) | `creationOptions`, `requestOptions`, `challengeIn(answer)`, `readNewPasskey(answer, expected)`, `readAnswer(answer, passkey, expected)`. The last two return what to store, or a reason; they never throw for bad input | the library, the algorithm list, user verification, origin and host rules, attestation |
+| `infrastructure/passkeys` (new) | `creationOptions`, `requestOptions`, `readNewPasskey(answer, {host, origins, challenge})`, `readAnswer(answer, {host, origins, challenge, find})`. `challenge` is the caller's check of the signed bytes and `find` gets the public key for an id. Both reads return what to store, or a reason; they never throw for bad input | the library and the checks it lacks, the order challenge → key → signature, the algorithm list, attestation |
 | `identity/auth/one-time-tokens/passkey-challenge.ts` | `issueChallenge(purpose, binding, now)`, `readChallenge(…)` | the format, the HMAC, expiry |
 | `identity/auth/passkeys/` (new) | its routes, and `provePasskey(trx, account, session, answer)` for the proof below | the table, used challenges, the counter rule |
 | `second-factor/account.ts` | `LockedAccount` gains `secondFactor: 'working' \| 'stuck' \| 'none'` | seeds, switched-off kinds, stale passkeys |
 | `proof.ts` | `Proof` becomes `{password, code?}` or `{passkey}` | which one is enough for which account |
 
-- **One place decides whether an account has a second factor.** About ten places ask `seed === null` today, and each one left over would let a password alone through for an account with only a passkey. Slice 1 moves all of them to `secondFactor`. `seed` stays readable only where a code is checked, and a structure test holds that.
+- **One place decides whether an account has a second factor.** Each place left over would let a password alone through for an account with only a passkey.
+  - Twelve comparisons of `seed` with `null` ask it today: in `sign-in.ts`, `routes.ts`, `proof.ts`, `reauth.ts`, `setup-link.ts`, `setup-link-routes.ts`, `change-routes.ts` and `setup-routes.ts`. Slice 1 moves them all to `secondFactor`.
+  - Four more ask it without `seed`: `state.ts` (`totp_kek_version`), `codes.ts` (offers `totp` whenever it isn't switched off), `endSetupRight` in `factor-store.ts` (always writes `totp`) and the CLI's `second-factor.ts` (`totp_enabled`). Slice 1 moves these too.
+  - In the web app, `app-shell.tsx`, `password-dialog.tsx`, `setup-page.tsx` and `second-factor-card.tsx` ask for the authenticator app. The dialog moves in slice 2, the others in slice 3.
+  - A structure test lets only `account.ts`, `factor-store.ts` and the code check in `codes.ts` read `seed`, `totp_kek_version`, `totp_secret_ciphertext` or `totp_enabled`.
 - **One module checks every passkey.** PRD-016's broker uses `infrastructure/passkeys` for sign-off keys with its own origins and host, so the two can't drift apart. It knows no database, session or person.
 
 ## Interfaces
 
-All under `/v1/auth`, except the last. `answer` is the JSON form of what the browser returns, at most 16 KB.
+All under `/v1/auth`, except the last. `answer` is the JSON form of what the browser returns, at most 32 KB, a limit in the body's schema: a post-quantum passkey that signs its own registration needs about 17 KB.
 
 | Route | Auth | Body → answer |
 | --- | --- | --- |
@@ -246,11 +256,11 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 | `POST /login/passkey` | public | `{passkey: answer}` → `{status: 'signed_in', userId}` |
 | `POST /login` | public | `methods` may hold `passkey` |
 | `POST /passkey-proof/options` | session | → `{options}`, listing the person's passkeys that count; 409 when there is none |
-| `POST /reauthenticate`, `/password/change`, `/totp/start`, `/totp/remove`, `/recovery-codes` | session | `{passkey: answer}` instead of password and code |
+| `POST /reauthenticate`, `/password/change`, `/totp/start`, `/totp/remove`, `/recovery-codes` | session | `{passkey: answer}`, or `{password, code?}`. `code` becomes optional on all five, so that a missing one counts as wrong instead of 400 |
 | `POST /passkeys/options` | session | proof, or nothing with the right → `{options}` |
 | `POST /passkeys` | session | `{passkey: answer, name}` → `{id, recoveryCodes: string[] \| null}` |
 | `GET /passkeys` | session | → `{items: [{id, name, createdAt, lastUsedAt, synced, state}]}`; `state` is `counts`, `other_host` or `retired` |
-| `PATCH /passkeys/{id}` | session | `{name}` → 204 |
+| `PATCH /passkeys/{id}` | session | `{name}` and proof → 204 |
 | `POST /passkeys/{id}/remove` | session | proof → `{recoveryCodes: string[] \| null}` |
 | `POST /totp/confirm`, `/totp/remove` | session | `recoveryCodes` may be `null`; `remove` answers 200 instead of 204 |
 | `GET /v1/me` | session | `secondFactor` gains `state` (`working`, `stuck`, `none`) and `passkeys: {counting, stale}` |
@@ -258,9 +268,9 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 - The two public routes join `public-routes.json` and the `auth` family of the address limit. `POST /login/passkey` gets the same-origin check of a write with a cookie, so another site can't sign a visitor in to a stranger's account.
 - None of these routes is idempotent, because answers can hold recovery codes.
 - `passkey` joins the id prefixes as `pky`.
-- Options ask for a discoverable passkey (`residentKey: 'required'`), `userVerification: 'required'` and `attestation: 'none'`. Adding sends the person's passkeys for this host as `excludeCredentials`. Signing in sends no list, so the request says nothing about any account.
+- Options ask for a discoverable passkey (`residentKey: 'required'`), `userVerification: 'required'` and `attestation: 'none'`. Adding sends as `excludeCredentials` the person's passkeys for this host whose algorithm is still offered, so a device can replace one that is being retired. Signing in sends no list, so the request says nothing about any account.
 - Where `KRONAUT_PUBLIC_URL` is an IP address, or `http` on anything but `localhost`, the options routes answer 409 and Settings says why.
-- `SecurityNoticeJob.notice` gains `passkey_added` and `passkey_removed`.
+- `SecurityNoticeJob.notice` gains `passkey_added` and `passkey_removed`, already in slice 1: an older worker drops a notice it doesn't know.
 
 ## Permissions and security
 
@@ -284,11 +294,12 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 4. A passkey sign-in works while both the password and the codes wait, and switches a switched-off kind back on.
 5. The one-argument `auth_login_lookup` returns no hash for an account with a passkey and no app, and the server image before this slice then refuses the sign-in.
 6. The CLI lists, refuses and clears as written; `AUTH-06` tests stay green for accounts without a passkey.
-7. No request leaves the server while a passkey is checked, also for one that carries certificates.
+7. An answer in any other format than `none` or a self-signed `packed`, a frame of another site, a short RSA key and a changed "may sync" are refused, although the library accepts some of them.
+8. No request leaves the server while a passkey is checked, also for one that carries certificates.
 
 **Slice 2: confirming with a passkey.** The proof, its routes and the dialogs. Done when:
 
-1. Every row of the table for confirming behaves as written, on each of the five routes that take a proof by then.
+1. Every row of the table for confirming behaves as written, on each of the five routes that take a proof today.
 2. A password alone confirms nothing on an account that has a passkey.
 3. An answer for one session, purpose or account is refused for another.
 4. A person changes a forgotten password with a passkey.
@@ -307,7 +318,8 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 
 - No flag and no new setting. Each slice updates [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Operations](../architecture/11-operations.md), [Self-hosting](../guides/self-hosting.md) and [Security tests](../reference/security-tests.md), which gains `AUTH-07 passkey`.
 - **Going back to a version from before slice 1:** accounts with a passkey and no authenticator app can't sign in there, because the database gives that version no password hash. The operator clears their second factor or goes forward again. An account with both signs in with password and code.
-  - A session that is still open on the older version knows no passkeys, so there the password alone confirms. The Operations chapter tells the operator to end every session before going back.
+  - A session that is still open on the older version knows no passkeys, so there the password alone confirms. The Operations chapter gives the SQL that ends every session, to run before going back. It also says to clear these accounts' second factor first, because the older `kronaut user reset-password` prints a dead link for them.
+- **Going forward past slice 1 in one step:** every older server must be stopped before the first passkey is added. One that is still running would accept the password alone in an open session, or in a sign-in that began just before. The compose setup runs one app container and replaces it, so this holds there; the Self-hosting guide says it for anyone who runs more.
 
 ## Testing
 
@@ -320,13 +332,14 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 
 Two new packages, both MIT:
 
-- **`@simplewebauthn/server` 14.2.1** checks the answers. OWASP advises against writing this check oneself, and it covers every step of W3C's procedure.
+- **`@simplewebauthn/server` 14.2.1** checks the answers. OWASP advises against writing this check oneself. It checks type, challenge, origin, host, presence, user verification and signature.
+  - **`infrastructure/passkeys` adds what it doesn't** (tried with 14.2.1): it refuses `crossOrigin: true` and any `topOrigin`, a wrong user handle and a changed "may sync". It also refuses RSA keys under 2048 bits, which is this plan's own rule. The library throws for a synced passkey whose counter falls, so the counter is judged under the lock instead.
   - It brings about 20 small packages, all under allowed licences, most for attestation certificates that Kronaut doesn't ask for.
-  - It can fetch revocation lists named in such a certificate. That would be a request to an address a stranger chose, past `packages/egress`. So `infrastructure/passkeys` refuses any answer with certificates before the library's check of them, and a test holds that nothing is fetched.
+  - It can fetch revocation lists named in such a certificate. That would be a request to an address a stranger chose, past `packages/egress`. So `infrastructure/passkeys` lets only the formats `none` and `packed` without certificates reach the library, never starts its metadata services, and a test holds that nothing is fetched.
   - `readNewPasskey` passes only the algorithms offered; the library's own default list isn't used.
 - **`@simplewebauthn/browser` 14.2.0** (no dependencies, 14 KB before compression) turns options and answers into JSON, also in browsers that can't do it themselves. Loaded only when a person uses a passkey.
 
-Sources, checked 2026-12-28: [WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/), read from W3C's repository; [OWASP Passkey Security](https://cheatsheetseries.owasp.org/cheatsheets/Passkey_Security_Cheat_Sheet.html); [NIST's statement of 3 December 2026](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security); [Chromium on algorithms](https://chromium.googlesource.com/chromium/src/+/cff8ad5/content/browser/webauth/pub_key_cred_params.md); [who makes which passkeys](https://www.corbado.com/blog/are-passkeys-quantum-safe); [Apple's ES256 passkeys](https://developer.apple.com/forums/thread/792675); [the package](https://github.com/MasterKale/SimpleWebAuthn) and its registry entry. Node 24.24 makes and checks ML-DSA keys (tried here); slice 1 checks it in the image's own version.
+Sources, checked 2026-12-28: [WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/), read from W3C's repository; [OWASP Passkey Security](https://cheatsheetseries.owasp.org/cheatsheets/Passkey_Security_Cheat_Sheet.html); [NIST's statement of 3 December 2026](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security); [Chromium on algorithms](https://chromium.googlesource.com/chromium/src/+/cff8ad5/content/browser/webauth/pub_key_cred_params.md); [who makes which passkeys](https://www.corbado.com/blog/are-passkeys-quantum-safe); [Apple's ES256 passkeys](https://developer.apple.com/forums/thread/792675); [the package](https://github.com/MasterKale/SimpleWebAuthn) and its registry entry. Node 24.24 makes and checks ML-DSA keys (tried here); slice 1 tries it in the image's own version and offers ML-DSA only if it works there.
 
 ## What comes next
 
@@ -344,9 +357,10 @@ Each step is its own PRD, written when the one before it is on `main`.
 | --- | --- |
 | ES256 is accepted, last in the order and with an end date | Without it most phones could have no passkey, and people would stay on codes that can be phished |
 | The challenge is signed, not stored | ADR-0098 fixes the tables. Setup links already work once this way |
-| A device-bound passkey whose counter stands still is refused once, not locked | It may be a copy. The person has another way in, and an answer that only came late works on the next try |
+| A device-bound passkey whose counter stands still is refused, and the account isn't locked | It may be a copy. The person has another way in, and an answer that only came late works on the next try |
 | A synced passkey's counter is not judged | Several devices share it, and most report zero |
 | A passkey may replace the current password when changing it | ADR-0098 counts a passkey as recent authentication for the person's own password |
+| Renaming needs proof | ADR-0098 asks for it on every change of the person's own factors |
 | Removing any factor makes new recovery codes when another stays, also for a stale passkey | ADR-0098 says so for every removal. One rule is easier to keep than an exception |
 | A further factor ends no session | ADR-0098 names the first, a removal and a replacement. Adding needs proof already |
 | An older server gets no password hash for passkey-only accounts | The other way to go back safely would depend on the operator remembering it |
