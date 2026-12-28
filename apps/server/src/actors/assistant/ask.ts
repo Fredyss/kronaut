@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { TenantDb } from '@kronaut/db';
+import type { Actor, TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import { writeResourceAudit } from '../../access/audit/write.ts';
 import { HttpError } from '../../base/http/errors.ts';
@@ -12,6 +12,8 @@ import { type Context, gather } from './context/gather.ts';
 import { namedChannels } from './question.ts';
 import { checkMember, checkMemberAgain, type Member, type SecondLook } from './rights.ts';
 import type { Run, RunKey, Runs } from './runs/runs.ts';
+
+const SYSTEM: Actor = { kind: 'system' };
 
 export interface AskDeps extends CallDeps, SecondLook {
   readonly runs: Runs;
@@ -88,10 +90,11 @@ function log(logger: Logger, call: LoggedCall): void {
   else logger.info(line, 'the assistant was asked');
 }
 
-// A database error can quote the row it failed on, and this row holds the answer.
+// Not ctx.tenant, which refuses someone who lost their rights during the call: its cost counts all the same, and
+// checkMemberAgain then keeps the answer from them. A database error can quote the row it failed on, which holds the answer.
 async function end(deps: AskDeps, { ctx }: Member, run: Run, called: Called): Promise<void> {
   try {
-    await ctx.tenant((trx) => deps.runs.end(trx, run, called));
+    await deps.db.withTenant(run.workspaceId, SYSTEM, (trx) => deps.runs.end(trx, run, called));
   } catch {
     ctx.logger.error({ run: run.id }, 'the end of an assistant run could not be stored');
     throw new HttpError('internal', 'The answer could not be stored.');
