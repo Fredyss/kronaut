@@ -133,7 +133,7 @@ The Self-hosting guide says before a move: have everyone check that they still h
 
 ### Signing in with a passkey
 
-Checked in this order. A refusal opens nothing.
+A refusal opens nothing, and the answer is the same whichever check fails first. What needs the lock is judged last.
 
 | Event | Effect | Answer |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ Checked in this order. A refusal opens nothing.
 | Unknown passkey, stale one, or an account that was erased | none | the same 401 |
 | User handle missing or of another account | none | the same 401 |
 | Wrong signature, origin, host, algorithm or type; from a frame of another site; no user verification; or "may sync" isn't what was stored | none | the same 401 |
-| The passkey was removed, or the operator cleared the account, while the request waited for the lock | none | the same 401 |
+| The passkey was removed, or the operator cleared the account, while the request waited for the lock; or the challenge expired, or a restore came, during that wait | none | the same 401 |
 | The same answer sent twice, also at once | the second finds the used challenge under the row lock | one 200, one 401 |
 | Stored and new counter both zero: the device has no counter | nothing to judge | 200 |
 | A passkey that can't sync, with a counter above zero on either side, whose new one isn't higher | writes `auth.passkey_counter`; nothing is locked | the same 401 |
@@ -157,12 +157,12 @@ A 401 for an unknown passkey comes a little sooner than one for a wrong signatur
 
 | Event | Effect | Answer |
 | --- | --- | --- |
-| Right passkey of this person | `reauthenticated_at` moves for a step-up; `auth.passkey_used` uses the challenge up | as for a right password and code |
-| Any refusal above, or another person's passkey. A missing user handle is fine here, because the session names the person and the request listed their passkeys; a wrong one is refused | none; doesn't count towards the five | 422 at `body.passkey`, `passkey_refused` |
+| Right passkey of this person | `reauthenticated_at` moves for a step-up; `auth.passkey_used` uses the challenge up; counter, sync state and last use stored | as for a right password and code |
+| Any refusal above, or another person's passkey. A missing user handle is fine here, because the session names the person and the request listed their passkeys; a wrong one is refused | none, except `auth.passkey_counter` as above; doesn't count towards the five | 422 at `body.passkey`, `passkey_refused` |
 | Challenge from another session, already used, or older than a password or factor change | none | the same |
 | Right passkey, but the change itself is refused (`unchanged`, `second_factor_needed`) | the challenge is used up, nothing else changes | that 422 |
-| Password without a right authenticator code, on any account that has a second factor, stuck ones included | failure of the session +1 | as for a wrong password on that route |
-| Password and a code, but the account has only passkeys | the same | the same |
+| Password without a right authenticator code, on any account that has a second factor, stuck ones included | failure of the session +1. A wrong code after the right password also counts for the app, as today | as for a wrong password on that route |
+| Password and a code, but the account has no app | failure of the session +1; no code is counted | the same |
 | No proof at all on an account with a second factor, and no right to set up | none; not counted | 422 `proof_needed` |
 | Both a passkey and a password in one request | none | 400 `invalid_request` |
 
@@ -225,9 +225,9 @@ Slice 1 adds one migration, with the number the queue gives it.
 | confirm | the user, the session, the account's state (password, newest factor event, last restore) |
 | add | the same, and whether proof or the 15-minute right allowed it |
 
-- **Works once:** a passkey sign-in writes the first 128 bits of the challenge's SHA-256 into `auth.login_succeeded`, and every accepted confirmation writes them into a new event `auth.passkey_used`, also where the route itself stores nothing. Under the lock on the user's row, a second use within the 5 minutes finds it. This is how setup links work today. Adding needs no such mark, because storing the passkey changes the account's state.
+- **Works once:** a passkey sign-in writes the first 128 bits of the challenge's SHA-256 into `auth.login_succeeded`, and every accepted confirmation writes them into a new event `auth.passkey_used`, also where the route itself stores nothing. Under the lock on the user's row, a second use finds it; the lookup reaches back to when the challenge was issued. This is how setup links work today. Adding needs no such mark, because storing the passkey changes the account's state.
 
-**Locks:** the signature is checked before any lock, with the key from `auth_lookup_passkey`, so a request without a valid passkey can't hold up anyone's account. Then the user's row is locked, the passkey is read again, and the used challenge, the host and the counter are judged. The user's row still comes before any session row.
+**Locks:** the signature is checked before any lock, with the key from `auth_lookup_passkey`, so a request without a valid passkey can't hold up anyone's account. Then the user's row is locked and the clock and the passkey are read again. Under the lock the whole challenge is judged once more (its expiry at that time, what it is bound to, whether it was used), then the host and the counter. So a request that waited gains nothing from the wait. The user's row still comes before any session row.
 
 ## The modules
 
@@ -235,14 +235,14 @@ Slice 1 adds one migration, with the number the queue gives it.
 | --- | --- | --- |
 | `infrastructure/passkeys` (new) | `creationOptions`, `requestOptions`, `readNewPasskey(answer, {host, origins, challenge})`, `readAnswer(answer, {host, origins, challenge, find})`. `challenge` is the caller's check of the signed bytes and `find` gets the public key for an id. Both reads return what to store, or a reason; they never throw for bad input | the library and the checks it lacks, the order challenge → key → signature, the algorithm list, attestation |
 | `identity/auth/one-time-tokens/passkey-challenge.ts` | `issueChallenge(purpose, binding, now)`, `readChallenge(…)` | the format, the HMAC, expiry |
-| `identity/auth/passkeys/` (new) | its routes, and `provePasskey(trx, account, session, answer)` for the proof below | the table, used challenges, the counter rule |
-| `second-factor/account.ts` | `LockedAccount` gains `secondFactor: 'working' \| 'stuck' \| 'none'` | seeds, switched-off kinds, stale passkeys |
+| `identity/auth/passkeys/` (new) | its routes, and for the proof below `checkPasskey(answer)` before the lock, whose result `provePasskey(trx, account, session, checked)` needs under it | the table, used challenges, the counter rule |
+| `second-factor/account.ts` | `LockedAccount` gains `secondFactor: 'working' \| 'stuck' \| 'none'` and `app: 'on' \| 'off' \| 'none'` | seeds, switched-off kinds, stale passkeys |
 | `proof.ts` | `Proof` becomes `{password, code?}` or `{passkey}` | which one is enough for which account |
 
 - **One place decides whether an account has a second factor.** Each place left over would let a password alone through for an account with only a passkey.
-  - Twelve comparisons of `seed` with `null` ask it today: in `sign-in.ts`, `routes.ts`, `proof.ts`, `reauth.ts`, `setup-link.ts`, `setup-link-routes.ts`, `change-routes.ts` and `setup-routes.ts`. Slice 1 moves them all to `secondFactor`.
+  - Twelve comparisons of `seed` with `null` ask it today: in `sign-in.ts`, `routes.ts`, `proof.ts`, `reauth.ts`, `setup-link.ts`, `setup-link-routes.ts`, `change-routes.ts` and `setup-routes.ts`. Slice 1 moves them all to `secondFactor`. Only whether an app is added or replaced, and what `/v1/me` says about it, asks `app`.
   - Four more ask it without `seed`: `state.ts` (`totp_kek_version`), `codes.ts` (offers `totp` whenever it isn't switched off), `endSetupRight` in `factor-store.ts` (always writes `totp`) and the CLI's `second-factor.ts` (`totp_enabled`). Slice 1 moves these too.
-  - In the web app, `app-shell.tsx`, `password-dialog.tsx`, `setup-page.tsx` and `second-factor-card.tsx` ask for the authenticator app. The dialog moves in slice 2, the others in slice 3.
+  - In the web app, `app-shell.tsx`, `password-dialog.tsx`, `password-form.tsx`, `proof-form.tsx`, `setup-page.tsx` and `second-factor-card.tsx` ask for the authenticator app. The dialog and the password form move in slice 2, the others in slice 3.
   - A structure test lets only `account.ts`, `factor-store.ts` and the code check in `codes.ts` read `seed`, `totp_kek_version`, `totp_secret_ciphertext` or `totp_enabled`.
 - **One module checks every passkey.** PRD-016's broker uses `infrastructure/passkeys` for sign-off keys with its own origins and host, so the two can't drift apart. It knows no database, session or person.
 
@@ -256,7 +256,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 | `POST /login/passkey` | public | `{passkey: answer}` → `{status: 'signed_in', userId}` |
 | `POST /login` | public | `methods` may hold `passkey` |
 | `POST /passkey-proof/options` | session | → `{options}`, listing the person's passkeys that count; 409 when there is none |
-| `POST /reauthenticate`, `/password/change`, `/totp/start`, `/totp/remove`, `/recovery-codes` | session | `{passkey: answer}`, or `{password, code?}`. `code` becomes optional on all five, so that a missing one counts as wrong instead of 400 |
+| `POST /reauthenticate`, `/password/change`, `/totp/start`, `/totp/remove`, `/recovery-codes` | session | `{passkey: answer}`, or `{password, code?}`. `code` becomes optional on all five, so that a missing one counts as wrong instead of 400. `/password/change` keeps the name `currentPassword`, and `newPassword` stays beside either proof |
 | `POST /passkeys/options` | session | proof, or nothing with the right → `{options}` |
 | `POST /passkeys` | session | `{passkey: answer, name}` → `{id, recoveryCodes: string[] \| null}` |
 | `GET /passkeys` | session | → `{items: [{id, name, createdAt, lastUsedAt, synced, state}]}`; `state` is `counts`, `other_host` or `retired` |
@@ -303,6 +303,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 2. A password alone confirms nothing on an account that has a passkey.
 3. An answer for one session, purpose or account is refused for another.
 4. A person changes a forgotten password with a passkey.
+5. A copy of an answer that waits for the lock until the challenge has expired is refused, here and at sign-in.
 
 **Slice 3: adding and managing them.** The setup page, the account page, the sign-in button, the mails, the warning on a bare domain. Done when:
 
@@ -360,7 +361,7 @@ Each step is its own PRD, written when the one before it is on `main`.
 | A device-bound passkey whose counter stands still is refused, and the account isn't locked | It may be a copy. The person has another way in, and an answer that only came late works on the next try |
 | A synced passkey's counter is not judged | Several devices share it, and most report zero |
 | A passkey may replace the current password when changing it | ADR-0098 counts a passkey as recent authentication for the person's own password |
-| Renaming needs proof | ADR-0098 asks for it on every change of the person's own factors |
+| Renaming needs proof, but sends no email | A swapped name could make the owner remove the wrong passkey. It changes no access, so there is nothing to warn about |
 | Removing any factor makes new recovery codes when another stays, also for a stale passkey | ADR-0098 says so for every removal. One rule is easier to keep than an exception |
 | A further factor ends no session | ADR-0098 names the first, a removal and a replacement. Adding needs proof already |
 | An older server gets no password hash for passkey-only accounts | The other way to go back safely would depend on the operator remembering it |
