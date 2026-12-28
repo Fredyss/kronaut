@@ -59,13 +59,13 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0007](0007-eleven-destination-states.md) | Eleven destination states |
 | [0008](0008-write-ahead-public-send-marker.md) | Write-ahead public send marker; amended by 0095 (the credential broker) |
 | [0009](0009-token-refresh-lease.md) | Token refresh lease; amended by 0095 (the credential broker) |
-| [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing; amended by 0107 (deletion and erasure); amended by 0111 (restore pause) |
+| [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing; amended by 0107 (deletion and erasure); amended by 0111 (restore pause) and 0115 (webhooks) |
 | [0022](0022-provider-rate-buckets-in-postgres.md) | Provider rate buckets in Postgres |
 | [0031](0031-outgoing-webhooks.md) | Outgoing webhooks; extended by 0069; amended by 0095 (the credential broker) |
 | [0032](0032-providererror-contract.md) | ProviderError contract |
 | [0034](0034-delivery-mode-and-manual-reminders.md) | Delivery mode and manual reminders |
 | [0058](0058-short-links-swapped-in-at-the-first-claim.md) | Short links swapped in at the first claim; amended by 0095 (the credential broker) and 0096 (passkey sign-offs) |
-| [0069](0069-outgoing-webhook-delivery.md) | Outgoing webhook delivery: claim lease, retries, auto-disable, session-only management (extends 0031; supersedes in part 0056 and 0040) |
+| [0069](0069-outgoing-webhook-delivery.md) | Outgoing webhook delivery: claim lease, retries, auto-disable, session-only management (extends 0031; supersedes in part 0056 and 0040); amended by 0115 (webhooks wait after a restore) |
 | [0104](0104-replies-and-comments-can-wait.md) | A reply or first comment can wait up to 24 hours after the part before it; the delay is approved with the text, and what stops a scheduled post stops a waiting part (amends 0011, 0055, 0085, 0096) |
 
 ## Identity, agents & security
@@ -106,8 +106,9 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0106](0106-team-members-join-by-invite.md) | Team members join by a mailed one-time invite, with their second factor set up first; admins manage members who cannot approve, only owners give owner, admin and approval rights; removing someone revokes what acts in their name (amends 0028, 0056, 0084, 0090, 0098, 0101); amended by 0107 (deletion and erasure) |
 | [0108](0108-send-again-until-signed-publishing.md) | Until 0096 enforces sign-offs, the broker sends a part that may already be live once more when a person confirms it with "Send again" (amends 0095) |
 | [0109](0109-the-brokers-global-tables.md) | Authenticator secrets get a global table only the broker reads, and the broker role's access to global tables is a fixed list (amends 0056, 0095) |
-| [0111](0111-agents-wait-after-a-restore.md) | After a restore, API keys, connected agents and standing approvals do nothing until an owner or admin confirms each one (amends 0020, 0070, 0084, 0088, 0101) |
+| [0111](0111-agents-wait-after-a-restore.md) | After a restore, API keys, connected agents and standing approvals do nothing until an owner or admin confirms each one (amends 0020, 0070, 0084, 0088, 0101); amended by 0115 (webhooks) |
 | [0112](0112-how-the-audit-log-is-sealed.md) | The database seals each workspace's audit rows every hour in a chain that outlives them, a copy of each seal leaves the database, and an operator command checks both (amends 0015, 0045, 0056) |
+| [0115](0115-webhooks-wait-after-a-restore.md) | After a restore, nothing is sent to a webhook endpoint until an owner or admin confirms it; its events wait (amends 0020, 0069, 0111) |
 
 ## Providers & product
 
