@@ -2,7 +2,7 @@
 
 One text for all channels, changed only where a network needs it.
 
-In the **Calendar**, select **Create post**, or a free spot to start with that time filled in.
+In the **Calendar**, select **Create post**, or the **+** on today or a later day to start with that date filled in. In the day view, select a free hour.
 
 ![The composer with channels, the text and a preview](/img/composer.webp)
 
