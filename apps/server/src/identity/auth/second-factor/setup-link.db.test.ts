@@ -3,7 +3,8 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestUser, errorOf, PASSWORD } from '../../../base/http/testing.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
-import { issueResetToken } from '../reset-token.ts';
+import { issueResetToken } from '../one-time-tokens/reset-token.ts';
+import { NEVER_RESTORED } from '../testing.ts';
 import {
   begin,
   cookieOf,
@@ -174,6 +175,7 @@ describe('opening a setup link (AUTH-06)', () => {
     const reset = issueResetToken(rig.instance.deps.keys.reset, {
       userId: who.id,
       passwordHash: null,
+      restored: NEVER_RESTORED,
       now: rig.now(),
     });
     await expectDead(reset);
@@ -199,6 +201,7 @@ describe('the first password of an account (AUTH-06)', () => {
     const token = issueResetToken(rig.instance.deps.keys.reset, {
       userId: id,
       passwordHash: null,
+      restored: NEVER_RESTORED,
       now: rig.now(),
     });
     const response = await post(rig, 'password', { token, password: NEW_PASSWORD });
@@ -217,6 +220,7 @@ describe('the first password of an account (AUTH-06)', () => {
     const token = issueResetToken(rig.instance.deps.keys.reset, {
       userId: who.id,
       passwordHash: user?.hash ?? null,
+      restored: NEVER_RESTORED,
       now: rig.now(),
     });
     const response = await post(rig, 'password', { token, password: NEW_PASSWORD });

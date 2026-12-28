@@ -1,6 +1,6 @@
 import { createHash, createHmac } from 'node:crypto';
 import type { Temporal } from 'temporal-polyfill';
-import { constantTimeEqual } from '../../base/crypto/crypto.ts';
+import { constantTimeEqual } from '../../../base/crypto/crypto.ts';
 
 export const SIGNED_TOKEN_MAX_LENGTH = 512;
 

@@ -12,12 +12,13 @@ import { createHttpApp, deriveHttpKeys, type HttpDeps } from '../../base/http/pi
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
 import { authenticate } from './authenticate.ts';
+import { issueResetToken } from './one-time-tokens/reset-token.ts';
 import { hashPassword } from './password.ts';
-import { issueResetToken } from './reset-token.ts';
 import { type AuthDeps, authRoutes } from './routes.ts';
 import { SESSION_COOKIE } from './session.ts';
 import { guardSession } from './session-guard.ts';
 import { signInRoutes } from './sign-in.ts';
+import { NEVER_RESTORED } from './testing.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const NOW = Temporal.Now.instant();
@@ -269,14 +270,24 @@ describe('password reset link', () => {
     const cookie = sessionCookie(await login(PASSWORD, 'signed-in@example.test'));
     const me = () => app.request(`${BASE}/v1/me`, { headers: { cookie } });
     expect((await me()).status).toBe(200);
-    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const token = issueResetToken(resetKey, {
+      userId: user.id,
+      passwordHash: user.hash,
+      restored: NEVER_RESTORED,
+      now: NOW,
+    });
     expect((await postReset(token)).status).toBe(200);
     expect((await me()).status).toBe(401);
   });
 
   it('works only once', async () => {
     const user = await createResetUser('once');
-    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const token = issueResetToken(resetKey, {
+      userId: user.id,
+      passwordHash: user.hash,
+      restored: NEVER_RESTORED,
+      now: NOW,
+    });
     expect((await postReset(token)).status).toBe(200);
     expect(await rejection(await postReset(token, 'yet another password'))).toEqual(RESET_REJECTED);
   });
@@ -286,11 +297,13 @@ describe('password reset link', () => {
     const first = issueResetToken(resetKey, {
       userId: user.id,
       passwordHash: user.hash,
+      restored: NEVER_RESTORED,
       now: NOW.subtract({ minutes: 2 }),
     });
     const second = issueResetToken(resetKey, {
       userId: user.id,
       passwordHash: user.hash,
+      restored: NEVER_RESTORED,
       now: NOW.subtract({ minutes: 1 }),
     });
     expect(first).not.toBe(second);
@@ -303,6 +316,7 @@ describe('password reset link', () => {
     const token = issueResetToken(resetKey, {
       userId: user.id,
       passwordHash: user.hash,
+      restored: NEVER_RESTORED,
       now: NOW.subtract({ minutes: 16 }),
     });
     expect(await rejection(await postReset(token))).toEqual(RESET_REJECTED);
@@ -310,7 +324,12 @@ describe('password reset link', () => {
 
   it('keeps the link usable after a weak password is refused', async () => {
     const user = await createResetUser('weak');
-    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const token = issueResetToken(resetKey, {
+      userId: user.id,
+      passwordHash: user.hash,
+      restored: NEVER_RESTORED,
+      now: NOW,
+    });
     const weak = await postReset(token, 'short');
     expect(weak.status).toBe(422);
     const body = (await weak.json()) as { error: { code: string; details: unknown } };
@@ -321,7 +340,12 @@ describe('password reset link', () => {
 
   it('refuses the password the account already has, and keeps the link usable', async () => {
     const user = await createResetUser('same');
-    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const token = issueResetToken(resetKey, {
+      userId: user.id,
+      passwordHash: user.hash,
+      restored: NEVER_RESTORED,
+      now: NOW,
+    });
     const same = await postReset(token, PASSWORD);
     expect(same.status).toBe(422);
     const body = (await same.json()) as { error: { details: unknown } };
@@ -331,21 +355,36 @@ describe('password reset link', () => {
 
   it('rejects a link for an erased account', async () => {
     const user = await createResetUser('erased');
-    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const token = issueResetToken(resetKey, {
+      userId: user.id,
+      passwordHash: user.hash,
+      restored: NEVER_RESTORED,
+      now: NOW,
+    });
     await root.withActor(SYSTEM, (trx) => erase(trx, user.id));
     expect(await rejection(await postReset(token))).toEqual(RESET_REJECTED);
   });
 
   it('rejects a link for an erased account before it checks the password', async () => {
     const user = await createResetUser('erased-weak');
-    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const token = issueResetToken(resetKey, {
+      userId: user.id,
+      passwordHash: user.hash,
+      restored: NEVER_RESTORED,
+      now: NOW,
+    });
     await root.withActor(SYSTEM, (trx) => erase(trx, user.id));
     expect(await rejection(await postReset(token, 'short'))).toEqual(RESET_REJECTED);
   });
 
   it('loses to a password change that lands between its read and its update', async () => {
     const user = await createResetUser('raced');
-    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const token = issueResetToken(resetKey, {
+      userId: user.id,
+      passwordHash: user.hash,
+      restored: NEVER_RESTORED,
+      now: NOW,
+    });
     const winner = await hashPassword('the password that won');
     const raced = await whileHeld(
       root,
@@ -359,7 +398,12 @@ describe('password reset link', () => {
 
   it('loses to an erasure that lands between its read and its update', async () => {
     const user = await createResetUser('raced-erasure');
-    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const token = issueResetToken(resetKey, {
+      userId: user.id,
+      passwordHash: user.hash,
+      restored: NEVER_RESTORED,
+      now: NOW,
+    });
     const raced = await whileHeld(
       root,
       (trx) => erase(trx, user.id),

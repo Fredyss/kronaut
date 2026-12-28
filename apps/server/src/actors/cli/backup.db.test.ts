@@ -265,7 +265,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 76,
+      schema_version: 77,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
@@ -290,11 +290,13 @@ describe('kronaut export / import', () => {
       expect(
         await rows(
           restoredOwner,
-          sql`select restore_epoch, publishing_paused, paused_reason from instance_state`,
+          sql`select restore_epoch, restore_id is not null as named, publishing_paused, paused_reason
+                 from instance_state`,
         ),
       ).toEqual([
         {
           restore_epoch: sourceEpoch + 1,
+          named: true,
           publishing_paused: true,
           paused_reason: 'restore_quarantine',
         },

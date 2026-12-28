@@ -2,7 +2,12 @@ import { randomBytes } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import { constantTimeEqual, TOKEN_PREFIX } from '../../../base/crypto/crypto.ts';
-import { bindingOf, issueToken, SIGNED_TOKEN_MAX_LENGTH, verifyToken } from '../signed-token.ts';
+import {
+  bindingOf,
+  issueToken,
+  SIGNED_TOKEN_MAX_LENGTH,
+  verifyToken,
+} from '../one-time-tokens/signed-token.ts';
 import { accountBinding, type LockedAccount } from './account.ts';
 import { base32, RFC_4648 } from './base32.ts';
 

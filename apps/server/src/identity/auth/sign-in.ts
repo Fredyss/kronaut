@@ -9,6 +9,11 @@ import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http
 import { EMAIL_MAX_LENGTH, normalizeEmail } from './email.ts';
 import { underLock } from './events.ts';
 import { clearAttempts, type LoginAttempt } from './login-attempts.ts';
+import {
+  issueToken,
+  SIGNED_TOKEN_MAX_LENGTH,
+  verifyToken,
+} from './one-time-tokens/signed-token.ts';
 import { openSession, recordWrongPassword, setSessionCookie, takeAttempt } from './open-session.ts';
 import { verifyPassword } from './password.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
@@ -21,7 +26,6 @@ import {
 import { clearWrongCodes, codeWait, countWrongCode } from './second-factor/attempts.ts';
 import { CHALLENGE } from './second-factor/challenge.ts';
 import { CODE_MAX_LENGTH, type TypedCode, usableKinds, useCode } from './second-factor/codes.ts';
-import { issueToken, SIGNED_TOKEN_MAX_LENGTH, verifyToken } from './signed-token.ts';
 import { lookupLogin } from './store.ts';
 
 const INVALID_CREDENTIALS = 'The email or password is incorrect.';
