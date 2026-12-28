@@ -94,7 +94,7 @@ export function notificationPreferenceRoutes(): BoundRoute[] {
     }),
     bindRoute(notificationPreferencesUpdateRoute, async ({ params, body }, ctx) => {
       const owner = ownerOf(ctx, pathId('workspace', params.workspaceId));
-      return { body: await ctx.tenant((trx) => writePreferences(trx, owner, body)) };
+      return { body: await ctx.tenant((trx) => writePreferences(trx, owner, body), 'alone') };
     }),
   ];
 }

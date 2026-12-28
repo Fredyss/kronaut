@@ -232,6 +232,33 @@ describe('calendar time grid', () => {
     );
   });
 
+  it('starts a post on a day of the month view and leaves past days inert', async () => {
+    const { router } = mount('/?view=month&date=2026-10-01', ELSEWHERE);
+    await screen.findByRole('heading', { name: 'Thursday, October 1, 2026' });
+    const dayOf = (link: HTMLElement) =>
+      within(link.closest('li') as HTMLElement)
+        .getByRole('heading')
+        .getAttribute('aria-label');
+    const create = screen.getAllByRole('link', { name: /^Create post: / });
+    expect(create).toHaveLength(38);
+    expect(create.slice(0, 2).map(dayOf)).toEqual([
+      'Thursday, October 1, 2026',
+      'Friday, October 2, 2026',
+    ]);
+    const [, friday] = create;
+    if (friday === undefined) throw new Error('no link');
+    fireEvent.click(friday);
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        view: 'month',
+        date: '2026-10-01',
+        compose: 'new',
+        at: '2026-10-02T09:00',
+      }),
+    );
+    expect(await screen.findByRole('heading', { name: 'New post' })).toBeDefined();
+  });
+
   it('shows every card of a busy day and opens the day view from its heading', async () => {
     const { router } = mount('/?view=week&date=2026-10-14', [
       post(

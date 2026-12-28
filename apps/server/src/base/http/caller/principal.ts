@@ -12,6 +12,7 @@ import type { Temporal } from 'temporal-polyfill';
 import type { GrantTokenRecord } from '../../../identity/auth/grant.ts';
 import type { ReviewSessionRecord } from '../../../identity/auth/review-session.ts';
 import type { SessionInfo } from '../request.ts';
+import { joinWrites } from './write-lock.ts';
 
 export interface Bound<P> {
   readonly principal: P;
@@ -74,8 +75,12 @@ export async function bindUserIn(
   return { principal, accessScope };
 }
 
-// The lock makes a restore wait for this write, or this write see that the restore ended the session.
-export async function sessionOpen(trx: TenantDb, sessionId: string): Promise<boolean> {
+// The locks make a sign-out or a restore wait for this write, or this write see that the session has ended.
+export async function sessionOpen(
+  trx: TenantDb,
+  { sessionId, userId }: Pick<SessionInfo, 'sessionId' | 'userId'>,
+): Promise<boolean> {
+  await joinWrites(trx, userId);
   const row = await trx
     .selectFrom('sessions')
     .select('id')

@@ -17,6 +17,7 @@ import {
 } from '../../../infrastructure/credentials/credential-store.ts';
 import { flagApp } from '../../../steps/publish/incidents.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
+import { whileDemoted } from '../../../testing/lock-wait.ts';
 import {
   admin,
   app,
@@ -378,5 +379,25 @@ describe('SEC-01', () => {
     expect(events.rows.length).toBeGreaterThan(0);
     expect(lines.join('\n')).not.toContain('CANARY');
     expect(JSON.stringify(events.rows)).not.toContain('CANARY');
+  });
+});
+
+describe('a role lost while the request waits', () => {
+  it.each([
+    ['a new app', 'POST', '', { provider: X, clientId: 'late', clientSecret: SECRET }],
+    ['a new secret', 'PUT', `/${X}/secret`, { clientSecret: NEW_SECRET }],
+    ['turning it off', 'POST', `/${X}/disable`, undefined],
+  ] as const)('refuses %s', async (what, method, path, body) => {
+    if (what !== 'a new app') expect((await register({ clientId: 'kept' })).status).toBe(201);
+    const apps = () =>
+      root.withActor(SYSTEM, (trx) =>
+        trx.selectFrom('provider_apps').selectAll().orderBy('id').execute(),
+      );
+    const before = await apps();
+    const { status } = await whileDemoted(root, workspaceId, () =>
+      call(admin, { method, path, ...(body && { body }) }),
+    );
+    expect(status).toBe(403);
+    expect(await apps()).toEqual(before);
   });
 });

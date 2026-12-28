@@ -24,6 +24,7 @@ import {
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { addMember, type Member } from '../../steps/approvals/testing.ts';
+import { whileDemoted } from '../../testing/lock-wait.ts';
 
 interface PolicyDto {
   readonly brandId: string | null;
@@ -291,5 +292,32 @@ describe('approval policy for a scoped grant', () => {
     });
     const shown = await view(scoped);
     expect(shown.brands).toEqual(overrides.filter((o) => o.brandId === otherBrand));
+  });
+});
+
+describe('a role lost while the request waits', () => {
+  let chief: Member;
+
+  beforeAll(async () => {
+    chief = await addMember('chief', false);
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('memberships')
+        .set({ role: 'admin' })
+        .where('user_id', '=', chief.id)
+        .execute(),
+    );
+  });
+
+  it.each(['PUT', 'DELETE'] as const)('refuses to %s a policy', async (method) => {
+    await removePolicies();
+    const path = `approval-policy/brands/${brandId}`;
+    await put(path, STRICTEST);
+    const before = await view();
+    const answer = await whileDemoted(owner, workspaceId, () =>
+      call(method, path, chief.auth, method === 'PUT' ? OPEN : undefined),
+    );
+    expect(answer.status).toBe(403);
+    expect(await view()).toEqual(before);
   });
 });
