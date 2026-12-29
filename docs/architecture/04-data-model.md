@@ -37,6 +37,7 @@
 - `0076_access_grants_assistant_index`: the partial unique index `ux_access_grants_assistant` on `access_grants (workspace_id, sponsor_user_id) WHERE kind = 'internal_ai' AND revoked_at IS NULL`: one live assistant grant per member.
 - `0077_restore_mark`: `instance_state.restore_id` names the last restore. A trigger sets a new one whenever `restore_epoch` changes, because restoring one backup twice gives the same epoch. One-time links and half-done sign-ins are bound to both.
 - `0078_restore_pauses_webhooks`: `paused_at` on `webhook_endpoints` (ADR-0115), set on every endpoint by `restore_pause_webhooks()`, which no role may call. `instance_mark_restored()` calls it and adds `webhooks_paused` to its event, the migration does so for a database still in restore quarantine, and `kronaut restore-complete` and `release` look for it. `trg_restore_pause_guard` also guards this table, and `sweep_due_webhook_deliveries` skips a paused endpoint.
+- `0079_copy_is_a_restore`: `instance_state.marked_instance_id` is the id a copy was last marked for (ADR-0116). `instance_mark_copy(id)`, which no role may call, does to a database under another id what a restore does, once per change of id. `instance_fence()` calls it at every start and clears the memory under the database's own id. `instance_release(id, tzdb)` replaces `instance_release(id)`: it returns false when it only marked a copy, and it also calls `restore_hold_moved_posts(tzdb)`, which no role may call either and which holds a post due within a day whose zone rules are not the ones the command runs with, and makes it due so that the worker blocks it at once.
 
 **Conventions**
 
@@ -64,7 +65,7 @@
 
 | Group | Tables |
 |---|---|
-| Instance | `instance_state` (restore_epoch, restore_id, publishing_paused, instance_id), `worker_heartbeats`, `cron_runs` |
+| Instance | `instance_state` (restore_epoch, restore_id, publishing_paused, instance_id, marked_instance_id), `worker_heartbeats`, `cron_runs` |
 | Billing seam (ADR-0019) | `organizations`, `entitlement_overrides`, `usage_counters` |
 | Identity | `users`, `sessions`, `user_recovery_codes`, `security_events`, `memberships` (role + `can_approve`), `deletion_receipts` |
 | Context | `brands`, `brand_logos`, `brand_styles` (one per brand: colours, fonts, layouts, tone, `version`; ADR-0105), `locations`, `campaigns`, `account_groups`, `account_group_members` |

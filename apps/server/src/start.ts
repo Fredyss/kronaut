@@ -33,6 +33,7 @@ import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
 import { cronItems, cronTaskList, cronTasks } from './cron.ts';
 import { securityNoticeTask } from './identity/auth/security-notice.ts';
+import { CRON_TASKS } from './infrastructure/jobs/cron-tasks.ts';
 import { type Heartbeat, startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
 import { fence } from './infrastructure/jobs/instance-fence.ts';
 import { type LockSweep, openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
@@ -207,6 +208,7 @@ async function startWorker(boot: Boot): Promise<void> {
     () => stoppedOnItsOwn(new Error('job runner stopped')),
     (err: unknown) => stoppedOnItsOwn(err),
   );
+  await jobs.addJob(CRON_TASKS.tzRecompute, {}, { jobKey: 'tz_recompute:start', maxAttempts: 1 });
   state.lockSweep = await startJobLocks(db, config.workerId, session, logger);
 }
 

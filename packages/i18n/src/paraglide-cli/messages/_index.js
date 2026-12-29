@@ -62,6 +62,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{}} Release_AgainInputs */
+/** @typedef {{}} Release_Marked_CopyInputs */
 /** @typedef {{}} Release_Needs_MigrateInputs */
 /** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
@@ -1017,6 +1019,36 @@ export const provider_unsupported = /** @type {((inputs?: Provider_UnsupportedIn
 	if (locale === "sk") return __sk.provider_unsupported(inputs)
 	if (locale === "cs") return __cs.provider_unsupported(inputs)
 	return __en.provider_unsupported(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "have owners and admins confirm, review the held posts, then run `kronaut release` again" |
+*
+* @param {Release_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const release_again = /** @type {((inputs?: Release_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Release_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.release_again(inputs)
+	if (locale === "cs") return __cs.release_again(inputs)
+	return __en.release_again(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this database belonged to another installation, so it now counts as restored and nothing was released yet" |
+*
+* @param {Release_Marked_CopyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const release_marked_copy = /** @type {((inputs?: Release_Marked_CopyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Release_Marked_CopyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.release_marked_copy(inputs)
+	if (locale === "cs") return __cs.release_marked_copy(inputs)
+	return __en.release_marked_copy(inputs)
 });
 /**
 * | output |

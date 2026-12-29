@@ -25,6 +25,7 @@ let db: Database;
 let operator: Database;
 let instance: TestInstance;
 const logger = pino({ level: 'silent' });
+const INSTANCE_ID = randomUUID();
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -33,7 +34,7 @@ beforeAll(async () => {
   operator = createDatabase({ connectionString: test.operatorUrl });
   instance = createTestInstance({ db });
   await db.withActor({ kind: 'system' }, (trx) =>
-    sql`select instance_fence(${randomUUID()}::uuid)`.execute(trx),
+    sql`select instance_fence(${INSTANCE_ID}::uuid)`.execute(trx),
   );
 });
 
@@ -72,9 +73,7 @@ describe('kronaut restore-complete', () => {
   it('asks to migrate when the schema ends links but pauses no agents, and releases nothing', async () => {
     await rows(sql.raw(await beforePause()));
     await expect(restoreComplete({ db: operator, logger })).rejects.toThrow('kronaut migrate');
-    await expect(release({ db: operator, logger }, randomUUID())).rejects.toThrow(
-      'kronaut migrate',
-    );
+    await expect(release({ db: operator, logger }, INSTANCE_ID)).rejects.toThrow('kronaut migrate');
     expect(await rows(sql`select publishing_paused from instance_state`)).toEqual([
       { publishing_paused: true },
     ]);
@@ -90,12 +89,10 @@ describe('kronaut restore-complete', () => {
       { detail: { agents_paused: 0, standing_approvals_paused: 0 } },
     ]);
     await expect(restoreComplete({ db: operator, logger })).rejects.toThrow('kronaut migrate');
-    await expect(release({ db: operator, logger }, randomUUID())).rejects.toThrow(
-      'kronaut migrate',
-    );
+    await expect(release({ db: operator, logger }, INSTANCE_ID)).rejects.toThrow('kronaut migrate');
     await rows(sql.raw(await migrationSql('restore_pauses_webhooks')));
     await restoreComplete({ db: operator, logger });
-    await release({ db: operator, logger }, randomUUID());
+    await release({ db: operator, logger }, INSTANCE_ID);
   });
 
   it.each(['posts', 'feeds'])(
@@ -104,7 +101,7 @@ describe('kronaut restore-complete', () => {
       await restoreComplete({ db: operator, logger });
       await rows(sql.raw(`drop function restore_hold_${what}()`));
       try {
-        await expect(release({ db: operator, logger }, randomUUID())).rejects.toThrow(
+        await expect(release({ db: operator, logger }, INSTANCE_ID)).rejects.toThrow(
           'kronaut migrate',
         );
         expect(await rows(sql`select publishing_paused from instance_state`)).toEqual([
