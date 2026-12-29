@@ -180,7 +180,6 @@ These can be changed later without a costly migration, so they are deliberately 
 - **Queue-slot UX**, plus the UI and timing of brands, groups and locations.
 - **Ops screens:** status-page contents and notification channels.
 - **Analytics:** chart types. The pull schedule, its defaults and per-provider overrides, is set by [ADR-0068](0068-per-provider-analytics-schedule.md).
-- **AI:** vendor and model.
 - **Review page:** its design.
 - **Business:** pricing numbers and tiers, the marketing message, the interview script.
 - **Tuning values:** timings in the table above.

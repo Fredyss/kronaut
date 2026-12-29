@@ -165,7 +165,7 @@
   - CSS ≤ 25 KB
   - route chunks ≤ 40 KB
   - editor ≤ 130 KB (preloaded on hover)
-  - emoji / cropper / AI / charts lazy, ≤ 40 KB each
+  - emoji / cropper / charts lazy, ≤ 40 KB each
   - INP < 100 ms with 500 posts/week
   - no prod source maps
 - **Review page** (`/review`, for a review link's invitee, ADR-0090): a lazy route of the SPA under the strict CSP, `noindex` and `no-referrer`. It trades the token in the URL fragment for the reviewer cookie and drops the fragment from the address bar. It shows the link's posts as they stand, a code step that unlocks deciding for 12 hours on a deciding link, the decisions with the "your approval won't add a vote" note, and comments. While a request is open, the page shows the text with its frozen signature and the time and tolerance the approval binds, or that it binds none. It disables Approve when the link's creator asked for the approval and self-approval is off, since the vote wouldn't count. Where the approval policy keeps reviewers out of a request, it says so instead of offering a decision, and it asks for no code when that holds for every request. It reads the posts again every 8 minutes, before their 10-minute media URLs end. Its strings are the `review` route catalog.

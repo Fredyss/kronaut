@@ -1,4 +1,4 @@
-# ADR-0118: People bring their own agent; Kronaut calls no AI company
+# ADR-0118: People bring their own agent; Kronaut calls no language model
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
@@ -11,10 +11,12 @@
 
 Kronaut has no built-in assistant.
 
-- **AI writing comes from a person's own agent,** connected by sign-in ([ADR-0088](0088-oauth-sign-in-for-mcp-clients.md)) or API key, through the MCP tools ([ADR-0072](0072-mcp-transport-and-auth.md)). The person pays for it with their own AI subscription or account.
+- **AI writing comes from a person's own agent,** connected by sign-in ([ADR-0088](0088-oauth-sign-in-for-mcp-clients.md)) or API key, through the MCP tools ([ADR-0072](0072-mcp-transport-and-auth.md)) or the REST API. The person pays for it with their own AI subscription or account.
 - **The server calls no language model.** It holds no AI company's key, sends no workspace data to one by itself, and has no AI cost, budget or spending cap.
 - **The rules for agent-written content stay** ([ADR-0100](0100-agent-content-stays-agent-content.md)): it needs a person's approval or a standing approval. Where an ADR names the built-in assistant, that part has no effect.
 - **ADR-0039 stays:** if the server ever calls a model, that call gets no tools.
+- **Parts kept for server-side AI have no use now:** the scope `ai:generate` ([ADR-0027](0027-frozen-scope-vocabulary.md)) and the grant kind `internal_ai` ([ADR-0013](0013-access-grants-and-grant-tokens.md), [ADR-0070](0070-api-key-management-and-rate-limits.md)) stay in the vocabulary, but nothing takes or makes them. The entitlement check of [ADR-0019](0019-entitlements-boundary.md) has no AI call to check.
+- **The rule that a grant's workspace, id and kind never change stays.** It came with the assistant and protects every grant.
 
 ## Why
 
