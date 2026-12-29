@@ -9,20 +9,14 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { isInstanceAdmin } from '../instance-admins.ts';
 import { readUser } from '../profile.ts';
-import {
-  actorOf,
-  lockForSession,
-  oneProofAtATime,
-  type Proof,
-  type Refusal,
-  refuseProof,
-} from '../reauth.ts';
+import { oneProofAtATime, type Proof } from '../proof.ts';
+import { actorOf, lockForSession, type Refusal, refuseProof } from '../reauth.ts';
+import { renewSession, setRenewedCookie } from '../renew-session.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
-import { revokeOtherSessions } from '../session.ts';
 import { readUserWorkspaces } from '../store.ts';
 import { CODE_MAX_LENGTH } from './codes.ts';
 import { deleteFactor, endSetupRight, replaceRecoveryCodes } from './factor-store.ts';
@@ -48,7 +42,7 @@ const removeRoute = defineRoute({
   status: 204,
   idempotency: false,
   summary: 'Remove my authenticator app',
-  description: `Removes the app and the recovery codes, and signs every other session of the user out. ${COUNTED} 422 with \`second_factor_needed\` for a person who must have a second factor.`,
+  description: `Removes the app and the recovery codes, signs every other session of the user out and gives this one a new cookie. ${COUNTED} 422 with \`second_factor_needed\` for a person who must have a second factor.`,
   tags: ['auth'],
 });
 
@@ -103,16 +97,18 @@ function bindRemove(deps: AuthDeps) {
     const session = requireSession(arrived);
     const { userId, sessionId } = session;
     const removed = await proven(deps, arrived, { session, proof: body }, async (trx, ctx) => {
-      if (await mustKeepIt(trx, deps, userId)) return false;
+      if (await mustKeepIt(trx, deps, userId)) return null;
       await deleteFactor(trx, deps, userId);
-      await revokeOtherSessions(trx, userId, sessionId);
       await endSetupRight(trx, ctx, sessionId, { proven: false });
       await recordEvent(trx, ctx, { kind: 'user.second_factor_removed', userId, detail: {} });
       const queuedAt = ctx.now.toString();
       await enqueueSecurityNotice(trx, { userId, notice: 'second_factor_removed', queuedAt });
-      return true;
+      return await renewSession(trx, deps.keys.session, session);
     });
-    if (removed) return { body: undefined };
+    if (removed !== null) {
+      setRenewedCookie(arrived, removed);
+      return { body: undefined };
+    }
     throw new HttpError('unprocessable', 'This person must have a second factor.', {
       details: [{ path: 'body', code: 'second_factor_needed' }],
     });

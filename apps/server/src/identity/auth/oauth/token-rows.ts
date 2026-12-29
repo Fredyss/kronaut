@@ -22,6 +22,7 @@ export interface LockedGrant {
   readonly sponsorUserId: string;
   readonly scopes: readonly string[];
   readonly revokedAt: Date | null;
+  readonly paused: boolean;
 }
 
 export async function findOAuthToken(
@@ -48,7 +49,7 @@ export async function lockTokenAndGrant(
 ): Promise<{ readonly token: LockedToken; readonly grant: LockedGrant } | null> {
   const grant = await trx
     .selectFrom('access_grants')
-    .select(['oauth_client_id', 'sponsor_user_id', 'scopes', 'revoked_at'])
+    .select(['oauth_client_id', 'sponsor_user_id', 'scopes', 'revoked_at', 'paused_at'])
     .where('workspace_id', '=', found.workspaceId)
     .where('id', '=', found.grantId)
     .forUpdate()
@@ -80,6 +81,7 @@ export async function lockTokenAndGrant(
       sponsorUserId: grant.sponsor_user_id,
       scopes: grant.scopes,
       revokedAt: grant.revoked_at,
+      paused: grant.paused_at !== null,
     },
   };
 }

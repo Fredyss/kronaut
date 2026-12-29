@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { keysAcrossLostAnswer, writeContract } from '../../base/api/testing.tsx';
+import { keysAcrossLostAnswer, refreshContract, writeContract } from '../../base/api/testing.tsx';
 import { useDisableApp, useRegisterApp, useReplaceSecret, useSaveBotToken } from './writes.ts';
 
 afterEach(cleanup);
@@ -29,3 +29,11 @@ writeContract(() => useDisableApp('ws_1', 'x_com').mutateAsync, {
   kind: 'delete',
   input: undefined,
 });
+
+const CONNECTABLE = ['channels', 'ws_1', 'providers'];
+const done = () => undefined;
+const draft = { clientId: 'id', clientSecret: 'secret' };
+refreshContract(() => useRegisterApp('ws_1', 'x_com').mutateAsync, draft, CONNECTABLE);
+refreshContract(() => useReplaceSecret('ws_1', 'x_com', done).mutateAsync, 'secret', CONNECTABLE);
+refreshContract(() => useSaveBotToken('ws_1', 'telegram', done).mutateAsync, 'token', CONNECTABLE);
+refreshContract(() => useDisableApp('ws_1', 'x_com').mutateAsync, undefined, CONNECTABLE);

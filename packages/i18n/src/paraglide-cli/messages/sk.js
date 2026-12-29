@@ -19,6 +19,7 @@
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
 /** @typedef {{}} Db_Url_PasswordInputs */
@@ -60,6 +61,10 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_Without_SecretInputs */
+/** @typedef {{}} Release_AgainInputs */
+/** @typedef {{}} Release_Marked_CopyInputs */
+/** @typedef {{}} Release_Needs_MigrateInputs */
 /** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
@@ -87,6 +92,7 @@
 /** @typedef {{}} Usage_App_Secret_StdinInputs */
 /** @typedef {{}} Usage_Bot_Token_StdinInputs */
 /** @typedef {{}} Usage_Client_Secret_StdinInputs */
+/** @typedef {{}} Usage_Replace_Secret_StdinInputs */
 /** @typedef {{}} Usage_TitleInputs */
 /** @typedef {{}} User_Email_TakenInputs */
 /** @typedef {{}} User_Not_FoundInputs */
@@ -175,6 +181,10 @@ export const bot_token_stdin_lines = /** @type {(inputs: Bot_Token_Stdin_LinesIn
 	return /** @type {LocalizedString} */ (`na stdin pošlite tajný kľúč klienta a token bota, každý na samostatnom riadku`)
 };
 
+export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`toto client id už na tomto serveri používa vlastná aplikácia pracovného priestoru`)
+};
+
 export const config_error = /** @type {(inputs: Config_ErrorInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`chyba v konfigurácii`)
 };
@@ -244,7 +254,7 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 };
 
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`spustite \`kronaut migrate\`, skontrolujte príspevky v karanténe a potom spustite \`kronaut release\``)
+	return /** @type {LocalizedString} */ (`spustite \`kronaut migrate\`, nechajte vlastníkov a administrátorov potvrdiť v aplikácii API kľúče, agentov, trvalé schválenia a webhooky, skontrolujte príspevky v karanténe a potom spustite \`kronaut release\``)
 };
 
 export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedString} */ () => {
@@ -333,7 +343,8 @@ export const partial_exists = /** @type {(inputs: Partial_ExistsInputs) => Local
 };
 
 export const provider_app_exists = /** @type {(inputs: Provider_App_ExistsInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} je už zaregistrovaná: ${i?.id}`)
+	if (i?.provider === "bluesky") return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} je už zaregistrovaná: ${i?.id}`);
+	return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} je už zaregistrovaná: ${i?.id}; tajný kľúč vymeníte príkazom provider-app replace-secret ${i?.provider}`)
 };
 
 export const provider_app_missing = /** @type {(inputs: Provider_App_MissingInputs) => LocalizedString} */ (i) => {
@@ -348,12 +359,28 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 	return /** @type {LocalizedString} */ (`zaregistrovať sa dá len bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com alebo youtube`)
 };
 
+export const provider_without_secret = /** @type {(inputs: Provider_Without_SecretInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} nemá tajný kľúč, ktorý by sa dal vymeniť`)
+};
+
+export const release_again = /** @type {(inputs: Release_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nechajte vlastníkov a administrátorov potvrdiť prístupy, skontrolujte pozastavené príspevky a potom znova spustite \`kronaut release\``)
+};
+
+export const release_marked_copy = /** @type {(inputs: Release_Marked_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`táto databáza patrila inej inštalácii, preto sa teraz považuje za obnovenú a zatiaľ sa nič neuvoľnilo`)
+};
+
+export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`databáza je staršia ako táto verzia, preto sa nič neuvoľnilo. Najprv spustite \`kronaut migrate\``)
+};
+
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`všetci, čo sa prihlasujú účtom, sú odhlásení. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy`)
+	return /** @type {LocalizedString} */ (`všetky relácie aj odkazy na posúdenie sú ukončené a API kľúče, agenti, trvalé schválenia a webhooky sú pozastavené, kým ich vlastník alebo administrátor jednotlivo nepotvrdí v aplikácii. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie stále fungujú. Spustite \`kronaut migrate\` a potom znova \`kronaut restore-complete\``)
+	return /** @type {LocalizedString} */ (`uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie, odkazy na posúdenie, API kľúče, agenti alebo webhooky môžu stále fungovať. Spustite \`kronaut migrate\` a potom znova \`kronaut restore-complete\``)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
@@ -454,6 +481,10 @@ export const usage_bot_token_stdin = /** @type {(inputs: Usage_Bot_Token_StdinIn
 
 export const usage_client_secret_stdin = /** @type {(inputs: Usage_Client_Secret_StdinInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`tajný kľúč klienta na stdin`)
+};
+
+export const usage_replace_secret_stdin = /** @type {(inputs: Usage_Replace_Secret_StdinInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`rovnaké tajné kľúče na stdin ako pri register`)
 };
 
 export const usage_title = /** @type {(inputs: Usage_TitleInputs) => LocalizedString} */ () => {

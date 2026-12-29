@@ -66,6 +66,8 @@ export interface Validators {
   readonly lastModified: string | null;
 }
 
+export const NO_VALIDATORS: Validators = { etag: null, lastModified: null };
+
 export type Fetched =
   | { readonly kind: 'not_modified' }
   | ({ readonly kind: 'fetched'; readonly items: readonly FeedItem[] } & Validators);

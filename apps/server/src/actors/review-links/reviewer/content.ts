@@ -14,6 +14,7 @@ const ReviewItemSchema = z.object({
   role: z.enum(['main', 'thread', 'comment']),
   doc: z.record(z.string(), z.unknown()),
   media: z.array(ReviewMediaSchema),
+  delayMinutes: z.number().int().positive().nullable(),
 });
 
 const ReviewDestinationSchema = z.object({
@@ -45,6 +46,7 @@ interface LooseItem {
   readonly role: string;
   readonly doc: unknown;
   readonly media: readonly ReviewMedia[];
+  readonly delayMinutes: number | null;
 }
 
 export interface ReviewContentDeps extends ReviewerDecideDeps {
@@ -90,7 +92,7 @@ function loadItems(trx: TenantDb, workspaceId: string, postIds: readonly string[
       join.onRef('v.workspace_id', '=', 'i.workspace_id').onRef('v.id', '=', 'i.variant_id'),
     )
     .select(['i.id', 'i.post_id', 'i.variant_id', 'v.is_default', 'i.role', 'i.doc'])
-    .select('i.doc_schema_v')
+    .select(['i.doc_schema_v', 'i.delay_minutes'])
     .where('i.workspace_id', '=', workspaceId)
     .where('i.post_id', 'in', postIds)
     .orderBy('i.position')
@@ -128,6 +130,7 @@ function itemsFor(destination: DestinationRow, { items, media, signature }: Show
           ? signedDoc(item.doc, item.doc_schema_v, signature)
           : item.doc,
       media: media.get(item.id) ?? [],
+      delayMinutes: item.delay_minutes,
     }));
 }
 

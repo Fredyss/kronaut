@@ -10,9 +10,13 @@ export interface PickedImage {
   readonly aiGenerated: boolean;
 }
 
-export interface Reply {
-  readonly id: string;
+export interface LaterPart {
   readonly doc: Doc;
+  readonly delayMinutes?: number | null;
+}
+
+export interface Reply extends LaterPart {
+  readonly id: string;
 }
 
 export interface Content {
@@ -20,7 +24,7 @@ export interface Content {
   readonly images: readonly PickedImage[];
   readonly video: { readonly id: string; readonly altText: string } | null;
   readonly replies: readonly Reply[];
-  readonly comment: { readonly doc: Doc } | null;
+  readonly comment: LaterPart | null;
 }
 
 export interface Contents {
@@ -34,6 +38,11 @@ export const EMPTY_CONTENTS: Contents = {
   base: { doc: EMPTY_DOC, images: [], video: null, replies: [], comment: null },
   customized: new Map(),
 };
+
+export function startingWith(image: PickedImage | undefined): Contents {
+  if (image === undefined) return EMPTY_CONTENTS;
+  return { ...EMPTY_CONTENTS, base: { ...EMPTY_CONTENTS.base, images: [image] } };
+}
 
 export function customize(contents: Contents, channelId: string): Contents {
   if (contents.customized.has(channelId)) return contents;

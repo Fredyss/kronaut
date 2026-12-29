@@ -2,7 +2,7 @@ import type { HttpClient } from '@kronaut/egress';
 import type { Task } from 'graphile-worker';
 import * as z from 'zod';
 import { SYSTEM } from '../../../access/post-access/lock.ts';
-import type { DestinationJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { DestinationJob } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { createLinks } from '../../../records/short-links/create.ts';
 import type { PublishDeps } from '../task.ts';
 import { type LinkSource, linkSource } from './source.ts';

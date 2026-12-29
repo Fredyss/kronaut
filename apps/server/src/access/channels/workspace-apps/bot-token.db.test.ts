@@ -7,10 +7,11 @@ import {
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askBroker } from '../../../base/broker/ask.ts';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import { openTransactions, requestAs, type TestRequest } from '../../../base/http/testing.ts';
 import { loadProviderApp } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
+import { whileDemoted } from '../../../testing/lock-wait.ts';
 import {
   admin,
   adminId,
@@ -24,6 +25,7 @@ import {
   lines,
   owner,
   ownerId,
+  permitted,
   setAdminRole,
   startConnect,
   stopConnect,
@@ -148,9 +150,11 @@ describe('saving a bot token', () => {
       who: { userId: ownerId, requestId: 'r' },
     };
     const save = (other: Partial<typeof input> = {}) =>
-      askBroker(broker, 'app.save_bot_token', { ...input, ...other });
+      askForPerson(permitted, broker, 'app.save_bot_token', { ...input, ...other });
     const refused = { kind: 'not_checked' };
-    expect(await askBroker(broker, 'app.check_bot_token', input)).toEqual({ result: 'checked' });
+    expect(await askForPerson(permitted, broker, 'app.check_bot_token', input)).toEqual({
+      result: 'checked',
+    });
     expect(await save({ botToken: OTHER_BOT })).toEqual(refused);
     expect(await save({ who: { userId: adminId, requestId: 'r' } })).toEqual(refused);
     expect(await save({ workspaceId: crypto.randomUUID() })).toEqual(refused);
@@ -161,7 +165,9 @@ describe('saving a bot token', () => {
     } finally {
       clock.mockRestore();
     }
-    expect(await askBroker(broker, 'app.check_bot_token', input)).toEqual({ result: 'checked' });
+    expect(await askForPerson(permitted, broker, 'app.check_bot_token', input)).toEqual({
+      result: 'checked',
+    });
     expect((await save()).kind).not.toBe('not_checked');
   });
 
@@ -265,4 +271,11 @@ describe('bot token registration', () => {
     expect(JSON.stringify(audits)).not.toContain('CANARY');
     expect(lines.join('\n')).not.toContain('CANARY');
   });
+});
+
+it('refuses a token of a member who lost the role while the request waited', async () => {
+  expect((await saveToken(TOKEN)).status).toBe(200);
+  const { status } = await whileDemoted(root, workspaceId, () => saveToken(ROTATED, admin));
+  expect(status).toBe(403);
+  expect(await openedToken()).toBe(TOKEN);
 });

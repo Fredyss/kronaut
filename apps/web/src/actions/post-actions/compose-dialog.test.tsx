@@ -38,6 +38,7 @@ function stored(id: string, state: string) {
       ...destination,
       publishType: 'post',
       variant: null,
+      publishedAt: state === 'published' ? '2026-10-24T08:00:05.000Z' : null,
     })),
   };
 }

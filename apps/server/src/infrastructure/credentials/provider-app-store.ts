@@ -22,8 +22,7 @@ export interface StoredProviderApp {
 }
 
 export type SigningKeyRequest =
-  | { readonly use: 'connect' }
-  | { readonly use: 'bound'; readonly keyId: string | null };
+  { readonly use: 'connect' } | { readonly use: 'bound'; readonly keyId: string | null };
 
 export interface SealedAppSecret {
   readonly client_secret_ciphertext: Buffer;
@@ -40,8 +39,7 @@ export interface SealedBotToken {
 }
 
 export type ProviderAppWhere =
-  | { readonly id: string }
-  | { readonly provider: string; readonly instanceHost: string };
+  { readonly id: string } | { readonly provider: string; readonly instanceHost: string };
 
 export interface ProviderAppOptions {
   readonly publicBaseUrl: string;

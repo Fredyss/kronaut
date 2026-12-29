@@ -36,7 +36,7 @@ A PR that deletes an existing test file, or removes lines from one, is the maint
 |---|---|
 | Decisions, plans and the rules of review | `docs/adr/**`, `docs/specs/**`, `docs/GOAL.md` |
 | Security docs, and docs that say how closed code must behave or how to set up servers and keys | `SECURITY.md`, everything in `docs/architecture/**`, `docs/reference/**` and `docs/guides/**` that the open list doesn't name |
-| Sign-in, keys and stored credentials | `apps/server/src/identity/**`, `apps/server/src/infrastructure/credentials/**`, `apps/server/src/base/crypto/**`, `packages/credentials/**`, `packages/egress/**`; in `apps/web/src/`: `records/{auth,webhooks,workspace-apps}/**`, `lists/api-keys/**`, `lists/system/provider-apps/**`, `pages/settings/**`, `pages/shell/app-shell.tsx` (it signs out) |
+| Sign-in, keys and stored credentials | `apps/server/src/identity/**`, `apps/server/src/infrastructure/credentials/**`, `apps/server/src/base/crypto/**`, `packages/credentials/**`, `packages/egress/**`; in `apps/web/src/`: `records/{auth,workspace-apps}/**`, `lists/{api-keys,webhooks}/**`, `lists/system/provider-apps/**`, `pages/settings/**`, `pages/shell/app-shell.tsx` (it signs out) |
 | Permissions and approvals | `apps/server/src/{access,policy}/**`, `apps/server/src/steps/approvals/**`, `packages/core/**`, every `routes.ts` under `apps/server/src/`; in `apps/web/src/`: `views/approvals/**`, `records/{approval-policy,standing-approvals}/**`, `lists/system/status.ts`, `records/analytics/roles.ts` |
 | Public pages and links | `apps/server/src/base/http/**`, `apps/server/src/actors/review-links/**`, `apps/server/src/infrastructure/review-link/**`, `apps/web/src/views/review/**` |
 | Every database change | `packages/db/**` |

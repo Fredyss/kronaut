@@ -1,8 +1,12 @@
 import type { ProviderManifest } from '@kronaut/core';
+import { signingKeyReady } from '../../access/channels/ready/ready-providers.ts';
 import { metaCallbackUrls } from '../../base/providers/meta-callbacks.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import { registerCommandLine } from '../../base/providers/registration.ts';
-import type { InstanceAppStatus } from './provider-app-state.ts';
+import {
+  registerCommandLine,
+  replaceSecretCommandLine,
+} from '../../base/providers/registration.ts';
+import type { InstanceAppState } from './provider-app-state.ts';
 
 export interface ProviderAppSources {
   readonly providers: ProviderRegistry;
@@ -20,7 +24,7 @@ function lifecycleUrls(provider: string, publicBaseUrl: string) {
 
 export function providerEntries(
   { providers, publicBaseUrl }: ProviderAppSources,
-  statuses: ReadonlyMap<string, InstanceAppStatus>,
+  states: ReadonlyMap<string, InstanceAppState>,
 ) {
   const manifests = providers
     .list()
@@ -29,10 +33,12 @@ export function providerEntries(
   return manifests.flatMap((manifest) => {
     const command = registerCommandLine(manifest.id);
     if (command === null) return [];
+    const state = states.get(manifest.id);
     return [
       {
         provider: manifest.id,
-        instanceApp: statuses.get(manifest.id) ?? 'none',
+        instanceApp: state?.status ?? ('none' as const),
+        signingKeyReady: state === undefined || signingKeyReady(manifest, state.key),
         workspaceApps: manifest.workspaceApps === true,
         callbackUrl: registersCallback(manifest)
           ? new URL(`/v1/oauth/${manifest.id}/callback`, publicBaseUrl).toString()
@@ -41,6 +47,7 @@ export function providerEntries(
         scopes: manifest.auth.scopes === undefined ? null : [...manifest.auth.scopes],
         setupCaveats: [...(manifest.setupCaveats ?? [])],
         command,
+        replaceSecretCommand: replaceSecretCommandLine(manifest.id),
       },
     ];
   });

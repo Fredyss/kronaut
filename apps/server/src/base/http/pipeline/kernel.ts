@@ -9,7 +9,8 @@ import { purposeKey } from '../../crypto/crypto.ts';
 import { DEFAULT_MAX_BODY_BYTES } from '../body.ts';
 import type { AccessGate } from '../caller/access.ts';
 import { socketAddress } from '../rate-limit/client-ip.ts';
-import type { RateLimits } from '../rate-limit/limit.ts';
+import { type RateLimits, REFUSED_KEYS_PER_MINUTE } from '../rate-limit/limit.ts';
+import { createKeyLookup } from '../rate-limit/refused-keys.ts';
 import type { BoundRoute } from '../request.ts';
 import { createTurns, type TurnLimits } from '../turns.ts';
 import type { WebApp } from '../web.ts';
@@ -73,6 +74,7 @@ export interface HttpDeps {
 }
 
 const OUTSIDE_CALLS_AT_ONCE: TurnLimits = { total: 8, perWorkspace: 3 };
+const MAX_REFUSED_KEY_ADDRESSES = 10_000;
 const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
 
 export function createHttpApp(deps: HttpDeps, routes: readonly BoundRoute[]): Hono {
@@ -94,6 +96,10 @@ export function createHttpApp(deps: HttpDeps, routes: readonly BoundRoute[]): Ho
     reenter: serve,
     slots: createSlotQueue(),
     outsideCalls: createTurns(OUTSIDE_CALLS_AT_ONCE),
+    keyLookup: createKeyLookup({
+      perMinute: deps.rateLimits?.refusedKeysPerMinute ?? REFUSED_KEYS_PER_MINUTE,
+      maxAddresses: MAX_REFUSED_KEY_ADDRESSES,
+    }),
   };
 
   const handle = (request: Request, socket: string | null): Promise<Response> => {

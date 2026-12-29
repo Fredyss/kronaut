@@ -58,6 +58,7 @@ const EXPECTED_REASONS: Readonly<Partial<Record<DestinationState, readonly strin
     'absent_verified',
     'auth_refreshed',
     'chain_next',
+    'part_waiting',
   ],
   verifying: [
     'ambiguous_response',
@@ -192,9 +193,9 @@ describe('STATE_REASONS', () => {
     expect(STATE_REASONS[state as DestinationState]).toEqual(reasons);
   });
 
-  it('has 38 reasons in total', () => {
+  it('has 39 reasons in total', () => {
     const total = Object.values(STATE_REASONS).reduce((sum, reasons) => sum + reasons.length, 0);
-    expect(total).toBe(38);
+    expect(total).toBe(39);
   });
 
   it('has unique, snake_case reasons within each state', () => {

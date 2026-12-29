@@ -2,7 +2,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PostDto } from '../read/dto.ts';
 import {
   accountB,
@@ -81,7 +81,94 @@ async function claimedWithOldTzdb(id: string): Promise<void> {
   );
 }
 
+function moves(ids: readonly string[]) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('audit_events')
+      .select(['resource_id', 'post_id', 'post_version', 'social_account_ids'])
+      .select(['actor_kind', 'actor_id', 'surface', 'outcome', 'error_code', 'args_summary'])
+      .where('action', '=', 'destination.time_recomputed')
+      .where('resource_id', 'in', ids)
+      .execute(),
+  );
+}
+
 describe('tz_recompute', () => {
+  it('leaves the open parts of a live destination at the time a person chose', async () => {
+    const post = await scheduled(await create(ownerAuth, draft()));
+    const { id } = await destinationOf(post);
+    await resolvedByOldTzdb(id);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations set published_at = now(), run_at = now() + interval '1 day'
+           where id = ${id}`.execute(trx),
+    );
+    const before = await destinationOf(post);
+    expect(await recomputeTimes(db, logger)).toContain('checked 0, moved 0');
+    expect(await destinationOf(post)).toEqual(before);
+  });
+
+  describe('while a restore is on hold (RES-02)', () => {
+    beforeEach(async () => {
+      await owner.withActor(CLI, (trx) =>
+        sql`insert into instance_state (instance_id, publishing_paused, paused_reason)
+            values (gen_random_uuid(), true, 'restore_quarantine')`.execute(trx),
+      );
+    });
+
+    afterEach(async () => {
+      await owner.withActor(CLI, (trx) => sql`delete from instance_state`.execute(trx));
+    });
+
+    async function dueIn(id: string, hours: number): Promise<void> {
+      await owner.withActor(SYSTEM, (trx) =>
+        sql`update post_destinations
+               set tzdb_version = ${OLD_TZDB}, scheduled_at = date_trunc('hour', now()) + make_interval(hours => ${hours}),
+                   run_at = date_trunc('hour', now()) + make_interval(hours => ${hours}),
+                   deadline_at = now() + interval '9 days'
+             where id = ${id}`.execute(trx),
+      );
+    }
+
+    it('makes a post due whose time would move by the new rules, so that nobody moves it unasked', async () => {
+      const post = await scheduled(await create(ownerAuth, draft()));
+      const { id, version } = await destinationOf(post);
+      await dueIn(id, 20);
+      expect(await recomputeTimes(db, logger)).toContain('checked 1, moved 0');
+      expect(await destinationOf(post)).toMatchObject({
+        state: 'scheduled',
+        version: version + 1,
+        tzdb_version: OLD_TZDB,
+      });
+      const { rows } = await owner.withActor(SYSTEM, (trx) =>
+        sql<{ doubt: boolean }>`select restore_in_doubt(restore_held, state, run_at) as doubt
+                                  from post_destinations where id = ${id}`.execute(trx),
+      );
+      expect(rows).toEqual([{ doubt: true }]);
+      expect(await recomputeTimes(db, logger)).toContain('checked 0, moved 0');
+    });
+
+    it('moves a post due later, which cannot have gone out yet, and stamps one that stays', async () => {
+      const later = await scheduled(await create(ownerAuth, draft()));
+      const staying = await scheduled(await create(ownerAuth, draft()));
+      await dueIn((await destinationOf(later)).id, 30);
+      const { id } = await destinationOf(staying);
+      await owner.withActor(SYSTEM, (trx) =>
+        sql`update post_destinations
+               set tzdb_version = ${OLD_TZDB}, scheduled_tz = 'UTC',
+                   scheduled_local = to_char((date_trunc('hour', now()) + interval '20 hours') at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS')::timestamp,
+                   scheduled_at = date_trunc('hour', now()) + interval '20 hours',
+                   run_at = date_trunc('hour', now()) + interval '20 hours'
+             where id = ${id}`.execute(trx),
+      );
+      const { run_at } = await destinationOf(staying);
+      expect(await recomputeTimes(db, logger)).toContain('checked 2, moved 1');
+      expect(await destinationOf(staying)).toMatchObject({
+        run_at,
+        tzdb_version: process.versions.tz,
+      });
+    });
+  });
+
   it('tzdata_update_recompute: re-derives the instants from the wall time', async () => {
     const post = await scheduled(await create(ownerAuth, draft()));
     const sending = await scheduled(await create(ownerAuth, draft(accountB)));
@@ -115,6 +202,71 @@ describe('tz_recompute', () => {
     expect((await destinationOf(post)).version).toBe(after.version);
   });
 
+  it('names the worker, the old time and the new one for each time it moves', async () => {
+    const post = await scheduled(await create(ownerAuth, draft()));
+    const before = await destinationOf(post);
+    await resolvedByOldTzdb(before.id);
+    const old = await destinationOf(post);
+
+    await recomputeTimes(db, logger);
+    await recomputeTimes(db, logger);
+
+    const at = (date: Date | null) => Temporal.Instant.from(date?.toISOString() ?? '').toString();
+    expect(await moves([before.id])).toEqual([
+      {
+        resource_id: before.id,
+        post_id: before.post_id,
+        post_version: before.frozen_post_version,
+        social_account_ids: [before.social_account_id],
+        actor_kind: 'system',
+        actor_id: null,
+        surface: 'worker',
+        outcome: 'ok',
+        error_code: null,
+        args_summary: {
+          from: at(old.scheduled_at),
+          to: at(before.scheduled_at),
+          tzdb_version: process.versions.tz,
+        },
+      },
+    ]);
+  });
+
+  it('leaves a past-due post alone after a restore, since it may have gone out (ADR-0020)', async () => {
+    const post = await scheduled(await create(ownerAuth, draft()));
+    const { id } = await destinationOf(post);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations
+             set tzdb_version = ${OLD_TZDB}, scheduled_at = now() - interval '10 minutes',
+                 run_at = now() - interval '10 minutes' where id = ${id}`.execute(trx),
+    );
+    const before = await destinationOf(post);
+    await owner.withActor(CLI, (trx) =>
+      sql`insert into instance_state (instance_id, publishing_paused, paused_reason)
+          values (gen_random_uuid(), true, 'restore_quarantine')`.execute(trx),
+    );
+    try {
+      expect(await recomputeTimes(db, logger)).toContain('checked 0, moved 0');
+      expect(await destinationOf(post)).toEqual(before);
+    } finally {
+      await owner.withActor(CLI, (trx) => sql`delete from instance_state`.execute(trx));
+    }
+    expect(await recomputeTimes(db, logger)).toContain('checked 1, moved 1');
+  });
+
+  it('writes no audit row when the new rules give the same time', async () => {
+    const same = await destinationOf(await scheduled(await create(ownerAuth, draft())));
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ tzdb_version: OLD_TZDB })
+        .where('id', '=', same.id)
+        .execute(),
+    );
+    expect(await recomputeTimes(db, logger)).toContain('checked 1, moved 0');
+    expect(await moves([same.id])).toEqual([]);
+  });
+
   it('recomputes the rest of the batch when one row cannot be resolved', async () => {
     const good = await destinationOf(await scheduled(await create(ownerAuth, draft())));
     const bad = await destinationOf(await scheduled(await create(ownerAuth, draft(accountB))));
@@ -141,5 +293,6 @@ describe('tz_recompute', () => {
       scheduled_at: good.scheduled_at,
     });
     expect(byId.get(bad.id)?.tzdb_version).toBe(OLD_TZDB);
+    expect((await moves([good.id, bad.id])).map((row) => row.resource_id)).toEqual([good.id]);
   });
 });

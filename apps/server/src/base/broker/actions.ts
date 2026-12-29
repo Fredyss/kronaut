@@ -68,6 +68,7 @@ export const BROKER_ACTIONS = {
         error: z.string().regex(/^[a-z_]{1,64}$/),
       }),
       z.strictObject({ kind: z.literal('stale') }),
+      z.strictObject({ kind: z.literal('not_sent') }),
     ]),
     deadlineMs: DEADLINE_MS,
   }),

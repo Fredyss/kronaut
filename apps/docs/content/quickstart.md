@@ -9,7 +9,7 @@ You need a Kronaut you can sign in to. If you don't have one yet, [run it on you
 1. Open **Channels** and select **Add channel**.
 2. Pick a network. You sign in there and come back to Kronaut with the channel connected. Bluesky, Mastodon and Telegram first ask for your handle, server or channel.
 
-Mastodon is ready at once. [Bluesky](/networks/bluesky#set-it-up) needs one command on the server first, and no developer account. A network marked **Not set up** has to be registered on the server first: see [Networks](/networks).
+Mastodon is ready at once. [Bluesky](/networks/bluesky#set-it-up) needs one command on the server first, and no developer account. A network under **Not set up yet** has to be registered on the server first: see [Networks](/networks).
 
 ## 2. Write the post
 

@@ -72,6 +72,22 @@ const texts = (value: Parameters<typeof docParagraphs>[0]) =>
   docParagraphs(value).map((paragraph) => paragraph.text);
 
 describe('fromPost', () => {
+  it('opens a post with delays and keeps each one', () => {
+    const { contents } = form(
+      open({
+        items: [
+          item('main', 'M'),
+          { ...item('thread', 'R1'), delayMinutes: 45 },
+          { ...item('thread', 'R2'), delayMinutes: null },
+          { ...item('comment', 'C'), delayMinutes: 1200 },
+        ],
+      }),
+    );
+
+    expect(contents.base.replies.map((reply) => reply.delayMinutes)).toEqual([45, null]);
+    expect(contents.base.comment?.delayMinutes).toBe(1200);
+  });
+
   it('round-trips variants, replies and a comment', () => {
     const { contents, selected } = form(
       open(

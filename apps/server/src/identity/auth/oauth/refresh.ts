@@ -45,6 +45,8 @@ async function refreshIn(trx: TenantDb, r: Refreshing): Promise<TokenResult> {
     return refused('invalid_grant');
   }
   if (!token.live) return refused('invalid_grant');
+  // The token stays unspent, so the app can use it once a person confirms the connection (ADR-0111).
+  if (grant.paused) return refused('paused');
   if (r.req.resource !== null && r.req.resource !== mcpResource(r.deps.origin, workspaceId)) {
     return refused('invalid_target');
   }

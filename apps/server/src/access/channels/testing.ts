@@ -113,6 +113,8 @@ export function asOwner<T>(fn: (trx: TenantDb) => Promise<T>): Promise<T> {
   return db.withTenant(workspaceId, { kind: 'user', id: ownerId }, fn);
 }
 
+export const permitted = { tenant: asOwner };
+
 export async function snapshot(providerAccountId: string) {
   return await asOwner(async (trx) => {
     const account = await trx

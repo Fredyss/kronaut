@@ -169,6 +169,47 @@ describe('plain text', () => {
     ).toBe('One two three éA &lt; &unknown; �');
   });
 
+  it('keeps an unclosed tag, comment or script as text and still drops the closed ones', () => {
+    expect(htmlToText('a <b>c</b> < 5 <i')).toBe('a c < 5 <i');
+    expect(htmlToText('a <!-- b <i>c</i>')).toBe('a <!-- b c');
+    expect(htmlToText('a <SCRIPT x="1">b <i>c</i>')).toBe('a b c');
+    expect(htmlToText('a <script>b</style>c</Script >d')).toBe('a d');
+    expect(htmlToText('a <!-- <script> --> b <style>c</style>')).toBe('a b');
+  });
+
+  it.each([
+    ['tags', '<a', 64],
+    ['closing tags', '</a', 64],
+    ['scripts', '<script>', 64],
+    ['scripts before one end', '<script ', 64, '</script>'],
+    ['styles', '<style>', 64],
+    ['comments', '<!--', 128],
+  ])('reads many unclosed %s in linear time', (_, opening, thousands, end = '') => {
+    const html = opening.repeat(thousands * 1024) + end;
+    const started = performance.now();
+    htmlToText(html);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('cuts a title at 5000 characters and keeps a long link', () => {
+    const [item] = parseFeed(
+      rss(
+        `<item><guid>1</guid><title>${'a'.repeat(6000)}</title><link>/${'文'.repeat(300)}</link></item>`,
+      ),
+      BASE,
+    );
+    expect([...(item?.title ?? '')]).toHaveLength(5000);
+    expect(item?.link).toBe(`https://blog.example.test/${encodeURIComponent('文').repeat(300)}`);
+  });
+
+  it('keeps 30 combining marks in a row, so a template that repeats the title stays quick', () => {
+    const title = htmlToText('\u0301\u0316'.repeat(64 * 1024));
+    expect(title).toHaveLength(30);
+    const started = performance.now();
+    renderText('{title}'.repeat(142), { title, link: null, summary: '' });
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it('cuts a summary at 500 characters on a word boundary, with an ellipsis', () => {
     const words = Array.from({ length: 120 }, (_, n) => `word${n}`).join(' ');
     const cut = cutSummary(words);

@@ -13,6 +13,7 @@ import { HttpError } from '../../../base/http/errors.ts';
 import { InstantFields, PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { PostRouteDeps } from '../deps.ts';
+import { refuseHeld } from '../draft/progress.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { authorizeSchedule } from './permission.ts';
 import {
@@ -38,7 +39,7 @@ const postRescheduleRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Reschedule a post',
-  description: `Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused. ${CONSENT_RULE}`,
+  description: `Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. ${CONSENT_RULE}`,
   tags: ['posts'],
 });
 
@@ -91,6 +92,11 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
         checkVersion(locked, body.expectedVersion);
         const locks = await lockDestinations(trx, workspaceId, postId);
         checkReschedulable(locks);
+        await refuseHeld(
+          trx,
+          workspaceId,
+          locks.filter((row) => row.state === 'scheduled').map((row) => row.id),
+        );
         const lost = lostCover(ctx.principal, locks);
         const by = await requestEnder(trx, workspaceId, ctx);
         await endCoverLocked(trx, { by, workspaceId, postId, rows: lost });

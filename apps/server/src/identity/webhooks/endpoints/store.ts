@@ -11,6 +11,7 @@ export interface EndpointRow {
   readonly events: string[];
   readonly enabled: boolean;
   readonly disabled_reason: string | null;
+  readonly paused_at: Date | null;
   readonly consecutive_failures: number;
   readonly failing_since: Date | null;
   readonly previous_secret_expires_at: Date | null;
@@ -30,6 +31,7 @@ const COLUMNS = [
   'events',
   'enabled',
   'disabled_reason',
+  'paused_at',
   'consecutive_failures',
   'failing_since',
   'previous_secret_expires_at',
@@ -51,6 +53,7 @@ export function endpointDto(row: EndpointRow, now: Temporal.Instant) {
     events: row.events,
     enabled: row.enabled,
     disabledReason: row.enabled ? null : row.disabled_reason,
+    paused: row.paused_at !== null,
     consecutiveFailures: row.consecutive_failures,
     failingSince: iso(row.failing_since),
     previousSecretExpiresAt: overlapping ? iso(row.previous_secret_expires_at) : null,

@@ -9,7 +9,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { MediaAccess } from '../../actors/media/access.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import type { DestinationJob } from '../../infrastructure/jobs/jobs.ts';
+import type { DestinationJob } from '../../infrastructure/jobs/destination-jobs.ts';
 import type { RandomInt } from './backoff.ts';
 import { witnessPublishError } from './evidence.ts';
 import { closeAttempt, finalize } from './finalize.ts';

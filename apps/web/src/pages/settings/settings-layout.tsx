@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Outlet } from '@tanstack/react-router';
+import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { useApiClient } from '../../base/api/client.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
+import { NetworkMenu } from '../../lists/system/provider-apps/network-menu.tsx';
 import { canReadSystem } from '../../lists/system/status.ts';
 import { canShareForReview } from '../../records/posts/permissions.ts';
 
@@ -63,15 +64,39 @@ const API_KEYS_SECTION = {
   label: () => settingsText.settings_api_keys_nav(),
 } as const;
 
+const NETWORKS_SECTION = {
+  to: '/settings/networks',
+  label: () => settingsText.settings_networks_nav(),
+} as const;
+
 const SYSTEM_SECTION = {
   to: '/settings/system',
   label: () => settingsText.settings_system_title(),
 } as const;
 
 const SECTION =
-  '-mb-px block whitespace-nowrap border-transparent border-b-2 px-3 py-2 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:mb-0 md:rounded-md md:border-b-0 md:hover:bg-accent aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground md:aria-[current=page]:bg-accent';
+  '-mb-px block whitespace-nowrap border-transparent border-b-2 px-3 py-2 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:mb-0 md:rounded-md md:border-b-0 md:hover:bg-accent aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground md:aria-[current=page]:bg-accent aria-[current=true]:border-primary aria-[current=true]:font-medium aria-[current=true]:text-foreground';
 const SELF_HOSTING_GUIDE =
   'https://github.com/Fredyss/kronaut/blob/main/docs/guides/self-hosting.md#4-start';
+
+function NetworksSection({ workspaceId }: { readonly workspaceId: string }) {
+  const { to, label } = NETWORKS_SECTION;
+  const path = useLocation({ select: (location) => location.pathname });
+  const onNetwork = path.startsWith(`${to}/`);
+  return (
+    <>
+      <Link
+        to={to}
+        activeOptions={{ exact: true, includeSearch: false }}
+        aria-current={onNetwork ? 'true' : undefined}
+        className={SECTION}
+      >
+        {label()}
+      </Link>
+      {onNetwork || path === to ? <NetworkMenu workspaceId={workspaceId} /> : null}
+    </>
+  );
+}
 
 function ProviderGuidesHint() {
   return (
@@ -105,23 +130,26 @@ function SourceCodeLink({ href }: { readonly href: string }) {
 export function SettingsLayout() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
-  const writer = isManager(me?.workspaces[0]?.role ?? '');
+  const workspace = me?.workspaces[0];
+  const writer = isManager(workspace?.role ?? '');
+  const operator = canReadSystem(me);
   const showGuidesHint = writer && me?.instanceAdminsConfigured === false;
   const sections = [
     ...SECTIONS,
     ...(writer ? [TAGS_SECTION, BRANDS_SECTION, GROUPS_SECTION] : []),
     SAVED_TEXTS_SECTION,
-    ...(canShareForReview(me?.workspaces[0]?.role ?? '') ? [REVIEW_LINKS_SECTION] : []),
+    ...(canShareForReview(workspace?.role ?? '') ? [REVIEW_LINKS_SECTION] : []),
     ...(writer
       ? [
           FEEDS_SECTION,
           SHORT_LINKS_SECTION,
+          ...(operator ? [NETWORKS_SECTION] : []),
           WORKSPACE_APPS_SECTION,
           WEBHOOKS_SECTION,
           API_KEYS_SECTION,
         ]
       : []),
-    ...(canReadSystem(me) ? [SYSTEM_SECTION] : []),
+    ...(operator ? [SYSTEM_SECTION] : []),
   ];
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:flex-row md:gap-10 md:p-6">
@@ -134,9 +162,13 @@ export function SettingsLayout() {
           <ul className="flex border-b md:flex-col md:gap-1 md:border-b-0">
             {sections.map((section) => (
               <li key={section.to}>
-                <Link to={section.to} className={SECTION}>
-                  {section.label()}
-                </Link>
+                {section === NETWORKS_SECTION && workspace !== undefined ? (
+                  <NetworksSection workspaceId={workspace.id} />
+                ) : (
+                  <Link to={section.to} className={SECTION}>
+                    {section.label()}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

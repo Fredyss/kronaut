@@ -3,7 +3,7 @@ import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
-import { askBroker } from '../../base/broker/ask.ts';
+import { askForPerson } from '../../base/broker/ask.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { bindRoute, type RequestContext } from '../../base/http/request.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
@@ -100,7 +100,7 @@ async function needsRegistration(
 // The broker can find that the app went missing since the look here, so it may ask for the token after all.
 async function startThroughBroker(deps: ChannelRouteDeps, ctx: RequestContext, start: Start) {
   const ask = (mayRegister: boolean) =>
-    askBroker(deps.broker, 'channel.connect_start', { ...start, mayRegister });
+    askForPerson(ctx, deps.broker, 'channel.connect_start', { ...start, mayRegister });
   const register = async () => {
     await ctx.tenant((trx) => takeRegistration(trx, start.workspaceId));
     return await ask(true);

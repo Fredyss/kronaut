@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { CONTENT_HASH_V, canonicalJson, type ValidationIssue } from '@kronaut/compose';
 import type { TenantDb } from '@kronaut/db';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
-import { enqueueShortLinks } from '../../../infrastructure/jobs/jobs.ts';
+import { enqueueShortLinks } from '../../../infrastructure/jobs/destination-jobs.ts';
 import type { ContentProof } from '../../../policy/approval-policy/content-proof.ts';
 import { type Proven, proveFrozen } from '../../../records/frozen-content/proof.ts';
 import { SNAPSHOT_V } from '../../../records/frozen-content/snapshot.ts';

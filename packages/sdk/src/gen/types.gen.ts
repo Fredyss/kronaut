@@ -659,6 +659,7 @@ export type AuthMeResponses = {
      * OK
      */
     200: {
+        accessReviewDue: boolean;
         instanceAdmin: boolean;
         instanceAdminsConfigured: boolean;
         secondFactor: {
@@ -719,6 +720,70 @@ export type AuthMeUpdateResponses = {
 };
 
 export type AuthMeUpdateResponse = AuthMeUpdateResponses[keyof AuthMeUpdateResponses];
+
+export type AuthAccessReviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/access-review';
+};
+
+export type AuthAccessReviewErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthAccessReviewError = AuthAccessReviewErrors[keyof AuthAccessReviewErrors];
+
+export type AuthAccessReviewResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            canRevoke: boolean;
+            createdAt: string;
+            id: string;
+            kind: 'api_key' | 'oauth';
+            name: string;
+            redirectHost: string | null;
+            verifiedHost: string | null;
+            workspaceId: string;
+            workspaceName: string;
+        }>;
+    };
+};
+
+export type AuthAccessReviewResponse = AuthAccessReviewResponses[keyof AuthAccessReviewResponses];
+
+export type AuthAccessReviewConfirmData = {
+    body: {
+        shown: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/access-review';
+};
+
+export type AuthAccessReviewConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthAccessReviewConfirmError = AuthAccessReviewConfirmErrors[keyof AuthAccessReviewConfirmErrors];
+
+export type AuthAccessReviewConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AuthAccessReviewConfirmResponse = AuthAccessReviewConfirmResponses[keyof AuthAccessReviewConfirmResponses];
 
 export type MetaDeletionStatusData = {
     body?: never;
@@ -1071,6 +1136,7 @@ export type ReviewPostsResponses = {
                 channelName: string;
                 id: string;
                 items: Array<{
+                    delayMinutes: number | null;
                     doc: {
                         [key: string]: unknown;
                     };
@@ -1264,6 +1330,7 @@ export type AgentAuthConnectedListResponses = {
             id: string;
             lastUsedAt: string | null;
             loopback: boolean;
+            paused: boolean;
             redirectHost: string | null;
             resourceScope: 'workspace' | 'restricted';
             scopes: Array<string>;
@@ -1275,6 +1342,37 @@ export type AgentAuthConnectedListResponses = {
 };
 
 export type AgentAuthConnectedListResponse = AgentAuthConnectedListResponses[keyof AgentAuthConnectedListResponses];
+
+export type AgentAuthConnectedConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        grantId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/agent-auth/connected/{grantId}/confirm';
+};
+
+export type AgentAuthConnectedConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthConnectedConfirmError = AgentAuthConnectedConfirmErrors[keyof AgentAuthConnectedConfirmErrors];
+
+export type AgentAuthConnectedConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AgentAuthConnectedConfirmResponse = AgentAuthConnectedConfirmResponses[keyof AgentAuthConnectedConfirmResponses];
 
 export type AgentAuthConnectedRevokeData = {
     body?: never;
@@ -3086,7 +3184,8 @@ export type GrantsListResponses = {
             revokedAt: string | null;
             scopes: Array<string>;
             sponsorId: string;
-            status: 'active' | 'expired' | 'revoked';
+            sponsorName: string | null;
+            status: 'active' | 'paused' | 'expired' | 'revoked';
             tokenPrefix: string | null;
         }>;
         nextCursor: string | null;
@@ -3144,13 +3243,76 @@ export type GrantsCreateResponses = {
         revokedAt: string | null;
         scopes: Array<string>;
         sponsorId: string;
-        status: 'active' | 'expired' | 'revoked';
+        sponsorName: string | null;
+        status: 'active' | 'paused' | 'expired' | 'revoked';
         token: string;
         tokenPrefix: string | null;
     };
 };
 
 export type GrantsCreateResponse = GrantsCreateResponses[keyof GrantsCreateResponses];
+
+export type GrantsPausedData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/grants/paused';
+};
+
+export type GrantsPausedErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GrantsPausedError = GrantsPausedErrors[keyof GrantsPausedErrors];
+
+export type GrantsPausedResponses = {
+    /**
+     * OK
+     */
+    200: {
+        agents: number;
+        standingApprovals: number;
+        webhooks: number;
+    };
+};
+
+export type GrantsPausedResponse = GrantsPausedResponses[keyof GrantsPausedResponses];
+
+export type GrantsConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        grantId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/grants/{grantId}/confirm';
+};
+
+export type GrantsConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GrantsConfirmError = GrantsConfirmErrors[keyof GrantsConfirmErrors];
+
+export type GrantsConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type GrantsConfirmResponse = GrantsConfirmResponses[keyof GrantsConfirmResponses];
 
 export type GrantsRevokeData = {
     body?: never;
@@ -3703,6 +3865,7 @@ export type MediaListResponses = {
         items: Array<{
             aiGenerated: boolean;
             altText: string | null;
+            brandImage: boolean;
             bytes: number | null;
             createdAt: string;
             duplicateOf: string | null;
@@ -4534,6 +4697,10 @@ export type PostsImportData = {
                 variant?: number | null;
             }>;
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4600,6 +4767,10 @@ export type PostsImportCheckData = {
                 variant?: number | null;
             }>;
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4696,6 +4867,10 @@ export type PostsListResponses = {
                 customized: boolean;
                 id: string;
                 lastErrorCode: string | null;
+                /**
+                 * When the next open part of a live destination is due; null when no part is waiting to be sent.
+                 */
+                nextPartAt: string | null;
                 provider: string;
                 publishType: string;
                 publishedAt: string | null;
@@ -4745,6 +4920,10 @@ export type PostsCreateData = {
             variant?: number | null;
         }>;
         items: Array<{
+            /**
+             * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+             */
+            delayMinutes?: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4757,6 +4936,10 @@ export type PostsCreateData = {
         title?: string;
         variants?: Array<{
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4811,6 +4994,10 @@ export type PostsCreateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4834,6 +5021,10 @@ export type PostsCreateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4859,6 +5050,10 @@ export type PostsCreateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4951,6 +5146,10 @@ export type PostsGetResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4974,6 +5173,10 @@ export type PostsGetResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4999,6 +5202,10 @@ export type PostsGetResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5032,6 +5239,10 @@ export type PostsUpdateData = {
         }>;
         expectedVersion: number;
         items?: Array<{
+            /**
+             * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+             */
+            delayMinutes?: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5044,6 +5255,10 @@ export type PostsUpdateData = {
         title?: string | null;
         variants?: Array<{
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5099,6 +5314,10 @@ export type PostsUpdateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5122,6 +5341,10 @@ export type PostsUpdateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5147,6 +5370,10 @@ export type PostsUpdateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5328,6 +5555,10 @@ export type PostsRequestApprovalResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5351,6 +5582,10 @@ export type PostsRequestApprovalResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5376,6 +5611,10 @@ export type PostsRequestApprovalResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5442,6 +5681,10 @@ export type PostsCancelResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5465,6 +5708,10 @@ export type PostsCancelResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5490,6 +5737,10 @@ export type PostsCancelResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5653,6 +5904,10 @@ export type DestinationsCancelResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5676,6 +5931,10 @@ export type DestinationsCancelResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5701,6 +5960,10 @@ export type DestinationsCancelResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5768,6 +6031,10 @@ export type DestinationsMarkPublishedResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5791,6 +6058,10 @@ export type DestinationsMarkPublishedResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5816,6 +6087,10 @@ export type DestinationsMarkPublishedResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5883,6 +6158,10 @@ export type DestinationsReturnToDraftResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5906,6 +6185,10 @@ export type DestinationsReturnToDraftResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5931,6 +6214,10 @@ export type DestinationsReturnToDraftResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6014,6 +6301,10 @@ export type DestinationsSendAgainResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6037,6 +6328,10 @@ export type DestinationsSendAgainResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6062,6 +6357,10 @@ export type DestinationsSendAgainResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6126,6 +6425,10 @@ export type PostsDuplicateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6149,6 +6452,10 @@ export type PostsDuplicateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6174,6 +6481,10 @@ export type PostsDuplicateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6378,6 +6689,7 @@ export type PostsPreflightResponses = {
             accountId: string;
             id: string;
             items: Array<{
+                delayMinutes: number | null;
                 mediaCount: number;
                 role: 'main' | 'thread' | 'comment';
                 text: string;
@@ -6450,6 +6762,10 @@ export type PostsRescheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6473,6 +6789,10 @@ export type PostsRescheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6498,6 +6818,10 @@ export type PostsRescheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6593,6 +6917,10 @@ export type PostsScheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6616,6 +6944,10 @@ export type PostsScheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6641,6 +6973,10 @@ export type PostsScheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6822,6 +7158,10 @@ export type PostsUnscheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6845,6 +7185,10 @@ export type PostsUnscheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6870,6 +7214,10 @@ export type PostsUnscheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -7698,6 +8046,7 @@ export type StandingApprovalsListResponses = {
                 ended: boolean;
                 kind: 'api_key' | 'oauth';
                 name: string;
+                paused: boolean;
             };
             channelId: string;
             createdAt: string;
@@ -7705,6 +8054,7 @@ export type StandingApprovalsListResponses = {
             grantId: string;
             grantedBy: string;
             id: string;
+            paused: boolean;
             revokedAt: string | null;
             revokedBy: string | null;
             used: number;
@@ -7753,6 +8103,7 @@ export type StandingApprovalsGrantResponses = {
                 ended: boolean;
                 kind: 'api_key' | 'oauth';
                 name: string;
+                paused: boolean;
             };
             channelId: string;
             createdAt: string;
@@ -7760,6 +8111,7 @@ export type StandingApprovalsGrantResponses = {
             grantId: string;
             grantedBy: string;
             id: string;
+            paused: boolean;
             revokedAt: string | null;
             revokedBy: string | null;
             used: number;
@@ -7770,6 +8122,37 @@ export type StandingApprovalsGrantResponses = {
 };
 
 export type StandingApprovalsGrantResponse = StandingApprovalsGrantResponses[keyof StandingApprovalsGrantResponses];
+
+export type StandingApprovalsConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        standingApprovalId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/standing-approvals/{standingApprovalId}/confirm';
+};
+
+export type StandingApprovalsConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type StandingApprovalsConfirmError = StandingApprovalsConfirmErrors[keyof StandingApprovalsConfirmErrors];
+
+export type StandingApprovalsConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type StandingApprovalsConfirmResponse = StandingApprovalsConfirmResponses[keyof StandingApprovalsConfirmResponses];
 
 export type StandingApprovalsRevokeData = {
     body?: never;
@@ -7904,11 +8287,13 @@ export type SystemProviderAppsResponses = {
             deletionUrl: string | null;
             instanceApp: 'active' | 'misconfigured' | 'disabled' | 'none';
             provider: string;
+            replaceSecretCommand: string | null;
             scopes: Array<string> | null;
             setupCaveats: Array<{
                 checked: string;
                 kind: 'app_review' | 'business_verification' | 'paid_usage' | 'test_mode_token_expiry' | 'legal_entity' | 'login_availability' | 'trial_access';
             }>;
+            signingKeyReady: boolean;
             workspaceApps: boolean;
         }>;
     };
@@ -8090,6 +8475,7 @@ export type WebhooksListResponses = {
             events: Array<string>;
             failingSince: string | null;
             id: string;
+            paused: boolean;
             previousSecretExpiresAt: string | null;
             updatedAt: string;
             url: string;
@@ -8134,6 +8520,7 @@ export type WebhooksCreateResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         secret: string;
         updatedAt: string;
@@ -8214,6 +8601,7 @@ export type WebhooksUpdateResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         updatedAt: string;
     };
@@ -8255,6 +8643,7 @@ export type WebhooksChangeUrlResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         secret: string;
         updatedAt: string;
@@ -8263,6 +8652,37 @@ export type WebhooksChangeUrlResponses = {
 };
 
 export type WebhooksChangeUrlResponse = WebhooksChangeUrlResponses[keyof WebhooksChangeUrlResponses];
+
+export type WebhooksConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        webhookId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/webhooks/{webhookId}/confirm';
+};
+
+export type WebhooksConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WebhooksConfirmError = WebhooksConfirmErrors[keyof WebhooksConfirmErrors];
+
+export type WebhooksConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type WebhooksConfirmResponse = WebhooksConfirmResponses[keyof WebhooksConfirmResponses];
 
 export type WebhooksDeliveriesData = {
     body?: never;
@@ -8341,6 +8761,7 @@ export type WebhooksRotateSecretResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         secret: string;
         updatedAt: string;

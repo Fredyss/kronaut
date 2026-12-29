@@ -49,8 +49,7 @@ function folded(text: string): string {
 }
 
 export type TagOption =
-  | { readonly kind: 'tag'; readonly tag: Tag }
-  | { readonly kind: 'create'; readonly name: string };
+  { readonly kind: 'tag'; readonly tag: Tag } | { readonly kind: 'create'; readonly name: string };
 
 export function tagOptions(
   all: readonly Tag[],

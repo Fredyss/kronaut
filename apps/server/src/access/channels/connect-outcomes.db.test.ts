@@ -8,7 +8,7 @@ import {
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { askBroker } from '../../base/broker/ask.ts';
+import { askBroker, askForPerson } from '../../base/broker/ask.ts';
 import { createBrokerClient } from '../../base/broker/client.ts';
 import { requestAs } from '../../base/http/testing.ts';
 import { loadCredential } from '../../infrastructure/credentials/credential-store.ts';
@@ -31,6 +31,7 @@ import {
   lines,
   owner,
   ownerId,
+  permitted,
   registerApp,
   root,
   SYSTEM,
@@ -170,7 +171,7 @@ describe('the callback of a connect', () => {
     const state = await begin();
     const sessionHash = await sessionHashOf();
     const finish = () =>
-      askBroker(broker, 'channel.connect_finish', {
+      askForPerson(permitted, broker, 'channel.connect_finish', {
         workspaceId,
         provider: FAKE_PROVIDER,
         instanceHost: null,

@@ -11,7 +11,7 @@ const APPROVAL_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 type Audience =
-  | { readonly kind: 'watchers' }
+  | { readonly kind: 'watchers'; readonly except?: readonly string[] }
   | { readonly kind: 'approvers'; readonly except: string | null }
   | { readonly kind: 'user'; readonly userId: string }
   | { readonly kind: 'users'; readonly userIds: readonly string[] };
@@ -96,7 +96,7 @@ export async function insertForMembers(trx: TenantDb, n: Notification): Promise<
               w('m.user_id', 'is distinct from', audience.except),
             ]);
           }
-          return w.or([
+          const watches = w.or([
             w.and([w('m.role', 'in', ['owner', 'admin']), w('m.resource_scope', '=', 'workspace')]),
             ...(postId === null
               ? []
@@ -112,6 +112,8 @@ export async function insertForMembers(trx: TenantDb, n: Notification): Promise<
                   ),
                 ]),
           ]);
+          const { except = [] } = audience;
+          return except.length === 0 ? watches : w.and([watches, w('m.user_id', 'not in', except)]);
         }),
     )
     .onConflict((oc) => oc.columns(['workspace_id', 'user_id', 'dedupe_key']).doNothing())
@@ -200,6 +202,31 @@ export async function notifyStanding(trx: TenantDb, notice: StandingNotice): Pro
     payload: { provider, socialAccountId, reason: null },
     incidentId: null,
     audience: { kind: 'users', userIds: [...new Set(userIds)] },
+  });
+}
+
+export interface RestStoppedNotice {
+  readonly workspaceId: string;
+  readonly postId: string;
+  readonly destinationId: string;
+  readonly provider: string;
+  readonly socialAccountId: string;
+  readonly version: number;
+  readonly reason: string | null;
+  readonly told: readonly string[];
+}
+
+export async function notifyRestStopped(trx: TenantDb, notice: RestStoppedNotice): Promise<void> {
+  const { workspaceId, postId, destinationId, provider, socialAccountId, reason } = notice;
+  await insertForMembers(trx, {
+    workspaceId,
+    kind: 'destination.blocked',
+    dedupeKey: `destination.${destinationId}.${notice.version}`,
+    payload: { provider, socialAccountId, state: 'blocked', reason },
+    postId,
+    destinationId,
+    incidentId: null,
+    audience: { kind: 'watchers', except: notice.told },
   });
 }
 

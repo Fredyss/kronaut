@@ -66,7 +66,10 @@ function mediaProblem(media: readonly Media[], assets: Assets): Refusal | null {
   return videos === 1 && found.length > 1 ? 'mixed_media' : null;
 }
 
-function toImage({ mediaId, altText }: Media, asset: KnownAsset): PickedImage {
+function toImage(
+  { mediaId, altText }: Pick<Media, 'mediaId' | 'altText'>,
+  asset: KnownAsset,
+): PickedImage {
   return {
     id: mediaId,
     file: null,
@@ -75,6 +78,15 @@ function toImage({ mediaId, altText }: Media, asset: KnownAsset): PickedImage {
     altText: altText ?? '',
     aiGenerated: asset.aiGenerated,
   };
+}
+
+export function libraryImage(asset: MediaAsset): PickedImage | null {
+  if (asset.kind !== 'image' || asset.state !== 'ready' || !isKnown(asset)) return null;
+  return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
+}
+
+function toLaterPart({ doc, delayMinutes }: Item) {
+  return { doc: toDoc(doc), delayMinutes: delayMinutes ?? null };
 }
 
 function toContent(items: readonly Item[], assets: Assets): Content | Refusal {
@@ -94,8 +106,8 @@ function toContent(items: readonly Item[], assets: Assets): Content | Refusal {
       video === undefined ? null : { id: video.media.mediaId, altText: video.media.altText ?? '' },
     replies: items
       .filter((item) => item.role === 'thread')
-      .map((item) => ({ id: crypto.randomUUID(), doc: toDoc(item.doc) })),
-    comment: comment === undefined ? null : { doc: toDoc(comment.doc) },
+      .map((item) => ({ id: crypto.randomUUID(), ...toLaterPart(item) })),
+    comment: comment === undefined ? null : toLaterPart(comment),
   };
 }
 

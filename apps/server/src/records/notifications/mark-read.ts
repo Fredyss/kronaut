@@ -65,9 +65,9 @@ async function markRead(trx: TenantDb, owner: Owner, body: MarkRead): Promise<nu
 export function notificationMarkReadRoutes(): BoundRoute[] {
   return [
     bindRoute(notificationMarkReadRoute, async ({ params, body }, ctx) => {
-      const owner = ownerOf(ctx, pathId('workspace', params.workspaceId));
+      const workspaceId = pathId('workspace', params.workspaceId);
       const marked = decoded(body);
-      const unread = await ctx.tenant((trx) => markRead(trx, owner, marked));
+      const unread = await ctx.tenant((trx) => markRead(trx, ownerOf(ctx, workspaceId), marked));
       return { body: { unread } };
     }),
   ];

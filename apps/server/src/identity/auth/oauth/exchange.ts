@@ -1,3 +1,4 @@
+import { HttpError } from '../../../base/http/errors.ts';
 import { OAuthError, type OAuthErrorCode } from '../../../base/http/oauth-error.ts';
 import { redeemCode } from './redeem.ts';
 import { refreshTokens } from './refresh.ts';
@@ -52,6 +53,12 @@ function run(deps: OAuthDeps, form: TokenForm) {
 export async function exchange(deps: OAuthDeps, form: TokenForm): Promise<IssuedTokens> {
   const result = await run(deps, form);
   if (result.ok) return result.tokens;
+  if (result.error === 'paused') {
+    throw new HttpError(
+      'unavailable',
+      'This connection is paused after a restore. An owner or admin has to confirm it in Kronaut.',
+    );
+  }
   const code: OAuthErrorCode = result.error;
   throw new OAuthError(code, REFUSALS[result.error]);
 }

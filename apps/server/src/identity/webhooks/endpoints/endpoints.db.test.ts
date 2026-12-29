@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BrokerClient } from '../../../base/broker/client.ts';
 import { createTestInstance, loginAs } from '../../../base/http/testing.ts';
 import { openWebhookSecrets } from '../../../infrastructure/credentials/webhook-secret.ts';
+import { whileDemoted, whileHeld } from '../../../testing/lock-wait.ts';
 import { callHooks, type HookFixture, SYSTEM, startHooks, stopHooks } from '../testing.ts';
 import { WORKSPACE_MAX } from './limits.ts';
 
@@ -387,5 +388,82 @@ describe('webhook.test', () => {
     expect((await callHooks(fixture, owner, { method: 'POST', path: `/${id}/test` })).status).toBe(
       429,
     );
+  });
+});
+
+describe('a role lost while the request waits', () => {
+  it.each([
+    ['a new endpoint', 'POST', () => '', { url: CANARY_URL, events: ['post.approved'] }],
+    ['a change', 'PATCH', (id: string) => `/${id}`, { description: 'late' }],
+    [
+      'a new URL',
+      'POST',
+      (id: string) => `/${id}/change-url`,
+      { url: 'https://hooks.example.test/late' },
+    ],
+    ['a new secret', 'POST', (id: string) => `/${id}/rotate-secret`, undefined],
+    ['a test event', 'POST', (id: string) => `/${id}/test`, undefined],
+    ['a removal', 'DELETE', (id: string) => `/${id}`, undefined],
+  ] as const)('refuses %s', async (_what, method, path, body) => {
+    const { json } = await create();
+    const all = () =>
+      fixture.root.withActor(SYSTEM, async (trx) => [
+        await trx.selectFrom('webhook_endpoints').selectAll().orderBy('id').execute(),
+        await trx.selectFrom('webhook_deliveries').select('id').orderBy('id').execute(),
+      ]);
+    const before = await all();
+    const request = { method, path: path(String(json?.id)), ...(body && { body }) };
+    const { status } = await whileDemoted(fixture.root, fixture.workspaceId, () =>
+      callHooks(fixture, { cookie: fixture.cookies.admin }, request),
+    );
+    expect(status).toBe(403);
+    expect(await all()).toEqual(before);
+  });
+});
+
+describe('a role lost while the broker waits', () => {
+  it('changes the URL one write late, but shows the new secret to nobody', async () => {
+    const { json } = await create();
+    const endpointId = internalId(json?.id);
+    const reach = (scope: string) =>
+      fixture.root.withActor(SYSTEM, (trx) =>
+        trx
+          .updateTable('memberships')
+          .set({ resource_scope: scope })
+          .where('workspace_id', '=', fixture.workspaceId)
+          .where('role', '=', 'admin')
+          .execute(),
+      );
+    const url = 'https://hooks.example.test/moved-late';
+    const held = Promise.withResolvers<void>();
+    // Chained here, because the broker's client refuses a call that starts inside a transaction, as the one below is.
+    const asked = held.promise.then(() =>
+      callHooks(
+        fixture,
+        { cookie: fixture.cookies.admin },
+        { method: 'POST', path: `/${String(json?.id)}/change-url`, body: { url } },
+      ),
+    );
+    const answer = await whileHeld(
+      fixture.root,
+      (trx) =>
+        trx
+          .selectFrom('webhook_endpoints')
+          .select('id')
+          .where('id', '=', endpointId)
+          .forUpdate()
+          .execute(),
+      () => {
+        held.resolve();
+        return asked;
+      },
+      async () => {
+        await reach('restricted');
+      },
+    );
+    await reach('workspace');
+    expect(answer.status).toBe(403);
+    expect(answer.text).not.toContain('whsec_');
+    expect(await sealedRow(endpointId)).toMatchObject({ url });
   });
 });

@@ -5,14 +5,13 @@ import { auditBrokenApp, auditChannel } from '../../access/channels/audit/system
 import {
   channelNeedsReauthEvent,
   providerAppMisconfiguredEvent,
-  writeWebhookEvent,
-} from '../../identity/webhooks/events.ts';
+} from '../../identity/webhooks/channel-events.ts';
+import { writeWebhookEvent } from '../../identity/webhooks/events.ts';
 import { notifyFor } from '../../records/notifications/write.ts';
 import type { AccountIncident } from './plan.ts';
 
 export type CredentialFence =
-  | { readonly id: string; readonly version: number }
-  | { readonly unchangedSince: Date };
+  { readonly id: string; readonly version: number } | { readonly unchangedSince: Date };
 
 export type ChannelIncidentKind = AccountIncident | 'auth_expiring';
 
