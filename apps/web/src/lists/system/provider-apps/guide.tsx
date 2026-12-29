@@ -3,7 +3,8 @@ import { useDateFormat } from '../../../base/locale/format.ts';
 import { providerUi } from '../../../base/providers/ui.ts';
 import { m as systemText } from '../../../i18n/system.ts';
 import { Muted } from '../status-badge.tsx';
-import { CopyButton } from './copy-button.tsx';
+import { Block, CopyableCode } from './copyable-code.tsx';
+import { developerSite } from './developer-sites.ts';
 import type { ProviderAppState } from './queries.ts';
 import { guideSteps } from './steps.ts';
 
@@ -18,31 +19,6 @@ const CAVEATS: Readonly<Record<SetupCaveatKind, () => string>> = {
   login_availability: () => systemText.system_guide_caveat_login_availability(),
   trial_access: () => systemText.system_guide_caveat_trial_access(),
 };
-
-function Block({ children }: { readonly children: ReactNode }) {
-  return <div className="flex flex-col gap-1">{children}</div>;
-}
-
-function CopyableCode({
-  label,
-  code,
-  hint,
-  copyLabel,
-}: {
-  readonly label: string;
-  readonly code: string;
-  readonly hint?: string;
-  readonly copyLabel: string;
-}) {
-  return (
-    <Block>
-      <p className="font-medium">{label}</p>
-      <code className="break-all rounded bg-muted px-2 py-1 font-mono text-xs">{code}</code>
-      {hint === undefined ? null : <Muted>{hint}</Muted>}
-      <CopyButton text={code} label={copyLabel} />
-    </Block>
-  );
-}
 
 function Scopes({ scopes }: { readonly scopes: ProviderAppState['scopes'] }) {
   if (scopes === null || scopes.length === 0) return null;
@@ -80,6 +56,21 @@ function Caveats({ caveats }: { readonly caveats: ProviderAppState['setupCaveats
   );
 }
 
+function DeveloperSite({ provider }: { readonly provider: string }) {
+  const site = developerSite(provider);
+  if (site === undefined) return null;
+  return (
+    <a
+      href={site.url}
+      target="_blank"
+      rel="noreferrer"
+      className="self-start underline underline-offset-4"
+    >
+      {systemText.system_guide_open_site({ site: site.name })}
+    </a>
+  );
+}
+
 export function ProviderGuide({ app }: { readonly app: ProviderAppState }): ReactNode {
   const steps = guideSteps(app);
   if (steps === null) return null;
@@ -90,7 +81,8 @@ export function ProviderGuide({ app }: { readonly app: ProviderAppState }): Reac
     >
       <Caveats caveats={app.setupCaveats} />
       <h4 className="font-medium">{systemText.system_guide_steps_title()}</h4>
-      <ol className="flex list-decimal flex-col gap-1 pl-5">
+      <DeveloperSite provider={app.provider} />
+      <ol className="flex list-decimal flex-col gap-1 pl-5 [overflow-wrap:anywhere]">
         {steps.map((step) => (
           <li key={step}>{step}</li>
         ))}
@@ -106,7 +98,11 @@ export function ProviderGuide({ app }: { readonly app: ProviderAppState }): Reac
       <CopyableCode
         label={systemText.system_guide_command()}
         code={app.command}
-        hint={systemText.system_guide_command_hint()}
+        hint={
+          app.replaceSecretCommand === null
+            ? systemText.system_guide_command_folder()
+            : systemText.system_guide_command_hint()
+        }
         copyLabel={systemText.system_guide_copy_command()}
       />
     </section>

@@ -207,7 +207,7 @@ export const channels_empty_body = /** @type {(inputs: Channels_Empty_BodyInputs
 };
 
 export const channels_error_app_config = /** @type {(inputs: Channels_Error_App_ConfigInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This network isn't set up correctly on this server. Ask the server admin.`)
+	return /** @type {LocalizedString} */ (`This network's app isn't set up correctly. Check it under Settings, in Networks or Own apps, or ask the person who runs this server.`)
 };
 
 export const channels_error_forbidden = /** @type {(inputs: Channels_Error_ForbiddenInputs) => LocalizedString} */ () => {

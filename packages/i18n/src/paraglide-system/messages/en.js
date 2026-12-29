@@ -31,6 +31,7 @@
 /** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
+/** @typedef {{}} System_Guide_Command_FolderInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
 /** @typedef {{}} System_Guide_CopiedInputs */
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
@@ -60,6 +61,7 @@
 /** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{ site: NonNullable<unknown> }} System_Guide_Open_SiteInputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
@@ -117,9 +119,16 @@
 /** @typedef {{}} System_Provider_App_MisconfiguredInputs */
 /** @typedef {{}} System_Provider_App_NoneInputs */
 /** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_UnfinishedInputs */
 /** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
 /** @typedef {{}} System_Provider_Apps_EmptyInputs */
 /** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Repair_AddressInputs */
+/** @typedef {{}} System_Repair_KeyInputs */
+/** @typedef {{}} System_Repair_SecretInputs */
+/** @typedef {{}} System_Repair_TitleInputs */
+/** @typedef {{}} System_Secret_HintInputs */
+/** @typedef {{}} System_Secret_TitleInputs */
 /** @typedef {{}} System_Slo_DayInputs */
 /** @typedef {{}} System_Slo_DuplicatesInputs */
 /** @typedef {{}} System_Slo_On_TimeInputs */
@@ -263,6 +272,10 @@ export const system_guide_command = /** @type {(inputs: System_Guide_CommandInpu
 	return /** @type {LocalizedString} */ (`Register the app on the server`)
 };
 
+export const system_guide_command_folder = /** @type {(inputs: System_Guide_Command_FolderInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Run it in the folder with compose.yaml.`)
+};
+
 export const system_guide_command_hint = /** @type {(inputs: System_Guide_Command_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret.`)
 };
@@ -377,6 +390,10 @@ export const system_guide_linkedin_step_4 = /** @type {(inputs: System_Guide_Lin
 
 export const system_guide_linkedin_step_5 = /** @type {(inputs: System_Guide_Linkedin_Step_5Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Copy the Client ID and Client Secret from Auth and run the command below on the server.`)
+};
+
+export const system_guide_open_site = /** @type {(inputs: System_Guide_Open_SiteInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Open ${i?.site}`)
 };
 
 export const system_guide_pinterest_step_1 = /** @type {(inputs: System_Guide_Pinterest_Step_1Inputs) => LocalizedString} */ () => {
@@ -609,6 +626,10 @@ export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_
 	return /** @type {LocalizedString} */ (`Open Own apps`)
 };
 
+export const system_provider_app_unfinished = /** @type {(inputs: System_Provider_App_UnfinishedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Setup not finished`)
+};
+
 export const system_provider_app_workspace_apps = /** @type {(inputs: System_Provider_App_Workspace_AppsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Workspaces can register their own app.`)
 };
@@ -619,6 +640,30 @@ export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Ap
 
 export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Networks on this server`)
+};
+
+export const system_repair_address = /** @type {(inputs: System_Repair_AddressInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network refused this server's app. Run the command below again. Then check that the addresses under /oauth on this server open from the internet without signing in, or the network will refuse the app again.`)
+};
+
+export const system_repair_key = /** @type {(inputs: System_Repair_KeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nobody can connect yet, because the app has no active signing key. Run the command below again. It sets up the key.`)
+};
+
+export const system_repair_secret = /** @type {(inputs: System_Repair_SecretInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network refused this server's app. Check on the network's developer site that the app is still allowed to run, then run this command with its current secret.`)
+};
+
+export const system_repair_title = /** @type {(inputs: System_Repair_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fix this app`)
+};
+
+export const system_secret_hint = /** @type {(inputs: System_Secret_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If connecting fails because the secret is wrong or has expired, run this command with the right one.`)
+};
+
+export const system_secret_title = /** @type {(inputs: System_Secret_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Replace the secret`)
 };
 
 export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {

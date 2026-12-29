@@ -49,7 +49,7 @@ cp .env.example .env
   - Rerunning the script is safe. It fixes the owner and mode of files you added by hand, such as the tunnel token.
 - **`.env`:** set `KRONAUT_PUBLIC_URL` and `KRONAUT_MEDIA_URL` now, and put your email in `KRONAUT_INSTANCE_ADMINS`, which opens the setup guides that [§5](#5-provider-apps) needs. The two Access values come from step 3.
 - **Changing `.env` later:** run `docker compose up -d` afterwards. `docker compose restart` keeps the old values.
-- **Back up `secrets/` and `.env` somewhere safe,** once you have finished step 3. The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). Reading them on Linux takes `sudo`, because they belong to the container users:
+- **Back up `secrets/` and `.env` somewhere safe,** once you have finished step 3. The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). Keep `instance_id` too: a database that starts under a new one counts as restored, so everyone signs in again, review links end, agents and webhooks wait for a confirmation, and nothing is published until you run `kronaut release`. Reading them on Linux takes `sudo`, because they belong to the container users:
 
   ```sh
   (umask 077; sudo tar -C ../.. -cz secrets infra/compose/.env > ~/kronaut-secrets.tgz)
@@ -243,7 +243,15 @@ printf '%s\n%s\n' "$DISCORD_CLIENT_SECRET" "$DISCORD_BOT_TOKEN" | docker compose
 docker compose run --rm cli kronaut provider-app register bluesky
 ```
 
-Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. Its key commands are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
+**Wrong or expired secret:** `register` refuses while an app is registered, so replace the secret instead. The command takes the same secrets on stdin and also brings back an app that Settings → Networks shows as **Needs fixing**. The network's page has the line to copy, for example:
+
+```sh
+printf '%s' "$X_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app replace-secret x_com
+```
+
+Bluesky has no secret. If Settings → Networks shows **Setup not finished** or **Needs fixing** for it, run its `register` command again. Then check that `<KRONAUT_PUBLIC_URL>/oauth/bluesky/oauth-client-metadata.json` opens from the internet without signing in; it answers 404 while the app needs fixing. The command works while `KRONAUT_PUBLIC_URL` is still the address the app was registered with.
+
+Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. `register` also creates the key it signs in with; the commands to change that key are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
 
 **Next:** with one network registered, continue with [Connect an agent](connect-an-agent.md): connect a channel, create an API key and let the agent write its first post.
 
@@ -369,7 +377,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. For the same reason API keys, connected agents, standing approvals and webhooks are paused until an owner or admin confirms each one. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
 
   1. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again. Then **Settings → Webhooks**: confirm the endpoints still in use and delete the rest. If a receiver has a newer signing secret than the backup, rotate the secret before you confirm. Events wait for that and for the release in step 3.
-  2. Review the posts that were due, and cancel those that had gone out already. Posts that were being sent show up in the inbox after the release.
+  2. Review the posts that were due, and cancel those that had gone out already. If time zone rules changed since the backup, a post due within the next day can be among them. Posts that were being sent show up in the inbox after the release.
   3. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.

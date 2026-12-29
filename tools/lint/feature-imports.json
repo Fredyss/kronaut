@@ -103,6 +103,7 @@
   "server/actors/standing-approvals -> policy/approval-policy/policy.ts",
   "server/actors/standing-approvals -> policy/approval-policy/scheduling-permission/standing.ts",
   "server/actors/standing-approvals -> records/notifications/write.ts",
+  "server/actors/system -> access/channels/ready/ready-providers.ts",
   "server/actors/system -> identity/auth/events.ts",
   "server/actors/system -> identity/auth/instance-admins.ts",
   "server/actors/system -> identity/auth/profile.ts",

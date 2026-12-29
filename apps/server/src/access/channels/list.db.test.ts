@@ -168,7 +168,6 @@ beforeAll(async () => {
       .insertInto('provider_apps')
       .values([
         { provider: FAKE_PROVIDER, client_id: 'fake-client' },
-        { provider: 'bluesky', client_id: 'https://kronaut.example.test/client-metadata.json' },
         { provider: DISABLED, client_id: 'off-client', status: 'disabled' },
         { provider: 'instagram', client_id: 'ig-client', status: 'disabled' },
         { provider: 'pinterest', client_id: '1234567', status: 'disabled' },
@@ -178,24 +177,24 @@ beforeAll(async () => {
         { provider: 'youtube', client_id: '123456789012-abc.apps.googleusercontent.com' },
       ])
       .execute();
-    const { id: pendingApp } = await trx
+    const blank = Buffer.alloc(12);
+    const keyed = await trx
       .insertInto('provider_apps')
-      .values({ provider: KEY_PENDING, client_id: 'pending-client' })
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    await trx
-      .insertInto('provider_app_keys')
-      .values({
-        provider_app_id: pendingApp,
-        kid: 'pending-key-1',
-        alg: 'ES256',
-        public_jwk: JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'x', y: 'y' }),
-        ciphertext: Buffer.alloc(1),
-        nonce: Buffer.alloc(12),
-        wrapped_dek: Buffer.alloc(1),
-        kek_version: 1,
-      })
+      .values([KEY_PENDING, 'bluesky'].map((id) => ({ provider: id, client_id: `${id}-client` })))
+      .returning(['id', 'provider'])
       .execute();
+    const keys = keyed.map(({ id, provider }) => ({
+      provider_app_id: id,
+      kid: `${provider}-key`,
+      alg: 'ES256',
+      public_jwk: JSON.stringify({ kty: 'EC', crv: 'P-256', x: 'x', y: 'y' }),
+      ciphertext: blank,
+      nonce: blank,
+      wrapped_dek: blank,
+      kek_version: 1,
+      status: provider === KEY_PENDING ? 'next' : 'active',
+    }));
+    await trx.insertInto('provider_app_keys').values(keys).execute();
   });
   await operator.destroy();
   ownAccountId = await addAccount(workspaceId, ownerId, 'mine');

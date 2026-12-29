@@ -94,7 +94,7 @@
   "channels_error_forbidden": "V tomto pracovnom priestore nemôžete pripájať kanály.",
   "channels_error_provider_denied": "Pripojenie bolo v sieti zrušené.",
   "channels_error_provider_error": "Sieť pripojenie nedokončila. Skúste to znova.",
-  "channels_error_app_config": "Táto sieť nie je na serveri správne nastavená. Obráťte sa na správcu servera.",
+  "channels_error_app_config": "Aplikácia tejto siete nie je správne nastavená. Skontrolujte ju v Nastaveniach v časti Siete alebo Vlastné aplikácie, alebo sa obráťte na toho, kto spravuje tento server.",
   "channels_error_no_accounts": "Žiadny účet nebol sprístupnený. Pripojte kanál znova a vyberte aspoň jednu stránku, na ktorej môžete uverejňovať príspevky.",
   "channels_error_too_many_accounts": [
     {

@@ -33,9 +33,11 @@ export async function seed({ test, secret, publicUrl, env, logger }: SeedInput):
     const resetKey = purposeKey(secret, 'reset-token/v1');
     const users = { db, resetKey, publicUrl, now: Temporal.Now.instant(), logger };
     const owner = await createOwner(users, { ...OWNER, timezone: TIME_ZONE });
-    const providerAppId = await registerMetadataApp({ db: operator, logger }, 'bluesky', publicUrl);
+    const keyring = keyringFromEnv(env);
+    const deps = { db: operator, keyring, logger };
+    const providerAppId = await registerMetadataApp(deps, 'bluesky', publicUrl);
     await db.withTenant(owner.workspaceId, { kind: 'user', id: owner.userId }, (trx) =>
-      persistConnection(trx, keyringFromEnv(env), {
+      persistConnection(trx, keyring, {
         workspaceId: owner.workspaceId,
         userId: owner.userId,
         provider: 'bluesky',

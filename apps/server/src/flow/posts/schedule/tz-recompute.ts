@@ -25,8 +25,22 @@ interface Run {
   readonly counts: Counts;
 }
 
+interface Batch extends Run {
+  readonly onHold: boolean;
+}
+
 function instant(date: Date): Temporal.Instant {
   return Temporal.Instant.fromEpochMilliseconds(date.getTime());
+}
+
+async function restoreOnHold(trx: TenantDb): Promise<boolean> {
+  const state = await trx
+    .selectFrom('instance_state')
+    .select('singleton')
+    .where('publishing_paused', '=', true)
+    .where('paused_reason', 'in', ['restore_quarantine', 'instance_id_mismatch'])
+    .executeTakeFirst();
+  return state !== undefined;
 }
 
 function lockStale(trx: TenantDb, workspaceId: string, tzdb: string, after: string | null) {
@@ -34,6 +48,7 @@ function lockStale(trx: TenantDb, workspaceId: string, tzdb: string, after: stri
     .selectFrom('post_destinations')
     .select(['id', 'version', 'scheduled_local', 'scheduled_tz', 'scheduled_at', 'deadline_at'])
     .select(['post_id', 'social_account_id', 'frozen_post_version'])
+    .select(sql<boolean>`run_at <= now() + interval '1 day'`.as('within_a_day'))
     .where('workspace_id', '=', workspaceId)
     .where('state', '=', 'scheduled')
     .where('published_at', 'is', null)
@@ -87,7 +102,7 @@ async function recomputeRow(
   trx: TenantDb,
   workspaceId: string,
   row: StaleRow,
-  tzdb: string,
+  { tzdb, onHold }: Pick<Batch, 'tzdb' | 'onHold'>,
 ): Promise<boolean> {
   const { scheduled_local: local, scheduled_tz: tz, scheduled_at: at, deadline_at: deadline } = row;
   if (local === null || tz === null || at === null || deadline === null) {
@@ -101,6 +116,12 @@ async function recomputeRow(
   const old = instant(at);
   if (Temporal.Instant.compare(schedule.at, old) === 0) {
     await update.set({ tzdb_version: tzdb }).execute();
+    return false;
+  }
+  // Zone rules move a time by a day at most, so this one may have gone out at the other time after the backup was made.
+  // Making it due leaves it to the restore hold, like everything else a backup can't vouch for.
+  if (onHold && row.within_a_day) {
+    await update.set({ version: row.version + 1, run_at: sql<Date>`now()` }).execute();
     return false;
   }
   const delta = old.until(schedule.at);
@@ -128,11 +149,11 @@ async function recomputeIsolated(
   trx: TenantDb,
   workspaceId: string,
   row: StaleRow,
-  run: Run,
+  run: Batch,
 ): Promise<void> {
   await sql`savepoint tz_row`.execute(trx);
   try {
-    if (await recomputeRow(trx, workspaceId, row, run.tzdb)) run.counts.moved++;
+    if (await recomputeRow(trx, workspaceId, row, run)) run.counts.moved++;
     await sql`release savepoint tz_row`.execute(trx);
   } catch (err) {
     await sql`rollback to savepoint tz_row`.execute(trx);
@@ -150,7 +171,8 @@ async function recomputeWorkspace(run: Run, workspaceId: string): Promise<void> 
     const cursor = after;
     const rows = await run.db.withTenant(workspaceId, SYSTEM, async (trx) => {
       const stale = await lockStale(trx, workspaceId, run.tzdb, cursor);
-      for (const row of stale) await recomputeIsolated(trx, workspaceId, row, run);
+      const batch = { ...run, onHold: await restoreOnHold(trx) };
+      for (const row of stale) await recomputeIsolated(trx, workspaceId, row, batch);
       return stale;
     });
     run.counts.checked += rows.length;
