@@ -11,6 +11,7 @@ export {
 } from './actions.ts';
 export * from './analytics-schedule.ts';
 export * from './authz.ts';
+export * from './combining.ts';
 export * from './destination-state.ts';
 export * from './ids.ts';
 export * from './provider-analytics.ts';

@@ -32,7 +32,8 @@ When it is done:
 | --- | --- |
 | PRD-010 slices 3 and 4 on `main` | They move connecting, network apps, Meta's callbacks and publishing into the broker, so this plan is built on top of them |
 | No slice of PRD-010 open, whichever it is, while a slice here is open | PRD-010 keeps `packages/providers` and `steps/publish` to itself while one of its slices is open, and every slice here touches one of the two |
-| [ADR-0122](../adr/0122-four-functions-for-metas-apps.md) on `main` | It lists the four new `SECURITY DEFINER` functions under [Data](#data) and the new condition of `sweep_expiring_credentials`. [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows no other |
+| The migration of [ADR-0117](../adr/0117-the-operator-role-records-what-it-changes.md) on `main` | It lets the operator's role write the event of a retirement |
+| [ADR-0122](../adr/0122-three-functions-for-metas-apps.md) on `main` | It lists the three new `SECURITY DEFINER` functions under [Data](#data) and the new condition of `sweep_expiring_credentials`. [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows no other |
 
 Where this plan says "the server" for connecting, apps, callbacks, publishing, checking and renewing, that is the broker. The columns below that steer a secret are guarded as PRD-010 says: only the operator writes them on an instance app.
 
@@ -260,7 +261,7 @@ The manifest declares both lists:
 - `instagram_manage_messages` is in every configuration, because Meta doesn't let the operator remove it (check 1). Kronaut never uses it and doesn't declare it. The guide says so, and tells the operator to remove the two ads permissions and add `instagram_manage_insights`.
 - The old login's list stays in `instagram/` and builds its request. Until slice 4 it is still `auth.scopes`.
 
-**Who may do what:** no API key, MCP tool or agent can register, repair, retire or switch, and none can start a connect. Retiring and switching are written to `security_events`, by the functions under [Data](#data), because the operator's role can't write there.
+**Who may do what:** no API key, MCP tool or agent can register, repair, retire or switch, and none can start a connect. Retiring and switching are written to `security_events`: `retire` writes its event in the transaction of the change, as ADR-0117 asks of every command, and the switch's comes from its function under [Data](#data).
 
 ## Data
 
@@ -271,7 +272,6 @@ One migration in slice 1 and one in slice 2. The coordinator gives the numbers.
 | `provider_apps.login_config_id` | `text`, null, digits only, only on instance rows with an empty host. Guarded: the trigger `trg_provider_app_instance_guard` already refuses it to the app |
 | Trigger on `provider_apps`, `trg_provider_app_sort_guard` | refuses a change of `login_config_id` from a value to null always, and from null to a value when any channel names the row, also a disconnected one. Its function is `SECURITY DEFINER`, because the operator can't read channels |
 | `provider_apps.secret_version` | `integer`, starts at 1 and goes up with each new secret. The fence for `flagApp` |
-| `retire_provider_app(app_id)` | a `SECURITY DEFINER` function for the operator: sets `disabled`, closes the app's open incidents and writes the event |
 | `sweep_expiring_credentials` | the existing function, replaced in slice 1: leaves out channels whose app is `disabled`, on every network |
 | `instance_state.unified_login_since` | `timestamptz`, null. The app and the broker read it. Only `switch_unified_login()` sets it, a `SECURITY DEFINER` function for the operator that writes the event and never clears it |
 | `count_app_channels(app_id)` | a `SECURITY DEFINER` function for the operator: the number of channels that aren't disconnected, nothing else |

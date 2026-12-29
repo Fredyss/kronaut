@@ -273,6 +273,16 @@ describe('provider app keys CLI', () => {
     await expect(partial).rejects.toThrow(/ck_provider_apps_bot_token/);
   });
 
+  it('replaces the secret of the app that --client-id names', async () => {
+    const named = await fixture.createApp('fake-secret-client', 'tiktok');
+    const replace = ['provider-app', 'replace-secret', 'tiktok', '--client-id'];
+    expect((await cliWithStdin('CANARY_new', ...replace, 'fake-other-client')).code).toBe(1);
+    expect(output.at(-1)).toContain('no such tiktok app is registered on this server');
+    const replaced = await cliWithStdin('CANARY_new', ...replace, 'fake-secret-client');
+    expect(replaced).toEqual({ code: 0, stdout: named });
+    await ok('provider-app', 'remove', 'tiktok', '--client-id', 'fake-secret-client');
+  });
+
   it('removes the app that --client-id names, and says so when there is none', async () => {
     const named = await fixture.createApp('fake-remove-client', 'facebook');
     const remove = ['provider-app', 'remove', 'facebook', '--client-id'];

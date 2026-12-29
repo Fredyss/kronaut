@@ -152,6 +152,7 @@ describe('mastodon status text', () => {
     expect(isComparable('\u1F82'.normalize('NFD').repeat(500))).toBe(true);
     expect(isComparable(`a${'\u0301'.repeat(100)}`)).toBe(true);
     expect(isComparable(`a${'\u0301'.repeat(101)}`)).toBe(false);
+    expect(isComparable(`a${'\u{16D68}'.repeat(101)}`)).toBe(false);
   });
 });
 

@@ -63,6 +63,29 @@ describe('canonicalizeDoc', () => {
     expect(firstText(doc(para(text(raw))))).toBe(raw);
   });
 
+  it('gives what replacing CRLF until nothing changes gives, for every short text', () => {
+    const untilStable = (value: string): string => {
+      const next = value.replaceAll('\r\n', '\n').normalize('NFC');
+      return next === value ? value : untilStable(next);
+    };
+    const letters = ['\r', '\n', 'e', '\u0301'];
+    let texts = [''];
+    for (let length = 1; length <= 6; length++) {
+      texts = texts.flatMap((start) => letters.map((letter) => start + letter));
+      for (const value of texts) expect(firstText(doc(para(text(value))))).toBe(untilStable(value));
+    }
+  });
+
+  it.each([
+    ['ending in LF', '\n'],
+    ['without an LF', 'x'],
+  ])('reads a long run of CRs %s in linear time', (_, end) => {
+    const input = doc(para(text(`${'\r'.repeat(500_000)}${end}`)));
+    const started = performance.now();
+    canonicalizeDoc(input);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it('is a fixed point when CR runs end in LF', () => {
     expect(firstText(doc(para(text('x\r\r\n'))))).toBe('x\n');
   });
