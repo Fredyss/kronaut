@@ -5915,8 +5915,8 @@ export const reset_title = /** @type {((inputs?: Reset_TitleInputs, options?: { 
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "{count} API key, agent or standing approval is paused after a restore. It does nothing until you confirm it." |
-* | * | "{count} API keys, agents and standing approvals are paused after a restore. They do nothing until you confirm each one." |
+* | "one" | "{count} API key, agent, standing approval or webhook is paused after a restore. It does nothing until you confirm it." |
+* | * | "{count} API keys, agents, standing approvals and webhooks are paused after a restore. They do nothing until you confirm each one." |
 *
 * @param {Restore_Pause_NoticeInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -164,6 +164,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'webhooks.delete': 'webhook_endpoint.deleted',
     'webhooks.update': 'webhook_endpoint.updated',
   },
+  'identity/webhooks/restored.db.test.ts': {
+    'webhooks.confirm': 'webhook_endpoint.confirmed',
+  },
   'policy/approval-policy/policy-routes.db.test.ts': {
     'approvals.brand_policy_delete': 'approvals.brand_policy_delete',
     'approvals.brand_policy_update': 'approvals.brand_policy_update',

@@ -245,7 +245,7 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 };
 
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`run \`kronaut migrate\`, have owners and admins confirm API keys, agents and standing approvals in the app, review the quarantined posts, then run \`kronaut release\``)
+	return /** @type {LocalizedString} */ (`run \`kronaut migrate\`, have owners and admins confirm API keys, agents, standing approvals and webhooks in the app, review the quarantined posts, then run \`kronaut release\``)
 };
 
 export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedString} */ () => {
@@ -353,11 +353,11 @@ export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateIn
 };
 
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`every session and every review link has ended, and API keys, agents and standing approvals are paused until an owner or admin confirms each one in the app. Send clients new links. Ask people to check their second factor, and to change any password that leaked after this backup was made`)
+	return /** @type {LocalizedString} */ (`every session and every review link has ended, and API keys, agents, standing approvals and webhooks are paused until an owner or admin confirms each one in the app. Send clients new links. Ask people to check their second factor, and to change any password that leaked after this backup was made`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys or agents may still work. Run \`kronaut migrate\`, then \`kronaut restore-complete\` again`)
+	return /** @type {LocalizedString} */ (`publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys, agents or webhooks may still work. Run \`kronaut migrate\`, then \`kronaut restore-complete\` again`)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {

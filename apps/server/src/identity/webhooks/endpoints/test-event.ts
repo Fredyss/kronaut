@@ -17,6 +17,11 @@ export async function sendTestEvent(actor: EndpointActor, ref: EndpointRef): Pro
         details: [{ path: 'params.webhookId', code: 'endpoint_disabled' }],
       });
     }
+    if (endpoint.paused_at !== null) {
+      throw new HttpError('conflict', 'The endpoint waits for a confirmation after a restore.', {
+        details: [{ path: 'params.webhookId', code: 'endpoint_paused' }],
+      });
+    }
     const quota = {
       key: `endpoint:webhook_test:${endpointId}`,
       capacity: TESTS_PER_HOUR,

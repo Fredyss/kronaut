@@ -187,6 +187,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_AttemptsInputs */
 /** @typedef {{}} Integrations_Webhooks_CancelInputs */
 /** @typedef {{}} Integrations_Webhooks_CloseInputs */
+/** @typedef {{}} Integrations_Webhooks_ConfirmedInputs */
 /** @typedef {{}} Integrations_Webhooks_CopiedInputs */
 /** @typedef {{}} Integrations_Webhooks_CopyInputs */
 /** @typedef {{}} Integrations_Webhooks_Copy_FailedInputs */
@@ -240,6 +241,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ time: NonNullable<unknown> }} Integrations_Webhooks_Next_AttemptInputs */
 /** @typedef {{}} Integrations_Webhooks_OffInputs */
 /** @typedef {{}} Integrations_Webhooks_OnInputs */
+/** @typedef {{}} Integrations_Webhooks_PausedInputs */
 /** @typedef {{}} Integrations_Webhooks_RotateInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_Rotate_BodyInputs */
 /** @typedef {{}} Integrations_Webhooks_Rotate_ConfirmInputs */
@@ -259,6 +261,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Webhooks_Test_DisabledInputs */
 /** @typedef {{}} Integrations_Webhooks_Test_LimitInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Integrations_Webhooks_Test_NamedInputs */
+/** @typedef {{}} Integrations_Webhooks_Test_PausedInputs */
 /** @typedef {{}} Integrations_Webhooks_Test_SentInputs */
 /** @typedef {{}} Integrations_Webhooks_TitleInputs */
 /** @typedef {{}} Integrations_Webhooks_Turned_OffInputs */
@@ -3067,6 +3070,21 @@ export const integrations_webhooks_close = /** @type {((inputs?: Integrations_We
 /**
 * | output |
 * | --- |
+* | "Confirmed. Events are sent while the endpoint is on and publishing isn't paused." |
+*
+* @param {Integrations_Webhooks_ConfirmedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_webhooks_confirmed = /** @type {((inputs?: Integrations_Webhooks_ConfirmedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Webhooks_ConfirmedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_webhooks_confirmed(inputs)
+	if (locale === "cs") return __cs.integrations_webhooks_confirmed(inputs)
+	return __en.integrations_webhooks_confirmed(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Secret copied" |
 *
 * @param {Integrations_Webhooks_CopiedInputs} inputs
@@ -3862,6 +3880,21 @@ export const integrations_webhooks_on = /** @type {((inputs?: Integrations_Webho
 /**
 * | output |
 * | --- |
+* | "Came back with a backup. Nothing is sent to it until you confirm it. If the receiver has a newer secret, rotate it first. If you no longer use it, delete it." |
+*
+* @param {Integrations_Webhooks_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_webhooks_paused = /** @type {((inputs?: Integrations_Webhooks_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Webhooks_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_webhooks_paused(inputs)
+	if (locale === "cs") return __cs.integrations_webhooks_paused(inputs)
+	return __en.integrations_webhooks_paused(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Rotate secret" |
 *
 * @param {Integrations_Webhooks_RotateInputs} inputs
@@ -4144,6 +4177,21 @@ export const integrations_webhooks_test_named = /** @type {((inputs: Integration
 	if (locale === "sk") return __sk.integrations_webhooks_test_named(inputs)
 	if (locale === "cs") return __cs.integrations_webhooks_test_named(inputs)
 	return __en.integrations_webhooks_test_named(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirm the endpoint before you send a test." |
+*
+* @param {Integrations_Webhooks_Test_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_webhooks_test_paused = /** @type {((inputs?: Integrations_Webhooks_Test_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Webhooks_Test_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_webhooks_test_paused(inputs)
+	if (locale === "cs") return __cs.integrations_webhooks_test_paused(inputs)
+	return __en.integrations_webhooks_test_paused(inputs)
 });
 /**
 * | output |

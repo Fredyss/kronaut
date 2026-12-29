@@ -11,6 +11,7 @@ export interface InstanceCommandDeps {
 // An older schema lacks one of these: it marks a restore without ending or pausing every access, or releases the
 // instance without holding back what the backup can't vouch for.
 const PAUSES_ACCESS = 'public.restore_pause_access()';
+const PAUSES_WEBHOOKS = 'public.restore_pause_webhooks()';
 const HOLDS_POSTS = 'public.restore_hold_posts()';
 const HOLDS_FEEDS = 'public.restore_hold_feeds()';
 
@@ -33,14 +34,14 @@ export async function restoreComplete(deps: InstanceCommandDeps): Promise<number
     return row.epoch;
   });
   deps.logger.info({ epoch }, 'restore marked complete; publishing paused');
-  if (!(await knows(deps.db, PAUSES_ACCESS))) {
+  if (!(await knows(deps.db, PAUSES_ACCESS, PAUSES_WEBHOOKS))) {
     throw new CommandError((m) => m.restore_needs_migrate({}));
   }
   return epoch;
 }
 
 export async function release(deps: InstanceCommandDeps, instanceId: string): Promise<void> {
-  if (!(await knows(deps.db, PAUSES_ACCESS, HOLDS_POSTS, HOLDS_FEEDS))) {
+  if (!(await knows(deps.db, PAUSES_ACCESS, PAUSES_WEBHOOKS, HOLDS_POSTS, HOLDS_FEEDS))) {
     throw new CommandError((m) => m.release_needs_migrate({}));
   }
   await deps.db.withActor({ kind: 'cli' }, (trx) =>

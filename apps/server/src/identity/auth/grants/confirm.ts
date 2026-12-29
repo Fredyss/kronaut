@@ -43,6 +43,7 @@ export async function confirmGrant(
 export interface PausedCounts {
   readonly agents: number;
   readonly standingApprovals: number;
+  readonly webhooks: number;
 }
 
 export async function countPaused(trx: TenantDb, workspaceId: string): Promise<PausedCounts> {
@@ -53,8 +54,10 @@ export async function countPaused(trx: TenantDb, workspaceId: string): Promise<P
            (select count(*)::int from standing_approvals s
              where s.workspace_id = ${workspaceId}::uuid and s.paused_at is not null
                and s.revoked_at is null and s.window_end > now()
-               and not access_grant_ended(s.workspace_id, s.grant_id)) as "standingApprovals"`.execute(
+               and not access_grant_ended(s.workspace_id, s.grant_id)) as "standingApprovals",
+           (select count(*)::int from webhook_endpoints w
+             where w.workspace_id = ${workspaceId}::uuid and w.paused_at is not null and w.enabled) as webhooks`.execute(
     trx,
   );
-  return rows[0] ?? { agents: 0, standingApprovals: 0 };
+  return rows[0] ?? { agents: 0, standingApprovals: 0, webhooks: 0 };
 }

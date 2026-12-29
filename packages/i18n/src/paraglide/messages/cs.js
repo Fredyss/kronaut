@@ -1960,10 +1960,10 @@ export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedSt
 
 export const restore_pause_notice = /** @type {(inputs: Restore_Pause_NoticeInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Po obnově je pozastavená ${i?.count} položka mezi API klíči, agenty a trvalými schváleními. Dokud ji nepotvrdíte, nic nedělá.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Po obnově jsou pozastavené ${i?.count} položky mezi API klíči, agenty a trvalými schváleními. Dokud je nepotvrdíte, nic nedělají.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Po obnově je pozastaveno ${i?.count} položky mezi API klíči, agenty a trvalými schváleními. Dokud je nepotvrdíte, nic nedělají.`);
-	return /** @type {LocalizedString} */ (`Po obnově je pozastaveno ${i?.count} položek mezi API klíči, agenty a trvalými schváleními. Dokud je nepotvrdíte, nic nedělají.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Po obnově je pozastavená ${i?.count} položka mezi API klíči, agenty, trvalými schváleními a webhooky. Dokud ji nepotvrdíte, nic nedělá.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Po obnově jsou pozastavené ${i?.count} položky mezi API klíči, agenty, trvalými schváleními a webhooky. Dokud je nepotvrdíte, nic nedělají.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Po obnově je pozastaveno ${i?.count} položky mezi API klíči, agenty, trvalými schváleními a webhooky. Dokud je nepotvrdíte, nic nedělají.`);
+	return /** @type {LocalizedString} */ (`Po obnově je pozastaveno ${i?.count} položek mezi API klíči, agenty, trvalými schváleními a webhooky. Dokud je nepotvrdíte, nic nedělají.`)
 };
 
 export const restore_pause_review = /** @type {(inputs: Restore_Pause_ReviewInputs) => LocalizedString} */ () => {

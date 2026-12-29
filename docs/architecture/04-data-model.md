@@ -36,6 +36,7 @@
 - `0075_assistant`: for the built-in assistant, which [ADR-0118](../adr/0118-people-bring-their-own-agent.md) dropped. `assistant_settings` and `assistant_runs` have no reader or writer any more, and a later migration drops both. An `internal_ai` grant, which nothing makes, has exactly the scope `posts:draft` (`ck_access_grants_assistant_scopes`) and takes no token: a token needs an existing grant of another kind (`trg_grant_token_kind_guard`, KR006). The workspace, id and kind of any grant never change, and a revoked `internal_ai` grant stays revoked (`trg_access_grant_identity_guard`, KR005).
 - `0076_access_grants_assistant_index`: the partial unique index `ux_access_grants_assistant` on `access_grants (workspace_id, sponsor_user_id) WHERE kind = 'internal_ai' AND revoked_at IS NULL`: one live assistant grant per member.
 - `0077_restore_mark`: `instance_state.restore_id` names the last restore. A trigger sets a new one whenever `restore_epoch` changes, because restoring one backup twice gives the same epoch. One-time links and half-done sign-ins are bound to both.
+- `0078_restore_pauses_webhooks`: `paused_at` on `webhook_endpoints` (ADR-0115), set on every endpoint by `restore_pause_webhooks()`, which no role may call. `instance_mark_restored()` calls it and adds `webhooks_paused` to its event, the migration does so for a database still in restore quarantine, and `kronaut restore-complete` and `release` look for it. `trg_restore_pause_guard` also guards this table, and `sweep_due_webhook_deliveries` skips a paused endpoint.
 
 **Conventions**
 

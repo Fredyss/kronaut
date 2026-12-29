@@ -606,8 +606,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} API key, agent or standing approval is paused after a restore. It does nothing until you confirm it.",
-        "countPlural=*": "{count} API keys, agents and standing approvals are paused after a restore. They do nothing until you confirm each one."
+        "countPlural=one": "{count} API key, agent, standing approval or webhook is paused after a restore. It does nothing until you confirm it.",
+        "countPlural=*": "{count} API keys, agents, standing approvals and webhooks are paused after a restore. They do nothing until you confirm each one."
       }
     }
   ],

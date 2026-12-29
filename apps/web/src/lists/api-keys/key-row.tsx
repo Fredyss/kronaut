@@ -8,7 +8,7 @@ import { useFormat } from '../../base/locale/format.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import type { StandingApproval } from '../../records/standing-approvals/queries.ts';
-import { ConfirmButton } from './paused/confirm-button.tsx';
+import { ConfirmPaused } from './paused/confirm-button.tsx';
 import { type ApiKey, DEFAULT_RATE_LIMIT } from './queries.ts';
 import { reachText } from './reach.ts';
 import { scopeLabel } from './scopes.ts';
@@ -122,7 +122,7 @@ export function KeyRow({ workspaceId, apiKey, approvals, channels }: KeyRowProps
         <GrantButton workspaceId={workspaceId} apiKey={apiKey} />
       ) : null}
       {apiKey.status === 'paused' ? (
-        <ConfirmButton
+        <ConfirmPaused
           workspaceId={workspaceId}
           item={{ kind: 'key', id: apiKey.id }}
           name={apiKey.name}

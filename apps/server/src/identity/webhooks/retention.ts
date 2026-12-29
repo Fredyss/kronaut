@@ -24,7 +24,8 @@ async function dropExpiredSecrets(db: Database, workspaceId: string): Promise<vo
   });
 }
 
-// Deliveries go with their event (ON DELETE CASCADE); a delivery's retries end within two days of it.
+// Deliveries go with their event (ON DELETE CASCADE); a delivery's retries end within two days of it, unless its
+// endpoint waits for a person after a restore.
 async function purgeWorkspace(db: Database, workspaceId: string, batch: number): Promise<number> {
   await dropExpiredSecrets(db, workspaceId);
   let total = 0;
