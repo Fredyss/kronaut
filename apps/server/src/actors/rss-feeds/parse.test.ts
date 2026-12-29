@@ -192,13 +192,22 @@ describe('plain text', () => {
   });
 
   it('cuts a title at 5000 characters and takes a link over 2048 as none', () => {
-    const marks = '\u0301\u0316'.repeat(64 * 1024);
     const [item] = parseFeed(
-      rss(`<item><guid>1</guid><title>a${marks}</title><link>/${'x'.repeat(2048)}</link></item>`),
+      rss(
+        `<item><guid>1</guid><title>${'a'.repeat(6000)}</title><link>/${'x'.repeat(2048)}</link></item>`,
+      ),
       BASE,
     );
     expect([...(item?.title ?? '')]).toHaveLength(5000);
     expect(item?.link).toBeNull();
+  });
+
+  it('keeps 30 combining marks in a row, so a template that repeats the title stays quick', () => {
+    const title = htmlToText('\u0301\u0316'.repeat(64 * 1024));
+    expect(title).toHaveLength(30);
+    const started = performance.now();
+    renderText('{title}'.repeat(142), { title, link: null, summary: '' });
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 
   it('cuts a summary at 500 characters on a word boundary, with an ellipsis', () => {

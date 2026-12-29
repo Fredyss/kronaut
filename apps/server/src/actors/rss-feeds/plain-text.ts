@@ -1,6 +1,8 @@
 const SUMMARY_MAX = 500;
 const TITLE_MAX = 5000;
 const ELLIPSIS = '…';
+const MARKS = /\p{M}+/gu;
+const MARKS_MAX = 30;
 
 const NAMED: Readonly<Record<string, string>> = {
   amp: '&',
@@ -111,8 +113,14 @@ function withoutMarkup(html: string): string {
   return kept.join(' ');
 }
 
+// Normalizing takes quadratic time in the length of a run of combining marks; no language writes such a run.
+function shortenMarks(run: string): string {
+  return run.length <= MARKS_MAX ? run : [...run].slice(0, MARKS_MAX).join('');
+}
+
 export function htmlToText(html: string): string {
-  return decodeEntities(withoutMarkup(html)).replace(/\s+/g, ' ').trim();
+  const text = decodeEntities(withoutMarkup(html)).replace(/\s+/g, ' ').trim();
+  return text.replace(MARKS, shortenMarks);
 }
 
 function cutText(text: string, max: number): string {
