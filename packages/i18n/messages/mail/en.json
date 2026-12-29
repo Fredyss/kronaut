@@ -60,5 +60,13 @@
   "codes_renewed_notice_subject": "New recovery codes for your Kronaut account",
   "codes_renewed_notice_body": "New recovery codes were made for your Kronaut account. The old ones no longer work.",
   "codes_renewed_notice_expected": "If you did this, keep the new codes in a safe place.",
-  "codes_renewed_notice_unexpected": "If it wasn't you, someone knows your password and has your authenticator app. Change your password right away and tell the person who runs this Kronaut."
+  "codes_renewed_notice_unexpected": "If it wasn't you, someone knows your password and has your authenticator app. Change your password right away and tell the person who runs this Kronaut.",
+  "export_ready_subject": "The export of {workspace} is ready",
+  "export_ready_body": "A copy of the data and media of the {workspace} workspace is ready to download.",
+  "export_ready_open": "Download it in Kronaut: {url}",
+  "export_ready_expiry": "Kronaut deletes the file 3 days after it was made, or when a newer export is ready. Only owners of the workspace can download it.",
+  "export_ready_unexpected": "Every owner gets this email. If you don't know who asked for the export, open that page: it names them, and you can delete the file there.",
+  "export_gone_subject": "An export of {workspace} was made",
+  "export_gone_body": "An owner made a copy of the data and media of the {workspace} workspace. The file has since been deleted, but it may have been downloaded before that.",
+  "export_gone_unexpected": "Every owner gets this email. If you don't know who asked for the export, see it here: {url}"
 }

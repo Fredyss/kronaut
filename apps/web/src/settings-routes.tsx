@@ -121,6 +121,17 @@ function workspacePages(settingsRoute: SettingsRoute) {
   ] as const;
 }
 
+function workspaceDataPage(settingsRoute: SettingsRoute) {
+  return createRoute({
+    getParentRoute: () => settingsRoute,
+    path: 'workspace-data',
+    component: lazyRouteComponent(
+      () => import('./routes/settings/workspace-data.tsx'),
+      'WorkspaceDataSettingsPage',
+    ),
+  });
+}
+
 function integrationPages(settingsRoute: SettingsRoute) {
   return [
     createRoute({
@@ -192,6 +203,7 @@ export function settingsRoutes(appRoute: AppRoute) {
   return settingsRoute.addChildren([
     ...accountPages(settingsRoute),
     ...workspacePages(settingsRoute),
+    workspaceDataPage(settingsRoute),
     ...integrationPages(settingsRoute),
     ...operatorPages(settingsRoute),
   ]);

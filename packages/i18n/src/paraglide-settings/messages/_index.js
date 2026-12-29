@@ -445,6 +445,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Workspace_Apps_Status_ActiveInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Status_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_TitleInputs */
+/** @typedef {{}} Settings_Workspace_Data_NavInputs */
 /** @typedef {{}} Theme_Option_DarkInputs */
 /** @typedef {{}} Theme_Option_LightInputs */
 /** @typedef {{}} Theme_Option_SystemInputs */
@@ -7136,6 +7137,21 @@ export const settings_workspace_apps_title = /** @type {((inputs?: Settings_Work
 	if (locale === "sk") return __sk.settings_workspace_apps_title(inputs)
 	if (locale === "cs") return __cs.settings_workspace_apps_title(inputs)
 	return __en.settings_workspace_apps_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Workspace data" |
+*
+* @param {Settings_Workspace_Data_NavInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_data_nav = /** @type {((inputs?: Settings_Workspace_Data_NavInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Data_NavInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_data_nav(inputs)
+	if (locale === "cs") return __cs.settings_workspace_data_nav(inputs)
+	return __en.settings_workspace_data_nav(inputs)
 });
 /**
 * | output |

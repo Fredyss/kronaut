@@ -48,7 +48,8 @@ export interface RouteReply {
   readonly retryAfterSeconds?: number;
 }
 
-// 'read' is for what a write reads before slow work: it takes no lock, and the write itself still checks the caller.
+// 'read' is for a GET, and for what a write reads before slow work: it takes no lock, and the write itself still checks
+// the caller. A GET that hands out much or writes asks for 'write'.
 // 'alone' is for a write to the caller's own membership, which other writes of the same person hold shared.
 export type TenantUse = 'read' | 'write' | 'alone';
 

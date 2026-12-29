@@ -1263,6 +1263,21 @@ export interface WorkerHeartbeats {
   worker_id: string;
 }
 
+export interface WorkspaceExports {
+  bytes: Int8 | null;
+  created_at: Generated<Timestamp>;
+  error_code: string | null;
+  expires_at: Timestamp | null;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  outdated: Generated<boolean>;
+  requested_by_user_id: string;
+  run_id: string | null;
+  started_at: Timestamp | null;
+  state: Generated<string>;
+  workspace_id: string;
+}
+
 export interface Workspaces {
   created_at: Generated<Timestamp>;
   default_language: Generated<string>;
@@ -1361,5 +1376,6 @@ export interface DB {
   webhook_endpoints: WebhookEndpoints;
   webhook_events: WebhookEvents;
   worker_heartbeats: WorkerHeartbeats;
+  workspace_exports: WorkspaceExports;
   workspaces: Workspaces;
 }

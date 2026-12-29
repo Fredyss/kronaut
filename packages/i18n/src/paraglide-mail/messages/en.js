@@ -11,6 +11,14 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_BodyInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_SubjectInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Export_Gone_UnexpectedInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_BodyInputs */
+/** @typedef {{}} Export_Ready_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Export_Ready_OpenInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_SubjectInputs */
+/** @typedef {{}} Export_Ready_UnexpectedInputs */
 /** @typedef {{}} Factor_Added_Notice_BodyInputs */
 /** @typedef {{}} Factor_Added_Notice_ExpectedInputs */
 /** @typedef {{}} Factor_Added_Notice_SubjectInputs */
@@ -100,6 +108,38 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Post: ${i?.excerpt}`)
+};
+
+export const export_gone_body = /** @type {(inputs: Export_Gone_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`An owner made a copy of the data and media of the ${i?.workspace} workspace. The file has since been deleted, but it may have been downloaded before that.`)
+};
+
+export const export_gone_subject = /** @type {(inputs: Export_Gone_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`An export of ${i?.workspace} was made`)
+};
+
+export const export_gone_unexpected = /** @type {(inputs: Export_Gone_UnexpectedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Every owner gets this email. If you don't know who asked for the export, see it here: ${i?.url}`)
+};
+
+export const export_ready_body = /** @type {(inputs: Export_Ready_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`A copy of the data and media of the ${i?.workspace} workspace is ready to download.`)
+};
+
+export const export_ready_expiry = /** @type {(inputs: Export_Ready_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut deletes the file 3 days after it was made, or when a newer export is ready. Only owners of the workspace can download it.`)
+};
+
+export const export_ready_open = /** @type {(inputs: Export_Ready_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Download it in Kronaut: ${i?.url}`)
+};
+
+export const export_ready_subject = /** @type {(inputs: Export_Ready_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The export of ${i?.workspace} is ready`)
+};
+
+export const export_ready_unexpected = /** @type {(inputs: Export_Ready_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Every owner gets this email. If you don't know who asked for the export, open that page: it names them, and you can delete the file there.`)
 };
 
 export const factor_added_notice_body = /** @type {(inputs: Factor_Added_Notice_BodyInputs) => LocalizedString} */ () => {

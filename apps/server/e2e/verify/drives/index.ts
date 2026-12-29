@@ -12,6 +12,7 @@ import { secondFactor } from './second-factor.ts';
 import { sourceCodeLink } from './source-code-link.ts';
 import type { Drive } from './support.ts';
 import { webhooks } from './webhooks.ts';
+import { workspaceData } from './workspace-data.ts';
 import { writeOutcome } from './write-outcome.ts';
 
 export const drives: Readonly<Record<string, Drive>> = {
@@ -26,6 +27,7 @@ export const drives: Readonly<Record<string, Drive>> = {
   'source-code-link': sourceCodeLink,
   'review-page': reviewPage,
   'second-factor': secondFactor,
+  'workspace-data': workspaceData,
   'write-outcome': writeOutcome,
   'group-preset': groupPreset,
   webhooks,

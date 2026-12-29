@@ -25,6 +25,8 @@ import { seriesRoutes } from './actors/series/routes.ts';
 import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
+import type { ExportFiles } from './actors/workspace-export/files.ts';
+import { workspaceExportRoutes } from './actors/workspace-export/routes.ts';
 import type { BrokerClient } from './base/broker/client.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
 import type { BoundRoute, RequestContext } from './base/http/request.ts';
@@ -78,6 +80,7 @@ export interface ApiRouteDeps {
   readonly store: MediaStore;
   readonly signer: MediaSigner;
   readonly staging: Staging;
+  readonly exportFiles: ExportFiles;
   readonly keyring: Keyring;
   readonly providers: ProviderRegistry;
   readonly cronTasks: readonly CronTask[];
@@ -148,6 +151,7 @@ export function apiRoutes({
   store,
   signer,
   staging,
+  exportFiles,
   keyring,
   providers,
   cronTasks,
@@ -189,6 +193,7 @@ export function apiRoutes({
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
     ...webhookRoutes({ broker }),
+    ...workspaceExportRoutes(exportFiles),
     ...instanceRoutes({ http, providers, cronTasks, broker }),
     ...channelRoutes({
       db: http.db,

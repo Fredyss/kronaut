@@ -6,6 +6,7 @@ import { CodeField } from './code-field.tsx';
 import { type Proof, useTotpState } from './second-factor.ts';
 
 interface PasswordDialogProps {
+  readonly body?: string;
   readonly pending: boolean;
   readonly error: Error | null;
   onConfirm(proof: Proof): void;
@@ -17,7 +18,7 @@ function failureText(error: Error, coded: boolean): string {
   return coded ? m.approval_reauth_failed_code() : m.approval_reauth_failed();
 }
 
-export function PasswordDialog({ pending, error, onConfirm, onClose }: PasswordDialogProps) {
+export function PasswordDialog({ body, pending, error, onConfirm, onClose }: PasswordDialogProps) {
   const totp = useTotpState();
   const coded = totp !== 'none';
   const [password, setPassword] = useState('');
@@ -49,7 +50,7 @@ export function PasswordDialog({ pending, error, onConfirm, onClose }: PasswordD
           {m.approval_reauth_title()}
         </h2>
         <p id={bodyId} className="text-muted-foreground text-sm">
-          {coded ? m.approval_reauth_body_code() : m.approval_reauth_body()}
+          {coded ? m.approval_reauth_body_code() : (body ?? m.approval_reauth_body())}
         </p>
         <form
           className="flex flex-col gap-3"

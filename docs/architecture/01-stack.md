@@ -11,7 +11,7 @@
 | Auth | Hand-rolled opaque DB sessions (Copenhagen-book style), `@node-rs/argon2`, `@oslojs/otp`, `arctic` (OAuth+PKCE), `jose` (CF Access JWT) | better-auth (only for SaaS orgs) | ~400 LOC for owner mode; better-auth has had several 2025–26 advisories in the plugins you'd use |
 | Crypto | `node:crypto` AES-256-GCM, per-row DEK wrapped by versioned `KRONAUT_KEK_<v>`, AAD = `aad_v\|credential_id\|workspace_id\|provider` (ADR-0021) | single key | zero deps; ciphertext can't be swapped between rows; KEK rotation re-wraps DEKs only |
 | Egress | `packages/egress`: undici Agent, every A/AAAA validated + pinned, manual redirect re-check, size/time caps, `setGlobalDispatcher` at boot | separate fetcher container (SaaS) | one choke point for all outbound HTTP; no global off-switch |
-| Media | sharp in a worker_thread + ffprobe/ffmpeg subprocess; local FS + HMAC-signed URLs served by `--role=media` on its own hostname | R2 + Cloudflare Worker (same HMAC scheme) | portable single compose; no path-based CF Access bypass |
+| Media | sharp in a worker_thread + ffprobe/ffmpeg subprocess; local FS + HMAC-signed URLs served by `--role=media` on its own hostname; `yazl` streams the workspace export's zip | R2 + Cloudflare Worker (same HMAC scheme) | portable single compose; no path-based CF Access bypass |
 | Frontend | React 19 + Vite SPA, TanStack Router + Query, Zustand (editor store only) | — | everything is behind login; SSR buys nothing and adds attack surface |
 | UI | shadcn/ui + Tailwind v4 | React Aria Components | copy-in code, best agent fluency |
 | Calendar | custom CSS grid + dnd-kit (keyboard sensor), week/month/list | FullCalendar v6 | core surface; plays well with optimistic TanStack Query; bundle budget |

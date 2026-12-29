@@ -24,6 +24,7 @@ export const ID_PREFIXES = {
   standingApproval: 'sapr',
   reviewLink: 'rvl',
   comment: 'cmt',
+  workspaceExport: 'wexp',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

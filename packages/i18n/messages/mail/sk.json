@@ -62,5 +62,13 @@
   "codes_renewed_notice_subject": "Nové záložné kódy k vášmu účtu Kronaut",
   "codes_renewed_notice_body": "K vášmu účtu Kronaut boli vytvorené nové záložné kódy. Staré už nefungujú.",
   "codes_renewed_notice_expected": "Ak ste to boli vy, odložte si nové kódy na bezpečné miesto.",
-  "codes_renewed_notice_unexpected": "Ak ste to neboli vy, niekto pozná vaše heslo a má vašu overovaciu aplikáciu. Hneď si zmeňte heslo a ozvite sa správcovi tohto Kronautu."
+  "codes_renewed_notice_unexpected": "Ak ste to neboli vy, niekto pozná vaše heslo a má vašu overovaciu aplikáciu. Hneď si zmeňte heslo a ozvite sa správcovi tohto Kronautu.",
+  "export_ready_subject": "Export priestoru {workspace} je pripravený",
+  "export_ready_body": "Kópia údajov a médií pracovného priestoru {workspace} je pripravená na stiahnutie.",
+  "export_ready_open": "Stiahnite si ju v Kronaute: {url}",
+  "export_ready_expiry": "Kronaut súbor odstráni 3 dni po jeho vytvorení alebo hneď, ako bude hotový novší export. Stiahnuť ho môžu len vlastníci priestoru.",
+  "export_ready_unexpected": "Tento e-mail dostáva každý vlastník. Ak neviete, kto o export požiadal, otvorte túto stránku: uvidíte tam jeho meno a súbor môžete odstrániť.",
+  "export_gone_subject": "Vznikol export priestoru {workspace}",
+  "export_gone_body": "Vlastník vytvoril kópiu údajov a médií pracovného priestoru {workspace}. Súbor je už odstránený, predtým si ho však mohol niekto stiahnuť.",
+  "export_gone_unexpected": "Tento e-mail dostáva každý vlastník. Ak neviete, kto o export požiadal, pozrite si to tu: {url}"
 }
