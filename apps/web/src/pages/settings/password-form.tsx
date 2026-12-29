@@ -1,4 +1,4 @@
-import { authPasswordChange } from '@kronaut/sdk';
+import { type AuthPasswordChangeData, authPasswordChange } from '@kronaut/sdk';
 import { Button, Input, Label, SettingsCard, SettingsRow, toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import { ME_KEY } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
+import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -15,12 +16,13 @@ import {
   passwordProblem,
   policyMessage,
 } from '../../records/auth/password-policy.ts';
-import { useTotpState } from '../../records/auth/second-factor.ts';
+import { type ProofWays, useProofWays } from '../../records/auth/second-factor.ts';
 
 interface Problems {
   readonly current?: string;
   readonly next?: string;
   readonly repeat?: string;
+  readonly passkey?: string;
 }
 
 function serverProblems(error: unknown, coded: boolean): Problems | null {
@@ -33,6 +35,7 @@ function serverProblems(error: unknown, coded: boolean): Problems | null {
           : settingsText.settings_password_incorrect(),
       };
     }
+    if (path === 'body.passkey') return { passkey: m.reauth_passkey_failed() };
     const policy = path === 'body.newPassword' ? policyMessage(code) : null;
     if (policy !== null) return { next: policy };
   }
@@ -91,20 +94,22 @@ interface Typed {
   readonly next: string;
 }
 
+interface Way {
+  readonly passkey: boolean;
+  readonly coded: boolean;
+}
+
 function useChangePassword(
-  coded: boolean,
+  { passkey, coded }: Way,
   onProblems: (problems: Problems) => void,
   onDone: () => void,
 ) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  return useMutation({
+  const prompt = usePasskeyPrompt();
+  const change = useMutation({
     gcTime: 0,
-    mutationFn: ({ current, code, next }: Typed) =>
-      authPasswordChange({
-        client,
-        body: { currentPassword: current, newPassword: next, ...(coded ? { code } : {}) },
-      }),
+    mutationFn: (body: AuthPasswordChangeData['body']) => authPasswordChange({ client, body }),
     onSuccess: () => {
       toast(settingsText.settings_password_changed());
       onDone();
@@ -118,18 +123,56 @@ function useChangePassword(
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
   });
+  const send = ({ current, code, next: newPassword }: Typed) => {
+    if (!passkey) {
+      change.mutate({ currentPassword: current, newPassword, ...(coded ? { code } : {}) });
+      return;
+    }
+    prompt.mutate(undefined, {
+      onSuccess: (proof) => change.mutate({ newPassword, ...proof }),
+      onError: () => onProblems({ passkey: m.reauth_passkey_failed() }),
+    });
+  };
+  return { isPending: change.isPending || prompt.isPending, send };
 }
 
-function PasswordForm({ onDone }: { onDone(): void }) {
-  const totp = useTotpState();
-  const coded = totp !== 'none';
+function submitLabel(passkey: boolean, pending: boolean): string {
+  if (pending) return settingsText.settings_saving();
+  return passkey ? settingsText.settings_password_save_passkey() : m.settings_save();
+}
+
+interface ProofFieldsProps {
+  readonly typed: Typed;
+  readonly way: Way;
+  readonly appOff: boolean;
+  readonly error: string | undefined;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
+  onType(part: Partial<Typed>): void;
+}
+
+function ProofFields({ typed, way, appOff, error, inputRef, onType }: ProofFieldsProps) {
+  if (way.passkey) return null;
+  return (
+    <>
+      <PasswordField
+        label={settingsText.settings_password_current()}
+        value={typed.current}
+        current
+        error={error}
+        inputRef={inputRef}
+        onChange={(current) => onType({ current })}
+      />
+      {way.coded ? <CodeField value={typed.code} onChange={(code) => onType({ code })} /> : null}
+      {appOff ? <p className="text-sm">{m.login_code_app_off_session()}</p> : null}
+    </>
+  );
+}
+
+function useTypedPassword(way: Way, onDone: () => void) {
   const [typed, setTyped] = useState<Typed>({ current: '', code: '', next: '' });
   const [repeat, setRepeat] = useState('');
   const [problems, setProblems] = useState<Problems>({});
-  const first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus(), []);
-  const change = useChangePassword(coded, setProblems, onDone);
-  const type = (part: Partial<Typed>) => setTyped((now) => ({ ...now, ...part }));
+  const change = useChangePassword(way, setProblems, onDone);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (change.isPending) return;
@@ -139,38 +182,69 @@ function PasswordForm({ onDone }: { onDone(): void }) {
       ...(typed.next === repeat ? {} : { repeat: m.reset_mismatch() }),
     };
     setProblems(found);
-    if (Object.keys(found).length === 0) change.mutate(typed);
+    if (Object.keys(found).length === 0) change.send(typed);
   };
-  const needed = [typed.current, typed.next, repeat, ...(coded ? [typed.code.trim()] : [])];
+  const proof = way.passkey ? [] : [typed.current, ...(way.coded ? [typed.code.trim()] : [])];
+  return {
+    ...{ typed, repeat, problems, submit, setRepeat, setProblems },
+    type: (part: Partial<Typed>) => setTyped((now) => ({ ...now, ...part })),
+    isPending: change.isPending,
+    filled: ![typed.next, repeat, ...proof].includes(''),
+  };
+}
+
+function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): void }) {
+  const [typing, setTyping] = useState(false);
+  const way = { passkey: ways.passkey && !typing, coded: ways.typed !== 'password' };
+  const form = useTypedPassword(way, onDone);
+  const { typed, problems, isPending } = form;
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus(), []);
   return (
-    <form noValidate className="flex max-w-sm flex-col gap-4 px-6 py-4" onSubmit={submit}>
-      <PasswordField
-        label={settingsText.settings_password_current()}
-        value={typed.current}
-        current
+    <form noValidate className="flex max-w-sm flex-col gap-4 px-6 py-4" onSubmit={form.submit}>
+      <ProofFields
+        {...{ typed, way }}
+        appOff={ways.typed === 'app_off'}
         error={problems.current}
         inputRef={first}
-        onChange={(current) => type({ current })}
+        onType={form.type}
       />
-      {coded ? <CodeField value={typed.code} onChange={(code) => type({ code })} /> : null}
-      {totp === 'off' ? <p className="text-sm">{m.login_code_app_off_session()}</p> : null}
       <PasswordField
         label={m.reset_password()}
         value={typed.next}
         error={problems.next}
         hint={passwordHint()}
-        onChange={(next) => type({ next })}
+        {...(way.passkey ? { inputRef: first } : {})}
+        onChange={(next) => form.type({ next })}
       />
       <PasswordField
         label={settingsText.settings_password_repeat()}
-        value={repeat}
+        value={form.repeat}
         error={problems.repeat}
-        onChange={setRepeat}
+        onChange={form.setRepeat}
       />
+      {problems.passkey === undefined ? null : (
+        <p role="alert" className="text-destructive text-sm">
+          {problems.passkey}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={needed.includes('') || change.isPending}>
-          {change.isPending ? settingsText.settings_saving() : m.settings_save()}
+        <Button type="submit" size="sm" disabled={!form.filled || isPending}>
+          {submitLabel(way.passkey, isPending)}
         </Button>
+        {ways.passkey && ways.typed !== 'none' ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setTyping(!typing);
+              form.setProblems({});
+            }}
+          >
+            {way.passkey ? m.reauth_use_password() : m.reauth_use_passkey()}
+          </Button>
+        ) : null}
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           {m.inbox_cancel()}
         </Button>
@@ -179,12 +253,26 @@ function PasswordForm({ onDone }: { onDone(): void }) {
   );
 }
 
+function StaleNote({ onDone }: { readonly ways: ProofWays; onDone(): void }) {
+  return (
+    <div className="flex max-w-sm flex-col items-start gap-4 px-6 py-4">
+      <p className="text-sm">{m.reauth_passkey_stale()}</p>
+      <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+        {m.inbox_cancel()}
+      </Button>
+    </div>
+  );
+}
+
 export function PasswordCard() {
   const [open, setOpen] = useState(false);
+  const ways = useProofWays();
+  const close = () => setOpen(false);
+  const Form = ways.passkey || ways.typed !== 'none' ? PasswordForm : StaleNote;
   return (
     <SettingsCard title={m.login_password()}>
       {open ? (
-        <PasswordForm onDone={() => setOpen(false)} />
+        <Form ways={ways} onDone={close} />
       ) : (
         <SettingsRow label={m.login_password()}>
           <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>

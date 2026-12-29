@@ -263,7 +263,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 | `PATCH /passkeys/{id}` | session | `{name}` and proof → 204 |
 | `POST /passkeys/{id}/remove` | session | proof → `{recoveryCodes: string[] \| null}` |
 | `POST /totp/confirm`, `/totp/remove` | session | `recoveryCodes` may be `null`; `remove` answers 200 instead of 204 |
-| `GET /v1/me` | session | `secondFactor` gains `state` (`working`, `stuck`, `none`) and `passkeys: {counting, stale}` |
+| `GET /v1/me` | session | already in slice 2, because the dialogs need it: `secondFactor` gains `state` (`working`, `stuck`, `none`) and `passkeys: {counting, stale}` |
 
 - The two public routes join `public-routes.json` and the `auth` family of the address limit. `POST /login/passkey` gets the same-origin check of a write with a cookie, so another site can't sign a visitor in to a stranger's account.
 - None of these routes is idempotent, because answers can hold recovery codes.

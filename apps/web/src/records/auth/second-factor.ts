@@ -3,10 +3,30 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 
-export type Proof = NonNullable<AuthReauthenticateData['body']>;
+type SecondFactor = Me['secondFactor'];
 
-export function useTotpState(): Me['secondFactor']['totp'] {
+export type Proof = NonNullable<AuthReauthenticateData['body']>;
+export type PasskeyProof = Extract<Proof, { passkey: unknown }>;
+
+// `passkey`: one that works here. `typed`: what the person can type instead, or why nothing they type is enough.
+export interface ProofWays {
+  readonly passkey: boolean;
+  readonly typed: 'password' | 'code' | 'app_off' | 'none';
+}
+
+function useSecondFactor(): SecondFactor | undefined {
   const client = useApiClient();
-  const { data } = useQuery(meQuery(client));
-  return data?.secondFactor?.totp ?? 'none';
+  return useQuery(meQuery(client)).data?.secondFactor;
+}
+
+export function useTotpState(): SecondFactor['totp'] {
+  return useSecondFactor()?.totp ?? 'none';
+}
+
+export function useProofWays(): ProofWays {
+  const factor = useSecondFactor();
+  const passkey = (factor?.passkeys?.counting ?? 0) > 0;
+  if (factor?.totp === 'on') return { passkey, typed: 'code' };
+  if (factor?.totp === 'off') return { passkey, typed: passkey ? 'none' : 'app_off' };
+  return { passkey, typed: (factor?.state ?? 'none') === 'none' ? 'password' : 'none' };
 }

@@ -11,7 +11,7 @@ const MARK_HEX = 32;
 
 // The device signs the challenge and the browser sends it back inside the answer, so the server stores nothing.
 export interface ChallengeOf {
-  readonly purpose: 'sign_in';
+  readonly purpose: 'sign_in' | 'confirm';
   readonly binding: Uint8Array;
   readonly now: Temporal.Instant;
 }

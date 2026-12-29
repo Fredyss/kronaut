@@ -15,14 +15,25 @@ import {
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { SESSION_INVALID } from './profile.ts';
-import { oneProofAtATime, type Proof, SessionCode, verifyProof, wrongProof } from './proof.ts';
+import {
+  oneProofAtATime,
+  type Proof,
+  ProofBody,
+  readProof,
+  verifyProof,
+  wrongProof,
+} from './proof.ts';
 import { revokeSession } from './revoke-sessions.ts';
-import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
+import type { AuthDeps } from './routes.ts';
 import { type LockedAccount, lockAccount } from './second-factor/account.ts';
+import {
+  LOCKED_OUT,
+  PASSKEY_REFUSED,
+  proofError,
+  type Refusal,
+} from './second-factor/proof-error.ts';
 
 export const REAUTH_MAX_FAILURES = 5;
-
-export const LOCKED_OUT = 'Too many failed attempts: sign in again.';
 
 const reauthenticateRoute = defineRoute({
   id: 'auth.reauthenticate',
@@ -30,15 +41,12 @@ const reauthenticateRoute = defineRoute({
   path: '/v1/auth/reauthenticate',
   auth: 'session',
   action: SELF_ACTION,
-  body: z.object({
-    password: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
-    code: SessionCode,
-  }),
+  body: ProofBody,
   response: z.object({ reauthenticatedAt: z.iso.datetime() }),
   idempotency: false,
-  summary: 'Confirm the password for the current session',
+  summary: 'Confirm who I am in the current session',
   description:
-    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
+    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. Takes `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password`. An account with a second factor needs `code` beside the password, the current code of its authenticator app; a recovery code isn't accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and doesn't count as a failure. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
   tags: ['auth'],
 });
 
@@ -66,7 +74,7 @@ type Outcome =
   | { readonly kind: 'confirmed'; readonly at: Date }
   | { readonly kind: 'refused'; readonly refusal: Refusal };
 
-export async function recordFailure(
+async function recordFailure(
   trx: TenantDb,
   ctx: RequestContext,
   session: SessionInfo,
@@ -100,7 +108,7 @@ async function confirm(
   trx: TenantDb,
   ctx: RequestContext,
   session: SessionInfo,
-  method: 'password' | 'totp',
+  method: 'password' | 'totp' | 'passkey',
 ): Promise<Date> {
   const at = await markReauthenticated(trx, session.sessionId, ctx.now);
   await recordEvent(trx, ctx, {
@@ -131,24 +139,25 @@ export async function lockForSession(
   return account;
 }
 
-export interface Refusal {
-  readonly message: string;
-  readonly revoked: boolean;
-}
-
 // The failure is written in the same transaction, so the caller must let it commit before it answers.
 export async function refuseProof(
   trx: TenantDb,
   ctx: RequestContext,
   deps: AuthDeps,
-  wanted: { readonly account: LockedAccount; readonly session: SessionInfo; readonly proof: Proof },
+  wanted: {
+    readonly account: LockedAccount;
+    readonly session: SessionInfo;
+    readonly proof: Proof;
+    readonly wrongPassword?: FailureReason;
+  },
 ): Promise<Refusal | null> {
-  const { account, session, proof } = wanted;
-  const failure = await verifyProof(trx, ctx, deps, { account, proof });
+  const { account, session, wrongPassword = 'invalid_credentials' } = wanted;
+  const failure = await verifyProof(trx, ctx, deps, wanted);
   if (failure === null) return null;
-  const reason = failure === 'code' ? 'invalid_code' : 'invalid_credentials';
+  if (failure === 'passkey') return PASSKEY_REFUSED;
+  const reason = failure === 'code' ? 'invalid_code' : wrongPassword;
   const revoked = await recordFailure(trx, ctx, session, reason);
-  return { message: wrongProof(account), revoked };
+  return { kind: 'typed', message: wrongProof(account), revoked };
 }
 
 async function attempt(
@@ -162,7 +171,8 @@ async function attempt(
     const ctx = underLock(deps, arrived);
     const refusal = await refuseProof(trx, ctx, deps, { account, session, proof });
     if (refusal !== null) return { kind: 'refused', refusal };
-    const method = account.app === 'none' ? 'password' : 'totp';
+    const typed = account.app === 'none' ? 'password' : 'totp';
+    const method = proof.kind === 'passkey' ? 'passkey' : typed;
     return { kind: 'confirmed', at: await confirm(trx, ctx, session, method) };
   });
 }
@@ -171,12 +181,12 @@ export function reauthRoutes(deps: AuthDeps): BoundRoute[] {
   return [
     bindRoute(reauthenticateRoute, async ({ body }, ctx) => {
       const session = requireSession(ctx);
-      const proof = { password: body.password, code: body.code };
-      const outcome = await oneProofAtATime(session.userId, () =>
-        attempt(deps, ctx, session, proof),
+      const outcome = await oneProofAtATime(session.userId, async () =>
+        attempt(deps, ctx, session, await readProof(deps, ctx, session, body)),
       );
       if (outcome.kind === 'refused') {
-        const { revoked, message } = outcome.refusal;
+        const { kind, revoked, message } = outcome.refusal;
+        if (kind === 'passkey') throw proofError(outcome.refusal);
         throw new HttpError('unauthenticated', revoked ? LOCKED_OUT : message);
       }
       return { body: { reauthenticatedAt: outcome.at.toISOString() } };

@@ -16,6 +16,7 @@ catalog:
   '@playwright/test': 1.66.0
   '@radix-ui/react-label': 2.1.20
   '@radix-ui/react-slot': 1.5.3
+  '@simplewebauthn/browser': 14.2.0
   '@simplewebauthn/server': 14.2.1
   '@size-limit/file': 14.3.0
   '@tailwindcss/vite': 4.3.5

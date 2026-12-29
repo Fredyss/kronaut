@@ -17,6 +17,7 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | workspace | pracovný priestor | pracovní prostor | Holds channels, posts and members. |
 | sign in / sign out | prihlásiť sa / odhlásiť sa | přihlásit se / odhlásit se | |
 | password | heslo | heslo | |
+| passkey | prístupový kľúč | přístupový klíč | The key on a device that signs a person in. Never "kľúč" alone; that is an API key. |
 | draft | koncept | koncept | A post that is saved but not scheduled. Never "návrh"; that reads as a proposal. |
 | publish / publish now | uverejniť / uverejniť hneď | zveřejnit / zveřejnit hned | Sending a post to its channels; "now" means as soon as possible, without a time. |
 | alt text | alternatívny text | alternativní text | The image description for people who can't see it. Not "popis", which is the caption. |

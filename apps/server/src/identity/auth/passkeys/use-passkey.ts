@@ -7,7 +7,8 @@ import { challengeMark } from '../one-time-tokens/passkey-challenge.ts';
 import { type FoundPasskey, readPasskey, storeUse } from './passkey-store.ts';
 
 const COUNTER_STUCK = 'auth.passkey_counter';
-const USED_IN = ['auth.login_succeeded'];
+const PASSKEY_USED = 'auth.passkey_used';
+const USED_IN = ['auth.login_succeeded', PASSKEY_USED];
 
 // A device that counts must count up. One that never counts sends zero, and synced copies don't share their counts.
 function counterStuck(stored: number, answer: ReadAnswer<FoundPasskey>): boolean {
@@ -48,4 +49,13 @@ export async function usePasskey(
   const counter = Math.max(stored.counter, answer.counter);
   await storeUse(trx, stored.id, { counter, backedUp: answer.backedUp, now: ctx.now });
   return mark;
+}
+
+export async function recordPasskeyUsed(
+  trx: TenantDb,
+  ctx: RequestContext,
+  { userId, sessionId, challenge }: Readonly<Record<'userId' | 'sessionId' | 'challenge', string>>,
+): Promise<void> {
+  const detail = { session: sessionId, challenge };
+  await recordEvent(trx, ctx, { kind: PASSKEY_USED, userId, detail });
 }

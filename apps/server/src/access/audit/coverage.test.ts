@@ -223,6 +223,7 @@ const NOT_RECORDED: Readonly<Record<string, string>> = {
   'agent_auth.consent': 'issues a short-lived code; agent_auth.token records the grant',
   'agent_auth.register': 'registers a client that can do nothing until a person connects it',
   'auth.login_passkey_options': 'stores nothing; auth.login_passkey records the sign-in',
+  'auth.passkey_proof_options': 'stores nothing; the route that takes the proof records it',
   'auth.logout': "ends only the caller's own session",
   'auth.me_update': "changes only the caller's own name or language",
   'auth.totp_start': 'stores nothing; auth.totp_confirm records the new app',

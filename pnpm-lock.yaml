@@ -201,6 +201,9 @@ catalogs:
     '@radix-ui/react-slot':
       specifier: 1.5.3
       version: 1.5.3
+    '@simplewebauthn/browser':
+      specifier: 14.2.0
+      version: 14.2.0
     '@simplewebauthn/server':
       specifier: 14.2.1
       version: 14.2.1
@@ -546,6 +549,9 @@ importers:
       '@kronaut/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@simplewebauthn/browser':
+        specifier: 'catalog:'
+        version: 14.2.0
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.7(@types/react@19.2.18)(react@19.2.9)
@@ -1935,6 +1941,9 @@ packages:
 
   '@scure/base@2.4.0':
     resolution: {integrity: sha512-thZ1TuJwFwBblOhgsjDKvvGirBxNp+wSvY/DR6tJBJOTDhdAAcHJ8Vbr2eFnqaxeca4+t0i9KBf+uHYGWwZORg==}
+
+  '@simplewebauthn/browser@14.2.0':
+    resolution: {integrity: sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w==}
 
   '@simplewebauthn/server@14.2.1':
     resolution: {integrity: sha512-SXV9oOVsVoS22waxI5QvOVjUSZ+n7BTIbbMkl2MoAJ2D+EoCLaTUOVm454wVScLDmu//H3SpNfvDWrwZfsM2eA==}
@@ -5041,6 +5050,8 @@ snapshots:
   '@rolldown/pluginutils@1.1.2': {}
 
   '@scure/base@2.4.0': {}
+
+  '@simplewebauthn/browser@14.2.0': {}
 
   '@simplewebauthn/server@14.2.1':
     dependencies:

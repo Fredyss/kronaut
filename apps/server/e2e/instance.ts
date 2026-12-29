@@ -128,6 +128,7 @@ export async function startInstance(): Promise<Instance> {
     setupLink: booted.setupLink,
     newcomerLink: booted.newcomerLink,
     coded: booted.coded,
+    keyed: booted.keyed,
     stop: async () => {
       try {
         await booted.server.stop();

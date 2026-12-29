@@ -9,8 +9,15 @@ import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 
 type Factor = Me['secondFactor'];
 
-const NONE: Factor = { totp: 'none', recoveryCodesLeft: 0, needed: true, setupUntil: null };
-const ON: Factor = { totp: 'on', recoveryCodesLeft: 7, needed: false, setupUntil: null };
+const NO_PASSKEYS = { passkeys: { counting: 0, stale: 0 }, setupUntil: null };
+const NONE: Factor = {
+  ...NO_PASSKEYS,
+  ...{ state: 'none', totp: 'none', recoveryCodesLeft: 0, needed: true },
+};
+const ON: Factor = {
+  ...NO_PASSKEYS,
+  ...{ state: 'working', totp: 'on', recoveryCodesLeft: 7, needed: false },
+};
 const RIGHT = { setupUntil: '2099-01-01T00:00:00Z' };
 const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 const STARTED = {
