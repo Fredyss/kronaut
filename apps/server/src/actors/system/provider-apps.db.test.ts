@@ -26,6 +26,7 @@ import {
 import { createProviderRegistry, type ProviderRegistry } from '../../base/providers/providers.ts';
 import {
   registerCommandLine,
+  removeCommandLine,
   replaceSecretCommandLine,
 } from '../../base/providers/registration.ts';
 import { fakeProvider } from '../../steps/publish/testing.ts';
@@ -53,6 +54,7 @@ interface EntryDto {
   readonly command: string;
   readonly signingKeyReady: boolean;
   readonly replaceSecretCommand: string | null;
+  readonly removeCommand: string;
 }
 
 interface ProviderAppsDto {
@@ -263,6 +265,7 @@ describe('system.provider_apps entries', () => {
       ],
       command: registerCommandLine('instagram'),
       replaceSecretCommand: replaceSecretCommandLine('instagram'),
+      removeCommand: removeCommandLine('instagram'),
     });
     expect(instagram?.command).toEqual(expect.any(String));
   });

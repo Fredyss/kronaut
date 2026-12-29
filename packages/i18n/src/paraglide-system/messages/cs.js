@@ -123,6 +123,8 @@
 /** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
 /** @typedef {{}} System_Provider_Apps_EmptyInputs */
 /** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Remove_HintInputs */
+/** @typedef {{}} System_Remove_TitleInputs */
 /** @typedef {{}} System_Repair_AddressInputs */
 /** @typedef {{}} System_Repair_KeyInputs */
 /** @typedef {{}} System_Repair_SecretInputs */
@@ -644,6 +646,14 @@ export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Ap
 
 export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sítě na tomto serveru`)
+};
+
+export const system_remove_hint = /** @type {(inputs: System_Remove_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud byla aplikace zaregistrovaná s nesprávným ID nebo adresou, odeberte ji tímto příkazem. Potom ji znovu nastavte podle kroků výše. Funguje to jen tehdy, když k ní nepatří žádný kanál, ani odpojený.`)
+};
+
+export const system_remove_title = /** @type {(inputs: System_Remove_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odebrání aplikace`)
 };
 
 export const system_repair_address = /** @type {(inputs: System_Repair_AddressInputs) => LocalizedString} */ () => {

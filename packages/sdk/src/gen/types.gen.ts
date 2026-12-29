@@ -8259,6 +8259,7 @@ export type SystemProviderAppsResponses = {
             deletionUrl: string | null;
             instanceApp: 'active' | 'misconfigured' | 'disabled' | 'none';
             provider: string;
+            removeCommand: string;
             replaceSecretCommand: string | null;
             scopes: Array<string> | null;
             setupCaveats: Array<{

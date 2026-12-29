@@ -251,6 +251,14 @@ printf '%s' "$X_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider
 
 Bluesky has no secret. If Settings → Networks shows **Setup not finished** or **Needs fixing** for it, run its `register` command again. Then check that `<KRONAUT_PUBLIC_URL>/oauth/bluesky/oauth-client-metadata.json` opens from the internet without signing in; it answers 404 while the app needs fixing. The command works while `KRONAUT_PUBLIC_URL` is still the address the app was registered with.
 
+**Wrong app ID, or a new address for Bluesky:** remove the app, then run its `register` command again:
+
+```sh
+docker compose run --rm cli kronaut provider-app remove instagram
+```
+
+It refuses while a channel belongs to the app, also a disconnected one, because the network ties a channel's sign-in to the app ID. With a wrong ID nobody could connect, so that doesn't get in the way. A Bluesky app that has channels can't move to a new address yet, so settle on `KRONAUT_PUBLIC_URL` before you connect them. If a network has two apps on this server, add `--client-id <id>` to name the one to remove.
+
 Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. `register` also creates the key it signs in with; the commands to change that key are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
 
 **Next:** with one network registered, continue with [Connect an agent](connect-an-agent.md): connect a channel, create an API key and let the agent write its first post.

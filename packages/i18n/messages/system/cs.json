@@ -169,6 +169,8 @@
   "system_repair_address": "Síť odmítla aplikaci tohoto serveru. Spusťte znovu příkaz níže. Pak zkontrolujte, zda se adresy pod /oauth na tomto serveru otevírají z internetu bez přihlášení, jinak síť aplikaci znovu odmítne.",
   "system_secret_title": "Výměna tajného klíče",
   "system_secret_hint": "Pokud připojení selže, protože tajný klíč je nesprávný nebo vypršel, spusťte tento příkaz se správným.",
+  "system_remove_title": "Odebrání aplikace",
+  "system_remove_hint": "Pokud byla aplikace zaregistrovaná s nesprávným ID nebo adresou, odeberte ji tímto příkazem. Potom ji znovu nastavte podle kroků výše. Funguje to jen tehdy, když k ní nepatří žádný kanál, ani odpojený.",
   "system_guide_copy_callback": "Kopírovat URL zpětného volání",
   "system_guide_copy_command": "Kopírovat příkaz",
   "system_guide_copied": "Zkopírováno.",
