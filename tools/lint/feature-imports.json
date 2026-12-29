@@ -381,6 +381,7 @@
   "web/pages/post-page -> views/evergreen/section.tsx",
   "web/pages/settings -> i18n/settings.ts",
   "web/pages/settings -> lists/second-factor/second-factor-card.tsx",
+  "web/pages/settings -> lists/system/provider-apps/network-menu.tsx",
   "web/pages/settings -> lists/system/status.ts",
   "web/pages/settings -> records/auth/code-field.tsx",
   "web/pages/settings -> records/auth/password-policy.ts",

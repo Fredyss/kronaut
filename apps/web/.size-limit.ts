@@ -67,6 +67,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'API key settings route JS': ['integrations-api-keys', '40 KB'],
   'system settings route JS': ['system', '40 KB'],
   'networks settings route JS': [['system-networks', 'networks-page'], '40 KB'],
+  'provider apps query JS': ['queries', '1 KB'],
   'network guide route JS': [['system-network', 'network-page'], '40 KB'],
   'analytics route JS': ['analytics', '40 KB'],
   'review route JS': ['review', '40 KB'],
