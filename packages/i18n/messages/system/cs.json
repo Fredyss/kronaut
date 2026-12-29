@@ -85,7 +85,7 @@
   "system_provider_app_workspace_apps": "Pracovní prostory si mohou zaregistrovat vlastní aplikaci.",
   "system_provider_app_own_apps": "Otevřít Vlastní aplikace",
   "system_guide_steps_title": "Nastavení aplikace",
-  "system_guide_instagram_step_1": "V Meta for Developers otevřete aplikaci, která už má Instagram login, nebo vytvořte novou s případem použití „Manage messaging & content on Instagram“. Otevřete Use cases, pak Customize a najděte „API setup with Instagram login“. Pokud aplikace nabízí jen „API setup with Unified login“, dál nepokračujte: Kronaut se přes ni zatím připojit neumí.",
+  "system_guide_instagram_step_1": "V Meta for Developers otevřete aplikaci, která už má Instagram login, nebo vytvořte novou s případem použití „Manage messaging & content on Instagram“. Otevřete Use cases, pak Customize a najděte „API setup with Instagram login“. Pokud tam není nebo aplikace nabízí jen „API setup with Unified login“, dál nepokračujte: Kronaut se přes ni zatím připojit neumí.",
   "system_guide_instagram_step_2": "Do případu použití přidejte oprávnění uvedená níže.",
   "system_guide_instagram_step_3": "V části „API setup with Instagram login“ otevřete „Set up Instagram business login“ a pak „Business login settings“. Do „OAuth redirect URIs“ přidejte URL zpětného volání uvedenou níže. Musí se shodovat přesně.",
   "system_guide_instagram_step_4": "Ve stejném nastavení zadejte do pole „Deauthorize callback URL“ adresu {deauthorizeUrl} a do pole „Data deletion request URL“ adresu {deletionUrl}. Pak nastavení uložte.",

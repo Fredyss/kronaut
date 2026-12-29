@@ -327,7 +327,7 @@ export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Fac
 };
 
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Open Use cases, then Customize, and look for "API setup with Instagram login". If the app offers only "API setup with Unified login", stop here: Kronaut can't connect through it yet.`)
+	return /** @type {LocalizedString} */ (`In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Open Use cases, then Customize, and look for "API setup with Instagram login". If it isn't there, or the app offers only "API setup with Unified login", stop here: Kronaut can't connect through it yet.`)
 };
 
 export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {

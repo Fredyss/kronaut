@@ -329,7 +329,7 @@ export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Fac
 };
 
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V Meta for Developers otvorte aplikáciu, ktorá už má Instagram login, alebo vytvorte novú s prípadom použitia „Manage messaging & content on Instagram“. Otvorte Use cases, potom Customize a nájdite „API setup with Instagram login“. Ak aplikácia ponúka len „API setup with Unified login“, ďalej nepokračujte: Kronaut sa cez ňu zatiaľ pripojiť nevie.`)
+	return /** @type {LocalizedString} */ (`V Meta for Developers otvorte aplikáciu, ktorá už má Instagram login, alebo vytvorte novú s prípadom použitia „Manage messaging & content on Instagram“. Otvorte Use cases, potom Customize a nájdite „API setup with Instagram login“. Ak tam nie je alebo aplikácia ponúka len „API setup with Unified login“, ďalej nepokračujte: Kronaut sa cez ňu zatiaľ pripojiť nevie.`)
 };
 
 export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {

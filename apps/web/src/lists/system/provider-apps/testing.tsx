@@ -58,7 +58,7 @@ export const X_APP: ProviderAppState = {
 };
 
 export const INSTAGRAM_STEPS = [
-  'In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Open Use cases, then Customize, and look for "API setup with Instagram login". If the app offers only "API setup with Unified login", stop here: Kronaut can\'t connect through it yet.',
+  'In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Open Use cases, then Customize, and look for "API setup with Instagram login". If it isn\'t there, or the app offers only "API setup with Unified login", stop here: Kronaut can\'t connect through it yet.',
   'Add the permissions listed below to the use case.',
   'In "API setup with Instagram login", open "Set up Instagram business login", then "Business login settings". Add the callback URL below under "OAuth redirect URIs". It must match exactly.',
   'In the same settings, set the "Deauthorize callback URL" to https://kronaut.example.test/v1/meta/instagram/deauthorize and the "Data deletion request URL" to https://kronaut.example.test/v1/meta/instagram/deletion, then save.',
