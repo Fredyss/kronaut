@@ -24,7 +24,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048, then 0056: read [0056](0056-least-privilege-global-tables-third-revision.md). Its `provider_apps` grants are partly superseded by 0067 |
 | [0046](0046-job-queue-schema-owned-by-the-migration-role.md) | Job queue schema owned by the migration role |
 | [0048](0048-least-privilege-global-tables-and-cross-tenant-entry-points-revised.md) | ~~Least-privilege global tables and bounded cross-tenant entry points (revised)~~ Superseded by 0056: read [0056](0056-least-privilege-global-tables-third-revision.md) |
-| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`), 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants); amended by 0095 (the credential broker); amended by 0098 (passkey and recovery-code tables); amended by 0106 (team invites); amended by 0107 (deletion and erasure); amended by 0112 (`seal_audit_rows` joins the entry points); amended by 0113 (`auth_sponsored_grants` and `workspace_member_email` join the entry points) |
+| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`), 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants); amended by 0095 (the credential broker); amended by 0098 (passkey and recovery-code tables); amended by 0106 (team invites); amended by 0107 (deletion and erasure); amended by 0112 (`seal_audit_rows` joins the entry points); amended by 0113 (`auth_sponsored_grants` and `workspace_member_email` join the entry points); amended by 0116 (a copy under a new id) |
 | [0092](0092-oauth-codes-are-a-tenant-table.md) | `oauth_codes` is a tenant table under `tenant_isolation`; `oauth_clients` stays instance-wide; six OAuth definer functions join the entry points (amends 0056, 0088) |
 | [0093](0093-media-imports-sweep.md) | `sweep_media_imports` is an allowlisted entry point: stale and expired media imports for the hourly media GC, ids only, paused with publishing (amends 0056) |
 | [0094](0094-provider-apps-workspace-column-grants.md) | The app role may update only the health, client-secret and bot-token columns and `bot_username` of `provider_apps`; row rules unchanged (amends 0056, 0067, 0075); amended by 0095 (the credential broker) |
@@ -59,7 +59,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0007](0007-eleven-destination-states.md) | Eleven destination states |
 | [0008](0008-write-ahead-public-send-marker.md) | Write-ahead public send marker; amended by 0095 (the credential broker) |
 | [0009](0009-token-refresh-lease.md) | Token refresh lease; amended by 0095 (the credential broker) |
-| [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing; amended by 0107 (deletion and erasure); amended by 0111 (restore pause) and 0115 (webhooks) |
+| [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing; amended by 0107 (deletion and erasure); amended by 0111 (restore pause) and 0115 (webhooks); amended by 0116 (a copy under a new id) |
 | [0022](0022-provider-rate-buckets-in-postgres.md) | Provider rate buckets in Postgres |
 | [0031](0031-outgoing-webhooks.md) | Outgoing webhooks; extended by 0069; amended by 0095 (the credential broker) |
 | [0032](0032-providererror-contract.md) | ProviderError contract |
@@ -82,14 +82,15 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag; extended by 0090 (who may make a deciding review link); amended by 0096 (passkey sign-offs); amended by 0098 (second-factor sign-in); amended by 0106 (team invites) |
 | [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089; which decisions are audited is narrowed by 0103 |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086; amended by 0105 (brand images) |
-| [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools; amended by 0099 (a built-in assistant that only proposes drafts) |
+| [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools; the server calls no model today (0118) |
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070; amended by 0107 (deletion and erasure) |
 | [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database; amended by 0107 (deletion and erasure) and 0112 (how the log is sealed) |
-| [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040); the OAuth grant flow is set by 0088; amended by 0111 (restore pause) |
+| [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040); the OAuth grant flow is set by 0088; amended by 0111 (restore pause); amended by 0119 (refused keys) |
 | [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet. Planning flow steps 1 and 2 amended by 0083; who merges into `main` to be amended by 0102 (proposed) |
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070); amended by 0086 (query passthrough); authentication and the Access-gate bypass superseded in part by 0088 (a bypass needs `ACCESS_EXEMPT_AGENT_AUTH`) |
-| [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074 |
+| [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074 and 0121 (place) |
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
+| [0121](0121-network-guides-have-their-own-settings-page.md) | Network setup guides have their own settings page, one page per network, linked from the add-channel dialog (amends 0073) |
 | [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067); its grant line amended by 0094 |
 | [0076](0076-telegram-plain-text-until-marks.md) | Telegram sends plain text without `entities` until the ProseMirror schema has marks; `parse_mode` stays banned (amends 0075) |
 | [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059); amended by 0096 (passkey sign-offs) |
@@ -101,14 +102,18 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0095](0095-credential-broker.md) | A credential broker in its own container is the only runtime holder of the KEK, and every use of a stored secret, publishing included, runs there; the app calls it over a Unix socket, and whatever steers which secret is used, where it goes or what a public step sends is signed or broker-written; a public listener on its own host serves ADR-0096's pages (amends 0008, 0009, 0021, 0031, 0049, 0056, 0058, 0061, 0094); amended by 0096 (passkey sign-offs); amended by 0098 (sign-in passkeys are separate) |
 | [0097](0097-localhost-is-a-loopback-redirect.md) | An `http://localhost` redirect URI is a loopback redirect like `127.0.0.1` and `[::1]`, port ignored, loopback warning at consent (amends 0088) |
 | [0098](0098-second-factor-sign-in.md) | People sign in with a passkey, or a password plus a second factor; mandatory for whoever can publish, approve or change settings; sign-in passkeys are separate from sign-off passkeys; recent authentication for changes that give lasting access (amends 0028, 0056, 0084, 0090, 0095, 0096); amended by 0106 (team invites) |
-| [0099](0099-built-in-assistant-drafts-only.md) | A built-in assistant proposes posts with zero tools; a person saves them, they count as agent content; off by default, one operator model key per instance (amends 0039); its first known limit is closed by 0100 |
+| [0099](0099-built-in-assistant-drafts-only.md) | ~~A built-in assistant that only proposes drafts~~ Superseded by 0118 |
+| [0118](0118-people-bring-their-own-agent.md) | No built-in assistant: AI writing comes from a person's own agent, at their own cost; the server calls no language model (supersedes 0099) |
 | [0103](0103-the-audit-log-records-what-went-through.md) | The audit log records changes; a refused action writes no row and a read needs none (amends 0029) |
 | [0106](0106-team-members-join-by-invite.md) | Team members join by a mailed one-time invite, with their second factor set up first; admins manage members who cannot approve, only owners give owner, admin and approval rights; removing someone revokes what acts in their name (amends 0028, 0056, 0084, 0090, 0098, 0101); amended by 0107 (deletion and erasure) |
 | [0108](0108-send-again-until-signed-publishing.md) | Until 0096 enforces sign-offs, the broker sends a part that may already be live once more when a person confirms it with "Send again" (amends 0095) |
 | [0109](0109-the-brokers-global-tables.md) | Authenticator secrets get a global table only the broker reads, and the broker role's access to global tables is a fixed list (amends 0056, 0095) |
-| [0111](0111-agents-wait-after-a-restore.md) | After a restore, API keys, connected agents and standing approvals do nothing until an owner or admin confirms each one (amends 0020, 0070, 0084, 0088, 0101); amended by 0115 (webhooks) |
+| [0111](0111-agents-wait-after-a-restore.md) | After a restore, API keys, connected agents and standing approvals do nothing until an owner or admin confirms each one (amends 0020, 0070, 0084, 0088, 0101); amended by 0115 (webhooks) and 0116 (a copy under a new id) |
 | [0112](0112-how-the-audit-log-is-sealed.md) | The database seals each workspace's audit rows every hour in a chain that outlives them, a copy of each seal leaves the database, and an operator command checks both (amends 0015, 0045, 0056) |
-| [0115](0115-webhooks-wait-after-a-restore.md) | After a restore, nothing is sent to a webhook endpoint until an owner or admin confirms it; its events wait (amends 0020, 0069, 0111) |
+| [0115](0115-webhooks-wait-after-a-restore.md) | After a restore, nothing is sent to a webhook endpoint until an owner or admin confirms it; its events wait (amends 0020, 0069, 0111); amended by 0116 (a copy under a new id) |
+| [0116](0116-a-copy-under-a-new-id-is-a-restore.md) | A database that starts under another instance id counts as restored: agents and webhooks wait for a person, sessions and review links end (amends 0020, 0056, 0111, 0115) |
+| [0118](0118-refused-api-keys-are-limited-per-address.md) | ~~Refused API keys are limited per client address~~ Superseded by 0119, the same decision under its own number |
+| [0119](0119-refused-api-keys-are-limited-per-address.md) | Refused API keys and agent access tokens are limited per client address, 600 a minute, counted in memory (amends 0070) |
 
 ## Providers & product
 
@@ -178,7 +183,6 @@ These can be changed later without a costly migration, so they are deliberately 
 - **Queue-slot UX**, plus the UI and timing of brands, groups and locations.
 - **Ops screens:** status-page contents and notification channels.
 - **Analytics:** chart types. The pull schedule, its defaults and per-provider overrides, is set by [ADR-0068](0068-per-provider-analytics-schedule.md).
-- **AI:** vendor and model.
 - **Review page:** its design.
 - **Business:** pricing numbers and tiers, the marketing message, the interview script.
 - **Tuning values:** timings in the table above.

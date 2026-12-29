@@ -29,7 +29,7 @@ import { AppShell } from './routes/shell.tsx';
 import { settingsRoutes } from './settings-routes.tsx';
 import { calendarSearch } from './views/calendar/search.ts';
 
-type RouterContext = {
+export type RouterContext = {
   readonly queryClient: QueryClient;
   readonly client: Client;
   readonly openPath: () => string | undefined;

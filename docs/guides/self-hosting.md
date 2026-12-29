@@ -49,7 +49,7 @@ cp .env.example .env
   - Rerunning the script is safe. It fixes the owner and mode of files you added by hand, such as the tunnel token.
 - **`.env`:** set `KRONAUT_PUBLIC_URL` and `KRONAUT_MEDIA_URL` now, and put your email in `KRONAUT_INSTANCE_ADMINS`, which opens the setup guides that [§5](#5-provider-apps) needs. The two Access values come from step 3.
 - **Changing `.env` later:** run `docker compose up -d` afterwards. `docker compose restart` keeps the old values.
-- **Back up `secrets/` and `.env` somewhere safe,** once you have finished step 3. The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). Reading them on Linux takes `sudo`, because they belong to the container users:
+- **Back up `secrets/` and `.env` somewhere safe,** once you have finished step 3. The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). Keep `instance_id` too: a database that starts under a new one counts as restored, so everyone signs in again, review links end, agents and webhooks wait for a confirmation, and nothing is published until you run `kronaut release`. Reading them on Linux takes `sudo`, because they belong to the container users:
 
   ```sh
   (umask 077; sudo tar -C ../.. -cz secrets infra/compose/.env > ~/kronaut-secrets.tgz)
@@ -205,7 +205,7 @@ docker compose ps
   ```
 
   It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. Kronaut then offers to add an authenticator app, which takes about two minutes and keeps a stolen password from opening your account. You can also do it later under Settings → Account: the link for it comes by email or, without email, from `docker compose run --rm cli kronaut user second-factor-link <email>`. `docker compose run --rm cli kronaut user reset-password <email>` issues a new password link. If someone loses their authenticator app and their recovery codes, `docker compose run --rm cli kronaut user clear-second-factor <email>` removes both and prints a link to set up a new one ([Operations](../architecture/11-operations.md)).
-- **Instance health page:** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` if you left it empty in step 2, and run `docker compose up -d`. Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides. It is off while the variable is empty.
+- **Instance health page:** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` if you left it empty in step 2, and run `docker compose up -d`. Settings → System then shows the publishing SLOs, background jobs, provider incidents, and API version sunsets, and Settings → Networks shows each network's state and setup guide. Both are off while the variable is empty.
 - **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then run `docker compose up -d`.
 
 ### Notification email (optional)
@@ -223,27 +223,9 @@ Kronaut can email in-app notifications, such as approval requests, through your 
 
 3. Apply both: `docker compose up -d --force-recreate app`.
 
-### Built-in assistant (optional)
-
-Kronaut is getting an assistant that suggests posts from a short brief. This version only has its settings: with a key set, owners and admins can turn it on at `/settings/assistant`, but nothing is sent to an AI company yet. It uses Claude from Anthropic, on your account and at your cost.
-
-1. In the [Claude Console](https://platform.claude.com/settings/workspaces), create a workspace for Kronaut and set its **Monthly spend limit** under **Spend limits**. This limit holds even when Kronaut's own count is wrong, for example after you restore a backup.
-2. On the [API keys](https://platform.claude.com/settings/keys) page, choose that workspace and select **Create key**. Put the key on the server and fix its owner:
-
-   ```sh
-   rm -f ../../secrets/ai_api_key
-   (umask 077; cat > ../../secrets/ai_api_key)   # paste the key, press Enter, then Ctrl-D
-   sh init-secrets.sh
-   ```
-
-3. In `.env`, set `KRONAUT_AI_MODEL` and `KRONAUT_AI_MONTHLY_CAP_USD`; the comments in `.env.example` list the models. Then add `COMPOSE_FILE=compose.yaml:compose.assistant.yaml`, or add `:compose.assistant.yaml` to that line if you already have one, for example for the [website and docs](website-and-docs.md). With this line set, Docker no longer reads a `compose.override.yaml` by itself; add it to the end of the list if you use one.
-4. Apply it: `docker compose up -d --force-recreate app`.
-
-To take the key away again, remove `:compose.assistant.yaml` from the line and run the same command.
-
 ## 5. Provider apps
 
-Each network needs an app in its developer console before anyone can connect a channel. Open **Settings → System → Network apps**: each network there has a guide with the console steps, this server's callback URL, the permissions Kronaut asks for, the caveats with the date they were checked, and the exact register command to copy.
+Each network needs an app in its developer console before anyone can connect a channel. Open **Settings → Networks** and select a network: its guide has the console steps, this server's callback URL, the permissions Kronaut asks for, the caveats with the date they were checked, and the exact register command to copy. If Settings has no **Networks**, put your email in `KRONAUT_INSTANCE_ADMINS` first (section 4).
 
 Registration stays on the command line, so secrets never pass through the browser. Export the secret in the environment variable the command names, then run it from `infra/compose`; commands that read stdin need `-T`:
 
@@ -261,13 +243,21 @@ printf '%s\n%s\n' "$DISCORD_CLIENT_SECRET" "$DISCORD_BOT_TOKEN" | docker compose
 docker compose run --rm cli kronaut provider-app register bluesky
 ```
 
-Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. Its key commands are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
+**Wrong or expired secret:** `register` refuses while an app is registered, so replace the secret instead. The command takes the same secrets on stdin and also brings back an app that Settings → Networks shows as **Needs fixing**. The network's page has the line to copy, for example:
+
+```sh
+printf '%s' "$X_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app replace-secret x_com
+```
+
+Bluesky has no secret. If Settings → Networks shows **Setup not finished** or **Needs fixing** for it, run its `register` command again. Then check that `<KRONAUT_PUBLIC_URL>/oauth/bluesky/oauth-client-metadata.json` opens from the internet without signing in; it answers 404 while the app needs fixing. The command works while `KRONAUT_PUBLIC_URL` is still the address the app was registered with.
+
+Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. `register` also creates the key it signs in with; the commands to change that key are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
 
 **Next:** with one network registered, continue with [Connect an agent](connect-an-agent.md): connect a channel, create an API key and let the agent write its first post.
 
 ### Meta analytics
 
-Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. Each network's guide under Settings → System → Network apps lists the full permissions.
+Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. Each network's guide under Settings → Networks lists the full permissions.
 
 ### Facebook Pages
 
@@ -384,10 +374,10 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
-  Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. For the same reason API keys, connected agents and standing approvals are paused until an owner or admin confirms each one. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
+  Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. For the same reason API keys, connected agents, standing approvals and webhooks are paused until an owner or admin confirms each one. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
 
-  1. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again.
-  2. Review the posts that were due, and cancel those that had gone out already. Posts that were being sent show up in the inbox after the release.
+  1. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again. Then **Settings → Webhooks**: confirm the endpoints still in use and delete the rest. If a receiver has a newer signing secret than the backup, rotate the secret before you confirm. Events wait for that and for the release in step 3.
+  2. Review the posts that were due, and cancel those that had gone out already. If time zone rules changed since the backup, a post due within the next day can be among them. Posts that were being sent show up in the inbox after the release.
   3. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.
@@ -452,4 +442,5 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
   - The file's owner doesn't match the container user. Rerun `sh init-secrets.sh`. It sets `postgres_*` to uid 70 and everything else to uid 65532, all `0400`.
   - Rootless Docker and `userns-remap` shift uids, so the script's owners won't match there. Run the stack with rootful Docker, or chown the files to the remapped uids yourself.
   - On SELinux hosts, the bind-mounted files may also need a label: `chcon -t container_file_t ../../secrets/*`.
-- **`bind source path does not exist` for a secret:** a file is missing from `secrets/`. Rerun `init-secrets.sh`; it prints what it created. The files you add yourself are `cloudflared_token` and, with the [assistant](#built-in-assistant-optional), `ai_api_key`.
+- **`bind source path does not exist` for a secret:** a file is missing from `secrets/`. Rerun `init-secrets.sh`; it prints what it created. `cloudflared_token` is the only file you add yourself.
+- **`compose.assistant.yaml` isn't found:** Kronaut no longer has the assistant this file was for. Take `:compose.assistant.yaml` out of `COMPOSE_FILE` in `.env`, delete `../../secrets/ai_api_key` and revoke that key at the AI company.

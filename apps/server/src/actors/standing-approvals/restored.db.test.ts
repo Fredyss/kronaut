@@ -146,7 +146,7 @@ describe('RES-01 an API key after a restore', () => {
     const auth = await restored();
     expect(await details(await read(key))).toEqual({ status: 403, codes: ['grant_paused'] });
     expect(await schedulerOf(key.id)).toBeNull();
-    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0 });
+    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0, webhooks: 0 });
     const list = (await (await call('GET', 'grants', auth)).json()) as { items: object[] };
     expect(list.items[0]).toMatchObject({
       id: key.publicId,
@@ -159,7 +159,7 @@ describe('RES-01 an API key after a restore', () => {
     expect((await read(key)).status).toBe(200);
     expect(await schedulerOf(key.id)).not.toBeNull();
     expect(await actions(key.id)).toEqual(['grant.confirmed']);
-    expect(await paused(auth)).toEqual({ agents: 0, standingApprovals: 0 });
+    expect(await paused(auth)).toEqual({ agents: 0, standingApprovals: 0, webhooks: 0 });
   });
 
   it('carries no rights in the token lookup, for an app that does not know the pause', async () => {
@@ -184,7 +184,7 @@ describe('RES-01 an API key after a restore', () => {
     expect((await confirmKey(old, auth)).status).toBe(204);
 
     auth = await restored();
-    expect(await paused(auth)).toEqual({ agents: 2, standingApprovals: 0 });
+    expect(await paused(auth)).toEqual({ agents: 2, standingApprovals: 0, webhooks: 0 });
     expect((await read(old)).status).toBe(403);
   });
 
@@ -194,7 +194,7 @@ describe('RES-01 an API key after a restore', () => {
     expect((await call('POST', `grants/${key.publicId}/revoke`, auth)).status).toBe(204);
     expect(await details(await confirmKey(key, auth))).toEqual({ status: 409, codes: ['ended'] });
     expect((await read(key)).status).toBe(401);
-    expect(await paused(auth)).toEqual({ agents: 0, standingApprovals: 0 });
+    expect(await paused(auth)).toEqual({ agents: 0, standingApprovals: 0, webhooks: 0 });
   });
 
   it('refuses an old sign-in, an editor, the key itself and another kind of grant', async () => {
@@ -307,7 +307,7 @@ describe('RES-01 a standing approval after a restore', () => {
     const post = await drafted(agent);
     const [standing] = await granted(agent);
     const auth = await restored();
-    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 1 });
+    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 1, webhooks: 0 });
     const listed = await call('GET', `standing-approvals?live=true`, auth);
     expect(await listed.json()).toMatchObject({
       items: [{ id: standing?.id, paused: true, agent: { ended: false, paused: true } }],
@@ -376,7 +376,7 @@ describe('RES-01 a standing approval after a restore', () => {
       status: 409,
       codes: ['granter'],
     });
-    expect(await paused(auth)).toEqual({ agents: 0, standingApprovals: 1 });
+    expect(await paused(auth)).toEqual({ agents: 0, standingApprovals: 1, webhooks: 0 });
 
     await approves(true);
     await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: false });
@@ -411,7 +411,7 @@ describe('RES-01 a standing approval after a restore', () => {
     expect(await problem()).toBeNull();
 
     const auth = await restored();
-    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0 });
+    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0, webhooks: 0 });
     expect((await confirmAgent(agent, auth)).status).toBe(204);
     expect(await problem()).toBe('paused');
     const lifted = owner.withActor({ kind: 'user', id: ownerId }, (trx) =>
@@ -436,6 +436,6 @@ describe('RES-01 a standing approval after a restore', () => {
       status: 409,
       codes: ['ended'],
     });
-    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0 });
+    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0, webhooks: 0 });
   });
 });

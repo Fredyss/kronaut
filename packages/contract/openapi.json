@@ -5843,276 +5843,6 @@
         ]
       }
     },
-    "/v1/workspaces/{workspaceId}/assistant": {
-      "get": {
-        "description": "configured is true once the operator has set a model key and a model is chosen. on is true only when the assistant is configured and an owner or admin has opted in to the current company and data list. mayAsk says whether the caller's role may ask the assistant; whoever offers the assistant needs both on and mayAsk. company and kinds name who gets the data and which kinds; dataVersion is the version of that list. enabledAt is when the stored opt-in was given, or null without one. An opt-in whose company or data list is no longer the current one keeps its enabledAt while on is false, until someone confirms again. Session only.",
-        "operationId": "assistant.get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "workspaceId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "company": {
-                      "type": "string"
-                    },
-                    "configured": {
-                      "type": "boolean"
-                    },
-                    "dataVersion": {
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991,
-                      "type": "integer"
-                    },
-                    "enabledAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "kinds": {
-                      "items": {
-                        "enum": [
-                          "brief",
-                          "rewrite_text",
-                          "brand",
-                          "channels",
-                          "free_times",
-                          "recent_posts",
-                          "images"
-                        ],
-                        "type": "string"
-                      },
-                      "type": "array"
-                    },
-                    "mayAsk": {
-                      "type": "boolean"
-                    },
-                    "on": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "configured",
-                    "on",
-                    "mayAsk",
-                    "company",
-                    "kinds",
-                    "dataVersion",
-                    "enabledAt"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Read whether the assistant is on",
-        "tags": [
-          "assistant"
-        ],
-        "x-kronaut-action": "channels:read",
-        "x-kronaut-auth": [
-          "session"
-        ]
-      },
-      "put": {
-        "description": "Owners and admins only, session only. Turning it on names the company and the data list version the person saw: 409 when either is no longer current, so the page has to show the new list first. 422 not_configured at body.on when the operator has set no model key or no model is chosen. Turning it on again under the same company and list changes nothing. Turning it off deletes the opt-in and keeps saved drafts; it works on a server that is not configured too.",
-        "operationId": "assistant.update",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "workspaceId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "maxLength": 255,
-              "minLength": 1,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "company": {
-                        "maxLength": 64,
-                        "type": "string"
-                      },
-                      "dataVersion": {
-                        "exclusiveMinimum": 0,
-                        "maximum": 9007199254740991,
-                        "type": "integer"
-                      },
-                      "on": {
-                        "const": true,
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "on",
-                      "company",
-                      "dataVersion"
-                    ],
-                    "type": "object"
-                  },
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "on": {
-                        "const": false,
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "on"
-                    ],
-                    "type": "object"
-                  }
-                ]
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "company": {
-                      "type": "string"
-                    },
-                    "configured": {
-                      "type": "boolean"
-                    },
-                    "dataVersion": {
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991,
-                      "type": "integer"
-                    },
-                    "enabledAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "kinds": {
-                      "items": {
-                        "enum": [
-                          "brief",
-                          "rewrite_text",
-                          "brand",
-                          "channels",
-                          "free_times",
-                          "recent_posts",
-                          "images"
-                        ],
-                        "type": "string"
-                      },
-                      "type": "array"
-                    },
-                    "mayAsk": {
-                      "type": "boolean"
-                    },
-                    "on": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "configured",
-                    "on",
-                    "mayAsk",
-                    "company",
-                    "kinds",
-                    "dataVersion",
-                    "enabledAt"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Turn the assistant on or off",
-        "tags": [
-          "assistant"
-        ],
-        "x-kronaut-action": "settings:write",
-        "x-kronaut-auth": [
-          "session"
-        ]
-      }
-    },
     "/v1/workspaces/{workspaceId}/brand-images": {
       "post": {
         "description": "Fills one of the brand's layouts with its style and the given texts and photo, and adds the image to the media library. brands.styles lists the layouts with their texts. Nothing is cut: a text that doesn't fit is 422 text_too_long with limit, the number of characters that do, and a character the font lacks is 422 character_missing with that character. An image has the AI label of its photo. A post that uses an image whose words an API key or agent wrote counts as agent-written. Needs access to the whole workspace.",
@@ -11227,7 +10957,7 @@
     },
     "/v1/workspaces/{workspaceId}/grants/paused": {
       "get": {
-        "description": "How many API keys and connected agents (`agents`) and how many standing approvals a restore paused and nobody has confirmed or revoked yet. Those that have ended aren't counted. Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "description": "How many API keys and connected agents (`agents`), how many standing approvals and how many webhook endpoints (`webhooks`) a restore paused and nobody has confirmed, revoked or deleted yet. Those that have ended and endpoints that are turned off aren't counted. Owners and admins with access to the whole workspace only, signed in; never an API key.",
         "operationId": "grants.paused",
         "parameters": [
           {
@@ -11255,11 +10985,17 @@
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "webhooks": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "agents",
-                    "standingApprovals"
+                    "standingApprovals",
+                    "webhooks"
                   ],
                   "type": "object"
                 }
@@ -31875,7 +31611,7 @@
     },
     "/v1/workspaces/{workspaceId}/system/provider-apps": {
       "get": {
-        "description": "Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. One entry per provider that takes a registered app, sorted by id. instanceApp is the best status over the instance apps (active, then misconfigured, then disabled), or none. callbackUrl, scopes, setupCaveats and command prefill the setup guide. callbackUrl is null when the provider reads the redirect URI from the client metadata document this server publishes, so there is nothing to register. deauthorizeUrl and deletionUrl are the callbacks a Meta app is set up with, and null for every other provider. Never returns a client id or secret.",
+        "description": "Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. One entry per provider that takes a registered app, sorted by id. instanceApp is the best status over the instance apps (active, then misconfigured, then disabled), or none. signingKeyReady is false while the provider signs with a key and that app has no active one, so nobody can connect. callbackUrl, scopes, setupCaveats and command prefill the setup guide. callbackUrl is null when the provider reads the redirect URI from the client metadata document this server publishes, so there is nothing to register. deauthorizeUrl and deletionUrl are the callbacks a Meta app is set up with, and null for every other provider. replaceSecretCommand replaces the secret of the registered app, and is null for a provider whose app has none. Never returns a client id or secret.",
         "operationId": "system.provider_apps",
         "parameters": [
           {
@@ -31931,6 +31667,12 @@
                           "provider": {
                             "type": "string"
                           },
+                          "replaceSecretCommand": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "scopes": {
                             "anyOf": [
                               {
@@ -31974,6 +31716,9 @@
                             },
                             "type": "array"
                           },
+                          "signingKeyReady": {
+                            "type": "boolean"
+                          },
                           "workspaceApps": {
                             "type": "boolean"
                           }
@@ -31981,13 +31726,15 @@
                         "required": [
                           "provider",
                           "instanceApp",
+                          "signingKeyReady",
                           "workspaceApps",
                           "callbackUrl",
                           "deauthorizeUrl",
                           "deletionUrl",
                           "scopes",
                           "setupCaveats",
-                          "command"
+                          "command",
+                          "replaceSecretCommand"
                         ],
                         "type": "object"
                       },
@@ -32451,7 +32198,7 @@
     },
     "/v1/workspaces/{workspaceId}/webhooks": {
       "get": {
-        "description": "Oldest first. The signing secret is never listed. Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).",
+        "description": "Oldest first. The signing secret is never listed. `paused` marks an endpoint that a restore brought back and nobody has confirmed yet: nothing is sent to it. Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).",
         "operationId": "webhooks.list",
         "parameters": [
           {
@@ -32528,6 +32275,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "paused": {
+                            "type": "boolean"
+                          },
                           "previousSecretExpiresAt": {
                             "anyOf": [
                               {
@@ -32556,6 +32306,7 @@
                           "events",
                           "enabled",
                           "disabledReason",
+                          "paused",
                           "consecutiveFailures",
                           "failingSince",
                           "previousSecretExpiresAt",
@@ -32724,6 +32475,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "paused": {
+                      "type": "boolean"
+                    },
                     "previousSecretExpiresAt": {
                       "anyOf": [
                         {
@@ -32755,6 +32509,7 @@
                     "events",
                     "enabled",
                     "disabledReason",
+                    "paused",
                     "consecutiveFailures",
                     "failingSince",
                     "previousSecretExpiresAt",
@@ -32856,7 +32611,7 @@
         ]
       },
       "patch": {
-        "description": "Disabling stops new deliveries, and the endpoint's waiting ones end as dead. Enabling clears the failure count. An endpoint that has failed every delivery for 5 days is disabled with reason `failing`. The response leaves out the URL, which can carry a token, because it is kept for replays; `webhooks.list` returns it. Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).",
+        "description": "A changed `url` is refused (422 url_needs_change_url): `webhooks.change_url` changes it and returns the new signing secret. Disabling stops new deliveries, and the endpoint's waiting ones end as dead. Enabling clears the failure count. An endpoint that has failed every delivery for 5 days is disabled with reason `failing`. The response leaves out the URL, which can carry a token, because it is kept for replays; `webhooks.list` returns it. Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).",
         "operationId": "webhooks.update",
         "parameters": [
           {
@@ -32995,6 +32750,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "paused": {
+                      "type": "boolean"
+                    },
                     "previousSecretExpiresAt": {
                       "anyOf": [
                         {
@@ -33019,6 +32777,7 @@
                     "events",
                     "enabled",
                     "disabledReason",
+                    "paused",
                     "consecutiveFailures",
                     "failingSince",
                     "previousSecretExpiresAt",
@@ -33048,6 +32807,244 @@
           }
         ],
         "summary": "Change, disable or enable a webhook endpoint",
+        "tags": [
+          "webhooks"
+        ],
+        "x-kronaut-action": "webhooks:manage",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/webhooks/{webhookId}/change-url": {
+      "post": {
+        "description": "The endpoint gets a new signing secret, and the old one and a previous one stop at once, so no delivery to the new URL is signed with a secret the old one knows. Waiting deliveries go to the new URL, and the failure count starts at zero. The URL it already has is refused (422 url_unchanged). The response is the only place the signing secret ever appears, so it is never replayed: a retry of this request runs it again. Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).",
+        "operationId": "webhooks.change_url",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "webhookId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "consecutiveFailures": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "disabledReason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "manual",
+                            "failing"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "events": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "failingSince": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "paused": {
+                      "type": "boolean"
+                    },
+                    "previousSecretExpiresAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "secret": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "url",
+                    "description",
+                    "events",
+                    "enabled",
+                    "disabledReason",
+                    "paused",
+                    "consecutiveFailures",
+                    "failingSince",
+                    "previousSecretExpiresAt",
+                    "createdAt",
+                    "updatedAt",
+                    "secret"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change a webhook endpoint's URL",
+        "tags": [
+          "webhooks"
+        ],
+        "x-kronaut-action": "webhooks:manage",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/webhooks/{webhookId}/confirm": {
+      "post": {
+        "description": "A restore pauses every webhook endpoint it brings back. Its events wait and go out once it is confirmed here and publishing isn't paused, signed with the secret the backup held; rotate the secret first if the receiver has a newer one. Confirming starts the failure count anew. An endpoint that isn't paused stays as it is. It needs a sign-in of the last 10 minutes (403 reauth_required). Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).",
+        "operationId": "webhooks.confirm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "webhookId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Confirm a webhook endpoint after a restore",
         "tags": [
           "webhooks"
         ],
@@ -33315,6 +33312,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "paused": {
+                      "type": "boolean"
+                    },
                     "previousSecretExpiresAt": {
                       "anyOf": [
                         {
@@ -33346,6 +33346,7 @@
                     "events",
                     "enabled",
                     "disabledReason",
+                    "paused",
                     "consecutiveFailures",
                     "failingSince",
                     "previousSecretExpiresAt",
@@ -33387,7 +33388,7 @@
     },
     "/v1/workspaces/{workspaceId}/webhooks/{webhookId}/test": {
       "post": {
-        "description": "Queues one `webhook.test` event with empty `data` for this endpoint only, whatever it subscribes to; the worker sends it within a minute. `eventId` is the `webhook-id` the receiver sees. 409 endpoint_disabled for a disabled endpoint; at most 10 per endpoint per hour (429). Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).",
+        "description": "Queues one `webhook.test` event with empty `data` for this endpoint only, whatever it subscribes to; the worker sends it within a minute. `eventId` is the `webhook-id` the receiver sees. 409 endpoint_disabled for a disabled endpoint, 409 endpoint_paused for one that waits for a confirmation after a restore; at most 10 per endpoint per hour (429). Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).",
         "operationId": "webhooks.test",
         "parameters": [
           {

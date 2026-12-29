@@ -17,8 +17,11 @@ The public documentation of Kronaut at docs.kronautai.com: static files built fr
 Only Docker is needed. Run this at the repository root, and again after every `git pull` that changes the docs:
 
 ```sh
+mkdir -p apps/docs/dist/site && chmod 755 apps/docs/dist/site
 docker build -f apps/docs/Dockerfile -o apps/docs/dist/site .
 ```
+
+The first line keeps the folder readable for the web server. A folder that Docker creates itself is closed to everyone but its owner.
 
 It writes into the folder and never replaces it, so a running web server keeps its mount. A page that was removed or renamed stays there until you empty the folder first: `find apps/docs/dist/site -mindepth 1 -delete`.
 

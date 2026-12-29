@@ -185,6 +185,7 @@
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_AttemptsInputs */
 /** @typedef {{}} Integrations_Webhooks_CancelInputs */
 /** @typedef {{}} Integrations_Webhooks_CloseInputs */
+/** @typedef {{}} Integrations_Webhooks_ConfirmedInputs */
 /** @typedef {{}} Integrations_Webhooks_CopiedInputs */
 /** @typedef {{}} Integrations_Webhooks_CopyInputs */
 /** @typedef {{}} Integrations_Webhooks_Copy_FailedInputs */
@@ -238,6 +239,7 @@
 /** @typedef {{ time: NonNullable<unknown> }} Integrations_Webhooks_Next_AttemptInputs */
 /** @typedef {{}} Integrations_Webhooks_OffInputs */
 /** @typedef {{}} Integrations_Webhooks_OnInputs */
+/** @typedef {{}} Integrations_Webhooks_PausedInputs */
 /** @typedef {{}} Integrations_Webhooks_RotateInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_Rotate_BodyInputs */
 /** @typedef {{}} Integrations_Webhooks_Rotate_ConfirmInputs */
@@ -257,6 +259,7 @@
 /** @typedef {{}} Integrations_Webhooks_Test_DisabledInputs */
 /** @typedef {{}} Integrations_Webhooks_Test_LimitInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Integrations_Webhooks_Test_NamedInputs */
+/** @typedef {{}} Integrations_Webhooks_Test_PausedInputs */
 /** @typedef {{}} Integrations_Webhooks_Test_SentInputs */
 /** @typedef {{}} Integrations_Webhooks_TitleInputs */
 /** @typedef {{}} Integrations_Webhooks_Turned_OffInputs */
@@ -264,6 +267,8 @@
 /** @typedef {{}} Integrations_Webhooks_UrlInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_HintInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_InvalidInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_New_SecretInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_UnchangedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -1021,6 +1026,10 @@ export const integrations_webhooks_close = /** @type {(inputs: Integrations_Webh
 	return /** @type {LocalizedString} */ (`Close`)
 };
 
+export const integrations_webhooks_confirmed = /** @type {(inputs: Integrations_Webhooks_ConfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirmed. Events are sent while the endpoint is on and publishing isn't paused.`)
+};
+
 export const integrations_webhooks_copied = /** @type {(inputs: Integrations_Webhooks_CopiedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Secret copied`)
 };
@@ -1233,6 +1242,10 @@ export const integrations_webhooks_on = /** @type {(inputs: Integrations_Webhook
 	return /** @type {LocalizedString} */ (`On`)
 };
 
+export const integrations_webhooks_paused = /** @type {(inputs: Integrations_Webhooks_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Came back with a backup. Nothing is sent to it until you confirm it. If the receiver has a newer secret, rotate it first. If you no longer use it, delete it.`)
+};
+
 export const integrations_webhooks_rotate = /** @type {(inputs: Integrations_Webhooks_RotateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Rotate secret`)
 };
@@ -1311,6 +1324,10 @@ export const integrations_webhooks_test_named = /** @type {(inputs: Integrations
 	return /** @type {LocalizedString} */ (`Send a test event to ${i?.host}`)
 };
 
+export const integrations_webhooks_test_paused = /** @type {(inputs: Integrations_Webhooks_Test_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirm the endpoint before you send a test.`)
+};
+
 export const integrations_webhooks_test_sent = /** @type {(inputs: Integrations_Webhooks_Test_SentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Test event queued. It goes out within a minute.`)
 };
@@ -1337,4 +1354,12 @@ export const integrations_webhooks_url_hint = /** @type {(inputs: Integrations_W
 
 export const integrations_webhooks_url_invalid = /** @type {(inputs: Integrations_Webhooks_Url_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Use an https address on the standard port, with a host name and no user name or password.`)
+};
+
+export const integrations_webhooks_url_new_secret = /** @type {(inputs: Integrations_Webhooks_Url_New_SecretInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A new address makes a new signing secret. The old one stops working as soon as you save.`)
+};
+
+export const integrations_webhooks_url_unchanged = /** @type {(inputs: Integrations_Webhooks_Url_UnchangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The endpoint already uses this address. If you missed its new signing secret, rotate the secret.`)
 };

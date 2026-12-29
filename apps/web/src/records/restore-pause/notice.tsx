@@ -8,7 +8,8 @@ import { restorePauseQuery } from './queries.ts';
 export function RestorePauseNotice({ workspaceId }: { readonly workspaceId: string }) {
   const client = useApiClient();
   const paused = useQuery(restorePauseQuery(client, workspaceId)).data;
-  const count = paused === undefined ? 0 : paused.agents + paused.standingApprovals;
+  const agents = paused === undefined ? 0 : paused.agents + paused.standingApprovals;
+  const count = agents + (paused?.webhooks ?? 0);
   if (count === 0) return null;
   return (
     <div
@@ -16,7 +17,10 @@ export function RestorePauseNotice({ workspaceId }: { readonly workspaceId: stri
       className="flex flex-wrap items-center gap-3 border-b bg-muted px-4 py-3 text-sm md:px-6"
     >
       <p className="min-w-0 flex-1">{m.restore_pause_notice({ count })}</p>
-      <Link to="/settings/api-keys" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+      <Link
+        to={agents > 0 ? '/settings/api-keys' : '/settings/webhooks'}
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      >
         {m.restore_pause_review()}
       </Link>
     </div>

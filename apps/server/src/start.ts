@@ -1,5 +1,4 @@
 import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
@@ -12,7 +11,6 @@ import { type Runner, run, type Task, type TaskList } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
-import { assistantReady } from './actors/assistant/ready.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
 import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
@@ -23,18 +21,19 @@ import { connectionEndedTask } from './actors/standing-approvals/connection-ende
 import { exportFilesIn } from './actors/workspace-export/files.ts';
 import { workspaceExportTask } from './actors/workspace-export/run.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
-import { createBrokerClient } from './base/broker/client.ts';
+import { type BrokerClient, createBrokerClient } from './base/broker/client.ts';
 import { overSocket } from './base/broker/socket-exchange.ts';
 import type { ServerConfig, ServerRole } from './base/config/config.ts';
 import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
 import { type AccessVerifier, bootAccess } from './base/http/caller/access.ts';
-import { drain, listen } from './base/http/listen.ts';
+import { drain, listen, type StartedServer, started } from './base/http/listen.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeline/kernel.ts';
 import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
 import { cronItems, cronTaskList, cronTasks } from './cron.ts';
 import { securityNoticeTask } from './identity/auth/security-notice.ts';
+import { CRON_TASKS } from './infrastructure/jobs/cron-tasks.ts';
 import { type Heartbeat, startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
 import { fence } from './infrastructure/jobs/instance-fence.ts';
 import { type LockSweep, openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
@@ -60,23 +59,7 @@ export interface StartOptions {
   onFailure(err: unknown): void;
 }
 
-export interface StartedServer {
-  readonly port: number | null;
-  stop(): Promise<void>;
-}
-
 type Clock = () => Temporal.Instant;
-
-function started(http: Server | null, stop: () => Promise<void>): StartedServer {
-  let stopping: Promise<void> | null = null;
-  return {
-    port: http === null ? null : (http.address() as AddressInfo).port,
-    stop: () => {
-      stopping ??= stop();
-      return stopping;
-    },
-  };
-}
 
 async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedServer> {
   const media = createMediaServer({
@@ -109,6 +92,7 @@ interface Boot {
   readonly clock: Clock;
   readonly providers: ReturnType<typeof createProviderRegistry>;
   readonly keyring: ReturnType<typeof keyringFromEnv>;
+  readonly broker: BrokerClient;
   readonly state: Running;
 }
 
@@ -147,7 +131,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
   const { logger } = options;
   const http = createHttpClient(MEDIA_IMPORT_EGRESS);
   const files = exportFilesIn(config.dataDir);
-  const sweeps = { ...publishing, staging, store, exportFiles: files };
+  const sweeps = { ...publishing, staging, store, exportFiles: files, broker: boot.broker };
   return {
     ...cronTaskList(db, logger, sweeps, email),
     [JOBS.publish]: publishTask(publishing),
@@ -217,6 +201,7 @@ async function startWorker(boot: Boot): Promise<void> {
     () => stoppedOnItsOwn(new Error('job runner stopped')),
     (err: unknown) => stoppedOnItsOwn(err),
   );
+  await jobs.addJob(CRON_TASKS.tzRecompute, {}, { jobKey: 'tz_recompute:start', maxAttempts: 1 });
   state.lockSweep = await startJobLocks(db, config.workerId, session, logger);
 }
 
@@ -261,8 +246,7 @@ async function startApi(boot: Boot): Promise<void> {
     providers,
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
-    assistantConfigured: assistantReady(config.assistant, logger),
-    broker: createBrokerClient(overSocket(config.brokerSocket)),
+    broker: boot.broker,
   });
   const api = createHttpApp(deps, routes);
   state.http = await listen(api.fetch, config.port);
@@ -311,7 +295,9 @@ export async function startServer(
 
     const providers = createProviderRegistry(manifests, runtimes);
     const keyring = keyringFromEnv(options.env ?? process.env);
-    const boot: Boot = { config, databaseUrl, options, db, clock, providers, keyring, state };
+    const broker = createBrokerClient(overSocket(config.brokerSocket));
+    const base = { config, databaseUrl, options, db, clock };
+    const boot: Boot = { ...base, providers, keyring, broker, state };
 
     if (serves('worker')) await startWorker(boot);
     if (serves('api')) await startApi(boot);

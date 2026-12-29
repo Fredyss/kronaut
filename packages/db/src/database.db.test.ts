@@ -478,3 +478,25 @@ describe('waiting for a connection', () => {
     }
   });
 });
+
+describe('time limits', () => {
+  it('gives up on a held lock and on a slow statement, and the next request works', async () => {
+    const limited = createDatabase({
+      connectionString: test.appUrl,
+      lockTimeoutMs: 100,
+      statementTimeoutMs: 1_000,
+    });
+    const lock = sql`select pg_advisory_xact_lock(4711)`;
+    const ask = (statement = lock) => limited.withActor(SYSTEM, (trx) => statement.execute(trx));
+    try {
+      await db.withActor(SYSTEM, async (trx) => {
+        await lock.execute(trx);
+        await expect(ask()).rejects.toMatchObject({ code: '55P03' });
+      });
+      await expect(ask(sql`select pg_sleep(5)`)).rejects.toMatchObject({ code: '57014' });
+      await ask();
+    } finally {
+      await limited.destroy();
+    }
+  });
+});

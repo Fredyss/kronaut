@@ -77,6 +77,7 @@ export let providers: ReturnType<typeof createProviderRegistry>;
 export let owner: Database;
 export let db: Database;
 export let app: Hono;
+let brokerDb: Database | undefined;
 export let workspaceId: string;
 export let ownerId: string;
 export let ownerAuth: Auth;
@@ -212,8 +213,12 @@ export async function startPosts(
     ],
     () => ({}) as HttpClient,
   );
+  if (test.brokerUrl !== undefined) {
+    brokerDb = createDatabase({ connectionString: test.brokerUrl });
+  }
   const instance = createTestInstance({
     db,
+    ...(brokerDb === undefined ? {} : { brokerDb }),
     keyring,
     providers,
     logger,
@@ -306,6 +311,8 @@ export async function insertGrant(spec: GrantSpec): Promise<Auth> {
 export async function stopPosts(): Promise<void> {
   await db?.destroy();
   await owner?.destroy();
+  await brokerDb?.destroy();
+  brokerDb = undefined;
 }
 
 export const media: MediaAccess = {

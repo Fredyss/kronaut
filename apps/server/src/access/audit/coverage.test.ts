@@ -41,9 +41,6 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'provider_apps.register': 'provider_app.registered',
     'provider_apps.replace_secret': 'provider_app.secret_replaced',
   },
-  'actors/assistant/assistant.db.test.ts': {
-    'assistant.update': 'assistant.enabled',
-  },
   'actors/cli/cli.db.test.ts': {
     'auth.password_reset': 'user.password_reset',
   },
@@ -167,9 +164,13 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'auth.login_code': 'auth.login_succeeded',
   },
   'identity/webhooks/endpoints/endpoints.db.test.ts': {
+    'webhooks.change_url': 'webhook_endpoint.url_changed',
     'webhooks.create': 'webhook_endpoint.created',
     'webhooks.delete': 'webhook_endpoint.deleted',
     'webhooks.update': 'webhook_endpoint.updated',
+  },
+  'identity/webhooks/restored.db.test.ts': {
+    'webhooks.confirm': 'webhook_endpoint.confirmed',
   },
   'policy/approval-policy/policy-routes.db.test.ts': {
     'approvals.brand_policy_delete': 'approvals.brand_policy_delete',

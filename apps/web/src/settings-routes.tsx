@@ -1,5 +1,5 @@
 import { createRoute, lazyRouteComponent, redirect } from '@tanstack/react-router';
-import type { AppRoute } from './app.tsx';
+import type { AppRoute, RouterContext } from './app.tsx';
 import { meQuery } from './base/api/me.ts';
 import { canReadSystem } from './lists/system/status.ts';
 
@@ -136,14 +136,6 @@ function integrationPages(settingsRoute: SettingsRoute) {
   return [
     createRoute({
       getParentRoute: () => settingsRoute,
-      path: 'assistant',
-      component: lazyRouteComponent(
-        () => import('./routes/settings/settings-assistant.tsx'),
-        'AssistantSettingsPage',
-      ),
-    }),
-    createRoute({
-      getParentRoute: () => settingsRoute,
       path: 'workspace-apps',
       component: lazyRouteComponent(
         () => import('./routes/settings/settings-workspace-apps.tsx'),
@@ -166,15 +158,38 @@ function integrationPages(settingsRoute: SettingsRoute) {
         'ApiKeySettingsPage',
       ),
     }),
+  ] as const;
+}
+
+async function operatorOnly({ context }: { readonly context: RouterContext }) {
+  const me = await context.queryClient.ensureQueryData(meQuery(context.client));
+  if (!canReadSystem(me)) throw redirect({ to: '/settings/account', replace: true });
+}
+
+function operatorPages(settingsRoute: SettingsRoute) {
+  return [
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: 'networks',
+      beforeLoad: operatorOnly,
+      component: lazyRouteComponent(
+        () => import('./routes/settings/system-networks.tsx'),
+        'NetworksSettingsPage',
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: 'networks/$provider',
+      beforeLoad: operatorOnly,
+      component: lazyRouteComponent(
+        () => import('./routes/settings/system-network.tsx'),
+        'NetworkSettingsPage',
+      ),
+    }),
     createRoute({
       getParentRoute: () => settingsRoute,
       path: 'system',
-      beforeLoad: async ({ context }) => {
-        const me = await context.queryClient.ensureQueryData(meQuery(context.client));
-        if (!canReadSystem(me)) {
-          throw redirect({ to: '/settings/account', replace: true });
-        }
-      },
+      beforeLoad: operatorOnly,
       component: lazyRouteComponent(
         () => import('./routes/settings/system.tsx'),
         'SystemSettingsPage',
@@ -190,5 +205,6 @@ export function settingsRoutes(appRoute: AppRoute) {
     ...workspacePages(settingsRoute),
     workspaceDataPage(settingsRoute),
     ...integrationPages(settingsRoute),
+    ...operatorPages(settingsRoute),
   ]);
 }

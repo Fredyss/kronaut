@@ -185,6 +185,7 @@
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_AttemptsInputs */
 /** @typedef {{}} Integrations_Webhooks_CancelInputs */
 /** @typedef {{}} Integrations_Webhooks_CloseInputs */
+/** @typedef {{}} Integrations_Webhooks_ConfirmedInputs */
 /** @typedef {{}} Integrations_Webhooks_CopiedInputs */
 /** @typedef {{}} Integrations_Webhooks_CopyInputs */
 /** @typedef {{}} Integrations_Webhooks_Copy_FailedInputs */
@@ -238,6 +239,7 @@
 /** @typedef {{ time: NonNullable<unknown> }} Integrations_Webhooks_Next_AttemptInputs */
 /** @typedef {{}} Integrations_Webhooks_OffInputs */
 /** @typedef {{}} Integrations_Webhooks_OnInputs */
+/** @typedef {{}} Integrations_Webhooks_PausedInputs */
 /** @typedef {{}} Integrations_Webhooks_RotateInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_Rotate_BodyInputs */
 /** @typedef {{}} Integrations_Webhooks_Rotate_ConfirmInputs */
@@ -257,6 +259,7 @@
 /** @typedef {{}} Integrations_Webhooks_Test_DisabledInputs */
 /** @typedef {{}} Integrations_Webhooks_Test_LimitInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Integrations_Webhooks_Test_NamedInputs */
+/** @typedef {{}} Integrations_Webhooks_Test_PausedInputs */
 /** @typedef {{}} Integrations_Webhooks_Test_SentInputs */
 /** @typedef {{}} Integrations_Webhooks_TitleInputs */
 /** @typedef {{}} Integrations_Webhooks_Turned_OffInputs */
@@ -264,6 +267,8 @@
 /** @typedef {{}} Integrations_Webhooks_UrlInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_HintInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_InvalidInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_New_SecretInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_UnchangedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -1031,6 +1036,10 @@ export const integrations_webhooks_close = /** @type {(inputs: Integrations_Webh
 	return /** @type {LocalizedString} */ (`Zavřít`)
 };
 
+export const integrations_webhooks_confirmed = /** @type {(inputs: Integrations_Webhooks_ConfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potvrzeno. Události se posílají, když je koncový bod zapnutý a publikování není pozastavené.`)
+};
+
 export const integrations_webhooks_copied = /** @type {(inputs: Integrations_Webhooks_CopiedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Klíč je zkopírovaný`)
 };
@@ -1243,6 +1252,10 @@ export const integrations_webhooks_on = /** @type {(inputs: Integrations_Webhook
 	return /** @type {LocalizedString} */ (`Zapnuto`)
 };
 
+export const integrations_webhooks_paused = /** @type {(inputs: Integrations_Webhooks_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vrátil se se zálohou. Dokud ho nepotvrdíte, nic se na něj neposílá. Pokud má příjemce novější podpisový klíč, nejdřív klíč vyměňte. Pokud ho už nepoužíváte, smažte ho.`)
+};
+
 export const integrations_webhooks_rotate = /** @type {(inputs: Integrations_Webhooks_RotateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vyměnit klíč`)
 };
@@ -1323,6 +1336,10 @@ export const integrations_webhooks_test_named = /** @type {(inputs: Integrations
 	return /** @type {LocalizedString} */ (`Poslat testovací událost na ${i?.host}`)
 };
 
+export const integrations_webhooks_test_paused = /** @type {(inputs: Integrations_Webhooks_Test_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Než pošlete test, koncový bod potvrďte.`)
+};
+
 export const integrations_webhooks_test_sent = /** @type {(inputs: Integrations_Webhooks_Test_SentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Testovací událost čeká ve frontě. Odejde do minuty.`)
 };
@@ -1349,4 +1366,12 @@ export const integrations_webhooks_url_hint = /** @type {(inputs: Integrations_W
 
 export const integrations_webhooks_url_invalid = /** @type {(inputs: Integrations_Webhooks_Url_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zadejte adresu https na standardním portu s názvem hostitele, bez uživatelského jména a hesla.`)
+};
+
+export const integrations_webhooks_url_new_secret = /** @type {(inputs: Integrations_Webhooks_Url_New_SecretInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nová adresa dostane nový podpisový klíč. Starý přestane platit hned po uložení.`)
+};
+
+export const integrations_webhooks_url_unchanged = /** @type {(inputs: Integrations_Webhooks_Url_UnchangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Koncový bod už tuto adresu používá. Pokud jste nový podpisový klíč nezachytili, vyměňte ho.`)
 };

@@ -1969,85 +1969,6 @@ export type ApprovalsWithdrawResponses = {
 
 export type ApprovalsWithdrawResponse = ApprovalsWithdrawResponses[keyof ApprovalsWithdrawResponses];
 
-export type AssistantGetData = {
-    body?: never;
-    path: {
-        workspaceId: string;
-    };
-    query?: never;
-    url: '/v1/workspaces/{workspaceId}/assistant';
-};
-
-export type AssistantGetErrors = {
-    /**
-     * Error
-     */
-    default: ApiError;
-};
-
-export type AssistantGetError = AssistantGetErrors[keyof AssistantGetErrors];
-
-export type AssistantGetResponses = {
-    /**
-     * OK
-     */
-    200: {
-        company: string;
-        configured: boolean;
-        dataVersion: number;
-        enabledAt: string | null;
-        kinds: Array<'brief' | 'rewrite_text' | 'brand' | 'channels' | 'free_times' | 'recent_posts' | 'images'>;
-        mayAsk: boolean;
-        on: boolean;
-    };
-};
-
-export type AssistantGetResponse = AssistantGetResponses[keyof AssistantGetResponses];
-
-export type AssistantUpdateData = {
-    body: {
-        company: string;
-        dataVersion: number;
-        on: true;
-    } | {
-        on: false;
-    };
-    headers: {
-        'Idempotency-Key': string;
-    };
-    path: {
-        workspaceId: string;
-    };
-    query?: never;
-    url: '/v1/workspaces/{workspaceId}/assistant';
-};
-
-export type AssistantUpdateErrors = {
-    /**
-     * Error
-     */
-    default: ApiError;
-};
-
-export type AssistantUpdateError = AssistantUpdateErrors[keyof AssistantUpdateErrors];
-
-export type AssistantUpdateResponses = {
-    /**
-     * OK
-     */
-    200: {
-        company: string;
-        configured: boolean;
-        dataVersion: number;
-        enabledAt: string | null;
-        kinds: Array<'brief' | 'rewrite_text' | 'brand' | 'channels' | 'free_times' | 'recent_posts' | 'images'>;
-        mayAsk: boolean;
-        on: boolean;
-    };
-};
-
-export type AssistantUpdateResponse = AssistantUpdateResponses[keyof AssistantUpdateResponses];
-
 export type BrandImagesMakeData = {
     body: {
         /**
@@ -3464,6 +3385,7 @@ export type GrantsPausedResponses = {
     200: {
         agents: number;
         standingApprovals: number;
+        webhooks: number;
     };
 };
 
@@ -8473,11 +8395,13 @@ export type SystemProviderAppsResponses = {
             deletionUrl: string | null;
             instanceApp: 'active' | 'misconfigured' | 'disabled' | 'none';
             provider: string;
+            replaceSecretCommand: string | null;
             scopes: Array<string> | null;
             setupCaveats: Array<{
                 checked: string;
                 kind: 'app_review' | 'business_verification' | 'paid_usage' | 'test_mode_token_expiry' | 'legal_entity' | 'login_availability' | 'trial_access';
             }>;
+            signingKeyReady: boolean;
             workspaceApps: boolean;
         }>;
     };
@@ -8659,6 +8583,7 @@ export type WebhooksListResponses = {
             events: Array<string>;
             failingSince: string | null;
             id: string;
+            paused: boolean;
             previousSecretExpiresAt: string | null;
             updatedAt: string;
             url: string;
@@ -8703,6 +8628,7 @@ export type WebhooksCreateResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         secret: string;
         updatedAt: string;
@@ -8783,12 +8709,88 @@ export type WebhooksUpdateResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         updatedAt: string;
     };
 };
 
 export type WebhooksUpdateResponse = WebhooksUpdateResponses[keyof WebhooksUpdateResponses];
+
+export type WebhooksChangeUrlData = {
+    body: {
+        url: string;
+    };
+    path: {
+        workspaceId: string;
+        webhookId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/webhooks/{webhookId}/change-url';
+};
+
+export type WebhooksChangeUrlErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WebhooksChangeUrlError = WebhooksChangeUrlErrors[keyof WebhooksChangeUrlErrors];
+
+export type WebhooksChangeUrlResponses = {
+    /**
+     * OK
+     */
+    200: {
+        consecutiveFailures: number;
+        createdAt: string;
+        description: string | null;
+        disabledReason: 'manual' | 'failing' | null;
+        enabled: boolean;
+        events: Array<string>;
+        failingSince: string | null;
+        id: string;
+        paused: boolean;
+        previousSecretExpiresAt: string | null;
+        secret: string;
+        updatedAt: string;
+        url: string;
+    };
+};
+
+export type WebhooksChangeUrlResponse = WebhooksChangeUrlResponses[keyof WebhooksChangeUrlResponses];
+
+export type WebhooksConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        webhookId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/webhooks/{webhookId}/confirm';
+};
+
+export type WebhooksConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WebhooksConfirmError = WebhooksConfirmErrors[keyof WebhooksConfirmErrors];
+
+export type WebhooksConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type WebhooksConfirmResponse = WebhooksConfirmResponses[keyof WebhooksConfirmResponses];
 
 export type WebhooksDeliveriesData = {
     body?: never;
@@ -8867,6 +8869,7 @@ export type WebhooksRotateSecretResponses = {
         events: Array<string>;
         failingSince: string | null;
         id: string;
+        paused: boolean;
         previousSecretExpiresAt: string | null;
         secret: string;
         updatedAt: string;

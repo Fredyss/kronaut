@@ -19,6 +19,7 @@ import { hashGrantToken } from '../../identity/auth/grant.ts';
 import { hashPassword } from '../../identity/auth/password.ts';
 import { SESSION_COOKIE } from '../../identity/auth/session.ts';
 import type { CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
+import { brokerHandlers } from '../../start-broker.ts';
 import { type BrokerClient, createBrokerClient, inProcess } from '../broker/client.ts';
 import { createDispatch } from '../broker/dispatch.ts';
 import { createProviderRegistry, type ProviderRegistry } from '../providers/providers.ts';
@@ -59,20 +60,29 @@ export interface TestInstanceOptions {
   readonly access?: AccessGate;
   readonly feedHttp?: HttpClient;
   readonly shortenerHttp?: HttpClient;
+  readonly webhookHttp?: HttpClient;
   readonly metadataHttp?: HttpClient;
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
   readonly mailer?: Mailer | null;
-  readonly assistantConfigured?: boolean;
   readonly broker?: BrokerClient;
+  // The broker's own login, so a missing grant fails the test. Without it the broker only answers ping.
+  readonly brokerDb?: Database;
+  readonly brokerClock?: () => Temporal.Instant;
 }
 
 export interface TestInstance {
   readonly app: Hono;
   readonly deps: HttpDeps;
   readonly routes: readonly BoundRoute[];
+  readonly broker: BrokerClient;
 }
+
+const nowhere = {
+  request: () => Promise.reject(new Error('no outside calls in this test')),
+  fetch: () => Promise.reject(new Error('no outside calls in this test')),
+} satisfies HttpClient;
 
 export function createTestInstance({
   db,
@@ -93,15 +103,31 @@ export function createTestInstance({
   instanceAdmins = [],
   access,
   feedHttp,
-  shortenerHttp,
+  shortenerHttp = nowhere,
+  webhookHttp = nowhere,
   metadataHttp,
   rateLimits = UNLIMITED,
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
   mailer = null,
-  assistantConfigured,
+  brokerDb,
+  brokerClock = clock,
   broker = createBrokerClient(
-    inProcess(createDispatch({ ping: async () => ({ version: 'test' }) }, logger)),
+    inProcess(
+      createDispatch(
+        brokerDb === undefined
+          ? { ping: async () => ({ version: 'test' }) }
+          : brokerHandlers({
+              db: brokerDb,
+              keyring,
+              logger,
+              now: brokerClock,
+              webhookHttp,
+              shortenerHttp,
+            }),
+        logger,
+      ),
+    ),
   ),
 }: TestInstanceOptions): TestInstance {
   const deps: HttpDeps = {
@@ -121,23 +147,12 @@ export function createTestInstance({
   };
   const routes = apiRoutes({
     http: deps,
-    ...{
-      store,
-      signer,
-      staging,
-      exportFiles,
-      keyring,
-      providers,
-      cronTasks,
-      feedHttp,
-      shortenerHttp,
-    },
+    ...{ store, signer, staging, exportFiles, keyring, providers, cronTasks, feedHttp },
     metadataHttp,
     mailer,
-    assistantConfigured,
     broker,
   });
-  return { app: createHttpApp(deps, routes), deps, routes };
+  return { app: createHttpApp(deps, routes), deps, routes, broker };
 }
 
 export async function openTransactions(db: Database): Promise<number> {

@@ -17,6 +17,8 @@ const PAGE = 40;
 const CLOCK_SKEW = Temporal.Duration.from({ minutes: 2 });
 const NO_DELAY = Temporal.Duration.from({ seconds: 0 });
 const WINDOW = Temporal.Duration.from({ milliseconds: mastodonManifest.verify.windowMs });
+const MARKS = /\p{M}+/gu;
+const MARKS_MAX = 100;
 const REMOTE_MENTION =
   /(?<![\p{L}\p{N}_/=@])(@[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?)@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 const ENTITIES: Readonly<Record<string, string>> = {
@@ -52,16 +54,33 @@ function decodeEntity(entity: string, name: string): string {
     : entity;
 }
 
+function withoutTags(html: string): string {
+  const kept: string[] = [];
+  let at = 0;
+  for (;;) {
+    const open = html.indexOf('<', at);
+    const close = open === -1 ? -1 : html.indexOf('>', open);
+    if (close === -1) break;
+    kept.push(html.slice(at, open));
+    at = close + 1;
+  }
+  kept.push(html.slice(at));
+  return kept.join('');
+}
+
 export function plainContent(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,6});/gi, decodeEntity);
+  const lines = html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n');
+  return withoutTags(lines).replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,6});/gi, decodeEntity);
 }
 
 export function comparable(text: string): string {
   return text.normalize('NFC').replace(REMOTE_MENTION, '$1').replace(/\s+/gu, ' ').trim();
+}
+
+// Normalizing takes quadratic time in the length of a run of combining marks; no language writes such a run.
+export function isComparable(text: string): boolean {
+  for (const [run] of text.matchAll(MARKS)) if (run.length > MARKS_MAX) return false;
+  return true;
 }
 
 function instantOf(value: string): Temporal.Instant | undefined {
@@ -104,6 +123,15 @@ function matcher(item: PublishItem, input: Input): (status: Status) => boolean {
   return (status) => parent(status) && content(status);
 }
 
+function canCompare(item: PublishItem, list: readonly Status[]): boolean {
+  if (list.length > PAGE) return false;
+  if (item.media.length > 0) return true;
+  return (
+    isComparable(item.text) &&
+    list.every((status) => isComparable(plainContent(status.content ?? '')))
+  );
+}
+
 async function recent(ctx: PublishContext, input: Input): Promise<Status[] | undefined> {
   const accountId = input.account.providerAccountId.split('@')[0] ?? '';
   if (!remoteId.safeParse(accountId).success) return undefined;
@@ -134,7 +162,7 @@ export async function verifyStatus(ctx: PublishContext, input: Input): Promise<V
   if (Temporal.Instant.compare(ctx.now(), sentAt.add(WINDOW)) > 0) return { kind: 'inconclusive' };
   try {
     const list = await recent(ctx, input);
-    if (list === undefined) return { kind: 'inconclusive' };
+    if (list === undefined || !canCompare(item, list)) return { kind: 'inconclusive' };
     return decideRecentMatch(list, {
       sentAt,
       clockSkew: CLOCK_SKEW,

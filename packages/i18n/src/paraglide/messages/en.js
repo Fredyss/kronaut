@@ -1940,8 +1940,8 @@ export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedSt
 
 export const restore_pause_notice = /** @type {(inputs: Restore_Pause_NoticeInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} API key, agent or standing approval is paused after a restore. It does nothing until you confirm it.`);
-	return /** @type {LocalizedString} */ (`${i?.count} API keys, agents and standing approvals are paused after a restore. They do nothing until you confirm each one.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} API key, agent, standing approval or webhook is paused after a restore. It does nothing until you confirm it.`);
+	return /** @type {LocalizedString} */ (`${i?.count} API keys, agents, standing approvals and webhooks are paused after a restore. They do nothing until you confirm each one.`)
 };
 
 export const restore_pause_review = /** @type {(inputs: Restore_Pause_ReviewInputs) => LocalizedString} */ () => {

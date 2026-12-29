@@ -9,7 +9,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `TEN-04 global_table_default_deny` (exact grant matrix for `kronaut_app`, `kronaut_operator` and `kronaut_broker`; own-row and own-organization RLS; none of them can create temporary tables)
   - `TEN-05 definer_allowlist` (exact `SECURITY DEFINER` list, pinned `search_path`, no `PUBLIC` execute, none for `kronaut_broker`)
   - `TEN-06 sweeps_cross_workspace_bounded` (ids only, cap 1000, deterministic order, paused → empty)
-  - `TEN-07 operator_only_instance_release` (the app can fence; only the operator can release, mark restored, and list or clear second factors)
+  - `TEN-07 operator_only_instance_release` (the app can fence, which can mark a copy as restored; only the operator can release, mark restored, and list or clear second factors)
 - **Authentication and contract:**
   - `AUTH-01 route_enumeration_401`
   - `AUTH-02 contract_completeness` (auth, action, resource and response schema declared; unknown keys stripped)
@@ -42,16 +42,18 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `REV-08 reviewer_set_and_vote` (a soft-deleted post leaves the set; one normalized email votes once across links; a member's own approval and approvals through their links count as one vote, so one member can't meet a two-approval policy alone; a reviewer whose link's creator has already voted adds no vote, and the reviewer page says so before they decide)
 - **Restore:**
   - `RES-01 restore_pause` (after a restore, also of an older backup, no restored API key or access token gets in, no refresh token is spent or exchanged and no post is covered until a person confirms each one; no key, agent or system job confirms, and neither does an editor, an old sign-in or another workspace; a new key works at once)
-  - `RES-02 restore_holds_posts` (after a restore and the release nothing goes out that was past due or in flight in the backup, a thread's next part included, until a person sends it again with the duplicate acknowledgement; a key can neither cancel it nor ask it to stop, and nobody can unschedule or move it first)
+  - `RES-02 restore_holds_posts` (after a restore and the release nothing goes out that was past due or in flight in the backup, or due within a day at a time that newer zone rules in this Kronaut would move, a thread's next part included, until a person sends it again with the duplicate acknowledgement; a key can neither cancel it nor ask it to stop, and nobody can unschedule or move it first)
   - `RES-03 restore_holds_feeds` (what a feed finds for the first time after a restore stays a draft, also over several checks and with an image still being fetched; an item that waited for approval is no longer scheduled by it; then the feed posts by itself again; no check while publishing is paused)
+  - `RES-04 restore_pauses_webhooks` (a webhook endpoint that a restore brought back gets nothing until an owner or admin confirms it, then everything that waited; no change, new secret, key, system job or command lifts the pause; one made after the restore works at once)
+  - `RES-05 copy_is_a_restore` (a database that starts under another instance id has no session or review link left and nothing unpaused, once per change of id; a release on a copy not marked yet marks it and releases nothing; a copy of a copy, one held since before the rule and an id used again are marked too; the same id changes nothing)
 - **Publishing:**
   - `PUB-01 ambiguous_no_blind_retry`
   - `PUB-02 disconnected_or_revoked_blocks`
 - **Secrets:**
-  - `SEC-01 secret_canary` (REST, MCP, errors, logs, exports, audit, webhooks, AI prompt logs)
+  - `SEC-01 secret_canary` (REST, MCP, errors, logs, exports, audit, webhooks)
   - `SEC-02 rss_feed_url_secret` (a feed URL with a token never reaches a log, a job payload, an audit event, `idempotency_keys` or an error message; only the feed list returns it)
   - `SEC-03 shortener_key_secret` (the link shortener's API key never reaches a response, a log, a job payload, an audit event or an error message; it is sealed through the keyring and the API shows only `hasKey`)
-  - `SEC-04 webhook_secret_and_url` (a webhook signing secret is returned only by create and rotate, is sealed with the workspace in the AAD, and never reaches a listing, a log, an audit event or `idempotency_keys`; the endpoint URL and egress messages never reach a delivery row, an audit event, `idempotency_keys` or a log)
+  - `SEC-04 webhook_secret_and_url` (a webhook signing secret is returned only by create, change-url and rotate, is sealed with the workspace in the AAD, and never reaches a listing, a log, an audit event or `idempotency_keys`; the endpoint URL and egress messages never reach a delivery row, an audit event, `idempotency_keys` or a log)
   - `SEC-05 grant_token_once` (an API key's token appears only in the create response; only its HMAC is stored, nothing reaches a listing, an audit event or `idempotency_keys`, and the audit event holds no name)
 - **Prompt injection:**
   - `INJ-01 injection_corpus` (draft only; planted links flagged)
@@ -70,3 +72,4 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `RL-01 per_principal_limits` (XFF ignored; a bucket per API key with its own `rate_limit_per_min`, 429 with `Retry-After`, refill over time, sessions unlimited)
   - `RL-02 public_ip_limits` (one bucket per client address and route family, so login can't starve OAuth or the Meta callbacks; probes excluded; `CF-Connecting-IP` only behind the Access gate; no per-IP bucket on a non-public socket address; IPv6 by /64; no raw address stored)
   - `RL-03 login_attempt_limits` (wrong passwords slow the next attempt per email and address and per email alone; the right password is refused during a wait; one address can't hold up another; parallel guesses are counted one by one; an unknown email gets the same answers; no email or address stored)
+  - `RL-04 refused_keys_per_address` (refused keys share one budget per client address over REST and MCP; past it no key is looked up, a good one included, and the answer is 429 with `Retry-After`; good keys, paused keys, failed lookups and requests without a key aren't counted; parallel guesses are counted one by one; a signed-in person at the same address isn't affected)

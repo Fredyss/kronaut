@@ -56,6 +56,7 @@
 /** @typedef {{}} Channels_Pick_ExpiredInputs */
 /** @typedef {{}} Channels_Pick_TitleInputs */
 /** @typedef {{}} Channels_QueueInputs */
+/** @typedef {{}} Channels_ReadyInputs */
 /** @typedef {{}} Channels_ReconnectInputs */
 /** @typedef {{}} Channels_Server_InvalidInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Server_LabelInputs */
@@ -63,6 +64,13 @@
 /** @typedef {{}} Channels_Server_Rate_LimitedInputs */
 /** @typedef {{}} Channels_Server_RejectedInputs */
 /** @typedef {{}} Channels_Server_UnreachableInputs */
+/** @typedef {{}} Channels_Setup_AskInputs */
+/** @typedef {{}} Channels_Setup_Ask_RestInputs */
+/** @typedef {{}} Channels_Setup_Check_Own_AppInputs */
+/** @typedef {{}} Channels_Setup_DocsInputs */
+/** @typedef {{}} Channels_Setup_HereInputs */
+/** @typedef {{}} Channels_Setup_Open_GuideInputs */
+/** @typedef {{}} Channels_Setup_Own_AppInputs */
 /** @typedef {{}} Channels_Shorten_LinksInputs */
 /** @typedef {{}} Channels_Shorten_Links_OffInputs */
 /** @typedef {{}} Channels_Shorten_Links_OnInputs */
@@ -145,7 +153,7 @@ export const channels_connect_check_handle = /** @type {(inputs: Channels_Connec
 };
 
 export const channels_connect_none = /** @type {(inputs: Channels_Connect_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na tomto serveru zatím není nastavená žádná síť. Požádejte správce serveru, aby ji zaregistroval.`)
+	return /** @type {LocalizedString} */ (`Na tomto serveru zatím není nastavená žádná síť.`)
 };
 
 export const channels_connect_not_set_up = /** @type {(inputs: Channels_Connect_Not_Set_UpInputs) => LocalizedString} */ () => {
@@ -201,7 +209,7 @@ export const channels_empty_body = /** @type {(inputs: Channels_Empty_BodyInputs
 };
 
 export const channels_error_app_config = /** @type {(inputs: Channels_Error_App_ConfigInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tato síť není na serveru správně nastavená. Obraťte se na správce serveru.`)
+	return /** @type {LocalizedString} */ (`Aplikace této sítě není správně nastavená. Zkontrolujte ji v Nastavení v části Sítě nebo Vlastní aplikace, nebo se obraťte na toho, kdo spravuje tento server.`)
 };
 
 export const channels_error_forbidden = /** @type {(inputs: Channels_Error_ForbiddenInputs) => LocalizedString} */ () => {
@@ -285,7 +293,7 @@ export const channels_insights_reconnect = /** @type {(inputs: Channels_Insights
 };
 
 export const channels_not_set_up = /** @type {(inputs: Channels_Not_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Není nastaveno`)
+	return /** @type {LocalizedString} */ (`Zatím nenastavené`)
 };
 
 export const channels_open_profile = /** @type {(inputs: Channels_Open_ProfileInputs) => LocalizedString} */ () => {
@@ -324,6 +332,10 @@ export const channels_queue = /** @type {(inputs: Channels_QueueInputs) => Local
 	return /** @type {LocalizedString} */ (`Fronta`)
 };
 
+export const channels_ready = /** @type {(inputs: Channels_ReadyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Připravené k připojení`)
+};
+
 export const channels_reconnect = /** @type {(inputs: Channels_ReconnectInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Znovu připojit`)
 };
@@ -350,6 +362,34 @@ export const channels_server_rejected = /** @type {(inputs: Channels_Server_Reje
 
 export const channels_server_unreachable = /** @type {(inputs: Channels_Server_UnreachableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`K tomuto serveru se nepodařilo připojit. Zkuste to později.`)
+};
+
+export const channels_setup_ask = /** @type {(inputs: Channels_Setup_AskInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`O nastavení sítě, kterou potřebujete, požádejte provozovatele tohoto serveru.`)
+};
+
+export const channels_setup_ask_rest = /** @type {(inputs: Channels_Setup_Ask_RestInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sítě s odkazem si můžete nastavit sami. O ostatní požádejte provozovatele tohoto serveru.`)
+};
+
+export const channels_setup_check_own_app = /** @type {(inputs: Channels_Setup_Check_Own_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Opravit vlastní aplikaci`)
+};
+
+export const channels_setup_docs = /** @type {(inputs: Channels_Setup_DocsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Většina sítí nejdřív potřebuje aplikaci na tomto serveru. Pokud server provozujete, postupujte podle návodu. Pokud ne, obraťte se na jeho provozovatele.`)
+};
+
+export const channels_setup_here = /** @type {(inputs: Channels_Setup_HereInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Většina sítí nejdřív potřebuje aplikaci na tomto serveru. Vyberte síť a zobrazí se postup.`)
+};
+
+export const channels_setup_open_guide = /** @type {(inputs: Channels_Setup_Open_GuideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Návod k nastavení`)
+};
+
+export const channels_setup_own_app = /** @type {(inputs: Channels_Setup_Own_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidat vlastní aplikaci`)
 };
 
 export const channels_shorten_links = /** @type {(inputs: Channels_Shorten_LinksInputs) => LocalizedString} */ () => {

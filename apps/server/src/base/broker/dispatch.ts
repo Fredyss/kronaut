@@ -20,7 +20,12 @@ export type BrokerHandlers = {
   ) => Promise<BrokerAnswer<N>>;
 };
 
+type Handle = (input: unknown, signal: AbortSignal) => Promise<unknown>;
+
 export type Dispatch = (line: string, gone: AbortSignal) => Promise<string>;
+
+// For an input that fits its schema but that the app should have refused itself.
+export class InvalidRequest extends Error {}
 
 const RequestSchema = z.strictObject({ action: z.string(), input: z.unknown() });
 
@@ -51,7 +56,7 @@ function errorKind(err: unknown): { error: string; code?: string } {
   return typeof code === 'string' ? { error: err.name, code } : { error: err.name };
 }
 
-export function createDispatch(handlers: BrokerHandlers, logger: Logger): Dispatch {
+export function createDispatch(handlers: Partial<BrokerHandlers>, logger: Logger): Dispatch {
   function refused(reason: BrokerRefusal): string {
     logger.warn({ reason }, 'broker refused a request');
     return replyLine({ kind: 'refused', reason });
@@ -59,12 +64,16 @@ export function createDispatch(handlers: BrokerHandlers, logger: Logger): Dispat
 
   async function run(name: BrokerActionName, input: unknown, signal: AbortSignal) {
     const spec = BROKER_ACTIONS[name];
+    const handle = handlers[name] as Handle | undefined;
+    if (handle === undefined) return { kind: 'refused', reason: 'unknown_action' } as const;
     const parsed = spec.input.safeParse(input);
     if (!parsed.success) return { kind: 'refused', reason: 'invalid_request' } as const;
     try {
-      const answer = spec.answer.parse(await handlers[name](parsed.data, signal));
+      const answer = spec.answer.parse(await handle(parsed.data, signal));
       return { kind: 'answer', answer } as const;
     } catch (err) {
+      if (err instanceof InvalidRequest)
+        return { kind: 'refused', reason: 'invalid_request' } as const;
       logger.error({ action: name, ...errorKind(err) }, 'broker action failed');
       return { kind: 'unknown' } as const;
     }

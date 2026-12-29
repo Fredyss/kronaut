@@ -130,8 +130,6 @@
   - Each channel's page has a "Shorten links" switch, shown when the workspace has a shortener.
   - The post page and the approval view list, per channel, each long link with its short link, "will be shortened when published" while it's pending, or why it wasn't shortened. Once the main post is live, roles with `analytics:read` also see each short link's clicks and when they were read, or that they aren't counted yet.
 - **Workspace data:** Settings → Workspace data (`/settings/workspace-data`), for owners, says what an export holds, makes one and lists those of the last 30 days. It asks again every 5 s while one is being made. A download always asks for the password first, checks that the export is still ready, then hands the address to the browser, so the file never passes through the page's memory.
-- **Assistant:** `/settings/assistant` shows whether the assistant is on, the AI company, every kind of data that is sent, and what to know first. Owners and admins turn it on and off there; others read it. No menu links it until the assistant can be asked ([PRD-011](../specs/PRD-011-built-in-assistant.md), slice 4).
-  - The labels in `records/assistant/kinds.ts` describe one version of the list (`shown-list.ts`). When the server's company, version or kinds are others, the page hides the list, offers no opt-in and asks for a reload.
 - **Own apps:** Settings → Own apps (`/settings/workspace-apps`), for owners and admins (`provider_apps:manage`, ADR-0067), has one card per network that takes a workspace's own app (today X). Without a live app, the card says that connects use the server's app and its operator pays, shows the callback URL `<origin>/v1/oauth/<provider>/callback` to enter in the network's developer portal, and registers a client ID and secret. With one, it shows the client ID and status, a warning while the app is misconfigured, and lets you replace the secret (write-only) or disable the app after a confirmation that says its channels need reconnecting. Disabled apps aren't listed.
 - **Saved texts:** reusable text, such as a signature or a template, kept for the whole workspace.
   - Settings → Saved texts adds, edits and deletes them, for roles with `settings:write`. It's plain text, edited in a text box.
@@ -168,7 +166,7 @@
   - CSS ≤ 25 KB
   - route chunks ≤ 40 KB
   - editor ≤ 130 KB (preloaded on hover)
-  - emoji / cropper / AI / charts lazy, ≤ 40 KB each
+  - emoji / cropper / charts lazy, ≤ 40 KB each
   - INP < 100 ms with 500 posts/week
   - no prod source maps
 - **Review page** (`/review`, for a review link's invitee, ADR-0090): a lazy route of the SPA under the strict CSP, `noindex` and `no-referrer`. It trades the token in the URL fragment for the reviewer cookie and drops the fragment from the address bar. It shows the link's posts as they stand, a code step that unlocks deciding for 12 hours on a deciding link, the decisions with the "your approval won't add a vote" note, and comments. While a request is open, the page shows the text with its frozen signature and the time and tolerance the approval binds, or that it binds none. It disables Approve when the link's creator asked for the approval and self-approval is off, since the vote wouldn't count. Where the approval policy keeps reviewers out of a request, it says so instead of offering a decision, and it asks for no code when that holds for every request. It reads the posts again every 8 minutes, before their 10-minute media URLs end. Its strings are the `review` route catalog.

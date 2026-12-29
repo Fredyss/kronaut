@@ -5,6 +5,8 @@ import { EgressError, type EgressResponse, type HttpClient } from '@kronaut/egre
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { BrokerClient } from '../../../base/broker/client.ts';
+import { signatureOf } from '../../../broker/webhooks/sign.ts';
 import { channelExpiringEvent } from '../channel-events.ts';
 import { writeWebhookEvent } from '../events.ts';
 import { callHooks, type HookFixture, SYSTEM, startHooks, stopHooks } from '../testing.ts';
@@ -12,7 +14,6 @@ import { claimDelivery } from './claim.ts';
 import { type DeliveryDeps, deliverWebhooks } from './deliver.ts';
 import { finishDelivery } from './finish.ts';
 import { MAX_ATTEMPTS } from './schedule.ts';
-import { signatureOf } from './sign.ts';
 
 interface Seen {
   readonly url: string;
@@ -54,8 +55,8 @@ let deps: DeliveryDeps;
 
 beforeAll(async () => {
   test = await startTestDatabase();
-  fixture = await startHooks(test);
-  deps = { db: fixture.db, keyring: fixture.keyring, http, logger: fixture.logger, now: () => NOW };
+  fixture = await startHooks(test, { webhookHttp: http, brokerClock: () => NOW });
+  deps = { db: fixture.db, broker: fixture.broker, logger: fixture.logger, now: () => NOW };
 });
 
 afterAll(async () => {
@@ -261,6 +262,100 @@ describe('delivery', () => {
     expect(last !== undefined && verifies(target.secret, last)).toBe(false);
   });
 
+  it('sends what was waiting to a changed URL, signed with the new secret alone', async () => {
+    const target = await endpoint('before-change');
+    const eventId = await testEvent(target);
+    const url = 'https://hooks.example.test/after-change';
+    const changed = await callHooks(
+      fixture,
+      { cookie: fixture.cookies.owner },
+      { method: 'POST', path: `/${target.id}/change-url`, body: { url } },
+    );
+    await deliverWebhooks(deps);
+    expect(await delivery(eventId)).toMatchObject({ state: 'delivered' });
+    expect(to(target)).toHaveLength(0);
+    const [call] = seen.filter((sent) => sent.url === url);
+    expect(call?.headers['webhook-signature']?.split(' ')).toHaveLength(1);
+    expect(call !== undefined && verifies(String(changed.json?.secret), call)).toBe(true);
+    expect(call !== undefined && verifies(target.secret, call)).toBe(false);
+  });
+
+  it('claims nothing while the broker is down, so no attempt is used up', async () => {
+    const target = await endpoint('broker-down');
+    const eventId = await testEvent(target);
+    const down: BrokerClient = { call: async () => ({ kind: 'not_started' }) };
+    expect(await deliverWebhooks({ ...deps, broker: down })).toBe('{"broker":"down"}');
+    expect(await delivery(eventId)).toMatchObject({ state: 'pending', attempt_count: 0 });
+    await deliverWebhooks(deps);
+    expect(await delivery(eventId)).toMatchObject({ state: 'delivered', attempt_count: 1 });
+  });
+
+  it('gives an attempt back and stops when the broker goes away during a run', async () => {
+    const target = await endpoint('broker-stops');
+    const events: string[] = [];
+    for (let n = 0; n < 10; n++) events.push(await testEvent(target));
+    const [last = ''] = events;
+    await fixture.root.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('webhook_deliveries')
+        .set({ state: 'retry_wait', attempt_count: MAX_ATTEMPTS - 1 })
+        .where('event_id', '=', last)
+        .execute(),
+    );
+    await makeDue(last);
+    let asked = 0;
+    const broker: BrokerClient = {
+      call: async (name, input) => {
+        if (name === 'ping') return await fixture.broker.call(name, input);
+        asked++;
+        return { kind: 'not_started' };
+      },
+    };
+    await deliverWebhooks({ ...deps, broker });
+    expect(asked).toBeGreaterThan(0);
+    expect(asked).toBeLessThanOrEqual(8);
+    expect(await delivery(last)).toMatchObject({
+      state: 'retry_wait',
+      attempt_count: MAX_ATTEMPTS - 1,
+      last_error: null,
+    });
+    for (const event of events.slice(1)) {
+      expect(await delivery(event)).toMatchObject({ state: 'pending', attempt_count: 0 });
+    }
+    await deliverWebhooks(deps);
+    expect(to(target)).toHaveLength(events.length);
+    expect(await delivery(last)).toMatchObject({ state: 'delivered' });
+  });
+
+  it('records an unusual status and counts it against the endpoint', async () => {
+    const target = await endpoint('status-999');
+    const eventId = await testEvent(target);
+    reply(target, 999);
+    await deliverWebhooks(deps);
+    expect(await delivery(eventId)).toMatchObject({
+      state: 'retry_wait',
+      last_http_status: 999,
+      last_error: 'http_status',
+    });
+    expect(await endpointRow(target.endpointId)).toMatchObject({ consecutive_failures: 1 });
+  });
+
+  it("retries a delivery whose answer was lost, and doesn't blame the endpoint", async () => {
+    const target = await endpoint('lost-answer');
+    const eventId = await testEvent(target);
+    const broker: BrokerClient = {
+      call: async (name, input) =>
+        name === 'ping' ? await fixture.broker.call(name, input) : { kind: 'unknown' },
+    };
+    await deliverWebhooks({ ...deps, broker });
+    expect(await delivery(eventId)).toMatchObject({
+      state: 'retry_wait',
+      attempt_count: 1,
+      last_error: 'internal',
+    });
+    expect(await endpointRow(target.endpointId)).toMatchObject({ consecutive_failures: 0 });
+  });
+
   it('disables an endpoint that has failed for 5 days and ends its waiting deliveries', async () => {
     const target = await endpoint('failing');
     const first = await testEvent(target);
@@ -325,6 +420,41 @@ describe('claim', () => {
       await finishDelivery(deps, stale, { ok: false, status: 500, error: 'http_status' }),
     ).toBe('stale');
     expect(await delivery(eventId)).toMatchObject({ state: 'delivered' });
+  });
+
+  it('sends only the attempt that is claimed now, and only in its own workspace', async () => {
+    const target = await endpoint('misbehaving');
+    const { id } = await delivery(await testEvent(target));
+    const { workspaceId, otherWorkspaceId } = fixture;
+    const stale = { kind: 'answer', answer: { kind: 'stale' } };
+    const ask = (workspace: string, attempt: number) =>
+      fixture.broker.call('webhook.deliver', { workspaceId: workspace, deliveryId: id, attempt });
+    expect(await ask(workspaceId, 1)).toEqual(stale);
+    await claimDelivery(fixture.db, { workspaceId, id });
+    expect(await ask(workspaceId, 2)).toEqual(stale);
+    expect(await ask(otherWorkspaceId, 1)).toEqual(stale);
+    expect(to(target)).toHaveLength(0);
+    expect(await ask(workspaceId, 1)).toMatchObject({ answer: { kind: 'delivered' } });
+    const setEnabled = (enabled: boolean) =>
+      fixture.root.withActor(SYSTEM, (trx) =>
+        trx
+          .updateTable('webhook_endpoints')
+          .set({ enabled })
+          .where('id', '=', target.endpointId)
+          .execute(),
+      );
+    await setEnabled(false);
+    expect(await ask(workspaceId, 1)).toEqual(stale);
+    await setEnabled(true);
+    await fixture.root.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('webhook_deliveries')
+        .set({ next_attempt_at: sql<Date>`now() - interval '1 second'` })
+        .where('id', '=', id)
+        .execute(),
+    );
+    expect(await ask(workspaceId, 1)).toEqual(stale);
+    expect(to(target)).toHaveLength(1);
   });
 
   it('sends nothing while publishing is paused', async () => {

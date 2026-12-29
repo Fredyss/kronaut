@@ -4,6 +4,7 @@
   "usage_app_secret_stdin": "app secret on stdin",
   "usage_client_secret_stdin": "client secret on stdin",
   "usage_bot_token_stdin": "client secret, then bot token, one per line on stdin",
+  "usage_replace_secret_stdin": "the same secrets on stdin as for register",
   "config_error": "configuration error",
   "unexpected_error": "an unexpected error",
   "unknown_command": "unknown command",
@@ -38,18 +39,21 @@
   "bot_token_stdin_lines": "pipe the client secret and the bot token on stdin, one per line",
   "expected_one_provider": "expected one provider",
   "bluesky_client_id": "bluesky takes no --client-id",
+  "provider_without_secret": "a {provider} app has no secret to replace",
   "provider_unsupported": "only bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com or youtube can be registered",
   "provider_app_exists": [
     {
       "declarations": ["input provider"],
       "selectors": ["provider"],
       "match": {
-        "provider=instagram": "an {provider} app is already registered: {id}",
-        "provider=x_com": "an {provider} app is already registered: {id}",
-        "provider=*": "a {provider} app is already registered: {id}"
+        "provider=bluesky": "a {provider} app is already registered: {id}",
+        "provider=instagram": "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}",
+        "provider=x_com": "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}",
+        "provider=*": "a {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}"
       }
     }
   ],
+  "client_id_taken": "a workspace on this server already uses this client id for its own app",
   "provider_app_not_found": "no provider app has this id",
   "provider_app_missing": "no active {provider} app is registered on this server",
   "review_state_invalid": "the review state must be unknown, development, in_review, approved or limited",
@@ -72,7 +76,7 @@
   "backup_mode": "expected `backup run` or `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME must be HH:MM (24-hour)",
   "import_done": "restore epoch {epoch}; publishing is paused in restore quarantine",
-  "import_next": "run `kronaut migrate`, have owners and admins confirm API keys, agents and standing approvals in the app, review the quarantined posts, then run `kronaut release`",
+  "import_next": "run `kronaut migrate`, have owners and admins confirm API keys, agents, standing approvals and webhooks in the app, review the quarantined posts, then run `kronaut release`",
   "db_url_invalid": "the database URL is not a valid postgres:// URL",
   "db_url_password": "the database URL has a malformed password",
   "tool_missing": "{tool} was not found on PATH",
@@ -124,9 +128,11 @@
   "factor_guessed": "someone has been guessing this person's codes, so they know the password; nothing was changed. Run `kronaut user reset-password <email>`, wait until the person has set a new password, then run this command again",
   "factor_mail_failed": "no email could be queued; tell this person yourself that their second factor was cleared",
   "admin_without_account": "no account: {email}",
+  "release_marked_copy": "this database belonged to another installation, so it now counts as restored and nothing was released yet",
+  "release_again": "have owners and admins confirm, review the held posts, then run `kronaut release` again",
   "release_needs_migrate": "the database is older than this version, so nothing was released. Run `kronaut migrate` first",
-  "restore_needs_migrate": "publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys or agents may still work. Run `kronaut migrate`, then `kronaut restore-complete` again",
-  "restore_check_people": "every session and every review link has ended, and API keys, agents and standing approvals are paused until an owner or admin confirms each one in the app. Send clients new links. Ask people to check their second factor, and to change any password that leaked after this backup was made",
+  "restore_needs_migrate": "publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys, agents or webhooks may still work. Run `kronaut migrate`, then `kronaut restore-complete` again",
+  "restore_check_people": "every session and every review link has ended, and API keys, agents, standing approvals and webhooks are paused until an owner or admin confirms each one in the app. Send clients new links. Ask people to check their second factor, and to change any password that leaked after this backup was made",
   "factor_link_hint": "they can set up a new one with this link, once, within 15 minutes; they need their password",
   "factor_link_failed": "no setup link could be made; run `kronaut user second-factor-link <email>`",
   "setup_link_has_factor": "this account has a second factor already; clear it first if the person lost it",

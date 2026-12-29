@@ -518,6 +518,7 @@ export interface InboundEvents {
 
 export interface InstanceState {
   instance_id: string;
+  marked_instance_id: string | null;
   paused_reason: string | null;
   publishing_paused: Generated<boolean>;
   restore_epoch: Generated<number>;
@@ -1228,6 +1229,7 @@ export interface WebhookEndpoints {
   failing_since: Timestamp | null;
   id: Generated<string>;
   kek_version: number;
+  paused_at: Timestamp | null;
   previous_secret_ciphertext: Buffer | null;
   previous_secret_expires_at: Timestamp | null;
   previous_secret_nonce: Buffer | null;

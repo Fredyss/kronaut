@@ -2,7 +2,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PostDto } from '../read/dto.ts';
 import {
   accountB,
@@ -105,6 +105,68 @@ describe('tz_recompute', () => {
     const before = await destinationOf(post);
     expect(await recomputeTimes(db, logger)).toContain('checked 0, moved 0');
     expect(await destinationOf(post)).toEqual(before);
+  });
+
+  describe('while a restore is on hold (RES-02)', () => {
+    beforeEach(async () => {
+      await owner.withActor(CLI, (trx) =>
+        sql`insert into instance_state (instance_id, publishing_paused, paused_reason)
+            values (gen_random_uuid(), true, 'restore_quarantine')`.execute(trx),
+      );
+    });
+
+    afterEach(async () => {
+      await owner.withActor(CLI, (trx) => sql`delete from instance_state`.execute(trx));
+    });
+
+    async function dueIn(id: string, hours: number): Promise<void> {
+      await owner.withActor(SYSTEM, (trx) =>
+        sql`update post_destinations
+               set tzdb_version = ${OLD_TZDB}, scheduled_at = date_trunc('hour', now()) + make_interval(hours => ${hours}),
+                   run_at = date_trunc('hour', now()) + make_interval(hours => ${hours}),
+                   deadline_at = now() + interval '9 days'
+             where id = ${id}`.execute(trx),
+      );
+    }
+
+    it('makes a post due whose time would move by the new rules, so that nobody moves it unasked', async () => {
+      const post = await scheduled(await create(ownerAuth, draft()));
+      const { id, version } = await destinationOf(post);
+      await dueIn(id, 20);
+      expect(await recomputeTimes(db, logger)).toContain('checked 1, moved 0');
+      expect(await destinationOf(post)).toMatchObject({
+        state: 'scheduled',
+        version: version + 1,
+        tzdb_version: OLD_TZDB,
+      });
+      const { rows } = await owner.withActor(SYSTEM, (trx) =>
+        sql<{ doubt: boolean }>`select restore_in_doubt(restore_held, state, run_at) as doubt
+                                  from post_destinations where id = ${id}`.execute(trx),
+      );
+      expect(rows).toEqual([{ doubt: true }]);
+      expect(await recomputeTimes(db, logger)).toContain('checked 0, moved 0');
+    });
+
+    it('moves a post due later, which cannot have gone out yet, and stamps one that stays', async () => {
+      const later = await scheduled(await create(ownerAuth, draft()));
+      const staying = await scheduled(await create(ownerAuth, draft()));
+      await dueIn((await destinationOf(later)).id, 30);
+      const { id } = await destinationOf(staying);
+      await owner.withActor(SYSTEM, (trx) =>
+        sql`update post_destinations
+               set tzdb_version = ${OLD_TZDB}, scheduled_tz = 'UTC',
+                   scheduled_local = to_char((date_trunc('hour', now()) + interval '20 hours') at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS')::timestamp,
+                   scheduled_at = date_trunc('hour', now()) + interval '20 hours',
+                   run_at = date_trunc('hour', now()) + interval '20 hours'
+             where id = ${id}`.execute(trx),
+      );
+      const { run_at } = await destinationOf(staying);
+      expect(await recomputeTimes(db, logger)).toContain('checked 2, moved 1');
+      expect(await destinationOf(staying)).toMatchObject({
+        run_at,
+        tzdb_version: process.versions.tz,
+      });
+    });
   });
 
   it('tzdata_update_recompute: re-derives the instants from the wall time', async () => {

@@ -75,7 +75,6 @@ const ORGANIZATION: readonly ExportedTable[] = [
     `workspace_id id grant_id social_account_id granted_by_user_id window_start window_end
      daily_cap created_at revoked_at revoked_by_user_id paused_at`,
   ),
-  exported('assistant_settings', 'workspace_id company data_version enabled_by_user_id enabled_at'),
   exported(
     'brands',
     `workspace_id id name slug default_language timezone website_url approved_domains archived_at
@@ -154,7 +153,7 @@ const CHANNELS: readonly ExportedTable[] = [
   exported(
     'webhook_endpoints',
     `workspace_id id url description events previous_secret_expires_at enabled disabled_reason
-     consecutive_failures failing_since created_by_user_id created_at updated_at`,
+     consecutive_failures failing_since created_by_user_id created_at updated_at paused_at`,
     {
       left: {
         secret: `secret_ciphertext secret_nonce secret_wrapped_dek kek_version

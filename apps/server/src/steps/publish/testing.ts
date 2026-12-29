@@ -82,6 +82,7 @@ export interface FixtureUrls {
   readonly ownerUrl: string;
   readonly appUrl: string;
   readonly operatorUrl: string;
+  readonly brokerUrl?: string;
 }
 
 export async function startPublishFixture(
@@ -215,6 +216,7 @@ export async function startPublishFixture(
           content_hash_v: 1,
           scheduled_local: sql<string>`(now() at time zone 'Europe/Bratislava')`,
           scheduled_tz: 'Europe/Bratislava',
+          tzdb_version: process.versions.tz ?? null,
           scheduled_at: sql<Date>`now()`,
           run_at: sql<Date>`now() - interval '1 second'`,
           deadline_at: sql<Date>`now() + make_interval(secs => ${options.deadlineSeconds ?? 3600})`,

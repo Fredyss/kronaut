@@ -72,12 +72,19 @@ export function registerArgs(provider: string, shape: RegistrationShape): string
   return `provider-app register ${provider}${clientId}`;
 }
 
+function composeLine(stdin: StdinShape, args: string): string {
+  if (stdin.length === 0) return `docker compose run --rm cli kronaut ${args}`;
+  const format = stdin.length === 1 ? '%s' : String.raw`%s\n%s\n`;
+  const envs = stdin.map((line) => `"$${line.env}"`).join(' ');
+  return `printf '${format}' ${envs} | docker compose run --rm -T cli kronaut ${args}`;
+}
+
 export function registerCommandLine(provider: string): string | null {
   const shape = registrationShape(provider);
-  if (shape === undefined) return null;
-  const register = `cli kronaut ${registerArgs(provider, shape)}`;
-  if (shape.stdin.length === 0) return `docker compose run --rm ${register}`;
-  const format = shape.stdin.length === 1 ? '%s' : String.raw`%s\n%s\n`;
-  const envs = shape.stdin.map((line) => `"$${line.env}"`).join(' ');
-  return `printf '${format}' ${envs} | docker compose run --rm -T ${register}`;
+  return shape === undefined ? null : composeLine(shape.stdin, registerArgs(provider, shape));
+}
+
+export function replaceSecretCommandLine(provider: string): string | null {
+  const stdin = registrationShape(provider)?.stdin ?? [];
+  return stdin.length === 0 ? null : composeLine(stdin, `provider-app replace-secret ${provider}`);
 }

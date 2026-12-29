@@ -1960,10 +1960,10 @@ export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedSt
 
 export const restore_pause_notice = /** @type {(inputs: Restore_Pause_NoticeInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Po obnove je pozastavená ${i?.count} položka medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ju nepotvrdíte, nič nerobí.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Po obnove sú pozastavené ${i?.count} položky medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Po obnove je pozastavených ${i?.count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`);
-	return /** @type {LocalizedString} */ (`Po obnove je pozastavených ${i?.count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Po obnove je pozastavená ${i?.count} položka medzi API kľúčmi, agentmi, trvalými schváleniami a webhookmi. Kým ju nepotvrdíte, nič nerobí.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Po obnove sú pozastavené ${i?.count} položky medzi API kľúčmi, agentmi, trvalými schváleniami a webhookmi. Kým ich nepotvrdíte, nič nerobia.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Po obnove je pozastavených ${i?.count} položiek medzi API kľúčmi, agentmi, trvalými schváleniami a webhookmi. Kým ich nepotvrdíte, nič nerobia.`);
+	return /** @type {LocalizedString} */ (`Po obnove je pozastavených ${i?.count} položiek medzi API kľúčmi, agentmi, trvalými schváleniami a webhookmi. Kým ich nepotvrdíte, nič nerobia.`)
 };
 
 export const restore_pause_review = /** @type {(inputs: Restore_Pause_ReviewInputs) => LocalizedString} */ () => {

@@ -14,6 +14,7 @@ import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { Temporal } from 'temporal-polyfill';
+import type { BrokerClient } from '../../../base/broker/client.ts';
 import type { BoundRoute } from '../../../base/http/request.ts';
 import {
   type Auth,
@@ -92,12 +93,14 @@ export const signer = createMediaSigner({
   clock,
 });
 
-export function idleMediaGc(): MediaGcDeps & Pick<CleanUpDeps, 'exportFiles'> {
+export function idleCronDeps(): MediaGcDeps &
+  Pick<CleanUpDeps, 'exportFiles'> & { readonly broker: BrokerClient } {
   return {
     staging: createStaging('/nonexistent'),
     store: createLocalStore('/nonexistent'),
     exportFiles: exportFilesIn('/nonexistent'),
     logger: pino({ level: 'silent' }),
+    broker: { call: async () => ({ kind: 'not_started' }) },
   };
 }
 

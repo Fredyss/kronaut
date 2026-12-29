@@ -21,6 +21,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
 /** @typedef {{}} Db_Url_PasswordInputs */
@@ -62,6 +63,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_Without_SecretInputs */
+/** @typedef {{}} Release_AgainInputs */
+/** @typedef {{}} Release_Marked_CopyInputs */
 /** @typedef {{}} Release_Needs_MigrateInputs */
 /** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
@@ -90,6 +94,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Usage_App_Secret_StdinInputs */
 /** @typedef {{}} Usage_Bot_Token_StdinInputs */
 /** @typedef {{}} Usage_Client_Secret_StdinInputs */
+/** @typedef {{}} Usage_Replace_Secret_StdinInputs */
 /** @typedef {{}} Usage_TitleInputs */
 /** @typedef {{}} User_Email_TakenInputs */
 /** @typedef {{}} User_Not_FoundInputs */
@@ -401,6 +406,21 @@ export const bot_token_stdin_lines = /** @type {((inputs?: Bot_Token_Stdin_Lines
 /**
 * | output |
 * | --- |
+* | "a workspace on this server already uses this client id for its own app" |
+*
+* @param {Client_Id_TakenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const client_id_taken = /** @type {((inputs?: Client_Id_TakenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Client_Id_TakenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.client_id_taken(inputs)
+	if (locale === "cs") return __cs.client_id_taken(inputs)
+	return __en.client_id_taken(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "configuration error" |
 *
 * @param {Config_ErrorInputs} inputs
@@ -656,7 +676,7 @@ export const import_done = /** @type {((inputs: Import_DoneInputs, options?: { l
 /**
 * | output |
 * | --- |
-* | "run `kronaut migrate`, have owners and admins confirm API keys, agents and standing approvals in the app, review the quarantined posts, then run `kronaut rel..." |
+* | "run `kronaut migrate`, have owners and admins confirm API keys, agents, standing approvals and webhooks in the app, review the quarantined posts, then run `k..." |
 *
 * @param {Import_NextInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -959,9 +979,10 @@ export const partial_exists = /** @type {((inputs?: Partial_ExistsInputs, option
 /**
 * | provider | output |
 * | --- | --- |
-* | "instagram" | "an {provider} app is already registered: {id}" |
-* | "x_com" | "an {provider} app is already registered: {id}" |
-* | * | "a {provider} app is already registered: {id}" |
+* | "bluesky" | "a {provider} app is already registered: {id}" |
+* | "instagram" | "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}" |
+* | "x_com" | "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}" |
+* | * | "a {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}" |
 *
 * @param {Provider_App_ExistsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1021,6 +1042,51 @@ export const provider_unsupported = /** @type {((inputs?: Provider_UnsupportedIn
 /**
 * | output |
 * | --- |
+* | "a {provider} app has no secret to replace" |
+*
+* @param {Provider_Without_SecretInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_without_secret = /** @type {((inputs: Provider_Without_SecretInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_Without_SecretInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_without_secret(inputs)
+	if (locale === "cs") return __cs.provider_without_secret(inputs)
+	return __en.provider_without_secret(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "have owners and admins confirm, review the held posts, then run `kronaut release` again" |
+*
+* @param {Release_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const release_again = /** @type {((inputs?: Release_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Release_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.release_again(inputs)
+	if (locale === "cs") return __cs.release_again(inputs)
+	return __en.release_again(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this database belonged to another installation, so it now counts as restored and nothing was released yet" |
+*
+* @param {Release_Marked_CopyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const release_marked_copy = /** @type {((inputs?: Release_Marked_CopyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Release_Marked_CopyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.release_marked_copy(inputs)
+	if (locale === "cs") return __cs.release_marked_copy(inputs)
+	return __en.release_marked_copy(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "the database is older than this version, so nothing was released. Run `kronaut migrate` first" |
 *
 * @param {Release_Needs_MigrateInputs} inputs
@@ -1036,7 +1102,7 @@ export const release_needs_migrate = /** @type {((inputs?: Release_Needs_Migrate
 /**
 * | output |
 * | --- |
-* | "every session and every review link has ended, and API keys, agents and standing approvals are paused until an owner or admin confirms each one in the app. S..." |
+* | "every session and every review link has ended, and API keys, agents, standing approvals and webhooks are paused until an owner or admin confirms each one in ..." |
 *
 * @param {Restore_Check_PeopleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1051,7 +1117,7 @@ export const restore_check_people = /** @type {((inputs?: Restore_Check_PeopleIn
 /**
 * | output |
 * | --- |
-* | "publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys or agents may still work. Run `kronaut mi..." |
+* | "publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys, agents or webhooks may still work. Run `..." |
 *
 * @param {Restore_Needs_MigrateInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1437,6 +1503,21 @@ export const usage_client_secret_stdin = /** @type {((inputs?: Usage_Client_Secr
 	if (locale === "sk") return __sk.usage_client_secret_stdin(inputs)
 	if (locale === "cs") return __cs.usage_client_secret_stdin(inputs)
 	return __en.usage_client_secret_stdin(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the same secrets on stdin as for register" |
+*
+* @param {Usage_Replace_Secret_StdinInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const usage_replace_secret_stdin = /** @type {((inputs?: Usage_Replace_Secret_StdinInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Usage_Replace_Secret_StdinInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.usage_replace_secret_stdin(inputs)
+	if (locale === "cs") return __cs.usage_replace_secret_stdin(inputs)
+	return __en.usage_replace_secret_stdin(inputs)
 });
 /**
 * | output |

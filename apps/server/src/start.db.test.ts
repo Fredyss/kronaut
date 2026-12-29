@@ -58,7 +58,6 @@ function config(role: ServerRole, workerId: string, instanceId = INSTANCE_ID): S
     workerId,
     webDir: null,
     smtp: null,
-    assistant: null,
     instanceAdmins: [],
     sourceUrl: DEFAULT_SOURCE_URL,
     brokerSocket: join(dataDir, 'broker.sock'),
@@ -150,6 +149,21 @@ describe('startServer', () => {
       );
     } finally {
       await Promise.all([server.stop(), server.stop()]);
+    }
+  });
+
+  it('checks the times against its own zone rules at every worker start (RES-02)', async () => {
+    await owner.withActor({ kind: 'cli' }, (trx) =>
+      trx.deleteFrom('cron_runs').where('task', '=', CRON_TASKS.tzRecompute).execute(),
+    );
+    const server = await startServer(config('worker', 'start-times'), { logger, onFailure, env });
+    try {
+      await vi.waitFor(
+        async () => expect(await lastRun(CRON_TASKS.tzRecompute)).toMatchObject({ outcome: 'ok' }),
+        { timeout: 10_000, interval: 100 },
+      );
+    } finally {
+      await server.stop();
     }
   });
 
