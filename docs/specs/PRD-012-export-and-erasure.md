@@ -94,7 +94,7 @@ One list names every table and column as exported or left out with a reason. A d
 | --- | --- |
 | `account_credentials`, `grant_tokens`, `oauth_codes`, `review_sessions`, and in other tables every column with a ciphertext, nonce, wrapped key or token hash | secrets |
 | `idempotency_keys` | stored answers, gone within days |
-| `publish_attempts.worker_id`, `provider_state` of destinations and their items, leases, claim ids, `media_assets.storage_key` and `upload_expires_at`, `brand_logos.storage_key`, `short_links.clicks_due_at` | internal state; `provider_state` can hold a network's upload handle |
+| `publish_attempts.worker_id`, `provider_state` and `provider_state_v` of destinations and their items, leases, claim ids, `media_assets.storage_key` and `upload_expires_at`, `brand_logos.storage_key`, `short_links.clicks_due_at` | internal state; `provider_state` can hold a network's upload handle |
 | `memberships.email_muted` | belongs to one member |
 | `media_imports`, `media_renditions`, `account_metric_pulls`, `destination_metric_pulls` | work in progress, or made again from the master |
 | `notifications`, `webhook_events`, `webhook_deliveries`, `channel_incidents` | copies of what other tables say, or belonging to one member |
@@ -109,7 +109,7 @@ Four tables don't follow the usual tenant rule and still give rows, each with it
 - `users`: only id, name and email of the current members, through `workspace_member_profiles()`, into `data/members.json` with their role.
 - `provider_apps`: **only rows whose `workspace_id` is this workspace.** RLS also shows the server's own apps here, so the query must filter itself. Without the secret columns.
 
-A webhook's address and a feed's address are exported as they are, since an owner sees both in the app. It can contain a token, so the page and the guide say that.
+A webhook's address and a feed's address are exported as they are, since an owner sees both in the app. Such an address can contain a token, so the page and the guide say that.
 
 ### The file
 
