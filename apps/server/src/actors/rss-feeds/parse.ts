@@ -3,9 +3,10 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { Temporal } from 'temporal-polyfill';
 import { type FeedImage, imageOf } from './image.ts';
 import { ATTRIBUTE, attribute, list, type Node, record, textOf } from './nodes.ts';
-import { cutSummary, decodeEntities, htmlToText } from './plain-text.ts';
+import { cutSummary, cutTitle, decodeEntities, htmlToText } from './plain-text.ts';
 
 const MAX_ITEMS = 1000;
+const LINK_MAX = 2048;
 const TEXT = '#text';
 const LISTS: ReadonlySet<string> = new Set([
   'item',
@@ -68,7 +69,8 @@ function hasDoctype(xml: string): boolean {
 function resolveLink(raw: string | null, base: string): string | null {
   if (raw === null) return null;
   const url = URL.parse(decodeEntities(raw.trim()), base);
-  return url !== null && (url.protocol === 'https:' || url.protocol === 'http:') ? url.href : null;
+  if (url === null || (url.protocol !== 'https:' && url.protocol !== 'http:')) return null;
+  return url.href.length > LINK_MAX ? null : url.href;
 }
 
 function instantOf(raw: string): Temporal.Instant | null {
@@ -132,7 +134,7 @@ function rawItems(document: Record<string, Node>): RawItem[] {
 }
 
 function itemOf(raw: RawItem, base: string, index: number): FeedItem | null {
-  const title = htmlToText(raw.title);
+  const title = cutTitle(htmlToText(raw.title));
   const link = resolveLink(raw.link, base);
   const id = raw.id.trim();
   const keyText = id === '' ? link : id;

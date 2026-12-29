@@ -9,7 +9,7 @@ import {
 } from '../_kit/testing.ts';
 import { mastodonRuntime } from './runtime.ts';
 import { cat, dog, failureOf, input, main, ORIGIN, SENT_AT, TOKEN } from './testing.ts';
-import { comparable, plainContent } from './verify.ts';
+import { comparable, plainContent, showsText } from './verify.ts';
 
 const RECENT = `${ORIGIN}/api/v1/accounts/109876543210/statuses?limit=40&exclude_reblogs=true`;
 const URL_1 = `${ORIGIN}/@alice/113000000000000001`;
@@ -142,6 +142,26 @@ describe('mastodon status text', () => {
     );
     expect(comparable(' Café \n\n x ')).toBe('Café x');
     expect(comparable('@alice@social.example.org hi')).toBe('@alice hi');
+  });
+
+  it('keeps what follows the last closed tag', () => {
+    expect(plainContent('<b>a</b> < 5 <i')).toBe('a < 5 <i');
+  });
+
+  it('matches a sent text that the server shows decomposed', () => {
+    const sent = '\u1F82'.repeat(5000);
+    expect(showsText(`<p>${sent.normalize('NFD')}</p>`, sent)).toBe(true);
+    expect(showsText(`<p>${sent.normalize('NFD')}</p>`, 'Hi')).toBe(false);
+  });
+
+  it.each([
+    ['unclosed tags', '<'.repeat(128 * 1024)],
+    ['unclosed tags after a closed one', `<p>${'<'.repeat(128 * 1024)}`],
+    ['combining marks', `a${'\u0301\u0316'.repeat(64 * 1024)}`],
+  ])('compares a status of many %s in linear time', (_, content) => {
+    const started = performance.now();
+    expect(showsText(content, 'Hi')).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });
 

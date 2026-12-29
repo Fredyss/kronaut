@@ -17,6 +17,8 @@ const PAGE = 40;
 const CLOCK_SKEW = Temporal.Duration.from({ minutes: 2 });
 const NO_DELAY = Temporal.Duration.from({ seconds: 0 });
 const WINDOW = Temporal.Duration.from({ milliseconds: mastodonManifest.verify.windowMs });
+const LONGEST_DECOMPOSITION = 4;
+const SHOWN_EXTRA = 2000;
 const REMOTE_MENTION =
   /(?<![\p{L}\p{N}_/=@])(@[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?)@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 const ENTITIES: Readonly<Record<string, string>> = {
@@ -52,16 +54,26 @@ function decodeEntity(entity: string, name: string): string {
     : entity;
 }
 
+// Past the last `>` no tag can close, and looking for its end from each `<` there would take quadratic time.
+function withoutTags(html: string): string {
+  const end = html.lastIndexOf('>') + 1;
+  return html.slice(0, end).replace(/<[^>]*>/g, '') + html.slice(end);
+}
+
 export function plainContent(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,6});/gi, decodeEntity);
+  const lines = html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n');
+  return withoutTags(lines).replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,6});/gi, decodeEntity);
 }
 
 export function comparable(text: string): string {
   return text.normalize('NFC').replace(REMOTE_MENTION, '$1').replace(/\s+/gu, ' ').trim();
+}
+
+// Normalizing a long run of combining marks takes quadratic time, so a text too long to be the sent one is never normalized.
+export function showsText(content: string, sent: string): boolean {
+  const shown = plainContent(content).replace(/\s+/gu, ' ').trim();
+  if (shown.length > sent.length * LONGEST_DECOMPOSITION + SHOWN_EXTRA) return false;
+  return comparable(shown) === comparable(sent);
 }
 
 function instantOf(value: string): Temporal.Instant | undefined {
@@ -94,8 +106,7 @@ function contentMatcher(item: PublishItem, input: Input): (status: Status) => bo
         (status.media_attachments ?? []).map((media) => media.id),
       );
   }
-  const text = comparable(item.text);
-  return (status) => comparable(plainContent(status.content ?? '')) === text;
+  return (status) => showsText(status.content ?? '', item.text);
 }
 
 function matcher(item: PublishItem, input: Input): (status: Status) => boolean {
