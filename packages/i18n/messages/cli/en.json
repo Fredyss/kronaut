@@ -4,6 +4,7 @@
   "usage_app_secret_stdin": "app secret on stdin",
   "usage_client_secret_stdin": "client secret on stdin",
   "usage_bot_token_stdin": "client secret, then bot token, one per line on stdin",
+  "usage_replace_secret_stdin": "the same secrets on stdin as for register",
   "config_error": "configuration error",
   "unexpected_error": "an unexpected error",
   "unknown_command": "unknown command",
@@ -38,18 +39,21 @@
   "bot_token_stdin_lines": "pipe the client secret and the bot token on stdin, one per line",
   "expected_one_provider": "expected one provider",
   "bluesky_client_id": "bluesky takes no --client-id",
+  "provider_without_secret": "a {provider} app has no secret to replace",
   "provider_unsupported": "only bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com or youtube can be registered",
   "provider_app_exists": [
     {
       "declarations": ["input provider"],
       "selectors": ["provider"],
       "match": {
-        "provider=instagram": "an {provider} app is already registered: {id}",
-        "provider=x_com": "an {provider} app is already registered: {id}",
-        "provider=*": "a {provider} app is already registered: {id}"
+        "provider=bluesky": "a {provider} app is already registered: {id}",
+        "provider=instagram": "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}",
+        "provider=x_com": "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}",
+        "provider=*": "a {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}"
       }
     }
   ],
+  "client_id_taken": "a workspace on this server already uses this client id for its own app",
   "provider_app_not_found": "no provider app has this id",
   "provider_app_missing": "no active {provider} app is registered on this server",
   "review_state_invalid": "the review state must be unknown, development, in_review, approved or limited",

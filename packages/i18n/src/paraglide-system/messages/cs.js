@@ -31,6 +31,7 @@
 /** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
+/** @typedef {{}} System_Guide_Command_FolderInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
 /** @typedef {{}} System_Guide_CopiedInputs */
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
@@ -60,6 +61,7 @@
 /** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{ site: NonNullable<unknown> }} System_Guide_Open_SiteInputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
@@ -117,9 +119,16 @@
 /** @typedef {{}} System_Provider_App_MisconfiguredInputs */
 /** @typedef {{}} System_Provider_App_NoneInputs */
 /** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_UnfinishedInputs */
 /** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
 /** @typedef {{}} System_Provider_Apps_EmptyInputs */
 /** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Repair_AddressInputs */
+/** @typedef {{}} System_Repair_KeyInputs */
+/** @typedef {{}} System_Repair_SecretInputs */
+/** @typedef {{}} System_Repair_TitleInputs */
+/** @typedef {{}} System_Secret_HintInputs */
+/** @typedef {{}} System_Secret_TitleInputs */
 /** @typedef {{}} System_Slo_DayInputs */
 /** @typedef {{}} System_Slo_DuplicatesInputs */
 /** @typedef {{}} System_Slo_On_TimeInputs */
@@ -265,6 +274,10 @@ export const system_guide_command = /** @type {(inputs: System_Guide_CommandInpu
 	return /** @type {LocalizedString} */ (`Zaregistrujte aplikaci na serveru`)
 };
 
+export const system_guide_command_folder = /** @type {(inputs: System_Guide_Command_FolderInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Spusťte ho ve složce se souborem compose.yaml.`)
+};
+
 export const system_guide_command_hint = /** @type {(inputs: System_Guide_Command_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Spusťte ho ve složce se souborem compose.yaml a tajný klíč mějte v proměnné prostředí, kterou příkaz uvádí. Samotný příkaz tajný klíč nikdy neobsahuje.`)
 };
@@ -379,6 +392,10 @@ export const system_guide_linkedin_step_4 = /** @type {(inputs: System_Guide_Lin
 
 export const system_guide_linkedin_step_5 = /** @type {(inputs: System_Guide_Linkedin_Step_5Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`V části Auth zkopírujte Client ID a Client Secret a na serveru spusťte příkaz uvedený níže.`)
+};
+
+export const system_guide_open_site = /** @type {(inputs: System_Guide_Open_SiteInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Otevřít ${i?.site}`)
 };
 
 export const system_guide_pinterest_step_1 = /** @type {(inputs: System_Guide_Pinterest_Step_1Inputs) => LocalizedString} */ () => {
@@ -613,6 +630,10 @@ export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_
 	return /** @type {LocalizedString} */ (`Otevřít Vlastní aplikace`)
 };
 
+export const system_provider_app_unfinished = /** @type {(inputs: System_Provider_App_UnfinishedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavení není dokončené`)
+};
+
 export const system_provider_app_workspace_apps = /** @type {(inputs: System_Provider_App_Workspace_AppsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pracovní prostory si mohou zaregistrovat vlastní aplikaci.`)
 };
@@ -623,6 +644,30 @@ export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Ap
 
 export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sítě na tomto serveru`)
+};
+
+export const system_repair_address = /** @type {(inputs: System_Repair_AddressInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť odmítla aplikaci tohoto serveru. Spusťte znovu příkaz níže. Pak zkontrolujte, zda se adresy pod /oauth na tomto serveru otevírají z internetu bez přihlášení, jinak síť aplikaci znovu odmítne.`)
+};
+
+export const system_repair_key = /** @type {(inputs: System_Repair_KeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zatím se nikdo nepřipojí, protože aplikace nemá aktivní podpisový klíč. Spusťte znovu příkaz níže, který klíč nastaví.`)
+};
+
+export const system_repair_secret = /** @type {(inputs: System_Repair_SecretInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť odmítla aplikaci tohoto serveru. Na vývojářském webu sítě zkontrolujte, zda je aplikace stále povolená, a pak spusťte tento příkaz s jejím platným tajným klíčem.`)
+};
+
+export const system_repair_title = /** @type {(inputs: System_Repair_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Oprava aplikace`)
+};
+
+export const system_secret_hint = /** @type {(inputs: System_Secret_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud připojení selže, protože tajný klíč je nesprávný nebo vypršel, spusťte tento příkaz se správným.`)
+};
+
+export const system_secret_title = /** @type {(inputs: System_Secret_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Výměna tajného klíče`)
 };
 
 export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {

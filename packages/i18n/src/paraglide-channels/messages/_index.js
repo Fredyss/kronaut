@@ -529,7 +529,7 @@ export const channels_empty_body = /** @type {((inputs?: Channels_Empty_BodyInpu
 /**
 * | output |
 * | --- |
-* | "This network isn't set up correctly on this server. Ask the server admin." |
+* | "This network's app isn't set up correctly. Check it under Settings, in Networks or Own apps, or ask the person who runs this server." |
 *
 * @param {Channels_Error_App_ConfigInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

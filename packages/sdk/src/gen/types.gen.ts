@@ -8259,11 +8259,13 @@ export type SystemProviderAppsResponses = {
             deletionUrl: string | null;
             instanceApp: 'active' | 'misconfigured' | 'disabled' | 'none';
             provider: string;
+            replaceSecretCommand: string | null;
             scopes: Array<string> | null;
             setupCaveats: Array<{
                 checked: string;
                 kind: 'app_review' | 'business_verification' | 'paid_usage' | 'test_mode_token_expiry' | 'legal_entity' | 'login_availability' | 'trial_access';
             }>;
+            signingKeyReady: boolean;
             workspaceApps: boolean;
         }>;
     };

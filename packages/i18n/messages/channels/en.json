@@ -88,7 +88,7 @@
   "channels_error_forbidden": "You can't connect channels in this workspace.",
   "channels_error_provider_denied": "The connection was cancelled on the network.",
   "channels_error_provider_error": "The network didn't finish the connection. Try again.",
-  "channels_error_app_config": "This network isn't set up correctly on this server. Ask the server admin.",
+  "channels_error_app_config": "This network's app isn't set up correctly. Check it under Settings, in Networks or Own apps, or ask the person who runs this server.",
   "channels_error_no_accounts": "No account was shared. Connect again and select at least one Page you can post to.",
   "channels_error_too_many_accounts": [
     {

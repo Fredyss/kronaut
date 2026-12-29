@@ -14,10 +14,10 @@ import {
   channelProvidersRoute,
   connectOptions,
   listChannels,
-  readyProviders,
 } from './list.ts';
 import { bindLiveOptions } from './live/live-options.ts';
 import { bindPublicDocument } from './public-document.ts';
+import { readyProviders } from './ready/ready-providers.ts';
 import { selectionRoutes } from './selection/selection-routes.ts';
 import { bindShortenLinks } from './shorten-links.ts';
 import { bindSignature } from './signature.ts';

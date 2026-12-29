@@ -33,6 +33,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
+/** @typedef {{}} System_Guide_Command_FolderInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
 /** @typedef {{}} System_Guide_CopiedInputs */
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
@@ -62,6 +63,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{ site: NonNullable<unknown> }} System_Guide_Open_SiteInputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
@@ -119,9 +121,16 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Provider_App_MisconfiguredInputs */
 /** @typedef {{}} System_Provider_App_NoneInputs */
 /** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_UnfinishedInputs */
 /** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
 /** @typedef {{}} System_Provider_Apps_EmptyInputs */
 /** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Repair_AddressInputs */
+/** @typedef {{}} System_Repair_KeyInputs */
+/** @typedef {{}} System_Repair_SecretInputs */
+/** @typedef {{}} System_Repair_TitleInputs */
+/** @typedef {{}} System_Secret_HintInputs */
+/** @typedef {{}} System_Secret_TitleInputs */
 /** @typedef {{}} System_Slo_DayInputs */
 /** @typedef {{}} System_Slo_DuplicatesInputs */
 /** @typedef {{}} System_Slo_On_TimeInputs */
@@ -619,6 +628,21 @@ export const system_guide_command = /** @type {((inputs?: System_Guide_CommandIn
 /**
 * | output |
 * | --- |
+* | "Run it in the folder with compose.yaml." |
+*
+* @param {System_Guide_Command_FolderInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_command_folder = /** @type {((inputs?: System_Guide_Command_FolderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Command_FolderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_command_folder(inputs)
+	if (locale === "cs") return __cs.system_guide_command_folder(inputs)
+	return __en.system_guide_command_folder(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret." |
 *
 * @param {System_Guide_Command_HintInputs} inputs
@@ -1050,6 +1074,21 @@ export const system_guide_linkedin_step_5 = /** @type {((inputs?: System_Guide_L
 	if (locale === "sk") return __sk.system_guide_linkedin_step_5(inputs)
 	if (locale === "cs") return __cs.system_guide_linkedin_step_5(inputs)
 	return __en.system_guide_linkedin_step_5(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open {site}" |
+*
+* @param {System_Guide_Open_SiteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_open_site = /** @type {((inputs: System_Guide_Open_SiteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Open_SiteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_open_site(inputs)
+	if (locale === "cs") return __cs.system_guide_open_site(inputs)
+	return __en.system_guide_open_site(inputs)
 });
 /**
 * | output |
@@ -1910,6 +1949,21 @@ export const system_provider_app_own_apps = /** @type {((inputs?: System_Provide
 /**
 * | output |
 * | --- |
+* | "Setup not finished" |
+*
+* @param {System_Provider_App_UnfinishedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_app_unfinished = /** @type {((inputs?: System_Provider_App_UnfinishedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_App_UnfinishedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_app_unfinished(inputs)
+	if (locale === "cs") return __cs.system_provider_app_unfinished(inputs)
+	return __en.system_provider_app_unfinished(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Workspaces can register their own app." |
 *
 * @param {System_Provider_App_Workspace_AppsInputs} inputs
@@ -1951,6 +2005,96 @@ export const system_provider_apps_title = /** @type {((inputs?: System_Provider_
 	if (locale === "sk") return __sk.system_provider_apps_title(inputs)
 	if (locale === "cs") return __cs.system_provider_apps_title(inputs)
 	return __en.system_provider_apps_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network refused this server's app. Run the command below again. Then check that the addresses under /oauth on this server open from the internet without ..." |
+*
+* @param {System_Repair_AddressInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_repair_address = /** @type {((inputs?: System_Repair_AddressInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Repair_AddressInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_repair_address(inputs)
+	if (locale === "cs") return __cs.system_repair_address(inputs)
+	return __en.system_repair_address(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nobody can connect yet, because the app has no active signing key. Run the command below again. It sets up the key." |
+*
+* @param {System_Repair_KeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_repair_key = /** @type {((inputs?: System_Repair_KeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Repair_KeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_repair_key(inputs)
+	if (locale === "cs") return __cs.system_repair_key(inputs)
+	return __en.system_repair_key(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network refused this server's app. Check on the network's developer site that the app is still allowed to run, then run this command with its current sec..." |
+*
+* @param {System_Repair_SecretInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_repair_secret = /** @type {((inputs?: System_Repair_SecretInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Repair_SecretInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_repair_secret(inputs)
+	if (locale === "cs") return __cs.system_repair_secret(inputs)
+	return __en.system_repair_secret(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Fix this app" |
+*
+* @param {System_Repair_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_repair_title = /** @type {((inputs?: System_Repair_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Repair_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_repair_title(inputs)
+	if (locale === "cs") return __cs.system_repair_title(inputs)
+	return __en.system_repair_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If connecting fails because the secret is wrong or has expired, run this command with the right one." |
+*
+* @param {System_Secret_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_secret_hint = /** @type {((inputs?: System_Secret_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Secret_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_secret_hint(inputs)
+	if (locale === "cs") return __cs.system_secret_hint(inputs)
+	return __en.system_secret_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace the secret" |
+*
+* @param {System_Secret_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_secret_title = /** @type {((inputs?: System_Secret_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Secret_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_secret_title(inputs)
+	if (locale === "cs") return __cs.system_secret_title(inputs)
+	return __en.system_secret_title(inputs)
 });
 /**
 * | output |

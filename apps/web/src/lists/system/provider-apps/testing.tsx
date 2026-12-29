@@ -25,11 +25,14 @@ export function providerApp(
   return {
     provider,
     instanceApp,
+    signingKeyReady: true,
     workspaceApps,
     ...setupUrls(provider),
     scopes: null,
     setupCaveats: [],
     command: `docker compose run --rm cli kronaut provider-app register ${provider}`,
+    replaceSecretCommand:
+      provider === 'bluesky' ? null : `kronaut provider-app replace-secret ${provider}`,
   };
 }
 
