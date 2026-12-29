@@ -66,7 +66,7 @@ const API_KEYS_SECTION = {
 
 const WORKSPACE_DATA_SECTION = {
   to: '/settings/workspace-data',
-  label: () => settingsText.settings_workspace_data_title(),
+  label: () => settingsText.settings_workspace_data_nav(),
 } as const;
 
 const NETWORKS_SECTION = {

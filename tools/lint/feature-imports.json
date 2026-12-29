@@ -321,7 +321,7 @@
   "web/lists/webhooks -> i18n/integrations.ts",
   "web/lists/webhooks -> records/auth/step-up-button.tsx",
   "web/lists/webhooks -> records/restore-pause/queries.ts",
-  "web/lists/workspace-data -> i18n/settings.ts",
+  "web/lists/workspace-data -> i18n/workspace.ts",
   "web/lists/workspace-data -> records/auth/password-dialog.tsx",
   "web/lists/workspace-data -> records/auth/reauthenticate.ts",
   "web/pages/analytics-page -> i18n/analytics.ts",

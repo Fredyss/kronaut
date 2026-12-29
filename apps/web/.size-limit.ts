@@ -26,6 +26,7 @@ const CATALOG_LIMITS = [
   ['review', '8 KB'],
   ['post', '8 KB'],
   ['channels', '8 KB'],
+  ['workspace', '8 KB'],
 ] as const;
 
 const ROUTE_CATALOGS = CATALOG_LIMITS.flatMap(([group, limit]) =>
@@ -62,7 +63,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'review link settings route JS': ['settings-review-links', '40 KB'],
   'feed settings route JS': ['settings-feeds', '40 KB'],
   'short link settings route JS': ['settings-short-links', '40 KB'],
-  'workspace data settings route JS': ['settings-workspace-data', '40 KB'],
+  'workspace data settings route JS': ['workspace-data', '40 KB'],
   'workspace app settings route JS': ['settings-workspace-apps', '40 KB'],
   'webhook settings route JS': ['integrations-webhooks', '40 KB'],
   'API key settings route JS': ['integrations-api-keys', '40 KB'],

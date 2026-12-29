@@ -126,7 +126,7 @@ function workspaceDataPage(settingsRoute: SettingsRoute) {
     getParentRoute: () => settingsRoute,
     path: 'workspace-data',
     component: lazyRouteComponent(
-      () => import('./routes/settings/settings-workspace-data.tsx'),
+      () => import('./routes/settings/workspace-data.tsx'),
       'WorkspaceDataSettingsPage',
     ),
   });

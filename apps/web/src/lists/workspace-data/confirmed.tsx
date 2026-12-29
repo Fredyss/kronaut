@@ -1,4 +1,4 @@
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as workspaceText } from '../../i18n/workspace.ts';
 import { PasswordDialog } from '../../records/auth/password-dialog.tsx';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
 
@@ -11,7 +11,7 @@ export function Confirmed({ onConfirmed, onClose }: ConfirmedProps) {
   const reauth = useReauthenticate();
   return (
     <PasswordDialog
-      body={settingsText.settings_workspace_data_password()}
+      body={workspaceText.workspace_data_password()}
       pending={reauth.isPending}
       error={reauth.error}
       onConfirm={(proof) => reauth.mutate(proof, { onSuccess: onConfirmed })}
