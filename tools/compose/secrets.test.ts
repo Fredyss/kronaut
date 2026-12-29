@@ -34,13 +34,8 @@ function created(): string[] {
   return readdirSync(dir);
 }
 
-it('names no secret file in compose.yaml that a server without the assistant lacks', () => {
+it('names no secret file in compose.yaml that a new server lacks', () => {
   expect(secretFiles('compose.yaml').toSorted()).toEqual(
     [...created(), ...ADDED_BY_HAND].toSorted(),
   );
-});
-
-it("keeps the AI company's key in the file only an operator who wants the assistant adds", () => {
-  expect(secretFiles('compose.assistant.yaml')).toEqual(['ai_api_key']);
-  expect(created()).not.toContain('ai_api_key');
 });
