@@ -9,7 +9,8 @@ import { m as systemText } from '../../../i18n/system.ts';
 import { Muted, StatusRow } from '../status-badge.tsx';
 import { ProviderGuide } from './guide.tsx';
 import { type ProviderAppState, providerAppsQuery } from './queries.ts';
-import { appBadge } from './status-badge.ts';
+import { AppRepair, ReplaceSecret } from './repair.tsx';
+import { appBadge, connectable } from './status-badge.ts';
 
 const route = getRouteApi('/app/settings/networks/$provider');
 const TEXT_LINK = 'self-start underline underline-offset-4';
@@ -19,7 +20,7 @@ function NetworkApp({ app }: { readonly app: ProviderAppState }) {
   return (
     <SettingsCard title={name}>
       <StatusRow title={systemText.system_network_status()} badges={[appBadge(app)]}>
-        {app.instanceApp === 'active' ? (
+        {connectable(app) ? (
           <Link to="/channels" className={TEXT_LINK}>
             {systemText.system_network_connect()}
           </Link>
@@ -33,7 +34,9 @@ function NetworkApp({ app }: { readonly app: ProviderAppState }) {
           </>
         ) : null}
       </StatusRow>
+      <AppRepair app={app} />
       <ProviderGuide app={app} />
+      <ReplaceSecret app={app} />
     </SettingsCard>
   );
 }

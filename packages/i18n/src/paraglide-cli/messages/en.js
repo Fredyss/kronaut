@@ -19,6 +19,7 @@
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
 /** @typedef {{}} Db_Url_PasswordInputs */
@@ -60,6 +61,7 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_Without_SecretInputs */
 /** @typedef {{}} Release_Needs_MigrateInputs */
 /** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
@@ -88,6 +90,7 @@
 /** @typedef {{}} Usage_App_Secret_StdinInputs */
 /** @typedef {{}} Usage_Bot_Token_StdinInputs */
 /** @typedef {{}} Usage_Client_Secret_StdinInputs */
+/** @typedef {{}} Usage_Replace_Secret_StdinInputs */
 /** @typedef {{}} Usage_TitleInputs */
 /** @typedef {{}} User_Email_TakenInputs */
 /** @typedef {{}} User_Not_FoundInputs */
@@ -174,6 +177,10 @@ export const bluesky_client_id = /** @type {(inputs: Bluesky_Client_IdInputs) =>
 
 export const bot_token_stdin_lines = /** @type {(inputs: Bot_Token_Stdin_LinesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`pipe the client secret and the bot token on stdin, one per line`)
+};
+
+export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`a workspace on this server already uses this client id for its own app`)
 };
 
 export const config_error = /** @type {(inputs: Config_ErrorInputs) => LocalizedString} */ () => {
@@ -331,9 +338,10 @@ export const partial_exists = /** @type {(inputs: Partial_ExistsInputs) => Local
 };
 
 export const provider_app_exists = /** @type {(inputs: Provider_App_ExistsInputs) => LocalizedString} */ (i) => {
-	if (i?.provider === "instagram") return /** @type {LocalizedString} */ (`an ${i?.provider} app is already registered: ${i?.id}`);
-	if (i?.provider === "x_com") return /** @type {LocalizedString} */ (`an ${i?.provider} app is already registered: ${i?.id}`);
-	return /** @type {LocalizedString} */ (`a ${i?.provider} app is already registered: ${i?.id}`)
+	if (i?.provider === "bluesky") return /** @type {LocalizedString} */ (`a ${i?.provider} app is already registered: ${i?.id}`);
+	if (i?.provider === "instagram") return /** @type {LocalizedString} */ (`an ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider}`);
+	if (i?.provider === "x_com") return /** @type {LocalizedString} */ (`an ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider}`);
+	return /** @type {LocalizedString} */ (`a ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider}`)
 };
 
 export const provider_app_missing = /** @type {(inputs: Provider_App_MissingInputs) => LocalizedString} */ (i) => {
@@ -346,6 +354,10 @@ export const provider_app_not_found = /** @type {(inputs: Provider_App_Not_Found
 
 export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`only bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com or youtube can be registered`)
+};
+
+export const provider_without_secret = /** @type {(inputs: Provider_Without_SecretInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`a ${i?.provider} app has no secret to replace`)
 };
 
 export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateInputs) => LocalizedString} */ () => {
@@ -458,6 +470,10 @@ export const usage_bot_token_stdin = /** @type {(inputs: Usage_Bot_Token_StdinIn
 
 export const usage_client_secret_stdin = /** @type {(inputs: Usage_Client_Secret_StdinInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`client secret on stdin`)
+};
+
+export const usage_replace_secret_stdin = /** @type {(inputs: Usage_Replace_Secret_StdinInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`the same secrets on stdin as for register`)
 };
 
 export const usage_title = /** @type {(inputs: Usage_TitleInputs) => LocalizedString} */ () => {
