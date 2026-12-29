@@ -88,13 +88,13 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040); the OAuth grant flow is set by 0088; amended by 0111 (restore pause); amended by 0118 (refused keys) |
 | [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet. Planning flow steps 1 and 2 amended by 0083; who merges into `main` to be amended by 0102 (proposed) |
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070); amended by 0086 (query passthrough); authentication and the Access-gate bypass superseded in part by 0088 (a bypass needs `ACCESS_EXEMPT_AGENT_AUTH`) |
-| [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074 |
+| [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074; amended by 0120 (scopes of a login configuration) |
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
 | [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067); its grant line amended by 0094 |
 | [0076](0076-telegram-plain-text-until-marks.md) | Telegram sends plain text without `entities` until the ProseMirror schema has marks; `parse_mode` stays banned (amends 0075) |
 | [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059); amended by 0096 (passkey sign-offs) |
 | [0078](0078-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
-| [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036) |
+| [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036); amended by 0120 (login configuration id) |
 | [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072); amended by 0105 (brand images) |
 | [0088](0088-oauth-sign-in-for-mcp-clients.md) | OAuth sign-in for MCP clients: Kronaut as its own authorization server, PKCE, metadata documents and DCR, owner/admin consent per workspace, tokens only for the MCP route (supersedes in part 0072); amended by 0092 (`oauth_codes` is a tenant table); amended by 0097 (`localhost` redirects); amended by 0111 (restore pause) |
 | [0089](0089-a-workspace-wide-read-must-apply-its-scope.md) | A workspace-wide read reaches a handler only as a read scope it must use (filter, refuse or a listed entry gate); an unused one fails the request. |
@@ -121,7 +121,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0018](0018-phase-1-provider-set.md) | ~~Phase 1 provider set~~ Superseded by 0052 |
 | [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams; amended by 0091 (the licence no longer blocks competing hosting) |
 | [0035](0035-bluesky-confidential-oauth-client.md) | Bluesky confidential OAuth client |
-| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079, 0082 and 0087 |
+| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079, 0082 and 0087; amended by 0120 (renewal per credential) |
 | [0037](0037-analytics-snapshots.md) | Analytics snapshots |
 | [0038](0038-localised-provider-errors.md) | Localised provider errors |
 | [0043](0043-effective-provider-availability.md) | Effective provider availability; amended by 0087 (TikTok is not hosted-only) |
@@ -130,10 +130,10 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0050](0050-bluesky-client-signing-keys-revised.md) | Bluesky client signing keys (revised). `client_key_id` is already in the frozen `v1.sql`; any later change comes through a migration |
 | [0051](0051-per-instance-oauth-apps.md) | Per-instance OAuth apps (Mastodon), extends 0049; partly superseded by 0067 |
 | [0052](0052-mvp-scope-cut.md) | MVP scope cut: Phase 1 and Phase 1.1 |
-| [0053](0053-multi-account-channel-connect.md) | One connect can add several channels (supersedes 0049); app selection partly superseded by 0067 |
+| [0053](0053-multi-account-channel-connect.md) | One connect can add several channels (supersedes 0049); app selection partly superseded by 0067; amended by 0120 (Instagram Unified Login) |
 | [0054](0054-video-pipeline.md) | Video upload, conversion and publishing |
 | [0055](0055-reply-chains-and-first-comment.md) | Reply chains and first comment, published one item at a time; amended by 0104 (replies and comments can wait) |
-| [0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) | Meta data deletion and deauthorize callbacks |
+| [0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) | Meta data deletion and deauthorize callbacks; amended by 0120 (which channels a callback covers) |
 | [0060](0060-provider-data-retention.md) | Provider data retention |
 | [0061](0061-instance-bot-token.md) | The instance bot token is a second app secret; amended by 0095 (the credential broker) |
 | [0062](0062-kronaut-picker-for-providers-without-one.md) | Kronaut picks the channels when the network's dialog can't (extends 0053) |
@@ -141,9 +141,10 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0064](0064-manual-only-providers.md) | A provider may require that a person chooses each post; amended by 0087 (no CSV import scheduling to a consent provider) |
 | [0065](0065-pinterest-analytics-storage.md) | Kronaut stores Pinterest analytics despite the no-storage guideline |
 | [0066](0066-no-repeat-providers.md) | A provider may forbid repeats and warn on the same text across channels |
-| [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app (supersedes in part 0044, 0049, 0051, 0053). Its grant amendment applies to 0056, which superseded 0044; the columns are listed in 0094 |
+| [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app (supersedes in part 0044, 0049, 0051, 0053). Its grant amendment applies to 0056, which superseded 0044; the columns are listed in 0094; amended by 0120 (Instagram app choice) |
 | [0068](0068-per-provider-analytics-schedule.md) | A provider may set its own analytics schedule |
-| [0079](0079-credential-kinds.md) | Four credential kinds: `oauth`, `page_token`, `bot_token`, and `app_password` reserved (extends 0036) |
+| [0079](0079-credential-kinds.md) | Four credential kinds: `oauth`, `page_token`, `bot_token`, and `app_password` reserved (extends 0036); amended by 0120 (renewal per credential) |
+| [0120](0120-instagram-connects-through-unified-login.md) | New Instagram connections use Meta's Unified Login; channels connected before keep the old login until they are reconnected (amends 0036, 0053, 0057, 0067, 0073, 0079, 0082) |
 | [0091](0091-agpl-licence.md) | Kronaut is licensed under AGPL-3.0-only; earlier versions keep FSL-1.1-ALv2; the name isn't licensed; CLA kept for a commercial licence beside it (amends 0025) |
 
 ## Code & process
