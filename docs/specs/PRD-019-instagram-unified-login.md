@@ -32,7 +32,7 @@ When it is done:
 | --- | --- |
 | PRD-010 slices 3 and 4 on `main` | They move connecting, network apps, Meta's callbacks and publishing into the broker, so this plan is built on top of them |
 | No slice of PRD-010 open, whichever it is, while a slice here is open | PRD-010 keeps `packages/providers` and `steps/publish` to itself while one of its slices is open, and every slice here touches one of the two |
-| An ADR that lists the four new `SECURITY DEFINER` functions under [Data](#data) | [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows no other. It comes in its own PR before slice 1 and covers slice 2 as well |
+| An ADR that lists the four new `SECURITY DEFINER` functions under [Data](#data), and the new condition of `sweep_expiring_credentials` | [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows no other. It comes in its own PR before slice 1 and covers slice 2 as well |
 
 Where this plan says "the server" for connecting, apps, callbacks, publishing, checking and renewing, that is the broker. The columns below that steer a secret are guarded as PRD-010 says: only the operator writes them on an instance app.
 
@@ -97,7 +97,7 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 | `switch-login` with an `active` Unified app | switched. Running it again changes nothing and succeeds |
 | `switch-login` with none, or a broken one | refused |
 | `retire` of an old-login app, not switched, a Unified app live | refused: switch over first, or retire the Unified app |
-| `retire` of an app with an open incident | the incident closes in the same transaction: the app is off on purpose |
+| `retire` of an app with an open incident | the incident closes in the same transaction: the app is off on purpose. A call still under way can't open it again: `flagApp` locks the app's row and does nothing for a retired one |
 | `retire` of the last live app of a network | allowed. Connects then fail with `app_config` |
 | `retire` of an app that both networks use | only the network named. The other keeps working |
 
@@ -136,10 +136,11 @@ What was decided at the start is stored with the connect: the app, whether it is
 | Event | Outcome |
 | --- | --- |
 | Ordinary connect after the switch | every account Meta returns is saved, or none, as in ADR-0053. A channel bound to an old-login app moves |
-| Ordinary connect through the old login; the account is a channel bound to the live Unified app | nothing changes. The page shows `new_login_channel`: "This account already uses the new login", with a button that starts a reconnect of that channel. The redirect carries the channel's id for it. The button is the only way for a disconnected channel, which has no card |
+| Ordinary connect or reconnect through the old login; the account is a channel bound to the live Unified app | nothing changes. The page shows `new_login_channel`: "This account already uses the new login", with a button that starts a reconnect of that channel. The redirect carries the channel's id for it. The button is the only way for a disconnected channel, which has no card |
 | The same, but that Unified app is retired | the channel returns to the old login |
+| Test connect; not switched, and the person is no longer an instance admin | `forbidden`, nothing saved |
 | Test connect; every returned account that is a channel of this workspace on another app is named in `moves`, or there is none | all saved |
-| Test connect; at least one such channel isn't named | nothing is saved and the token is dropped. The page shows `would_move_channels` with those channels: "This moves these channels to the new login". Its button starts a new test connect with their ids and the ids already named in `moves`. To leave one out, the person unticks it at Meta |
+| Test connect; at least one such channel isn't named | nothing is saved and the token is dropped. The page shows `would_move_channels` with those channels: "This moves these channels to the new login". Its button starts a new test connect with their ids and the ids already named in `moves`. Once the instance is switched, which the page reads from the current `testLogin` of the server, it starts an ordinary connect instead. To leave one out, the person unticks it at Meta |
 | Reconnect after the switch | as an ordinary connect: every account Meta returns is saved, as ADR-0053 says, also a disconnected channel. The page names the channels it saved, as today |
 | Reconnect through the Unified app, started before the switch | saves only returned accounts that are channels of this workspace already bound to that app, also when Meta returned more |
 | The same; a returned account is a disconnected channel, and not the one named | not saved: a reconnect of one channel never revives another |
@@ -213,7 +214,7 @@ The working state of an Instagram send records its maker, login and client id, f
 
 ## Errors
 
-- **A refused proof** is `app_config`, for Facebook and Instagram. Meta documents no code for it, so check 6 records it. Until then an error Kronaut doesn't know on a signed call counts as `transient` before a public send and as `ambiguous` on one, for both networks. A post with a wrong secret behind it then goes out once the secret is repaired. One with a real unknown error is tried up to six times and ends `failed/attempts_exhausted`, or `failed` at its deadline, with nothing public. The quota call right before `media_publish` is signed too, so a wrong secret shows up there first, before anything is public.
+- **A refused proof** is `app_config`, for Facebook and Instagram. Meta documents no code for it, so check 6 records it. Until then an error Kronaut doesn't know on a signed call counts as `transient` before a public send and as `ambiguous` on one, for both networks. Code 100 without a subcode Kronaut knows counts as unknown there too, also on Facebook, which maps it to `invalid_parameter` today. The post is tried up to six times, within about 15 minutes. If the secret is repaired in that time it goes out. Otherwise it ends `failed/attempts_exhausted`, or `failed` at its deadline, with nothing public, and a person can try again. No incident opens before check 6 names the error, so until then the operator sees a wrong secret only in failed posts. That is a reason not to switch before slice 3 is done. The quota call right before `media_publish` is signed too, so a wrong secret shows up there first, before anything is public.
 - **Analytics until check 6** do the same. Otherwise one wrong secret would end the readings of every post for good. A post that is really gone is then tried like one behind an outage.
 - **Error codes** of `graph.facebook.com` for Instagram are the ones `graph-errors.ts` already knows. Slice 2 compares them with Meta's error page.
 
@@ -254,7 +255,7 @@ One migration in slice 1 and one in slice 2. The coordinator gives the numbers.
 | Trigger on `provider_apps` | refuses a change of `login_config_id` from a value to null always, and from null to a value when any channel names the row, also a disconnected one. Its function is `SECURITY DEFINER`, because the operator can't read channels |
 | `provider_apps.secret_version` | `integer`, starts at 1 and goes up with each new secret. The fence for `flagApp` |
 | `retire_provider_app(app_id)` | a `SECURITY DEFINER` function for the operator: sets `disabled`, closes the app's open incidents and writes the event |
-| `sweep_expiring_credentials` | the existing function, replaced in slice 1: leaves out channels whose app is `disabled` |
+| `sweep_expiring_credentials` | the existing function, replaced in slice 1: leaves out channels whose app is `disabled`, on every network. Channels without an app stay in |
 | `instance_state.unified_login_since` | `timestamptz`, null. The app and the broker read it. Only `switch_unified_login()` sets it, a `SECURITY DEFINER` function for the operator that writes the event and never clears it |
 | `count_app_channels(app_id)` | a `SECURITY DEFINER` function for the operator: the number of channels that aren't disconnected, nothing else |
 | `meta_lifecycle_requests.provider_app_id` | `uuid`, null, references `provider_apps` |
@@ -284,7 +285,7 @@ These need a Meta app that a business portfolio owns, a test account and a perso
 | 8 | Does the exchange need `redirect_uri`, and does `debug_token` show the scopes of this token? | slice 2's code is corrected |
 | 9 | Can a customer without a role on the app connect while `instagram_manage_messages` has no Advanced Access? | the operator asks for that permission in App Review too, and Meta may refuse it because Kronaut doesn't use it |
 
-An expired container takes 24 hours, so check 4 takes two days. Check 9 needs an app that passed App Review for the other permissions, so no slice waits for it. An operator runs it before `switch-login`, and stays on the old login if customers can't connect.
+An expired container takes 24 hours, so check 4 takes two days. Check 9 needs an app that passed App Review for the other permissions, so only slice 4 waits for it. An operator with both apps runs it before `switch-login`, and stays on the old login if customers can't connect.
 
 ## Slices
 
@@ -306,7 +307,7 @@ An interactive session builds each slice as its own PR into `main`. There are no
 
 **Slice 3: the tests on a real app.** Results in `provider-facts.md`, `PROVEN_MOVES`, the renewal and the error code set from them. Done when checks 2 to 8 have an answer.
 
-**Slice 4: the guide moves.** Setup guide, `docs/guides/self-hosting.md`, the docs page, Operations, the provider contract chapter, `auth.scopes`; a new old-login app is refused. Only if checks 2 and 3 passed. Done when:
+**Slice 4: the guide moves.** Setup guide, `docs/guides/self-hosting.md`, the docs page, Operations, the provider contract chapter, `auth.scopes`; a new old-login app is refused. Only if checks 2 and 3 passed, and check 9 too, or else Meta approved `instagram_manage_messages` for the maintainer's app. From here on a new installation has no old login to stay on, so its customers must be able to connect. Done when:
 
 1. A person follows the guide from an empty server to a published post.
 2. The guide says what customers need: a professional account in a business portfolio.
@@ -328,7 +329,7 @@ An interactive session builds each slice as its own PR into `main`. There are no
 | The sort is a column. Only an app without channels changes it, and only to Unified | One question decides host, secret and matching. A changed sort would leave channels with the wrong one, and without channels it only repairs a typing mistake |
 | The switch is stored in `instance_state` | It is a fact about the instance. On an app's row it would be lost when that app is retired |
 | A test connect that would move a channel saves nothing, asks, and starts again | Kronaut learns only after Meta's dialog which accounts come back. The picker would hold their tokens while the person chooses, which [ADR-0062](../adr/0062-kronaut-picker-for-providers-without-one.md) forbids |
-| Kronaut goes on although Meta forces the messages permission | The maintainer's decision of 2026-12-29. The old login stays until the operator switches, so a refusal by Meta stops nothing that works |
+| Kronaut goes on although Meta forces the messages permission | The maintainer's decision of 2026-12-29. The old login stays until the operator switches, and the guide moves only once customers can connect, so a refusal by Meta stops nothing that works |
 | A state without a maker counts as an unknown move | The other way round, a channel moved at the wrong moment could post twice |
 | Channels of a retired app keep their status | The app can come back, and then only channels whose token ran out need a reconnect |
 
