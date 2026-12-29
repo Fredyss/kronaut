@@ -1,4 +1,5 @@
 import * as en from '@kronaut/i18n/messages/en';
+import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import * as workspaceEn from '@kronaut/i18n/workspace/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
@@ -55,7 +56,7 @@ export const workspaceDeletion: Drive = {
         await dialog.getByRole('button', { name: workspaceEn.workspace_deletion_open({}) }).click();
         await expect(page).toHaveURL(/\/settings\/account$/);
         await expect(
-          page.getByRole('region', { name: workspaceEn.workspace_closed_title({}) }),
+          page.getByRole('region', { name: settingsEn.settings_closed_title({}) }),
         ).toBeVisible();
       },
     },
@@ -70,12 +71,12 @@ export const workspaceDeletion: Drive = {
     {
       name: 'Undo the deletion and read what stays canceled',
       run: async (page) => {
-        await page.getByRole('button', { name: workspaceEn.workspace_closed_undo({}) }).click();
+        await page.getByRole('button', { name: settingsEn.settings_closed_undo({}) }).click();
         await page
-          .getByRole('button', { name: workspaceEn.workspace_closed_undo_confirm({}) })
+          .getByRole('button', { name: settingsEn.settings_closed_undo_confirm({}) })
           .click();
         await expect(
-          page.getByText(workspaceEn.workspace_closed_canceled({ count: 3 })),
+          page.getByText(settingsEn.settings_closed_canceled({ count: 3 })),
         ).toBeVisible();
         await expect(page.getByRole('link', { name: en.calendar_title({}) })).toBeVisible();
       },

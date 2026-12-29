@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { useFormat } from '../../base/locale/format.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
-import { Confirmed } from './confirmed.tsx';
+import { Confirmed } from '../../records/auth/confirmed.tsx';
 import { useDeleteWorkspace } from './deletion-writes.ts';
 
 interface DialogProps {

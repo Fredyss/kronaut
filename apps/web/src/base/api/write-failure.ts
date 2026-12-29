@@ -112,3 +112,16 @@ export function failureOf(error: unknown, says?: Says): Failure {
       return { class: 'generic', code, text };
   }
 }
+
+interface Step {
+  readonly problem: string | null;
+  readonly asksPassword: boolean;
+}
+
+// For a write that may first ask for the password.
+export function stepOf(error: unknown, says: Says): Step {
+  const failure = error === null ? null : failureOf(error, says);
+  if (failure === null || failure.class === 'reauth') return { problem: null, asksPassword: false };
+  if (failure.class === 'step-up') return { problem: null, asksPassword: true };
+  return { problem: failure.text, asksPassword: false };
+}

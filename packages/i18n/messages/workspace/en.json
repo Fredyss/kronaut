@@ -44,36 +44,5 @@
   "workspace_deletion_wrong_name": "That is not the name of this workspace.",
   "workspace_deletion_exporting": "An export is still being made. Wait until it is ready, then delete the workspace.",
   "workspace_deletion_done": "{name} is closed. It will be deleted after {when}.",
-  "workspace_deletion_password": "Deleting a workspace needs your password.",
-  "workspace_closed_title": "Closed workspaces",
-  "workspace_closed_until": "Will be deleted after {when}",
-  "workspace_closed_undo": "Undo deletion",
-  "workspace_closed_undo_title": "Open {name} again?",
-  "workspace_closed_undo_body": "Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them.",
-  "workspace_closed_undo_confirm": "Open again",
-  "workspace_closed_password": "Opening a workspace again needs your password.",
-  "workspace_closed_undone": "{name} is open again.",
-  "workspace_closed_canceled": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} post was canceled. You can move it back to draft and schedule it again.",
-        "countPlural=*": "{count} posts were canceled. You can move them back to draft and schedule them again."
-      }
-    }
-  ],
-  "workspace_closed_evergreen": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft.",
-        "countPlural=*": "{count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft."
-      }
-    }
-  ],
-  "workspace_closed_too_late": "The 7 days are over, so this workspace can't be opened again.",
-  "workspace_closed_not_found": "This workspace can't be opened again from here.",
-  "workspace_closed_keep": "Leave it closed"
+  "workspace_deletion_password": "Deleting a workspace needs your password."
 }

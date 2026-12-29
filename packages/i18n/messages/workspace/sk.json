@@ -44,40 +44,5 @@
   "workspace_deletion_wrong_name": "Takto sa tento priestor nevolá.",
   "workspace_deletion_exporting": "Export sa ešte pripravuje. Počkajte, kým bude hotový, a potom priestor odstráňte.",
   "workspace_deletion_done": "Priestor {name} je zatvorený. Odstráni sa po {when}.",
-  "workspace_deletion_password": "Na odstránenie pracovného priestoru treba zadať heslo.",
-  "workspace_closed_title": "Zatvorené pracovné priestory",
-  "workspace_closed_until": "Odstráni sa po {when}",
-  "workspace_closed_undo": "Zrušiť odstránenie",
-  "workspace_closed_undo_title": "Znova otvoriť {name}?",
-  "workspace_closed_undo_body": "Členovia, API kľúče a odkazy na posúdenie budú opäť fungovať. Príspevky, ktoré boli naplánované, zostanú zrušené a zdroje RSS pozastavené, kým ich neobnovíte.",
-  "workspace_closed_undo_confirm": "Znova otvoriť",
-  "workspace_closed_password": "Na opätovné otvorenie priestoru treba zadať heslo.",
-  "workspace_closed_undone": "Priestor {name} je znova otvorený.",
-  "workspace_closed_canceled": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Zrušil sa {count} príspevok. Môžete ho vrátiť medzi koncepty a znova naplánovať.",
-        "countPlural=few": "Zrušili sa {count} príspevky. Môžete ich vrátiť medzi koncepty a znova naplánovať.",
-        "countPlural=many": "Zrušilo sa {count} príspevku. Môžete ich vrátiť medzi koncepty a znova naplánovať.",
-        "countPlural=*": "Zrušilo sa {count} príspevkov. Môžete ich vrátiť medzi koncepty a znova naplánovať."
-      }
-    }
-  ],
-  "workspace_closed_evergreen": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Z toho {count} je nadčasový. Na danom kanáli sa nezopakuje, kým nebude späť medzi konceptmi.",
-        "countPlural=few": "Z toho {count} sú nadčasové. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.",
-        "countPlural=many": "Z toho {count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.",
-        "countPlural=*": "Z toho {count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi."
-      }
-    }
-  ],
-  "workspace_closed_too_late": "Uplynulo 7 dní, tento priestor sa už nedá znova otvoriť.",
-  "workspace_closed_not_found": "Tento priestor sa odtiaľto nedá znova otvoriť.",
-  "workspace_closed_keep": "Nechať zatvorený"
+  "workspace_deletion_password": "Na odstránenie pracovného priestoru treba zadať heslo."
 }

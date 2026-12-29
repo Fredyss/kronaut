@@ -1,17 +1,4 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{ count: NonNullable<unknown> }} Workspace_Closed_CanceledInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Workspace_Closed_EvergreenInputs */
-/** @typedef {{}} Workspace_Closed_KeepInputs */
-/** @typedef {{}} Workspace_Closed_Not_FoundInputs */
-/** @typedef {{}} Workspace_Closed_PasswordInputs */
-/** @typedef {{}} Workspace_Closed_TitleInputs */
-/** @typedef {{}} Workspace_Closed_Too_LateInputs */
-/** @typedef {{}} Workspace_Closed_UndoInputs */
-/** @typedef {{}} Workspace_Closed_Undo_BodyInputs */
-/** @typedef {{}} Workspace_Closed_Undo_ConfirmInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Workspace_Closed_Undo_TitleInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Workspace_Closed_UndoneInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Workspace_Closed_UntilInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Workspace_Data_AskedInputs */
 /** @typedef {{ who: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_Asked_ByInputs */
 /** @typedef {{}} Workspace_Data_Being_MadeInputs */
@@ -57,68 +44,7 @@
 /** @typedef {{}} Workspace_Deletion_PostsInputs */
 /** @typedef {{}} Workspace_Deletion_TitleInputs */
 /** @typedef {{}} Workspace_Deletion_Wrong_NameInputs */
-import * as __paraglideRegistry from "../registry.js"
 
-
-export const workspace_closed_canceled = /** @type {(inputs: Workspace_Closed_CanceledInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Zrušil sa ${i?.count} príspevok. Môžete ho vrátiť medzi koncepty a znova naplánovať.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Zrušili sa ${i?.count} príspevky. Môžete ich vrátiť medzi koncepty a znova naplánovať.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Zrušilo sa ${i?.count} príspevku. Môžete ich vrátiť medzi koncepty a znova naplánovať.`);
-	return /** @type {LocalizedString} */ (`Zrušilo sa ${i?.count} príspevkov. Môžete ich vrátiť medzi koncepty a znova naplánovať.`)
-};
-
-export const workspace_closed_evergreen = /** @type {(inputs: Workspace_Closed_EvergreenInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasový. Na danom kanáli sa nezopakuje, kým nebude späť medzi konceptmi.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Z toho ${i?.count} sú nadčasové. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.`);
-	return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.`)
-};
-
-export const workspace_closed_keep = /** @type {(inputs: Workspace_Closed_KeepInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nechať zatvorený`)
-};
-
-export const workspace_closed_not_found = /** @type {(inputs: Workspace_Closed_Not_FoundInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tento priestor sa odtiaľto nedá znova otvoriť.`)
-};
-
-export const workspace_closed_password = /** @type {(inputs: Workspace_Closed_PasswordInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na opätovné otvorenie priestoru treba zadať heslo.`)
-};
-
-export const workspace_closed_title = /** @type {(inputs: Workspace_Closed_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zatvorené pracovné priestory`)
-};
-
-export const workspace_closed_too_late = /** @type {(inputs: Workspace_Closed_Too_LateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uplynulo 7 dní, tento priestor sa už nedá znova otvoriť.`)
-};
-
-export const workspace_closed_undo = /** @type {(inputs: Workspace_Closed_UndoInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zrušiť odstránenie`)
-};
-
-export const workspace_closed_undo_body = /** @type {(inputs: Workspace_Closed_Undo_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Členovia, API kľúče a odkazy na posúdenie budú opäť fungovať. Príspevky, ktoré boli naplánované, zostanú zrušené a zdroje RSS pozastavené, kým ich neobnovíte.`)
-};
-
-export const workspace_closed_undo_confirm = /** @type {(inputs: Workspace_Closed_Undo_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Znova otvoriť`)
-};
-
-export const workspace_closed_undo_title = /** @type {(inputs: Workspace_Closed_Undo_TitleInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Znova otvoriť ${i?.name}?`)
-};
-
-export const workspace_closed_undone = /** @type {(inputs: Workspace_Closed_UndoneInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Priestor ${i?.name} je znova otvorený.`)
-};
-
-export const workspace_closed_until = /** @type {(inputs: Workspace_Closed_UntilInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Odstráni sa po ${i?.when}`)
-};
 
 export const workspace_data_asked = /** @type {(inputs: Workspace_Data_AskedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Vyžiadal ho niekto, kto už nie je členom, ${i?.when}`)
