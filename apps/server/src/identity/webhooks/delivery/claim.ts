@@ -40,7 +40,7 @@ async function bury(trx: TenantDb, row: SweepRow, reason: string): Promise<null>
   return null;
 }
 
-// For a claim whose send never started: the attempt is given back and the delivery is due again at once.
+// For a claim that sent nothing: the attempt is given back and the delivery is due again at once.
 export async function releaseDelivery(db: Database, claimed: Claimed): Promise<void> {
   await db.withTenant(claimed.workspaceId, SYSTEM, (trx) =>
     trx

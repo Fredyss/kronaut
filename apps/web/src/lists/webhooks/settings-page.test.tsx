@@ -150,6 +150,7 @@ describe('webhook settings', () => {
     expect(secret.textContent).toContain(SECRET);
     expect(calls).toEqual([
       'POST /whk_1/change-url {"url":"https://lost.example.com/in"}',
+      'PATCH /whk_1 {"events":["destination.failed"]}',
       'POST /whk_1/change-url {"url":"https://moved.example.com/in"}',
       'PATCH /whk_1 {"events":["destination.failed"]}',
     ]);
@@ -170,10 +171,16 @@ describe('webhook settings', () => {
     expect(screen.getByText(apiErrorMessage('unprocessable'))).toBeDefined();
   });
 
-  it('keeps the secret when only the events change', async () => {
-    const calls = mount([endpoint('whk_1', 'https://hooks.example.com/in')]);
+  it.each([
+    ['the same address', 'https://hooks.example.com/'],
+    ['the address without its last slash', ' https://hooks.example.com '],
+    ['the address in capitals', 'HTTPS://Hooks.Example.com/'],
+  ])('keeps the secret when only the events change, with %s', async (_, typed) => {
+    const calls = mount([endpoint('whk_1', 'https://hooks.example.com/')]);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit hooks.example.com' }));
     const dialog = screen.getByRole('dialog', { name: 'Edit endpoint' });
+    fireEvent.change(within(dialog).getByLabelText('Endpoint URL'), { target: { value: typed } });
+    expect(within(dialog).queryByText(/new signing secret/)).toBeNull();
     fireEvent.click(within(dialog).getByLabelText(/Post approved/));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

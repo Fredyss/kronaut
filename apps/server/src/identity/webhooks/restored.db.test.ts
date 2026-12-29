@@ -6,11 +6,13 @@ import type { HttpClient } from '@kronaut/egress';
 import { type RawBuilder, sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import { loginAs } from '../../base/http/testing.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
 import { channelExpiringEvent } from './channel-events.ts';
 import { claimDelivery } from './delivery/claim.ts';
 import { BATCH, deliverWebhooks } from './delivery/deliver.ts';
+import { MAX_ATTEMPTS } from './delivery/schedule.ts';
 import { writeWebhookEvent } from './events.ts';
 import { callHooks, type HookFixture, SYSTEM, startHooks, stopHooks } from './testing.ts';
 
@@ -230,6 +232,27 @@ describe('RES-04 a webhook endpoint after a restore', () => {
     const reply = await broker.call('webhook.deliver', { workspaceId, deliveryId, attempt: 1 });
     expect(reply).toEqual({ kind: 'answer', answer: { kind: 'stale' } });
     expect(sent).toEqual([]);
+  });
+
+  it('keeps its last attempt when the restore comes between the claim and the send', async () => {
+    const id = await endpoint();
+    await event();
+    await asOwner(
+      sql`update webhook_deliveries set state = 'retry_wait', attempt_count = ${MAX_ATTEMPTS - 1}`,
+    );
+    const { db, broker, logger } = fixture;
+    const pausing: BrokerClient = {
+      call: async (name, input) => {
+        if (name === 'webhook.deliver') await restore();
+        return await broker.call(name, input);
+      },
+    };
+    await deliverWebhooks({ db, broker: pausing, logger, now: () => Temporal.Now.instant() });
+    expect(sent).toEqual([]);
+    expect(await states()).toEqual(['retry_wait']);
+    await call('POST', `/${id}/confirm`);
+    expect(await deliver()).toBe(1);
+    expect(await states()).toEqual(['delivered']);
   });
 
   it('leaves the whole batch to other endpoints, however much waits', async () => {

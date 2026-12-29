@@ -5,7 +5,7 @@ import { m as integrationsText } from '../../i18n/integrations.ts';
 import { endpointErrors } from './errors.ts';
 import { eventLabel, isWebhookEvent, WEBHOOK_EVENTS } from './events.ts';
 import { ENDPOINT_URL_MAX, type Endpoint, type WebhookEvent } from './queries.ts';
-import { type Revealed, useSaveEndpoint } from './writes.ts';
+import { movesTo, type Revealed, useSaveEndpoint } from './writes.ts';
 
 function eventItems() {
   return WEBHOOK_EVENTS.map((id) => ({ id, name: eventLabel(id), hint: id }));
@@ -25,7 +25,7 @@ export function EndpointDialog({ workspaceId, endpoint, onClose }: EndpointDialo
   );
   const save = useSaveEndpoint(workspaceId, endpoint, onClose);
   const errors = save.error === null ? {} : endpointErrors(save.error);
-  const moves = endpoint !== null && url.trim() !== endpoint.url;
+  const moves = endpoint !== null && movesTo(url, endpoint);
   const ready = url.trim() !== '' && events.size > 0;
   const close = () => {
     if (!save.isPending) onClose(null);

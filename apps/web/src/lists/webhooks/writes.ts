@@ -10,7 +10,7 @@ import {
 import { toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
+import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
@@ -28,6 +28,12 @@ export interface Revealed {
   readonly secret: string;
   readonly previousUntil: string | null;
   readonly eventsSaved?: boolean;
+}
+
+// The server stores an address the way URL writes it, so `https://a.test` and `https://A.test/` are the same one.
+export function movesTo(typed: string, endpoint: Pick<Endpoint, 'url'>): boolean {
+  const address = typed.trim();
+  return (URL.parse(address)?.href ?? address) !== endpoint.url;
 }
 
 function reportFailure(error: unknown): void {
@@ -59,11 +65,17 @@ export function useSaveEndpoint(
       const path = { workspaceId, webhookId: endpoint.id };
       const saveEvents = () =>
         key.send({ path, body: { events } }, (keyed) => webhooksUpdate({ client, ...keyed }));
-      if (url === endpoint.url) {
+      if (!movesTo(url, endpoint)) {
         await saveEvents();
         return null;
       }
-      const changed = (await webhooksChangeUrl({ client, path, body: { url } })).data;
+      // An earlier try can have moved the endpoint without its answer arriving; the events are still to be saved.
+      const alreadyMoved = async (error: unknown): Promise<never> => {
+        if (detailCodes(error).includes('url_unchanged')) await saveEvents();
+        throw error;
+      };
+      const change = webhooksChangeUrl({ client, path, body: { url } });
+      const changed = (await change.catch(alreadyMoved)).data;
       // The new secret shows only once, so it is shown even when saving the events fails after it.
       const eventsSaved = await saveEvents().then(
         () => true,

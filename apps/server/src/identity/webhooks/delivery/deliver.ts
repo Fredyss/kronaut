@@ -36,10 +36,9 @@ async function deliverOne(deps: DeliveryDeps, row: SweepRow): Promise<Counted> {
   const claimed = await claimDelivery(deps.db, row);
   if (claimed === null) return 'skipped';
   const outcome = await send(deps, claimed);
-  if (outcome === 'stale') return 'stale';
-  if (outcome === 'not_started') {
+  if (outcome === 'stale' || outcome === 'not_started') {
     await releaseDelivery(deps.db, claimed);
-    return 'released';
+    return outcome === 'stale' ? 'stale' : 'released';
   }
   if (!outcome.ok) {
     deps.logger.info(
