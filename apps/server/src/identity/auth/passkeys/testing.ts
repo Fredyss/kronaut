@@ -29,11 +29,13 @@ export async function addTestPasskey(
     synced = true,
     rpId = SITE.rpId,
     counter = 0,
+    event = true,
   }: {
     readonly algorithm?: TestAlgorithm;
     readonly synced?: boolean;
     readonly rpId?: string;
     readonly counter?: number;
+    readonly event?: boolean;
   } = {},
 ): Promise<Owned> {
   const passkey = makeTestPasskey(algorithm, { synced });
@@ -53,6 +55,7 @@ export async function addTestPasskey(
       })
       .returning('id')
       .executeTakeFirstOrThrow();
+    if (!event) return row.id;
     await trx
       .insertInto('security_events')
       .values({

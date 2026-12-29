@@ -73,7 +73,7 @@ const loginCodeRoute = defineRoute({
   response: SignedIn,
   summary: 'Finish signing in with a code',
   description:
-    'Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind. 401 when the challenge has expired, or the password or the second factor has changed since.',
+    'Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since.',
   tags: ['auth'],
 });
 

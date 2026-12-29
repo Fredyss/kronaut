@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type NewPasskeyAnswer, readNewPasskey } from './new-passkey.ts';
 import {
   type Attested,
+  MISLABELLED,
   makeTestPasskey,
   registerWith,
   type TestPasskey,
@@ -54,8 +55,10 @@ describe('reading a new passkey (AUTH-07)', () => {
   );
 
   it('refuses a kind of key that was not offered', async () => {
-    for (const name of ['EdDSA', 'RS256 short'] as const) {
-      expect(await read(register(makeTestPasskey(name)))).toEqual({
+    const short = ['EdDSA', 'RS256 short', 'RS256 one bit short'] as const;
+    const mislabelled = MISLABELLED.map(([name, named]) => makeTestPasskey(name, { named }));
+    for (const passkey of [...short.map((name) => makeTestPasskey(name)), ...mislabelled]) {
+      expect(await read(register(passkey))).toEqual({
         ...{ kind: 'refused', reason: 'unsupported' },
       });
     }

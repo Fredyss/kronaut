@@ -1,7 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { type PasskeyAnswer, PasskeyAnswerSchema, readAnswer } from './answer.ts';
-import { answerWith, makeTestPasskey, type TestPasskey, type Tweaks } from './testing.ts';
+import {
+  answerWith,
+  MISLABELLED,
+  makeTestPasskey,
+  type TestPasskey,
+  type Tweaks,
+} from './testing.ts';
 
 const SITE = { rpId: 'kronaut.example.test', origin: 'https://kronaut.example.test' };
 const CHALLENGE = randomBytes(56);
@@ -82,7 +88,12 @@ describe('reading what a passkey answers (AUTH-07)', () => {
     expect(await read(changed)).toEqual({ kind: 'refused', reason: 'invalid' });
   });
 
-  it.each(['RS256 short', 'EdDSA'] as const)(
+  it.each(MISLABELLED)('refuses a stored %s key that calls itself %s', async (name, named) => {
+    const made = makeTestPasskey(name, { named });
+    expect(await read(answer({}, made), made)).toEqual({ kind: 'refused', reason: 'invalid' });
+  });
+
+  it.each(['RS256 short', 'RS256 one bit short', 'EdDSA'] as const)(
     'refuses a stored key of a kind that is not accepted: %s',
     async (algorithm) => {
       const made = makeTestPasskey(algorithm);

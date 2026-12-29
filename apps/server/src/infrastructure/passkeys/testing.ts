@@ -74,6 +74,8 @@ const KINDS = {
   RS256: rsa(2048),
   ES256: curve(-7, 'P-256', 1, 'sha256'),
   'RS256 short': rsa(1024),
+  'RS256 one bit short': rsa(2047),
+  P521: curve(-7, 'P-521', 3, 'sha256'),
   EdDSA: {
     ...{ id: -8, digest: null },
     make: () => generateKeyPairSync('ed25519'),
@@ -85,6 +87,20 @@ const KINDS = {
   },
 } satisfies Record<string, Kind>;
 
+export const MISLABELLED = [
+  ['EdDSA', 'ES256'],
+  ['EdDSA', 'ES384'],
+  ['ES256', 'ES384'],
+  ['ES384', 'ES256'],
+  ['P521', 'ES256'],
+  ['RS256', 'ES256'],
+  ['ES256', 'RS256'],
+  ['ES256', 'ML-DSA-44'],
+  ['ML-DSA-44', 'ML-DSA-65'],
+  ['ML-DSA-65', 'ML-DSA-87'],
+  ['ML-DSA-87', 'ML-DSA-44'],
+] as const satisfies readonly (readonly [TestAlgorithm, TestAlgorithm])[];
+
 export type TestAlgorithm = keyof typeof KINDS;
 
 export interface TestPasskey {
@@ -95,18 +111,23 @@ export interface TestPasskey {
   sign(data: Uint8Array): Buffer;
 }
 
+// `named` puts the label of another algorithm on the key.
 export function makeTestPasskey(
   name: TestAlgorithm = 'ES256',
-  { synced = true }: { readonly synced?: boolean } = {},
+  {
+    synced = true,
+    named = name,
+  }: { readonly synced?: boolean; readonly named?: TestAlgorithm } = {},
 ): TestPasskey {
   const kind: Kind = KINDS[name];
   const { privateKey, publicKey } = kind.make();
   const jwk = publicKey.export({ format: 'jwk' });
-  const cose = new Map([...kind.cose(jwk), [COSE.alg, kind.id] as const]);
+  const algorithm = KINDS[named].id;
+  const cose = new Map([...kind.cose(jwk), [COSE.alg, algorithm] as const]);
   return {
     credentialId: randomBytes(32),
     publicKey: Buffer.from(isoCBOR.encode(cose)),
-    ...{ algorithm: kind.id, synced },
+    ...{ algorithm, synced },
     sign: (data) => sign(kind.digest, data, privateKey),
   };
 }

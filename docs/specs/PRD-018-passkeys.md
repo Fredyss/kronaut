@@ -225,7 +225,7 @@ Slice 1 adds one migration, with the number the queue gives it.
 | confirm | the user, the session, the account's state (password, newest factor event, last restore) |
 | add | the same, and whether proof or the 15-minute right allowed it |
 
-- **Works once:** a passkey sign-in writes the first 128 bits of the challenge's SHA-256 into `auth.login_succeeded`, and every accepted confirmation writes them into a new event `auth.passkey_used`, also where the route itself stores nothing. Under the lock on the user's row, a second use finds it; the lookup reaches back to when the challenge was issued. This is how setup links work today. Adding needs no such mark, because storing the passkey changes the account's state.
+- **Works once:** a passkey sign-in writes the first 128 bits of the challenge's SHA-256 into `auth.login_succeeded`, and every accepted confirmation writes them into a new event `auth.passkey_used`, also where the route itself stores nothing. Under the lock on the user's row, a second use finds it. The lookup reads all of the person's events, because a limit by time would rely on the server's and the database's clocks agreeing. This is how setup links work today. Adding needs no such mark, because storing the passkey changes the account's state.
 
 **Locks:** the signature is checked before any lock, with the key from `auth_lookup_passkey`, so a request without a valid passkey can't hold up anyone's account. Then the user's row is locked and the clock and the passkey are read again. Under the lock the whole challenge is judged once more (its expiry at that time, what it is bound to, whether it was used), then the host and the counter. So a request that waited gains nothing from the wait. The user's row still comes before any session row.
 
@@ -305,7 +305,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 4. A person changes a forgotten password with a passkey.
 5. A copy of an answer that waits for the lock until the challenge has expired is refused, here and at sign-in.
 
-**Slice 3: adding and managing them.** The setup page, the account page, the sign-in button, the mails, the warning on a bare domain. Done when:
+**Slice 3: adding and managing them.** The setup page, the account page, the sign-in button, the mails, the warning on a bare domain. The code page then tells a switched-off app from one that was never there, and the mail about switched-off codes names the passkey too. Done when:
 
 1. A password alone never leads to a first passkey: a session without the right gets 403.
 2. Every row of the table for adding behaves as written.

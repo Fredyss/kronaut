@@ -108,7 +108,7 @@ export const authLogin = <ThrowOnError extends boolean = true>(options: Options<
 /**
  * Finish signing in with a code
  *
- * Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind. 401 when the challenge has expired, or the password or the second factor has changed since.
+ * Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since.
  */
 export const authLoginCode = <ThrowOnError extends boolean = true>(options: Options<AuthLoginCodeData, ThrowOnError>): RequestResult<AuthLoginCodeResponses, AuthLoginCodeErrors, ThrowOnError> => (options.client ?? client).post<AuthLoginCodeResponses, AuthLoginCodeErrors, ThrowOnError>({
     url: '/v1/auth/login/code',
@@ -208,7 +208,7 @@ export const authReauthenticate = <ThrowOnError extends boolean = true>(options:
 /**
  * Make new recovery codes
  *
- * Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.
+ * Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.
  */
 export const authRecoveryCodes = <ThrowOnError extends boolean = true>(options: Options<AuthRecoveryCodesData, ThrowOnError>): RequestResult<AuthRecoveryCodesResponses, AuthRecoveryCodesErrors, ThrowOnError> => (options.client ?? client).post<AuthRecoveryCodesResponses, AuthRecoveryCodesErrors, ThrowOnError>({
     security: [{
@@ -275,7 +275,7 @@ export const authTotpConfirm = <ThrowOnError extends boolean = true>(options: Op
 /**
  * Remove my authenticator app
  *
- * Removes the app and the recovery codes, signs every other session of the user out and gives this one a new cookie. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.
+ * Removes the app and the recovery codes, signs every other session of the user out and gives this one a new cookie. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.
  */
 export const authTotpRemove = <ThrowOnError extends boolean = true>(options: Options<AuthTotpRemoveData, ThrowOnError>): RequestResult<AuthTotpRemoveResponses, AuthTotpRemoveErrors, ThrowOnError> => (options.client ?? client).post<AuthTotpRemoveResponses, AuthTotpRemoveErrors, ThrowOnError>({
     security: [{

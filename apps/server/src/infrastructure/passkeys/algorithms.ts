@@ -1,30 +1,53 @@
 import { SettingsService } from '@simplewebauthn/server';
 import { cose, decodeCredentialPublicKey } from '@simplewebauthn/server/helpers';
 
-const ML_DSA = [-50, -49, -48] as const;
-const ES384 = -35;
-const RS256 = -257;
-const ES256 = -7;
+type Key = ReturnType<typeof decodeCredentialPublicKey>;
 
+const { COSEKEYS, COSECRV } = cose;
 const RSA_MIN_BYTES = 256;
 
-// Most wanted first (PRD-018). ES256 is last, and stays only because phones make nothing else.
-export function acceptedAlgorithms(): readonly number[] {
-  return [...(SettingsService.runtimeSupportsPQC() ? ML_DSA : []), ES384, RS256, ES256];
+function onCurve(curve: number) {
+  return (key: Key) => cose.isCOSEPublicKeyEC2(key) && key.get(COSEKEYS.crv) === curve;
 }
 
-function longEnough(modulus: Uint8Array): boolean {
+function ofLength(bytes: number) {
+  return (key: Key) => cose.isCOSEPublicKeyAKP(key) && key.get(COSEKEYS.pub)?.length === bytes;
+}
+
+function longRsa(key: Key): boolean {
+  const modulus = cose.isCOSEPublicKeyRSA(key) ? key.get(COSEKEYS.n) : undefined;
+  if (modulus === undefined) return false;
   const first = modulus.findIndex((byte) => byte !== 0);
   if (first < 0) return false;
   const bytes = modulus.length - first;
   return bytes > RSA_MIN_BYTES || (bytes === RSA_MIN_BYTES && (modulus[first] ?? 0) >= 0x80);
 }
 
+const POST_QUANTUM = [
+  { id: cose.COSEALG.ML_DSA_87, fits: ofLength(2592) },
+  { id: cose.COSEALG.ML_DSA_65, fits: ofLength(1952) },
+  { id: cose.COSEALG.ML_DSA_44, fits: ofLength(1312) },
+];
+
+// Most wanted first (PRD-018). ES256 is last, and stays only because phones make nothing else.
+const CLASSICAL = [
+  { id: cose.COSEALG.ES384, fits: onCurve(COSECRV.P384) },
+  { id: cose.COSEALG.RS256, fits: longRsa },
+  { id: cose.COSEALG.ES256, fits: onCurve(COSECRV.P256) },
+];
+
+function accepted() {
+  return [...(SettingsService.runtimeSupportsPQC() ? POST_QUANTUM : []), ...CLASSICAL];
+}
+
+export function acceptedAlgorithms(): readonly number[] {
+  return accepted().map(({ id }) => id);
+}
+
+// The library picks how to check a signature by the kind of key, and never compares that with the algorithm it names.
 export function algorithmOf(publicKey: Uint8Array): number | null {
   const key = decodeCredentialPublicKey(Uint8Array.from(publicKey));
-  const algorithm = key.get(cose.COSEKEYS.alg);
-  if (algorithm === undefined || !acceptedAlgorithms().includes(algorithm)) return null;
-  if (algorithm !== RS256) return algorithm;
-  const modulus = cose.isCOSEPublicKeyRSA(key) ? key.get(cose.COSEKEYS.n) : undefined;
-  return modulus !== undefined && longEnough(modulus) ? algorithm : null;
+  const algorithm = key.get(COSEKEYS.alg);
+  const named = accepted().find(({ id }) => id === algorithm);
+  return named?.fits(key) === true ? named.id : null;
 }

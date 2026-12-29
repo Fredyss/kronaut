@@ -95,13 +95,15 @@ describe.each(HOSTS)('an account with only a passkey, $state (AUTH-07)', ({ stat
   });
 
   it('gets no setup link, and one from before the passkey is dead', async () => {
-    const who = await newPerson(rig, `linked-${state}`);
-    const token = await mailedLink(rig, who.cookie);
-    await addTestPasskey(rig.root, who.id, { rpId });
-    const opened = await openLink(rig, token);
-    expect(opened.status).toBe(400);
-    expect(opened.headers.getSetCookie()).toEqual([]);
-    expect((await post(rig, 'setup-link', undefined, who.cookie)).status).toBe(409);
+    for (const event of [true, false]) {
+      const who = await newPerson(rig, `linked-${state}-${event}`);
+      const token = await mailedLink(rig, who.cookie);
+      await addTestPasskey(rig.root, who.id, { rpId, event });
+      const opened = await openLink(rig, token);
+      expect(opened.status).toBe(400);
+      expect(opened.headers.getSetCookie()).toEqual([]);
+      expect((await post(rig, 'setup-link', undefined, who.cookie)).status).toBe(409);
+    }
   });
 
   it('loses a right to set up that was given before the passkey', async () => {
