@@ -12,6 +12,7 @@ import {
 } from '../../../infrastructure/passkeys/testing.ts';
 import { whileHeld } from '../../../testing/lock-wait.ts';
 import { verifyPassword } from '../password.ts';
+import { oneProofAtATime } from '../proof.ts';
 import { REAUTH_MAX_FAILURES } from '../reauth.ts';
 import {
   codeFor,
@@ -99,6 +100,20 @@ async function expectNothingUsed({ id }: Holder): Promise<void> {
   expect((await passkeysOf(rig.root, id))[0]).toMatchObject({ last_used_at: null });
 }
 
+async function whileLineIsFull(userId: string, request: () => Promise<Response>) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const line = Array.from({ length: 5 }, () => oneProofAtATime(userId, () => held));
+  try {
+    return await request();
+  } finally {
+    release();
+    await Promise.all(line);
+  }
+}
+
 function holdAccount(id: string) {
   return (trx: TenantDb) =>
     trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute();
@@ -174,6 +189,16 @@ describe.each(ROUTES)('a passkey as proof at $path (AUTH-07)', ({ path, more, do
     }
     await expectNothingUsed(who);
     expect(await me(rig, who.cookie)).toMatchObject({ totp: 'on', recoveryCodesLeft: 10 });
+  });
+
+  it('takes no place in the line of proofs when it is refused', async () => {
+    const who = await withApp();
+    const passkey = await answerOf(who, { verified: false });
+    const send = (body: object) => post(rig, path, { ...more, ...body }, who.cookie);
+    await expectRefused(await whileLineIsFull(who.id, () => send({ passkey })));
+    const right = await answerOf(who);
+    expect((await whileLineIsFull(who.id, () => send({ passkey: right }))).status).toBe(429);
+    expect((await send({ passkey: right })).status).toBe(done);
   });
 
   it('is refused when its challenge expires while it waits for the account', async () => {
@@ -406,6 +431,12 @@ describe('what a passkey confirms (AUTH-07)', () => {
     expect(response.status).toBe(422);
     expect((await errorOf(response)).details).toEqual([{ path: 'body', code: 'proof_needed' }]);
     await expectNothingUsed(who);
+  });
+
+  it('is asked for also while the line of proofs is full', async () => {
+    const who = await withoutApp();
+    const start = () => post(rig, 'totp/start', {}, who.cookie);
+    expect((await whileLineIsFull(who.id, start)).status).toBe(422);
   });
 
   it('starts a setup that then finishes as proven', async () => {

@@ -77,9 +77,9 @@ async function proven<T>(
   },
   change: Change<T>,
 ): Promise<T> {
-  const result = await oneProofAtATime(session.userId, async () => {
-    const proof = await readProof(deps, arrived, session, body);
-    return await deps.db.withActor(
+  const proof = await readProof(deps, arrived, session, body);
+  const result = await oneProofAtATime(session.userId, () =>
+    deps.db.withActor(
       actorOf(session),
       async (trx): Promise<{ readonly refusal: Refusal } | { readonly done: T }> => {
         const account = await lockForSession(trx, deps, session);
@@ -90,8 +90,8 @@ async function proven<T>(
         const refusal = await refuseProof(trx, ctx, deps, { account, session, proof });
         return refusal === null ? { done: await change(trx, ctx) } : { refusal };
       },
-    );
-  });
+    ),
+  );
   if ('refusal' in result) throw proofError(result.refusal);
   return result.done;
 }

@@ -12,7 +12,7 @@ import {
 import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { readUser } from '../profile.ts';
-import { oneProofAtATime, PasskeyProof, type Proof, readProof } from '../proof.ts';
+import { isGiven, oneProofAtATime, PasskeyProof, type Proof, readProof } from '../proof.ts';
 import { actorOf, lockForSession, refuseProof } from '../reauth.ts';
 import { type RenewedSession, renewSession, setRenewedCookie } from '../renew-session.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
@@ -91,7 +91,7 @@ async function groundFor(
   const { account, session, proof } = wanted;
   const hasFactor = account.secondFactor !== 'none';
   const until = await setupRightUntil(trx, session.sessionId, { hasFactor, now: ctx.now });
-  const given = proof.kind === 'passkey' || proof.password !== '' || proof.code !== undefined;
+  const given = isGiven(proof);
   if (until !== null && !(hasFactor && given)) return 'right';
   if (!hasFactor) {
     throw new HttpError('forbidden', 'Setting up a second factor needs a setup link.', {
@@ -165,9 +165,9 @@ async function confirm(
 function bindStart(deps: AuthDeps) {
   return bindRoute(startRoute, async ({ body }, ctx) => {
     const session = requireSession(ctx);
-    const result = await oneProofAtATime(session.userId, async () =>
-      start(deps, ctx, session, await readProof(deps, ctx, session, body)),
-    );
+    const proof = await readProof(deps, ctx, session, body);
+    const run = () => start(deps, ctx, session, proof);
+    const result = await (isGiven(proof) ? oneProofAtATime(session.userId, run) : run());
     if (result.kind === 'refused') throw proofError(result.refusal);
     const { secret, uri, setup } = result;
     return { body: { secret, uri, setup } };

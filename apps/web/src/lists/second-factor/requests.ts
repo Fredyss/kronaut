@@ -23,6 +23,8 @@ export type StartedSetup = AuthTotpStartResponse;
 export function proofProblem(error: unknown): string | null {
   if (error === null || isUnauthenticated(error)) return null;
   const codes = detailCodes(error);
+  // The page asks for the proof then, so there is nothing to add.
+  if (codes.includes('proof_needed')) return null;
   if (codes.includes('incorrect')) return m.settings_password_or_code_incorrect();
   if (codes.includes('second_factor_needed')) return m.factor_needed();
   if (codes.includes('setup_link_needed')) return m.factor_right_over();

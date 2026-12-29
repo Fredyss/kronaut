@@ -52,7 +52,12 @@ interface SentProof {
   readonly passkey?: PasskeyAnswer | undefined;
 }
 
-// Throws for a passkey that is refused before any lock, where nothing was written that has to stay.
+export function isGiven(proof: Proof): boolean {
+  return proof.kind === 'passkey' || proof.password !== '' || proof.code !== undefined;
+}
+
+// Throws for a passkey that is refused before any lock, where nothing was written that has to stay. Call it before
+// joining the line: a refused passkey isn't counted, so it could keep the person's own confirmations out for free.
 export async function readProof(
   deps: AuthDeps,
   ctx: RequestContext,

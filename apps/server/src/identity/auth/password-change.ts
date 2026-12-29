@@ -128,10 +128,10 @@ export function passwordChangeRoutes(deps: AuthDeps): BoundRoute[] {
       if (problem !== null) throw refusedPassword(problem);
       const session = requireSession(ctx);
       const sent = typed ? { password: body.currentPassword, code: body.code } : body;
-      const outcome = await oneProofAtATime(session.userId, async () => {
-        const proof = await readProof(deps, ctx, session, sent);
-        return await change(deps, ctx, session, { proof, newPassword });
-      });
+      const proof = await readProof(deps, ctx, session, sent);
+      const outcome = await oneProofAtATime(session.userId, () =>
+        change(deps, ctx, session, { proof, newPassword }),
+      );
       if (outcome.kind === 'unchanged') throw refusedPassword('unchanged');
       if (outcome.kind === 'refused') throw proofError(outcome.refusal, 'body.currentPassword');
       setRenewedCookie(ctx, outcome.renewed);

@@ -27,14 +27,21 @@ const refusal = (status: number, code: string) =>
 
 type Factor = 'on' | 'off' | 'none';
 
-function mount(factor: Factor | object, error: Error | null = null): Proof[] {
+function mount(
+  factor: Factor | object,
+  error: Error | null = null,
+  later: object | null = null,
+): Proof[] {
   const proofs: Proof[] = [];
   const queryClient = new QueryClient();
   const secondFactor = typeof factor === 'string' ? { totp: factor } : factor;
   queryClient.setQueryData(ME_KEY, { secondFactor });
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
-    fetch: async () => Response.json({ options: OPTIONS }),
+    fetch: async (input) =>
+      (input as Request).url.endsWith('/v1/me')
+        ? Response.json({ secondFactor: later ?? secondFactor })
+        : Response.json({ options: OPTIONS }),
   });
   render(
     <QueryClientProvider client={queryClient}>
@@ -120,6 +127,13 @@ describe('confirming with a passkey in the app (AUTH-07)', () => {
     );
     fireEvent.click(button('Confirm with a passkey'));
     await waitFor(() => expect(proofs).toEqual([{ passkey: ANSWER }]));
+  });
+
+  it('asks again who the person is when it fails: the passkey may be gone', async () => {
+    vi.mocked(startAuthentication).mockRejectedValueOnce(new Error('cancelled'));
+    mount(keyed('none'), null, { state: 'none', totp: 'none' });
+    fireEvent.click(button('Confirm with a passkey'));
+    expect(await screen.findByLabelText('Password')).toBeDefined();
   });
 
   it('lets someone with an app type instead', () => {

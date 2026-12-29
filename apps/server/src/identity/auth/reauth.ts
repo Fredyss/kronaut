@@ -181,8 +181,9 @@ export function reauthRoutes(deps: AuthDeps): BoundRoute[] {
   return [
     bindRoute(reauthenticateRoute, async ({ body }, ctx) => {
       const session = requireSession(ctx);
-      const outcome = await oneProofAtATime(session.userId, async () =>
-        attempt(deps, ctx, session, await readProof(deps, ctx, session, body)),
+      const proof = await readProof(deps, ctx, session, body);
+      const outcome = await oneProofAtATime(session.userId, () =>
+        attempt(deps, ctx, session, proof),
       );
       if (outcome.kind === 'refused') {
         const { kind, revoked, message } = outcome.refusal;

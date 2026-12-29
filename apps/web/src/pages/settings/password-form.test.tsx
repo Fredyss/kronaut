@@ -36,7 +36,9 @@ function mount(factor: object, reply: () => Response = DONE): unknown[] {
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const request = input as Request;
-      if (!request.url.endsWith('/password/change')) return Response.json({ options: {} });
+      if (!request.url.endsWith('/password/change')) {
+        return Response.json({ options: {}, secondFactor: factor });
+      }
       changes.push(await request.json());
       return reply();
     },

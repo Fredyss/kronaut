@@ -187,6 +187,24 @@ describe('the setup page (AUTH-06)', () => {
   });
 });
 
+describe('a right that ended meanwhile (AUTH-06)', () => {
+  it('leads to the form for the password and code, without calling them wrong', async () => {
+    const { become } = mount(
+      '/second-factor',
+      { ...ON, ...RIGHT },
+      {
+        'totp/start': () => {
+          become(ON);
+          return failure(422, 'unprocessable', 'body', 'proof_needed');
+        },
+      },
+    );
+    await click('Continue');
+    await screen.findByLabelText('Password', { selector: 'input' });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('opening a setup link (AUTH-06)', () => {
   it('takes the token out of the address and goes on to the setup', async () => {
     const { sent, history, become } = mount('/setup-link#token=kro_sul_1', null, {
