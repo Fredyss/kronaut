@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import type { WebhookSecrets } from '../../../infrastructure/credentials/webhook-secret.ts';
+import type { WebhookSecrets } from '../../infrastructure/credentials/webhook-secret.ts';
 
 const SECRET_PREFIX = 'whsec_';
 

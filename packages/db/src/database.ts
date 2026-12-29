@@ -8,6 +8,8 @@ import { createSweeps, type Sweeps } from './sweeps.ts';
 export type TenantDb = Transaction<DB>;
 
 export interface DatabaseOptions {
+  readonly lockTimeoutMs?: number;
+  readonly statementTimeoutMs?: number;
   connectionString: string;
   maxConnections?: number;
   connectionWaitMs?: number;
@@ -60,6 +62,10 @@ export function createDatabase(options: DatabaseOptions): Database {
     connectionTimeoutMillis: options.connectionWaitMs ?? CONNECTION_WAIT_MS,
   };
   if (options.maxConnections !== undefined) config.max = options.maxConnections;
+  if (options.lockTimeoutMs !== undefined) config.lock_timeout = options.lockTimeoutMs;
+  if (options.statementTimeoutMs !== undefined) {
+    config.statement_timeout = options.statementTimeoutMs;
+  }
   if (options.applicationName !== undefined) config.application_name = options.applicationName;
 
   const pool = new pg.Pool(config);

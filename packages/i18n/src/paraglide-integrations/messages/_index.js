@@ -269,6 +269,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Webhooks_UrlInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_HintInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_InvalidInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_New_SecretInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_UnchangedInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
@@ -4297,4 +4299,34 @@ export const integrations_webhooks_url_invalid = /** @type {((inputs?: Integrati
 	if (locale === "sk") return __sk.integrations_webhooks_url_invalid(inputs)
 	if (locale === "cs") return __cs.integrations_webhooks_url_invalid(inputs)
 	return __en.integrations_webhooks_url_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A new address makes a new signing secret. The old one stops working as soon as you save." |
+*
+* @param {Integrations_Webhooks_Url_New_SecretInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_webhooks_url_new_secret = /** @type {((inputs?: Integrations_Webhooks_Url_New_SecretInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Webhooks_Url_New_SecretInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_webhooks_url_new_secret(inputs)
+	if (locale === "cs") return __cs.integrations_webhooks_url_new_secret(inputs)
+	return __en.integrations_webhooks_url_new_secret(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The endpoint already uses this address. If you missed its new signing secret, rotate the secret." |
+*
+* @param {Integrations_Webhooks_Url_UnchangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_webhooks_url_unchanged = /** @type {((inputs?: Integrations_Webhooks_Url_UnchangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Webhooks_Url_UnchangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_webhooks_url_unchanged(inputs)
+	if (locale === "cs") return __cs.integrations_webhooks_url_unchanged(inputs)
+	return __en.integrations_webhooks_url_unchanged(inputs)
 });

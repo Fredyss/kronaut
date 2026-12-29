@@ -10,7 +10,7 @@ import type { JobHelpers } from 'graphile-worker';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { idleMediaGc } from '../../actors/media/testing/db.ts';
+import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { cronItems, cronTaskList } from '../../cron.ts';
 import { recordCronRun } from '../../infrastructure/jobs/cron-run.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
@@ -447,7 +447,7 @@ describe('notification email registration', () => {
     expect(emailDeps({ ...urls, smtp: null }, fixture.db, silent)).toBeNull();
     expect(cronItems(false).map((item) => item.task)).not.toContain(CRON_TASKS.notificationEmail);
     expect(
-      Object.keys(cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleMediaGc() }, null)),
+      Object.keys(cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleCronDeps() }, null)),
     ).not.toContain(CRON_TASKS.notificationEmail);
   });
 
@@ -456,7 +456,7 @@ describe('notification email registration', () => {
       cronItems(true).find((item) => item.task === CRON_TASKS.notificationEmail),
     ).toMatchObject({ options: { backfillPeriod: 0, maxAttempts: 1 } });
     await insert({ kind: 'channel.expiring' });
-    const tasks = cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleMediaGc() }, deps());
+    const tasks = cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleCronDeps() }, deps());
     await tasks[CRON_TASKS.notificationEmail]?.({}, {} as JobHelpers);
     const last = await fixture.owner.withActor(SYSTEM, (trx) =>
       trx

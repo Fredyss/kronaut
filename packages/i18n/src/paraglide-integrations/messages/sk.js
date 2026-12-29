@@ -267,6 +267,8 @@
 /** @typedef {{}} Integrations_Webhooks_UrlInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_HintInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_InvalidInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_New_SecretInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_UnchangedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -1364,4 +1366,12 @@ export const integrations_webhooks_url_hint = /** @type {(inputs: Integrations_W
 
 export const integrations_webhooks_url_invalid = /** @type {(inputs: Integrations_Webhooks_Url_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zadajte adresu https na štandardnom porte s názvom hostiteľa, bez používateľského mena a hesla.`)
+};
+
+export const integrations_webhooks_url_new_secret = /** @type {(inputs: Integrations_Webhooks_Url_New_SecretInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nová adresa dostane nový podpisový kľúč. Starý prestane platiť hneď po uložení.`)
+};
+
+export const integrations_webhooks_url_unchanged = /** @type {(inputs: Integrations_Webhooks_Url_UnchangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Koncový bod už túto adresu používa. Ak ste nový podpisový kľúč nezachytili, vymeňte ho.`)
 };

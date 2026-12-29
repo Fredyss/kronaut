@@ -14,6 +14,7 @@ One file per feature an agent can drive. Each has the same four sections: what i
 - [Brand images](./brand-images.md): a brand's logo, colors, fonts and tone, and an image made from a layout.
 - [Second factor](./second-factor.md): the bar, the setup link and the card under Settings → Account.
 - [Group preset](./group-preset.md): the starter text a group keeps for new posts.
+- [Webhooks](./webhooks.md): add an endpoint, change its address and get a new secret, delete it.
 - [Write outcome](./write-outcome.md): a save whose answer is lost, "Not confirmed", and a retry that doesn't write twice.
 
 `pnpm check` fails when a feature file lacks a section, the list above misses a file, or a feature and its drive don't come in pairs.

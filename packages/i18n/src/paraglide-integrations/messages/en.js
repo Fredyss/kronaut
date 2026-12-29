@@ -267,6 +267,8 @@
 /** @typedef {{}} Integrations_Webhooks_UrlInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_HintInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_InvalidInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_New_SecretInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_UnchangedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -1352,4 +1354,12 @@ export const integrations_webhooks_url_hint = /** @type {(inputs: Integrations_W
 
 export const integrations_webhooks_url_invalid = /** @type {(inputs: Integrations_Webhooks_Url_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Use an https address on the standard port, with a host name and no user name or password.`)
+};
+
+export const integrations_webhooks_url_new_secret = /** @type {(inputs: Integrations_Webhooks_Url_New_SecretInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A new address makes a new signing secret. The old one stops working as soon as you save.`)
+};
+
+export const integrations_webhooks_url_unchanged = /** @type {(inputs: Integrations_Webhooks_Url_UnchangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The endpoint already uses this address. If you missed its new signing secret, rotate the secret.`)
 };

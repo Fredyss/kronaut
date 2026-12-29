@@ -12,10 +12,10 @@ import { pollFeeds } from './actors/rss-feeds/poll.ts';
 import { advanceSeries } from './actors/series/advance.ts';
 import { purgeInstanceRetention } from './actors/system/instance-retention.ts';
 import { checkApiVersionSunsets } from './actors/system/sunset.ts';
+import type { BrokerClient } from './base/broker/client.ts';
 import { recomputeTimes } from './flow/posts/schedule/tz-recompute.ts';
 import { revokeDeadGrants } from './identity/auth/oauth/connected/dead-grants.ts';
-import { type DeliveryDeps, deliverWebhooks } from './identity/webhooks/delivery/deliver.ts';
-import { WEBHOOK_EGRESS } from './identity/webhooks/delivery/egress.ts';
+import { deliverWebhooks } from './identity/webhooks/delivery/deliver.ts';
 import { purgeWebhookEvents } from './identity/webhooks/retention.ts';
 import { maintainAuditPartitions } from './infrastructure/jobs/audit-maintenance.ts';
 import { recordCronRun } from './infrastructure/jobs/cron-run.ts';
@@ -183,14 +183,9 @@ export function cronTasks(email: boolean): CronTask[] {
 export type CronDeps = SweepDeps &
   RefreshDeps &
   MediaGcDeps & {
-    readonly webhookHttp?: HttpClient;
+    readonly broker: BrokerClient;
     readonly shortLinks?: { readonly http: HttpClient } | undefined;
   };
-
-function webhookDeps(db: Database, logger: Logger, sweeps: CronDeps): DeliveryDeps {
-  const http = sweeps.webhookHttp ?? createHttpClient(WEBHOOK_EGRESS);
-  return { db, logger, keyring: sweeps.keyring, now: sweeps.now, http };
-}
 
 function recorded(db: Database, task: CronTask, run: () => Promise<string>) {
   return async () => {
@@ -207,7 +202,7 @@ async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
 }
 
 function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
-  const webhooks = webhookDeps(db, logger, sweeps);
+  const webhooks = { db, logger, broker: sweeps.broker, now: sweeps.now };
   const http = sweeps.shortLinks?.http ?? createHttpClient(SHORTENER_EGRESS);
   return {
     [CRON_TASKS.shortLinkClicks]: recorded(db, CRON_TASKS.shortLinkClicks, () =>

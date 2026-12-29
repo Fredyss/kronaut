@@ -160,6 +160,7 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'auth.login_code': 'auth.login_succeeded',
   },
   'identity/webhooks/endpoints/endpoints.db.test.ts': {
+    'webhooks.change_url': 'webhook_endpoint.url_changed',
     'webhooks.create': 'webhook_endpoint.created',
     'webhooks.delete': 'webhook_endpoint.deleted',
     'webhooks.update': 'webhook_endpoint.updated',

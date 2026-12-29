@@ -84,7 +84,7 @@ describe('repo structure', () => {
     expect(credentialLeaks(graph)).toEqual([]);
   });
 
-  it('lets only start-broker.ts import the broker tier', () => {
+  it('lets only start-broker.ts import the broker tier, and only main.ts import start-broker.ts', () => {
     expect(brokerLeaks(graph)).toEqual([]);
   });
 
@@ -259,10 +259,13 @@ describe('the structure rules', () => {
       [app('broker/publish/check.ts'), [publish]],
       [app('actors/mcp/routes.db.test.ts'), [publish]],
       [app('broker-steps/refresh/refresh.ts'), [publish]],
+      [app('main.ts'), [app('start-broker.ts')]],
+      [app('records/short-links/save.ts'), [app('start-broker.ts')]],
     ]);
     expect(brokerLeaks(imports)).toEqual([
       'apps/server/src/actors/mcp/routes.ts -> apps/server/src/broker/publish/run.ts',
       'apps/server/src/broker-steps/refresh/refresh.ts -> apps/server/src/broker/publish/run.ts',
+      'apps/server/src/records/short-links/save.ts -> apps/server/src/start-broker.ts',
       'apps/server/src/start.ts -> apps/server/src/broker/publish/run.ts',
     ]);
   });

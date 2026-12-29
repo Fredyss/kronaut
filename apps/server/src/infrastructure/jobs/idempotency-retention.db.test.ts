@@ -5,7 +5,7 @@ import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { idleMediaGc } from '../../actors/media/testing/db.ts';
+import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { cronTaskList } from '../../cron.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
 import { CRON_TASKS } from './cron-tasks.ts';
@@ -74,7 +74,7 @@ describe('idempotency key retention', () => {
     await insert(fixture.workspaceId, -1, 2);
     await insert(otherWorkspaceId, -24);
     await insert(otherWorkspaceId, 23);
-    const tasks = cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleMediaGc() });
+    const tasks = cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleCronDeps() });
 
     await tasks[CRON_TASKS.idempotencyRetention]?.({}, {} as JobHelpers);
 

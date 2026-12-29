@@ -92,6 +92,8 @@ Use the body exactly as it arrived, before you parse it.
 
 **Rotate secret** gives you a new one. For 24 hours each delivery carries both signatures, so you can switch without losing any.
 
+Changing the endpoint's URL also gives you a new secret, but without that overlap: the old one stops at once. Put the new secret on your server right after you save.
+
 ## Answer quickly
 
 Answer with any `2xx` status within 15 seconds and do the work afterwards. Redirects aren't followed.
