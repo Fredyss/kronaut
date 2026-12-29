@@ -24,6 +24,12 @@ export function uniqueViolation(err: unknown): boolean {
   return hasCode(err, '23505');
 }
 
+export interface ServerApp {
+  readonly id: string;
+  readonly client_id: string;
+  readonly status: string;
+}
+
 export function instanceApps(trx: TenantDb, provider: string) {
   return trx
     .selectFrom('provider_apps')
@@ -33,28 +39,20 @@ export function instanceApps(trx: TenantDb, provider: string) {
     .where('workspace_id', 'is', null);
 }
 
-export function preferredApp(trx: TenantDb, provider: string) {
-  return instanceApps(trx, provider)
-    .orderBy(sql`status = 'active'`, 'desc')
-    .orderBy(sql`status = 'misconfigured'`, 'desc')
-    .orderBy('created_at', 'desc')
-    .orderBy('id', 'desc')
-    .limit(1);
-}
-
 export async function lockRegistration(trx: TenantDb, provider: string): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtextextended(${`provider_app_register:${provider}`}, 0))`.execute(
     trx,
   );
 }
 
-export function refuseExisting(
-  existing: { readonly id: string; readonly client_id: string } | undefined,
-  provider: string,
-): void {
+export function refuseExisting(existing: ServerApp | undefined, provider: string): void {
   if (existing === undefined) return;
-  const { id, client_id: clientId } = existing;
-  throw new CommandError((m) => m.provider_app_exists({ provider, id, clientId }));
+  const { id, client_id: clientId, status } = existing;
+  throw new CommandError((m) =>
+    status === 'disabled'
+      ? m.provider_app_off({ provider, clientId })
+      : m.provider_app_exists({ provider, id, clientId }),
+  );
 }
 
 export async function insertInstanceApp(

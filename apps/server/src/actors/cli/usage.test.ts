@@ -30,7 +30,7 @@ const EN_USAGE = `usage:
   kronaut provider-app register tiktok --client-id <tiktok client key>     (client secret on stdin)
   kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  (client secret on stdin)
   kronaut provider-app register youtube --client-id <google client id>     (client secret on stdin)
-  kronaut provider-app replace-secret <provider>                           (the same secrets on stdin as for register)
+  kronaut provider-app replace-secret <provider> [--client-id <client id>] (the same secrets on stdin as for register)
   kronaut provider-app remove <provider> [--client-id <client id>]
   kronaut provider-app key create <app-id>
   kronaut provider-app key activate <app-id> <kid>
@@ -63,7 +63,7 @@ const SK_USAGE = `použitie:
   kronaut provider-app register tiktok --client-id <tiktok client key>     (tajný kľúč klienta na stdin)
   kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  (tajný kľúč klienta na stdin)
   kronaut provider-app register youtube --client-id <google client id>     (tajný kľúč klienta na stdin)
-  kronaut provider-app replace-secret <provider>                           (rovnaké tajné kľúče na stdin ako pri register)
+  kronaut provider-app replace-secret <provider> [--client-id <client id>] (rovnaké tajné kľúče na stdin ako pri register)
   kronaut provider-app remove <provider> [--client-id <client id>]
   kronaut provider-app key create <app-id>
   kronaut provider-app key activate <app-id> <kid>

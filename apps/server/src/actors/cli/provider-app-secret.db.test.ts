@@ -37,7 +37,7 @@ async function status(id: string): Promise<string> {
   return row.status;
 }
 
-async function setStatus(id: string, next: 'misconfigured' | 'disabled'): Promise<void> {
+async function setStatus(id: string, next: 'active' | 'misconfigured' | 'disabled'): Promise<void> {
   const changed = await fixture.owner.withActor(SYSTEM, (trx) =>
     trx
       .updateTable('provider_apps')
@@ -111,23 +111,62 @@ describe('provider-app replace-secret', () => {
     expect(await secrets(id)).toEqual(next);
   });
 
-  it('changes the active app and leaves an older broken one alone', async () => {
+  it('refuses to guess between two apps, lists them, and changes the one a client id names', async () => {
     const broken = await registerSecretApp(deps(), 'linkedin', 'old', 'CANARY_old');
     await setStatus(broken, 'misconfigured');
     const active = await registerSecretApp(deps(), 'linkedin', 'new', 'CANARY_wrong');
-    expect(await replaceAppSecret(deps(), 'linkedin', { clientSecret: 'CANARY_right' })).toBe(
-      active,
+    const next = { clientSecret: 'CANARY_right' };
+    await expect(replaceAppSecret(deps(), 'linkedin', next)).rejects.toThrow(
+      'more than one linkedin app: old (misconfigured), new (active).',
     );
-    expect(await status(broken)).toBe('misconfigured');
+    await expect(replaceAppSecret(deps(), 'linkedin', next, 'none')).rejects.toThrow(
+      'no such linkedin app',
+    );
+    expect((await secrets(active)).clientSecret).toBe('CANARY_wrong');
+    expect(await replaceAppSecret(deps(), 'linkedin', next, 'new')).toBe(active);
+    expect((await secrets(active)).clientSecret).toBe('CANARY_right');
     expect((await secrets(broken)).clientSecret).toBe('CANARY_old');
+    expect(await status(broken)).toBe('misconfigured');
+  });
+
+  it('refuses to bring back an app beside an active one, and does it once that one is gone', async () => {
+    const broken = await registerSecretApp(deps(), 'facebook', 'old', 'CANARY_old');
+    await setStatus(broken, 'misconfigured');
+    const active = await registerSecretApp(deps(), 'facebook', 'new', 'CANARY_new');
+    const next = { clientSecret: 'CANARY_right' };
+    await expect(replaceAppSecret(deps(), 'facebook', next, 'old')).rejects.toThrow(
+      'the facebook app new is active',
+    );
+    expect([await status(broken), (await secrets(broken)).clientSecret]).toEqual([
+      'misconfigured',
+      'CANARY_old',
+    ]);
+    await setStatus(active, 'disabled');
+    expect(await replaceAppSecret(deps(), 'facebook', next)).toBe(broken);
+    expect(await status(broken)).toBe('active');
+  });
+
+  it('changes the named one of two active apps', async () => {
+    const first = await registerSecretApp(deps(), 'tiktok', 'first', 'CANARY_first');
+    await setStatus(first, 'misconfigured');
+    const second = await registerSecretApp(deps(), 'tiktok', 'second', 'CANARY_second');
+    await setStatus(first, 'active');
+    const next = { clientSecret: 'CANARY_right' };
+    expect(await replaceAppSecret(deps(), 'tiktok', next, 'second')).toBe(second);
+    expect((await secrets(second)).clientSecret).toBe('CANARY_right');
+    expect((await secrets(first)).clientSecret).toBe('CANARY_first');
   });
 
   it('refuses a provider with only a disabled app', async () => {
     const id = await registerSecretApp(deps(), 'youtube', '444', 'CANARY_old');
     await setStatus(id, 'disabled');
-    await expect(
-      replaceAppSecret(deps(), 'youtube', { clientSecret: 'CANARY_new' }),
-    ).rejects.toThrow(CommandError);
+    const next = { clientSecret: 'CANARY_new' };
+    await expect(replaceAppSecret(deps(), 'youtube', next)).rejects.toThrow(
+      'no active youtube app',
+    );
+    await expect(replaceAppSecret(deps(), 'youtube', next, '444')).rejects.toThrow(
+      'the youtube app 444 is turned off',
+    );
     expect(await status(id)).toBe('disabled');
   });
 

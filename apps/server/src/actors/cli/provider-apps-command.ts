@@ -153,13 +153,13 @@ async function removeCommand(args: readonly string[]): Promise<void> {
 }
 
 async function replaceSecretCommand(args: readonly string[]): Promise<void> {
-  const { provider, registration } = oneProvider(args);
+  const { provider, registration, clientId } = providerAndClientId(args);
   if (registration.kind !== 'client_secret')
     throw new UsageError((m) => m.provider_without_secret({ provider }));
   const secrets = await readStdinSecrets(registration.stdin);
   const ring = keyring();
   const id = await withOperator((deps) =>
-    replaceAppSecret({ ...deps, keyring: ring }, provider, secrets),
+    replaceAppSecret({ ...deps, keyring: ring }, provider, secrets, clientId),
   );
   process.stdout.write(`${id}\n`);
 }

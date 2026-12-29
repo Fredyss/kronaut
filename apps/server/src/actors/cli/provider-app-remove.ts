@@ -1,10 +1,10 @@
 import { CommandError } from './errors.ts';
+import { namedOrOnly, serverApps } from './provider-app-choice.ts';
 import {
   CLI,
   foreignKeyViolation,
   lockRegistration,
   type ProviderAppCommandDeps,
-  preferredApp,
 } from './provider-app-store.ts';
 
 export async function removeApp(
@@ -14,11 +14,7 @@ export async function removeApp(
 ): Promise<string> {
   const id = await deps.db.withActor(CLI, async (trx) => {
     await lockRegistration(trx, provider);
-    const named = preferredApp(trx, provider).select('client_id');
-    const app = await (wanted === undefined
-      ? named
-      : named.where('client_id', '=', wanted)
-    ).executeTakeFirst();
+    const app = namedOrOnly(await serverApps(trx, provider), provider, wanted);
     if (app === undefined) throw new CommandError((m) => m.provider_app_none({ provider }));
     const { id: appId, client_id: clientId } = app;
     const removal = trx.deleteFrom('provider_apps').where('id', '=', appId).execute();

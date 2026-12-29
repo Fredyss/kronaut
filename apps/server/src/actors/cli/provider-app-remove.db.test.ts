@@ -108,38 +108,65 @@ describe('provider-app remove', () => {
     expect((await apps('bluesky')).map((app) => app.id)).toEqual([moved]);
   });
 
-  it('removes the active app first, then the broken one, then the one turned off, whatever their age', async () => {
-    const active = await registerSecretApp(deps(), 'pinterest', '1', 'CANARY_secret');
-    await change(active, { status: 'misconfigured' });
-    const broken = await registerSecretApp(deps(), 'pinterest', '2', 'CANARY_secret');
-    await change(broken, { status: 'misconfigured' });
-    const off = await registerSecretApp(deps(), 'pinterest', '3', 'CANARY_secret');
-    await change(off, { status: 'disabled' });
-    await change(active, { status: 'active' });
-    expect(await removeApp(deps(), 'pinterest')).toBe(active);
-    expect(await removeApp(deps(), 'pinterest')).toBe(broken);
-    expect(await removeApp(deps(), 'pinterest')).toBe(off);
-    await expect(removeApp(deps(), 'pinterest')).rejects.toThrow(CommandError);
+  it('refuses to guess between two apps, lists them, and removes the one a client id names', async () => {
+    const old = await registerSecretApp(deps(), 'pinterest', '1', 'CANARY_secret');
+    await change(old, { status: 'misconfigured' });
+    const good = await registerSecretApp(deps(), 'pinterest', '2', 'CANARY_secret');
+    const before = await apps('pinterest');
+    await expect(removeApp(deps(), 'pinterest')).rejects.toThrow(
+      'more than one pinterest app: 1 (misconfigured), 2 (active).',
+    );
+    await expect(removeApp(deps(), 'pinterest', '3')).rejects.toThrow('no such pinterest app');
+    expect(await apps('pinterest')).toEqual(before);
+    expect(await removeApp(deps(), 'pinterest', '1')).toBe(old);
+    expect((await apps('pinterest')).map((app) => app.id)).toEqual([good]);
+    expect(await removeApp(deps(), 'pinterest')).toBe(good);
+    await expect(removeApp(deps(), 'pinterest')).rejects.toThrow('no such pinterest app');
   });
+
+  it.each(['misconfigured', 'disabled'] as const)(
+    'removes an only app that is %s',
+    async (status) => {
+      const id = await registerSecretApp(deps(), 'tiktok', status, 'CANARY_secret');
+      await change(id, { status });
+      expect(await removeApp(deps(), 'tiktok')).toBe(id);
+    },
+  );
 
   it('removes the app a client id names, beside one that has channels', async () => {
     const old = await registerSecretApp(deps(), 'facebook', '111', 'CANARY_secret');
     await change(old, { status: 'misconfigured' });
     const used = await registerSecretApp(deps(), 'facebook', '222', 'CANARY_secret');
     await fixture.connectAccount(used, { provider: 'facebook' });
-    await expect(removeApp(deps(), 'facebook')).rejects.toThrow('the facebook app 222,');
-    await expect(removeApp(deps(), 'facebook', '333')).rejects.toThrow('no such facebook app');
+    await expect(removeApp(deps(), 'facebook', '222')).rejects.toThrow('the facebook app 222,');
     expect(await removeApp(deps(), 'facebook', '111')).toBe(old);
     expect((await apps('facebook')).map((app) => app.id)).toEqual([used]);
   });
 
-  it('is named by the refusal of register with the app that stands in the way', async () => {
-    const off = await registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret');
-    await change(off, { status: 'disabled' });
-    const other = await registerSecretApp(deps(), 'youtube', '2', 'CANARY_secret');
-    await change(other, { status: 'misconfigured' });
-    await expect(registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret')).rejects.toThrow(
-      'provider-app remove youtube --client-id 1 first',
+  it('is what register names for the app in the way, with replace-secret unless that app is off', async () => {
+    const old = await registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret');
+    await change(old, { status: 'misconfigured' });
+    await registerSecretApp(deps(), 'youtube', '2', 'CANARY_secret');
+    const broken = registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret');
+    await expect(broken).rejects.toThrow('provider-app remove youtube --client-id 1 first');
+    await expect(broken).rejects.toThrow('provider-app replace-secret youtube --client-id 1,');
+    const other = await apps('youtube');
+    await change(other.find((app) => app.client_id === '2')?.id ?? '', { status: 'misconfigured' });
+    await change(old, { status: 'disabled' });
+    const off = registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret');
+    await expect(off).rejects.toThrow(
+      'the youtube app 1 is turned off; to register it again, run provider-app remove youtube --client-id 1 first',
+    );
+  });
+
+  it('names the app with the given client id, not an older active one', async () => {
+    const older = await registerSecretApp(deps(), 'instagram', '1', 'CANARY_secret');
+    await change(older, { status: 'misconfigured' });
+    const given = await registerSecretApp(deps(), 'instagram', '2', 'CANARY_secret');
+    await change(older, { status: 'active' });
+    await change(given, { status: 'misconfigured' });
+    await expect(registerSecretApp(deps(), 'instagram', '2', 'CANARY_secret')).rejects.toThrow(
+      'provider-app replace-secret instagram --client-id 2,',
     );
   });
 

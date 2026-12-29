@@ -122,8 +122,9 @@ export async function registerSecretApp(
   const register = deps.db.withActor(CLI, async (trx) => {
     await lockRegistration(trx, provider);
     const existing = instanceApps(trx, provider)
-      .select('client_id')
-      .where((eb) => eb.or([eb('status', '=', 'active'), eb('client_id', '=', clientId)]));
+      .select(['client_id', 'status'])
+      .where((eb) => eb.or([eb('status', '=', 'active'), eb('client_id', '=', clientId)]))
+      .orderBy((eb) => eb('client_id', '=', clientId), 'desc');
     refuseExisting(await existing.executeTakeFirst(), provider);
     const appId = await insertInstanceApp(trx, provider, clientId);
     await trx
