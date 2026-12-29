@@ -54,10 +54,18 @@ function decodeEntity(entity: string, name: string): string {
     : entity;
 }
 
-// Past the last `>` no tag can close, and looking for its end from each `<` there would take quadratic time.
 function withoutTags(html: string): string {
-  const end = html.lastIndexOf('>') + 1;
-  return html.slice(0, end).replace(/<[^>]*>/g, '') + html.slice(end);
+  const kept: string[] = [];
+  let at = 0;
+  for (;;) {
+    const open = html.indexOf('<', at);
+    const close = open === -1 ? -1 : html.indexOf('>', open);
+    if (close === -1) break;
+    kept.push(html.slice(at, open));
+    at = close + 1;
+  }
+  kept.push(html.slice(at));
+  return kept.join('');
 }
 
 export function plainContent(html: string): string {
