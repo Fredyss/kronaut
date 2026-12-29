@@ -880,7 +880,7 @@ export const system_guide_facebook_step_6 = /** @type {((inputs?: System_Guide_F
 /**
 * | output |
 * | --- |
-* | "In Meta for Developers, open an app that already has Instagram login, or create one with the use case \"Manage messaging & content on Instagram\". Open Use cas..." |
+* | "In Meta for Developers, open an app that already has Instagram login, or create one with the use case \"Manage messaging & content on Instagram\". Look for \"AP..." |
 *
 * @param {System_Guide_Instagram_Step_1Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -895,7 +895,7 @@ export const system_guide_instagram_step_1 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "Add the permissions listed below to the use case." |
+* | "Give the app the permissions listed below." |
 *
 * @param {System_Guide_Instagram_Step_2Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
