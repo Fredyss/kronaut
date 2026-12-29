@@ -91,7 +91,7 @@ The setup itself:
 1. The page shows a QR code and the same secret as text.
 2. The person enters the code that their app shows. Only then is anything stored.
 3. The page shows ten recovery codes once, with buttons to copy and download, and a checkbox "I saved them" before it goes on.
-4. Every other session of the person ends. This one continues, counts as opened with `totp` and as just authenticated. Its right to set up ends in the same transaction, so a further change needs password and code.
+4. Every other session of the person ends. This one continues with a new cookie, counts as opened with `totp` and as just authenticated. Its right to set up ends in the same transaction, so a further change needs password and code.
 5. The person gets an email, if mail is set up.
 
 If the answer of step 2 gets lost on the way, the factor is set up but the codes were never seen. The person then makes new ones.
@@ -116,7 +116,7 @@ A person who must have a second factor and has none sees a bar above the app: "A
 
 ### Checking keys and agents
 
-After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
+After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". An agent whose app Kronaut couldn't check says "Not verified", because anyone can give an app a known name, and the page names the host its sign-in went to. A workspace closed for deletion counts too (ADR-0113). Its keys can be revoked only once it is open again, and undoing the deletion doesn't ask again about a key the person already confirmed. One that waits for its confirmation after a restore (ADR-0111) is listed too. They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
 
 - a password change or reset;
 - the first factor, or a replaced or removed one;
@@ -197,13 +197,13 @@ It checks a secret the person has just been shown, so there is nothing to guess 
 | Right code | factor stored, `totp_last_step` set to this code's step, clean counts, new recovery codes, the session's right ends | 200 with the recovery codes |
 | Wrong code | nothing stored; the same setup can be tried again until it expires | 422, `body.code` `incorrect` |
 | Setup expired, forged, from another session, or older than a password or factor change | nothing stored; the page starts again | 422, `body.code` `setup_expired` |
-| The same setup confirmed twice at once | one after the other through the row lock | one 200, one 422 `setup_expired` |
+| The same setup confirmed twice at once | one after the other through the row lock | one 200, one 401, because the first gave the session a new cookie |
 
 The code isn't compared with the old app's `totp_last_step`: that step belongs to the old secret, and both apps show codes for the same 30 seconds.
 
 ## Data
 
-Slice 1 and slice 2 each add a migration, with the next free number.
+Slices 1, 2 and 4 add migrations, with the next free numbers.
 
 **Slice 1:**
 
@@ -218,9 +218,14 @@ Slice 1 and slice 2 each add a migration, with the next free number.
 - `second_factor_missing(p_rp_id text)`: id and address of each member who must have a second factor and has none. Operator only. `p_rp_id` is unused until step 3, when passkeys count.
 - `second_factor_clear(p_user uuid)`: locks the user's row, deletes recovery codes, TOTP seed, counters, switched-off marks and sessions of one person, and writes `cli.second_factor_cleared`. It returns false instead while someone may be guessing codes: the newest `auth.code_failed` is compared with the newest password event by id. Operator only.
 - A partial index on `security_events (user_id, id DESC)` for the four factor events, in a migration of its own.
-- `instance_mark_restored()` also deletes every row of `sessions`. A restore to before slice 2 brings the older function back. `restore-complete` then still pauses publishing, sees that `second_factor_clear` doesn't exist, ends with an error and tells the operator to run `migrate` and then `restore-complete` again. It doesn't refuse up front, because the pause must come before the app starts.
+- `instance_mark_restored()` also deletes every row of `sessions`. A restore to before slice 2 brings the older function back. `restore-complete` then still pauses publishing, sees that the schema can't end them all (`restore_pause_access()`, the newest part of a restore, doesn't exist), ends with an error and tells the operator to run `migrate` and then `restore-complete` again. It doesn't refuse up front, because the pause must come before the app starts.
 
-**Locks:** every path takes the user's row before any session row, `second_factor_clear` included. Confirming and the password change lock their session first today, so slice 1 turns them round.
+**Slice 4:**
+
+- `auth_sponsored_grants(p_user uuid)`: the active keys and agents a person sponsors in every workspace, with `can_revoke`, the checked host of an agent's app and the host its sign-in went to. Only the acting user gets an answer. Row-level security shows the app one workspace at a time, so the list needs a function.
+- A partial index on `security_events (user_id, id DESC)` for the events that call for a check and for `user.access_reviewed`, in a migration of its own.
+
+**Locks:** every path takes the user's row before any session row, `second_factor_clear` included. Confirming and the password change lock their session first today, so slice 1 turns them round. Creating a key or an agent and confirming the check of slice 4 also take one advisory lock per sponsor, the confirmation after the user's row.
 
 **Making a session:** each route that makes one (`/login`, `/login/code`, `/setup-link/open`, `/password`) locks the user's row in the transaction that inserts it, and checks there that the password hash and the newest factor event are still the ones it judged by. So no session made with a password alone survives a setup that ran beside it.
 
@@ -230,10 +235,10 @@ Slice 1 and slice 2 each add a migration, with the next free number.
 
 - **The TOTP seed** is sealed like every credential (ADR-0021), with the user id in both id places of the AAD and `totp` as the provider. `packages/credentials` doesn't change.
 - **A recovery code** is 80 random bits, shown as four groups of four characters without the letters I, L, O and U. Only an HMAC over the user id and the code is stored, under the new purpose key `recovery-code/v1`.
-- **Tokens without a table:** the challenge, the setup link and the unconfirmed secret are HMAC-signed like the reset link, each under its own purpose key (`sign-in-challenge/v1`, `setup-link/v1`, `totp-setup/v1`). Each is bound to the user, an expiry, the password hash and the id of the person's newest **factor event** in `security_events`, or its absence. Factor events are `user.second_factor_added`, `user.second_factor_replaced`, `user.second_factor_removed` and `cli.second_factor_cleared`. Every one moves the binding forward, while the TOTP nonce would return to "absent" after a removal or a clear and wake old links. The newest is the highest id: `uuidv7()` reads the clock when the row is written, and each writer holds the lock on the user's row by then. A clear writes its event even when there was nothing to clear. The unconfirmed secret lives 10 minutes and is also bound to the session and to what allowed it. One started on the session's right ends with that right.
+- **Tokens without a table:** the challenge, the setup link and the unconfirmed secret are HMAC-signed like the reset link, each under its own purpose key (`sign-in-challenge/v1`, `setup-link/v1`, `totp-setup/v1`). Each is bound to the user, an expiry, the password hash and the id of the person's newest **factor event** in `security_events`, or its absence, and the last restore (`restore_epoch` and `restore_id` in `instance_state`). Factor events are `user.second_factor_added`, `user.second_factor_replaced`, `user.second_factor_removed` and `cli.second_factor_cleared`. Every one moves the binding forward, while the TOTP nonce would return to "absent" after a removal or a clear and wake old links. The newest is the highest id: `uuidv7()` reads the clock when the row is written, and each writer holds the lock on the user's row by then. A clear writes its event even when there was nothing to clear. The unconfirmed secret lives 10 minutes and is also bound to the session and to what allowed it. One started on the session's right ends with that right.
 - **"Works once" for a setup link:** opening it writes `user.setup_link_opened` with the first 128 bits of the link's SHA-256, under a lock on the user's row. A second opening finds that row.
 - **The wait after a wrong code** uses `rate_buckets` like step 1: `endpoint:login:code:<kind>:<hex>`. The count itself lives on `users`, because it must outlast the purge of idle buckets.
-- **Whether keys and agents still need a check** is derived from `security_events`: E is the newest event that calls for one, R the newest `user.access_reviewed`. It is due while an active key or grant they sponsor was created at most two minutes after E, and R is older than E or older than that key or grant. Without E nothing is due. Keys and grants are read only when R is missing or less than two minutes newer than E. A first password writes `user.password_reset` with `first: true` in its detail and isn't an E. No new column.
+- **Whether keys and agents still need a check** is derived from `security_events`: E is the newest event that calls for one, R the newest `user.access_reviewed`. It is due while an active key or grant they sponsor was created at most two minutes after E, and R is older than E or older than that key or grant. The times of E and R are read from their ids, which the database writes, so all of it compares on one clock. R and a key are compared by the time in their ids, because `created_at` is when the transaction that made the key began; one from the same millisecond counts as newer. Without E nothing is due. Keys and grants are read only when R is missing or less than two minutes newer than E. A first password writes `user.password_reset` with `first: true` in its detail and isn't an E. No new column.
 
 ## Interfaces
 

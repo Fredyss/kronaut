@@ -1,0 +1,3 @@
+packages/i18n/src/paraglide*/** linguist-generated
+packages/sdk/src/gen/** linguist-generated
+packages/db/src/schema.gen.ts linguist-generated

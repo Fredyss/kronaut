@@ -51,7 +51,12 @@ async function repeatLeftovers(trx: TenantDb, workspaceId: string): Promise<numb
     .where('g.workspace_id', '=', workspaceId)
     .where('g.kind', '=', 'oauth')
     .where('g.revoked_at', 'is not', null)
-    .where('d.state', '=', 'scheduled')
+    .where((eb) =>
+      eb.or([
+        eb('d.state', '=', 'scheduled'),
+        eb.and([eb('d.state', '=', 'retry_wait'), eb('d.published_at', 'is not', null)]),
+      ]),
+    )
     .execute();
   for (const grant of left) {
     await repeatConnectionEnded(trx, {

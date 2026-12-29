@@ -103,6 +103,15 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Incident_Tier_Not_EnrolledInputs */
 /** @typedef {{}} System_Incidents_EmptyInputs */
 /** @typedef {{}} System_Incidents_TitleInputs */
+/** @typedef {{}} System_Network_BackInputs */
+/** @typedef {{}} System_Network_ConnectInputs */
+/** @typedef {{}} System_Network_StatusInputs */
+/** @typedef {{}} System_Network_TitleInputs */
+/** @typedef {{}} System_Network_UnknownInputs */
+/** @typedef {{}} System_Networks_IntroInputs */
+/** @typedef {{}} System_Networks_Open_GuideInputs */
+/** @typedef {{}} System_Networks_OthersInputs */
+/** @typedef {{}} System_Networks_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
 /** @typedef {{}} System_Provider_App_ActiveInputs */
@@ -520,7 +529,7 @@ export const system_guide_caveat_legal_entity = /** @type {((inputs?: System_Gui
 /**
 * | output |
 * | --- |
-* | "The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on." |
+* | "The network says newly created apps can't use the login Kronaut needs. If your app's setup doesn't offer it, you can't connect an account yet." |
 *
 * @param {System_Guide_Caveat_Login_AvailabilityInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -880,7 +889,7 @@ export const system_guide_facebook_step_6 = /** @type {((inputs?: System_Guide_F
 /**
 * | output |
 * | --- |
-* | "In Meta for Developers, create an app of the Business type and add the Instagram use case with \"API setup with Instagram login\"." |
+* | "In Meta for Developers, open an app that already has Instagram login, or create one with the use case \"Manage messaging & content on Instagram\". Look for \"AP..." |
 *
 * @param {System_Guide_Instagram_Step_1Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -895,7 +904,7 @@ export const system_guide_instagram_step_1 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "Give the use case the permissions listed below." |
+* | "Give the app the permissions listed below." |
 *
 * @param {System_Guide_Instagram_Step_2Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -910,7 +919,7 @@ export const system_guide_instagram_step_2 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "In the business login settings, add the callback URL below as a redirect URI. It must match exactly." |
+* | "In \"API setup with Instagram login\", open \"Set up Instagram business login\", then \"Business login settings\". Add the callback URL below under \"OAuth redirect..." |
 *
 * @param {System_Guide_Instagram_Step_3Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -925,7 +934,7 @@ export const system_guide_instagram_step_3 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "In the same settings, set the deauthorize callback URL to {deauthorizeUrl} and the data deletion request URL to {deletionUrl}." |
+* | "Look at the next two fields first. If they already hold another service's addresses, use a different app, because replacing them cuts that service off from M..." |
 *
 * @param {System_Guide_Instagram_Step_4Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -940,7 +949,7 @@ export const system_guide_instagram_step_4 = /** @type {((inputs: System_Guide_I
 /**
 * | output |
 * | --- |
-* | "Add a public Instagram professional account as an Instagram Tester." |
+* | "Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instag..." |
 *
 * @param {System_Guide_Instagram_Step_5Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -955,7 +964,7 @@ export const system_guide_instagram_step_5 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server." |
+* | "In \"Business login settings\", copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server." |
 *
 * @param {System_Guide_Instagram_Step_6Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1661,6 +1670,141 @@ export const system_incidents_title = /** @type {((inputs?: System_Incidents_Tit
 /**
 * | output |
 * | --- |
+* | "All networks" |
+*
+* @param {System_Network_BackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_back = /** @type {((inputs?: System_Network_BackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_BackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_back(inputs)
+	if (locale === "cs") return __cs.system_network_back(inputs)
+	return __en.system_network_back(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connect a channel" |
+*
+* @param {System_Network_ConnectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_connect = /** @type {((inputs?: System_Network_ConnectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_ConnectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_connect(inputs)
+	if (locale === "cs") return __cs.system_network_connect(inputs)
+	return __en.system_network_connect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Server app" |
+*
+* @param {System_Network_StatusInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_status = /** @type {((inputs?: System_Network_StatusInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_StatusInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_status(inputs)
+	if (locale === "cs") return __cs.system_network_status(inputs)
+	return __en.system_network_status(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set up a network" |
+*
+* @param {System_Network_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_title = /** @type {((inputs?: System_Network_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_title(inputs)
+	if (locale === "cs") return __cs.system_network_title(inputs)
+	return __en.system_network_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This network has no setup guide." |
+*
+* @param {System_Network_UnknownInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_unknown = /** @type {((inputs?: System_Network_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_unknown(inputs)
+	if (locale === "cs") return __cs.system_network_unknown(inputs)
+	return __en.system_network_unknown(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Each network needs an app on this server before anyone can connect a channel. You set it up once per network." |
+*
+* @param {System_Networks_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_intro = /** @type {((inputs?: System_Networks_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_intro(inputs)
+	if (locale === "cs") return __cs.system_networks_intro(inputs)
+	return __en.system_networks_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Setup guide" |
+*
+* @param {System_Networks_Open_GuideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_open_guide = /** @type {((inputs?: System_Networks_Open_GuideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_Open_GuideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_open_guide(inputs)
+	if (locale === "cs") return __cs.system_networks_open_guide(inputs)
+	return __en.system_networks_open_guide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Mastodon needs no setup. For Telegram, each workspace adds its own bot under Own apps." |
+*
+* @param {System_Networks_OthersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_others = /** @type {((inputs?: System_Networks_OthersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_OthersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_others(inputs)
+	if (locale === "cs") return __cs.system_networks_others(inputs)
+	return __en.system_networks_others(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Networks" |
+*
+* @param {System_Networks_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_title = /** @type {((inputs?: System_Networks_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_title(inputs)
+	if (locale === "cs") return __cs.system_networks_title(inputs)
+	return __en.system_networks_title(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "No data" |
 *
 * @param {System_No_DataInputs} inputs
@@ -1691,7 +1835,7 @@ export const system_ok = /** @type {((inputs?: System_OkInputs, options?: { loca
 /**
 * | output |
 * | --- |
-* | "Server app active" |
+* | "Set up" |
 *
 * @param {System_Provider_App_ActiveInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1706,7 +1850,7 @@ export const system_provider_app_active = /** @type {((inputs?: System_Provider_
 /**
 * | output |
 * | --- |
-* | "Server app disabled" |
+* | "Turned off" |
 *
 * @param {System_Provider_App_DisabledInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1721,7 +1865,7 @@ export const system_provider_app_disabled = /** @type {((inputs?: System_Provide
 /**
 * | output |
 * | --- |
-* | "Server app misconfigured" |
+* | "Needs fixing" |
 *
 * @param {System_Provider_App_MisconfiguredInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1736,7 +1880,7 @@ export const system_provider_app_misconfigured = /** @type {((inputs?: System_Pr
 /**
 * | output |
 * | --- |
-* | "No server app" |
+* | "Not set up" |
 *
 * @param {System_Provider_App_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1796,7 +1940,7 @@ export const system_provider_apps_empty = /** @type {((inputs?: System_Provider_
 /**
 * | output |
 * | --- |
-* | "Network apps" |
+* | "Networks on this server" |
 *
 * @param {System_Provider_Apps_TitleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

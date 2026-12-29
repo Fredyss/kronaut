@@ -293,6 +293,7 @@ INSERT INTO expected_definer VALUES
   ('auth_login_lookup(text)', true, false),
   ('auth_create_user(text,text,text,text,text)', true, false),
   ('auth_user_workspaces(uuid)', true, false),
+  ('auth_sponsored_grants(uuid)', true, false),
   ('workspace_member_profiles()', true, false),
   ('workspace_member_email(text)', true, false),
   ('provision_organization(text,text,text,text)', true, false),
@@ -300,7 +301,14 @@ INSERT INTO expected_definer VALUES
   ('instance_fence(uuid)', true, false),
   ('instance_pause()', false, true),
   ('instance_mark_restored()', false, true),
-  ('instance_release(uuid)', false, true),
+  ('restore_end_review_links()', false, false),
+  ('restore_pause_access()', false, false),
+  ('restore_hold_posts()', false, false),
+  ('restore_hold_feeds()', false, false),
+  ('restore_pause_webhooks()', false, false),
+  ('instance_release(uuid,text)', false, true),
+  ('instance_mark_copy(uuid)', false, false),
+  ('restore_hold_moved_posts(text)', false, false),
   ('second_factor_missing(text)', false, true),
   ('second_factor_clear(uuid)', false, true),
   ('sweep_due_destinations(integer)', true, false),
@@ -488,7 +496,7 @@ SELECT pg_temp.must('TEN-06 batch capped at 1000', (SELECT count(*) FROM sweep_d
 SELECT pg_temp.must('TEN-06 negative limit returns nothing', (SELECT count(*) FROM sweep_due_destinations(-1)) = 0);
 
 -- TEN-07: the app may only fence (pause); release and restore marking are operator-only.
-SELECT pg_temp.must_fail('TEN-07 app cannot release', $$SELECT instance_release(gen_random_uuid())$$, '42501');
+SELECT pg_temp.must_fail('TEN-07 app cannot release', $$SELECT instance_release(gen_random_uuid(), '2026a')$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot mark restored', $$SELECT instance_mark_restored()$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot list who lacks a second factor', $$SELECT * FROM second_factor_missing('x')$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot clear a second factor', $$SELECT second_factor_clear(gen_random_uuid())$$, '42501');
@@ -496,9 +504,20 @@ SELECT pg_temp.must_fail('TEN-07 app cannot pause directly', $$SELECT instance_p
 SELECT pg_temp.must_fail('TEN-07 app cannot write instance_state', $$UPDATE instance_state SET publishing_paused = false$$, '42501');
 SELECT pg_temp.must('TEN-07 first fence adopts the id', instance_fence('00000000-0000-7000-8000-00000000f001') = false);
 SELECT pg_temp.must('TEN-07 same id stays running', instance_fence('00000000-0000-7000-8000-00000000f001') = false);
+SAVEPOINT copied;
 SELECT pg_temp.must('TEN-07 other id pauses', instance_fence('00000000-0000-7000-8000-00000000f002') = true);
 SELECT pg_temp.must('TEN-07 pause reason recorded',
   (SELECT paused_reason FROM instance_state) = 'instance_id_mismatch');
+RESET ROLE;
+SELECT pg_temp.must('RES-05 another id ends every session', NOT EXISTS (SELECT 1 FROM sessions));
+SELECT pg_temp.must('TEN-07 instance actions are logged',
+  EXISTS (SELECT 1 FROM security_events WHERE kind = 'instance.fenced'));
+-- What follows needs the pause and the sessions.
+ROLLBACK TO SAVEPOINT copied;
+RESET ROLE;
+UPDATE instance_state SET publishing_paused = true, paused_reason = 'instance_id_mismatch',
+       marked_instance_id = '00000000-0000-7000-8000-00000000f002';
+SET ROLE kronaut_app;
 
 SELECT pg_temp.must('AR-03 due sweep empty while paused', NOT EXISTS (SELECT 1 FROM sweep_due_destinations(10)));
 SELECT pg_temp.must('AR-03 lease sweep empty while paused', NOT EXISTS (SELECT 1 FROM sweep_expired_leases(10)));
@@ -525,7 +544,20 @@ SELECT set_config('app.workspace_id', '', false);
 SELECT instance_pause();
 SELECT pg_temp.must('TEN-07 operator pause keeps the original reason',
   (SELECT paused_reason FROM instance_state) = 'instance_id_mismatch');
-SELECT instance_release('00000000-0000-7000-8000-00000000f002');
+-- The rows above have no post, so the release that marks them runs without the foreign key checks.
+RESET ROLE;
+SET session_replication_role = replica;
+SET ROLE kronaut_operator;
+SELECT pg_temp.must('RES-05 a marked copy is released', instance_release('00000000-0000-7000-8000-00000000f002', '2026a'));
+RESET ROLE;
+SET session_replication_role = origin;
+SELECT pg_temp.must('RES-02 the release holds what is past due, in flight or timed by other zone rules, and nothing else',
+  (SELECT count(*) >= 1000 AND bool_and(restore_held = (state IN ('publishing','verifying')
+     OR (state = 'blocked' AND state_reason = 'restore_quarantine')
+     OR (state IN ('scheduled','retry_wait') AND run_at <= now())
+     OR (state = 'scheduled' AND scheduled_tz IS NOT NULL AND tzdb_version IS DISTINCT FROM '2026a'
+       AND run_at <= now() + interval '1 day'))) FROM post_destinations));
+SET ROLE kronaut_operator;
 SELECT pg_temp.must('TEN-07 operator release adopts the new id',
   (SELECT NOT publishing_paused AND instance_id = '00000000-0000-7000-8000-00000000f002' FROM instance_state));
 SELECT pg_temp.must('TEN-07 mark restored bumps the epoch', instance_mark_restored() = 1);
@@ -536,7 +568,7 @@ SELECT pg_temp.must('TEN-07 mark restored ends every session', NOT EXISTS (SELEC
 INSERT INTO sessions SELECT * FROM kept_sessions;
 SELECT pg_temp.must('TEN-07 instance actions are logged',
   (SELECT array_agg(kind ORDER BY occurred_at, kind) FROM security_events WHERE kind LIKE 'instance.%')
-  @> ARRAY['instance.fenced','instance.paused','instance.released','instance.restored']);
+  @> ARRAY['instance.paused','instance.released','instance.restored']);
 
 -- AR-01: direct reads and writes on protected global tables fail or see only the caller's own rows.
 SET ROLE kronaut_app;
@@ -597,6 +629,10 @@ SELECT pg_temp.must_fail('auth: workspace picker refuses another user',
   $$SELECT * FROM auth_user_workspaces('00000000-0000-7000-8000-000000000003')$$, 'KR006');
 SELECT pg_temp.must_fail('auth: workspace picker refuses a null user',
   $$SELECT * FROM auth_user_workspaces(NULL)$$, 'KR006');
+SELECT pg_temp.must_fail('auth: sponsored grants refuse another user',
+  $$SELECT * FROM auth_sponsored_grants('00000000-0000-7000-8000-000000000003')$$, 'KR006');
+SELECT pg_temp.must_fail('auth: sponsored grants refuse a null user',
+  $$SELECT * FROM auth_sponsored_grants(NULL)$$, 'KR006');
 SELECT pg_temp.must('auth: login lookup', (SELECT user_id FROM auth_login_lookup('b@x')) = :U2);
 SELECT pg_temp.must('auth: valid session', (SELECT user_id FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = :U2);
 SELECT pg_temp.must('auth: session tells how it was opened', (SELECT opened_with FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = 'password');

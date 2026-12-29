@@ -14,13 +14,14 @@ import {
   PASSWORD,
   type TestInstance,
 } from '../../base/http/testing.ts';
-import { issueResetToken } from '../../identity/auth/reset-token.ts';
+import { issueResetToken } from '../../identity/auth/one-time-tokens/reset-token.ts';
 import { lockAccount } from '../../identity/auth/second-factor/account.ts';
 import {
   addTestFactor,
   addTestRecoveryCode,
   codeCounts,
 } from '../../identity/auth/second-factor/testing.ts';
+import { NEVER_RESTORED } from '../../identity/auth/testing.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
 import { clearSecondFactor, missingSecondFactor, secondFactorLink } from './second-factor.ts';
@@ -101,6 +102,7 @@ async function resetPassword(id: string, password = NEW_PASSWORD, status = 200):
   const token = issueResetToken(instance.deps.keys.reset, {
     userId: id,
     passwordHash: user?.passwordHash ?? null,
+    restored: NEVER_RESTORED,
     now: Temporal.Now.instant(),
   });
   expect((await post('password', { token, password })).status).toBe(status);

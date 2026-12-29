@@ -152,6 +152,21 @@ describe('startServer', () => {
     }
   });
 
+  it('checks the times against its own zone rules at every worker start (RES-02)', async () => {
+    await owner.withActor({ kind: 'cli' }, (trx) =>
+      trx.deleteFrom('cron_runs').where('task', '=', CRON_TASKS.tzRecompute).execute(),
+    );
+    const server = await startServer(config('worker', 'start-times'), { logger, onFailure, env });
+    try {
+      await vi.waitFor(
+        async () => expect(await lastRun(CRON_TASKS.tzRecompute)).toMatchObject({ outcome: 'ok' }),
+        { timeout: 10_000, interval: 100 },
+      );
+    } finally {
+      await server.stop();
+    }
+  });
+
   it('lets a media upload past the default body limit', async () => {
     const server = await startServer(config('api', 'start-upload'), { logger, onFailure, env });
     try {

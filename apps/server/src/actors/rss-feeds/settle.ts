@@ -33,17 +33,19 @@ export type CheckOutcome = 'skipped' | 'not_modified' | 'checked' | 'failed' | '
 
 interface LockedFeed extends PostingFeed {
   readonly failing_since: Date | null;
+  readonly restore_held: boolean;
 }
 
 async function lockFeed(trx: TenantDb, settling: Settling): Promise<LockedFeed | null> {
   const { ref } = settling;
   const feed = await trx
     .selectFrom('rss_feeds')
-    .select(['owner_user_id', 'mode', 'template', 'failing_since'])
+    .select(['owner_user_id', 'mode', 'template', 'failing_since', 'restore_held'])
     .where('workspace_id', '=', ref.workspaceId)
     .where('id', '=', ref.feedId)
     .where('state', '=', 'active')
     .where('url', '=', settling.url)
+    .where(sql<boolean>`not instance_paused()`)
     .forUpdate()
     .executeTakeFirst();
   if (feed === undefined) return null;
@@ -57,7 +59,8 @@ async function lockFeed(trx: TenantDb, settling: Settling): Promise<LockedFeed |
     .where('c.feed_id', '=', ref.feedId)
     .orderBy('a.id')
     .execute();
-  return { ...feed, channels };
+  // What was posted after the backup looks new here, so a person decides about it (ADR-0020).
+  return { ...feed, mode: feed.restore_held ? 'draft' : feed.mode, channels };
 }
 
 function feedUpdate(trx: TenantDb, ref: FeedRef) {
@@ -74,12 +77,19 @@ async function pause(trx: TenantDb, ref: FeedRef, reason: 'owner_lost' | 'fetch_
   await auditFeed(trx, null, { ref, action: 'rss_feed.paused', args: { reason } });
 }
 
-async function recordFailure(trx: TenantDb, s: Settling, feed: LockedFeed, kind: FeedError) {
+async function recordFailure(
+  trx: TenantDb,
+  s: Settling,
+  feed: LockedFeed,
+  kind: FeedError,
+): Promise<CheckOutcome> {
   const since = feed.failing_since ?? toDate(s.now);
   const limit = s.now.subtract({ hours: FAILING_HOURS });
+  const at = toDate(s.now);
   await feedUpdate(trx, s.ref)
-    .set({ last_error: kind, failing_since: since, last_checked_at: toDate(s.now) })
+    .set({ last_error: kind, failing_since: since, last_checked_at: at })
     .execute();
+  await touchAll(trx, { ...s.ref, at });
   const log = { task: 'rss', feed: encodePublicId('rssFeed', s.ref.feedId), kind };
   s.logger.warn(log, 'an RSS feed could not be checked');
   const started = Temporal.Instant.fromEpochMilliseconds(since.getTime());
@@ -145,15 +155,26 @@ async function postNew(
   return { complete, paused: false };
 }
 
+interface Settled {
+  readonly outcome: CheckOutcome;
+  readonly complete: boolean;
+}
+
 // Validators are kept only once every new item is recorded; a 304 would hide the rest.
-async function settleFetched(trx: TenantDb, s: Settling, budgeted: Budgeted, fetched: Fetched) {
+async function settleFetched(
+  trx: TenantDb,
+  s: Settling,
+  budgeted: Budgeted,
+  fetched: Fetched,
+): Promise<Settled> {
   const at = toDate(s.now);
   const healthy = { last_checked_at: at, last_error: null, failing_since: null };
   if (fetched.kind === 'not_modified') {
     await touchAll(trx, { ...s.ref, at });
     await feedUpdate(trx, s.ref).set(healthy).execute();
-    return 'not_modified';
+    return { outcome: 'not_modified', complete: false };
   }
+  if (fetched.items.length === 0) await touchAll(trx, { ...s.ref, at });
   const { complete, paused } = await postNew(trx, s, budgeted, fetched.items);
   const validators = complete
     ? { etag: fetched.etag, last_modified: fetched.lastModified }
@@ -161,7 +182,8 @@ async function settleFetched(trx: TenantDb, s: Settling, budgeted: Budgeted, fet
   await feedUpdate(trx, s.ref)
     .set({ ...healthy, ...validators })
     .execute();
-  return paused ? 'paused' : 'checked';
+  // An empty answer doesn't show that a feed has caught up: its site may still be coming back too.
+  return { outcome: paused ? 'paused' : 'checked', complete: complete && fetched.items.length > 0 };
 }
 
 function revisit(trx: TenantDb, s: Settling, feed: LockedFeed) {
@@ -197,6 +219,18 @@ async function ownerLost(trx: TenantDb, s: Settling): Promise<CheckOutcome> {
   return 'paused';
 }
 
+// An item still retrying here is no longer in the feed; if it came back later, it would post by itself.
+async function letGo(trx: TenantDb, ref: FeedRef) {
+  await trx
+    .updateTable('rss_items')
+    .set({ outcome: 'failed', error_code: 'item_failed' })
+    .where('workspace_id', '=', ref.workspaceId)
+    .where('feed_id', '=', ref.feedId)
+    .where('outcome', '=', 'retrying')
+    .execute();
+  await feedUpdate(trx, ref).set({ restore_held: false }).execute();
+}
+
 // Revisited requests and images still being fetched come first, so newer items can't overtake them.
 export async function settleCheck(
   trx: TenantDb,
@@ -210,13 +244,16 @@ export async function settleCheck(
   const pending = await settlePending(trx, s, feed, PER_CHECK - revisited.acted);
   if (pending.ownerLost) return await ownerLost(trx, s);
   const budget = PER_CHECK - revisited.acted - pending.used;
-  const outcome =
+  const { outcome, complete } =
     typeof fetched === 'string'
-      ? await recordFailure(trx, s, feed, fetched)
+      ? { outcome: await recordFailure(trx, s, feed, fetched), complete: false }
       : await settleFetched(trx, s, { feed, budget }, fetched);
-  if (outcome !== 'paused' && (await hasPending(trx, s.ref))) {
+  if (outcome === 'paused') return outcome;
+  if (await hasPending(trx, s.ref)) {
     const job = { workspaceId: s.ref.workspaceId, id: s.ref.feedId };
     await enqueueFeedCheck(trx, job, toDate(s.now.add({ minutes: REQUEUE_MINUTES })));
+  } else if (feed.restore_held && complete) {
+    await letGo(trx, s.ref);
   }
   return outcome;
 }

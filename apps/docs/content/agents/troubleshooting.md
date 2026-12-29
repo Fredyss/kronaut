@@ -6,6 +6,7 @@ What the common answers mean and what to do about each.
 |---|---|---|
 | `401` | The key is wrong, expired or revoked. | Create a new key and put it in the app. |
 | `403` on every request | The key lacks **See posts**, the person who made it left the workspace, or the address isn't the public one. | Check the address on **Settings → API keys**. If it's right, create a key with **See posts**. |
+| `403` with `grant_paused` | The server was restored from a backup, and nobody has confirmed this key or agent since. | An owner or admin opens **Settings → API keys** and selects **Confirm**. |
 | `403` or a login page behind Cloudflare | Cloudflare refused the request before Kronaut saw it. | Check the service token and its policy in [Cloudflare](/self-hosting/cloudflare#machine-access-scripts-and-mcp-clients). |
 | A tool is missing, or `forbidden` with `scope_missing` | The key lacks that permission. | Create a new key. The permissions of a key can't be changed. |
 | `approval_required` | Nobody approved this version, or the post changed after the approval. | Ask again with `request_approval`. |

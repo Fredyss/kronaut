@@ -17,6 +17,7 @@ import {
 } from '../../../infrastructure/credentials/credential-store.ts';
 import { flagApp } from '../../../steps/publish/incidents.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
+import { whileDemoted } from '../../../testing/lock-wait.ts';
 import {
   admin,
   app,
@@ -110,6 +111,17 @@ async function connectingAs(): Promise<string | undefined> {
   const response = await start({ cookie: owner }, undefined, X);
   expect(response.status).toBe(200);
   return starts[0]?.app.clientSecret ?? starts[0]?.app.clientId;
+}
+
+async function offersX(): Promise<boolean> {
+  const path = `/v1/workspaces/${encodePublicId('workspace', workspaceId)}/channels/providers`;
+  const response = await requestAs(
+    app,
+    { cookie: owner },
+    { method: 'GET', url: `${BASE}${path}` },
+  );
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { items: { id: string }[] }).items.some(({ id }) => id === X);
 }
 
 async function provisionOther(): Promise<string> {
@@ -241,7 +253,9 @@ describe('connect start', () => {
       { path: 'body.provider', code: 'app_config' },
     ]);
     expect(starts).toEqual([]);
+    expect(await offersX()).toBe(false);
     expect((await disable()).status).toBe(204);
+    expect(await offersX()).toBe(true);
   });
 
   it('reactivates a disabled app when the workspace registers its client id again', async () => {
@@ -378,5 +392,25 @@ describe('SEC-01', () => {
     expect(events.rows.length).toBeGreaterThan(0);
     expect(lines.join('\n')).not.toContain('CANARY');
     expect(JSON.stringify(events.rows)).not.toContain('CANARY');
+  });
+});
+
+describe('a role lost while the request waits', () => {
+  it.each([
+    ['a new app', 'POST', '', { provider: X, clientId: 'late', clientSecret: SECRET }],
+    ['a new secret', 'PUT', `/${X}/secret`, { clientSecret: NEW_SECRET }],
+    ['turning it off', 'POST', `/${X}/disable`, undefined],
+  ] as const)('refuses %s', async (what, method, path, body) => {
+    if (what !== 'a new app') expect((await register({ clientId: 'kept' })).status).toBe(201);
+    const apps = () =>
+      root.withActor(SYSTEM, (trx) =>
+        trx.selectFrom('provider_apps').selectAll().orderBy('id').execute(),
+      );
+    const before = await apps();
+    const { status } = await whileDemoted(root, workspaceId, () =>
+      call(admin, { method, path, ...(body && { body }) }),
+    );
+    expect(status).toBe(403);
+    expect(await apps()).toEqual(before);
   });
 });

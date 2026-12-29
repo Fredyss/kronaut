@@ -12,7 +12,7 @@ export interface DeliveryDeps {
   readonly now: () => Temporal.Instant;
 }
 
-const BATCH = 200;
+export const BATCH = 200;
 const PARALLEL = 8;
 const CLAIM_BUDGET_MS = 40_000;
 

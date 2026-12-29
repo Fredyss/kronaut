@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BrokerClient } from '../../../base/broker/client.ts';
 import { createTestInstance, loginAs } from '../../../base/http/testing.ts';
 import { openWebhookSecrets } from '../../../infrastructure/credentials/webhook-secret.ts';
+import { whileDemoted } from '../../../testing/lock-wait.ts';
 import { callHooks, type HookFixture, SYSTEM, startHooks, stopHooks } from '../testing.ts';
 import { WORKSPACE_MAX } from './limits.ts';
 
@@ -387,5 +388,35 @@ describe('webhook.test', () => {
     expect((await callHooks(fixture, owner, { method: 'POST', path: `/${id}/test` })).status).toBe(
       429,
     );
+  });
+});
+
+describe('a role lost while the request waits', () => {
+  it.each([
+    ['a new endpoint', 'POST', () => '', { url: CANARY_URL, events: ['post.approved'] }],
+    ['a change', 'PATCH', (id: string) => `/${id}`, { description: 'late' }],
+    [
+      'a new URL',
+      'POST',
+      (id: string) => `/${id}/change-url`,
+      { url: 'https://hooks.example.test/late' },
+    ],
+    ['a new secret', 'POST', (id: string) => `/${id}/rotate-secret`, undefined],
+    ['a test event', 'POST', (id: string) => `/${id}/test`, undefined],
+    ['a removal', 'DELETE', (id: string) => `/${id}`, undefined],
+  ] as const)('refuses %s', async (_what, method, path, body) => {
+    const { json } = await create();
+    const all = () =>
+      fixture.root.withActor(SYSTEM, async (trx) => [
+        await trx.selectFrom('webhook_endpoints').selectAll().orderBy('id').execute(),
+        await trx.selectFrom('webhook_deliveries').select('id').orderBy('id').execute(),
+      ]);
+    const before = await all();
+    const request = { method, path: path(String(json?.id)), ...(body && { body }) };
+    const { status } = await whileDemoted(fixture.root, fixture.workspaceId, () =>
+      callHooks(fixture, { cookie: fixture.cookies.admin }, request),
+    );
+    expect(status).toBe(403);
+    expect(await all()).toEqual(before);
   });
 });

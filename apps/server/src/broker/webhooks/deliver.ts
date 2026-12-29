@@ -44,6 +44,7 @@ function claimed({ db }: SendDeps, input: BrokerInput<'webhook.deliver'>) {
       .where('d.attempt_count', '=', input.attempt)
       .where(sql<boolean>`d.next_attempt_at > now()`)
       .where('e.enabled', '=', true)
+      .where('e.paused_at', 'is', null)
       .executeTakeFirst(),
   );
 }

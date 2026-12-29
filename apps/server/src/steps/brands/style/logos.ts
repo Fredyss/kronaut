@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import {
   type DrawnImage,
+  ImageWorkerLateError,
   ImageWorkersBusyError,
   LogoError,
   type MediaStore,
@@ -34,6 +35,11 @@ export async function drawableLogo(bytes: Uint8Array): Promise<DrawnImage> {
   try {
     return await prepareLogo(bytes);
   } catch (error) {
+    if (error instanceof ImageWorkerLateError) {
+      throw new HttpError('unavailable', 'The logo took too long to read.', {
+        details: [{ path: 'body.dataBase64', code: 'took_too_long' }],
+      });
+    }
     if (error instanceof ImageWorkersBusyError) {
       throw new HttpError('unavailable', 'Too many images are being made; try again shortly.');
     }

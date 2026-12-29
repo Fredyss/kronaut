@@ -21,6 +21,7 @@ import {
   randomGrantToken,
   requestAs,
 } from '../../../base/http/testing.ts';
+import { whileDemoted } from '../../../testing/lock-wait.ts';
 import { hashGrantToken } from '../grant.ts';
 
 interface Grant {
@@ -378,7 +379,7 @@ describe('listing', () => {
           kind: 'internal_ai',
           name: 'Assistant',
           sponsor_user_id: ownerId,
-          scopes: ['posts:read'],
+          scopes: ['posts:draft'],
           resource_scope: 'workspace',
         })
         .returning('id')
@@ -391,4 +392,34 @@ describe('listing', () => {
     expect(listed.items.some((item) => item.id === id)).toBe(false);
     expect((await revokeAs('owner', id)).status).toBe(404);
   });
+});
+
+it('revokes no key for a member who lost the role while the request waited', async () => {
+  await member('former', 'admin');
+  const { id } = await created();
+  await expectError(
+    await whileDemoted(root, workspaceId, () => revokeAs('former', id)),
+    403,
+    'forbidden',
+  );
+  const { revoked_at } = await root.withActor(CLI, (trx) =>
+    trx
+      .selectFrom('access_grants')
+      .select('revoked_at')
+      .where('id', '=', internal(id))
+      .executeTakeFirstOrThrow(),
+  );
+  expect(revoked_at).toBeNull();
+});
+
+it('creates no key for a member who lost the role while the request waited', async () => {
+  await member('demoted', 'admin');
+  const answer = await whileDemoted(root, workspaceId, () =>
+    createAs('demoted', { name: 'Late key' }),
+  );
+  await expectError(answer, 403, 'forbidden');
+  const late = await root.withActor(CLI, (trx) =>
+    trx.selectFrom('access_grants').select('id').where('name', '=', 'Late key').execute(),
+  );
+  expect(late).toEqual([]);
 });

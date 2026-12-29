@@ -32,7 +32,7 @@ Not needed for the first release. It is the base for signed publishing (#355).
 
 - Whether a person allowed a post, and what it says: [ADR-0096](../adr/0096-signed-publishing.md), #355. See [What waits for #355](#what-waits-for-355).
 - The broker's public listener, its own mail login, break-glass requests and the `doctor` check on its host. They exist for ADR-0096 and come with it.
-- What ADR-0095 leaves in the app: `KRONAUT_SECRET`, tokens stored as hashes, the SMTP password, and the assistant's model key (ADR-0099).
+- What ADR-0095 leaves in the app: `KRONAUT_SECRET`, tokens stored as hashes, and the SMTP password.
 - Exporting a workspace and erasing a person (#358). [Erasure](#erasure) says what that work can rely on.
 
 ## Before the build

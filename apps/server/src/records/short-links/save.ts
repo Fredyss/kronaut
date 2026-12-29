@@ -1,7 +1,6 @@
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
-import { askBroker } from '../../base/broker/ask.ts';
+import { askBroker, askForPerson } from '../../base/broker/ask.ts';
 import type { BrokerClient } from '../../base/broker/client.ts';
-import { authorizeWrite } from '../../base/http/caller/authorize-write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { shortenerBaseUrl, shortenerDomain, shortenerKey } from './input.ts';
@@ -21,7 +20,7 @@ export interface ShortenerChange {
   readonly apiKey?: string | undefined;
 }
 
-type Ctx = Pick<RequestContext, 'tenant' | 'session' | 'requestId' | 'now'>;
+type Ctx = Pick<RequestContext, 'tenant' | 'session' | 'requestId'>;
 type Target = BrokerInput<'shortener.check'>;
 type Refusal = Exclude<
   BrokerAnswer<'shortener.check'>['result'] | BrokerAnswer<'shortener.save'>['result'],
@@ -49,13 +48,10 @@ function whoOf({ session, requestId }: Ctx) {
   return { userId: session.userId, requestId };
 }
 
-// The check calls the shortener and can take seconds, so the person's rights are read again before the save.
 async function checkAndSave(ctx: Ctx, broker: BrokerClient, target: Target): Promise<void> {
-  const { workspaceId } = target;
   const check = await askBroker(broker, 'shortener.check', target);
   if (check.result !== 'ok') throw REFUSALS[check.result]();
-  await ctx.tenant((trx) => authorizeWrite(trx, ctx, 'settings:write', workspaceId));
-  const save = await askBroker(broker, 'shortener.save', { ...target, who: whoOf(ctx) });
+  const save = await askForPerson(ctx, broker, 'shortener.save', { ...target, who: whoOf(ctx) });
   if (save.result !== 'saved') throw REFUSALS[save.result]();
 }
 
@@ -105,6 +101,6 @@ export async function removeShortener(
   workspaceId: string,
 ): Promise<void> {
   const input = { workspaceId, who: whoOf(ctx) };
-  const { result } = await askBroker(broker, 'shortener.remove', input);
+  const { result } = await askForPerson(ctx, broker, 'shortener.remove', input);
   if (result !== 'removed') throw REFUSALS[result]();
 }

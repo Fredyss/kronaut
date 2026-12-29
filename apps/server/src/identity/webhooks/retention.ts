@@ -10,7 +10,8 @@ export const WEBHOOK_RETENTION_DAYS = 30;
 const DELETE_BATCH = 10_000;
 const SYSTEM: Actor = { kind: 'system' };
 
-// Deliveries go with their event (ON DELETE CASCADE); a delivery's retries end within two days of it.
+// Deliveries go with their event (ON DELETE CASCADE); a delivery's retries end within two days of it, unless its
+// endpoint waits for a person after a restore.
 async function purgeWorkspace(db: Database, workspaceId: string, batch: number): Promise<number> {
   let total = 0;
   for (;;) {

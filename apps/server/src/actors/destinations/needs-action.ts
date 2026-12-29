@@ -68,7 +68,7 @@ const needsActionRoute = defineRoute({
   }),
   response: NeedsActionSchema,
   summary: 'List destinations that need action',
-  description: `The unconfirmed, failed, blocked and awaiting-manual destinations of the posts the caller can see, newest first (limit 1–${MAX_LIMIT}, default ${DEFAULT_LIMIT}). With brand, only the destinations of posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the destinations of posts with a non-canceled destination on a channel in that group; an unknown group gives an empty list, and a key without groups:read gets 403. Both filters combine.`,
+  description: `The unconfirmed, failed, blocked and awaiting-manual destinations of the posts the caller can see, newest first (limit 1–${MAX_LIMIT}, default ${DEFAULT_LIMIT}). With brand, only the destinations of posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the destinations of posts with a destination that is live or not canceled on a channel in that group; an unknown group gives an empty list, and a key without groups:read gets 403. Both filters combine.`,
   tags: ['destinations'],
 });
 

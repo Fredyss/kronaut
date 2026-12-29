@@ -60,6 +60,9 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{}} Release_AgainInputs */
+/** @typedef {{}} Release_Marked_CopyInputs */
+/** @typedef {{}} Release_Needs_MigrateInputs */
 /** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
@@ -244,7 +247,7 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 };
 
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`spusťte \`kronaut migrate\`, zkontrolujte příspěvky v karanténě a pak spusťte \`kronaut release\``)
+	return /** @type {LocalizedString} */ (`spusťte \`kronaut migrate\`, nechte vlastníky a administrátory potvrdit v aplikaci API klíče, agenty, trvalá schválení a webhooky, zkontrolujte příspěvky v karanténě a pak spusťte \`kronaut release\``)
 };
 
 export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedString} */ () => {
@@ -348,12 +351,24 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 	return /** @type {LocalizedString} */ (`zaregistrovat lze jen bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com nebo youtube`)
 };
 
+export const release_again = /** @type {(inputs: Release_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nechte vlastníky a administrátory potvrdit přístupy, zkontrolujte pozastavené příspěvky a pak znovu spusťte \`kronaut release\``)
+};
+
+export const release_marked_copy = /** @type {(inputs: Release_Marked_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tato databáze patřila jiné instalaci, proto se teď považuje za obnovenou a zatím se nic neuvolnilo`)
+};
+
+export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`databáze je starší než tato verze, proto se nic neuvolnilo. Nejprve spusťte \`kronaut migrate\``)
+};
+
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`všichni, kdo se přihlašují účtem, jsou odhlášení. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
+	return /** @type {LocalizedString} */ (`všechny relace i odkazy k posouzení jsou ukončené a API klíče, agenti, trvalá schválení a webhooky jsou pozastavené, dokud je vlastník nebo administrátor jednotlivě nepotvrdí v aplikaci. Pošlete klientům nové odkazy. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace stále fungují. Spusťte \`kronaut migrate\` a potom znovu \`kronaut restore-complete\``)
+	return /** @type {LocalizedString} */ (`publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace, odkazy k posouzení, API klíče, agenti nebo webhooky mohou stále fungovat. Spusťte \`kronaut migrate\` a potom znovu \`kronaut restore-complete\``)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {

@@ -13,13 +13,13 @@ services:
     volumes:
       - ./sites:/etc/nginx/sites:ro
       - type: bind
-        source: ${KRONAUT_SITE_DIR:-../../site}
+        source: ${KRONAUT_SITE_DIR:?set KRONAUT_SITE_DIR in .env}
         target: /srv/site
         read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: ${KRONAUT_DOCS_DIR:-../../site}
+        source: ${KRONAUT_DOCS_DIR:?set KRONAUT_DOCS_DIR in .env}
         target: /srv/docs
         read_only: true
         bind:

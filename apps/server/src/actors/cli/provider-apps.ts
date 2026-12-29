@@ -2,7 +2,7 @@ import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
-import { STATE_TTL_SECONDS } from '../../access/channels/connect.ts';
+import { STATE_TTL_SECONDS } from '../../access/channels/pending/pending-connect.ts';
 import { cliRegistration } from '../../base/providers/registration.ts';
 import { sealAppSecret, sealBotToken } from '../../infrastructure/credentials/credential-store.ts';
 import { createSigningKey } from '../../infrastructure/credentials/signing-keys.ts';

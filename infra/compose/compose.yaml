@@ -144,7 +144,7 @@ services:
     volumes:
       - data:/data:ro
     networks: [media]
-    mem_limit: 128m
+    mem_limit: 256m
     healthcheck:
       test:
         - CMD

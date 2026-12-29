@@ -27,6 +27,7 @@ const SERVICE_KEYS = new Set([
   'build',
   'cap_drop',
   'command',
+  'cpu_shares',
   'depends_on',
   'entrypoint',
   'environment',
@@ -47,7 +48,8 @@ const SERVICE_KEYS = new Set([
 ]);
 const FILE_KEYS = /^(?:name|services|secrets|networks|volumes|x-[a-z-]+)$/;
 const HOST_FOLDER =
-  /^(?:\.\/(?:postgres-init|sites)|\$\{KRONAUT_(?:BACKUP|SITE|DOCS)_DIR:-\.\.\/\.\.\/(?:data\/backups|site)\})$/;
+  /^(?:\.\/(?:media|postgres-init|sites)|\$\{KRONAUT_BACKUP_DIR:-\.\.\/\.\.\/data\/backups\}|\$\{KRONAUT_(SITE|DOCS)_DIR:\?set KRONAUT_\1_DIR in \.env\})$/;
+const PORT_USERS = ['media-tls'];
 const BROKER_VARIABLE_USERS = ['broker', 'migrate'];
 const SOCKET_VOLUME = 'broker_socket';
 const KEK = /^kek_\d+$/;
@@ -82,7 +84,7 @@ function shapeBreaks(name: string, service: ComposeService): string[] {
   return [
     ...(Array.isArray(service.environment) ? [`${name} lists its variables`] : []),
     ...Object.keys(service)
-      .filter((key) => !SERVICE_KEYS.has(key))
+      .filter((key) => !SERVICE_KEYS.has(key) && !(key === 'ports' && PORT_USERS.includes(name)))
       .map((key) => `${name} uses ${key}`),
     ...(name === 'broker' && 'user' in service ? ['broker uses user'] : []),
     ...Object.keys(service.environment ?? {})

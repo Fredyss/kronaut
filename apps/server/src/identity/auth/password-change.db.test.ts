@@ -1,4 +1,5 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -15,7 +16,8 @@ import {
   stopPosts,
 } from '../../flow/posts/testing.ts';
 import { reauthenticatedHoursAgo } from '../../steps/approvals/testing.ts';
-import { oneProofAtATime, REAUTH_MAX_FAILURES } from './reauth.ts';
+import { oneProofAtATime } from './proof.ts';
+import { REAUTH_MAX_FAILURES } from './reauth.ts';
 import { SESSION_COOKIE } from './session.ts';
 
 const WRONG = 'not the right password';
@@ -82,7 +84,7 @@ function sessionsOf(userId: string) {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('sessions')
-      .select(['id', 'reauthenticated_at'])
+      .select(['id', 'reauthenticated_at', 'expires_at', 'idle_expires_at'])
       .where('user_id', '=', userId)
       .orderBy('id')
       .execute(),
@@ -103,8 +105,12 @@ function eventsOf(userId: string) {
 }
 
 describe('POST /v1/auth/password/change', () => {
-  it('sets the new password, keeps this session and revokes the others', async () => {
+  it('sets the new password, moves this session to a new cookie and revokes the others', async () => {
     const { id, auth } = await member('changer');
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update sessions set expires_at = now() + interval '3 days',
+                 idle_expires_at = now() + interval '3 days' where user_id = ${id}`.execute(trx),
+    );
     const [current] = await sessionsOf(id);
     const other = await login('changer');
     await reauthenticatedHoursAgo(id, 13);
@@ -112,14 +118,21 @@ describe('POST /v1/auth/password/change', () => {
 
     const response = await changePassword(auth, PASSWORD);
     expect(response.status).toBe(204);
-    expect(response.headers.getSetCookie()).toEqual([]);
+    const [cookie = ''] = response.headers.getSetCookie();
+    const maxAge = Number(/; Max-Age=(\d+)/.exec(cookie)?.[1]);
+    expect(maxAge).toBeGreaterThan(3 * 86_400 - 60);
+    expect(maxAge).toBeLessThanOrEqual(3 * 86_400);
 
     const left = await sessionsOf(id);
     expect(left).toHaveLength(1);
     expect(Date.now() - (left[0]?.reauthenticated_at.getTime() ?? 0)).toBeLessThan(60_000);
-    expect(await meStatus(auth)).toBe(200);
+    expect(await meStatus({ cookie: cookie.split(';')[0] ?? '' })).toBe(200);
+    expect(await meStatus(auth)).toBe(401);
     expect(await meStatus(other)).toBe(401);
-    expect(left[0]?.id).toBe(current?.id);
+    expect(left[0]).toMatchObject({
+      expires_at: current?.expires_at,
+      idle_expires_at: current?.idle_expires_at,
+    });
     expect(await eventsOf(id)).toEqual([{ kind: 'user.password_changed', detail: {} }]);
 
     expect((await signIn('changer', PASSWORD)).status).toBe(401);

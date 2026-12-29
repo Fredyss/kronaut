@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { WebhookEventType } from '@kronaut/contract';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { askBroker } from '../../../base/broker/ask.ts';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import type { BrokerClient } from '../../../base/broker/client.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
@@ -94,14 +94,15 @@ async function revealed(
   answer: { readonly endpointId: string; readonly secret: string },
 ): Promise<WithSecret> {
   const ref = { workspaceId: actor.workspaceId, endpointId: answer.endpointId };
-  return { row: await actor.ctx.tenant((trx) => endpointById(trx, ref)), secret: answer.secret };
+  const row = await actor.ctx.tenant((trx) => endpointById(trx, ref), 'read');
+  return { row, secret: answer.secret };
 }
 
 export async function createEndpoint(
   actor: EndpointActor,
   { url, events, description }: NewEndpoint,
 ): Promise<WithSecret> {
-  const answer = await askBroker(actor.broker, 'webhook.create', {
+  const answer = await askForPerson(actor.ctx, actor.broker, 'webhook.create', {
     workspaceId: actor.workspaceId,
     url,
     events: [...events],
@@ -120,7 +121,7 @@ export async function changeEndpointUrl(
   url: string,
 ): Promise<WithSecret> {
   const input = { ...ref, url, who: whoOf(actor) };
-  const answer = await askBroker(actor.broker, 'webhook.change_url', input);
+  const answer = await askForPerson(actor.ctx, actor.broker, 'webhook.change_url', input);
   if (answer.kind === 'secret') return await revealed(actor, answer);
   if (answer.kind === 'not_found') throw NOT_FOUND();
   throw refused('url_unchanged', 'The endpoint already has this URL.');
@@ -128,14 +129,14 @@ export async function changeEndpointUrl(
 
 export async function rotateSecret(actor: EndpointActor, ref: EndpointRef): Promise<WithSecret> {
   const input = { ...ref, who: whoOf(actor) };
-  const answer = await askBroker(actor.broker, 'webhook.rotate', input);
+  const answer = await askForPerson(actor.ctx, actor.broker, 'webhook.rotate', input);
   if (answer.kind === 'not_found') throw NOT_FOUND();
   return await revealed(actor, answer);
 }
 
 export async function deleteEndpoint(actor: EndpointActor, ref: EndpointRef): Promise<void> {
   const input = { ...ref, who: whoOf(actor) };
-  const answer = await askBroker(actor.broker, 'webhook.remove', input);
+  const answer = await askForPerson(actor.ctx, actor.broker, 'webhook.remove', input);
   if (answer.kind === 'not_found') throw NOT_FOUND();
 }
 

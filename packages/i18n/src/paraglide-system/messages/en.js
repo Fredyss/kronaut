@@ -101,6 +101,15 @@
 /** @typedef {{}} System_Incident_Tier_Not_EnrolledInputs */
 /** @typedef {{}} System_Incidents_EmptyInputs */
 /** @typedef {{}} System_Incidents_TitleInputs */
+/** @typedef {{}} System_Network_BackInputs */
+/** @typedef {{}} System_Network_ConnectInputs */
+/** @typedef {{}} System_Network_StatusInputs */
+/** @typedef {{}} System_Network_TitleInputs */
+/** @typedef {{}} System_Network_UnknownInputs */
+/** @typedef {{}} System_Networks_IntroInputs */
+/** @typedef {{}} System_Networks_Open_GuideInputs */
+/** @typedef {{}} System_Networks_OthersInputs */
+/** @typedef {{}} System_Networks_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
 /** @typedef {{}} System_Provider_App_ActiveInputs */
@@ -231,7 +240,7 @@ export const system_guide_caveat_legal_entity = /** @type {(inputs: System_Guide
 };
 
 export const system_guide_caveat_login_availability = /** @type {(inputs: System_Guide_Caveat_Login_AvailabilityInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on.`)
+	return /** @type {LocalizedString} */ (`The network says newly created apps can't use the login Kronaut needs. If your app's setup doesn't offer it, you can't connect an account yet.`)
 };
 
 export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_Caveat_Paid_UsageInputs) => LocalizedString} */ () => {
@@ -327,27 +336,27 @@ export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Fac
 };
 
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app of the Business type and add the Instagram use case with "API setup with Instagram login".`)
+	return /** @type {LocalizedString} */ (`In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Look for "API setup with Instagram login" under Use cases, Customize, or under Instagram in the left menu of a Business-type app. If it is in neither place, stop here: Kronaut can't connect through "API setup with Unified login" yet.`)
 };
 
 export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Give the use case the permissions listed below.`)
+	return /** @type {LocalizedString} */ (`Give the app the permissions listed below.`)
 };
 
 export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_Instagram_Step_3Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`In the business login settings, add the callback URL below as a redirect URI. It must match exactly.`)
+	return /** @type {LocalizedString} */ (`In "API setup with Instagram login", open "Set up Instagram business login", then "Business login settings". Add the callback URL below under "OAuth redirect URIs". It must match exactly.`)
 };
 
 export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`In the same settings, set the deauthorize callback URL to ${i?.deauthorizeUrl} and the data deletion request URL to ${i?.deletionUrl}.`)
+	return /** @type {LocalizedString} */ (`Look at the next two fields first. If they already hold another service's addresses, use a different app, because replacing them cuts that service off from Meta's requests. Otherwise set the "Deauthorize callback URL" to ${i?.deauthorizeUrl} and the "Data deletion request URL" to ${i?.deletionUrl}, then save.`)
 };
 
 export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Add a public Instagram professional account as an Instagram Tester.`)
+	return /** @type {LocalizedString} */ (`Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instagram's website, in its settings under "Tester Invites".`)
 };
 
 export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_Instagram_Step_6Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.`)
+	return /** @type {LocalizedString} */ (`In "Business login settings", copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.`)
 };
 
 export const system_guide_linkedin_step_1 = /** @type {(inputs: System_Guide_Linkedin_Step_1Inputs) => LocalizedString} */ () => {
@@ -536,6 +545,42 @@ export const system_incidents_title = /** @type {(inputs: System_Incidents_Title
 	return /** @type {LocalizedString} */ (`Network incidents`)
 };
 
+export const system_network_back = /** @type {(inputs: System_Network_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`All networks`)
+};
+
+export const system_network_connect = /** @type {(inputs: System_Network_ConnectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Connect a channel`)
+};
+
+export const system_network_status = /** @type {(inputs: System_Network_StatusInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Server app`)
+};
+
+export const system_network_title = /** @type {(inputs: System_Network_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Set up a network`)
+};
+
+export const system_network_unknown = /** @type {(inputs: System_Network_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This network has no setup guide.`)
+};
+
+export const system_networks_intro = /** @type {(inputs: System_Networks_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Each network needs an app on this server before anyone can connect a channel. You set it up once per network.`)
+};
+
+export const system_networks_open_guide = /** @type {(inputs: System_Networks_Open_GuideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Setup guide`)
+};
+
+export const system_networks_others = /** @type {(inputs: System_Networks_OthersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mastodon needs no setup. For Telegram, each workspace adds its own bot under Own apps.`)
+};
+
+export const system_networks_title = /** @type {(inputs: System_Networks_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Networks`)
+};
+
 export const system_no_data = /** @type {(inputs: System_No_DataInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No data`)
 };
@@ -545,19 +590,19 @@ export const system_ok = /** @type {(inputs: System_OkInputs) => LocalizedString
 };
 
 export const system_provider_app_active = /** @type {(inputs: System_Provider_App_ActiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Server app active`)
+	return /** @type {LocalizedString} */ (`Set up`)
 };
 
 export const system_provider_app_disabled = /** @type {(inputs: System_Provider_App_DisabledInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Server app disabled`)
+	return /** @type {LocalizedString} */ (`Turned off`)
 };
 
 export const system_provider_app_misconfigured = /** @type {(inputs: System_Provider_App_MisconfiguredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Server app misconfigured`)
+	return /** @type {LocalizedString} */ (`Needs fixing`)
 };
 
 export const system_provider_app_none = /** @type {(inputs: System_Provider_App_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No server app`)
+	return /** @type {LocalizedString} */ (`Not set up`)
 };
 
 export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_App_Own_AppsInputs) => LocalizedString} */ () => {
@@ -573,7 +618,7 @@ export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Ap
 };
 
 export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Network apps`)
+	return /** @type {LocalizedString} */ (`Networks on this server`)
 };
 
 export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {

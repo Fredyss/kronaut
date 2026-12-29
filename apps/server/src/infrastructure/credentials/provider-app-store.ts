@@ -40,8 +40,7 @@ export interface SealedBotToken {
 }
 
 export type ProviderAppWhere =
-  | { readonly id: string }
-  | { readonly provider: string; readonly instanceHost: string };
+  { readonly id: string } | { readonly provider: string; readonly instanceHost: string };
 
 export interface ProviderAppOptions {
   readonly publicBaseUrl: string;

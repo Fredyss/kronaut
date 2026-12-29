@@ -9,10 +9,17 @@ import {
 } from './results.ts';
 import { maybeUntrusted, untrusted } from './untrusted.ts';
 
-// A replayed reply stored before approval existed has no such key; treat it as no request.
+const Destination = PostStatusResult.shape.destinations.element;
+
+// A replayed reply stored before approval or nextPartAt existed has no such key; treat it as none.
 const PostStatus = PostStatusResult.extend({
   title: z.string().nullable(),
   approval: PostStatusResult.shape.approval.optional().transform((value) => value ?? null),
+  destinations: z.array(
+    Destination.extend({
+      nextPartAt: Destination.shape.nextPartAt.optional().transform((value) => value ?? null),
+    }),
+  ),
 });
 
 export function postStatus(body: unknown) {

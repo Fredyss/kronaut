@@ -6,6 +6,7 @@ import { challenged, errorBody, HttpError } from '../errors.ts';
 import { readLimited } from '../input.ts';
 import { oauthFailure } from '../oauth-error.ts';
 import { clientIp } from '../rate-limit/client-ip.ts';
+import type { KeyLookup } from '../rate-limit/refused-keys.ts';
 import type { Challenge, Via } from '../request.ts';
 import type { Turns } from '../turns.ts';
 import type { Reentry } from './dispatch.ts';
@@ -25,6 +26,7 @@ export interface Kernel {
   readonly reenter: Reentry;
   readonly slots: SlotQueue;
   readonly outsideCalls: Turns;
+  readonly keyLookup: KeyLookup;
 }
 
 export interface Arrival {

@@ -38,6 +38,7 @@
 /** @typedef {{}} Review_Decided_RejectInputs */
 /** @typedef {{}} Review_Decided_Request_ChangesInputs */
 /** @typedef {{}} Review_DecidingInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Review_DelayInputs */
 /** @typedef {{}} Review_EmptyInputs */
 /** @typedef {{}} Review_First_CommentInputs */
 /** @typedef {{ name: NonNullable<unknown>, date: NonNullable<unknown> }} Review_GreetingInputs */
@@ -231,6 +232,10 @@ export const review_decided_request_changes = /** @type {(inputs: Review_Decided
 
 export const review_deciding = /** @type {(inputs: Review_DecidingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ukládáme…`)
+};
+
+export const review_delay = /** @type {(inputs: Review_DelayInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.time} po předchozí části`)
 };
 
 export const review_empty = /** @type {(inputs: Review_EmptyInputs) => LocalizedString} */ () => {
