@@ -402,6 +402,25 @@ Run the commands in this section from `infra/compose`. The `backup` service star
     debug: {}
   ```
 
+### Workspace export
+
+An owner can take a copy of one workspace: **Settings → Workspace data → Make an export**. It is no backup: Kronaut can't import it. The file stays in `exports/` in the server's data directory for 3 days, or until a newer export is ready. It goes earlier when Kronaut has to delete a channel's data, for example after a disconnect. Making one needs as much free disk space as the workspace's media plus 1 GiB.
+
+The zip holds:
+
+```text
+manifest.json              format, version, workspace id, time, rows per file, media that were missing
+data/<table>.json          one JSON array per table, one row per line
+media/<media id>.<ext>     each media file as Kronaut stores it, not the file you uploaded
+logos/<logo id>.png        each logo of a brand
+```
+
+- **Names and ids** are those of the database, so rows can be joined: `item_media.media_asset_id` is the name of a file under `media/`. Times are in UTC, and binary values such as hashes are hex text that starts with `\x`.
+- **Members** are in `data/members.json`, with their role, name and email address.
+- **Left out:** passwords, keys, tokens, channel sign-ins, and what the server only needs for its own work.
+- **Addresses of webhooks and feeds** go in as they were entered. If one contains a token, the token is in the zip too.
+- **More than 4 GB:** the zip then uses the ZIP64 format. `unzip` opens it, as do most zip programs of today. The Archive Utility of macOS may not; use `unzip` in the Terminal there.
+
 ## 7. Troubleshooting
 
 Run the commands in this section on the server, from `infra/compose`, unless it says otherwise.

@@ -1,4 +1,5 @@
 import { createServer, type RequestListener, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { getRequestListener } from '@hono/node-server';
 import type { Hono } from 'hono';
 import { type ListenLimits, limited } from './limits.ts';
@@ -34,4 +35,20 @@ export function drain(server: Server): Promise<void> {
     });
     server.closeIdleConnections();
   });
+}
+
+export interface StartedServer {
+  readonly port: number | null;
+  stop(): Promise<void>;
+}
+
+export function started(http: Server | null, stop: () => Promise<void>): StartedServer {
+  let stopping: Promise<void> | null = null;
+  return {
+    port: http === null ? null : (http.address() as AddressInfo).port,
+    stop: () => {
+      stopping ??= stop();
+      return stopping;
+    },
+  };
 }

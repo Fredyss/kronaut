@@ -13,6 +13,7 @@ import { Temporal } from 'temporal-polyfill';
 import { expect } from 'vitest';
 import { createMediaSigner, type MediaSigner } from '../../actors/media/access.ts';
 import { createStaging, type Staging } from '../../actors/media/staging.ts';
+import { type ExportFiles, exportFilesIn } from '../../actors/workspace-export/files.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from '../../api-routes.ts';
 import { hashGrantToken } from '../../identity/auth/grant.ts';
 import { hashPassword } from '../../identity/auth/password.ts';
@@ -51,6 +52,7 @@ export interface TestInstanceOptions {
   readonly store?: MediaStore;
   readonly signer?: MediaSigner;
   readonly staging?: Staging;
+  readonly exportFiles?: ExportFiles;
   readonly logger?: Logger;
   readonly clock?: () => Temporal.Instant;
   readonly cronTasks?: readonly CronTask[];
@@ -96,6 +98,7 @@ export function createTestInstance({
     clock,
   }),
   staging = createStaging(NOWHERE),
+  exportFiles = exportFilesIn(NOWHERE),
   cronTasks = [],
   instanceAdmins = [],
   access,
@@ -144,7 +147,7 @@ export function createTestInstance({
   };
   const routes = apiRoutes({
     http: deps,
-    ...{ store, signer, staging, keyring, providers, cronTasks, feedHttp },
+    ...{ store, signer, staging, exportFiles, keyring, providers, cronTasks, feedHttp },
     metadataHttp,
     mailer,
     broker,

@@ -15,6 +15,7 @@ One file per feature an agent can drive. Each has the same four sections: what i
 - [Second factor](./second-factor.md): the bar, the setup link and the card under Settings → Account.
 - [Group preset](./group-preset.md): the starter text a group keeps for new posts.
 - [Webhooks](./webhooks.md): add an endpoint, change its address and get a new secret, delete it.
+- [Workspace data](./workspace-data.md): make, download and delete an export of the workspace.
 - [Write outcome](./write-outcome.md): a save whose answer is lost, "Not confirmed", and a retry that doesn't write twice.
 
 `pnpm check` fails when a feature file lacks a section, the list above misses a file, or a feature and its drive don't come in pairs.

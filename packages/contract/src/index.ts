@@ -7,8 +7,9 @@ export type {
   RouteAuth,
   RouteDefinition,
   RouteStatus,
+  ZipBody,
 } from './define-route.ts';
-export { defineRoute } from './define-route.ts';
+export { defineRoute, ZipBodySchema } from './define-route.ts';
 export type { ApiError, ApiErrorCode } from './errors.ts';
 export { API_ERROR_CODES, API_ERROR_STATUS, ApiErrorSchema, apiError } from './errors.ts';
 export type {
