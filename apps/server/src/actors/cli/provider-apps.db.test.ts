@@ -273,6 +273,14 @@ describe('provider app keys CLI', () => {
     await expect(partial).rejects.toThrow(/ck_provider_apps_bot_token/);
   });
 
+  it('removes the app that --client-id names, and says so when there is none', async () => {
+    const named = await fixture.createApp('fake-remove-client', 'facebook');
+    const remove = ['provider-app', 'remove', 'facebook', '--client-id'];
+    expect((await cli(...remove, 'fake-other-client')).code).toBe(1);
+    expect(output.at(-1)).toContain('no such facebook app is registered on this server');
+    expect(await ok(...remove, 'fake-remove-client')).toBe(named);
+  });
+
   it("sets the review state of a provider's active app, and refuses a provider without one", async () => {
     expect((await cli('provider-app', 'review', 'tiktok', 'approved')).code).not.toBe(0);
     expect(output.at(-1)).toContain('no active tiktok app is registered on this server');

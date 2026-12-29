@@ -163,6 +163,8 @@
   "system_repair_address": "The network refused this server's app. Run the command below again. Then check that the addresses under /oauth on this server open from the internet without signing in, or the network will refuse the app again.",
   "system_secret_title": "Replace the secret",
   "system_secret_hint": "If connecting fails because the secret is wrong or has expired, run this command with the right one.",
+  "system_remove_title": "Remove the app",
+  "system_remove_hint": "If the app was registered with the wrong ID or address, remove it with this command. Then set it up again with the steps above. This works only while no channel belongs to it, not even a disconnected one.",
   "system_guide_copy_callback": "Copy callback URL",
   "system_guide_copy_command": "Copy command",
   "system_guide_copied": "Copied.",

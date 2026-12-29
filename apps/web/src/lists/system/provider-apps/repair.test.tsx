@@ -7,6 +7,7 @@ afterEach(cleanup);
 
 const REPAIR = 'Fix this app';
 const REPLACE = 'Replace the secret';
+const REMOVE = 'Remove the app';
 
 function section(name: string): HTMLElement | null {
   return screen.queryByRole('region', { name });
@@ -57,6 +58,25 @@ describe('fixing a server app', () => {
     await appGuide(providerApp(provider, state), name);
     expect(section(REPAIR)).toBeNull();
     expect(section(REPLACE)).toBeNull();
+  });
+});
+
+describe('removing a server app', () => {
+  it.each([
+    ['active', 'youtube', 'YouTube'],
+    ['misconfigured', 'youtube', 'YouTube'],
+    ['disabled', 'youtube', 'YouTube'],
+    ['active', 'bluesky', 'Bluesky'],
+  ] as const)('offers the command for a %s %s app', async (state, provider, name) => {
+    await appGuide(providerApp(provider, state), name);
+    const remove = section(REMOVE) as HTMLElement;
+    expect(codes(remove)).toEqual([`kronaut provider-app remove ${provider}`]);
+    expect(within(remove).getByText('Run it in the folder with compose.yaml.')).toBeDefined();
+  });
+
+  it('offers nothing while no app is registered', async () => {
+    await appGuide(providerApp('youtube', 'none'), 'YouTube');
+    expect(section(REMOVE)).toBeNull();
   });
 });
 
