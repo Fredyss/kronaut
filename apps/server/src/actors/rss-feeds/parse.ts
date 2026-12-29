@@ -3,7 +3,7 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { Temporal } from 'temporal-polyfill';
 import { type FeedImage, imageOf } from './image.ts';
 import { ATTRIBUTE, attribute, list, type Node, record, textOf } from './nodes.ts';
-import { cutSummary, decodeEntities, htmlToText } from './plain-text.ts';
+import { cutSummary, cutTitle, decodeEntities, htmlToText } from './plain-text.ts';
 
 const MAX_ITEMS = 1000;
 const TEXT = '#text';
@@ -132,7 +132,7 @@ function rawItems(document: Record<string, Node>): RawItem[] {
 }
 
 function itemOf(raw: RawItem, base: string, index: number): FeedItem | null {
-  const title = htmlToText(raw.title);
+  const title = cutTitle(htmlToText(raw.title));
   const link = resolveLink(raw.link, base);
   const id = raw.id.trim();
   const keyText = id === '' ? link : id;

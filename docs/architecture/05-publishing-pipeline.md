@@ -471,7 +471,7 @@ A feed turns each new item of an RSS or Atom feed into a post on its channels, s
 - **Parsing:** RSS 2.0 and Atom 1.0. A document with a DOCTYPE is refused, so no entity can expand. Only the first 1000 items are read. Per item:
   - **Key:** `guid` or Atom `id`, else the link; stored as its SHA-256. An item without a key is skipped, and a repeated key counts once.
   - **Link:** resolved against the feed URL, `http` or `https` only.
-  - **Title and summary:** `description`, Atom `summary` or `content`, as plain text: tags dropped, entities decoded, whitespace collapsed. `{summary}` is cut at 500 characters on a word boundary, with `…`.
+  - **Title and summary:** `description`, Atom `summary` or `content`, as plain text: tags dropped, entities decoded, whitespace collapsed, at most 30 combining marks in a row. `{title}` is cut at 5000 characters and `{summary}` at 500, on a word boundary, with `…`. Cleaning reads each text once, so its time grows with its length, never with its square.
   - **Image:** the first of `media:content` with `medium="image"` or an image `type` (also inside `media:group`), `media:thumbnail`, an `enclosure` with an image `type`, or an Atom `link rel="enclosure"` with an image `type`. It's resolved against the feed URL and used only when it's `https`. Its alt text is `media:description` as plain text, at most 1500 characters, else none. Video and audio are ignored, and nothing outside the feed (such as the article page) is fetched.
   - An item with neither title nor link is skipped.
 - **First check:** saving a new feed, or a new URL, fetches it at once: an unreachable or unreadable feed is `422 feed_unreachable` or `422 feed_invalid`. Every item found then is recorded with the outcome `seen`, so nothing old is posted.

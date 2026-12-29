@@ -9,7 +9,7 @@ import {
 } from '../_kit/testing.ts';
 import { mastodonRuntime } from './runtime.ts';
 import { cat, dog, failureOf, input, main, ORIGIN, SENT_AT, TOKEN } from './testing.ts';
-import { comparable, plainContent } from './verify.ts';
+import { comparable, isComparable, plainContent } from './verify.ts';
 
 const RECENT = `${ORIGIN}/api/v1/accounts/109876543210/statuses?limit=40&exclude_reblogs=true`;
 const URL_1 = `${ORIGIN}/@alice/113000000000000001`;
@@ -142,6 +142,59 @@ describe('mastodon status text', () => {
     );
     expect(comparable(' Café \n\n x ')).toBe('Café x');
     expect(comparable('@alice@social.example.org hi')).toBe('@alice hi');
+  });
+
+  it('keeps what follows the last closed tag', () => {
+    expect(plainContent('<b>a</b> < 5 <i')).toBe('a < 5 <i');
+  });
+
+  it('compares a text with ordinary combining marks, and none with a very long run', () => {
+    expect(isComparable('\u1F82'.normalize('NFD').repeat(500))).toBe(true);
+    expect(isComparable(`a${'\u0301'.repeat(100)}`)).toBe(true);
+    expect(isComparable(`a${'\u0301'.repeat(101)}`)).toBe(false);
+  });
+});
+
+const MARKS = `a${'\u0301\u0316'.repeat(64 * 1024)}`;
+
+describe('mastodon verify on an answer no server should send', () => {
+  it.each([
+    ['many unclosed tags', [status('1', 0, { content: '<'.repeat(128 * 1024) })], 'absent'],
+    ['a long run of marks', [status('1', 0, { content: MARKS })], 'inconclusive'],
+    [
+      'a long run of escaped marks',
+      [status('1', 0, { content: '&#x301;&#x316;'.repeat(64 * 1024) })],
+      'inconclusive',
+    ],
+    [
+      'more statuses than a page',
+      Array.from({ length: 41 }, (_, n) => status(`${41 - n}`, -10 * n)),
+      'inconclusive',
+    ],
+  ])('settles on %s without a long wait', async (_, list, kind) => {
+    const started = performance.now();
+    const text = 'é '.repeat(2500).trim();
+    expect(await settled([recent(list)], [main(text)], { sentAt: SENT_AT })).toEqual({ kind });
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('is inconclusive on a sent text it cannot compare', async () => {
+    const list = [status('1', 0)];
+    expect(await settled([recent(list)], [main(MARKS)], { sentAt: SENT_AT })).toEqual({
+      kind: 'inconclusive',
+    });
+  });
+
+  it('still finds a post by its attachments when a text has a long run of marks', async () => {
+    const list = [
+      status('113000000000000001', 0, {
+        content: MARKS,
+        media_attachments: [{ id: '201' }, { id: '202' }],
+      }),
+    ];
+    expect(await settled([recent(list)], [main('Pets', [cat, dog])])).toMatchObject({
+      kind: 'found',
+    });
   });
 });
 
