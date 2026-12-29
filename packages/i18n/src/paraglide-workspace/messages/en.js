@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Workspace_Data_AddressesInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Workspace_Data_AskedInputs */
 /** @typedef {{ who: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_Asked_ByInputs */
 /** @typedef {{}} Workspace_Data_Being_MadeInputs */
@@ -31,6 +32,10 @@
 /** @typedef {{}} Workspace_Data_Too_ManyInputs */
 /** @typedef {{ size: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_UntilInputs */
 
+
+export const workspace_data_addresses = /** @type {(inputs: Workspace_Data_AddressesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The addresses of webhooks and feeds go in as they were entered. Such an address can contain a token.`)
+};
 
 export const workspace_data_asked = /** @type {(inputs: Workspace_Data_AskedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Asked for on ${i?.when} by someone who is no longer a member`)

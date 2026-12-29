@@ -408,6 +408,7 @@ logos/<logo id>.png        each logo of a brand
 - **Names and ids** are those of the database, so rows can be joined: `item_media.media_asset_id` is the name of a file under `media/`. Times are in UTC, and binary values such as hashes are hex text that starts with `\x`.
 - **Members** are in `data/members.json`, with their role, name and email address.
 - **Left out:** passwords, keys, tokens, channel sign-ins, and what the server only needs for its own work.
+- **Addresses of webhooks and feeds** go in as they were entered. If one contains a token, the token is in the zip too.
 - **More than 4 GB:** the zip then uses the ZIP64 format. `unzip` opens it, as do most zip programs of today. The Archive Utility of macOS may not; use `unzip` in the Terminal there.
 
 ## 7. Troubleshooting

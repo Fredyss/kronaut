@@ -4,6 +4,7 @@
   "workspace_data_intro": "Stiahnite si kópiu všetkého, čo je v tomto pracovnom priestore.",
   "workspace_data_export": "Export",
   "workspace_data_contents": "Export je jeden súbor zip s príspevkami, kanálmi, schváleniami, komentármi, štatistikami a záznamom auditu tohto pracovného priestoru a s jeho mediálnymi súbormi. Nie sú v ňom heslá, kľúče ani prihlásenia ku kanálom.",
+  "workspace_data_addresses": "Adresy webhookov a zdrojov RSS sú v ňom tak, ako ich niekto zadal. Takáto adresa môže obsahovať token.",
   "workspace_data_personal": "Obsahuje však osobné údaje, napríklad mená a e-mailové adresy členov a recenzentov. Uložte ho na bezpečné miesto.",
   "workspace_data_rules": "Keď bude hotový, každý vlastník dostane e-mail, ak ho tento server vie poslať. Súbor sa odstráni po 3 dňoch alebo hneď, ako bude hotový novší export.",
   "workspace_data_make": "Vytvoriť export",

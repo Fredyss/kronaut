@@ -295,6 +295,41 @@ describe('an export that is not the only one', () => {
     expect(await exports.row(theirs)).toMatchObject({ state: 'ready' });
     expect(await filesOf(theirs)).toEqual([`${theirs.id}.zip`]);
   });
+
+  it('keeps the older file when the newer export is not committed', async () => {
+    const older = await exports.request(tenant);
+    await runExport(exports.deps, older, FIRST);
+    const newer = await exports.request(tenant);
+    await exports.query(sql`
+      create function refuse_ready() returns trigger language plpgsql as $$
+      begin raise exception 'no commit'; end $$`);
+    await exports.query(sql`
+      create constraint trigger refuse_ready after update on workspace_exports
+        deferrable initially deferred for each row when (new.state = 'ready')
+        execute function refuse_ready()`);
+    try {
+      await expect(runExport(exports.deps, newer, FIRST)).rejects.toThrow('no commit');
+    } finally {
+      await exports.query(sql`drop function refuse_ready() cascade`);
+    }
+    await expectWhole(older);
+    expect(await runExport(exports.deps, newer, FIRST)).toBe('ready');
+    expect(await filesOf(older)).toEqual([]);
+  });
+
+  it('is ready even if the older file cannot be deleted, which the cleanup then does', async () => {
+    const older = await exports.request(tenant);
+    await runExport(exports.deps, older, FIRST);
+    const newer = await exports.request(tenant);
+    const files = { ...exports.files, remove: () => Promise.reject(new Error('EIO')) };
+    expect(await runExport({ ...exports.deps, files }, newer, FIRST)).toBe('ready');
+    await expectWhole(newer);
+    expect(await exports.row(older)).toMatchObject({ state: 'expired' });
+    expect(await filesOf(older)).toEqual([`${older.id}.zip`]);
+    const { db, logger } = exports.deps;
+    await cleanUpExports({ db, logger, exportFiles: exports.files });
+    expect(await filesOf(older)).toEqual([]);
+  });
 });
 
 describe('an export of a workspace whose channel data is wiped', () => {

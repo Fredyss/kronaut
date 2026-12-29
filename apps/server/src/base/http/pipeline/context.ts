@@ -105,7 +105,7 @@ export function preauthorize(input: Preauthorization): boolean {
 // the first use of the transaction, so slow work before it holds no lock.
 async function recheckCaller(trx: TenantDb, input: Recheck, use: TenantUse): Promise<void> {
   const { route: bound, session, target, now, state } = input;
-  if (bound.method === 'GET' || session === null || target?.actor.kind !== 'user') return;
+  if (session === null || target?.actor.kind !== 'user') return;
   if (use === 'alone') await stopWrites(trx, session.userId);
   const { principal, accessScope } = await bindWriter(trx, target.workspaceId, session);
   const caller = { principal, scopeInput: accessScope === undefined ? {} : { accessScope } };
@@ -145,7 +145,7 @@ export function createContext(input: ContextInput): RequestContext {
     clientIp: input.clientIp,
     acceptLanguage: input.acceptLanguage,
     via: input.via,
-    async tenant(fn, use = 'write') {
+    async tenant(fn, use = bound.method === 'GET' ? 'read' : 'write') {
       const shared = state.shared;
       try {
         if (shared !== null) {

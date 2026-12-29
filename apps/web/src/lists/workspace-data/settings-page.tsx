@@ -14,6 +14,7 @@ function Explanation() {
   return (
     <div className="flex flex-col gap-2 px-6 py-4 text-sm">
       <p>{workspaceText.workspace_data_contents()}</p>
+      <p>{workspaceText.workspace_data_addresses()}</p>
       <p>{workspaceText.workspace_data_personal()}</p>
       <p className="text-muted-foreground">{workspaceText.workspace_data_rules()}</p>
     </div>

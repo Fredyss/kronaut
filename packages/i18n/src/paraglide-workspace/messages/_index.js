@@ -1,6 +1,7 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Workspace_Data_AddressesInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Workspace_Data_AskedInputs */
 /** @typedef {{ who: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_Asked_ByInputs */
 /** @typedef {{}} Workspace_Data_Being_MadeInputs */
@@ -35,6 +36,21 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | output |
+* | --- |
+* | "The addresses of webhooks and feeds go in as they were entered. Such an address can contain a token." |
+*
+* @param {Workspace_Data_AddressesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_data_addresses = /** @type {((inputs?: Workspace_Data_AddressesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Data_AddressesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_data_addresses(inputs)
+	if (locale === "cs") return __cs.workspace_data_addresses(inputs)
+	return __en.workspace_data_addresses(inputs)
+});
 /**
 * | output |
 * | --- |

@@ -94,12 +94,13 @@ One list names every table and column as exported or left out with a reason. A d
 | --- | --- |
 | `account_credentials`, `grant_tokens`, `oauth_codes`, `review_sessions`, and in other tables every column with a ciphertext, nonce, wrapped key or token hash | secrets |
 | `idempotency_keys` | stored answers, gone within days |
-| `publish_attempts.worker_id`, `provider_state` of destinations and their items, leases, claim ids, `media_assets.storage_key` and `upload_expires_at` | internal state; `provider_state` can hold a network's upload handle |
+| `publish_attempts.worker_id`, `provider_state` of destinations and their items, leases, claim ids, `media_assets.storage_key` and `upload_expires_at`, `brand_logos.storage_key`, `short_links.clicks_due_at` | internal state; `provider_state` can hold a network's upload handle |
 | `memberships.email_muted` | belongs to one member |
 | `media_imports`, `media_renditions`, `account_metric_pulls`, `destination_metric_pulls` | work in progress, or made again from the master |
 | `notifications`, `webhook_events`, `webhook_deliveries`, `channel_incidents` | copies of what other tables say, or belonging to one member |
 | `audit_events.ip_prefix`, `ua_hash`, `idempotency_key`, and `audit_seals` | technical traces of persons, and hashes that need them |
 | `workspace_exports` | says nothing about the work |
+| `assistant_runs`, `assistant_settings` | nothing reads or writes them any more ([ADR-0118](../adr/0118-people-bring-their-own-agent.md)) |
 | Everything without a `workspace_id` | belongs to the server, except the first three below |
 
 Four tables don't follow the usual tenant rule and still give rows, each with its own filter:
@@ -108,7 +109,7 @@ Four tables don't follow the usual tenant rule and still give rows, each with it
 - `users`: only id, name and email of the current members, through `workspace_member_profiles()`, into `data/members.json` with their role.
 - `provider_apps`: **only rows whose `workspace_id` is this workspace.** RLS also shows the server's own apps here, so the query must filter itself. Without the secret columns.
 
-A webhook's address and a feed's address are exported as they are, since an owner sees both in the app.
+A webhook's address and a feed's address are exported as they are, since an owner sees both in the app. It can contain a token, so the page and the guide say that.
 
 ### The file
 
@@ -128,7 +129,7 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | Request, none queued or running | row `queued`, job added in the same transaction, `workspace.export_requested` in the audit log | "Being made" |
 | Request while one is queued or running, also two at once | nothing new; a partial unique index decides | 409 `conflict` |
 | Request after 10 in 24 hours | nothing | 429 `rate_limited` |
-| The job finishes | `ready`, size and expiry stored, the older `ready` export becomes `expired` and loses its file, email queued | "Ready", size and end date |
+| The job finishes | `ready`, size and expiry stored, the older `ready` export becomes `expired`, email queued; after the commit the older file is deleted | "Ready", size and end date |
 | The file is gone before the email goes out | the email says an export was made and has been deleted | an email |
 | A channel's profile is wiped (ADR-0057, ADR-0060) while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
 | The same while one is `ready` | it ends at once; the hourly cleanup deletes the file | "Expired" |
@@ -144,7 +145,7 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | The payload names an export of another workspace | nothing is found under RLS, nothing is written, one log line | nothing |
 | The owner loses the role while it runs | it finishes; the download checks the role | 403 for them |
 | Deletion is requested while it is queued or running | the deletion is refused | 409 `conflict` |
-| 3 days after `ready`, "Delete now", or a newer `ready` export | the file goes first, then `expired` | "Expired" |
+| 3 days after `ready`, or "Delete now" | the file goes first, then `expired` | "Expired" |
 | Download of anything but `ready` | none | 404 |
 | Row is `ready` but the file is gone, for example after a restore | `expired` | 404 |
 | A file without a row, or one that is neither the zip of a `ready` row nor the part file of its current run | the hourly cleanup deletes it | nothing |

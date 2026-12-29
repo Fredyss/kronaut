@@ -79,9 +79,8 @@ export async function removeExport(
 // Only the newest file stays, so a workspace never takes more than two files' worth of disk.
 export async function expireOlder(
   trx: TenantDb,
-  files: ExportFiles,
   { workspaceId, id }: ExportRef,
-): Promise<void> {
+): Promise<readonly string[]> {
   const older = await trx
     .selectFrom('workspace_exports')
     .select('id')
@@ -91,10 +90,8 @@ export async function expireOlder(
     .orderBy('id')
     .forUpdate()
     .execute();
-  for (const row of older) {
-    await files.remove({ exportId: row.id, runId: null });
-    await markExpired(trx, { workspaceId, id: row.id });
-  }
+  for (const row of older) await markExpired(trx, { workspaceId, id: row.id });
+  return older.map((row) => row.id);
 }
 
 export async function failExport(
