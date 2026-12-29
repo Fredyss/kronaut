@@ -53,7 +53,9 @@ async function instanceId(): Promise<string> {
 async function release(id: string): Promise<void> {
   const operator = createDatabase({ connectionString: test.operatorUrl });
   try {
-    await operator.withActor(CLI, (trx) => sql`select instance_release(${id}::uuid)`.execute(trx));
+    await operator.withActor(CLI, (trx) =>
+      sql`select instance_release(${id}::uuid, ${process.versions.tz})`.execute(trx),
+    );
   } finally {
     await operator.destroy();
   }
@@ -142,7 +144,10 @@ describe('RES-02 what a backup had in flight or past due, after the release', ()
     await makeDue(seeded);
     await setPaused(true);
     if (!paused) await setPaused(false);
-    await release(randomUUID());
+    const id = randomUUID();
+    await release(id);
+    expect(await sendsOf(seeded)).toBe(0);
+    await release(id);
     expect(await sendsOf(seeded)).toBe(0);
     expect(await destination(seeded)).toEqual(HELD);
   });
@@ -208,6 +213,34 @@ describe('RES-02 what a backup had in flight or past due, after the release', ()
     expect(await reason(await instanceId())).toBe('operator');
     expect(await reason(randomUUID())).toBe('instance_id_mismatch');
     await release(await instanceId());
+  });
+
+  it.each([
+    ['due within a day', '20 hours', '2000a', true],
+    ['due later', '30 hours', '2000a', false],
+    ['timed by the same zone rules', '20 hours', process.versions.tz ?? '', false],
+  ])('holds a post whose zone rules changed since the backup: %s', async (_, due, tzdb, held) => {
+    const seeded = await seed();
+    await updateDestination(
+      seeded,
+      sql`run_at = now() + ${due}::interval, scheduled_at = now() + ${due}::interval,
+          scheduled_local = now()::timestamp, scheduled_tz = 'Europe/Bratislava', tz_resolution = 'exact',
+          deadline_at = now() + interval '3 days', tzdb_version = ${tzdb}`,
+    );
+    await restoredAndReleased();
+    expect(await destination(seeded)).toMatchObject({ state: 'scheduled', restore_held: held });
+    await sweepDue(deps);
+    expect(await destination(seeded)).toMatchObject(held ? HELD : { state: 'scheduled' });
+  });
+
+  it('leaves the open parts of a live post, whose time no zone rule moves', async () => {
+    const seeded = await seed();
+    await updateDestination(
+      seeded,
+      sql`published_at = now(), run_at = now() + interval '20 hours', tzdb_version = '2000a'`,
+    );
+    await restoredAndReleased();
+    expect(await destination(seeded)).toMatchObject({ state: 'scheduled', restore_held: false });
   });
 
   it('marks what the sweep had already blocked', async () => {

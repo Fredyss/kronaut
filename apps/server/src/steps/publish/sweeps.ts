@@ -115,6 +115,10 @@ async function enqueueDue(deps: SweepDeps): Promise<number> {
     if (!WAITING.includes(dest.state) || dest.due !== true || dest.paused === true) {
       return undefined;
     }
+    if (dest.restore_held) {
+      await holdAfterRestore(trx, ref);
+      return undefined;
+    }
     await ensurePublishJob(trx, { workspaceId: ref.workspaceId, id: ref.id });
     return true;
   });

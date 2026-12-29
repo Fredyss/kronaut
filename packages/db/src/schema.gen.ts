@@ -518,6 +518,7 @@ export interface InboundEvents {
 
 export interface InstanceState {
   instance_id: string;
+  marked_instance_id: string | null;
   paused_reason: string | null;
   publishing_paused: Generated<boolean>;
   restore_epoch: Generated<number>;

@@ -299,7 +299,7 @@ The approval events are written in the transaction that opens or decides the req
   - Rotation keeps the replaced secret as `previous_secret` for 24 h; deliveries in that window carry two signatures.
   - `webhook.test` writes one event with empty `data` and one delivery for that endpoint only, at most 10 per endpoint per hour; 409 `endpoint_disabled` on a disabled endpoint, 409 `endpoint_paused` on one in a restore pause.
   - **Restore pause ([ADR-0115](../adr/0115-webhooks-wait-after-a-restore.md)):** a restore sets `paused_at` on every endpoint, disabled ones included. Events still write the deliveries of an enabled endpoint, which wait until `POST …/:webhookId/confirm` (an owner, or an admin with the whole workspace, with recent authentication) lifts it and starts the failure count anew. Changing, rotating, disabling or enabling the endpoint doesn't lift it; disabling ends what waits, as always. A send already under way when the pause begins can still arrive once, which is one more reason to stop the app before `restore-complete`. An event older than 30 days is gone by then (see Retention).
-- **Sender:** the `webhook_delivery` cron task runs every minute, takes up to 200 rows from `sweep_due_webhook_deliveries` and sends 8 at a time. It sends nothing while publishing is paused, and nothing of an endpoint in a restore pause.
+- **Sender:** the `webhook_delivery` cron task runs every minute, takes up to 200 rows from `sweep_due_webhook_deliveries` and sends 8 at a time. It sends nothing while publishing is paused, and nothing of an endpoint in a restore pause. The oldest due go first, so when more than one run's worth waited, new events of other endpoints follow a few minutes later.
   - **Claim:** in the workspace, `FOR UPDATE SKIP LOCKED`; `delivering`, `attempt_count + 1`, `next_attempt_at = now() + 2 min` (the lease), committed before the send. A `delivering` row past its lease is due again, so a crash mid-send retries once the lease ends; a row that already used its 8 attempts ends `dead/interrupted`. A disabled endpoint's delivery ends `dead/endpoint_disabled`.
   - **Request:** `POST` of the stored payload text with `content-type: application/json`, `webhook-id` (event id), `webhook-timestamp` (Unix seconds) and `webhook-signature` (`v1,` + base64 HMAC-SHA256 of `id.timestamp.body` keyed with the decoded secret). Through egress: no redirects, 15 s, 1 MiB cap, every resolved address public.
   - **Finish,** fenced by `state = 'delivering'` and the claimed attempt count: a 2xx is `delivered`; otherwise `last_http_status` and `last_error` (`http_status` or the egress code, never a message or the body) and `retry_wait` after 1 min, 5 min, 30 min, 2 h, 5 h, 10 h, 10 h, then `dead` after the 8th attempt.
@@ -321,10 +321,10 @@ The approval events are written in the transaction that opens or decides the req
 
 ## Restore quarantine (ADR-0020)
 
-- After a restore (`restore_epoch` bump), or when the DB and config `instance_id` differ, publishing pauses. A different id also replaces the reason of an operator's pause, since a copy may have been made during one.
+- After a restore (`restore_epoch` bump), or when the DB and config `instance_id` differ, publishing pauses. A different id counts as a restore ([ADR-0116](../adr/0116-a-copy-under-a-new-id-is-a-restore.md)): it also ends and pauses what a restore does, once per change of id, and replaces the reason of an operator's pause, since a copy may have been made during one. A release under a new id that isn't marked yet marks it and releases nothing.
 - Every sweep that leads to an external side effect (due, lease reaper, verifier, token refresh, webhooks, media GC) returns nothing while paused.
 - `sweep_quarantine_destinations` lists past-due `scheduled` and `retry_wait` rows → `blocked/restore_quarantine`. The backup can't say whether they went out later, so each may be live: a person sends it again with the duplicate acknowledgement, or cancels it. A grant can do neither.
-- `publishing` and `verifying` rows are left as they are while publishing is paused. The backup knows only what had been sent when it was made; the original server may have gone on. So `instance_release` marks every destination in flight, every past-due one and every one the sweep has blocked with `restore_held`, and nothing more of a marked one goes out without a person. It does so after a restore and whenever it adopts a new `instance_id`. The release of an operator's own pause under the same id marks nothing.
+- `publishing` and `verifying` rows are left as they are while publishing is paused. The backup knows only what had been sent when it was made; the original server may have gone on. So `instance_release` marks every destination in flight, every past-due one, every one the sweep has blocked, and every one due within a day that `tz_recompute` hasn't checked yet against new zone rules (see [Time](#time)) with `restore_held`, and nothing more of a marked one goes out without a person. It does so after a restore and whenever it adopts a new `instance_id`. The release of an operator's own pause under the same id marks nothing.
 
   | What the worker finds on a marked destination | Outcome |
   |---|---|
@@ -346,10 +346,10 @@ The approval events are written in the transaction that opens or decides the req
 
 | Job | Interval |
 |---|---|
-| due sweep (first `sweep_quarantine_destinations` → `blocked/restore_quarantine`, logged at error; then `sweep_due_destinations`, re-enqueued with `job_key_mode='preserve_run_at'`, so it never pulls a busy-account retry forward) | 1 min |
+| due sweep (first `sweep_quarantine_destinations` → `blocked/restore_quarantine`, logged at error; then `sweep_due_destinations`, re-enqueued with `job_key_mode='preserve_run_at'`, so it never pulls a busy-account retry forward; one that a restore holds is blocked instead) | 1 min |
 | lease reaper | 1 min |
 | refresh sweep | 5 min |
-| tz recompute after a tzdata update (`tz_recompute`, see [Time](#time)) | 1 h |
+| tz recompute after a tzdata update (`tz_recompute`, see [Time](#time)) | 1 h, and at every worker start |
 | series advance (`series_advance`, see [Recurring posts](#recurring-posts)) | 5 min |
 | evergreen fill (`evergreen_fill`, see [Evergreen posts](#evergreen-posts)) | 1 h |
 | RSS check (`rss_poll`, see [RSS autopost](#rss-autopost)) | 15 min |
@@ -390,7 +390,7 @@ A destination that loses its cover goes to `draft/approval_voided`, or to `block
 - Store wall time + IANA tz + derived UTC + `tzdb_version`.
 - DST gap → move forward; overlap → earlier offset (`tz_resolution` recorded).
 - **tzdata updates**: the wall time is the truth, the UTC instant is derived.
-  - The hourly `tz_recompute` cron task walks `sweep_workspaces`. Inside `withTenant()` it re-resolves every `scheduled` destination that isn't live yet and whose `tzdb_version` differs from the running process's `process.versions.tz`. It leaves one alone that a restore holds or will hold (see [Restore quarantine](#restore-quarantine-adr-0020)), because a new time would let it go out again.
+  - The hourly `tz_recompute` cron task walks `sweep_workspaces`. Inside `withTenant()` it re-resolves every `scheduled` destination that isn't live yet and whose `tzdb_version` differs from the running process's `process.versions.tz`. It leaves one alone that a restore holds or will hold (see [Restore quarantine](#restore-quarantine-adr-0020)), because a new time would let it go out again. It also runs once at every worker start. While a restore is on hold, a time that would move and lies within a day becomes due at once, so the sweep blocks it (`blocked/restore_quarantine`): zone rules move a time by a day at most, so it may have gone out at the other time.
   - It applies the same gap and overlap rules, and moves `scheduled_at`, `run_at` and `deadline_at` by the same delta. It then stamps `tz_resolution` and the new `tzdb_version`, and re-enqueues the publish job at the new instant. Each time it moves writes `destination.time_recomputed` with the system as the actor and the old instant, the new one and the `tzdb_version` in `args_summary`; a time that stays the same writes no row.
   - Rows that are already sending or verifying are never touched. The approval stays valid, because it binds the wall time and zone (ADR-0011).
 - The UI always shows the resolved instant and zone.

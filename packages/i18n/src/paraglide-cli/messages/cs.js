@@ -60,6 +60,8 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{}} Release_AgainInputs */
+/** @typedef {{}} Release_Marked_CopyInputs */
 /** @typedef {{}} Release_Needs_MigrateInputs */
 /** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
@@ -347,6 +349,14 @@ export const provider_app_not_found = /** @type {(inputs: Provider_App_Not_Found
 
 export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`zaregistrovat lze jen bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com nebo youtube`)
+};
+
+export const release_again = /** @type {(inputs: Release_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nechte vlastníky a administrátory potvrdit přístupy, zkontrolujte pozastavené příspěvky a pak znovu spusťte \`kronaut release\``)
+};
+
+export const release_marked_copy = /** @type {(inputs: Release_Marked_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tato databáze patřila jiné instalaci, proto se teď považuje za obnovenou a zatím se nic neuvolnilo`)
 };
 
 export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateInputs) => LocalizedString} */ () => {
