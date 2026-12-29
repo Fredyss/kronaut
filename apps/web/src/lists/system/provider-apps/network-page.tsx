@@ -9,7 +9,7 @@ import { m as systemText } from '../../../i18n/system.ts';
 import { Muted, StatusRow } from '../status-badge.tsx';
 import { ProviderGuide } from './guide.tsx';
 import { type ProviderAppState, providerAppsQuery } from './queries.ts';
-import { AppRepair, ReplaceSecret } from './repair.tsx';
+import { AppRepair, RemoveApp, ReplaceSecret } from './repair.tsx';
 import { appBadge, connectable } from './status-badge.ts';
 
 const route = getRouteApi('/app/settings/networks/$provider');
@@ -37,6 +37,7 @@ function NetworkApp({ app }: { readonly app: ProviderAppState }) {
       <AppRepair app={app} />
       <ProviderGuide app={app} />
       <ReplaceSecret app={app} />
+      <RemoveApp app={app} />
     </SettingsCard>
   );
 }

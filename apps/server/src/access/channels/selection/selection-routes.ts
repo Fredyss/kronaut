@@ -69,6 +69,12 @@ function expired(): HttpError {
   return new HttpError('not_found', 'The selection expired. Connect again.');
 }
 
+function appRemoved(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const { code, constraint } = err as { code?: unknown; constraint?: unknown };
+  return code === '23503' && constraint === 'social_accounts_provider_app_id_fkey';
+}
+
 function selectionRequest(
   ctx: RequestContext,
   raw: { readonly workspaceId: string; readonly selectionId: string },
@@ -136,7 +142,10 @@ function bindConfirm(deps: ChannelRouteDeps) {
         credentialKind: entry.manifest.auth.kind,
         requestId: ctx.requestId,
       };
-      const saved = await persistConnections(trx, deps.keyring, target, accounts);
+      const saving = persistConnections(trx, deps.keyring, target, accounts);
+      const saved = await saving.catch((err: unknown) => {
+        throw appRemoved(err) ? expired() : err;
+      });
       await dropSelection(trx, request.selectionId);
       return saved;
     });

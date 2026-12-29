@@ -206,7 +206,7 @@
   - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`. When a photo is marked, the brand images made from it are marked too; the photo's row covers them, and `brand_images.photo_id` says which they are
   - a channel that needs a new sign-in writes `channel.needs_reauth`, or `channel.deauthorized` when Meta reported it; a provider app that stops working writes `provider_app.misconfigured`, in the workspace whose job or connect attempt found out. The system is the actor and `error_code` says why
   - known gaps, to be closed to match ADR-0103. A change found without its row and without a reason is one too:
-    - setting up a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited
+    - setting up, changing or removing a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited
   - a new upload or import writes no row of its own: the media keeps who added it
   - the clean-up of a brand logo that no style uses writes no row: nothing the brand shows changes
   - `maintain_audit_partitions` runs daily from the app cron: it creates partitions two months ahead, drops those past 400 days, nulls `ip_prefix`/`ua_hash` after 90 days and reports the default partition's row count, which must be 0 (ADR-0045)

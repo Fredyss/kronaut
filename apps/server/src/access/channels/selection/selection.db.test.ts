@@ -20,6 +20,7 @@ import {
   callback,
   db,
   editor,
+  keyDeps,
   keyring,
   owner,
   ownerId,
@@ -31,6 +32,7 @@ import {
 } from '../testing.ts';
 
 const FAKE_PICKS = 'fake_picks';
+const FAKE_GONE = 'fake_gone';
 let offered: readonly ConnectedAccount<unknown>[] = [];
 let whileFinishing: () => Promise<void> = async () => undefined;
 let test: TestDatabase;
@@ -62,6 +64,9 @@ const picksRuntime: ProviderRuntime = {
   publish: () => Promise.reject(new Error('not used')),
 };
 
+const goneManifest: ProviderManifest = { ...picksManifest, id: FAKE_GONE };
+const goneRuntime: ProviderRuntime = { ...picksRuntime, id: FAKE_GONE };
+
 const fakeRuntime: ProviderRuntime = {
   ...picksRuntime,
   id: FAKE_PROVIDER,
@@ -83,9 +88,9 @@ const ws = () => encodePublicId('workspace', workspaceId);
 const url = (selectionId: string, workspace = ws()) =>
   `${BASE}/v1/workspaces/${workspace}/channels/selections/${selectionId}`;
 
-async function offer(ids: readonly string[]): Promise<string> {
+async function offer(ids: readonly string[], provider = FAKE_PICKS): Promise<string> {
   offered = ids.map(channel);
-  const location = await callback(await begin(owner, undefined, FAKE_PICKS), owner, FAKE_PICKS);
+  const location = await callback(await begin(owner, undefined, provider), owner, provider);
   expect(`${location.origin}${location.pathname}`).toBe(`${BASE}/channels`);
   expect(location.searchParams.get('error')).toBeNull();
   expect(location.searchParams.get('connected')).toBeNull();
@@ -126,8 +131,12 @@ async function otherWorkspace(): Promise<string> {
 
 beforeAll(async () => {
   test = await startTestDatabase();
-  await startConnect(test, fakeRuntime, [{ manifest: picksManifest, runtime: picksRuntime }]);
+  await startConnect(test, fakeRuntime, [
+    { manifest: picksManifest, runtime: picksRuntime },
+    { manifest: goneManifest, runtime: goneRuntime },
+  ]);
   await registerApp(FAKE_PICKS);
+  await registerApp(FAKE_GONE);
 });
 
 afterAll(async () => {
@@ -249,6 +258,14 @@ describe('connect selection', () => {
     );
     await expectError(await read(selectionId), 404, 'not_found');
     await expectError(await confirm(selectionId, ['70']), 404, 'not_found');
+  });
+
+  it('expires when the app it was offered through is removed', async () => {
+    const selectionId = await offer(['75'], FAKE_GONE);
+    await keyDeps().db.withActor(SYSTEM, (trx) =>
+      trx.deleteFrom('provider_apps').where('provider', '=', FAKE_GONE).execute(),
+    );
+    await expectError(await confirm(selectionId, ['75']), 404, 'not_found');
   });
 
   it('cancels without connecting anything, and a repeat is harmless', async () => {
