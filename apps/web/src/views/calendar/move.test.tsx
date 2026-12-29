@@ -9,7 +9,14 @@ const post = {
   scheduleMode: 'instant',
   scheduleLocal: '2027-01-05T10:00:00',
   scheduleTz: 'Europe/Vienna',
-  destinations: [{ id: 'd1', state: 'scheduled', scheduledAt: '2027-01-05T09:00:00.000Z' }],
+  destinations: [
+    {
+      id: 'd1',
+      state: 'scheduled',
+      scheduledAt: '2027-01-05T09:00:00.000Z',
+      publishedAt: null,
+    },
+  ],
 } as unknown as Parameters<ReturnType<typeof useMove>['send']>[0];
 const target = { scheduleLocal: '2027-01-06T10:00:00', scheduleTz: 'Europe/Vienna' };
 
@@ -28,5 +35,13 @@ describe('movableBy', () => {
 
   it.each(['contributor', 'viewer', 'client'])('keeps %s from moving a post', (role) => {
     expect(movableBy(role, post)).toBe(false);
+  });
+
+  it('keeps a live post in place while its later parts are scheduled', () => {
+    const destinations = post.destinations.map((d) => ({
+      ...d,
+      publishedAt: '2027-01-05T09:00:00.000Z',
+    }));
+    expect(movableBy('owner', { ...post, destinations })).toBe(false);
   });
 });

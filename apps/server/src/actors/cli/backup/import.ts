@@ -75,7 +75,13 @@ async function readSmall(stream: Entry): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-const QUARANTINE = 'SELECT public.instance_mark_restored();';
+// An older backup brings an instance_mark_restored() that leaves the sessions and the review links alone. pg_restore
+// empties the search path, which the guard on the links needs, and that guard asks who acts.
+const QUARANTINE = `SELECT public.instance_mark_restored();
+DELETE FROM public.sessions;
+SET LOCAL search_path = public, pg_temp;
+SET LOCAL app.actor = 'cli';
+UPDATE review_links SET revoked_at = now() WHERE revoked_at IS NULL;`;
 
 async function walkArchive(archive: FileHandle, decrypter: Decrypter, visit: Visit): Promise<void> {
   let plaintext: WebReadableStream<Uint8Array>;
@@ -217,7 +223,7 @@ async function readEpoch(migrationUrl: string): Promise<number> {
   );
 }
 
-async function createRoles(migrationUrl: string): Promise<void> {
+async function prepareDatabase(migrationUrl: string): Promise<void> {
   await withDatabase(migrationUrl, (db) =>
     db.withActor({ kind: 'cli' }, (trx) =>
       sql`
@@ -228,6 +234,11 @@ async function createRoles(migrationUrl: string): Promise<void> {
           IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kronaut_operator') THEN
             CREATE ROLE kronaut_operator NOLOGIN;
           END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kronaut_broker') THEN
+            CREATE ROLE kronaut_broker NOLOGIN;
+          END IF;
+          -- An archive holds no rights on the database itself, and a new one allows everyone temporary tables.
+          EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
         END $$`.execute(trx),
     ),
   );
@@ -247,7 +258,7 @@ export async function importArchive(
     const scanned = await scanArchive(archive, decrypter);
     checkManifest(scanned, deps.keyring);
     await requireUnchanged(archive, stats);
-    await createRoles(deps.migrationUrl);
+    await prepareDatabase(deps.migrationUrl);
 
     const store = createLocalStore(deps.mediaDir);
     let epoch: number | undefined;

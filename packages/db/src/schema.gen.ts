@@ -38,6 +38,7 @@ export interface AccessGrants {
   oauth_client_host: string | null;
   oauth_client_id: string | null;
   oauth_redirect_origin: string | null;
+  paused_at: Timestamp | null;
   rate_limit_per_min: number | null;
   resource_scope: Generated<string>;
   revoked_at: Timestamp | null;
@@ -184,6 +185,30 @@ export interface ApprovalRequests {
   workspace_id: string;
 }
 
+export interface AssistantRuns {
+  answer: Json | null;
+  cost_micro_usd: Int8 | null;
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  id: Generated<string>;
+  idempotency_key: string;
+  model: string;
+  month: string;
+  request_hash: Buffer;
+  reserved_micro_usd: Int8;
+  state: Generated<string>;
+  user_id: string;
+  workspace_id: string;
+}
+
+export interface AssistantSettings {
+  company: string;
+  data_version: number;
+  enabled_at: Timestamp;
+  enabled_by_user_id: string;
+  workspace_id: string;
+}
+
 export interface AuditEvents {
   account_group_id: string | null;
   action: string;
@@ -231,6 +256,36 @@ export interface AuditSeals {
   workspace_id: string;
 }
 
+export interface BrandImages {
+  agent_words: Generated<boolean>;
+  background: string;
+  brand_id: string;
+  created_at: Generated<Timestamp>;
+  created_by_grant_id: string | null;
+  created_by_user_id: string | null;
+  format: string;
+  layout: string;
+  layout_version: number;
+  media_asset_id: string;
+  photo_id: string | null;
+  style_version: number;
+  texts: Json;
+  words_grant_id: string | null;
+  workspace_id: string;
+}
+
+export interface BrandLogos {
+  brand_id: string;
+  bytes: Int8;
+  created_at: Generated<Timestamp>;
+  height: number;
+  id: Generated<string>;
+  sha256: Buffer;
+  storage_key: string;
+  width: number;
+  workspace_id: string;
+}
+
 export interface Brands {
   approved_domains: Generated<string[]>;
   archived_at: Timestamp | null;
@@ -242,6 +297,24 @@ export interface Brands {
   timezone: string | null;
   updated_at: Generated<Timestamp>;
   website_url: string | null;
+  workspace_id: string;
+}
+
+export interface BrandStyles {
+  brand_id: string;
+  colour_accent: string;
+  colour_dark: string;
+  colour_light: string;
+  colour_main: string;
+  created_at: Generated<Timestamp>;
+  heading_font: string;
+  layouts: string[];
+  logo_on_dark_id: string | null;
+  logo_on_light_id: string | null;
+  text_font: string;
+  tone: Json;
+  updated_at: Generated<Timestamp>;
+  version: Generated<number>;
   workspace_id: string;
 }
 
@@ -334,6 +407,7 @@ export interface DestinationConsents {
 export interface DestinationItems {
   anchor: Json | null;
   confirmed_at: Timestamp | null;
+  delay_minutes: number | null;
   destination_id: string;
   position: number;
   provider_state: Generated<Json>;
@@ -445,9 +519,11 @@ export interface InboundEvents {
 export interface InstanceState {
   deletion_log_id: string | null;
   instance_id: string;
+  marked_instance_id: string | null;
   paused_reason: string | null;
   publishing_paused: Generated<boolean>;
   restore_epoch: Generated<number>;
+  restore_id: string | null;
   singleton: Generated<boolean>;
   updated_at: Generated<Timestamp>;
 }
@@ -675,6 +751,7 @@ export interface PostDestinations {
   remote_id: string | null;
   remote_url: string | null;
   resolution: string | null;
+  restore_held: Generated<boolean>;
   run_at: Timestamp | null;
   scheduled_at: Timestamp | null;
   scheduled_by_grant_id: string | null;
@@ -951,6 +1028,7 @@ export interface RssFeeds {
   name: string;
   owner_user_id: string;
   paused_reason: string | null;
+  restore_held: Generated<boolean>;
   state: Generated<string>;
   template: string;
   updated_at: Generated<Timestamp>;
@@ -1056,6 +1134,7 @@ export interface StandingApprovals {
   grant_id: string;
   granted_by_user_id: string;
   id: Generated<string>;
+  paused_at: Timestamp | null;
   revoked_at: Timestamp | null;
   revoked_by_user_id: string | null;
   social_account_id: string;
@@ -1112,6 +1191,7 @@ export interface Users {
 
 export interface VariantItems {
   created_at: Generated<Timestamp>;
+  delay_minutes: number | null;
   doc: Json;
   doc_schema_v: number;
   id: Generated<string>;
@@ -1150,6 +1230,7 @@ export interface WebhookEndpoints {
   failing_since: Timestamp | null;
   id: Generated<string>;
   kek_version: number;
+  paused_at: Timestamp | null;
   previous_secret_ciphertext: Buffer | null;
   previous_secret_expires_at: Timestamp | null;
   previous_secret_nonce: Buffer | null;
@@ -1223,8 +1304,13 @@ export interface DB {
   approval_policies: ApprovalPolicies;
   approval_request_destinations: ApprovalRequestDestinations;
   approval_requests: ApprovalRequests;
+  assistant_runs: AssistantRuns;
+  assistant_settings: AssistantSettings;
   audit_events: AuditEvents;
   audit_seals: AuditSeals;
+  brand_images: BrandImages;
+  brand_logos: BrandLogos;
+  brand_styles: BrandStyles;
   brands: Brands;
   campaigns: Campaigns;
   channel_incidents: ChannelIncidents;

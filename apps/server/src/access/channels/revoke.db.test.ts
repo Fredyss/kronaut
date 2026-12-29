@@ -8,6 +8,7 @@ import { createProviderRegistry } from '../../base/providers/providers.ts';
 import type { RevokeJob } from '../../infrastructure/jobs/jobs.ts';
 import { flagAccount } from '../../steps/publish/incidents.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
+import { auditsAbout } from '../audit/testing.ts';
 import { type RevokeDeps, runRevoke } from './revoke.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -140,5 +141,8 @@ describe('credential revoke job', () => {
         { id: otherProject, status: 'active', status_reason: null },
       ]),
     );
+    expect(await fixture.owner.withActor(SYSTEM, (trx) => auditsAbout(trx, sibling))).toEqual([
+      expect.objectContaining({ action: 'channel.needs_reauth', error_code: 'grant_revoked' }),
+    ]);
   });
 });

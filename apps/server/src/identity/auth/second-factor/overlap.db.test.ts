@@ -151,6 +151,24 @@ describe('the time a code is judged at (AUTH-06)', () => {
     expect(response.status).toBe(status);
     await expectNoSession(id, response);
   });
+
+  it('is when the account is free for a password alone too', async () => {
+    const id = await createTestUser(db, 'slow-password');
+    const later = NOW.add({ minutes: 4 });
+    const response = await whileHeld(
+      root,
+      (trx) => trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute(),
+      () => login('slow-password'),
+      () => {
+        now = later;
+      },
+    );
+    expect(response.status).toBe(200);
+    const sessions = await root.withActor(CLI, (trx) =>
+      trx.selectFrom('sessions').select('reauthenticated_at').where('user_id', '=', id).execute(),
+    );
+    expect(sessions).toEqual([{ reauthenticated_at: new Date(later.epochMilliseconds) }]);
+  });
 });
 
 describe('SEC-01 what a sign-in with a code leaves behind', () => {

@@ -17,7 +17,7 @@ export function createTurns({ total, perWorkspace }: TurnLimits): Turns {
     if (all >= total || own >= perWorkspace) {
       throw new HttpError(
         'unavailable',
-        'Too many images are being processed; try again shortly.',
+        'Too many requests of this kind are being processed; try again shortly.',
         {
           retryAfterSeconds: RETRY_AFTER_SECONDS,
         },

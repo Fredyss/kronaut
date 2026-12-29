@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -26,7 +26,8 @@
       "!packages/i18n/src/paraglide-analytics",
       "!packages/i18n/src/paraglide-review",
       "!packages/i18n/src/paraglide-post",
-      "!packages/i18n/src/paraglide-channels"
+      "!packages/i18n/src/paraglide-channels",
+      "!packages/i18n/src/paraglide-workspace"
     ]
   },
   "plugins": [

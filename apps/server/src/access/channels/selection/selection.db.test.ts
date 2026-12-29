@@ -8,7 +8,7 @@ import {
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { expectError, requestAs } from '../../../base/http/testing.ts';
+import { expectError, loginAs, requestAs } from '../../../base/http/testing.ts';
 import { loadCredential } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
 import {
@@ -32,6 +32,7 @@ import {
 
 const FAKE_PICKS = 'fake_picks';
 let offered: readonly ConnectedAccount<unknown>[] = [];
+let whileFinishing: () => Promise<void> = async () => undefined;
 let test: TestDatabase;
 
 const picksManifest: ProviderManifest = {
@@ -54,7 +55,10 @@ const picksRuntime: ProviderRuntime = {
     url.searchParams.set('state', input.state);
     return { authorizationUrl: url.toString(), pending: {} };
   },
-  connectFinish: async () => offered,
+  connectFinish: async () => {
+    await whileFinishing();
+    return offered;
+  },
   publish: () => Promise.reject(new Error('not used')),
 };
 
@@ -150,6 +154,27 @@ describe('connect selection', () => {
       trx.selectFrom('ephemeral_kv').select('value').where('key', 'like', 'oauth:pick:%').execute(),
     );
     expect(JSON.stringify(stored)).not.toContain('chan-10');
+  });
+
+  it('offers nothing without an open session at the save', async () => {
+    const { cookie } = await loginAs(app, 'admin');
+    const state = await begin(cookie, undefined, FAKE_PICKS);
+    offered = [channel('25')];
+    whileFinishing = async () => {
+      const left = await requestAs(
+        app,
+        { cookie },
+        { method: 'POST', url: `${BASE}/v1/auth/logout` },
+      );
+      expect(left.status).toBe(204);
+    };
+    try {
+      const location = await callback(state, cookie, FAKE_PICKS);
+      expect(location.searchParams.get('error')).toBe('session_mismatch');
+      expect(location.searchParams.get('pick')).toBeNull();
+    } finally {
+      whileFinishing = async () => undefined;
+    }
   });
 
   it('refuses another user, another workspace and a role without connect', async () => {

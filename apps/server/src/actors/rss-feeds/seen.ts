@@ -7,13 +7,7 @@ const BATCH = 500;
 const KEEP_DAYS = 30;
 
 export type ItemOutcome =
-  | 'fetching_media'
-  | 'scheduled'
-  | 'requested'
-  | 'drafted'
-  | 'skipped'
-  | 'retrying'
-  | 'failed';
+  'fetching_media' | 'scheduled' | 'requested' | 'drafted' | 'skipped' | 'retrying' | 'failed';
 
 export interface SeenAt extends FeedRef {
   readonly at: Date;
@@ -125,7 +119,8 @@ export async function recordItem(trx: TenantDb, ref: SeenAt, record: ItemRecord)
     .execute();
 }
 
-// Measured from the feed's own last check, so a paused feed keeps the items it would see again.
+// Measured from the feed's own last check, so a paused feed keeps the items it would see again. A check that fails or
+// finds an empty feed touches them all.
 export async function collectItems(trx: TenantDb, workspaceId: string) {
   const result = await trx
     .deleteFrom('rss_items')

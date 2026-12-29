@@ -84,7 +84,7 @@ afterAll(async () => {
 });
 
 describe('provider app keys CLI', () => {
-  it('creates and activates a key whose private half signs for the published public half', async () => {
+  it('registers Bluesky with an active key whose private half signs for the published public half', async () => {
     const appId = await ok('provider-app', 'register', 'bluesky');
     expect((await cli('provider-app', 'register', 'bluesky')).code).toBe(1);
     const app = await fixture.owner.withActor(SYSTEM, (trx) =>
@@ -101,15 +101,12 @@ describe('provider app keys CLI', () => {
       client_secret_ciphertext: null,
     });
 
-    const kid = await ok('provider-app', 'key', 'create', appId);
-    await ok('provider-app', 'key', 'activate', appId, kid);
-
-    const loaded = await keys(appId);
-    const active = loaded.active;
+    const { active, published: all } = await keys(appId);
     if (active === null) throw new Error('no active key');
-    expect(active.kid).toBe(kid);
-    const [published] = loaded.published;
+    const { kid } = active;
+    const [published, ...others] = all;
     if (published === undefined) throw new Error('no published key');
+    expect(others).toEqual([]);
     expect(published).not.toHaveProperty('d');
     expect(published).toMatchObject({ kty: 'EC', crv: 'P-256', kid, alg: 'ES256', use: 'sig' });
     const jws = await new CompactSign(new TextEncoder().encode('assertion'))

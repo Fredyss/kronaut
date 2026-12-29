@@ -20,6 +20,7 @@ function mount(
   path: string,
   role = 'owner',
   summary: () => Response | Promise<Response> = notFound,
+  paused: () => Response = notFound,
 ) {
   const me = { ...ME, workspaces: [{ ...ME.workspaces[0], role }] };
   const calls: string[] = [];
@@ -32,6 +33,7 @@ function mount(
       if (url === '/v1/workspaces/ws_1/needs-action') {
         return Response.json({ items: [], total: 3, truncated: true });
       }
+      if (url === '/v1/workspaces/ws_1/grants/paused') return paused();
       if (url === SUMMARY_PATH) return summary();
       return notFound();
     },
@@ -200,5 +202,39 @@ describe('the Analytics page', () => {
     release();
     await waitFor(() => expect(status.textContent).toBe(''));
     expect(busy()).toEqual(['false', false, false]);
+  });
+});
+
+describe('the restore pause notice', () => {
+  const waiting = () => Response.json({ agents: 1, standingApprovals: 1, webhooks: 0 });
+
+  it('tells an owner how many wait and links to them', async () => {
+    mount('/settings/account', 'owner', notFound, waiting);
+    const notice = await screen.findByText(
+      /^2 API keys, agents, standing approvals and webhooks are paused/,
+    );
+    const link = within(notice.parentElement as HTMLElement).getByRole('link', { name: 'Review' });
+    expect(link.getAttribute('href')).toBe('/settings/api-keys');
+  });
+
+  it('links to the webhooks when only they wait', async () => {
+    mount('/settings/account', 'owner', notFound, () =>
+      Response.json({ agents: 0, standingApprovals: 0, webhooks: 1 }),
+    );
+    const notice = await screen.findByText(/^1 API key, agent, standing approval or webhook is/);
+    const link = within(notice.parentElement as HTMLElement).getByRole('link', { name: 'Review' });
+    expect(link.getAttribute('href')).toBe('/settings/webhooks');
+  });
+
+  it('stays away when nothing waits, and never asks for an editor', async () => {
+    mount('/settings/account', 'owner', notFound, () =>
+      Response.json({ agents: 0, standingApprovals: 0, webhooks: 0 }),
+    );
+    await screen.findByRole('navigation', { name: 'Main' });
+    expect(screen.queryByText(/paused after a restore/)).toBeNull();
+    cleanup();
+    const { calls } = mount('/settings/account', 'editor', notFound, waiting);
+    await screen.findByRole('navigation', { name: 'Main' });
+    expect(calls).not.toContain('/v1/workspaces/ws_1/grants/paused');
   });
 });

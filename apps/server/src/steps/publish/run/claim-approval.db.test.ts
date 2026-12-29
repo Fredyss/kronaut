@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -51,6 +52,18 @@ function destination(seeded: Seeded) {
       .selectAll()
       .where('id', '=', seeded.destinationId)
       .executeTakeFirstOrThrow(),
+  );
+}
+
+function trail(seeded: Seeded) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('audit_events')
+      .select(['action', 'actor_kind', 'actor_id', 'surface', 'error_code'])
+      .select(['post_id', 'post_version', 'social_account_ids'])
+      .select(['approval_request_id', 'args_summary', 'decision', 'policy_version'])
+      .where('resource_id', '=', seeded.destinationId)
+      .execute(),
   );
 }
 
@@ -114,6 +127,51 @@ async function editorSeed(): Promise<Seeded> {
   return seeded;
 }
 
+type Agent = 'key' | 'paused key' | 'connected' | 'expired connection';
+
+async function agentSeed(agent: Agent): Promise<Seeded> {
+  const connection = agent === 'connected' || agent === 'expired connection';
+  const seeded = await seed();
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    const { id } = await trx
+      .insertInto('access_grants')
+      .values({
+        workspace_id: workspaceId,
+        kind: connection ? 'oauth' : 'api_key',
+        oauth_client_id: connection ? randomUUID() : null,
+        name: 'Agent',
+        sponsor_user_id: fixture.ownerUserId,
+        scopes: ['posts:schedule'],
+        resource_scope: 'workspace',
+        paused_at: agent === 'paused key' ? sql<Date>`now()` : null,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .updateTable('post_destinations')
+      .set({ scheduled_by_user_id: null, scheduled_by_grant_id: id })
+      .where('id', '=', seeded.destinationId)
+      .execute();
+    if (connection) {
+      await trx
+        .insertInto('grant_tokens')
+        .values({
+          workspace_id: workspaceId,
+          grant_id: id,
+          kind: 'refresh',
+          key_id: randomBytes(8).toString('hex'),
+          token_hash: randomBytes(32),
+          hash_key_version: 1,
+          family_id: randomUUID(),
+          expires_at: sql<Date>`now() + ${agent === 'connected' ? '1 day' : '-1 second'}::interval`,
+        })
+        .execute();
+    }
+  });
+  return seeded;
+}
+
 async function tamperText(seeded: Seeded, text: string): Promise<void> {
   await owner.withActor(SYSTEM, async (trx) => {
     await sql`set local session_replication_role = replica`.execute(trx);
@@ -170,6 +228,30 @@ describe('scheduling permission at the claim', () => {
     expect(fake.calls.length).toBe(calls);
   });
 
+  it('records the worker and the lost request when it sends the destination back to draft', async () => {
+    const seeded = await seed();
+    await bindRequest(seeded, { state: 'approved', contentHash: OTHER_HASH });
+    const { social_account_id, approval_request_id } = await destination(seeded);
+    expect(approval_request_id).not.toBeNull();
+    await publish(seeded);
+    expect(await trail(seeded)).toEqual([
+      {
+        action: 'destination.approval_voided',
+        actor_kind: 'system',
+        actor_id: null,
+        surface: 'worker',
+        error_code: 'approval_voided',
+        post_id: seeded.postId,
+        post_version: 1,
+        social_account_ids: [social_account_id],
+        approval_request_id,
+        decision: null,
+        policy_version: null,
+        args_summary: { approval_source: 'request' },
+      },
+    ]);
+  });
+
   it('rehashes the frozen content, so text changed in the database is never sent (APR-02)', async () => {
     const seeded = await seed();
     await bindRequest(seeded, { state: 'approved' });
@@ -180,6 +262,32 @@ describe('scheduling permission at the claim', () => {
       state: 'draft',
       state_reason: 'approval_voided',
       approval_request_id: null,
+    });
+    expect(fake.calls.length).toBe(calls);
+  });
+
+  it.each(['key', 'connected'] as const)(
+    'publishes a post a person approved and a %s agent scheduled',
+    async (agent) => {
+      const seeded = await agentSeed(agent);
+      await bindRequest(seeded, { state: 'approved' });
+      fake.script({ kind: 'publish', remoteId: `r-${agent}` });
+      await publish(seeded);
+      expect((await destination(seeded)).state).toBe('published');
+    },
+  );
+
+  it.each([
+    ['is paused (RES-01)', 'paused key'],
+    ['has an expired sign-in', 'expired connection'],
+  ] as const)('blocks a post a person approved while its agent %s', async (_, agent) => {
+    const seeded = await agentSeed(agent);
+    await bindRequest(seeded, { state: 'approved' });
+    const calls = fake.calls.length;
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'blocked',
+      state_reason: 'policy_denied',
     });
     expect(fake.calls.length).toBe(calls);
   });

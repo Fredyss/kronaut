@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ email: NonNullable<unknown> }} Admin_Without_AccountInputs */
 /** @typedef {{}} Archive_ChangedInputs */
 /** @typedef {{}} Archive_CorruptInputs */
 /** @typedef {{}} Archive_Dump_FirstInputs */
@@ -18,6 +19,7 @@
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
 /** @typedef {{}} Db_Url_PasswordInputs */
@@ -41,6 +43,11 @@
 /** @typedef {{}} Expected_One_EmailInputs */
 /** @typedef {{}} Expected_One_ProviderInputs */
 /** @typedef {{}} Expected_Review_ArgsInputs */
+/** @typedef {{}} Factor_ClearedInputs */
+/** @typedef {{}} Factor_GuessedInputs */
+/** @typedef {{}} Factor_Link_FailedInputs */
+/** @typedef {{}} Factor_Link_HintInputs */
+/** @typedef {{}} Factor_Mail_FailedInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -69,12 +76,20 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_Without_SecretInputs */
+/** @typedef {{}} Release_AgainInputs */
+/** @typedef {{}} Release_Marked_CopyInputs */
+/** @typedef {{}} Release_Needs_MigrateInputs */
+/** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{ file: NonNullable<unknown>, date: NonNullable<unknown> }} Restore_DeletionsInputs */
+/** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
 /** @typedef {{}} Secret_Stdin_TtyInputs */
+/** @typedef {{}} Setup_Link_Has_FactorInputs */
+/** @typedef {{}} Setup_Link_No_PasswordInputs */
 /** @typedef {{ pattern: NonNullable<unknown> }} Slug_InvalidInputs */
 /** @typedef {{}} Slug_UnderivableInputs */
 /** @typedef {{}} Target_Db_Not_EmptyInputs */
@@ -93,6 +108,7 @@
 /** @typedef {{}} Usage_App_Secret_StdinInputs */
 /** @typedef {{}} Usage_Bot_Token_StdinInputs */
 /** @typedef {{}} Usage_Client_Secret_StdinInputs */
+/** @typedef {{}} Usage_Replace_Secret_StdinInputs */
 /** @typedef {{}} Usage_TitleInputs */
 /** @typedef {{}} User_Email_TakenInputs */
 /** @typedef {{}} User_Not_FoundInputs */
@@ -111,6 +127,10 @@
 /** @typedef {{}} Wrong_Argument_CountInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const admin_without_account = /** @type {(inputs: Admin_Without_AccountInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`účet neexistuje: ${i?.email}`)
+};
 
 export const archive_changed = /** @type {(inputs: Archive_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`archiv se během importu změnil`)
@@ -186,6 +206,10 @@ export const bluesky_client_id = /** @type {(inputs: Bluesky_Client_IdInputs) =>
 
 export const bot_token_stdin_lines = /** @type {(inputs: Bot_Token_Stdin_LinesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`na stdin pošlete tajný klíč klienta a token bota, každý na samostatném řádku`)
+};
+
+export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`toto client id už na tomto serveru používá vlastní aplikace pracovního prostoru`)
 };
 
 export const config_error = /** @type {(inputs: Config_ErrorInputs) => LocalizedString} */ () => {
@@ -280,6 +304,26 @@ export const expected_review_args = /** @type {(inputs: Expected_Review_ArgsInpu
 	return /** @type {LocalizedString} */ (`zadejte síť a stav posouzení`)
 };
 
+export const factor_cleared = /** @type {(inputs: Factor_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`druhý faktor je zrušený a všechny relace této osoby jsou ukončené; k přihlášení jí teď stačí heslo`)
+};
+
+export const factor_guessed = /** @type {(inputs: Factor_GuessedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`někdo hádal kódy této osoby, takže zná její heslo; nic se nezměnilo. Spusťte \`kronaut user reset-password <email>\`, počkejte, až si osoba nastaví nové heslo, a potom spusťte tento příkaz znovu`)
+};
+
+export const factor_link_failed = /** @type {(inputs: Factor_Link_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`odkaz k nastavení se nepodařilo vytvořit; spusťte \`kronaut user second-factor-link <email>\``)
+};
+
+export const factor_link_hint = /** @type {(inputs: Factor_Link_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nový si může nastavit tímto odkazem, jednou a do 15 minut; bude potřebovat své heslo`)
+};
+
+export const factor_mail_failed = /** @type {(inputs: Factor_Mail_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`e-mail se nepodařilo zařadit k odeslání; řekněte této osobě sami, že její druhý faktor byl zrušen`)
+};
+
 export const identity_empty = /** @type {(inputs: Identity_EmptyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`soubor s identitou neobsahuje žádnou identitu age`)
 };
@@ -297,7 +341,7 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 };
 
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`spusťte \`kronaut migrate\`, zkontrolujte příspěvky v karanténě a pak spusťte \`kronaut release\``)
+	return /** @type {LocalizedString} */ (`spusťte \`kronaut migrate\`, nechte vlastníky a administrátory potvrdit v aplikaci API klíče, agenty, trvalá schválení a webhooky, zkontrolujte příspěvky v karanténě a pak spusťte \`kronaut release\``)
 };
 
 export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedString} */ () => {
@@ -386,7 +430,8 @@ export const partial_exists = /** @type {(inputs: Partial_ExistsInputs) => Local
 };
 
 export const provider_app_exists = /** @type {(inputs: Provider_App_ExistsInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`aplikace pro ${i?.provider} je už zaregistrovaná: ${i?.id}`)
+	if (i?.provider === "bluesky") return /** @type {LocalizedString} */ (`aplikace pro ${i?.provider} je už zaregistrovaná: ${i?.id}`);
+	return /** @type {LocalizedString} */ (`aplikace pro ${i?.provider} je už zaregistrovaná: ${i?.id}; tajný klíč vyměníte příkazem provider-app replace-secret ${i?.provider}`)
 };
 
 export const provider_app_missing = /** @type {(inputs: Provider_App_MissingInputs) => LocalizedString} */ (i) => {
@@ -401,8 +446,32 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 	return /** @type {LocalizedString} */ (`zaregistrovat lze jen bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com nebo youtube`)
 };
 
+export const provider_without_secret = /** @type {(inputs: Provider_Without_SecretInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`aplikace pro ${i?.provider} nemá tajný klíč, který by šlo vyměnit`)
+};
+
+export const release_again = /** @type {(inputs: Release_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nechte vlastníky a administrátory potvrdit přístupy, zkontrolujte pozastavené příspěvky a pak znovu spusťte \`kronaut release\``)
+};
+
+export const release_marked_copy = /** @type {(inputs: Release_Marked_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tato databáze patřila jiné instalaci, proto se teď považuje za obnovenou a zatím se nic neuvolnilo`)
+};
+
+export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`databáze je starší než tato verze, proto se nic neuvolnilo. Nejprve spusťte \`kronaut migrate\``)
+};
+
+export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`všechny relace i odkazy k posouzení jsou ukončené a API klíče, agenti, trvalá schválení a webhooky jsou pozastavené, dokud je vlastník nebo administrátor jednotlivě nepotvrdí v aplikaci. Pošlete klientům nové odkazy. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
+};
+
 export const restore_deletions = /** @type {(inputs: Restore_DeletionsInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`co bylo smazáno po záloze, je zpět. Po \`kronaut migrate\` a před \`kronaut release\` spusťte \`kronaut deletions list\`, a pokud je datový svazek nový, přidejte --file <složka se zálohami>/${i?.file}. Smazání, které někdo zrušil až po záloze, můžete znovu zrušit do ${i?.date}, i když je zveřejňování pozastavené`)
+};
+
+export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace, odkazy k posouzení, API klíče, agenti nebo webhooky mohou stále fungovat. Spusťte \`kronaut migrate\` a potom znovu \`kronaut restore-complete\``)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
@@ -423,6 +492,14 @@ export const secret_stdin_lines = /** @type {(inputs: Secret_Stdin_LinesInputs) 
 
 export const secret_stdin_tty = /** @type {(inputs: Secret_Stdin_TtyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`pošlete tajný klíč aplikace rourou na stdin`)
+};
+
+export const setup_link_has_factor = /** @type {(inputs: Setup_Link_Has_FactorInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento účet už druhý faktor má; pokud ho osoba ztratila, nejdřív ho zrušte`)
+};
+
+export const setup_link_no_password = /** @type {(inputs: Setup_Link_No_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento účet ještě nemá heslo; spusťte raději \`kronaut user reset-password <email>\``)
 };
 
 export const slug_invalid = /** @type {(inputs: Slug_InvalidInputs) => LocalizedString} */ (i) => {
@@ -495,6 +572,10 @@ export const usage_bot_token_stdin = /** @type {(inputs: Usage_Bot_Token_StdinIn
 
 export const usage_client_secret_stdin = /** @type {(inputs: Usage_Client_Secret_StdinInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`tajný klíč klienta na stdin`)
+};
+
+export const usage_replace_secret_stdin = /** @type {(inputs: Usage_Replace_Secret_StdinInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`stejné tajné klíče na stdin jako u register`)
 };
 
 export const usage_title = /** @type {(inputs: Usage_TitleInputs) => LocalizedString} */ () => {

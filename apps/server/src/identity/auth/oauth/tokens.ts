@@ -19,7 +19,7 @@ export interface IssuedTokens {
 
 export type TokenResult =
   | { readonly ok: true; readonly tokens: IssuedTokens }
-  | { readonly ok: false; readonly error: OAuthError };
+  | { readonly ok: false; readonly error: OAuthError | 'paused' };
 
 export interface OAuthDeps {
   readonly db: Database;
@@ -36,7 +36,7 @@ export interface TokenFamily {
   readonly scopes: readonly string[];
 }
 
-export function refused(error: OAuthError): TokenResult {
+export function refused(error: OAuthError | 'paused'): TokenResult {
   return { ok: false, error };
 }
 

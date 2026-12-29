@@ -183,6 +183,7 @@ export interface ResourceAudit {
   readonly resourceKind: string;
   readonly resourceId: string;
   readonly accountIds?: readonly string[];
+  readonly postId?: string;
   readonly args: Args;
 }
 
@@ -200,6 +201,7 @@ export async function writeResourceAudit(
       action: audit.action,
       resource_kind: audit.resourceKind,
       resource_id: audit.resourceId,
+      post_id: audit.postId ?? null,
       ...(accountIds === undefined ? {} : { social_account_ids: [...accountIds] }),
       outcome: 'ok',
       args_summary: JSON.stringify(audit.args),

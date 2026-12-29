@@ -14,7 +14,9 @@ import {
 import { ApiClientContext } from './base/api/client.ts';
 import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
-import { browserLanguages, loadLocale, m, pickLocale } from './base/locale/i18n.ts';
+import { resendCrossedRequests } from './base/api/resend.ts';
+import { loadLocale, m } from './base/locale/i18n.ts';
+import { browserLanguages, pickLocale } from './base/locale/pick-locale.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
@@ -23,14 +25,14 @@ import type { ChannelsSearch } from './routes/channels.tsx';
 import { LocaleRoot } from './routes/locale-root.tsx';
 import { LoginPage, type LoginSearch } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
-import { ResetPasswordPage } from './routes/reset-password.tsx';
 import { AppShell } from './routes/shell.tsx';
 import { settingsRoutes } from './settings-routes.tsx';
 import { calendarSearch } from './views/calendar/search.ts';
 
-type RouterContext = {
+export type RouterContext = {
   readonly queryClient: QueryClient;
   readonly client: Client;
+  readonly openPath: () => string | undefined;
 };
 
 function Root() {
@@ -62,7 +64,16 @@ const loginRoute = createRoute({
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password',
-  component: ResetPasswordPage,
+  component: lazyRouteComponent(() => import('./routes/reset-password.tsx'), 'ResetPasswordPage'),
+});
+
+const setupLinkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/setup-link',
+  component: lazyRouteComponent(
+    () => import('./routes/settings/settings-setup-link.tsx'),
+    'SetupLinkPage',
+  ),
 });
 
 const reviewRoute = createRoute({
@@ -71,13 +82,12 @@ const reviewRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/review.tsx'), 'ReviewPage'),
 });
 
-async function signedIn({
-  context,
-  location,
-}: {
+type OpenedPage = {
   readonly context: RouterContext;
   readonly location: ParsedLocation;
-}): Promise<void> {
+};
+
+async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
     const me = await context.queryClient.ensureQueryData(meQuery(context.client));
     await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
@@ -89,10 +99,21 @@ async function signedIn({
   }
 }
 
+// Only when the path changes, so a page with unsaved work stays.
+function reviewFirst({ context, location }: OpenedPage): void {
+  const me = context.queryClient.getQueryData(meQuery(context.client).queryKey);
+  if (me?.accessReviewDue && location.pathname !== context.openPath()) {
+    throw redirect({ to: '/access-review', search: { next: location.href } });
+  }
+}
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
-  beforeLoad: signedIn,
+  beforeLoad: async (page) => {
+    await signedIn(page);
+    reviewFirst(page);
+  },
   component: AppShell,
 });
 
@@ -106,9 +127,30 @@ const agentConsentRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/agent-auth/authorize',
   validateSearch: consentSearch,
+  beforeLoad: reviewFirst,
   component: lazyRouteComponent(
     () => import('./routes/settings/integrations-api-keys.tsx'),
     'AgentConsentPage',
+  ),
+});
+
+const secondFactorRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: '/second-factor',
+  component: lazyRouteComponent(
+    () => import('./routes/settings/settings-second-factor.tsx'),
+    'SecondFactorPage',
+  ),
+});
+
+const accessReviewRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: '/access-review',
+  validateSearch: (search: Record<string, unknown>): { readonly next?: string } =>
+    typeof search.next === 'string' ? { next: search.next } : {},
+  component: lazyRouteComponent(
+    () => import('./routes/settings/integrations-api-keys.tsx'),
+    'AccessReviewPage',
   ),
 });
 
@@ -181,8 +223,9 @@ const postRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   resetPasswordRoute,
+  setupLinkRoute,
   reviewRoute,
-  signedInRoute.addChildren([agentConsentRoute]),
+  signedInRoute.addChildren([agentConsentRoute, secondFactorRoute, accessReviewRoute]),
   appRoute.addChildren([
     homeRoute,
     channelsRoute,
@@ -215,7 +258,9 @@ export function createApp(client: Client, history?: RouterHistory) {
     queryClient.clear();
     void router?.navigate({ to: '/login', search: { reason: 'expired' } });
   }
-  router = buildRouter({ queryClient, client }, history);
+  resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
+  const openPath = () => router?.state.resolvedLocation?.pathname;
+  router = buildRouter({ queryClient, client, openPath }, history);
   return { router, queryClient };
 }
 

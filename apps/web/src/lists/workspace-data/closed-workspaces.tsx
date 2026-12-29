@@ -2,7 +2,7 @@ import { Button, ConfirmDialog, SettingsCard } from '@kronaut/ui';
 import { useState } from 'react';
 import type { Me } from '../../base/api/me.ts';
 import { useFormat } from '../../base/locale/format.ts';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as workspaceText } from '../../i18n/workspace.ts';
 import { Confirmed } from './confirmed.tsx';
 import { type Undone, useUndoDeletion } from './deletion-writes.ts';
 
@@ -28,20 +28,20 @@ function ClosedRow({ workspace, onUndone }: RowProps) {
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="break-words font-medium">{name}</span>
         <span className="text-muted-foreground">
-          {settingsText.settings_closed_until({ when: when(deleteAfter) })}
+          {workspaceText.workspace_closed_until({ when: when(deleteAfter) })}
         </span>
       </div>
       {open ? null : (
         <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
-          {settingsText.settings_closed_undo()}
+          {workspaceText.workspace_closed_undo()}
         </Button>
       )}
       {open ? (
         <ConfirmDialog
-          title={settingsText.settings_closed_undo_title({ name })}
-          body={settingsText.settings_closed_undo_body()}
-          keepLabel={settingsText.settings_closed_keep()}
-          confirmLabel={settingsText.settings_closed_undo_confirm()}
+          title={workspaceText.workspace_closed_undo_title({ name })}
+          body={workspaceText.workspace_closed_undo_body()}
+          keepLabel={workspaceText.workspace_closed_keep()}
+          confirmLabel={workspaceText.workspace_closed_undo_confirm()}
           pending={undo.isPending}
           onCancel={close}
           onConfirm={() => undo.mutate()}
@@ -54,7 +54,7 @@ function ClosedRow({ workspace, onUndone }: RowProps) {
       )}
       {undo.asksPassword ? (
         <Confirmed
-          body={settingsText.settings_closed_password()}
+          body={workspaceText.workspace_closed_password()}
           onConfirmed={() => undo.mutate()}
           onClose={close}
         />
@@ -68,13 +68,13 @@ function ReopenedNote({ reopened }: { readonly reopened: Reopened }) {
   return (
     <li className="flex flex-col gap-1 px-6 py-4 text-sm">
       <span className="break-words font-medium">
-        {settingsText.settings_closed_undone({ name })}
+        {workspaceText.workspace_closed_undone({ name })}
       </span>
       {canceledPosts === 0 ? null : (
-        <span>{settingsText.settings_closed_canceled({ count: canceledPosts })}</span>
+        <span>{workspaceText.workspace_closed_canceled({ count: canceledPosts })}</span>
       )}
       {evergreenPosts === 0 ? null : (
-        <span>{settingsText.settings_closed_evergreen({ count: evergreenPosts })}</span>
+        <span>{workspaceText.workspace_closed_evergreen({ count: evergreenPosts })}</span>
       )}
     </li>
   );
@@ -85,7 +85,7 @@ export function ClosedWorkspaces({ closed }: { readonly closed: readonly ClosedW
   const waiting = closed.filter(({ id }) => !reopened.some((one) => one.id === id));
   if (waiting.length === 0 && reopened.length === 0) return null;
   return (
-    <SettingsCard title={settingsText.settings_closed_title()}>
+    <SettingsCard title={workspaceText.workspace_closed_title()}>
       <ul className="flex flex-col divide-y" aria-live="polite">
         {reopened.map((one) => (
           <ReopenedNote key={one.id} reopened={one} />

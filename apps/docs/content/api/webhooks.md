@@ -8,6 +8,8 @@ Owners and admins open **Settings → Webhooks**, select **Add endpoint**, enter
 
 Copy the **signing secret** (`whsec_…`) when it is shown. You won't see it again. **Send test** sends a `webhook.test` event within a minute.
 
+After the server is restored from a backup, nothing is sent to an endpoint until an owner or admin confirms it under **Settings → Webhooks**. The events wait and go out once it is confirmed and publishing runs again, except those older than 30 days. An endpoint that is off records no events, as always.
+
 ## Events
 
 | Event | When |
@@ -15,7 +17,7 @@ Copy the **signing secret** (`whsec_…`) when it is shown. You won't see it aga
 | `destination.published` | A post is live on one channel. |
 | `destination.failed` | It couldn't be published on one channel. |
 | `destination.unconfirmed` | It isn't known whether it went out. |
-| `destination.blocked` | Kronaut stopped it before sending. |
+| `destination.blocked` | Kronaut stopped it before sending. If the main post was already live, only the rest was stopped. |
 | `destination.awaiting_manual` | Someone has to post it by hand. |
 | `post.completed` | Every channel of a post has finished. |
 | `post.approval_requested` | Someone asked for an approval. |
@@ -89,6 +91,8 @@ export function isFromKronaut(headers, rawBody, secret) {
 Use the body exactly as it arrived, before you parse it.
 
 **Rotate secret** gives you a new one. For 24 hours each delivery carries both signatures, so you can switch without losing any.
+
+Changing the endpoint's URL also gives you a new secret, but without that overlap: the old one stops at once. Put the new secret on your server right after you save.
 
 ## Answer quickly
 

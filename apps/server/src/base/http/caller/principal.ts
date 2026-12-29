@@ -13,6 +13,7 @@ import type { GrantTokenRecord } from '../../../identity/auth/grant.ts';
 import type { ReviewSessionRecord } from '../../../identity/auth/review-session.ts';
 import { isOpen } from '../../workspaces/open.ts';
 import type { SessionInfo } from '../request.ts';
+import { joinWrites } from './write-lock.ts';
 
 export interface Bound<P> {
   readonly principal: P;
@@ -74,6 +75,38 @@ export async function bindUserIn(
     ? await loadAccessScope(trx, workspaceId, 'user_id', userId)
     : undefined;
   return { principal, accessScope };
+}
+
+// The locks make a sign-out or a restore wait for this write, or this write see that the session has ended.
+export async function sessionOpen(
+  trx: TenantDb,
+  { sessionId, userId }: Pick<SessionInfo, 'sessionId' | 'userId'>,
+): Promise<boolean> {
+  await joinWrites(trx, userId);
+  const row = await trx
+    .selectFrom('sessions')
+    .select('id')
+    .where('id', '=', sessionId)
+    .forKeyShare()
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+// The row lock keeps a role change or removal waiting until the caller's write commits.
+export async function bindUserForWrite(
+  trx: TenantDb,
+  workspaceId: string,
+  session: Pick<SessionInfo, 'userId' | 'reauthenticatedAt'>,
+): Promise<Bound<UserPrincipal> | null> {
+  const { userId, reauthenticatedAt } = session;
+  await trx
+    .selectFrom('memberships')
+    .select('user_id')
+    .where('workspace_id', '=', workspaceId)
+    .where('user_id', '=', userId)
+    .forShare()
+    .execute();
+  return await bindUserIn(trx, workspaceId, userId, reauthenticatedAt);
 }
 
 export async function bindUser(

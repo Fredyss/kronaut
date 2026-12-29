@@ -5,6 +5,7 @@ import { meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { LocaleSelect } from '../../base/locale/select.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
+import { SecondFactorCard } from '../../lists/second-factor/second-factor-card.tsx';
 import { ClosedWorkspaces } from '../../lists/workspace-data/closed-workspaces.tsx';
 import { chooseTheme, THEMES, type Theme, useTheme } from '../../records/theme/theme.tsx';
 import { DisplayNameForm } from './display-name-form.tsx';
@@ -73,6 +74,7 @@ export function AccountSettingsPage() {
         </SettingsRow>
       </SettingsCard>
       {user === undefined ? null : <PasswordCard />}
+      {me?.secondFactor === undefined ? null : <SecondFactorCard factor={me.secondFactor} />}
     </SettingsPage>
   );
 }

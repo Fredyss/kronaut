@@ -2,6 +2,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { reapLeases } from './sweeps.ts';
+import { allowParts, partStates, reply } from './testing/delayed.ts';
 import {
   audits,
   CLI,
@@ -69,6 +70,40 @@ describe('a post of a closed workspace', () => {
     expect(await audits(seeded)).toMatchObject([
       { action: 'destination.canceled', error_code: 'workspace_deleted', actor_kind: 'system' },
     ]);
+  });
+
+  it('stays blocked for a person when a restore holds it', async () => {
+    const seeded = await seed();
+    const calls = fake.calls.length;
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ restore_held: true })
+        .where('id', '=', seeded.destinationId)
+        .execute(),
+    );
+    await setClosed(true);
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'blocked',
+      state_reason: 'restore_quarantine',
+    });
+    expect(fake.calls).toHaveLength(calls);
+  });
+
+  it('sends no later part when the workspace closes while the first one goes out', async () => {
+    allowParts();
+    const seeded = await seed({ items: [reply('later', 30)] });
+    fake.script({
+      kind: 'publish',
+      afterPublic: async () => {
+        await setClosed(true);
+        await updateDestination(seeded, sql`cancel_requested_at = now()`);
+      },
+    });
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject(CANCELED);
+    expect(await partStates(seeded)).toEqual(['confirmed', 'skipped']);
   });
 
   it('is canceled when the workspace closes after the claim has looked', async () => {

@@ -3,8 +3,9 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../identity/auth/email.ts';
-import { issueResetToken } from '../../identity/auth/reset-token.ts';
-import { revokeAllSessions } from '../../identity/auth/session.ts';
+import { issueResetToken } from '../../identity/auth/one-time-tokens/reset-token.ts';
+import { restoreMark } from '../../identity/auth/one-time-tokens/restore-mark.ts';
+import { revokeAllSessions } from '../../identity/auth/revoke-sessions.ts';
 import { CommandError, UsageError } from './errors.ts';
 
 export interface UserCommandDeps {
@@ -33,8 +34,9 @@ export interface CreatedOwner extends IssuedLink {
 }
 
 interface LoginRow {
-  user_id: string;
-  password_hash: string | null;
+  readonly user_id: string;
+  readonly password_hash: string | null;
+  readonly totp_enabled: boolean;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -109,6 +111,12 @@ async function actAs(trx: TenantDb, userId: string): Promise<void> {
   );
 }
 
+interface CreatedOwnerRow {
+  readonly userId: string;
+  readonly workspaceId: string;
+  readonly restored: string;
+}
+
 export async function createOwner(
   deps: UserCommandDeps,
   input: CreateOwnerInput,
@@ -119,7 +127,7 @@ export async function createOwner(
   const zone = timezone(input.timezone);
   const workspaceSlug = slug(input.slug, workspace);
 
-  let created: { userId: string; workspaceId: string };
+  let created: CreatedOwnerRow;
   try {
     created = await deps.db.withActor({ kind: 'system' }, async (trx) => {
       const user = await sql<{ id: string }>`
@@ -142,7 +150,7 @@ export async function createOwner(
           detail: JSON.stringify({ workspace_id: workspaceId }),
         })
         .execute();
-      return { userId, workspaceId };
+      return { userId, workspaceId, restored: await restoreMark(trx) };
     });
   } catch (err) {
     if (uniqueViolation(err, 'users_email_normalized_key')) {
@@ -154,38 +162,48 @@ export async function createOwner(
     throw err;
   }
 
-  deps.logger.info(created, 'owner created');
+  const { restored, ...ids } = created;
+  deps.logger.info(ids, 'owner created');
   const token = issueResetToken(deps.resetKey, {
-    userId: created.userId,
+    userId: ids.userId,
     passwordHash: null,
+    restored,
     now: deps.now,
   });
-  return { ...created, link: resetLink(deps.publicUrl, token) };
+  return { ...ids, link: resetLink(deps.publicUrl, token) };
 }
 
-export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {
-  const account = await deps.db.withActor({ kind: 'system' }, async (trx) => {
+export async function findAccount(db: Database, rawEmail: string): Promise<LoginRow | undefined> {
+  return await db.withActor({ kind: 'system' }, async (trx) => {
     const result = await sql<LoginRow>`
-      select user_id, password_hash from auth_login_lookup(${normalizeEmail(rawEmail)})
+      select user_id, password_hash, totp_enabled from auth_login_lookup(${normalizeEmail(rawEmail)})
     `.execute(trx);
     return result.rows[0];
   });
+}
+
+export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {
+  const account = await findAccount(deps.db, rawEmail);
   if (account === undefined) throw new CommandError((m) => m.user_not_found({}));
 
   const userId = account.user_id;
-  const revoked = await deps.db.withActor({ kind: 'user', id: userId }, async (trx) => {
-    const count = await revokeAllSessions(trx, userId);
-    await trx
-      .insertInto('security_events')
-      .values({ kind: 'cli.password_reset_issued', user_id: userId, detail: '{}' })
-      .execute();
-    return count;
-  });
+  const { revoked, restored } = await deps.db.withActor(
+    { kind: 'user', id: userId },
+    async (trx) => {
+      const count = await revokeAllSessions(trx, userId);
+      await trx
+        .insertInto('security_events')
+        .values({ kind: 'cli.password_reset_issued', user_id: userId, detail: '{}' })
+        .execute();
+      return { revoked: count, restored: await restoreMark(trx) };
+    },
+  );
 
   deps.logger.info({ userId, revokedSessions: revoked }, 'password reset link issued');
   const token = issueResetToken(deps.resetKey, {
     userId,
     passwordHash: account.password_hash,
+    restored,
     now: deps.now,
   });
   return { userId, link: resetLink(deps.publicUrl, token) };

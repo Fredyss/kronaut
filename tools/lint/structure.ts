@@ -23,6 +23,7 @@ const ROOT_ENTRYPOINTS = new Set([
   'apps/server/src/cron.ts',
   'apps/server/src/main.ts',
   'apps/server/src/openapi.ts',
+  'apps/server/src/start-broker.ts',
   'apps/server/src/start.ts',
   'apps/web/src/app.tsx',
   'apps/web/src/main.tsx',
@@ -30,15 +31,23 @@ const ROOT_ENTRYPOINTS = new Set([
 ]);
 const CREDENTIAL_PACKAGE = /^(?:packages\/credentials\/|@kronaut\/credentials(?:\/|$))/;
 const CREDENTIAL_STORES = /^apps\/server\/src\/infrastructure\/credentials\//;
-const SERVER_ENTRYPOINTS = new Set(['apps/server/src/start.ts', 'apps/server/src/openapi.ts']);
+const BROKER_TIER = /^apps\/server\/src\/broker\//;
+const BROKER_ENTRYPOINT = 'apps/server/src/start-broker.ts';
+const SERVER_MAIN = 'apps/server/src/main.ts';
+const SERVER_ENTRYPOINTS = new Set([
+  'apps/server/src/start.ts',
+  BROKER_ENTRYPOINT,
+  'apps/server/src/openapi.ts',
+]);
 const KEYRING_USERS = new Set(['server/infrastructure/credentials', 'server/actors/cli']);
 const CREDENTIAL_READERS = new Set([
+  'server/broker/links',
+  'server/broker/webhooks',
   'server/infrastructure/credentials',
   'server/steps/publish',
   'server/access/channels',
   'server/records/analytics',
   'server/records/short-links',
-  'server/identity/webhooks',
   'server/identity/auth',
   'server/actors/meta',
   'server/actors/cli',
@@ -220,6 +229,22 @@ export function credentialLeaks(graph: ImportGraph): string[] {
         ? []
         : targets
             .filter((target) => !mayImport(file, target))
+            .map((target) => `${file} -> ${target}`),
+    )
+    .sort();
+}
+
+function importsBroker(file: string, target: string): boolean {
+  return target === BROKER_ENTRYPOINT && file !== SERVER_MAIN && !NOT_SHIPPED.test(file);
+}
+
+export function brokerLeaks(graph: ImportGraph): string[] {
+  return [...graph]
+    .flatMap(([file, targets]) =>
+      isTesting(file) || file === BROKER_ENTRYPOINT || BROKER_TIER.test(file)
+        ? []
+        : targets
+            .filter((target) => BROKER_TIER.test(target) || importsBroker(file, target))
             .map((target) => `${file} -> ${target}`),
     )
     .sort();

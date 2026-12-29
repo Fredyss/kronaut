@@ -2,7 +2,13 @@ import { sql } from 'kysely';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from './actor.ts';
-import { createDatabase, type Database, type TenantDb } from './database.ts';
+import {
+  connectionWaitExpired,
+  createDatabase,
+  type Database,
+  inTransaction,
+  type TenantDb,
+} from './database.ts';
 import { startTestDatabase, type TestDatabase } from './testing.ts';
 
 interface Tenant {
@@ -438,5 +444,59 @@ describe('sweeps', () => {
     expect(await db.sweeps.verifyingDestinations()).toEqual([]);
     expect(await db.sweeps.quarantineDestinations()).toEqual([]);
     expect(await db.sweeps.expiringCredentials(86_400)).toEqual([]);
+  });
+});
+
+describe('inTransaction', () => {
+  it('is true inside withActor and withTenant, also after an await, and false outside', async () => {
+    const seen = async (): Promise<boolean> => {
+      await Promise.resolve();
+      return inTransaction();
+    };
+    expect(await seen()).toBe(false);
+    expect(await db.withActor(SYSTEM, seen)).toBe(true);
+    expect(await asUser(a, seen)).toBe(true);
+    expect(await seen()).toBe(false);
+  });
+});
+
+describe('waiting for a connection', () => {
+  it('ends with an error that names the wait, and the next request works', async () => {
+    const small = createDatabase({
+      connectionString: test.appUrl,
+      maxConnections: 1,
+      connectionWaitMs: 200,
+    });
+    try {
+      const error = await small.withActor(SYSTEM, () =>
+        small.withActor(SYSTEM, async () => null).catch((caught: unknown) => caught),
+      );
+      expect(connectionWaitExpired(error)).toBe(true);
+      expect(await small.withActor(SYSTEM, async () => 1)).toBe(1);
+    } finally {
+      await small.destroy();
+    }
+  });
+});
+
+describe('time limits', () => {
+  it('gives up on a held lock and on a slow statement, and the next request works', async () => {
+    const limited = createDatabase({
+      connectionString: test.appUrl,
+      lockTimeoutMs: 100,
+      statementTimeoutMs: 1_000,
+    });
+    const lock = sql`select pg_advisory_xact_lock(4711)`;
+    const ask = (statement = lock) => limited.withActor(SYSTEM, (trx) => statement.execute(trx));
+    try {
+      await db.withActor(SYSTEM, async (trx) => {
+        await lock.execute(trx);
+        await expect(ask()).rejects.toMatchObject({ code: '55P03' });
+      });
+      await expect(ask(sql`select pg_sleep(5)`)).rejects.toMatchObject({ code: '57014' });
+      await ask();
+    } finally {
+      await limited.destroy();
+    }
   });
 });

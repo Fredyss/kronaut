@@ -1,6 +1,7 @@
 import { type ByteRange, type MediaStore, verifyMediaRequest } from '@kronaut/media';
 import { Hono } from 'hono';
 import type { Temporal } from 'temporal-polyfill';
+import type { ListenLimits } from '../../base/http/limits.ts';
 import { SNIFF_HEAD_BYTES } from './sniff/sniff.ts';
 import { detectServedMime } from './sniff/sniff-mp4.ts';
 
@@ -9,6 +10,14 @@ export interface MediaServerDeps {
   readonly signingKey: Uint8Array;
   readonly clock: () => Temporal.Instant;
 }
+
+export const MEDIA_LIMITS: ListenLimits = {
+  healthPath: '/',
+  maxRunning: 128,
+  maxWaiting: 256,
+  waitMs: 45_000,
+  stallMs: 60_000,
+};
 
 const SIGNING_KEY_BYTES = 32;
 const MAX_CACHE_SECONDS = 3600;

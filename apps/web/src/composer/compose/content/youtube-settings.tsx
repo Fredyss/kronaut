@@ -167,7 +167,7 @@ interface YoutubeFieldsetProps {
 function YoutubeFieldset({ channel, settings, state, pending }: YoutubeFieldsetProps) {
   const fields = youtubeFields(settings);
   const set = (field: string, value: unknown) =>
-    state.setSettings(channel.id, withField(settings, field, value));
+    state.setSettings(channel, withField(settings, field, value));
   return (
     <fieldset className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
       <legend className="sr-only">{providerUi(channel.provider).name()}</legend>

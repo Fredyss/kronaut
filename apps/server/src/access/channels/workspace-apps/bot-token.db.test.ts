@@ -7,13 +7,16 @@ import {
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { requestAs, type TestRequest } from '../../../base/http/testing.ts';
+import { openTransactions, requestAs, type TestRequest } from '../../../base/http/testing.ts';
 import { loadProviderApp } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
+import { whileDemoted } from '../../../testing/lock-wait.ts';
 import {
+  admin,
   app,
   asOwner,
   BASE,
+  db,
   editor,
   keyring,
   lines,
@@ -36,6 +39,7 @@ const BOTS: Readonly<Record<string, { id: string; username: string }>> = {
 
 let test: TestDatabase;
 let root: Database;
+const openDuringCall: number[] = [];
 
 const manifest: ProviderManifest = {
   ...fakeManifest,
@@ -50,6 +54,7 @@ const runtime: ChatRuntime = {
   connectFinish: () => Promise.reject(new Error('not used')),
   publish: () => Promise.reject(new Error('not used')),
   async identifyBot(_ctx, token) {
+    openDuringCall.push(await openTransactions(db));
     const bot = BOTS[token];
     if (bot === undefined)
       throw new ProviderFailure({ kind: 'app_config', code: 'bot_token_invalid' });
@@ -109,6 +114,14 @@ afterAll(async () => {
   await root?.destroy();
   await stopConnect();
   await test?.stop();
+});
+
+describe('saving a bot token', () => {
+  it('asks the network before its transaction opens', async () => {
+    openDuringCall.length = 0;
+    expect((await saveToken(TOKEN)).status).toBe(200);
+    expect(openDuringCall).toEqual([0]);
+  });
 });
 
 describe('bot token registration', () => {
@@ -204,4 +217,11 @@ describe('bot token registration', () => {
     expect(JSON.stringify(audits)).not.toContain('CANARY');
     expect(lines.join('\n')).not.toContain('CANARY');
   });
+});
+
+it('refuses a token of a member who lost the role while the request waited', async () => {
+  expect((await saveToken(TOKEN)).status).toBe(200);
+  const { status } = await whileDemoted(root, workspaceId, () => saveToken(ROTATED, admin));
+  expect(status).toBe(403);
+  expect(await openedToken()).toBe(TOKEN);
 });

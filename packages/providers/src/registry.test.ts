@@ -191,7 +191,7 @@ describe('provider registry', () => {
       [
         'instagram',
         [
-          { kind: 'login_availability', checked: '2026-10-23' },
+          { kind: 'login_availability', checked: '2026-12-29' },
           { kind: 'app_review', checked: '2026-10-23' },
           { kind: 'business_verification', checked: '2026-10-23' },
         ],

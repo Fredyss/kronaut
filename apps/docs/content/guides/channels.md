@@ -7,7 +7,7 @@ Add accounts, keep them connected, and sort them by brand or group.
 Open **Channels**, select **Add channel** and pick the network. You sign in there and come back. Owners and admins can connect channels.
 
 - **Several at once:** with Facebook you tick the Pages in Facebook's own window. With a Discord bot you tick the server's channels in Kronaut.
-- **Not set up:** the network has no app on this server yet. The server's operator [registers it once](/self-hosting/network-apps).
+- **Not set up yet:** the network has no app on this server. The server's operator [registers it once](/self-hosting/network-apps); if that's you, select the network to open its setup guide. If your workspace brought its own app and that app stopped working, the network opens **Settings → Own apps** instead.
 - **Telegram:** channels are added by name, after you [set up a bot](/networks/telegram).
 
 ## Reconnect a channel

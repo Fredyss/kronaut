@@ -56,7 +56,19 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   approval_decisions: { review_link_id: null, reviewer_email_normalized: null },
   approval_policies: { stages: 1 },
   approval_requests: { state: 'voided', requested_by_grant_id: null },
+  assistant_runs: { month: '2026-12-01', state: 'done' },
+  assistant_settings: { company: 'anthropic' },
   audit_events: { actor_kind: 'grant', action: 'post.created', ip_prefix: '203.0.113.0' },
+  brand_images: { layout: 'quote', format: 'square', photo_id: null },
+  brand_logos: { storage_key: () => `${HEX_64()}.png` },
+  brand_styles: {
+    colour_main: '#112233',
+    colour_accent: '#445566',
+    colour_light: '#ffffff',
+    colour_dark: '#000000',
+    heading_font: 'inter',
+    text_font: 'inter',
+  },
   brands: { slug: 'brand', website_url: 'https://brand.example.test' },
   comments: {
     author_grant_id: null,
@@ -66,7 +78,7 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     item_media_id: null,
     reviewer_verified_at: null,
   },
-  destination_items: { position: 0 },
+  destination_items: { position: 1, role: 'comment' },
   evergreen_posts: { owner_grant_id: null, state: 'removed' },
   grant_tokens: { family_id: null, key_id: () => randomBytes(8).toString('hex') },
   link_shorteners: { base_url: 'https://api.dub.co' },
@@ -111,7 +123,7 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     window_start: () => new Date(Date.now() + 60_000),
     window_end: () => new Date(Date.now() + 120_000),
   },
-  variant_items: { position: 0 },
+  variant_items: { position: 1, role: 'comment' },
   webhook_endpoints: { events: ['destination.published'], url: 'https://hook.example.test/a' },
 };
 

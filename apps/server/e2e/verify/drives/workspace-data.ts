@@ -1,5 +1,6 @@
 import * as en from '@kronaut/i18n/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
+import * as workspaceEn from '@kronaut/i18n/workspace/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import { type Drive, url } from './support.ts';
@@ -45,12 +46,10 @@ export const workspaceData: Drive = {
       name: 'Open the page from the settings and read what an export holds',
       run: async (page, ctx) => {
         await page.goto(url(ctx, '/settings/account'));
-        await page
-          .getByRole('link', { name: settingsEn.settings_workspace_data_title({}) })
-          .click();
-        await expect(page.getByText(settingsEn.settings_workspace_data_personal({}))).toBeVisible();
+        await page.getByRole('link', { name: settingsEn.settings_workspace_data_nav({}) }).click();
+        await expect(page.getByText(workspaceEn.workspace_data_personal({}))).toBeVisible();
         await expect(
-          page.getByRole('button', { name: settingsEn.settings_workspace_data_make({}) }),
+          page.getByRole('button', { name: workspaceEn.workspace_data_make({}) }),
         ).toBeVisible();
       },
     },
@@ -60,11 +59,9 @@ export const workspaceData: Drive = {
         await answerList(page, finished);
         await page.reload();
         await expect(page.getByText(/^48\.3 MB, available until /)).toBeVisible();
+        await expect(page.getByText(workspaceEn.workspace_data_failed_no_space({}))).toBeVisible();
         await expect(
-          page.getByText(settingsEn.settings_workspace_data_failed_no_space({})),
-        ).toBeVisible();
-        await expect(
-          page.getByText(settingsEn.settings_workspace_data_expired({}), { exact: true }),
+          page.getByText(workspaceEn.workspace_data_expired({}), { exact: true }),
         ).toBeVisible();
       },
     },
@@ -74,10 +71,8 @@ export const workspaceData: Drive = {
         await page.route('**/v1/auth/reauthenticate', (route) =>
           route.fulfill({ json: { reauthenticatedAt: Temporal.Now.instant().toString() } }),
         );
-        await page
-          .getByRole('button', { name: settingsEn.settings_workspace_data_download({}) })
-          .click();
-        await expect(page.getByText(settingsEn.settings_workspace_data_password({}))).toBeVisible();
+        await page.getByRole('button', { name: workspaceEn.workspace_data_download({}) }).click();
+        await expect(page.getByText(workspaceEn.workspace_data_password({}))).toBeVisible();
         await page.getByLabel(en.login_password({}), { exact: true }).fill('any password');
         const download = page.waitForEvent('download');
         await page.getByRole('button', { name: en.approval_reauth_confirm({}) }).click();
@@ -88,15 +83,11 @@ export const workspaceData: Drive = {
     {
       name: 'Ask before deleting one',
       run: async (page) => {
-        await page
-          .getByRole('button', { name: settingsEn.settings_workspace_data_delete({}) })
-          .click();
+        await page.getByRole('button', { name: workspaceEn.workspace_data_delete({}) }).click();
         await expect(
-          page.getByRole('heading', { name: settingsEn.settings_workspace_data_delete_title({}) }),
+          page.getByRole('heading', { name: workspaceEn.workspace_data_delete_title({}) }),
         ).toBeVisible();
-        await page
-          .getByRole('button', { name: settingsEn.settings_workspace_data_keep({}) })
-          .click();
+        await page.getByRole('button', { name: workspaceEn.workspace_data_keep({}) }).click();
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
       },
     },

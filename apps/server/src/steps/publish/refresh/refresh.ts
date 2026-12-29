@@ -145,7 +145,11 @@ async function flagOutcome(
     );
   } else if (outcome.kind === 'app') {
     await deps.db.withTenant(row.workspaceId, SYSTEM, (trx) =>
-      flagApp(trx, row.workspaceId, credential.providerAppId, outcome.code),
+      flagApp(trx, {
+        workspaceId: row.workspaceId,
+        providerAppId: credential.providerAppId,
+        code: outcome.code,
+      }),
     );
   }
 }

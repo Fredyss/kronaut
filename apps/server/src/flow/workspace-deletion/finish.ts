@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { auditSystem, endChannel } from '../../access/channels/disconnect.ts';
+import { auditChannel } from '../../access/channels/audit/system-audit.ts';
+import { endChannel } from '../../access/channels/disconnect.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { GRACE_DAYS, lockToChange } from '../../base/workspaces/open.ts';
 import type { DeletionDeps } from './deletion.ts';
@@ -50,7 +51,7 @@ async function endChannels(deps: FinishDeps, trx: TenantDb, workspaceId: string)
     const target = { workspaceId, accountId, reason: 'workspace_deleted' };
     if (!(await endChannel(trx, deps.providers, target))) continue;
     const action = 'channel.disconnected';
-    await auditSystem(trx, { workspaceId, accountId, action, correlationId });
+    await auditChannel(trx, { workspaceId, accountId, action, correlationId });
   }
 }
 

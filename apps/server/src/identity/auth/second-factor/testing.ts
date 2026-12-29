@@ -9,6 +9,7 @@ import { stepAt, totpCode } from './totp.ts';
 
 const CLI = { kind: 'cli' } as const;
 const SEED_BYTES = 20;
+const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export interface TestFactor {
   readonly seed: Buffer;
@@ -81,4 +82,14 @@ export function codeCounts(owner: Database, userId: string) {
       .where('id', '=', userId)
       .executeTakeFirstOrThrow(),
   );
+}
+
+function rfcBase32(secret: string): Buffer {
+  const bits = Array.from(secret, (char) => BASE32.indexOf(char).toString(2).padStart(5, '0'));
+  const bytes = bits.join('').match(/.{8}/g) ?? [];
+  return Buffer.from(bytes.map((byte) => Number.parseInt(byte, 2)));
+}
+
+export function codeOfSecret(secret: string, now: Temporal.Instant, steps = 0): string {
+  return totpCode(rfcBase32(secret), stepAt(now) + steps);
 }

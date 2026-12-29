@@ -171,6 +171,25 @@ describe('closing a workspace', () => {
     );
   });
 
+  // It may be live already, and a canceled post could go back to draft and out a second time.
+  it('leaves a post alone that a restore holds, also after the undo', async () => {
+    const [held, free] = [await planned(), await planned()];
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ restore_held: true })
+        .where('post_id', '=', internal(held.id))
+        .execute(),
+    );
+    await closeIt();
+    await stopJob();
+    expect((await destination(held)).state).toBe('scheduled');
+    expect((await destination(free)).state).toBe('canceled');
+    expect(await undoIt()).toEqual({ canceledPosts: 1, evergreenPosts: 0 });
+    expect((await destination(held)).state).toBe('scheduled');
+    expect(await cancellations(held)).toEqual([]);
+  });
+
   it('goes through more posts than one batch holds', async () => {
     const posts: PostDto[] = [];
     for (let i = 0; i < 52; i++) posts.push(await planned());

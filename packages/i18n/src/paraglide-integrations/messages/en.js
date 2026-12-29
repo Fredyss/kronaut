@@ -41,6 +41,9 @@
 /** @typedef {{}} Integrations_Api_Keys_Access_WorkspaceInputs */
 /** @typedef {{}} Integrations_Api_Keys_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Brand_CountInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Api_Keys_ByInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_MemberInputs */
+/** @typedef {{}} Integrations_Api_Keys_By_YouInputs */
 /** @typedef {{}} Integrations_Api_Keys_CancelInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Api_Keys_Channel_CountInputs */
 /** @typedef {{}} Integrations_Api_Keys_CopiedInputs */
@@ -98,6 +101,7 @@
 /** @typedef {{}} Integrations_Api_Keys_Scopes_InvalidInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_ActiveInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_ExpiredInputs */
+/** @typedef {{}} Integrations_Api_Keys_Status_PausedInputs */
 /** @typedef {{}} Integrations_Api_Keys_Status_RevokedInputs */
 /** @typedef {{}} Integrations_Api_Keys_TitleInputs */
 /** @typedef {{}} Integrations_Api_Keys_Token_OnceInputs */
@@ -137,7 +141,31 @@
 /** @typedef {{}} Integrations_Consent_UnverifiedInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_VerifiedInputs */
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
+/** @typedef {{}} Integrations_Paused_AgentInputs */
+/** @typedef {{}} Integrations_Paused_Agent_FirstInputs */
+/** @typedef {{}} Integrations_Paused_ConfirmInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Paused_Confirm_NamedInputs */
+/** @typedef {{}} Integrations_Paused_ConfirmedInputs */
+/** @typedef {{}} Integrations_Paused_EndedInputs */
+/** @typedef {{}} Integrations_Paused_GranterInputs */
+/** @typedef {{}} Integrations_Paused_KeyInputs */
+/** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
+/** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
+/** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
+/** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
+/** @typedef {{}} Integrations_Review_AskInputs */
+/** @typedef {{}} Integrations_Review_BodyInputs */
+/** @typedef {{}} Integrations_Review_ContinueInputs */
+/** @typedef {{}} Integrations_Review_EmptyInputs */
+/** @typedef {{}} Integrations_Review_Keep_AgentInputs */
+/** @typedef {{}} Integrations_Review_Kind_AgentInputs */
+/** @typedef {{}} Integrations_Review_MineInputs */
+/** @typedef {{}} Integrations_Review_NewInputs */
+/** @typedef {{}} Integrations_Review_Revoke_AgentInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Review_SinceInputs */
+/** @typedef {{}} Integrations_Review_TitleInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Review_Went_ToInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
 /** @typedef {{}} Integrations_Standing_CapInputs */
 /** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
@@ -157,6 +185,7 @@
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_AttemptsInputs */
 /** @typedef {{}} Integrations_Webhooks_CancelInputs */
 /** @typedef {{}} Integrations_Webhooks_CloseInputs */
+/** @typedef {{}} Integrations_Webhooks_ConfirmedInputs */
 /** @typedef {{}} Integrations_Webhooks_CopiedInputs */
 /** @typedef {{}} Integrations_Webhooks_CopyInputs */
 /** @typedef {{}} Integrations_Webhooks_Copy_FailedInputs */
@@ -210,6 +239,7 @@
 /** @typedef {{ time: NonNullable<unknown> }} Integrations_Webhooks_Next_AttemptInputs */
 /** @typedef {{}} Integrations_Webhooks_OffInputs */
 /** @typedef {{}} Integrations_Webhooks_OnInputs */
+/** @typedef {{}} Integrations_Webhooks_PausedInputs */
 /** @typedef {{}} Integrations_Webhooks_RotateInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_Rotate_BodyInputs */
 /** @typedef {{}} Integrations_Webhooks_Rotate_ConfirmInputs */
@@ -229,6 +259,7 @@
 /** @typedef {{}} Integrations_Webhooks_Test_DisabledInputs */
 /** @typedef {{}} Integrations_Webhooks_Test_LimitInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Integrations_Webhooks_Test_NamedInputs */
+/** @typedef {{}} Integrations_Webhooks_Test_PausedInputs */
 /** @typedef {{}} Integrations_Webhooks_Test_SentInputs */
 /** @typedef {{}} Integrations_Webhooks_TitleInputs */
 /** @typedef {{}} Integrations_Webhooks_Turned_OffInputs */
@@ -236,6 +267,8 @@
 /** @typedef {{}} Integrations_Webhooks_UrlInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_HintInputs */
 /** @typedef {{}} Integrations_Webhooks_Url_InvalidInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_New_SecretInputs */
+/** @typedef {{}} Integrations_Webhooks_Url_UnchangedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -407,6 +440,18 @@ export const integrations_api_keys_brand_count = /** @type {(inputs: Integration
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} brand`);
 	return /** @type {LocalizedString} */ (`${i?.count} brands`)
+};
+
+export const integrations_api_keys_by = /** @type {(inputs: Integrations_Api_Keys_ByInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Created by ${i?.name}`)
+};
+
+export const integrations_api_keys_by_member = /** @type {(inputs: Integrations_Api_Keys_By_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Created by a member`)
+};
+
+export const integrations_api_keys_by_you = /** @type {(inputs: Integrations_Api_Keys_By_YouInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Created by you`)
 };
 
 export const integrations_api_keys_cancel = /** @type {(inputs: Integrations_Api_Keys_CancelInputs) => LocalizedString} */ () => {
@@ -643,6 +688,10 @@ export const integrations_api_keys_status_expired = /** @type {(inputs: Integrat
 	return /** @type {LocalizedString} */ (`Expired`)
 };
 
+export const integrations_api_keys_status_paused = /** @type {(inputs: Integrations_Api_Keys_Status_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Paused after a restore`)
+};
+
 export const integrations_api_keys_status_revoked = /** @type {(inputs: Integrations_Api_Keys_Status_RevokedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Revoked`)
 };
@@ -799,8 +848,104 @@ export const integrations_detail_join = /** @type {(inputs: Integrations_Detail_
 	return /** @type {LocalizedString} */ (`${i?.list} · ${i?.part}`)
 };
 
+export const integrations_paused_agent = /** @type {(inputs: Integrations_Paused_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Came back with a backup. Confirm it if you still use it, or revoke it. The app may have to sign in again.`)
+};
+
+export const integrations_paused_agent_first = /** @type {(inputs: Integrations_Paused_Agent_FirstInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirm the agent first.`)
+};
+
+export const integrations_paused_confirm = /** @type {(inputs: Integrations_Paused_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirm`)
+};
+
+export const integrations_paused_confirm_named = /** @type {(inputs: Integrations_Paused_Confirm_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Confirm ${i?.name}`)
+};
+
+export const integrations_paused_confirmed = /** @type {(inputs: Integrations_Paused_ConfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirmed. It works again.`)
+};
+
+export const integrations_paused_ended = /** @type {(inputs: Integrations_Paused_EndedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It has ended, so it can't be confirmed any more.`)
+};
+
+export const integrations_paused_granter = /** @type {(inputs: Integrations_Paused_GranterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Whoever granted it may no longer do so, so it can't be confirmed. Revoke it. Someone who may approve posts of this agent on this channel can grant a new one.`)
+};
+
+export const integrations_paused_key = /** @type {(inputs: Integrations_Paused_KeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Came back with a backup. Confirm it if you still use it, or revoke it.`)
+};
+
+export const integrations_paused_more_approvals = /** @type {(inputs: Integrations_Paused_More_ApprovalsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This channel now asks for more than one approval, so a standing approval no longer covers it. Revoke it.`)
+};
+
+export const integrations_paused_needs_consent = /** @type {(inputs: Integrations_Paused_Needs_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posts on this channel need a person's consent each time, so a standing approval can't cover them. Revoke it.`)
+};
+
+export const integrations_paused_not_approver = /** @type {(inputs: Integrations_Paused_Not_ApproverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can't confirm this one: it takes an owner or admin who may approve posts on this channel. It can also be revoked and granted again.`)
+};
+
+export const integrations_paused_self_approval = /** @type {(inputs: Integrations_Paused_Self_ApprovalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You're responsible for this agent, and this channel doesn't let you approve your own posts. Another owner or admin who may approve can confirm it.`)
+};
+
 export const integrations_read_only = /** @type {(inputs: Integrations_Read_OnlyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Only owners and admins can change these settings.`)
+};
+
+export const integrations_review_ask = /** @type {(inputs: Integrations_Review_AskInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not yours? Ask an owner or admin of this workspace to revoke it.`)
+};
+
+export const integrations_review_body = /** @type {(inputs: Integrations_Review_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The way you sign in has changed. Someone who knew your old password could have made a key or let an agent in. Revoke what you don't recognize.`)
+};
+
+export const integrations_review_continue = /** @type {(inputs: Integrations_Review_ContinueInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Continue`)
+};
+
+export const integrations_review_empty = /** @type {(inputs: Integrations_Review_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No active keys or agents are left.`)
+};
+
+export const integrations_review_keep_agent = /** @type {(inputs: Integrations_Review_Keep_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep agent`)
+};
+
+export const integrations_review_kind_agent = /** @type {(inputs: Integrations_Review_Kind_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Connected agent`)
+};
+
+export const integrations_review_mine = /** @type {(inputs: Integrations_Review_MineInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The rest is mine`)
+};
+
+export const integrations_review_new = /** @type {(inputs: Integrations_Review_NewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A key or agent was added in the meantime. Check the list again.`)
+};
+
+export const integrations_review_revoke_agent = /** @type {(inputs: Integrations_Review_Revoke_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoke`)
+};
+
+export const integrations_review_since = /** @type {(inputs: Integrations_Review_SinceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Added ${i?.time}`)
+};
+
+export const integrations_review_title = /** @type {(inputs: Integrations_Review_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Check your keys and agents`)
+};
+
+export const integrations_review_went_to = /** @type {(inputs: Integrations_Review_Went_ToInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Its sign-in went to ${i?.host}`)
 };
 
 export const integrations_secret_done = /** @type {(inputs: Integrations_Secret_DoneInputs) => LocalizedString} */ () => {
@@ -879,6 +1024,10 @@ export const integrations_webhooks_cancel = /** @type {(inputs: Integrations_Web
 
 export const integrations_webhooks_close = /** @type {(inputs: Integrations_Webhooks_CloseInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Close`)
+};
+
+export const integrations_webhooks_confirmed = /** @type {(inputs: Integrations_Webhooks_ConfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirmed. Events are sent while the endpoint is on and publishing isn't paused.`)
 };
 
 export const integrations_webhooks_copied = /** @type {(inputs: Integrations_Webhooks_CopiedInputs) => LocalizedString} */ () => {
@@ -1093,6 +1242,10 @@ export const integrations_webhooks_on = /** @type {(inputs: Integrations_Webhook
 	return /** @type {LocalizedString} */ (`On`)
 };
 
+export const integrations_webhooks_paused = /** @type {(inputs: Integrations_Webhooks_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Came back with a backup. Nothing is sent to it until you confirm it. If the receiver has a newer secret, rotate it first. If you no longer use it, delete it.`)
+};
+
 export const integrations_webhooks_rotate = /** @type {(inputs: Integrations_Webhooks_RotateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Rotate secret`)
 };
@@ -1171,6 +1324,10 @@ export const integrations_webhooks_test_named = /** @type {(inputs: Integrations
 	return /** @type {LocalizedString} */ (`Send a test event to ${i?.host}`)
 };
 
+export const integrations_webhooks_test_paused = /** @type {(inputs: Integrations_Webhooks_Test_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirm the endpoint before you send a test.`)
+};
+
 export const integrations_webhooks_test_sent = /** @type {(inputs: Integrations_Webhooks_Test_SentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Test event queued. It goes out within a minute.`)
 };
@@ -1197,4 +1354,12 @@ export const integrations_webhooks_url_hint = /** @type {(inputs: Integrations_W
 
 export const integrations_webhooks_url_invalid = /** @type {(inputs: Integrations_Webhooks_Url_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Use an https address on the standard port, with a host name and no user name or password.`)
+};
+
+export const integrations_webhooks_url_new_secret = /** @type {(inputs: Integrations_Webhooks_Url_New_SecretInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A new address makes a new signing secret. The old one stops working as soon as you save.`)
+};
+
+export const integrations_webhooks_url_unchanged = /** @type {(inputs: Integrations_Webhooks_Url_UnchangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The endpoint already uses this address. If you missed its new signing secret, rotate the secret.`)
 };

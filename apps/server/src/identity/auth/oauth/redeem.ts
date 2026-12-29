@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { lockSponsor } from '../access-review/lock.ts';
 import { insertAccess } from '../grants/save.ts';
 import { findClient, type OAuthClient, verifiedHost } from './clients.ts';
 import { hashCode, isCode } from './codes.ts';
@@ -101,6 +102,7 @@ async function createGrant(trx: TenantDb, r: Redeeming, row: CodeRow): Promise<s
   // Two redeems for the same client and sponsor would each miss the other's uncommitted grant in replaceOlder.
   const pair = `oauth-grant:${r.workspaceId}:${row.client_id}:${row.sponsor_user_id}`;
   await sql`select pg_advisory_xact_lock(hashtextextended(${pair}, 0))`.execute(trx);
+  await lockSponsor(trx, row.sponsor_user_id);
   const created = await trx
     .insertInto('access_grants')
     .values({

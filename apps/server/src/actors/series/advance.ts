@@ -1,14 +1,13 @@
-import { randomUUID } from 'node:crypto';
 import { encodePublicId } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../base/http/errors.ts';
 import { lockOpen } from '../../base/workspaces/open.ts';
-import { actAs, OwnerLost } from '../../flow/posts/owner/owner.ts';
+import { actAs, OwnerLost, ownerWaits } from '../../flow/posts/owner/owner.ts';
 import { type JobDeps, sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 import { type StepOutcome, stepSeries } from './step.ts';
-import { type SeriesRow, seriesRows } from './store.ts';
+import { auditSeriesSystem, type SeriesRow, seriesRows } from './store.ts';
 
 const TASK = 'series_advance';
 const BATCH = 20;
@@ -27,6 +26,7 @@ interface Run {
 function lockActive(trx: TenantDb, workspaceId: string, after: string | null) {
   return seriesRows(trx, workspaceId)
     .where('state', '=', 'active')
+    .where(sql<boolean>`not ${ownerWaits('post_series')}`)
     .$if(after !== null, (qb) => qb.where('id', '>', after as string))
     .orderBy('id')
     .limit(BATCH)
@@ -58,21 +58,13 @@ async function pause(trx: TenantDb, workspaceId: string, row: SeriesRow, err: un
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', row.id)
     .execute();
-  await trx
-    .insertInto('audit_events')
-    .values({
-      workspace_id: workspaceId,
-      actor_kind: 'system',
-      surface: 'worker',
-      action: 'series.paused',
-      resource_kind: 'post_series',
-      resource_id: row.id,
-      outcome: 'ok',
-      error_code: errorCode(err),
-      args_summary: JSON.stringify({ reason }),
-      correlation_id: randomUUID(),
-    })
-    .execute();
+  await auditSeriesSystem(trx, {
+    workspaceId,
+    seriesId: row.id,
+    action: 'series.paused',
+    reason,
+    errorCode: errorCode(err),
+  });
   return true;
 }
 

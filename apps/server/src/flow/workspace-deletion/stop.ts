@@ -5,17 +5,20 @@ import { lockPost } from '../../access/post-access/lock.ts';
 import { bumpPost, lockDestinations } from '../../access/post-access/locks.ts';
 import { lockToChange } from '../../base/workspaces/open.ts';
 import { cancelLocked, requestStop } from '../../steps/publish/cancel.ts';
+import { onlyPersonCancels } from '../../steps/publish/maybe-live.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const BATCH = 50;
 const WAITING: ReadonlySet<string> = new Set(['scheduled', 'retry_wait']);
 
+// What a restore holds may be live already, so it waits for a person, as when an API key cancels a post.
 async function postsToStop(trx: TenantDb, workspaceId: string): Promise<string[]> {
   const rows = await trx
     .selectFrom('post_destinations')
     .select('post_id')
     .distinct()
     .where('workspace_id', '=', workspaceId)
+    .where(sql<boolean>`not restore_in_doubt(restore_held, state, run_at)`)
     .where((eb) =>
       eb.or([
         eb('state', 'in', ['scheduled', 'retry_wait']),
@@ -30,18 +33,16 @@ async function postsToStop(trx: TenantDb, workspaceId: string): Promise<string[]
 
 async function stopPost(trx: TenantDb, workspaceId: string, postId: string): Promise<void> {
   if ((await lockPost(trx, workspaceId, postId)) === undefined) return;
-  const rows = await lockDestinations(trx, workspaceId, postId);
+  const locked = await lockDestinations(trx, workspaceId, postId);
+  const held = await onlyPersonCancels(trx, workspaceId, null, locked);
+  const rows = locked.filter((row) => !held.has(row.id));
   const waiting = rows.filter((row) => WAITING.has(row.state));
   const sending = rows.filter(
     (row) => row.state === 'publishing' && row.cancel_requested_at === null,
   );
   if (waiting.length === 0 && sending.length === 0) return;
   await bumpPost(trx, workspaceId, postId);
-  await requestStop(
-    trx,
-    workspaceId,
-    sending.map((row) => row.id),
-  );
+  await requestStop(trx, WORKER_SOURCE, { workspaceId, postId }, sending);
   if (waiting.length === 0) return;
   await cancelLocked(
     trx,

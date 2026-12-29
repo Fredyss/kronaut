@@ -4,8 +4,6 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../../base/http/errors.ts';
 
-export const WORKSPACE_MAX = 20;
-
 export interface EndpointRow {
   readonly id: string;
   readonly url: string;
@@ -13,6 +11,7 @@ export interface EndpointRow {
   readonly events: string[];
   readonly enabled: boolean;
   readonly disabled_reason: string | null;
+  readonly paused_at: Date | null;
   readonly consecutive_failures: number;
   readonly failing_since: Date | null;
   readonly previous_secret_expires_at: Date | null;
@@ -32,6 +31,7 @@ const COLUMNS = [
   'events',
   'enabled',
   'disabled_reason',
+  'paused_at',
   'consecutive_failures',
   'failing_since',
   'previous_secret_expires_at',
@@ -53,6 +53,7 @@ export function endpointDto(row: EndpointRow, now: Temporal.Instant) {
     events: row.events,
     enabled: row.enabled,
     disabledReason: row.enabled ? null : row.disabled_reason,
+    paused: row.paused_at !== null,
     consecutiveFailures: row.consecutive_failures,
     failingSince: iso(row.failing_since),
     previousSecretExpiresAt: overlapping ? iso(row.previous_secret_expires_at) : null,
@@ -90,22 +91,6 @@ export async function endpointById(trx: TenantDb, ref: EndpointRef): Promise<End
     .where('workspace_id', '=', ref.workspaceId)
     .where('id', '=', ref.endpointId)
     .executeTakeFirstOrThrow();
-}
-
-export async function assertRoomForEndpoint(trx: TenantDb, workspaceId: string): Promise<void> {
-  await sql`select pg_advisory_xact_lock(hashtextextended(${`webhook_endpoints:${workspaceId}`}, 0))`.execute(
-    trx,
-  );
-  const { total } = await trx
-    .selectFrom('webhook_endpoints')
-    .select(sql<number>`count(*)::integer`.as('total'))
-    .where('workspace_id', '=', workspaceId)
-    .executeTakeFirstOrThrow();
-  if (total >= WORKSPACE_MAX) {
-    throw new HttpError('conflict', `A workspace has at most ${WORKSPACE_MAX} webhook endpoints.`, {
-      details: [{ path: 'body', code: 'webhook_limit' }],
-    });
-  }
 }
 
 export async function endWaitingDeliveries(trx: TenantDb, ref: EndpointRef): Promise<void> {

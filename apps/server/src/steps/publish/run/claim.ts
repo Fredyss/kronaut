@@ -9,18 +9,19 @@ import type {
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { WORKER_SOURCE } from '../../../access/audit/write.ts';
 import { type LockedPost, lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
-import { destinationRows } from '../../../access/post-access/locks.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import { isOpen } from '../../../base/workspaces/open.ts';
-import { type DestinationJob, enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import {
+  type DestinationJob,
+  enqueuePublish,
+} from '../../../infrastructure/jobs/destination-jobs.ts';
 import { firstPullHours } from '../../../records/analytics/seed.ts';
-import { cancelLocked } from '../cancel.ts';
-import { currentInput, selectItems } from '../chain.ts';
+import { cancelClosed } from '../cancel.ts';
+import { currentInput, hasLateLimit, selectItems } from '../chain.ts';
 import { publishInput } from '../input.ts';
 import type { PublishDeps } from '../task.ts';
-import type { DestinationRef } from '../transition.ts';
+import { type DestinationRef, holdAfterRestore } from '../transition.ts';
 import { type ClaimAccount, checkAccess, checkContent, type Inputs } from './claim-checks.ts';
 import { resetItems } from './claim-items.ts';
 import { renderedTexts } from './render.ts';
@@ -71,6 +72,8 @@ function selectClaimable(trx: TenantDb, job: DestinationJob) {
       'social_account_id',
       'frozen_post_version',
       'deadline_at',
+      'published_at',
+      'cancel_requested_at',
       'scheduled_by_user_id',
       'scheduled_by_grant_id',
       'approval_request_id',
@@ -79,6 +82,7 @@ function selectClaimable(trx: TenantDb, job: DestinationJob) {
       'preflight_acked_codes',
       'attempt_count',
       'provider_state',
+      'restore_held',
       sql<boolean>`run_at <= now()`.as('due'),
       sql<boolean>`deadline_at < now()`.as('late'),
       sql<boolean>`exists (
@@ -101,6 +105,7 @@ interface Claimable {
   readonly dest: ClaimRow;
   readonly postVersion: number;
   readonly deadlineAt: Date;
+  readonly lateLimit: boolean;
 }
 
 export interface ClaimScope extends Claimable {
@@ -138,7 +143,8 @@ async function lockClaimable(trx: TenantDb, job: DestinationJob): Promise<Claima
   if (postVersion === null || deadlineAt === null) {
     throw new Error('a claimable destination has no frozen revision or deadline');
   }
-  return { post, dest, postVersion, deadlineAt };
+  const lateLimit = hasLateLimit(await selectItems(trx, job));
+  return { post, dest, postVersion, deadlineAt, lateLimit };
 }
 
 async function casClaim(scope: ClaimScope, attemptId: string, counted: boolean) {
@@ -207,6 +213,7 @@ async function claimAttempt(
   if (cas === undefined) return NOOP;
   await resetItems(scope.trx, job, {
     items,
+    frozen: resolved.items,
     postType,
     render: () =>
       renderedTexts(scope.trx, job, {
@@ -232,7 +239,7 @@ async function claimAttempt(
       attemptId,
       attemptNo,
       attemptCount: cas.attempt_count,
-      deadlineAt: dest.main_confirmed ? null : instant(scope.deadlineAt),
+      deadlineAt: scope.lateLimit ? instant(scope.deadlineAt) : null,
       afterRefresh: dest.state === 'retry_wait' && dest.state_reason === 'auth_refreshed',
       entry,
       firstPullHours: firstPullHours(entry.manifest, dest.publish_type),
@@ -254,22 +261,12 @@ async function claimAttempt(
   };
 }
 
-// The stop job may not have reached this one yet, or may never run.
-async function cancelClosed(
+async function settleClosed(
   trx: TenantDb,
-  job: DestinationJob,
+  { workspaceId, id }: DestinationJob,
   postId: string,
 ): Promise<ClaimResult> {
-  const { workspaceId } = job;
-  const targets = await destinationRows(trx, workspaceId, postId)
-    .where('id', '=', job.id)
-    .execute();
-  await cancelLocked(
-    trx,
-    WORKER_SOURCE,
-    { workspaceId, postId },
-    targets.map((row) => ({ row, reason: 'workspace_deleted' })),
-  );
+  await cancelClosed(trx, { workspaceId, postId }, id);
   return { kind: 'settled', state: 'canceled' };
 }
 
@@ -289,12 +286,16 @@ async function claimIn(
     socialAccountId: dest.social_account_id,
     version: dest.version,
   };
-  if (!(await isOpen(trx, job.workspaceId))) return await cancelClosed(trx, job, post.id);
+  if (dest.restore_held) {
+    await holdAfterRestore(trx, ref);
+    return { kind: 'settled', state: 'blocked' };
+  }
+  if (!(await isOpen(trx, job.workspaceId))) return await settleClosed(trx, job, post.id);
   const scope: ClaimScope = { ...claimable, deps, trx, job, ref };
   const access = await checkAccess(scope);
   if (access.kind !== 'access') return access;
   const inputs = await checkContent(scope, access.account);
-  if (inputs.kind === 'closed') return await cancelClosed(trx, job, post.id);
+  if (inputs.kind === 'closed') return await settleClosed(trx, job, post.id);
   if (inputs.kind !== 'inputs') return inputs;
   return await claimAttempt(scope, access.account, inputs);
 }

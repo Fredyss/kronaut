@@ -11,7 +11,7 @@ import {
 import { providerAppCommand } from './actors/cli/provider-apps-command.ts';
 import { userCommand } from './actors/cli/users-command.ts';
 import { workspaceCommand } from './actors/cli/workspace-command.ts';
-import { ConfigError } from './base/config/config.ts';
+import { ConfigError } from './base/config/env.ts';
 import {
   type RegistrationShape,
   registerArgs,
@@ -57,6 +57,9 @@ function usage(m: CliMessages): string {
     '  kronaut migrate',
     '  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]',
     '  kronaut user reset-password <email>',
+    '  kronaut user clear-second-factor <email>',
+    '  kronaut user second-factor-link <email>',
+    '  kronaut user second-factor-missing',
     '  kronaut workspace delete <workspace-id> [--yes]',
     '  kronaut workspace undo-deletion <workspace-id> [--yes]',
     '  kronaut deletions list [--since <date>] [--file <deletions.jsonl>]',
@@ -67,6 +70,7 @@ function usage(m: CliMessages): string {
     '  kronaut backup run --dir <dir>',
     '  kronaut backup schedule --dir <dir>',
     ...registrations().map(([provider, shape]) => registerUsageLine(m, provider, shape)),
+    `${'  kronaut provider-app replace-secret <provider>'.padEnd(REGISTER_LINE_WIDTH)} (${m.usage_replace_secret_stdin({})})`,
     '  kronaut provider-app key create <app-id>',
     '  kronaut provider-app key activate <app-id> <kid>',
     '  kronaut provider-app key delete <app-id> <kid>',

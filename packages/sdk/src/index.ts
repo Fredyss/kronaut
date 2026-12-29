@@ -23,12 +23,14 @@ const FALLBACK_CODES: Readonly<Record<number, ApiErrorCode>> = {
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly body: ApiError;
+  readonly retryAfterSeconds: number | null;
 
-  constructor(status: number, body: ApiError) {
+  constructor(status: number, body: ApiError, retryAfterSeconds: number | null = null) {
     super(body.error.message === '' ? body.error.code : body.error.message);
     this.name = 'ApiRequestError';
     this.status = status;
     this.body = body;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 
   get code(): string {
@@ -43,7 +45,23 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 type ApiErrorDetail = NonNullable<ApiError['error']['details']>[number];
 
 function isDetail(value: unknown): value is ApiErrorDetail {
-  return isRecord(value) && typeof value.path === 'string' && typeof value.code === 'string';
+  if (!isRecord(value)) return false;
+  const { path, code, limit, character } = value;
+  return (
+    typeof path === 'string' &&
+    typeof code === 'string' &&
+    (limit === undefined || typeof limit === 'number') &&
+    (character === undefined || typeof character === 'string')
+  );
+}
+
+function detailOf({ path, code, limit, character }: ApiErrorDetail): ApiErrorDetail {
+  return {
+    path,
+    code,
+    ...(limit === undefined ? {} : { limit }),
+    ...(character === undefined ? {} : { character }),
+  };
 }
 
 export function isApiError(value: unknown): value is ApiError {
@@ -57,7 +75,15 @@ export function isApiError(value: unknown): value is ApiError {
   );
 }
 
-export function toApiRequestError(raw: unknown, status: number): ApiRequestError {
+function secondsOf(retryAfter: string | null): number | null {
+  return retryAfter !== null && /^\d{1,9}$/.test(retryAfter) ? Number(retryAfter) : null;
+}
+
+export function toApiRequestError(
+  raw: unknown,
+  status: number,
+  retryAfterSeconds: number | null = null,
+): ApiRequestError {
   if (raw instanceof ApiRequestError) return raw;
   if (isApiError(raw)) {
     const { code, message, requestId, details } = raw.error;
@@ -65,14 +91,12 @@ export function toApiRequestError(raw: unknown, status: number): ApiRequestError
       code,
       message,
       ...(requestId === undefined ? {} : { requestId }),
-      ...(details === undefined
-        ? {}
-        : { details: details.map(({ path, code }) => ({ path, code })) }),
+      ...(details === undefined ? {} : { details: details.map(detailOf) }),
     };
-    return new ApiRequestError(status, { error });
+    return new ApiRequestError(status, { error }, retryAfterSeconds);
   }
   const code = status === 0 ? 'unavailable' : (FALLBACK_CODES[status] ?? 'internal');
-  return new ApiRequestError(status, { error: { code, message: '' } });
+  return new ApiRequestError(status, { error: { code, message: '' } }, retryAfterSeconds);
 }
 
 export interface ApiClientOptions {
@@ -90,7 +114,11 @@ export function createApiClient(options: ApiClientOptions = {}): Client {
     }),
   );
   client.interceptors.error.use((error, response) =>
-    toApiRequestError(error, response?.status ?? 0),
+    toApiRequestError(
+      error,
+      response?.status ?? 0,
+      secondsOf(response?.headers.get('Retry-After') ?? null),
+    ),
   );
   return client;
 }

@@ -10,6 +10,9 @@ const EN_USAGE = `usage:
   kronaut migrate
   kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
   kronaut user reset-password <email>
+  kronaut user clear-second-factor <email>
+  kronaut user second-factor-link <email>
+  kronaut user second-factor-missing
   kronaut workspace delete <workspace-id> [--yes]
   kronaut workspace undo-deletion <workspace-id> [--yes]
   kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
@@ -30,6 +33,7 @@ const EN_USAGE = `usage:
   kronaut provider-app register tiktok --client-id <tiktok client key>     (client secret on stdin)
   kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  (client secret on stdin)
   kronaut provider-app register youtube --client-id <google client id>     (client secret on stdin)
+  kronaut provider-app replace-secret <provider>                           (the same secrets on stdin as for register)
   kronaut provider-app key create <app-id>
   kronaut provider-app key activate <app-id> <kid>
   kronaut provider-app key delete <app-id> <kid>
@@ -41,6 +45,9 @@ const SK_USAGE = `použitie:
   kronaut migrate
   kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
   kronaut user reset-password <email>
+  kronaut user clear-second-factor <email>
+  kronaut user second-factor-link <email>
+  kronaut user second-factor-missing
   kronaut workspace delete <workspace-id> [--yes]
   kronaut workspace undo-deletion <workspace-id> [--yes]
   kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
@@ -61,6 +68,7 @@ const SK_USAGE = `použitie:
   kronaut provider-app register tiktok --client-id <tiktok client key>     (tajný kľúč klienta na stdin)
   kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  (tajný kľúč klienta na stdin)
   kronaut provider-app register youtube --client-id <google client id>     (tajný kľúč klienta na stdin)
+  kronaut provider-app replace-secret <provider>                           (rovnaké tajné kľúče na stdin ako pri register)
   kronaut provider-app key create <app-id>
   kronaut provider-app key activate <app-id> <kid>
   kronaut provider-app key delete <app-id> <kid>
@@ -153,6 +161,26 @@ describe('provider-app register errors', () => {
   ])('rejects %s', async (_name, args, stdin, message) => {
     await expect(
       runCli(['provider-app', 'register', ...args], { lang: 'C', stdin }),
+    ).resolves.toEqual({ code: 2, stderr: `${message}\n${EN_USAGE}` });
+  });
+});
+
+describe('provider-app replace-secret errors', () => {
+  it.each([
+    ['no provider', [], '', 'expected one provider'],
+    ['two providers', ['x_com', 'instagram'], '', 'expected one provider'],
+    ['bluesky, which has no secret', ['bluesky'], '', 'a bluesky app has no secret to replace'],
+    ['an unknown provider', ['nope'], '', UNSUPPORTED],
+    ['an empty stdin', ['x_com'], '', 'the app secret on stdin is empty'],
+    [
+      'discord_bot with one stdin line',
+      ['discord_bot'],
+      'only-the-client-secret\n',
+      'pipe the client secret and the bot token on stdin, one per line',
+    ],
+  ])('rejects %s', async (_name, args, stdin, message) => {
+    await expect(
+      runCli(['provider-app', 'replace-secret', ...args], { lang: 'C', stdin }),
     ).resolves.toEqual({ code: 2, stderr: `${message}\n${EN_USAGE}` });
   });
 });

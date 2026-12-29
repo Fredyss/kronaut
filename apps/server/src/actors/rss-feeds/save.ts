@@ -6,10 +6,10 @@ import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { auditFeed, type FeedRef } from './audit.ts';
-import { FeedFailed, fetchFeed } from './fetch.ts';
+import { FeedFailed, fetchFeed, NO_VALIDATORS } from './fetch.ts';
 import { type FeedMode, feedChannels, feedName, feedTemplate, feedUrl } from './input.ts';
 import type { FeedItem } from './parse.ts';
-import { markSeen } from './seen.ts';
+import { markSeen, type SeenAt, touchAll } from './seen.ts';
 import { checkRoom, feedOwner, readFeed, replaceChannels, type StoredFeed } from './store.ts';
 import { DEFAULT_TEMPLATE } from './template.ts';
 
@@ -40,8 +40,6 @@ interface FirstCheck {
   readonly etag: string | null;
   readonly lastModified: string | null;
 }
-
-const NO_VALIDATORS = { etag: null, lastModified: null };
 
 async function firstCheck(http: HttpClient, url: string): Promise<FirstCheck> {
   try {
@@ -75,7 +73,7 @@ export async function createFeed(
   deps: SaveDeps,
   workspaceId: string,
   body: FeedCreate,
-): Promise<StoredFeed> {
+): Promise<() => Promise<StoredFeed>> {
   const fields = {
     url: feedUrl(body.url),
     name: feedName(body.name),
@@ -88,7 +86,7 @@ export async function createFeed(
     await checkRoom(trx, workspaceId);
   });
   const found = await firstCheck(deps.http, fields.url);
-  return await ctx.tenant(async (trx) => {
+  const write = async (trx: TenantDb) => {
     const channels = await feedChannels(trx, deps.providers, check);
     await checkRoom(trx, workspaceId);
     const at = toDate(ctx.now);
@@ -107,7 +105,8 @@ export async function createFeed(
     await markSeen(trx, { ...ref, at }, found.items);
     await auditFeed(trx, ctx, { ref, action: 'rss_feed.created', args: { mode: fields.mode } });
     return await readFeed(trx, ref);
-  });
+  };
+  return () => ctx.tenant(write);
 }
 
 interface Next {
@@ -166,6 +165,12 @@ function changedArgs(current: StoredFeed, next: Next, channels: readonly string[
   };
 }
 
+// An empty answer doesn't show which items are gone: the site may still be coming back.
+async function seeFirst(trx: TenantDb, ref: SeenAt, items: readonly FeedItem[]) {
+  if (items.length === 0) await touchAll(trx, ref);
+  else await markSeen(trx, ref, items);
+}
+
 interface Saving {
   readonly ref: FeedRef;
   readonly body: FeedChange;
@@ -198,7 +203,7 @@ async function writeChange(trx: TenantDb, ctx: RequestContext, deps: SaveDeps, s
     .where('id', '=', ref.feedId)
     .execute();
   if (body.channelIds !== undefined) await replaceChannels(trx, ref, channels);
-  if (found !== null) await markSeen(trx, { ...ref, at }, found.items);
+  if (found !== null) await seeFirst(trx, { ...ref, at }, found.items);
   const args = changedArgs(current, next, channels);
   if (Object.values(args).some(Boolean)) {
     await auditFeed(trx, ctx, { ref, action: 'rss_feed.updated', args });
@@ -212,15 +217,16 @@ export async function updateFeed(
   deps: SaveDeps,
   ref: FeedRef,
   body: FeedChange,
-): Promise<StoredFeed> {
+): Promise<() => Promise<StoredFeed>> {
   const fields = validFields(body);
   const current = await ctx.tenant((trx) => readFeed(trx, ref));
   const check = channelCheck(ref, current, body, nextFields(current, fields).mode);
   if (check !== null) await ctx.tenant((trx) => feedChannels(trx, deps.providers, check));
   const moved = fields.url !== undefined && fields.url !== current.url;
   const found = moved ? await firstCheck(deps.http, fields.url) : null;
-  return await ctx.tenant(async (trx) => {
+  const write = async (trx: TenantDb) => {
     await writeChange(trx, ctx, deps, { ref, body, fields, found });
     return await readFeed(trx, ref);
-  });
+  };
+  return () => ctx.tenant(write);
 }

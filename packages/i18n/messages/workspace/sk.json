@@ -1,0 +1,83 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "workspace_data_title": "Údaje pracovného priestoru",
+  "workspace_data_intro": "Stiahnite si kópiu všetkého, čo je v tomto pracovnom priestore, alebo ho odstráňte.",
+  "workspace_data_export": "Export",
+  "workspace_data_contents": "Export je jeden súbor zip s príspevkami, kanálmi, schváleniami, komentármi, štatistikami a záznamom auditu tohto pracovného priestoru a s jeho mediálnymi súbormi. Nie sú v ňom heslá, kľúče ani prihlásenia ku kanálom.",
+  "workspace_data_personal": "Obsahuje však osobné údaje, napríklad mená a e-mailové adresy členov a recenzentov. Uložte ho na bezpečné miesto.",
+  "workspace_data_rules": "Keď bude hotový, každý vlastník dostane e-mail, ak ho tento server vie poslať. Súbor sa odstráni po 3 dňoch alebo hneď, ako bude hotový novší export.",
+  "workspace_data_make": "Vytvoriť export",
+  "workspace_data_list": "Exporty za posledných 30 dní",
+  "workspace_data_being_made": "Pripravuje sa",
+  "workspace_data_ready": "Hotový",
+  "workspace_data_failed": "Nepodaril sa",
+  "workspace_data_expired": "Vypršal",
+  "workspace_data_until": "{size}, k dispozícii do {when}",
+  "workspace_data_asked": "Vyžiadal ho niekto, kto už nie je členom, {when}",
+  "workspace_data_asked_by": "Vyžiadal(a): {who}, {when}",
+  "workspace_data_failed_internal": "Pri príprave sa niečo pokazilo.",
+  "workspace_data_failed_no_space": "Server naň nemá dosť miesta. Správca servera musí najprv nejaké uvoľniť.",
+  "workspace_data_failed_timed_out": "Trvalo to príliš dlho.",
+  "workspace_data_retry": "Skúsiť znova",
+  "workspace_data_download": "Stiahnuť",
+  "workspace_data_delete": "Odstrániť hneď",
+  "workspace_data_delete_title": "Odstrániť tento export?",
+  "workspace_data_delete_body": "Súbor sa hneď odstráni. Nový export môžete vytvoriť kedykoľvek.",
+  "workspace_data_keep": "Ponechať",
+  "workspace_data_started": "Export sa pripravuje",
+  "workspace_data_deleted": "Export je odstránený",
+  "workspace_data_conflict": "Export sa už pripravuje.",
+  "workspace_data_too_many": "V tomto priestore dnes vzniklo priveľa exportov. Skúste to znova zajtra.",
+  "workspace_data_gone": "Tento export už nie je k dispozícii.",
+  "workspace_data_password": "Export obsahuje všetko z pracovného priestoru, preto naň treba zadať heslo.",
+  "workspace_data_owners_only": "Exporty môžu vytvárať a sťahovať iba vlastníci.",
+  "workspace_deletion_title": "Odstránenie pracovného priestoru",
+  "workspace_deletion_intro": "Priestor už nikto neotvorí a nič ďalšie sa z neho nezverejní. Na zrušenie odstránenia máte 7 dní.",
+  "workspace_deletion_open": "Odstrániť priestor",
+  "workspace_deletion_dialog": "Odstrániť {name}?",
+  "workspace_deletion_now": "Nikto sa už dnu nedostane: ani členovia, API kľúče, agenti či odkazy na posúdenie.",
+  "workspace_deletion_posts": "Naplánované príspevky sa zrušia. Príspevok, ktorý sa práve odosiela, sa ešte môže zverejniť. Príspevky, ktoré už sú na sieťach, tam zostanú.",
+  "workspace_deletion_days": "Ktorýkoľvek vlastník môže odstránenie 7 dní zrušiť v nastaveniach svojho účtu. Každý vlastník dostane e-mail, ak ho tento server vie poslať.",
+  "workspace_deletion_gone": "Potom sa príspevky, médiá, štatistiky, kanály aj záznam auditu natrvalo odstránia. V zálohách servera zostanú, kým ich nenahradia novšie.",
+  "workspace_deletion_export": "Chcete si nechať kópiu? Najprv vytvorte export.",
+  "workspace_deletion_name": "Na potvrdenie napíšte názov priestoru: {name}",
+  "workspace_deletion_wrong_name": "Takto sa tento priestor nevolá.",
+  "workspace_deletion_exporting": "Export sa ešte pripravuje. Počkajte, kým bude hotový, a potom priestor odstráňte.",
+  "workspace_deletion_done": "Priestor {name} je zatvorený. Odstráni sa po {when}.",
+  "workspace_deletion_password": "Na odstránenie pracovného priestoru treba zadať heslo.",
+  "workspace_closed_title": "Zatvorené pracovné priestory",
+  "workspace_closed_until": "Odstráni sa po {when}",
+  "workspace_closed_undo": "Zrušiť odstránenie",
+  "workspace_closed_undo_title": "Znova otvoriť {name}?",
+  "workspace_closed_undo_body": "Členovia, API kľúče a odkazy na posúdenie budú opäť fungovať. Príspevky, ktoré boli naplánované, zostanú zrušené a zdroje RSS pozastavené, kým ich neobnovíte.",
+  "workspace_closed_undo_confirm": "Znova otvoriť",
+  "workspace_closed_password": "Na opätovné otvorenie priestoru treba zadať heslo.",
+  "workspace_closed_undone": "Priestor {name} je znova otvorený.",
+  "workspace_closed_canceled": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Zrušil sa {count} príspevok. Môžete ho vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=few": "Zrušili sa {count} príspevky. Môžete ich vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=many": "Zrušilo sa {count} príspevku. Môžete ich vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=*": "Zrušilo sa {count} príspevkov. Môžete ich vrátiť medzi koncepty a znova naplánovať."
+      }
+    }
+  ],
+  "workspace_closed_evergreen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Z toho {count} je nadčasový. Na danom kanáli sa nezopakuje, kým nebude späť medzi konceptmi.",
+        "countPlural=few": "Z toho {count} sú nadčasové. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.",
+        "countPlural=many": "Z toho {count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.",
+        "countPlural=*": "Z toho {count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi."
+      }
+    }
+  ],
+  "workspace_closed_too_late": "Uplynulo 7 dní, tento priestor sa už nedá znova otvoriť.",
+  "workspace_closed_not_found": "Tento priestor sa odtiaľto nedá znova otvoriť.",
+  "workspace_closed_keep": "Nechať zatvorený"
+}

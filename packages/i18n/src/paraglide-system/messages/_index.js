@@ -9,6 +9,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Api_TitleInputs */
 /** @typedef {{ version: NonNullable<unknown> }} System_Api_VersionInputs */
 /** @typedef {{}} System_Api_WarnInputs */
+/** @typedef {{}} System_Broker_AboutInputs */
+/** @typedef {{ command: NonNullable<unknown> }} System_Broker_FixInputs */
+/** @typedef {{}} System_Broker_Not_AnsweringInputs */
+/** @typedef {{}} System_Broker_TitleInputs */
+/** @typedef {{}} System_Broker_UnreachableInputs */
 /** @typedef {{ duration: NonNullable<unknown> }} System_Cron_DurationInputs */
 /** @typedef {{}} System_Cron_FailedInputs */
 /** @typedef {{ when: NonNullable<unknown> }} System_Cron_Last_RunInputs */
@@ -28,6 +33,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
+/** @typedef {{}} System_Guide_Command_FolderInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
 /** @typedef {{}} System_Guide_CopiedInputs */
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
@@ -57,6 +63,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{ site: NonNullable<unknown> }} System_Guide_Open_SiteInputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
 /** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
@@ -98,6 +105,15 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Incident_Tier_Not_EnrolledInputs */
 /** @typedef {{}} System_Incidents_EmptyInputs */
 /** @typedef {{}} System_Incidents_TitleInputs */
+/** @typedef {{}} System_Network_BackInputs */
+/** @typedef {{}} System_Network_ConnectInputs */
+/** @typedef {{}} System_Network_StatusInputs */
+/** @typedef {{}} System_Network_TitleInputs */
+/** @typedef {{}} System_Network_UnknownInputs */
+/** @typedef {{}} System_Networks_IntroInputs */
+/** @typedef {{}} System_Networks_Open_GuideInputs */
+/** @typedef {{}} System_Networks_OthersInputs */
+/** @typedef {{}} System_Networks_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
 /** @typedef {{}} System_Provider_App_ActiveInputs */
@@ -105,9 +121,16 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Provider_App_MisconfiguredInputs */
 /** @typedef {{}} System_Provider_App_NoneInputs */
 /** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_UnfinishedInputs */
 /** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
 /** @typedef {{}} System_Provider_Apps_EmptyInputs */
 /** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Repair_AddressInputs */
+/** @typedef {{}} System_Repair_KeyInputs */
+/** @typedef {{}} System_Repair_SecretInputs */
+/** @typedef {{}} System_Repair_TitleInputs */
+/** @typedef {{}} System_Secret_HintInputs */
+/** @typedef {{}} System_Secret_TitleInputs */
 /** @typedef {{}} System_Slo_DayInputs */
 /** @typedef {{}} System_Slo_DuplicatesInputs */
 /** @typedef {{}} System_Slo_On_TimeInputs */
@@ -241,6 +264,81 @@ export const system_api_warn = /** @type {((inputs?: System_Api_WarnInputs, opti
 	if (locale === "sk") return __sk.system_api_warn(inputs)
 	if (locale === "cs") return __cs.system_api_warn(inputs)
 	return __en.system_api_warn(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The separate part of Kronaut that will handle stored passwords and keys." |
+*
+* @param {System_Broker_AboutInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_about = /** @type {((inputs?: System_Broker_AboutInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_AboutInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_about(inputs)
+	if (locale === "cs") return __cs.system_broker_about(inputs)
+	return __en.system_broker_about(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut can't reach the broker. Check on the server that its container is running and read its log: {command}" |
+*
+* @param {System_Broker_FixInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_fix = /** @type {((inputs: System_Broker_FixInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_FixInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_fix(inputs)
+	if (locale === "cs") return __cs.system_broker_fix(inputs)
+	return __en.system_broker_fix(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not answering" |
+*
+* @param {System_Broker_Not_AnsweringInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_not_answering = /** @type {((inputs?: System_Broker_Not_AnsweringInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_Not_AnsweringInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_not_answering(inputs)
+	if (locale === "cs") return __cs.system_broker_not_answering(inputs)
+	return __en.system_broker_not_answering(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Broker" |
+*
+* @param {System_Broker_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_title = /** @type {((inputs?: System_Broker_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_title(inputs)
+	if (locale === "cs") return __cs.system_broker_title(inputs)
+	return __en.system_broker_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not reachable" |
+*
+* @param {System_Broker_UnreachableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_broker_unreachable = /** @type {((inputs?: System_Broker_UnreachableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Broker_UnreachableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_broker_unreachable(inputs)
+	if (locale === "cs") return __cs.system_broker_unreachable(inputs)
+	return __en.system_broker_unreachable(inputs)
 });
 /**
 * | output |
@@ -440,7 +538,7 @@ export const system_guide_caveat_legal_entity = /** @type {((inputs?: System_Gui
 /**
 * | output |
 * | --- |
-* | "The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on." |
+* | "The network says newly created apps can't use the login Kronaut needs. If your app's setup doesn't offer it, you can't connect an account yet." |
 *
 * @param {System_Guide_Caveat_Login_AvailabilityInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -526,6 +624,21 @@ export const system_guide_command = /** @type {((inputs?: System_Guide_CommandIn
 	if (locale === "sk") return __sk.system_guide_command(inputs)
 	if (locale === "cs") return __cs.system_guide_command(inputs)
 	return __en.system_guide_command(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Run it in the folder with compose.yaml." |
+*
+* @param {System_Guide_Command_FolderInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_command_folder = /** @type {((inputs?: System_Guide_Command_FolderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Command_FolderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_command_folder(inputs)
+	if (locale === "cs") return __cs.system_guide_command_folder(inputs)
+	return __en.system_guide_command_folder(inputs)
 });
 /**
 * | output |
@@ -800,7 +913,7 @@ export const system_guide_facebook_step_6 = /** @type {((inputs?: System_Guide_F
 /**
 * | output |
 * | --- |
-* | "In Meta for Developers, create an app of the Business type and add the Instagram use case with \"API setup with Instagram login\"." |
+* | "In Meta for Developers, open an app that already has Instagram login, or create one with the use case \"Manage messaging & content on Instagram\". Look for \"AP..." |
 *
 * @param {System_Guide_Instagram_Step_1Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -815,7 +928,7 @@ export const system_guide_instagram_step_1 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "Give the use case the permissions listed below." |
+* | "Give the app the permissions listed below." |
 *
 * @param {System_Guide_Instagram_Step_2Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -830,7 +943,7 @@ export const system_guide_instagram_step_2 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "In the business login settings, add the callback URL below as a redirect URI. It must match exactly." |
+* | "In \"API setup with Instagram login\", open \"Set up Instagram business login\", then \"Business login settings\". Add the callback URL below under \"OAuth redirect..." |
 *
 * @param {System_Guide_Instagram_Step_3Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -845,7 +958,7 @@ export const system_guide_instagram_step_3 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "In the same settings, set the deauthorize callback URL to {deauthorizeUrl} and the data deletion request URL to {deletionUrl}." |
+* | "Look at the next two fields first. If they already hold another service's addresses, use a different app, because replacing them cuts that service off from M..." |
 *
 * @param {System_Guide_Instagram_Step_4Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -860,7 +973,7 @@ export const system_guide_instagram_step_4 = /** @type {((inputs: System_Guide_I
 /**
 * | output |
 * | --- |
-* | "Add a public Instagram professional account as an Instagram Tester." |
+* | "Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instag..." |
 *
 * @param {System_Guide_Instagram_Step_5Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -875,7 +988,7 @@ export const system_guide_instagram_step_5 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server." |
+* | "In \"Business login settings\", copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server." |
 *
 * @param {System_Guide_Instagram_Step_6Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -961,6 +1074,21 @@ export const system_guide_linkedin_step_5 = /** @type {((inputs?: System_Guide_L
 	if (locale === "sk") return __sk.system_guide_linkedin_step_5(inputs)
 	if (locale === "cs") return __cs.system_guide_linkedin_step_5(inputs)
 	return __en.system_guide_linkedin_step_5(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open {site}" |
+*
+* @param {System_Guide_Open_SiteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_open_site = /** @type {((inputs: System_Guide_Open_SiteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Open_SiteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_open_site(inputs)
+	if (locale === "cs") return __cs.system_guide_open_site(inputs)
+	return __en.system_guide_open_site(inputs)
 });
 /**
 * | output |
@@ -1581,6 +1709,141 @@ export const system_incidents_title = /** @type {((inputs?: System_Incidents_Tit
 /**
 * | output |
 * | --- |
+* | "All networks" |
+*
+* @param {System_Network_BackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_back = /** @type {((inputs?: System_Network_BackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_BackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_back(inputs)
+	if (locale === "cs") return __cs.system_network_back(inputs)
+	return __en.system_network_back(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connect a channel" |
+*
+* @param {System_Network_ConnectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_connect = /** @type {((inputs?: System_Network_ConnectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_ConnectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_connect(inputs)
+	if (locale === "cs") return __cs.system_network_connect(inputs)
+	return __en.system_network_connect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Server app" |
+*
+* @param {System_Network_StatusInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_status = /** @type {((inputs?: System_Network_StatusInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_StatusInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_status(inputs)
+	if (locale === "cs") return __cs.system_network_status(inputs)
+	return __en.system_network_status(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set up a network" |
+*
+* @param {System_Network_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_title = /** @type {((inputs?: System_Network_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_title(inputs)
+	if (locale === "cs") return __cs.system_network_title(inputs)
+	return __en.system_network_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This network has no setup guide." |
+*
+* @param {System_Network_UnknownInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_unknown = /** @type {((inputs?: System_Network_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_unknown(inputs)
+	if (locale === "cs") return __cs.system_network_unknown(inputs)
+	return __en.system_network_unknown(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Each network needs an app on this server before anyone can connect a channel. You set it up once per network." |
+*
+* @param {System_Networks_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_intro = /** @type {((inputs?: System_Networks_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_intro(inputs)
+	if (locale === "cs") return __cs.system_networks_intro(inputs)
+	return __en.system_networks_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Setup guide" |
+*
+* @param {System_Networks_Open_GuideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_open_guide = /** @type {((inputs?: System_Networks_Open_GuideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_Open_GuideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_open_guide(inputs)
+	if (locale === "cs") return __cs.system_networks_open_guide(inputs)
+	return __en.system_networks_open_guide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Mastodon needs no setup. For Telegram, each workspace adds its own bot under Own apps." |
+*
+* @param {System_Networks_OthersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_others = /** @type {((inputs?: System_Networks_OthersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_OthersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_others(inputs)
+	if (locale === "cs") return __cs.system_networks_others(inputs)
+	return __en.system_networks_others(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Networks" |
+*
+* @param {System_Networks_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_title = /** @type {((inputs?: System_Networks_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_title(inputs)
+	if (locale === "cs") return __cs.system_networks_title(inputs)
+	return __en.system_networks_title(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "No data" |
 *
 * @param {System_No_DataInputs} inputs
@@ -1611,7 +1874,7 @@ export const system_ok = /** @type {((inputs?: System_OkInputs, options?: { loca
 /**
 * | output |
 * | --- |
-* | "Server app active" |
+* | "Set up" |
 *
 * @param {System_Provider_App_ActiveInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1626,7 +1889,7 @@ export const system_provider_app_active = /** @type {((inputs?: System_Provider_
 /**
 * | output |
 * | --- |
-* | "Server app disabled" |
+* | "Turned off" |
 *
 * @param {System_Provider_App_DisabledInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1641,7 +1904,7 @@ export const system_provider_app_disabled = /** @type {((inputs?: System_Provide
 /**
 * | output |
 * | --- |
-* | "Server app misconfigured" |
+* | "Needs fixing" |
 *
 * @param {System_Provider_App_MisconfiguredInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1656,7 +1919,7 @@ export const system_provider_app_misconfigured = /** @type {((inputs?: System_Pr
 /**
 * | output |
 * | --- |
-* | "No server app" |
+* | "Not set up" |
 *
 * @param {System_Provider_App_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1682,6 +1945,21 @@ export const system_provider_app_own_apps = /** @type {((inputs?: System_Provide
 	if (locale === "sk") return __sk.system_provider_app_own_apps(inputs)
 	if (locale === "cs") return __cs.system_provider_app_own_apps(inputs)
 	return __en.system_provider_app_own_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Setup not finished" |
+*
+* @param {System_Provider_App_UnfinishedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_app_unfinished = /** @type {((inputs?: System_Provider_App_UnfinishedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_App_UnfinishedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_app_unfinished(inputs)
+	if (locale === "cs") return __cs.system_provider_app_unfinished(inputs)
+	return __en.system_provider_app_unfinished(inputs)
 });
 /**
 * | output |
@@ -1716,7 +1994,7 @@ export const system_provider_apps_empty = /** @type {((inputs?: System_Provider_
 /**
 * | output |
 * | --- |
-* | "Network apps" |
+* | "Networks on this server" |
 *
 * @param {System_Provider_Apps_TitleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1727,6 +2005,96 @@ export const system_provider_apps_title = /** @type {((inputs?: System_Provider_
 	if (locale === "sk") return __sk.system_provider_apps_title(inputs)
 	if (locale === "cs") return __cs.system_provider_apps_title(inputs)
 	return __en.system_provider_apps_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network refused this server's app. Run the command below again. Then check that the addresses under /oauth on this server open from the internet without ..." |
+*
+* @param {System_Repair_AddressInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_repair_address = /** @type {((inputs?: System_Repair_AddressInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Repair_AddressInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_repair_address(inputs)
+	if (locale === "cs") return __cs.system_repair_address(inputs)
+	return __en.system_repair_address(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nobody can connect yet, because the app has no active signing key. Run the command below again. It sets up the key." |
+*
+* @param {System_Repair_KeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_repair_key = /** @type {((inputs?: System_Repair_KeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Repair_KeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_repair_key(inputs)
+	if (locale === "cs") return __cs.system_repair_key(inputs)
+	return __en.system_repair_key(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network refused this server's app. Check on the network's developer site that the app is still allowed to run, then run this command with its current sec..." |
+*
+* @param {System_Repair_SecretInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_repair_secret = /** @type {((inputs?: System_Repair_SecretInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Repair_SecretInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_repair_secret(inputs)
+	if (locale === "cs") return __cs.system_repair_secret(inputs)
+	return __en.system_repair_secret(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Fix this app" |
+*
+* @param {System_Repair_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_repair_title = /** @type {((inputs?: System_Repair_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Repair_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_repair_title(inputs)
+	if (locale === "cs") return __cs.system_repair_title(inputs)
+	return __en.system_repair_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If connecting fails because the secret is wrong or has expired, run this command with the right one." |
+*
+* @param {System_Secret_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_secret_hint = /** @type {((inputs?: System_Secret_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Secret_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_secret_hint(inputs)
+	if (locale === "cs") return __cs.system_secret_hint(inputs)
+	return __en.system_secret_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace the secret" |
+*
+* @param {System_Secret_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_secret_title = /** @type {((inputs?: System_Secret_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Secret_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_secret_title(inputs)
+	if (locale === "cs") return __cs.system_secret_title(inputs)
+	return __en.system_secret_title(inputs)
 });
 /**
 * | output |

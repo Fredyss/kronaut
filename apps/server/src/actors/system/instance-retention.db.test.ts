@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cronTaskList } from '../../cron.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
-import { idleMediaGc } from '../media/testing/db.ts';
+import { idleCronDeps } from '../media/testing/db.ts';
 import { purgeInstanceRetention } from './instance-retention.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -70,7 +70,7 @@ describe('instance retention', () => {
     const freshRun = await insertCronRun(89);
     const tasks = cronTaskList(fixture.db, pino({ level: 'silent' }), {
       ...fixture.deps,
-      ...idleMediaGc(),
+      ...idleCronDeps(),
     });
 
     await tasks[CRON_TASKS.instanceRetention]?.({}, {} as JobHelpers);

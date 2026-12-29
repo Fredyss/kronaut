@@ -9,6 +9,7 @@ export interface RateLimits {
   readonly grantPerMinute: number;
   readonly publicPerMinute: number;
   readonly familyPerMinute?: Readonly<Record<string, number>>;
+  readonly refusedKeysPerMinute?: number;
 }
 
 // A chat app calls from a few addresses for all its users; register is the one public route that stores a row.
@@ -17,6 +18,9 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   publicPerMinute: 30,
   familyPerMinute: { agent_register: 10, agent_token: 600 },
 };
+
+// As generous as agent_token: a chat app's cloud sends every user's expired token from the same few addresses.
+export const REFUSED_KEYS_PER_MINUTE = 600;
 
 const PROBES: ReadonlySet<string> = new Set(['system.health', 'system.ready']);
 const IP_KEY_HEX = 32;
@@ -27,6 +31,7 @@ const ROUTE_FAMILIES: Readonly<Record<string, string>> = {
   'auth.login': 'auth',
   'auth.login_code': 'auth',
   'auth.password_reset': 'auth',
+  'auth.setup_link_open': 'auth',
   'channels.connect_callback': 'oauth',
   'oauth.public_document': 'oauth',
   'meta.deletion': 'meta',

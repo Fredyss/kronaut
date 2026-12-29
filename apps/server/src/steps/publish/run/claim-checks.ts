@@ -1,4 +1,4 @@
-import type { DestinationState, StateReason } from '@kronaut/core';
+import { type DestinationState, dueTimeOf, type StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
@@ -9,12 +9,14 @@ import {
   type ClaimCover,
   claimCover,
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
+import { withinRestWindow } from '../../../policy/approval-policy/scheduling-permission/rest-window.ts';
 import { readFrozen } from '../../../records/frozen-content/read.ts';
 import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
-import { currentLaterItem, failedReason, failLaterItem, failUnsentItem } from '../chain-step.ts';
+import { currentLaterItem, failedReason, failLaterItem, failRefusedItem } from '../chain-step.ts';
 import { prepareInput, type Ready } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
 import { endDestinationCover } from '../standing-cover.ts';
+import { skipOpenItems } from '../stop-waiting.ts';
 import { auditTransition, type DestinationUpdate, transition } from '../transition.ts';
 import type { ClaimResult, ClaimScope } from './claim.ts';
 
@@ -61,11 +63,6 @@ interface Closed {
   readonly kind: 'closed';
 }
 
-// Every other wait leaves the item in flight, so sending it again needs a person's acknowledgement.
-async function failRefusedItem({ trx, job, dest }: ClaimScope): Promise<void> {
-  if (dest.state_reason === 'rate_limited') await failUnsentItem(trx, job);
-}
-
 async function settle(
   scope: ClaimScope,
   state: DestinationState,
@@ -78,7 +75,8 @@ async function settle(
   const reason = failedReason(planned, later);
   await transition(trx, scope.ref, { state, reason, set });
   if (later !== undefined) await failLaterItem(trx, job, later);
-  else if (state === 'failed' || state === 'blocked') await failRefusedItem(scope);
+  else if (state === 'failed' || state === 'blocked')
+    await failRefusedItem(trx, job, dest.state_reason);
   await auditTransition(trx, scope.ref, { state, reason }, null);
   return { kind: 'settled', state };
 }
@@ -90,29 +88,49 @@ function fail(scope: ClaimScope, code: string, message: string | null = null) {
   });
 }
 
+function instant(date: Date): Temporal.Instant {
+  return Temporal.Instant.fromEpochMilliseconds(date.getTime());
+}
+
 function claimStanding(scope: ClaimScope) {
   const { dest } = scope;
   if (dest.standing_approval_id === null || dest.scheduled_at === null) return null;
   return {
     standingId: dest.standing_approval_id,
     grantId: dest.scheduled_by_grant_id,
-    scheduledAt: Temporal.Instant.fromEpochMilliseconds(dest.scheduled_at.getTime()),
+    scheduledAt: instant(dest.scheduled_at),
   };
 }
 
 async function voidStanding(scope: ClaimScope, standingId: string): Promise<ClaimResult> {
   const { trx, dest } = scope;
-  const destination = { ref: scope.ref, provider: dest.provider, standingId };
-  const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed } as const;
-  const state = await endDestinationCover(trx, destination, cause);
-  if (state === 'blocked') await failRefusedItem(scope);
-  return { kind: 'settled', state };
+  const destination = {
+    ref: scope.ref,
+    provider: dest.provider,
+    standingId,
+    waited: dest.state_reason,
+  };
+  const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed, attemptId: null } as const;
+  return { kind: 'settled', state: await endDestinationCover(trx, destination, cause) };
+}
+
+function pastRestWindow({ dest, deadlineAt }: ClaimScope): boolean {
+  if (dest.approval_request_id === null || dest.published_at === null) return false;
+  return !withinRestWindow(dueTimeOf(instant(deadlineAt)), instant(dest.published_at));
+}
+
+// The cancel comes first: any other end could be scheduled again, which drops the request.
+async function dropCanceled(scope: ClaimScope): Promise<ClaimResult> {
+  await skipOpenItems(scope.trx, scope.ref);
+  return await settle(scope, 'canceled', 'user_canceled');
 }
 
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {
   const { trx, job, dest } = scope;
+  if (dest.cancel_requested_at !== null) return dropCanceled(scope);
   if (dest.delivery_mode === 'reminder') return settle(scope, 'awaiting_manual', null);
-  if (dest.late && !dest.main_confirmed) return settle(scope, 'failed', 'late_window_exceeded');
+  if (dest.late && scope.lateLimit) return settle(scope, 'failed', 'late_window_exceeded');
+  if (pastRestWindow(scope)) return settle(scope, 'blocked', 'policy_denied');
 
   const account = await selectAccount(trx, job.workspaceId, dest.social_account_id);
   const accountBlock = ACCOUNT_BLOCKS[account.status];
@@ -153,10 +171,22 @@ async function checkCover(scope: ClaimScope, parts: CoverParts): Promise<ClaimCo
 
 type Uncovered = Exclude<ClaimCover, { kind: 'covered' | 'unproven' }>;
 
+async function voidApproval(scope: ClaimScope): Promise<ClaimResult> {
+  const { trx, ref, dest } = scope;
+  const change = { state: 'draft', reason: 'approval_voided' } as const;
+  await transition(trx, ref, { ...change, set: APPROVAL_UNBOUND });
+  const lost =
+    dest.standing_approval_id === null
+      ? { requestId: dest.approval_request_id }
+      : { standingId: dest.standing_approval_id };
+  await auditTransition(trx, ref, { ...change, lost }, null);
+  return { kind: 'settled', state: change.state };
+}
+
 function settleUncovered(scope: ClaimScope, cover: Uncovered) {
   if (cover.kind === 'standing_voided') return voidStanding(scope, cover.standingId);
   if (cover.kind === 'policy_denied') return settle(scope, 'blocked', 'policy_denied');
-  return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
+  return voidApproval(scope);
 }
 
 export async function checkContent(

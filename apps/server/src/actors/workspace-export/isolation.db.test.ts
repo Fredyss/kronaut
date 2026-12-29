@@ -15,6 +15,7 @@ interface Side {
   readonly rows: Filled;
   readonly file: Buffer;
   readonly mediaId: string;
+  readonly logo: Buffer;
 }
 
 const LEFT_OUT = new Set(Object.values(TABLES_LEFT_OUT).flat());
@@ -31,7 +32,9 @@ async function side(label: string): Promise<Side> {
   const rows = await fillTenantTables(exports.owner, { label, workspaceId: tenant.workspaceId });
   const file = Buffer.from(`${label} file ${randomBytes(48).toString('hex')}`);
   const mediaId = await addMediaFile(exports, tenant.workspaceId, file);
-  return { tenant, rows, file, mediaId };
+  const logo = Buffer.from(`${label} logo ${randomBytes(48).toString('hex')}`);
+  await exports.store.put(String(rows.get('brand_logos')?.storage_key), logo);
+  return { tenant, rows, file, mediaId, logo };
 }
 
 beforeAll(async () => {
@@ -83,9 +86,11 @@ describe('TEN-03: worker_export_isolation', () => {
     const { zip } = await exportOf(a.tenant);
     expect(leaks(zip, ownWords(b))).toEqual([]);
     expect(zip.all.includes(b.file)).toBe(false);
+    expect(zip.all.includes(b.logo)).toBe(false);
     expect(zip.all.includes('the-server-app')).toBe(false);
     expect(zip.rows('provider_apps')).toHaveLength(1);
     expect(zip.bytes(`media/${a.mediaId}.png`)).toEqual(a.file);
+    expect(zip.bytes(`logos/${a.rows.get('brand_logos')?.id}.png`)).toEqual(a.logo);
   });
 
   it('keeps two exports apart that are made at the same time (TEN-03)', async () => {

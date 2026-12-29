@@ -4,7 +4,10 @@ import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import { lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
-import { type DestinationJob, enqueueVerify } from '../../../infrastructure/jobs/jobs.ts';
+import {
+  type DestinationJob,
+  enqueueVerify,
+} from '../../../infrastructure/jobs/destination-jobs.ts';
 import { applyPlan } from '../apply.ts';
 import { jsonb } from '../chain.ts';
 import type { PublishDeps } from '../task.ts';

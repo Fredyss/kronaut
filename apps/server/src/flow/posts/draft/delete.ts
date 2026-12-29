@@ -1,20 +1,32 @@
 import { defineRoute } from '@kronaut/contract';
+import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import { writePostAudit } from '../../../access/audit/write.ts';
-import { bumpPost, lockCurrent, lockDestinations } from '../../../access/post-access/locks.ts';
+import {
+  bumpPost,
+  type LockedDestination,
+  lockCurrent,
+  lockDestinations,
+} from '../../../access/post-access/locks.ts';
 import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { PostParams, pathId } from '../../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import { closeRequest } from '../../../steps/approvals/locked.ts';
 import { cancelLocked } from '../../../steps/publish/cancel.ts';
+import { maybeLive } from '../../../steps/publish/maybe-live.ts';
 import { CANCELABLE } from '../schedule/cancel.ts';
 
 const LIVE: ReadonlySet<string> = new Set(['publishing', 'retry_wait', 'verifying']);
 
 // A draft has no job or task to stop, so deleting one needs only posts:draft.
 const STOPPED = new Set([...CANCELABLE].filter((state) => state !== 'draft' && !LIVE.has(state)));
+
+// A live post's rest is canceled on purpose, not by the way (ADR-0104).
+function isLive(row: LockedDestination): boolean {
+  return LIVE.has(row.state) || (row.state === 'scheduled' && row.published_at !== null);
+}
 
 const postDeleteRoute = defineRoute({
   id: 'posts.delete',
@@ -28,9 +40,26 @@ const postDeleteRoute = defineRoute({
   idempotency: true,
   summary: 'Delete a post',
   description:
-    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified.',
+    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.',
   tags: ['posts'],
 });
+
+// A deleted post leaves the needs-action inbox, so nobody would settle the destination.
+async function refuseKeyWhileInDoubt(
+  trx: TenantDb,
+  ctx: RequestContext,
+  workspaceId: string,
+  rows: readonly LockedDestination[],
+): Promise<void> {
+  if (ctx.principal?.kind === 'user') return;
+  const open = rows.filter((row) => STOPPED.has(row.state) || row.state === 'unconfirmed');
+  if ((await maybeLive(trx, workspaceId, open)).size > 0) {
+    throw new HttpError(
+      'forbidden',
+      'Only a person signed in can delete a post that may already be live.',
+    );
+  }
+}
 
 export function deleteRoutes(): BoundRoute[] {
   return [
@@ -43,9 +72,13 @@ export function deleteRoutes(): BoundRoute[] {
         const units = await postUnits(trx, workspaceId, locked);
         ctx.authorize('posts:draft', { workspaceId, postId, units });
         const rows = await lockDestinations(trx, workspaceId, postId);
-        if (rows.some((row) => LIVE.has(row.state))) {
-          throw new HttpError('destination_live', 'A destination of this post is publishing.');
+        if (rows.some(isLive)) {
+          throw new HttpError(
+            'destination_live',
+            'A destination of this post is publishing or still has parts to send.',
+          );
         }
+        await refuseKeyWhileInDoubt(trx, ctx, workspaceId, rows);
         const pending = rows.filter((row) => STOPPED.has(row.state));
         if (pending.length > 0) {
           ctx.authorize('posts:cancel', { workspaceId, postId, units });

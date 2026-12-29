@@ -6,7 +6,9 @@ import { challenged, errorBody, HttpError } from '../errors.ts';
 import { readLimited } from '../input.ts';
 import { oauthFailure } from '../oauth-error.ts';
 import { clientIp } from '../rate-limit/client-ip.ts';
+import type { KeyLookup } from '../rate-limit/refused-keys.ts';
 import type { Challenge, Via } from '../request.ts';
+import type { Turns } from '../turns.ts';
 import type { Reentry } from './dispatch.ts';
 import { IDEMPOTENCY_RETENTION_MS } from './idempotency.ts';
 import type { HttpDeps } from './kernel.ts';
@@ -23,6 +25,8 @@ export interface Kernel {
   readonly maxBody: number;
   readonly reenter: Reentry;
   readonly slots: SlotQueue;
+  readonly outsideCalls: Turns;
+  readonly keyLookup: KeyLookup;
 }
 
 export interface Arrival {
@@ -84,7 +88,7 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
   if (matched.kind === 'method_not_allowed') {
     return methodNotAllowed(kernel, matched.allow, requestId);
   }
-  // Read after the body, which a client can hold back for minutes.
+  // Read after the body, which a client can hold back for minutes. A route with a raised limit reads its body only later.
   const now = deps.clock();
   const ip = clientIp(request, arrival.socket, deps.trustCloudflareIp === true);
   const inbound: Inbound = {

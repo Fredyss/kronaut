@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import type { SealedTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
-import { bindingOf } from '../signed-token.ts';
+import { restoreMark } from '../one-time-tokens/restore-mark.ts';
+import { bindingOf } from '../one-time-tokens/signed-token.ts';
 
 export type CodeKind = 'totp' | 'recovery_code';
 
@@ -47,16 +48,6 @@ function sealedSeed(row: UserRow): SealedTotpSeed | null {
   return { ciphertext, nonce, wrappedDek, kekVersion };
 }
 
-export async function readTotpState(trx: TenantDb, userId: string): Promise<'on' | 'off' | 'none'> {
-  const row = await trx
-    .selectFrom('users')
-    .select(['totp_kek_version', 'totp_off_at'])
-    .where('id', '=', userId)
-    .executeTakeFirst();
-  if (row === undefined || row.totp_kek_version === null) return 'none';
-  return row.totp_off_at === null ? 'on' : 'off';
-}
-
 // Always before any session row, so a sign-in, a confirmation and an operator's clear can't deadlock.
 export async function lockAccount(trx: TenantDb, userId: string): Promise<LockedAccount | null> {
   const row = await readLocked(trx, userId);
@@ -83,5 +74,5 @@ export async function accountBinding(trx: TenantDb, account: LockedAccount): Pro
     .orderBy('id', 'desc')
     .limit(1)
     .executeTakeFirst();
-  return bindingOf(`${account.passwordHash ?? ''}|${event?.id ?? ''}`);
+  return bindingOf(`${account.passwordHash ?? ''}|${event?.id ?? ''}|${await restoreMark(trx)}`);
 }

@@ -103,9 +103,19 @@ function isLiveDuplicate(error: unknown): boolean {
   return code === '23505' && constraint === 'ux_standing_live';
 }
 
-async function mayCover(trx: TenantDb, ctx: RequestContext, grant: ChannelGrant): Promise<string> {
-  const { accountId, path, sponsorId, providers } = grant;
-  const { workspaceId } = grant.input;
+export interface CoverRequest {
+  readonly workspaceId: string;
+  readonly accountId: string;
+  readonly path: string;
+  readonly sponsorId: string;
+  readonly providers: ProviderRegistry;
+}
+
+export async function mayCover(
+  trx: TenantDb,
+  ctx: RequestContext,
+  { workspaceId, accountId, path, sponsorId, providers }: CoverRequest,
+): Promise<string> {
   const account = await requireChannel(trx, { workspaceId, accountId });
   const policy = await channelPolicy(trx, workspaceId, account.brand_id);
   const unit = {
@@ -137,7 +147,7 @@ async function grantChannel(
 ): Promise<string> {
   const { input, accountId, start } = grant;
   const { workspaceId, grantId } = input;
-  const userId = await mayCover(trx, ctx, grant);
+  const userId = await mayCover(trx, ctx, { ...grant, workspaceId });
   await refuseLive(trx, grant);
   const dailyCap = input.dailyCap ?? DAILY_CAP_DEFAULT;
   const { id, window_start: storedStart } = await trx

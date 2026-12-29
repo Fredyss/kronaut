@@ -48,6 +48,10 @@ export interface RouteReply {
   readonly retryAfterSeconds?: number;
 }
 
+// 'read' is for what a write reads before slow work: it takes no lock, and the write itself still checks the caller.
+// 'alone' is for a write to the caller's own membership, which other writes of the same person hold shared.
+export type TenantUse = 'read' | 'write' | 'alone';
+
 export interface RequestContext {
   readonly requestId: string;
   readonly principal: Principal | null;
@@ -59,7 +63,7 @@ export interface RequestContext {
   readonly clientIp: string | null;
   readonly acceptLanguage: string | null;
   readonly via: Via | null;
-  tenant<T>(fn: (db: TenantDb) => Promise<T>): Promise<T>;
+  tenant<T>(fn: (db: TenantDb) => Promise<T>, use?: TenantUse): Promise<T>;
   readonly authorize: <A extends Action>(
     action: A,
     resource: ResourceFor<A>,
@@ -89,6 +93,12 @@ export type RouteHandler<R extends Route> = (
   ctx: RequestContext,
 ) => Promise<RouteResult<R>>;
 
+// Runs before the route's transaction; what it returns runs inside.
+export type RoutePreparation<R extends Route> = (
+  input: RouteInput<R>,
+  ctx: RequestContext,
+) => Promise<() => Promise<RouteResult<R>>>;
+
 export type Challenge = string | ((origin: string, path: string) => string);
 
 export type ErrorShape = 'api' | 'oauth';
@@ -96,6 +106,7 @@ export type ErrorShape = 'api' | 'oauth';
 export interface BoundRoute<R extends Route = Route> {
   readonly route: R;
   readonly handler: RouteHandler<R>;
+  readonly prepare?: RoutePreparation<R>;
   readonly sameHost?: boolean;
   readonly challenge?: Challenge;
   readonly errorShape?: ErrorShape;
@@ -119,4 +130,18 @@ export function bindRoute<R extends Route>(
     ...(options.challenge === undefined ? {} : { challenge: options.challenge }),
     ...(options.errorShape === 'oauth' ? { errorShape: 'oauth' as const } : {}),
   };
+}
+
+export function bindPreparedRoute<R extends Route>(
+  route: R,
+  prepare: RoutePreparation<R>,
+): BoundRoute<R> {
+  const sessionOnly = route.auth.every((mode) => mode === 'session');
+  if (!sessionOnly || !route.idempotency || route.action === null) {
+    throw new Error(
+      `route ${route.id}: only an idempotent session route with an action is prepared`,
+    );
+  }
+  const handler: RouteHandler<R> = async (input, ctx) => await (await prepare(input, ctx))();
+  return { ...bindRoute(route, handler), prepare };
 }

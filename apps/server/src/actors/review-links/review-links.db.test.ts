@@ -1,4 +1,5 @@
 import { decodePublicId, encodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -23,6 +24,7 @@ import {
   viewerAuth,
   workspaceId,
 } from '../../flow/posts/testing.ts';
+import { whileHeld } from '../../testing/lock-wait.ts';
 import type { ReviewLinkDto } from './store.ts';
 
 let test: TestDatabase;
@@ -151,6 +153,21 @@ describe('making a review link', () => {
     expect((await errorOf(response)).details).toEqual([
       { path: 'body.canDecide', code: 'mail_unavailable' },
     ]);
+  });
+
+  it('makes none for a member who may no longer once the request has waited', async () => {
+    const post = await create(ownerAuth, draft());
+    const role = (to: string) => (trx: TenantDb) =>
+      trx.updateTable('memberships').set({ role: to }).where('user_id', '=', editorId).execute();
+    try {
+      const response = await whileHeld(owner, role('viewer'), () =>
+        call('POST', 'review-links', editorAuth, linkBody([post.id])),
+      );
+      expect(response.status).toBe(403);
+    } finally {
+      await owner.withActor(CLI, role('editor'));
+    }
+    expect(await listed(ownerAuth, `?post=${post.id}`)).toEqual([]);
   });
 
   it('refuses a viewer, an API key, and a member out of reach of a post', async () => {

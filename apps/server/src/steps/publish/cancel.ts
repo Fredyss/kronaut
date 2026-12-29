@@ -1,16 +1,24 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { type AuditSource, auditActor, writeDestinationAudit } from '../../access/audit/write.ts';
+import {
+  type AuditSource,
+  auditActor,
+  WORKER_SOURCE,
+  writeDestinationAudit,
+} from '../../access/audit/write.ts';
 import {
   destinationRef,
+  destinationRows,
   type LockedDestination,
   type PostRef,
 } from '../../access/post-access/locks.ts';
 import { isOpen } from '../../base/workspaces/open.ts';
 import { recordPostSettlement } from '../../identity/webhooks/events.ts';
-import { dequeuePublish } from '../../infrastructure/jobs/jobs.ts';
+import { dequeuePublish } from '../../infrastructure/jobs/destination-jobs.ts';
 import { transition } from './transition.ts';
+
+export const IN_FLIGHT: ReadonlySet<string> = new Set(['publishing', 'verifying']);
 
 export interface CancelTarget {
   readonly row: LockedDestination;
@@ -53,19 +61,51 @@ export async function cancelLocked(
   await recordPostSettlement(trx, workspaceId, postId);
 }
 
+// The stop job may not have reached this one yet, or may never run.
+export async function cancelClosed(trx: TenantDb, post: PostRef, id: string): Promise<void> {
+  const rows = await destinationRows(trx, post.workspaceId, post.postId)
+    .where('id', '=', id)
+    .execute();
+  await cancelLocked(
+    trx,
+    WORKER_SOURCE,
+    post,
+    rows.map((row) => ({ row, reason: 'workspace_deleted' })),
+  );
+}
+
 // A destination that is being sent stops after its current step.
 export async function requestStop(
   trx: TenantDb,
-  workspaceId: string,
-  destinationIds: readonly string[],
+  by: AuditSource,
+  post: PostRef,
+  stopping: readonly LockedDestination[],
 ): Promise<void> {
-  if (destinationIds.length === 0) return;
+  if (stopping.length === 0) return;
   await trx
     .updateTable('post_destinations')
     .set({ cancel_requested_at: sql<Date>`now()` })
-    .where('workspace_id', '=', workspaceId)
-    .where('id', 'in', destinationIds)
+    .where('workspace_id', '=', post.workspaceId)
+    .where(
+      'id',
+      'in',
+      stopping.map((row) => row.id),
+    )
     .execute();
+  const actor = await auditActor(trx, post.workspaceId, by);
+  const correlationId = randomUUID();
+  for (const row of stopping) {
+    await writeDestinationAudit(trx, {
+      ctx: by,
+      actor,
+      post,
+      row,
+      action: 'destination.cancel_requested',
+      postVersion: row.frozen_post_version,
+      errorCode: null,
+      correlationId,
+    });
+  }
 }
 
 export async function stopReason(

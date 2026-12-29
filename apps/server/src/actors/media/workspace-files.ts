@@ -17,12 +17,18 @@ async function keysAfter(trx: TenantDb, workspaceId: string, after: string): Pro
     .select('storage_key')
     .where('workspace_id', '=', workspaceId)
     .where('storage_key', '>', after);
+  const logos = trx
+    .selectFrom('brand_logos')
+    .select('storage_key')
+    .where('workspace_id', '=', workspaceId)
+    .where('storage_key', '>', after);
   const rows = await trx
     .selectFrom('media_assets')
     .select('storage_key')
     .where('workspace_id', '=', workspaceId)
     .where('storage_key', '>', after)
     .union(renditions)
+    .union(logos)
     .orderBy('storage_key')
     .limit(PAGE)
     .execute();

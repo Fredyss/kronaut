@@ -122,6 +122,10 @@
   "compose_add_comment": "Pridať prvý komentár",
   "compose_comment_label": "Prvý komentár",
   "compose_remove_comment": "Odstrániť prvý komentár",
+  "compose_delay_none": "Hneď po predchádzajúcej časti",
+  "compose_delay_after": "{time} po predchádzajúcej časti",
+  "compose_reply_delay": "Oneskorenie odpovede {position}",
+  "compose_comment_delay": "Oneskorenie prvého komentára",
   "compose_main_only": "{channel} uverejní iba hlavný príspevok.",
   "compose_tab_problems": "obsahuje chyby",
   "compose_check_content": "Skontrolujte obsah pre {channels}.",
@@ -173,6 +177,11 @@
   "compose_brand_clear_of": "Zrušiť výber kanálov značky {name}",
   "compose_groups": "Pridať skupinu",
   "compose_group_add_of": "Pridať kanály zo skupiny {name}",
+  "compose_starter_ask": "Nahradiť váš text úvodným textom skupiny {name}?",
+  "compose_starter_failed": "Úvodný text skupiny {name} sa nepodarilo načítať.",
+  "compose_starter_filled": "Úvodný text skupiny {name} je vyplnený.",
+  "compose_starter_replace": "Nahradiť",
+  "compose_starter_keep": "Ponechať môj text",
   "compose_issue_group_changed": "Skupina, cez ktorú ste tento kanál vybrali, sa medzitým zmenila, preto sa kanál teraz považuje za vybraný ručne.",
   "compose_text_placeholder": "Čo chcete povedať?",
   "compose_image_details": "Podrobnosti obrázka {position}",
@@ -202,5 +211,6 @@
   "compose_out_unset": "Čas ešte nie je vybraný",
   "compose_consent_first": "Najprv dokončite nastavenia pre TikTok",
   "compose_copy_unchanged": "Táto zmena sa netýka: {channels}. Prispôsobený obsah zostáva, ako je.",
-  "compose_copy_behind": "Obsah v záložke Všetky kanály sa od poslednej úpravy tejto verzie zmenil. Skontrolujte, či je táto verzia stále aktuálna."
+  "compose_copy_behind": "Obsah v záložke Všetky kanály sa od poslednej úpravy tejto verzie zmenil. Skontrolujte, či je táto verzia stále aktuálna.",
+  "compose_start_image_failed": "Obrázok sa nepodarilo pridať. Možno bol zmazaný."
 }

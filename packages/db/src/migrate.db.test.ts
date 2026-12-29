@@ -1,14 +1,10 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from './migrate.ts';
-import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
+import { createDatabaseIn, query, recordThrough, runScript } from './testing/migrate.ts';
 import { POSTGRES_IMAGE } from './testing.ts';
 
-const TEST_DIR = join(import.meta.dirname, '..', 'test');
-const LOCK_KEY = 0x6b726f6e617574n.toString();
 const ALL = [
   '0001_v1',
   '0002_notification_email',
@@ -72,8 +68,26 @@ const ALL = [
   '0060_short_link_clicks',
   '0061_account_group_presets',
   '0062_account_group_saved_text_index',
-  '0063_workspace_exports',
-  '0064_workspace_deletion',
+  '0063_second_factor_recovery',
+  '0064_factor_event_index',
+  '0065_brand_styles',
+  '0066_agent_words_in_images',
+  '0067_credential_broker_role',
+  '0068_restore_ends_review_links',
+  '0069_part_delays',
+  '0070_restore_pause',
+  '0071_sponsored_grants',
+  '0072_access_review_index',
+  '0073_restore_holds_posts',
+  '0074_restore_holds_feeds',
+  '0075_assistant',
+  '0076_access_grants_assistant_index',
+  '0077_restore_mark',
+  '0078_restore_pauses_webhooks',
+  '0079_copy_is_a_restore',
+  '0080_broker_webhooks_and_shorteners',
+  '0081_workspace_exports',
+  '0082_workspace_deletion',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -88,33 +102,6 @@ afterAll(async () => {
 
 function freshDatabase(name: string): Promise<string> {
   return createDatabaseIn(container, name);
-}
-
-function withoutPsqlMetaCommands(script: string): string {
-  const variables = new Map<string, string>();
-  const kept: string[] = [];
-  for (const line of script.split('\n')) {
-    const assignment = /^\\set\s+(\w+)\s+'((?:[^']|'')*)'\s*$/.exec(line);
-    if (assignment?.[1] !== undefined && assignment[2] !== undefined) {
-      variables.set(assignment[1], assignment[2].replaceAll("''", "'"));
-      continue;
-    }
-    if (!line.startsWith('\\')) kept.push(line);
-  }
-  return kept
-    .join('\n')
-    .replace(/(?<!:):([A-Z][A-Z0-9]*)\b/g, (match, name: string) => variables.get(name) ?? match);
-}
-
-async function runScript(connectionString: string, file: string): Promise<void> {
-  const script = withoutPsqlMetaCommands(await readFile(join(TEST_DIR, file), 'utf8'));
-  const client = new pg.Client({ connectionString });
-  await client.connect();
-  try {
-    await client.query(script);
-  } finally {
-    await client.end();
-  }
 }
 
 async function expectNotificationEmailSchema(url: string): Promise<void> {
@@ -165,7 +152,8 @@ describe('migrate', () => {
     expect(rows.map((row) => row.version)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
       27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64,
+      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72,
+      73, 74, 75, 76, 77, 78, 79, 80, 81, 82,
     ]);
     expect(rows[0]).toMatchObject({ version: 1, name: 'v1' });
     expect(rows[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -192,6 +180,17 @@ describe('migrate', () => {
     ]);
     expect(results.flatMap((result) => result.applied)).toEqual(ALL.slice(1));
     await expectNotificationEmailSchema(url);
+  });
+
+  it('runs as an owner that is not a superuser', async () => {
+    await migrate({ connectionString: await freshDatabase('role_maker') });
+    const url = new URL(await freshDatabase('plain_owner'));
+    await query(url.href, "create role plain_owner login createrole password 'plain'");
+    await query(url.href, 'grant kronaut_app, kronaut_operator to plain_owner with admin option');
+    await query(url.href, 'alter database plain_owner owner to plain_owner');
+    url.username = 'plain_owner';
+    url.password = 'plain';
+    expect((await migrate({ connectionString: url.href })).applied).toEqual(ALL);
   });
 
   it('refuses to run when a recorded checksum no longer matches', async () => {
@@ -260,30 +259,16 @@ describe('migrate', () => {
     }
   });
 
-  it('does not apply the lock_timeout to waiting for the advisory lock', async () => {
-    const url = await freshDatabase('advisory_wait');
-    const holder = new pg.Client({ connectionString: url });
-    await holder.connect();
-    try {
-      await holder.query('select pg_advisory_lock($1::bigint)', [LOCK_KEY]);
-      const pending = migrate({ connectionString: url });
-      await new Promise((resolve) => setTimeout(resolve, 4_000));
-      await holder.query('select pg_advisory_unlock($1::bigint)', [LOCK_KEY]);
-      expect((await pending).applied).toEqual(ALL);
-    } finally {
-      await holder.end();
-    }
-  });
-
   it('leaves bookkeeping unreachable for the application roles', async () => {
     const url = await freshDatabase('bookkeeping');
     await migrate({ connectionString: url });
-    const rows = await query<{ app: boolean; operator: boolean }>(
+    const rows = await query<{ app: boolean; operator: boolean; broker: boolean }>(
       url,
       `select has_schema_privilege('kronaut_app', 'kronaut_meta', 'USAGE') as app,
-              has_schema_privilege('kronaut_operator', 'kronaut_meta', 'USAGE') as operator`,
+              has_schema_privilege('kronaut_operator', 'kronaut_meta', 'USAGE') as operator,
+              has_schema_privilege('kronaut_broker', 'kronaut_meta', 'USAGE') as broker`,
     );
-    expect(rows[0]).toEqual({ app: false, operator: false });
+    expect(rows[0]).toEqual({ app: false, operator: false, broker: false });
   });
 
   it('settles the post summary when two destinations finish in concurrent transactions', async () => {

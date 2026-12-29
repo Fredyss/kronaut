@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { encodePublicId } from '@kronaut/core';
-import type { Actor } from '@kronaut/db';
+import type { Actor, Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Mailer, MailMessage, SendResult } from '@kronaut/egress/smtp';
 import * as en from '@kronaut/i18n/messages/en';
@@ -10,7 +10,7 @@ import type { JobHelpers } from 'graphile-worker';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { idleMediaGc } from '../../actors/media/testing/db.ts';
+import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { cronTaskList } from '../../cron.ts';
 import { cronItems } from '../../infrastructure/jobs/cron-items.ts';
 import { recordCronRun } from '../../infrastructure/jobs/cron-run.ts';
@@ -234,6 +234,26 @@ describe('notification email job', () => {
     expect(mailer.sent).toHaveLength(2);
   });
 
+  it('releases the row even when the wait for a connection expires at first', async () => {
+    const id = await insert();
+    let expiries = 0;
+    const flaky: Database = {
+      ...fixture.db,
+      withTenant: async (...args) => {
+        if (mailer.sent.length > 0 && expiries < 2) {
+          expiries += 1;
+          throw new Error('timeout exceeded when trying to connect');
+        }
+        return await fixture.db.withTenant(...args);
+      },
+    };
+    mailer.results = ['transient'];
+    await emailNotifications({ ...deps(), db: flaky });
+    expect(expiries).toBe(2);
+    expect(await emailedAt(id)).toBeNull();
+    expect(await retryState(id)).toMatchObject({ email_attempts: 1 });
+  });
+
   it('gives up after the last transient attempt and keeps the row claimed', async () => {
     const id = await insert();
     await setRetry(id, { email_attempts: EMAIL_MAX_ATTEMPTS - 1 });
@@ -430,7 +450,7 @@ describe('notification email registration', () => {
     expect(emailDeps({ ...urls, smtp: null }, fixture.db, silent)).toBeNull();
     expect(cronItems(false).map((item) => item.task)).not.toContain(CRON_TASKS.notificationEmail);
     expect(
-      Object.keys(cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleMediaGc() }, null)),
+      Object.keys(cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleCronDeps() }, null)),
     ).not.toContain(CRON_TASKS.notificationEmail);
   });
 
@@ -439,7 +459,7 @@ describe('notification email registration', () => {
       cronItems(true).find((item) => item.task === CRON_TASKS.notificationEmail),
     ).toMatchObject({ options: { backfillPeriod: 0, maxAttempts: 1 } });
     await insert({ kind: 'channel.expiring' });
-    const tasks = cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleMediaGc() }, deps());
+    const tasks = cronTaskList(fixture.db, silent, { ...fixture.deps, ...idleCronDeps() }, deps());
     await tasks[CRON_TASKS.notificationEmail]?.({}, {} as JobHelpers);
     const last = await fixture.owner.withActor(SYSTEM, (trx) =>
       trx

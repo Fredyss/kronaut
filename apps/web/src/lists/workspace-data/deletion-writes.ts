@@ -7,21 +7,21 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { ME_KEY } from '../../base/api/me.ts';
 import { failureOf, type Says } from '../../base/api/write-failure.ts';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as workspaceText } from '../../i18n/workspace.ts';
 
 export type Undone = WorkspacesUndoDeletionResponse;
 
 const DELETE_SAYS: Says = {
   codes: {
-    unprocessable: () => settingsText.settings_delete_wrong_name(),
-    conflict: () => settingsText.settings_delete_exporting(),
+    unprocessable: () => workspaceText.workspace_deletion_wrong_name(),
+    conflict: () => workspaceText.workspace_deletion_exporting(),
   },
 };
 
 const UNDO_SAYS: Says = {
   codes: {
-    conflict: () => settingsText.settings_closed_too_late(),
-    not_found: () => settingsText.settings_closed_not_found(),
+    conflict: () => workspaceText.workspace_closed_too_late(),
+    not_found: () => workspaceText.workspace_closed_not_found(),
   },
 };
 

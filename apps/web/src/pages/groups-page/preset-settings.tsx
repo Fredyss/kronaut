@@ -3,11 +3,8 @@ import { type ComponentType, useId } from 'react';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import type { Channel } from '../../records/channels/queries.ts';
-import {
-  type PresetSettings,
-  presetSettings,
-  useGroupChannelSettings,
-} from '../../records/groups/presets.ts';
+import { type PresetSettings, presetSettings } from '../../records/groups/preset-settings.ts';
+import { useGroupChannelSettings } from '../../records/groups/presets.ts';
 import type { Group } from '../../records/groups/queries.ts';
 import { SaveNote } from './save-note.tsx';
 

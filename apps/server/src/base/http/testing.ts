@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
@@ -18,6 +20,9 @@ import { hashPassword } from '../../identity/auth/password.ts';
 import { SESSION_COOKIE } from '../../identity/auth/session.ts';
 import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import type { CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
+import { brokerHandlers } from '../../start-broker.ts';
+import { type BrokerClient, createBrokerClient, inProcess } from '../broker/client.ts';
+import { createDispatch } from '../broker/dispatch.ts';
 import { createProviderRegistry, type ProviderRegistry } from '../providers/providers.ts';
 import type { AccessGate } from './caller/access.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps, type HttpKeys } from './pipeline/kernel.ts';
@@ -57,25 +62,36 @@ export interface TestInstanceOptions {
   readonly access?: AccessGate;
   readonly feedHttp?: HttpClient;
   readonly shortenerHttp?: HttpClient;
+  readonly webhookHttp?: HttpClient;
   readonly metadataHttp?: HttpClient;
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
   readonly mailer?: Mailer | null;
+  readonly broker?: BrokerClient;
+  // The broker's own login, so a missing grant fails the test. Without it the broker only answers ping.
+  readonly brokerDb?: Database;
+  readonly brokerClock?: () => Temporal.Instant;
 }
 
 export interface TestInstance {
   readonly app: Hono;
   readonly deps: HttpDeps;
   readonly routes: readonly BoundRoute[];
+  readonly broker: BrokerClient;
 }
+
+const nowhere = {
+  request: () => Promise.reject(new Error('no outside calls in this test')),
+  fetch: () => Promise.reject(new Error('no outside calls in this test')),
+} satisfies HttpClient;
 
 export function createTestInstance({
   db,
   keys = deriveHttpKeys(randomBytes(32)),
   keyring = createKeyring(new Map([[1, randomBytes(32)]])),
   providers = createProviderRegistry([], [], () => ({}) as HttpClient),
-  store = createLocalStore(NOWHERE),
+  store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`)),
   logger = pino({ level: 'silent' }),
   clock = () => Temporal.Now.instant(),
   signer = createMediaSigner({
@@ -90,12 +106,32 @@ export function createTestInstance({
   instanceAdmins = [],
   access,
   feedHttp,
-  shortenerHttp,
+  shortenerHttp = nowhere,
+  webhookHttp = nowhere,
   metadataHttp,
   rateLimits = UNLIMITED,
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
   mailer = null,
+  brokerDb,
+  brokerClock = clock,
+  broker = createBrokerClient(
+    inProcess(
+      createDispatch(
+        brokerDb === undefined
+          ? { ping: async () => ({ version: 'test' }) }
+          : brokerHandlers({
+              db: brokerDb,
+              keyring,
+              logger,
+              now: brokerClock,
+              webhookHttp,
+              shortenerHttp,
+            }),
+        logger,
+      ),
+    ),
+  ),
 }: TestInstanceOptions): TestInstance {
   const deps: HttpDeps = {
     db,
@@ -124,12 +160,22 @@ export function createTestInstance({
       providers,
       cronTasks,
       feedHttp,
-      shortenerHttp,
     },
     metadataHttp,
     mailer,
+    broker,
   });
-  return { app: createHttpApp(deps, routes), deps, routes };
+  return { app: createHttpApp(deps, routes), deps, routes, broker };
+}
+
+export async function openTransactions(db: Database): Promise<number> {
+  return await db.withActor({ kind: 'system' }, async (trx) => {
+    const result = await sql<{ n: number }>`
+      select count(*)::int as n from pg_stat_activity
+       where usename = current_user and pid <> pg_backend_pid() and xact_start is not null
+    `.execute(trx);
+    return result.rows[0]?.n ?? -1;
+  });
 }
 
 export async function createTestUser(db: Database, label: string): Promise<string> {

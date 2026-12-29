@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { Temporal } from 'temporal-polyfill';
-import { envValue, requireEnv } from '../../base/config/config.ts';
+import { envValue, requireEnv } from '../../base/config/env.ts';
 import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { exportArchive } from './backup/export.ts';
 import { importArchive } from './backup/import.ts';
@@ -79,7 +79,12 @@ export async function importCommand(args: readonly string[]): Promise<void> {
     file,
     values.identity,
   );
-  const lines = [messages.import_done({ epoch }), messages.import_next({}), undoReminder(started)];
+  const lines = [
+    messages.import_done({ epoch }),
+    messages.restore_check_people({}),
+    messages.import_next({}),
+    undoReminder(started),
+  ];
   process.stdout.write(`${lines.join('\n')}\n`);
 }
 

@@ -20,6 +20,7 @@ export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
   ],
   'hashes that need the left-out traces of persons': ['audit_seals'],
   'says nothing about the work': ['workspace_exports'],
+  'nothing reads or writes it any more': ['assistant_runs', 'assistant_settings'],
   'belongs to the server': [
     'cron_runs',
     'deletion_receipts',

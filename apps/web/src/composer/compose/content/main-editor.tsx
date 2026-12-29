@@ -98,6 +98,7 @@ export function MainEditor({ ref, id, state, channel, pending, onFocus }: MainEd
           label={composeText.compose_text_label()}
           disabled={pending}
           initial={state.doc}
+          revision={state.active === null ? state.revision : 0}
           onChange={state.setDoc}
           onFocus={onFocus}
         />

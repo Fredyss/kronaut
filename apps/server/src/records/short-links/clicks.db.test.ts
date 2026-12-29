@@ -18,7 +18,7 @@ import {
   viewerAuth,
   workspaceId,
 } from '../../flow/posts/testing.ts';
-import { hoursAfter, type Published, publishOne } from '../analytics/testing.ts';
+import { hoursAfter, type Published, publishOne, publishWaiting } from '../analytics/testing.ts';
 import { pullClicks } from './clicks.ts';
 import { linkHash } from './target.ts';
 import { dubLink, type ShortenerReply, type ShortenerServer, shortenerServer } from './testing.ts';
@@ -41,11 +41,11 @@ afterAll(async () => {
 
 afterEach(async () => {
   server.reset();
-  logs.length = 0;
   await owner.withActor(SYSTEM, async (trx) => {
     await trx.deleteFrom('short_links').execute();
     await trx.deleteFrom('link_shorteners').execute();
   });
+  expect(logs.splice(0).join('')).not.toContain(KEY);
 });
 
 async function connectDub() {
@@ -91,7 +91,7 @@ async function unpublish(target: Published) {
     await sql`set local session_replication_role = replica`.execute(trx);
     const result = await trx
       .updateTable('post_destinations')
-      .set({ state: 'scheduled' })
+      .set({ state: 'scheduled', published_at: null })
       .where('id', '=', target.destinationId)
       .executeTakeFirst();
     expect(Number(result.numUpdatedRows)).toBe(1);
@@ -164,7 +164,27 @@ describe('the click count job', () => {
     expect(server.calls).toHaveLength(3);
   });
 
-  it('asks nothing for a post that is not published, or without a shortener', async () => {
+  it('reads for the last time in the first 90 days, whatever state the post is left in', async () => {
+    const target = await publishOne('clicks-old');
+    await connectDub();
+    await addLinks(target, 'old');
+    server.reply(counted('old', 6));
+    expect(await pull(hoursAfter(target, 90 * 24 - 1))).toMatchObject({ read: 1 });
+    expect(await pull(hoursAfter(target, 92 * 24))).toMatchObject({ read: 0 });
+    expect(server.calls).toHaveLength(1);
+  });
+
+  it('counts from the main post on, while a later part still waits', async () => {
+    const target = await publishWaiting('clicks-waiting');
+    await connectDub();
+    await addLinks(target, 'waiting');
+    server.reply(counted('waiting', 4));
+    expect(await pull(hoursAfter(target, 1))).toMatchObject({ read: 1 });
+    const reply = await call('GET', `posts/${target.post.id}/short-links/clicks`, ownerAuth);
+    expect(await reply.json()).toMatchObject({ links: [{ clicks: 4 }] });
+  });
+
+  it('asks nothing for a post that is not live, or without a shortener', async () => {
     const target = await publishOne('clicks-idle');
     await addLinks(target, 'idle');
     expect(await pull(hoursAfter(target, 1))).toMatchObject({ read: 0, stopped: 0 });
@@ -217,7 +237,6 @@ describe('the click count job', () => {
     expect(await linkRow('one')).toMatchObject(read);
     expect(await linkRow('two')).toEqual({ ...read, dueAt: date(at) });
     expect(logs.join('')).toContain('unauthorized');
-    expect(logs.join('')).not.toContain(KEY);
     server.reply(counted('one', 2), counted('two', 2));
     expect(await pull(at.add({ minutes: 15 }))).toMatchObject({ read: 2, stopped: 0 });
   });
@@ -262,6 +281,44 @@ describe('the click count job', () => {
       await pullWith(limited, start.add({ minutes: 15 * run }));
     }
     for (const id of ids) expect(await linkRow(id)).toMatchObject({ clicks: '5' });
+  });
+
+  it('ends the run after one 429 and moves back only that link', async () => {
+    const target = await publishOne('clicks-429-stop');
+    const at = hoursAfter(target, 1);
+    await connectDub();
+    await addLinks(target, 'one', 'two');
+    await setLink('one', { clicks_due_at: date(at.subtract({ minutes: 1 })) });
+    await setLink('two', { clicks_due_at: date(at) });
+    server.reply({ status: 429 });
+    expect(await pull(at)).toEqual({ read: 0, postponed: 1, stopped: 1, failed: 0 });
+    expect(server.calls).toHaveLength(1);
+    expect(await linkRow('one')).toMatchObject({ dueAt: date(at.add({ hours: 6 })) });
+    expect(await linkRow('two')).toMatchObject({ dueAt: date(at) });
+  });
+
+  it('reads a ready link past a full run of links that are not ready', async () => {
+    const target = await publishOne('clicks-not-ready');
+    const at = hoursAfter(target, 1);
+    await connectDub();
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .insertInto('short_links')
+        .values(
+          Array.from({ length: 30 }, (_, index) => ({
+            workspace_id: workspaceId,
+            destination_id: target.destinationId,
+            url_sha256: linkHash(`waiting-${index}`),
+            long_url: `https://blog.example.test/waiting-${index}`,
+            target: `https://blog.example.test/waiting-${index}`,
+          })),
+        )
+        .execute(),
+    );
+    await addLinks(target, 'ready');
+    await setLink('ready', { clicks_due_at: date(at) });
+    server.reply(counted('ready', 4));
+    expect(await pull(at)).toMatchObject({ read: 1 });
   });
 
   it('keeps reading the others while one link always answers 429', async () => {

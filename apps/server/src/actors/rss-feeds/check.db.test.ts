@@ -441,6 +441,34 @@ describe('the rss_poll task', () => {
     expect((await itemRows(feed.id)).length).toBe(1);
     expect((await itemRows(idle.id)).length).toBe(1);
   });
+
+  it.each(['fails', 'finds an empty feed', 'saves a new, empty link'])(
+    'keeps every item when the first check after 40 days %s',
+    async (what) => {
+      const feed = await savedFeed('queue', entries('kept', 2));
+      await owner.withActor(CLI, async (trx) => {
+        await sql`update rss_items set last_seen_at = last_seen_at - interval '40 days'`.execute(
+          trx,
+        );
+        await sql`update rss_feeds set last_checked_at = last_checked_at - interval '40 days'`.execute(
+          trx,
+        );
+      });
+      feeds.reply(what === 'fails' ? { status: 500 } : { body: rssOf([]) });
+      if (what === 'saves a new, empty link') {
+        const url = 'https://blog.example.test/moved.xml';
+        expect((await feedCall('PATCH', `/${feed.id}`, { url })).status).toBe(200);
+      } else {
+        const job = { workspaceId, id: feedId(feed.id) };
+        await checkFeed({ db, logger: silent, providers, now: () => NOW, http: feeds }, job);
+      }
+      for (const paused of [true, false]) {
+        expect((await feedCall('PATCH', `/${feed.id}`, { paused })).status).toBe(200);
+      }
+      await pollFeeds({ db, logger: silent, providers, now: () => NOW });
+      expect((await itemRows(feed.id)).length).toBe(2);
+    },
+  );
 });
 
 function queuedJobs() {

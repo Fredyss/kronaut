@@ -1,9 +1,12 @@
-import { randomUUID } from 'node:crypto';
 import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { BrokerClient } from '../../../base/broker/client.ts';
+import { createTestInstance, loginAs } from '../../../base/http/testing.ts';
 import { openWebhookSecrets } from '../../../infrastructure/credentials/webhook-secret.ts';
+import { whileDemoted, whileHeld } from '../../../testing/lock-wait.ts';
 import { callHooks, type HookFixture, SYSTEM, startHooks, stopHooks } from '../testing.ts';
+import { WORKSPACE_MAX } from './limits.ts';
 
 const CANARY_URL = 'https://hooks.example.test/in?token=CANARY_webhook_url_token';
 
@@ -26,6 +29,11 @@ function create(body: Record<string, unknown> = {}, cookie = fixture.cookies.own
     { cookie },
     { method: 'POST', body: { url: CANARY_URL, events: ['destination.failed'], ...body } },
   );
+}
+
+function changeUrl(id: string, url: string) {
+  const owner = { cookie: fixture.cookies.owner };
+  return callHooks(fixture, owner, { method: 'POST', path: `/${id}/change-url`, body: { url } });
 }
 
 function internalId(id: unknown): string {
@@ -72,6 +80,7 @@ describe('authorization', () => {
     expect(own.json).toEqual({ items: [] });
     for (const request of [
       { method: 'PATCH', path: `/${id}`, body: { enabled: false } },
+      { method: 'POST', path: `/${id}/change-url`, body: { url: 'https://new.example.test/' } },
       { method: 'POST', path: `/${id}/rotate-secret` },
       { method: 'POST', path: `/${id}/test` },
       { method: 'DELETE', path: `/${id}` },
@@ -141,7 +150,7 @@ describe('endpoint lifecycle', () => {
       method: 'PATCH',
       path: `/${id}`,
       body: {
-        url: 'https://other.example.test/x',
+        url: CANARY_URL,
         events: ['post.approved'],
         description: ' Ops ',
       },
@@ -150,7 +159,6 @@ describe('endpoint lifecycle', () => {
       events: ['post.approved'],
       description: 'Ops',
     });
-    expect((await sealedRow(internalId(id))).url).toBe('https://other.example.test/x');
     const off = await callHooks(fixture, owner, {
       method: 'PATCH',
       path: `/${id}`,
@@ -188,21 +196,124 @@ describe('endpoint lifecycle', () => {
     ]);
   });
 
-  it('changes the URL without returning it or keeping it with the idempotency key (SEC-04)', async () => {
+  it('ends both old secrets when the URL changes, and shows the new one once (SEC-04)', async () => {
+    const created = await create();
+    const id = String(created.json?.id);
+    const endpointId = internalId(id);
+    const owner = { cookie: fixture.cookies.owner };
+    const rotated = await callHooks(fixture, owner, {
+      method: 'POST',
+      path: `/${id}/rotate-secret`,
+    });
+    await fixture.root.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('webhook_endpoints')
+        .set({ consecutive_failures: 7, failing_since: new Date() })
+        .where('id', '=', endpointId)
+        .execute(),
+    );
+    const url = 'https://hooks.example.test/in?token=CANARY_changed_url_token';
+    const changed = await changeUrl(id, url);
+    expect(changed.status).toBe(200);
+    expect(changed.json).toMatchObject({ id, url, previousSecretExpiresAt: null });
+    const secret = String(changed.json?.secret);
+    expect([created.json?.secret, rotated.json?.secret]).not.toContain(secret);
+    const row = await sealedRow(endpointId);
+    expect(row).toMatchObject({
+      url,
+      previous_secret_ciphertext: null,
+      previous_secret_expires_at: null,
+      consecutive_failures: 0,
+      failing_since: null,
+    });
+    const aad = { endpointId, workspaceId: fixture.workspaceId };
+    expect(openWebhookSecrets(fixture.keyring, aad, row, true)).toEqual({
+      current: secret,
+      previous: null,
+    });
+    for (const table of ['audit_events', 'idempotency_keys'] as const) {
+      const kept = await stored(table);
+      expect(kept).not.toContain(secret);
+      expect(kept).not.toContain('CANARY_changed_url_token');
+    }
+    expect(await stored('audit_events')).toContain('webhook_endpoint.url_changed');
+  });
+
+  it('refuses to change the URL without a new secret, to the same URL, or to one it can never reach', async () => {
     const id = String((await create()).json?.id);
     const owner = { cookie: fixture.cookies.owner };
-    const url = 'https://hooks.example.test/in?token=CANARY_changed_url_token';
-    const key = randomUUID();
-    const change = { method: 'PATCH', path: `/${id}`, body: { url }, key } as const;
-    const changed = await callHooks(fixture, owner, change);
-    expect(changed.status).toBe(200);
-    expect(changed.json).toMatchObject({ id, enabled: true });
-    expect(changed.json).not.toHaveProperty('url');
-    expect((await callHooks(fixture, owner, change)).json).toEqual(changed.json);
-    const kept = await stored('idempotency_keys');
-    expect(kept).toContain(key);
-    expect(kept).not.toContain('CANARY_changed_url_token');
-    expect((await sealedRow(internalId(id))).url).toBe(url);
+    const before = await sealedRow(internalId(id));
+    const patched = await callHooks(fixture, owner, {
+      method: 'PATCH',
+      path: `/${id}`,
+      body: { url: 'https://other.example.test/x' },
+    });
+    expect(patched.status).toBe(422);
+    expect(patched.text).toContain('url_needs_change_url');
+    const same = await changeUrl(id, CANARY_URL);
+    expect(same.status).toBe(422);
+    expect(same.text).toContain('url_unchanged');
+    const unreachable = await changeUrl(id, 'https://10.0.0.1/');
+    expect(unreachable.status).toBe(422);
+    expect(unreachable.text).toContain('url_invalid');
+    expect(await sealedRow(internalId(id))).toEqual(before);
+  });
+
+  it('answers 404 for an id that names no endpoint, on every route', async () => {
+    const owner = { cookie: fixture.cookies.owner };
+    const path = '/whk_00000000000000000000000001';
+    for (const request of [
+      { method: 'PATCH', path, body: { enabled: false } },
+      { method: 'POST', path: `${path}/change-url`, body: { url: CANARY_URL } },
+      { method: 'POST', path: `${path}/rotate-secret` },
+      { method: 'POST', path: `${path}/test` },
+      { method: 'GET', path: `${path}/deliveries` },
+      { method: 'DELETE', path },
+    ] as const) {
+      expect((await callHooks(fixture, owner, request)).status).toBe(404);
+    }
+  });
+
+  it('stops at the workspace limit, also when two people add the last one together', async () => {
+    const outsider = fixture.cookies.outsider;
+    const add = () =>
+      callHooks(
+        fixture,
+        { cookie: outsider },
+        {
+          method: 'POST',
+          workspaceId: fixture.otherWorkspaceId,
+          body: { url: CANARY_URL, events: ['post.completed'] },
+        },
+      );
+    for (let n = 1; n < WORKSPACE_MAX; n++) expect((await add()).status).toBe(201);
+    const last = await Promise.all([add(), add()]);
+    expect(last.map((answer) => answer.status).toSorted()).toEqual([201, 409]);
+    expect((await add()).text).toContain('webhook_limit');
+    await fixture.root.withActor(SYSTEM, (trx) =>
+      trx
+        .deleteFrom('webhook_endpoints')
+        .where('workspace_id', '=', fixture.otherWorkspaceId)
+        .execute(),
+    );
+  });
+
+  it('answers 503 and changes nothing while the broker is down', async () => {
+    const id = String((await create()).json?.id);
+    const before = await sealedRow(internalId(id));
+    const down: BrokerClient = { call: async () => ({ kind: 'not_started' }) };
+    const { db, keyring, logger } = fixture;
+    const { app } = createTestInstance({ db, keyring, logger, broker: down });
+    const owner = { cookie: (await loginAs(app, 'owner')).cookie };
+    for (const request of [
+      { method: 'POST', body: { url: CANARY_URL, events: ['post.completed'] } },
+      { method: 'POST', path: `/${id}/change-url`, body: { url: 'https://new.example.test/' } },
+      { method: 'POST', path: `/${id}/rotate-secret` },
+      { method: 'DELETE', path: `/${id}` },
+    ] as const) {
+      expect((await callHooks({ ...fixture, app }, owner, request)).status).toBe(503);
+    }
+    expect(await sealedRow(internalId(id))).toEqual(before);
   });
 
   it('refuses URLs that could never be delivered and events outside the frozen list', async () => {
@@ -277,5 +388,82 @@ describe('webhook.test', () => {
     expect((await callHooks(fixture, owner, { method: 'POST', path: `/${id}/test` })).status).toBe(
       429,
     );
+  });
+});
+
+describe('a role lost while the request waits', () => {
+  it.each([
+    ['a new endpoint', 'POST', () => '', { url: CANARY_URL, events: ['post.approved'] }],
+    ['a change', 'PATCH', (id: string) => `/${id}`, { description: 'late' }],
+    [
+      'a new URL',
+      'POST',
+      (id: string) => `/${id}/change-url`,
+      { url: 'https://hooks.example.test/late' },
+    ],
+    ['a new secret', 'POST', (id: string) => `/${id}/rotate-secret`, undefined],
+    ['a test event', 'POST', (id: string) => `/${id}/test`, undefined],
+    ['a removal', 'DELETE', (id: string) => `/${id}`, undefined],
+  ] as const)('refuses %s', async (_what, method, path, body) => {
+    const { json } = await create();
+    const all = () =>
+      fixture.root.withActor(SYSTEM, async (trx) => [
+        await trx.selectFrom('webhook_endpoints').selectAll().orderBy('id').execute(),
+        await trx.selectFrom('webhook_deliveries').select('id').orderBy('id').execute(),
+      ]);
+    const before = await all();
+    const request = { method, path: path(String(json?.id)), ...(body && { body }) };
+    const { status } = await whileDemoted(fixture.root, fixture.workspaceId, () =>
+      callHooks(fixture, { cookie: fixture.cookies.admin }, request),
+    );
+    expect(status).toBe(403);
+    expect(await all()).toEqual(before);
+  });
+});
+
+describe('a role lost while the broker waits', () => {
+  it('changes the URL one write late, but shows the new secret to nobody', async () => {
+    const { json } = await create();
+    const endpointId = internalId(json?.id);
+    const reach = (scope: string) =>
+      fixture.root.withActor(SYSTEM, (trx) =>
+        trx
+          .updateTable('memberships')
+          .set({ resource_scope: scope })
+          .where('workspace_id', '=', fixture.workspaceId)
+          .where('role', '=', 'admin')
+          .execute(),
+      );
+    const url = 'https://hooks.example.test/moved-late';
+    const held = Promise.withResolvers<void>();
+    // Chained here, because the broker's client refuses a call that starts inside a transaction, as the one below is.
+    const asked = held.promise.then(() =>
+      callHooks(
+        fixture,
+        { cookie: fixture.cookies.admin },
+        { method: 'POST', path: `/${String(json?.id)}/change-url`, body: { url } },
+      ),
+    );
+    const answer = await whileHeld(
+      fixture.root,
+      (trx) =>
+        trx
+          .selectFrom('webhook_endpoints')
+          .select('id')
+          .where('id', '=', endpointId)
+          .forUpdate()
+          .execute(),
+      () => {
+        held.resolve();
+        return asked;
+      },
+      async () => {
+        await reach('restricted');
+      },
+    );
+    await reach('workspace');
+    expect(answer.status).toBe(403);
+    expect(answer.text).not.toContain('whsec_');
+    expect(await sealedRow(endpointId)).toMatchObject({ url });
   });
 });

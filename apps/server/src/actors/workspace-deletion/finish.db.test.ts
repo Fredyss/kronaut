@@ -124,6 +124,7 @@ async function secondWorkspace(): Promise<string> {
 interface StoredFiles {
   readonly master: string;
   readonly rendition: string;
+  readonly logo: string;
   readonly upload: string;
 }
 
@@ -135,18 +136,22 @@ async function putFiles({ workspaceId: id }: Tenant): Promise<StoredFiles> {
   await exports.query(sql`
     update media_renditions set storage_key = ${rendition} where workspace_id = ${id}`);
   await exports.store.put(rendition, Buffer.from('a poster'));
+  const logo = `${randomBytes(32).toString('hex')}.png`;
+  await exports.query(sql`update brand_logos set storage_key = ${logo} where workspace_id = ${id}`);
+  await exports.store.put(logo, Buffer.from('a logo'));
   const upload = randomBytes(32).toString('hex');
   await exports.query(sql`
     insert into media_assets (workspace_id, kind, state, storage_key, mime, bytes)
     values (${id}, 'video', 'uploading', ${upload}, 'video/mp4', 6)`);
   await staging.place(await staging.receive(Buffer.from('a part')), upload, 1);
-  return { master: asset?.key ?? '', rendition, upload };
+  return { master: asset?.key ?? '', rendition, logo, upload };
 }
 
-async function stored({ master, rendition, upload }: StoredFiles): Promise<boolean[]> {
+async function stored({ master, rendition, logo, upload }: StoredFiles): Promise<boolean[]> {
   return [
     await exports.store.has(master),
     await exports.store.has(rendition),
+    await exports.store.has(logo),
     (await staging.parts(upload)).size === 1,
   ];
 }
@@ -159,6 +164,17 @@ async function setPaused(on: boolean): Promise<void> {
 }
 
 describe('deleting for good', () => {
+  it('knows every table that names a file', async () => {
+    const rows = await exports.query(sql<{ name: string }>`
+      select table_name as name from information_schema.columns
+       where table_schema = 'public' and column_name = 'storage_key' order by 1`);
+    expect(rows.map((row) => row.name)).toEqual([
+      'brand_logos',
+      'media_assets',
+      'media_renditions',
+    ]);
+  });
+
   it('removes every row and file of the workspace and leaves the others alone', async () => {
     const other = await exports.tenant(`${tenant.label}-other`);
     for (const one of [tenant, other]) {
@@ -174,7 +190,7 @@ describe('deleting for good', () => {
     const organization = await organizationOf(tenant.workspaceId);
     const audited = (await rowsPerTable(tenant.workspaceId)).audit_events ?? 0;
     expect(Object.values(before).every((n) => n > 0)).toBe(true);
-    expect(await stored(mine)).toEqual([true, true, true]);
+    expect(await stored(mine)).toEqual([true, true, true, true]);
 
     await close();
     expect(await run()).toBe('revoking');
@@ -184,8 +200,8 @@ describe('deleting for good', () => {
     const after = await rowsPerTable(tenant.workspaceId);
     expect(Object.entries(after).filter(([, n]) => n > 0)).toEqual([]);
     expect(await exists()).toBe(false);
-    expect(await stored(mine)).toEqual([false, false, false]);
-    expect(await stored(theirs)).toEqual([true, true, true]);
+    expect(await stored(mine)).toEqual([false, false, false, false]);
+    expect(await stored(theirs)).toEqual([true, true, true, true]);
     expect(await rowsPerTable(other.workspaceId)).toEqual(before);
     expect((await exports.listed()).length).toBe(files.length - 1);
 

@@ -1,26 +1,33 @@
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId, SELF_ACTION } from '@kronaut/core';
 import type { Keyring } from '@kronaut/credentials';
+import type { TenantDb } from '@kronaut/db';
+import type { Mailer } from '@kronaut/egress/smtp';
 import * as z from 'zod';
 import { DEFAULT_SOURCE_URL } from '../../base/config/config.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
-import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { deleteAfter } from '../../base/workspaces/open.ts';
-import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
-import { recordEvent, requireSession } from './events.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
+import { accessReviewDue } from './access-review/due.ts';
+import { recordEvent, requireSession, underLock } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
-import { checkPassword, hashPassword } from './password.ts';
-import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
-import { passwordBinding, RESET_TOKEN_MAX_LENGTH, verifyResetToken } from './reset-token.ts';
-import { readTotpState } from './second-factor/account.ts';
-import { revokeAllSessions, revokeSession, SESSION_COOKIE } from './session.ts';
 import {
-  readClosedWorkspaces,
-  readPasswordHash,
-  readUserWorkspaces,
-  replacePasswordHash,
-} from './store.ts';
+  RESET_TOKEN_MAX_LENGTH,
+  resetBinding,
+  verifyResetToken,
+} from './one-time-tokens/reset-token.ts';
+import { restoreMark } from './one-time-tokens/restore-mark.ts';
+import type { VerifiedToken } from './one-time-tokens/signed-token.ts';
+import { openSession, setSessionCookie } from './open-session.ts';
+import { hashPassword, replacementProblem } from './password.ts';
+import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
+import { revokeAllSessions, revokeSession } from './revoke-sessions.ts';
+import { lockAccount } from './second-factor/account.ts';
+import { needsSecondFactor, readFactorState, SecondFactorSchema } from './second-factor/state.ts';
+import { SESSION_COOKIE } from './session.ts';
+import { readClosedWorkspaces, readUserWorkspaces, replacePasswordHash } from './store.ts';
 
 export const LOGIN_PASSWORD_MAX_LENGTH = 1024;
 
@@ -49,9 +56,10 @@ const passwordResetRoute = defineRoute({
     token: z.string().max(RESET_TOKEN_MAX_LENGTH),
     password: z.string().max(LOGIN_PASSWORD_MAX_LENGTH),
   }),
-  response: z.undefined(),
-  status: 204,
+  response: z.object({ setup: z.boolean() }),
   summary: 'Set a new password with a one-time link',
+  description:
+    'Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up an authenticator app. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.',
   tags: ['auth'],
 });
 
@@ -63,7 +71,8 @@ const meRoute = defineRoute({
   action: SELF_ACTION,
   response: z.object({
     user: UserSchema,
-    secondFactor: z.object({ totp: z.enum(['on', 'off', 'none']) }),
+    secondFactor: SecondFactorSchema,
+    accessReviewDue: z.boolean(),
     instanceAdmin: z.boolean(),
     instanceAdminsConfigured: z.boolean(),
     sourceUrl: z.string(),
@@ -81,78 +90,106 @@ const meRoute = defineRoute({
 });
 
 export interface AuthDeps
-  extends Pick<HttpDeps, 'db' | 'keys' | 'clock' | 'instanceAdmins' | 'sourceUrl'> {
+  extends Pick<
+    HttpDeps,
+    'db' | 'keys' | 'clock' | 'instanceAdmins' | 'sourceUrl' | 'publicBaseUrl'
+  > {
   readonly keyring: Keyring;
+  readonly mailer: Mailer | null;
 }
 
 function bindLogout(deps: AuthDeps) {
   return bindRoute(logoutRoute, async (_input, ctx) => {
     const session = requireSession(ctx);
     await deps.db.withActor({ kind: 'user', id: session.userId }, (trx) =>
-      revokeSession(trx, session.sessionId),
+      revokeSession(trx, session),
     );
     ctx.clearCookie(SESSION_COOKIE);
     return { body: undefined };
   });
 }
 
+// Answers the token of the session that a new account gets with its first password.
+async function resetPassword(
+  trx: TenantDb,
+  deps: AuthDeps,
+  arrived: RequestContext,
+  { verified, password }: { readonly verified: VerifiedToken; readonly password: string },
+): Promise<string | null> {
+  const { userId } = verified;
+  const account = await lockAccount(trx, userId);
+  if (account === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
+  const binding = resetBinding({ ...account, restored: await restoreMark(trx) });
+  if (!binding.equals(verified.binding)) throw new HttpError('invalid_request', INVALID_RESET_LINK);
+  const ctx = underLock(deps, arrived);
+  const problem = await replacementProblem(account.passwordHash, password);
+  if (problem !== null) {
+    throw new HttpError('unprocessable', 'The password does not meet the policy.', {
+      details: [{ path: 'password', code: problem }],
+    });
+  }
+  const from = account.passwordHash;
+  const replaced = await replacePasswordHash(trx, userId, {
+    from,
+    to: await hashPassword(password),
+  });
+  if (!replaced) throw new HttpError('invalid_request', INVALID_RESET_LINK);
+  await revokeAllSessions(trx, userId);
+  const first = from === null;
+  await recordEvent(trx, ctx, {
+    kind: 'user.password_reset',
+    userId,
+    detail: first ? { first: true } : {},
+  });
+  if (first && account.seed === null) {
+    return await openSession(trx, deps, ctx, { userId, method: 'password', maySetUp: true });
+  }
+  const queuedAt = ctx.now.toString();
+  await enqueueSecurityNotice(trx, { userId, notice: 'password_changed', queuedAt });
+  return null;
+}
+
 function bindPasswordReset(deps: AuthDeps) {
   return bindRoute(passwordResetRoute, async ({ body }, ctx) => {
     const verified = verifyResetToken(deps.keys.reset, body.token, ctx.now);
     if (verified === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
-    const { userId } = verified;
-    await deps.db.withActor({ kind: 'user', id: userId }, async (trx) => {
-      const user = await readPasswordHash(trx, userId);
-      if (user === undefined || !passwordBinding(user.password_hash).equals(verified.binding)) {
-        throw new HttpError('invalid_request', INVALID_RESET_LINK);
-      }
-      const problem = checkPassword(body.password);
-      if (problem !== null) {
-        throw new HttpError('unprocessable', 'The password does not meet the policy.', {
-          details: [{ path: 'password', code: problem }],
-        });
-      }
-      const replaced = await replacePasswordHash(trx, userId, {
-        from: user.password_hash,
-        to: await hashPassword(body.password),
-      });
-      if (!replaced) throw new HttpError('invalid_request', INVALID_RESET_LINK);
-      await revokeAllSessions(trx, userId);
-      await recordEvent(trx, ctx, { kind: 'user.password_reset', userId, detail: {} });
-      if (user.password_hash === null) return;
-      const queuedAt = ctx.now.toString();
-      await enqueueSecurityNotice(trx, { userId, notice: 'password_changed', queuedAt });
-    });
-    return { body: undefined };
+    const token = await deps.db.withActor({ kind: 'user', id: verified.userId }, (trx) =>
+      resetPassword(trx, deps, ctx, { verified, password: body.password }),
+    );
+    if (token !== null) setSessionCookie(ctx, token);
+    return { body: { setup: token !== null } };
   });
 }
 
 function bindMe(deps: AuthDeps) {
   return bindRoute(meRoute, async (_input, ctx) => {
     const session = requireSession(ctx);
-    const { user, totp, workspaces, closed } = await deps.db.withActor(
+    const { user, factor, workspaces, closed, reviewDue } = await deps.db.withActor(
       { kind: 'user', id: session.userId },
       async (trx) => {
         const row = await readUser(trx, session.userId);
         return {
           user: row,
-          totp: await readTotpState(trx, session.userId),
+          factor: await readFactorState(trx, session, ctx.now),
           workspaces: await readUserWorkspaces(trx, session.userId),
           closed: await readClosedWorkspaces(trx, session.userId),
+          reviewDue: await accessReviewDue(trx, session.userId),
         };
       },
     );
     if (user === undefined) {
       throw new HttpError('unauthenticated', SESSION_INVALID);
     }
+    const instanceAdmin = isInstanceAdmin(deps.instanceAdmins, user.email);
     const sorted = [...workspaces].sort(
       (a, b) => a.name.localeCompare(b.name, 'en') || (a.workspace_id < b.workspace_id ? -1 : 1),
     );
     return {
       body: {
         user,
-        secondFactor: { totp },
-        instanceAdmin: isInstanceAdmin(deps.instanceAdmins, user.email),
+        secondFactor: { ...factor, needed: needsSecondFactor(workspaces, instanceAdmin) },
+        accessReviewDue: reviewDue,
+        instanceAdmin,
         instanceAdminsConfigured: (deps.instanceAdmins ?? []).length > 0,
         sourceUrl: deps.sourceUrl ?? DEFAULT_SOURCE_URL,
         workspaces: sorted.map((w) => ({

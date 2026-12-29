@@ -8,13 +8,14 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 - **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3. For agents that sign in ([ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)) the server and the schema are built and the screens come next.
 - **Built for Outcome 1:** the MCP planning tools (#233), the Connect-an-agent screen with its first-run checklist (#234), and the proof judge with its fixed brief (#237, #238; [Agent proof run](../guides/agent-proof-run.md)).
 - **Next:** the first-release proof runs from [Goal, What counts as proof](../GOAL.md#what-counts-as-proof). The owner picks two proof networks, connects their test channels and grants the standing approvals; then two agents from different vendors run the brief, and the judge scores each run.
-- **Built since:** review links with an email code, comments and decisions ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)); TikTok with a person's consent ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)).
+- **Built since:** review links with an email code, comments and decisions ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)); TikTok with a person's consent ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)); a brand's style and images from ready layouts, on the web and for agents ([ADR-0105](../adr/0105-brand-style-and-ready-layouts.md)); delays for replies and first comments ([ADR-0104](../adr/0104-replies-and-comments-can-wait.md)).
 - **Being built:** sign-in with a second factor ([ADR-0098](../adr/0098-second-factor-sign-in.md), #350), starting with attempt limits.
-- **Decided, not built:** the audit seal job ([ADR-0015](../adr/0015-insert-only-audit-log.md), #352), the credential broker ([ADR-0095](../adr/0095-credential-broker.md), #354), signed publishing on top of it ([ADR-0096](../adr/0096-signed-publishing.md), #355), the merge gate for agent work ([ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md), #357) and entitlements ([ADR-0019](../adr/0019-entitlements-boundary.md), #359).
-- **Decided, not built, new features:** delays for replies and first comments ([ADR-0104](../adr/0104-replies-and-comments-can-wait.md)), brand style and ready layouts ([ADR-0105](../adr/0105-brand-style-and-ready-layouts.md)) and team invites, self-hosted and hosted alike ([ADR-0106](../adr/0106-team-members-join-by-invite.md)).
-- **Decided, not built:** a built-in assistant that only proposes drafts ([ADR-0099](../adr/0099-built-in-assistant-drafts-only.md), [PRD-011](../specs/PRD-011-built-in-assistant.md), #356).
+- **Being built:** the credential broker ([ADR-0095](../adr/0095-credential-broker.md), [PRD-010](../specs/PRD-010-credential-broker.md), #354). Its process runs in the stack and holds the work with webhook signing secrets and with saving the link shortener's key; channels, publishing and authenticator codes follow.
+- **Decided, not built:** the audit seal job ([ADR-0015](../adr/0015-insert-only-audit-log.md), #352), signed publishing on top of the credential broker ([ADR-0096](../adr/0096-signed-publishing.md), #355), the merge gate for agent work ([ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md), #357) and entitlements ([ADR-0019](../adr/0019-entitlements-boundary.md), #359).
+- **Decided, not built, a new feature:** team invites, self-hosted and hosted alike ([ADR-0106](../adr/0106-team-members-join-by-invite.md)).
+- **Dropped:** a built-in assistant. People connect their own agent instead ([ADR-0118](../adr/0118-people-bring-their-own-agent.md)).
 - **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187), TikTok; webhooks, API keys and MCP; MCP OAuth sign-in for chat apps (ADR-0088), where whether Meta Muse can connect is still unchecked. Every provider stays `experimental` until it has run live.
-- **Phase 2 still open:** Reddit, LinkedIn Page, Google Business Profile; AI; the audit seal job.
+- **Phase 2 still open:** Reddit, LinkedIn Page, Google Business Profile; the audit seal job.
 
 **Phase 0: Spine** (gate: **Bluesky + Instagram** image/carousel publish end-to-end, ADR-0017; fallback Bluesky + Mastodon if Meta access is blocked for more than 2 weeks)
 
@@ -72,14 +73,14 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
   - Brand UI and account groups: done.
   - CSV bulk import: done.
   - RSS autopost: done.
-  - Short-link adapter (Dub/Kutt): done. Click totals: read from the shortener and in the API; not on the post page yet.
+  - Short-link adapter (Dub/Kutt): done. Click totals on the post page: done.
 - **Collaboration:** review links with comments + OTP: done.
 - **Integrations:**
   - Webhooks UI: done.
   - Public API + API keys UI + per-key rate limits: done.
-  - MCP (19 tools, with the six planning tools of ADR-0086): done.
+  - MCP (20 tools, with the six planning tools of ADR-0086 and `make_brand_image` of ADR-0105): done.
   - MCP OAuth sign-in for chat apps such as ChatGPT (grant kind `oauth`, ADR-0088): schema and token core, the public discovery, register, token and revoke endpoints, Client ID Metadata Documents, the consent page, Connected agents, the daily dead-grant sweep and OAuth grants in the first-run checklist, built; a live test with a chat app open.
-  - AI (per-network rewrite, hashtags, alt text, optional image gen): open.
+  - AI (per-network rewrite, hashtags, alt text, image generation): dropped, a person's own agent does it (ADR-0118).
 - **Admin:**
   - Per-provider **setup guides** with caveats: done as in-app guides (ADR-0073, ADR-0074). Registering an app stays in the CLI.
   - Meta data-deletion callback: done.

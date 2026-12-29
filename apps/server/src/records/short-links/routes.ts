@@ -1,16 +1,14 @@
 import { defineRoute } from '@kronaut/contract';
-import type { Keyring } from '@kronaut/credentials';
-import { createHttpClient, type HttpClient } from '@kronaut/egress';
 import * as z from 'zod';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import { pathId } from '../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
-import { SHORTENER_EGRESS } from './api.ts';
+import { type BoundRoute, bindPreparedRoute, bindRoute } from '../../base/http/request.ts';
 import { API_KEY_MAX, BASE_URL_MAX, DOMAIN_MAX } from './input.ts';
 import { bindPostLinkClicks } from './post-clicks.ts';
 import { bindPostShortLinks } from './post-links.ts';
-import { connectShortener, removeShortener, updateShortener } from './save.ts';
+import { connectShortener, readShortener, removeShortener, updateShortener } from './save.ts';
 import { DUB_BASE_URL, SHORTENER_PROVIDERS } from './shortener.ts';
-import { loadShortener, type StoredShortener, shortenerDto } from './store.ts';
+import { type ShortenerSettings, shortenerDto, shortenerSettings } from './store.ts';
 
 const PATH = '/v1/workspaces/:workspaceId/link-shortener';
 
@@ -96,42 +94,35 @@ const shortenerRemoveRoute = defineRoute({
   tags: ['short-links'],
 });
 
-export interface ShortLinkRouteDeps {
-  readonly keyring: Keyring;
-  readonly http?: HttpClient | undefined;
+function body(row: ShortenerSettings) {
+  return ShortenerSchema.parse(shortenerDto(row));
 }
 
-function body(stored: StoredShortener) {
-  return ShortenerSchema.parse(shortenerDto(stored));
-}
-
-export function shortLinkRoutes({
-  keyring,
-  http = createHttpClient(SHORTENER_EGRESS),
-}: ShortLinkRouteDeps): BoundRoute[] {
-  const deps = { keyring, http };
+export function shortLinkRoutes({ broker }: { readonly broker: BrokerClient }): BoundRoute[] {
   return [
     bindRoute(shortenerGetRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
-      const stored = await ctx.tenant((trx) => loadShortener(trx, workspaceId));
+      const stored = await ctx.tenant((trx) => shortenerSettings(trx, workspaceId));
       return { body: { shortener: stored === null ? null : body(stored) } };
     }),
-    bindRoute(shortenerConnectRoute, async ({ params, body: input }, ctx) => {
+    bindPreparedRoute(shortenerConnectRoute, async ({ params, body: input }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
-      return { status: 201, body: body(await connectShortener(ctx, deps, workspaceId, input)) };
+      await connectShortener(ctx, broker, workspaceId, input);
+      return async () => ({ status: 201, body: body(await readShortener(ctx, workspaceId)) });
     }),
-    bindRoute(shortenerUpdateRoute, async ({ params, body: input }, ctx) => {
+    bindPreparedRoute(shortenerUpdateRoute, async ({ params, body: input }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
-      return { body: body(await updateShortener(ctx, deps, workspaceId, input)) };
+      await updateShortener(ctx, broker, workspaceId, input);
+      return async () => ({ body: body(await readShortener(ctx, workspaceId)) });
     }),
-    bindRoute(shortenerRemoveRoute, async ({ params }, ctx) => {
+    bindPreparedRoute(shortenerRemoveRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
-      await removeShortener(ctx, workspaceId);
-      return { body: undefined };
+      await removeShortener(ctx, broker, workspaceId);
+      return async () => ({ body: undefined });
     }),
     bindPostShortLinks(),
     bindPostLinkClicks(),

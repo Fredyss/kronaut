@@ -16,10 +16,10 @@ import { checkApiVersionSunsets } from './actors/system/sunset.ts';
 import { type DeletionTaskDeps, finishDeletions } from './actors/workspace-deletion/tasks.ts';
 import { type CleanUpDeps, cleanUpExports } from './actors/workspace-export/clean-up.ts';
 import { workspaceExportFiles } from './actors/workspace-export/workspace-files.ts';
+import type { BrokerClient } from './base/broker/client.ts';
 import { recomputeTimes } from './flow/posts/schedule/tz-recompute.ts';
 import { revokeDeadGrants } from './identity/auth/oauth/connected/dead-grants.ts';
-import { type DeliveryDeps, deliverWebhooks } from './identity/webhooks/delivery/deliver.ts';
-import { WEBHOOK_EGRESS } from './identity/webhooks/delivery/egress.ts';
+import { deliverWebhooks } from './identity/webhooks/delivery/deliver.ts';
 import { purgeWebhookEvents } from './identity/webhooks/retention.ts';
 import type { DeletionLog } from './infrastructure/deletion-log/log.ts';
 import { maintainAuditPartitions } from './infrastructure/jobs/audit-maintenance.ts';
@@ -33,6 +33,7 @@ import { purgeNotifications } from './records/notifications/retention.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
 import { pullClicks } from './records/short-links/clicks.ts';
 import { purgeShortLinks } from './records/short-links/gc.ts';
+import { removeUnusedLogos } from './steps/brands/style/unused-logos.ts';
 import { flagAccount } from './steps/publish/incidents.ts';
 import { type RefreshDeps, refreshExpiring } from './steps/publish/refresh/refresh.ts';
 import { reapLeases, reconcile, type SweepDeps, sweepDue } from './steps/publish/sweeps.ts';
@@ -42,14 +43,9 @@ export type CronDeps = SweepDeps &
   MediaGcDeps &
   CleanUpDeps & {
     readonly deletionLog: DeletionLog;
-    readonly webhookHttp?: HttpClient;
+    readonly broker: BrokerClient;
     readonly shortLinks?: { readonly http: HttpClient } | undefined;
   };
-
-function webhookDeps(db: Database, logger: Logger, sweeps: CronDeps): DeliveryDeps {
-  const http = sweeps.webhookHttp ?? createHttpClient(WEBHOOK_EGRESS);
-  return { db, logger, keyring: sweeps.keyring, now: sweeps.now, http };
-}
 
 function deletionDeps(db: Database, sweeps: CronDeps): DeletionTaskDeps {
   const { logger, providers, deletionLog: log } = sweeps;
@@ -69,8 +65,16 @@ function emailTask(db: Database, email: EmailDeps | null): TaskList {
   return { [task]: recorded(db, task, () => emailNotifications(email)) };
 }
 
+// One clean-up that fails doesn't keep the other from running, and the run still counts as failed.
+async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
+  const runs = await Promise.allSettled([collectMedia(db, sweeps), removeUnusedLogos(sweeps)]);
+  const details = runs.map((run) => (run.status === 'fulfilled' ? run.value : String(run.reason)));
+  if (runs.some((run) => run.status === 'rejected')) throw new Error(details.join(' '));
+  return details.join(' ');
+}
+
 function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
-  const webhooks = webhookDeps(db, logger, sweeps);
+  const webhooks = { db, logger, broker: sweeps.broker, now: sweeps.now };
   const http = sweeps.shortLinks?.http ?? createHttpClient(SHORTENER_EGRESS);
   return {
     [CRON_TASKS.shortLinkClicks]: recorded(db, CRON_TASKS.shortLinkClicks, () =>
@@ -133,7 +137,7 @@ export function cronTaskList(
     [CRON_TASKS.instanceRetention]: recorded(db, CRON_TASKS.instanceRetention, () =>
       purgeInstanceRetention(db),
     ),
-    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => collectMedia(db, sweeps)),
+    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => cleanMedia(db, sweeps)),
     [CRON_TASKS.notificationRetention]: recorded(db, CRON_TASKS.notificationRetention, () =>
       purgeNotifications(sweeps),
     ),

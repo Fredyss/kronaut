@@ -20,18 +20,22 @@ BEGIN
   RAISE EXCEPTION 'FAIL %: expected %, no error', label, code;
 END $$;
 
--- provider_apps carries workspace_id for workspace apps (ADR-0067) but stays a global table.
-CREATE FUNCTION pg_temp.grants(r regrole) RETURNS TABLE (relname name, privs text) LANGUAGE sql AS $$
-  SELECT c.relname, concat_ws(',',
-           (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+CREATE FUNCTION pg_temp.table_grants(r regrole) RETURNS TABLE (oid oid, relname name, privs text) LANGUAGE sql AS $$
+  SELECT c.oid, c.relname, concat_ws(',',
+           (SELECT string_agg(a.privilege_type || CASE WHEN a.is_grantable THEN '*' ELSE '' END, ',' ORDER BY a.privilege_type)
               FROM aclexplode(c.relacl) a WHERE a.grantee = r),
-           (SELECT string_agg(x.privilege_type || '(' || att.attname || ')', ',' ORDER BY x.privilege_type, att.attname)
+           (SELECT string_agg(x.privilege_type || '(' || att.attname || ')' || CASE WHEN x.is_grantable THEN '*' ELSE '' END, ',' ORDER BY x.privilege_type, att.attname)
               FROM pg_attribute att, aclexplode(att.attacl) x WHERE att.attrelid = c.oid AND x.grantee = r))
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relispartition
-     AND (c.relname = 'provider_apps'
-          OR NOT EXISTS (SELECT 1 FROM pg_attribute a
-                          WHERE a.attrelid = c.oid AND a.attname = 'workspace_id' AND NOT a.attisdropped))
+$$;
+
+-- provider_apps carries workspace_id for workspace apps (ADR-0067) but stays a global table.
+CREATE FUNCTION pg_temp.grants(r regrole) RETURNS TABLE (relname name, privs text) LANGUAGE sql AS $$
+  SELECT g.relname, g.privs FROM pg_temp.table_grants(r) g
+   WHERE g.relname = 'provider_apps'
+      OR NOT EXISTS (SELECT 1 FROM pg_attribute a
+                      WHERE a.attrelid = g.oid AND a.attname = 'workspace_id' AND NOT a.attisdropped)
 $$;
 
 -- TEN-04: every global table is default-deny; only the grants ADR-0056 lists exist.
@@ -92,9 +96,54 @@ SELECT pg_temp.must('TEN-04 operator has no tenant-table privilege on ' || c.rel
    AND c.relname <> 'provider_apps'
    AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'workspace_id')
    AND has_table_privilege('kronaut_operator', c.oid, 'SELECT,INSERT,UPDATE,DELETE');
+CREATE TEMP TABLE expected_broker (relname name, privs text);
+INSERT INTO expected_broker VALUES
+  ('audit_events', 'INSERT'),
+  ('link_shorteners', 'DELETE,INSERT,SELECT,UPDATE(aad_v),UPDATE(base_url),UPDATE(domain),UPDATE(kek_version),'
+                      'UPDATE(key_ciphertext),UPDATE(key_nonce),UPDATE(key_wrapped_dek)'),
+  ('webhook_deliveries', 'SELECT'),
+  ('webhook_endpoints', 'DELETE,INSERT,SELECT,UPDATE(consecutive_failures),UPDATE(failing_since),UPDATE(kek_version),'
+                        'UPDATE(previous_secret_ciphertext),UPDATE(previous_secret_expires_at),'
+                        'UPDATE(previous_secret_nonce),UPDATE(previous_secret_wrapped_dek),UPDATE(secret_ciphertext),'
+                        'UPDATE(secret_nonce),UPDATE(secret_wrapped_dek),UPDATE(url)'),
+  ('webhook_events', 'SELECT');
+SELECT pg_temp.must('TEN-04 broker grant on ' || coalesce(g.relname, e.relname) || ': got ' || coalesce(g.privs, '')
+                    || ', expected ' || coalesce(e.privs, ''), false)
+  FROM pg_temp.table_grants('kronaut_broker') g FULL JOIN expected_broker e USING (relname)
+ WHERE coalesce(g.privs, '') <> coalesce(e.privs, '');
+SELECT pg_temp.must('TEN-04 broker table ' || e.relname || ' is held to one workspace', c.relrowsecurity
+    AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation'))
+  FROM expected_broker e JOIN pg_class c ON c.oid = e.relname::text::regclass;
+SELECT pg_temp.must('TEN-04 broker has no privilege on ' || c.relname, false)
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = 'public' AND c.relname NOT IN (SELECT relname FROM expected_broker)
+   AND ((c.relkind IN ('r','p','v','m') AND has_any_column_privilege('kronaut_broker', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
+     OR (c.relkind IN ('r','p') AND has_table_privilege('kronaut_broker', c.oid, 'DELETE,TRUNCATE,TRIGGER'))
+     OR (c.relkind = 'S' AND has_sequence_privilege('kronaut_broker', c.oid, 'USAGE,SELECT,UPDATE')));
+SELECT pg_temp.must('TEN-04 broker is granted something: ' || pg_describe_object(classid, objid, objsubid), false)
+  FROM pg_shdepend WHERE refclassid = 'pg_authid'::regclass AND refobjid = 'kronaut_broker'::regrole
+   AND dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+   AND NOT (classid = 'pg_class'::regclass
+            AND objid IN (SELECT oid FROM pg_temp.table_grants('kronaut_broker') WHERE privs <> ''));
+SELECT pg_temp.must('TEN-04 broker cannot use schema ' || nspname, false)
+  FROM pg_namespace WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema'
+   AND (has_schema_privilege('kronaut_broker', oid, 'CREATE')
+        OR (nspname <> 'public' AND has_schema_privilege('kronaut_broker', oid, 'USAGE')));
+SELECT pg_temp.must('TEN-04 broker cannot create temporary tables',
+  NOT has_database_privilege('kronaut_broker', current_database(), 'TEMPORARY'));
+SELECT pg_temp.must('TEN-04 only its own login is a member of the broker role, not ' || rolname, false)
+  FROM pg_roles WHERE rolname NOT IN ('kronaut_broker', 'kronaut_broker_login') AND NOT rolsuper
+   AND pg_has_role(oid, 'kronaut_broker', 'MEMBER');
+SELECT pg_temp.must('TEN-04 broker is bound by row-level security and is in no other role',
+  (SELECT NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication OR rolcanlogin) FROM pg_roles WHERE rolname = 'kronaut_broker')
+  AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member = 'kronaut_broker'::regrole));
 SELECT pg_temp.must('TEN-04 no privilege for PUBLIC on ' || c.relname, false)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, aclexplode(c.relacl) a
  WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND a.grantee = 0;
+SELECT pg_temp.must('TEN-04 no column privilege for PUBLIC on ' || c.relname || '.' || att.attname, false)
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute att ON att.attrelid = c.oid,
+       aclexplode(att.attacl) a
+ WHERE n.nspname = 'public' AND a.grantee = 0;
 SELECT pg_temp.must('TEN-04 queue_slots: tenant policy, app may only read, insert and delete',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'queue_slots'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'queue_slots'::regclass AND polname = 'tenant_isolation')
@@ -158,6 +207,28 @@ SELECT pg_temp.must('TEN-04 rss_feed_channels: tenant policy, app may only read,
   AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
          FROM pg_class c, aclexplode(c.relacl) a
         WHERE c.oid = 'rss_feed_channels'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT');
+SELECT pg_temp.must('TEN-04 brand_logos: tenant policy, app may only read, insert and delete',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'brand_logos'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'brand_logos'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'brand_logos'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT');
+SELECT pg_temp.must('TEN-04 brand_styles: tenant policy, app may only read, insert and update',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'brand_styles'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'brand_styles'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'brand_styles'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'INSERT,SELECT,UPDATE');
+SELECT pg_temp.must('TEN-04 brand_images: tenant policy, app may read and insert, and update only the mark and the photo',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'brand_images'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'brand_images'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'brand_images'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'INSERT,SELECT'
+  AND (SELECT string_agg(t.attname, ',' ORDER BY t.attname)
+         FROM pg_attribute t, aclexplode(t.attacl) a
+        WHERE t.attrelid = 'brand_images'::regclass AND a.grantee = 'kronaut_app'::regrole
+          AND a.privilege_type = 'UPDATE') = 'agent_words,photo_id,words_grant_id');
 SELECT pg_temp.must('TEN-04 rss_items: tenant policy, app may read and write',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'rss_items'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'rss_items'::regclass AND polname = 'tenant_isolation')
@@ -228,6 +299,7 @@ INSERT INTO expected_definer VALUES
   ('auth_login_lookup(text)', true, false),
   ('auth_create_user(text,text,text,text,text)', true, false),
   ('auth_user_workspaces(uuid)', true, false),
+  ('auth_sponsored_grants(uuid)', true, false),
   ('auth_user_closed_workspaces(uuid)', true, false),
   ('workspace_member_profiles()', true, false),
   ('workspace_member_email(text)', true, false),
@@ -236,7 +308,16 @@ INSERT INTO expected_definer VALUES
   ('instance_fence(uuid)', true, false),
   ('instance_pause()', false, true),
   ('instance_mark_restored()', false, true),
-  ('instance_release(uuid)', false, true),
+  ('restore_end_review_links()', false, false),
+  ('restore_pause_access()', false, false),
+  ('restore_hold_posts()', false, false),
+  ('restore_hold_feeds()', false, false),
+  ('restore_pause_webhooks()', false, false),
+  ('instance_release(uuid,text)', false, true),
+  ('instance_mark_copy(uuid)', false, false),
+  ('restore_hold_moved_posts(text)', false, false),
+  ('second_factor_missing(text)', false, true),
+  ('second_factor_clear(uuid)', false, true),
   ('sweep_due_destinations(integer)', true, false),
   ('sweep_expired_leases(integer)', true, false),
   ('sweep_verifying_destinations(integer)', true, false),
@@ -271,6 +352,8 @@ SELECT pg_temp.must('TEN-05 EXECUTE mismatch on ' || e.fn, false)
   FROM actual_definer a JOIN expected_definer e USING (fn)
  WHERE has_function_privilege('kronaut_app', a.oid, 'EXECUTE') <> e.app
     OR has_function_privilege('kronaut_operator', a.oid, 'EXECUTE') <> e.operator;
+SELECT pg_temp.must('TEN-05 broker can execute ' || fn, false)
+  FROM actual_definer WHERE has_function_privilege('kronaut_broker', oid, 'EXECUTE');
 SELECT pg_temp.must('TEN-06 sweep returns more than ids: ' || p.oid::regprocedure::text, false)
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
  WHERE n.nspname = 'public' AND p.proname LIKE 'sweep\_%'
@@ -425,15 +508,28 @@ SELECT pg_temp.must('TEN-06 batch capped at 1000', (SELECT count(*) FROM sweep_d
 SELECT pg_temp.must('TEN-06 negative limit returns nothing', (SELECT count(*) FROM sweep_due_destinations(-1)) = 0);
 
 -- TEN-07: the app may only fence (pause); release and restore marking are operator-only.
-SELECT pg_temp.must_fail('TEN-07 app cannot release', $$SELECT instance_release(gen_random_uuid())$$, '42501');
+SELECT pg_temp.must_fail('TEN-07 app cannot release', $$SELECT instance_release(gen_random_uuid(), '2026a')$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot mark restored', $$SELECT instance_mark_restored()$$, '42501');
+SELECT pg_temp.must_fail('TEN-07 app cannot list who lacks a second factor', $$SELECT * FROM second_factor_missing('x')$$, '42501');
+SELECT pg_temp.must_fail('TEN-07 app cannot clear a second factor', $$SELECT second_factor_clear(gen_random_uuid())$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot pause directly', $$SELECT instance_pause()$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot write instance_state', $$UPDATE instance_state SET publishing_paused = false$$, '42501');
 SELECT pg_temp.must('TEN-07 first fence adopts the id', instance_fence('00000000-0000-7000-8000-00000000f001') = false);
 SELECT pg_temp.must('TEN-07 same id stays running', instance_fence('00000000-0000-7000-8000-00000000f001') = false);
+SAVEPOINT copied;
 SELECT pg_temp.must('TEN-07 other id pauses', instance_fence('00000000-0000-7000-8000-00000000f002') = true);
 SELECT pg_temp.must('TEN-07 pause reason recorded',
   (SELECT paused_reason FROM instance_state) = 'instance_id_mismatch');
+RESET ROLE;
+SELECT pg_temp.must('RES-05 another id ends every session', NOT EXISTS (SELECT 1 FROM sessions));
+SELECT pg_temp.must('TEN-07 instance actions are logged',
+  EXISTS (SELECT 1 FROM security_events WHERE kind = 'instance.fenced'));
+-- What follows needs the pause and the sessions.
+ROLLBACK TO SAVEPOINT copied;
+RESET ROLE;
+UPDATE instance_state SET publishing_paused = true, paused_reason = 'instance_id_mismatch',
+       marked_instance_id = '00000000-0000-7000-8000-00000000f002';
+SET ROLE kronaut_app;
 
 SELECT pg_temp.must('AR-03 due sweep empty while paused', NOT EXISTS (SELECT 1 FROM sweep_due_destinations(10)));
 SELECT pg_temp.must('AR-03 lease sweep empty while paused', NOT EXISTS (SELECT 1 FROM sweep_expired_leases(10)));
@@ -450,6 +546,7 @@ SELECT pg_temp.must('AR-03 quarantine sweep lists past-due unsent rows, never pu
                    WHERE destination_id IN ('00000000-0000-7000-8000-000000000221', '00000000-0000-7000-8000-000000000222')));
 RESET ROLE;
 
+CREATE TEMP TABLE kept_sessions AS TABLE sessions;
 SET ROLE kronaut_operator;
 SELECT pg_temp.must_fail('TEN-04 operator cannot create a temporary table', $$CREATE TEMP TABLE x (id int)$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 operator cannot sweep', $$SELECT * FROM sweep_due_destinations(1)$$, '42501');
@@ -459,16 +556,31 @@ SELECT set_config('app.workspace_id', '', false);
 SELECT instance_pause();
 SELECT pg_temp.must('TEN-07 operator pause keeps the original reason',
   (SELECT paused_reason FROM instance_state) = 'instance_id_mismatch');
-SELECT instance_release('00000000-0000-7000-8000-00000000f002');
+-- The rows above have no post, so the release that marks them runs without the foreign key checks.
+RESET ROLE;
+SET session_replication_role = replica;
+SET ROLE kronaut_operator;
+SELECT pg_temp.must('RES-05 a marked copy is released', instance_release('00000000-0000-7000-8000-00000000f002', '2026a'));
+RESET ROLE;
+SET session_replication_role = origin;
+SELECT pg_temp.must('RES-02 the release holds what is past due, in flight or timed by other zone rules, and nothing else',
+  (SELECT count(*) >= 1000 AND bool_and(restore_held = (state IN ('publishing','verifying')
+     OR (state = 'blocked' AND state_reason = 'restore_quarantine')
+     OR (state IN ('scheduled','retry_wait') AND run_at <= now())
+     OR (state = 'scheduled' AND scheduled_tz IS NOT NULL AND tzdb_version IS DISTINCT FROM '2026a'
+       AND run_at <= now() + interval '1 day'))) FROM post_destinations));
+SET ROLE kronaut_operator;
 SELECT pg_temp.must('TEN-07 operator release adopts the new id',
   (SELECT NOT publishing_paused AND instance_id = '00000000-0000-7000-8000-00000000f002' FROM instance_state));
 SELECT pg_temp.must('TEN-07 mark restored bumps the epoch', instance_mark_restored() = 1);
 SELECT pg_temp.must('TEN-07 restore quarantines',
   (SELECT paused_reason FROM instance_state) = 'restore_quarantine');
 RESET ROLE;
+SELECT pg_temp.must('TEN-07 mark restored ends every session', NOT EXISTS (SELECT 1 FROM sessions));
+INSERT INTO sessions SELECT * FROM kept_sessions;
 SELECT pg_temp.must('TEN-07 instance actions are logged',
   (SELECT array_agg(kind ORDER BY occurred_at, kind) FROM security_events WHERE kind LIKE 'instance.%')
-  @> ARRAY['instance.fenced','instance.paused','instance.released','instance.restored']);
+  @> ARRAY['instance.paused','instance.released','instance.restored']);
 
 -- AR-01: direct reads and writes on protected global tables fail or see only the caller's own rows.
 SET ROLE kronaut_app;
@@ -529,6 +641,10 @@ SELECT pg_temp.must_fail('auth: workspace picker refuses another user',
   $$SELECT * FROM auth_user_workspaces('00000000-0000-7000-8000-000000000003')$$, 'KR006');
 SELECT pg_temp.must_fail('auth: workspace picker refuses a null user',
   $$SELECT * FROM auth_user_workspaces(NULL)$$, 'KR006');
+SELECT pg_temp.must_fail('auth: sponsored grants refuse another user',
+  $$SELECT * FROM auth_sponsored_grants('00000000-0000-7000-8000-000000000003')$$, 'KR006');
+SELECT pg_temp.must_fail('auth: sponsored grants refuse a null user',
+  $$SELECT * FROM auth_sponsored_grants(NULL)$$, 'KR006');
 SELECT pg_temp.must('auth: login lookup', (SELECT user_id FROM auth_login_lookup('b@x')) = :U2);
 SELECT pg_temp.must('auth: valid session', (SELECT user_id FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = :U2);
 SELECT pg_temp.must('auth: session tells how it was opened', (SELECT opened_with FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = 'password');

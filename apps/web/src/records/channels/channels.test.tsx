@@ -144,7 +144,7 @@ describe('channels page', () => {
     mount('/channels', [], { providers: [] });
     fireEvent.click(await screen.findByRole('button', { name: 'Add channel' }));
     const dialog = await screen.findByRole('dialog', { name: 'Connect a channel' });
-    expect(document.activeElement).toBe(dialog);
+    expect(dialog.contains(document.activeElement)).toBe(true);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });

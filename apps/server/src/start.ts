@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
@@ -14,7 +11,7 @@ import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
-import { createMediaServer } from './actors/media/server.ts';
+import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
 import { type Staging, stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
@@ -23,10 +20,13 @@ import { stopPostsTask } from './actors/workspace-deletion/tasks.ts';
 import { exportFilesIn } from './actors/workspace-export/files.ts';
 import { workspaceExportTask } from './actors/workspace-export/run.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
-import type { Env, ServerConfig, ServerRole } from './base/config/config.ts';
-import { ConfigError } from './base/config/config.ts';
+import { type BrokerClient, createBrokerClient } from './base/broker/client.ts';
+import { overSocket } from './base/broker/socket-exchange.ts';
+import type { ServerConfig, ServerRole } from './base/config/config.ts';
+import { ConfigError, type Env } from './base/config/env.ts';
+import { APP_VERSION } from './base/config/version.ts';
 import { bootAccess } from './base/http/caller/access.ts';
-import { drain, listen } from './base/http/listen.ts';
+import { drain, listen, type StartedServer, started } from './base/http/listen.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeline/kernel.ts';
 import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
@@ -35,8 +35,9 @@ import { securityNoticeTask } from './identity/auth/security-notice.ts';
 import { type DeletionLog, deletionLogIn } from './infrastructure/deletion-log/log.ts';
 import { registerDeletionLog } from './infrastructure/deletion-log/register.ts';
 import { cronItems, cronTasks } from './infrastructure/jobs/cron-items.ts';
-import { fence } from './infrastructure/jobs/fence.ts';
+import { CRON_TASKS } from './infrastructure/jobs/cron-tasks.ts';
 import { startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
+import { fence } from './infrastructure/jobs/instance-fence.ts';
 import { openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
@@ -52,12 +53,6 @@ import { verifyTask } from './steps/publish/verify/verify.ts';
 // The feed check runs from the cron list; nothing queues refresh_credential.
 type WorkerJob = Exclude<(typeof JOBS)[keyof typeof JOBS], 'rss' | 'refresh_credential'>;
 
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
-    version: string;
-  }
-).version;
-
 const WORKER_CONCURRENCY = 4;
 
 export interface StartOptions {
@@ -66,23 +61,7 @@ export interface StartOptions {
   onFailure(err: unknown): void;
 }
 
-export interface StartedServer {
-  readonly port: number | null;
-  stop(): Promise<void>;
-}
-
 type Clock = () => Temporal.Instant;
-
-function started(http: Server | null, stop: () => Promise<void>): StartedServer {
-  let stopping: Promise<void> | null = null;
-  return {
-    port: http === null ? null : (http.address() as AddressInfo).port,
-    stop: () => {
-      stopping ??= stop();
-      return stopping;
-    },
-  };
-}
 
 async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedServer> {
   const media = createMediaServer({
@@ -90,7 +69,7 @@ async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedSe
     signingKey: deriveMediaSigningKey(config.secret),
     clock,
   });
-  const http = await listen(media.fetch, config.port);
+  const http = await listen(media.fetch, config.port, MEDIA_LIMITS);
   return started(http, () => drain(http));
 }
 
@@ -103,6 +82,7 @@ interface Boot {
   readonly providers: ReturnType<typeof createProviderRegistry>;
   readonly keyring: ReturnType<typeof keyringFromEnv>;
   readonly deletionLog: DeletionLog;
+  readonly broker: BrokerClient;
   readonly state: Running;
 }
 
@@ -124,6 +104,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     store,
     exportFiles: files,
     deletionLog: boot.deletionLog,
+    broker: boot.broker,
   };
   return {
     ...cronTaskList(db, logger, sweeps, email),
@@ -195,6 +176,7 @@ async function startWorker(boot: Boot): Promise<void> {
     () => stoppedOnItsOwn(new Error('job runner stopped')),
     (err: unknown) => stoppedOnItsOwn(err),
   );
+  await jobs.addJob(CRON_TASKS.tzRecompute, {}, { jobKey: 'tz_recompute:start', maxAttempts: 1 });
   state.lockSweep = await startJobLocks(db, config.workerId, session, logger);
 }
 
@@ -240,6 +222,7 @@ async function startApi(boot: Boot): Promise<void> {
     providers,
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
+    broker: boot.broker,
   });
   const api = createHttpApp(deps, routes);
   state.http = await listen(api.fetch, config.port);
@@ -279,17 +262,9 @@ export async function startServer(
     const keyring = keyringFromEnv(options.env ?? process.env);
     const deletionLog = deletionLogIn(config.dataDir, logger);
     await registerDeletionLog(db, deletionLog, logger);
-    const boot: Boot = {
-      config,
-      databaseUrl,
-      options,
-      db,
-      clock,
-      providers,
-      keyring,
-      deletionLog,
-      state,
-    };
+    const broker = createBrokerClient(overSocket(config.brokerSocket));
+    const base = { config, databaseUrl, options, db, clock };
+    const boot: Boot = { ...base, providers, keyring, deletionLog, broker, state };
 
     if (serves('worker')) await startWorker(boot);
     if (serves('api')) await startApi(boot);

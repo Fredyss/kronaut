@@ -1,0 +1,79 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "workspace_data_title": "Workspace data",
+  "workspace_data_intro": "Take a copy of everything in this workspace, or delete it.",
+  "workspace_data_export": "Export",
+  "workspace_data_contents": "An export is one zip file with the posts, channels, approvals, comments, statistics and audit log of this workspace, and its media files. It holds no passwords, keys or channel sign-ins.",
+  "workspace_data_personal": "It does hold personal data, such as the names and email addresses of members and reviewers. Keep it somewhere safe.",
+  "workspace_data_rules": "When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or when a newer export is ready.",
+  "workspace_data_make": "Make an export",
+  "workspace_data_list": "Exports of the last 30 days",
+  "workspace_data_being_made": "Being made",
+  "workspace_data_ready": "Ready",
+  "workspace_data_failed": "Failed",
+  "workspace_data_expired": "Expired",
+  "workspace_data_until": "{size}, available until {when}",
+  "workspace_data_asked": "Asked for on {when} by someone who is no longer a member",
+  "workspace_data_asked_by": "Asked for by {who} on {when}",
+  "workspace_data_failed_internal": "Something went wrong while it was being made.",
+  "workspace_data_failed_no_space": "The server has too little space for it. Whoever runs the server has to free some first.",
+  "workspace_data_failed_timed_out": "It took too long.",
+  "workspace_data_retry": "Try again",
+  "workspace_data_download": "Download",
+  "workspace_data_delete": "Delete now",
+  "workspace_data_delete_title": "Delete this export?",
+  "workspace_data_delete_body": "The file is gone at once. You can make a new export at any time.",
+  "workspace_data_keep": "Keep",
+  "workspace_data_started": "The export is being made",
+  "workspace_data_deleted": "The export is deleted",
+  "workspace_data_conflict": "An export is already being made.",
+  "workspace_data_too_many": "This workspace has made too many exports today. Try again tomorrow.",
+  "workspace_data_gone": "This export is not available any more.",
+  "workspace_data_password": "An export holds everything in the workspace, so it needs your password.",
+  "workspace_data_owners_only": "Only owners can make and download exports.",
+  "workspace_deletion_title": "Delete this workspace",
+  "workspace_deletion_intro": "Nobody can open the workspace any more, and nothing more is published from it. You have 7 days to undo this.",
+  "workspace_deletion_open": "Delete workspace",
+  "workspace_deletion_dialog": "Delete {name}?",
+  "workspace_deletion_now": "Nobody gets in any more: no members, API keys, agents or review links.",
+  "workspace_deletion_posts": "Scheduled posts are canceled. A post that is being sent right now may still go out. Posts already on the networks stay there.",
+  "workspace_deletion_days": "For 7 days any owner can undo this in their account settings. Every owner gets an email, if this server can send email.",
+  "workspace_deletion_gone": "After that, posts, media, statistics, channels and the audit log are deleted for good. Backups of the server keep them until they rotate out.",
+  "workspace_deletion_export": "Want to keep a copy? Make an export first.",
+  "workspace_deletion_name": "Type the name of the workspace, {name}, to confirm",
+  "workspace_deletion_wrong_name": "That is not the name of this workspace.",
+  "workspace_deletion_exporting": "An export is still being made. Wait until it is ready, then delete the workspace.",
+  "workspace_deletion_done": "{name} is closed. It will be deleted after {when}.",
+  "workspace_deletion_password": "Deleting a workspace needs your password.",
+  "workspace_closed_title": "Closed workspaces",
+  "workspace_closed_until": "Will be deleted after {when}",
+  "workspace_closed_undo": "Undo deletion",
+  "workspace_closed_undo_title": "Open {name} again?",
+  "workspace_closed_undo_body": "Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them.",
+  "workspace_closed_undo_confirm": "Open again",
+  "workspace_closed_password": "Opening a workspace again needs your password.",
+  "workspace_closed_undone": "{name} is open again.",
+  "workspace_closed_canceled": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post was canceled. You can move it back to draft and schedule it again.",
+        "countPlural=*": "{count} posts were canceled. You can move them back to draft and schedule them again."
+      }
+    }
+  ],
+  "workspace_closed_evergreen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft.",
+        "countPlural=*": "{count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft."
+      }
+    }
+  ],
+  "workspace_closed_too_late": "The 7 days are over, so this workspace can't be opened again.",
+  "workspace_closed_not_found": "This workspace can't be opened again from here.",
+  "workspace_closed_keep": "Leave it closed"
+}

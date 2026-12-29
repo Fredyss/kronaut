@@ -1,5 +1,10 @@
 import type { PostsCreateData } from '@kronaut/sdk';
-import type { ComposeContent, ComposeDestination, ComposeInput } from './compose-input.ts';
+import type {
+  ComposeContent,
+  ComposeDestination,
+  ComposeInput,
+  ComposePart,
+} from './compose-input.ts';
 
 export type DraftBody = PostsCreateData['body'];
 
@@ -22,14 +27,15 @@ function mainMedia(content: ComposeContent, ids: ReadonlyMap<string, string>) {
   });
 }
 
+function laterItem(role: 'thread' | 'comment', { doc, delayMinutes }: ComposePart): DraftItem {
+  return { role, doc: { ...doc }, media: [], ...(delayMinutes == null ? {} : { delayMinutes }) };
+}
+
 function toItems(content: ComposeContent, ids: ReadonlyMap<string, string>): DraftItem[] {
   const main: DraftItem = { role: 'main', doc: { ...content.doc }, media: mainMedia(content, ids) };
-  const replies = content.replies.map(
-    (reply): DraftItem => ({ role: 'thread', doc: { ...reply.doc }, media: [] }),
-  );
+  const replies = content.replies.map((reply) => laterItem('thread', reply));
   const { comment } = content;
-  const last: DraftItem[] =
-    comment === null ? [] : [{ role: 'comment', doc: { ...comment.doc }, media: [] }];
+  const last = comment === null ? [] : [laterItem('comment', comment)];
   return [main, ...replies, ...last];
 }
 
