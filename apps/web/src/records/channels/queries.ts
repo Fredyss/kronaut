@@ -7,6 +7,7 @@ import {
   channelsProviders,
 } from '@kronaut/sdk';
 import { queryOptions } from '@tanstack/react-query';
+import { connectableKey } from '../../base/api/connectable-key.ts';
 
 export type Channel = ChannelsListResponse['items'][number];
 export type Connectables = ChannelsProvidersResponse;
@@ -32,7 +33,7 @@ export function channelsQuery(client: Client, workspaceId: string) {
 
 export function connectableQuery(client: Client, workspaceId: string) {
   return queryOptions({
-    queryKey: ['channels', workspaceId, 'providers'],
+    queryKey: connectableKey(workspaceId),
     queryFn: async () => (await channelsProviders({ client, path: { workspaceId } })).data,
     staleTime: 60_000,
   });

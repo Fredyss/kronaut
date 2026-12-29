@@ -5,12 +5,12 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(import.meta.dirname, '../../../../../..');
 
 const ENGLISH = {
-  system_provider_apps_title: 'Network apps',
+  system_provider_apps_title: 'Networks on this server',
   system_provider_apps_empty: 'No network on this server needs an app.',
-  system_provider_app_active: 'Server app active',
-  system_provider_app_misconfigured: 'Server app misconfigured',
-  system_provider_app_disabled: 'Server app disabled',
-  system_provider_app_none: 'No server app',
+  system_provider_app_active: 'Set up',
+  system_provider_app_misconfigured: 'Needs fixing',
+  system_provider_app_disabled: 'Turned off',
+  system_provider_app_none: 'Not set up',
   system_provider_app_workspace_apps: 'Workspaces can register their own app.',
   system_provider_app_own_apps: 'Open Own apps',
 };
@@ -87,10 +87,10 @@ describe('network apps copy', () => {
     });
   }
 
-  it('says in the self-hosting guide that Settings → System shows the network apps', () => {
+  it('says in the self-hosting guide that Settings → Networks shows the network apps', () => {
     const guide = readFileSync(resolve(ROOT, 'docs/guides/self-hosting.md'), 'utf8');
     expect(guide).toContain(
-      'Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides.',
+      "Settings → System then shows the publishing SLOs, background jobs, provider incidents, and API version sunsets, and Settings → Networks shows each network's state and setup guide.",
     );
   });
 });

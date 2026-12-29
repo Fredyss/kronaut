@@ -11,6 +11,7 @@ import { DEFAULT_SOURCE_URL, type ServerConfig } from '../src/base/config/config
 import { installJobQueue } from '../src/infrastructure/jobs/job-queue.ts';
 import { type StartedServer, startServer } from '../src/start.ts';
 import { type StartedBroker, startBroker } from '../src/start-broker.ts';
+import { OWNER } from './env.ts';
 import { type Seeded, seed } from './seed.ts';
 
 const WEB_DIR = resolve(import.meta.dirname, '../../web/dist/web');
@@ -63,7 +64,7 @@ function config(
     workerId: 'e2e-api',
     webDir: WEB_DIR,
     smtp: null,
-    instanceAdmins: [],
+    instanceAdmins: [OWNER.email],
     sourceUrl: DEFAULT_SOURCE_URL,
     brokerSocket: join(dataDir, 'broker.sock'),
   };

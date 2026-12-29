@@ -1,6 +1,7 @@
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
+import { expect } from 'vitest';
 import { App, createApp } from '../../../app.tsx';
 import type { ProviderAppState } from './queries.ts';
 
@@ -79,16 +80,7 @@ export const PROVIDER_APPS: readonly ProviderAppState[] = [
   providerApp('youtube', 'none'),
 ];
 
-const STATUS = '/v1/workspaces/ws_1/system';
 const APPS = '/v1/workspaces/ws_1/system/provider-apps';
-const WINDOW = { autoTotal: 0, duplicates: 0, onTimePct: null, unconfirmedPct: null };
-const SYSTEM_STATUS = {
-  broker: 'ok',
-  slo: { day: WINDOW, week: WINDOW, targets: { duplicates: 0, onTimePct: 99, unconfirmedPct: 1 } },
-  cron: [],
-  incidents: [],
-  apiVersions: [],
-};
 const ME = {
   user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
   instanceAdmin: true,
@@ -114,34 +106,33 @@ export const CAVEAT_TEXT: Readonly<Record<SetupCaveatKind, string>> = {
     'The network reviews the app before it gives you its ID and secret. After approval the app starts with trial access, and posts it creates are visible only to you until the network upgrades the app.',
 };
 
-export function mount(providers: readonly ProviderAppState[]): void {
+export function mount(providers: readonly ProviderAppState[], provider: string): void {
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const path = new URL((input as Request).url).pathname;
       if (path === '/v1/me') return Response.json(ME);
-      if (path === STATUS) return Response.json(SYSTEM_STATUS);
       if (path === APPS) return Response.json({ providers });
       return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
     },
   });
   const { router, queryClient } = createApp(
     client,
-    createMemoryHistory({ initialEntries: ['/settings/system'] }),
+    createMemoryHistory({ initialEntries: [`/settings/networks/${provider}`] }),
   );
   render(<App router={router} queryClient={queryClient} client={client} />);
 }
 
-export async function card(name = 'Instagram'): Promise<HTMLElement> {
-  const region = await screen.findByRole('region', { name: 'Network apps' });
-  await within(region).findByText(name, { selector: 'div' });
-  return region;
+export async function guide(name: string): Promise<HTMLElement> {
+  const heading = await screen.findByRole('heading', { name: 'Set up the app' });
+  const section = heading.closest('section');
+  expect(section?.getAttribute('aria-label')).toBe(name);
+  return section as HTMLElement;
 }
 
 export async function appGuide(app: ProviderAppState, name: string): Promise<HTMLElement> {
-  mount([app]);
-  const region = await card(name);
-  return within(region).getByRole('region', { name });
+  mount([app], app.provider);
+  return guide(name);
 }
 
 export function steps(section: HTMLElement): string[] {

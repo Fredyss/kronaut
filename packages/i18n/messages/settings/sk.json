@@ -56,6 +56,7 @@
   "settings_password_or_code_incorrect": "Súčasné heslo alebo kód nie je správny.",
   "settings_password_changed": "Heslo je zmenené. Ostatné zariadenia boli odhlásené.",
   "settings_password_failed": "Heslo sa nezmenilo. Skúste to znova.",
+  "settings_networks_nav": "Siete",
   "settings_system_title": "Systém",
   "settings_tags_title": "Štítky",
   "settings_tags_intro": "Interné označenia na hľadanie a zoskupovanie príspevkov. Nikdy sa neuverejňujú.",

@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 
-const FOCUSABLE = 'input:not([disabled]), button:not([disabled])';
+const FOCUSABLE = 'a[href], input:not([disabled]), button:not([disabled])';
 
 export function trapTab(event: KeyboardEvent<HTMLDivElement>): void {
   if (event.key !== 'Tab') return;
