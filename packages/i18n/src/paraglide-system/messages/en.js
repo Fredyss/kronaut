@@ -231,7 +231,7 @@ export const system_guide_caveat_legal_entity = /** @type {(inputs: System_Guide
 };
 
 export const system_guide_caveat_login_availability = /** @type {(inputs: System_Guide_Caveat_Login_AvailabilityInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on.`)
+	return /** @type {LocalizedString} */ (`The network says newly created apps can't use the login Kronaut needs. If your app's setup doesn't offer it, you can't connect an account yet.`)
 };
 
 export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_Caveat_Paid_UsageInputs) => LocalizedString} */ () => {
@@ -327,27 +327,27 @@ export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Fac
 };
 
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app of the Business type and add the Instagram use case with "API setup with Instagram login".`)
+	return /** @type {LocalizedString} */ (`In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Open Use cases, then Customize, and look for "API setup with Instagram login". If the app offers only "API setup with Unified login", stop here: Kronaut can't connect through it yet.`)
 };
 
 export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Give the use case the permissions listed below.`)
+	return /** @type {LocalizedString} */ (`Add the permissions listed below to the use case.`)
 };
 
 export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_Instagram_Step_3Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`In the business login settings, add the callback URL below as a redirect URI. It must match exactly.`)
+	return /** @type {LocalizedString} */ (`In "API setup with Instagram login", open "Set up Instagram business login", then "Business login settings". Add the callback URL below under "OAuth redirect URIs". It must match exactly.`)
 };
 
 export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`In the same settings, set the deauthorize callback URL to ${i?.deauthorizeUrl} and the data deletion request URL to ${i?.deletionUrl}.`)
+	return /** @type {LocalizedString} */ (`In the same settings, set the "Deauthorize callback URL" to ${i?.deauthorizeUrl} and the "Data deletion request URL" to ${i?.deletionUrl}, then save.`)
 };
 
 export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Add a public Instagram professional account as an Instagram Tester.`)
+	return /** @type {LocalizedString} */ (`Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instagram's website, in its settings under "Tester Invites".`)
 };
 
 export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_Instagram_Step_6Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.`)
+	return /** @type {LocalizedString} */ (`In "Business login settings", copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.`)
 };
 
 export const system_guide_linkedin_step_1 = /** @type {(inputs: System_Guide_Linkedin_Step_1Inputs) => LocalizedString} */ () => {

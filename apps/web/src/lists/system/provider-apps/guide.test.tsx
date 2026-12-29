@@ -148,7 +148,11 @@ describe('provider setup guides', () => {
     for (const [index, kind] of kinds.entries()) {
       const item = items[index] as HTMLElement;
       expect(within(item).getByText(CAVEAT_TEXT[kind])).toBeDefined();
-      expect(within(item).getByText('Checked Oct 23, 2026')).toBeDefined();
+      expect(
+        within(item).getByText(
+          kind === 'login_availability' ? 'Checked Dec 29, 2026' : 'Checked Oct 23, 2026',
+        ),
+      ).toBeDefined();
     }
   });
 

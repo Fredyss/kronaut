@@ -18,16 +18,16 @@ const ENGLISH = {
 const GUIDE_ENGLISH = {
   system_guide_steps_title: 'Set up the app',
   system_guide_instagram_step_1:
-    'In Meta for Developers, create an app of the Business type and add the Instagram use case with "API setup with Instagram login".',
-  system_guide_instagram_step_2: 'Give the use case the permissions listed below.',
+    'In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Open Use cases, then Customize, and look for "API setup with Instagram login". If the app offers only "API setup with Unified login", stop here: Kronaut can\'t connect through it yet.',
+  system_guide_instagram_step_2: 'Add the permissions listed below to the use case.',
   system_guide_instagram_step_3:
-    'In the business login settings, add the callback URL below as a redirect URI. It must match exactly.',
+    'In "API setup with Instagram login", open "Set up Instagram business login", then "Business login settings". Add the callback URL below under "OAuth redirect URIs". It must match exactly.',
   system_guide_instagram_step_4:
-    'In the same settings, set the deauthorize callback URL to {deauthorizeUrl} and the data deletion request URL to {deletionUrl}.',
+    'In the same settings, set the "Deauthorize callback URL" to {deauthorizeUrl} and the "Data deletion request URL" to {deletionUrl}, then save.',
   system_guide_instagram_step_5:
-    'Add a public Instagram professional account as an Instagram Tester.',
+    'Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instagram\'s website, in its settings under "Tester Invites".',
   system_guide_instagram_step_6:
-    'Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.',
+    'In "Business login settings", copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.',
   system_guide_x_com_step_1:
     'In the X developer console, create an app and set up OAuth 2.0 user authentication with the type "Web App, Automated App or Bot".',
   system_guide_x_com_step_2:
@@ -49,7 +49,7 @@ const GUIDE_ENGLISH = {
   system_guide_caveat_legal_entity:
     'The network gives API access only to a registered company or other legal entity.',
   system_guide_caveat_login_availability:
-    "The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on.",
+    "The network says newly created apps can't use the login Kronaut needs. If your app's setup doesn't offer it, you can't connect an account yet.",
   system_guide_command: 'Register the app on the server',
   system_guide_command_hint:
     'Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret.',

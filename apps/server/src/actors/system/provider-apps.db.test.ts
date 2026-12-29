@@ -251,7 +251,7 @@ describe('system.provider_apps entries', () => {
         'instagram_business_manage_insights',
       ],
       setupCaveats: [
-        { kind: 'login_availability', checked: '2026-10-23' },
+        { kind: 'login_availability', checked: '2026-12-29' },
         { kind: 'app_review', checked: '2026-10-23' },
         { kind: 'business_verification', checked: '2026-10-23' },
       ],

@@ -233,7 +233,7 @@ export const system_guide_caveat_legal_entity = /** @type {(inputs: System_Guide
 };
 
 export const system_guide_caveat_login_availability = /** @type {(inputs: System_Guide_Caveat_Login_AvailabilityInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sieť nemusí novovytvorenej aplikácii ponúknuť svoje prihlasovanie. Skôr než budete pokračovať, overte, že ho nastavenie vašej aplikácie stále ponúka.`)
+	return /** @type {LocalizedString} */ (`Sieť uvádza, že nové aplikácie nemôžu používať prihlasovanie, ktoré Kronaut potrebuje. Ak ho nastavenie vašej aplikácie neponúka, účet sa zatiaľ pripojiť nedá.`)
 };
 
 export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_Caveat_Paid_UsageInputs) => LocalizedString} */ () => {
@@ -329,27 +329,27 @@ export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Fac
 };
 
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V Meta for Developers vytvorte aplikáciu typu Business a pridajte do nej prípad použitia Instagram s možnosťou „API setup with Instagram login“.`)
+	return /** @type {LocalizedString} */ (`V Meta for Developers otvorte aplikáciu, ktorá už má Instagram login, alebo vytvorte novú s prípadom použitia „Manage messaging & content on Instagram“. Otvorte Use cases, potom Customize a nájdite „API setup with Instagram login“. Ak aplikácia ponúka len „API setup with Unified login“, ďalej nepokračujte: Kronaut sa cez ňu zatiaľ pripojiť nevie.`)
 };
 
 export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Prípadu použitia udeľte oprávnenia uvedené nižšie.`)
+	return /** @type {LocalizedString} */ (`Do prípadu použitia pridajte oprávnenia uvedené nižšie.`)
 };
 
 export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_Instagram_Step_3Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V nastaveniach business login pridajte URL spätného volania uvedenú nižšie ako redirect URI. Musí sa zhodovať presne.`)
+	return /** @type {LocalizedString} */ (`V časti „API setup with Instagram login“ otvorte „Set up Instagram business login“ a potom „Business login settings“. Do „OAuth redirect URIs“ pridajte URL spätného volania uvedenú nižšie. Musí sa zhodovať presne.`)
 };
 
 export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`V tých istých nastaveniach zadajte ako URL spätného volania pri zrušení autorizácie ${i?.deauthorizeUrl} a ako URL žiadosti o vymazanie údajov ${i?.deletionUrl}.`)
+	return /** @type {LocalizedString} */ (`V tých istých nastaveniach zadajte do poľa „Deauthorize callback URL“ adresu ${i?.deauthorizeUrl} a do poľa „Data deletion request URL“ adresu ${i?.deletionUrl}. Potom nastavenia uložte.`)
 };
 
 export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pridajte verejný profesionálny účet Instagramu ako Instagram Tester.`)
+	return /** @type {LocalizedString} */ (`V časti App roles, Roles pridajte každý účet Instagramu ako Instagram Tester. Musí to byť verejný profesionálny účet. Účet pozvánku prijme na webe Instagramu, v nastaveniach v časti „Tester Invites“.`)
 };
 
 export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_Instagram_Step_6Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Skopírujte Instagram app ID a Instagram app secret, nie tie od Mety, a na serveri spustite príkaz uvedený nižšie.`)
+	return /** @type {LocalizedString} */ (`V „Business login settings“ skopírujte Instagram app ID a Instagram app secret, nie tie od Mety, a na serveri spustite príkaz uvedený nižšie.`)
 };
 
 export const system_guide_linkedin_step_1 = /** @type {(inputs: System_Guide_Linkedin_Step_1Inputs) => LocalizedString} */ () => {
