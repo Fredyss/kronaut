@@ -8,6 +8,7 @@ import { CommandError } from './errors.ts';
 import {
   type AppSecrets,
   CLI,
+  foreignKeyViolation,
   insertInstanceApp,
   instanceApps,
   lockRegistration,
@@ -15,19 +16,13 @@ import {
   refuseExisting,
   restoreApp,
   sealSecrets,
+  uniqueViolation,
 } from './provider-app-store.ts';
 
 export interface KeyListing {
   readonly kid: string;
   readonly status: string;
   readonly createdAt: Date;
-}
-
-const FOREIGN_KEY = '23503';
-const UNIQUE = '23505';
-
-function violates(err: unknown, code: string): boolean {
-  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === code;
 }
 
 function metadataUrl(provider: string, publicUrl: URL): string {
@@ -114,7 +109,7 @@ export async function registerMetadataApp(
 }
 
 function clientIdTaken(err: unknown): unknown {
-  return violates(err, UNIQUE) ? new CommandError((m) => m.client_id_taken({})) : err;
+  return uniqueViolation(err) ? new CommandError((m) => m.client_id_taken({})) : err;
 }
 
 export async function registerSecretApp(
@@ -126,9 +121,9 @@ export async function registerSecretApp(
   const given = typeof secrets === 'string' ? { clientSecret: secrets } : secrets;
   const register = deps.db.withActor(CLI, async (trx) => {
     await lockRegistration(trx, provider);
-    const existing = instanceApps(trx, provider).where((eb) =>
-      eb.or([eb('status', '=', 'active'), eb('client_id', '=', clientId)]),
-    );
+    const existing = instanceApps(trx, provider)
+      .select('client_id')
+      .where((eb) => eb.or([eb('status', '=', 'active'), eb('client_id', '=', clientId)]));
     refuseExisting(await existing.executeTakeFirst(), provider);
     const appId = await insertInstanceApp(trx, provider, clientId);
     await trx
@@ -220,7 +215,7 @@ export async function deleteKey(
       await trx.deleteFrom('provider_app_keys').where('id', '=', key.id).execute();
     });
   } catch (err) {
-    if (violates(err, FOREIGN_KEY)) {
+    if (foreignKeyViolation(err)) {
       throw new CommandError((m) => m.key_in_use({ kid }));
     }
     throw err;

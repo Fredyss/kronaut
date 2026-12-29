@@ -6,6 +6,7 @@ import {
   registerCommandLine,
   registrableProviders,
   registrationShape,
+  removeCommandLine,
   replaceSecretCommandLine,
   type StdinLine,
 } from './registration.ts';
@@ -159,6 +160,14 @@ describe('replaceSecretCommandLine', () => {
     ['nope', null],
   ])('builds the %s command', (provider, line) => {
     expect(replaceSecretCommandLine(provider)).toBe(line);
+  });
+});
+
+describe('removeCommandLine', () => {
+  it('names only the provider', () => {
+    expect(removeCommandLine('x_com')).toBe(
+      'docker compose run --rm cli kronaut provider-app remove x_com',
+    );
   });
 });
 

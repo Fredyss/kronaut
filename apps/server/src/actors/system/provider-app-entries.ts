@@ -4,6 +4,7 @@ import { metaCallbackUrls } from '../../base/providers/meta-callbacks.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import {
   registerCommandLine,
+  removeCommandLine,
   replaceSecretCommandLine,
 } from '../../base/providers/registration.ts';
 import type { InstanceAppState } from './provider-app-state.ts';
@@ -48,6 +49,7 @@ export function providerEntries(
         setupCaveats: [...(manifest.setupCaveats ?? [])],
         command,
         replaceSecretCommand: replaceSecretCommandLine(manifest.id),
+        removeCommand: removeCommandLine(manifest.id),
       },
     ];
   });

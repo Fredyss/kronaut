@@ -12,6 +12,18 @@ export interface ProviderAppCommandDeps {
   readonly logger: Logger;
 }
 
+function hasCode(err: unknown, code: string): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === code;
+}
+
+export function foreignKeyViolation(err: unknown): boolean {
+  return hasCode(err, '23503');
+}
+
+export function uniqueViolation(err: unknown): boolean {
+  return hasCode(err, '23505');
+}
+
 export function instanceApps(trx: TenantDb, provider: string) {
   return trx
     .selectFrom('provider_apps')
@@ -21,6 +33,15 @@ export function instanceApps(trx: TenantDb, provider: string) {
     .where('workspace_id', 'is', null);
 }
 
+export function preferredApp(trx: TenantDb, provider: string) {
+  return instanceApps(trx, provider)
+    .orderBy(sql`status = 'active'`, 'desc')
+    .orderBy(sql`status = 'misconfigured'`, 'desc')
+    .orderBy('created_at', 'desc')
+    .orderBy('id', 'desc')
+    .limit(1);
+}
+
 export async function lockRegistration(trx: TenantDb, provider: string): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtextextended(${`provider_app_register:${provider}`}, 0))`.execute(
     trx,
@@ -28,12 +49,12 @@ export async function lockRegistration(trx: TenantDb, provider: string): Promise
 }
 
 export function refuseExisting(
-  existing: { readonly id: string } | undefined,
+  existing: { readonly id: string; readonly client_id: string } | undefined,
   provider: string,
 ): void {
   if (existing === undefined) return;
-  const id = existing.id;
-  throw new CommandError((m) => m.provider_app_exists({ provider, id }));
+  const { id, client_id: clientId } = existing;
+  throw new CommandError((m) => m.provider_app_exists({ provider, id, clientId }));
 }
 
 export async function insertInstanceApp(
