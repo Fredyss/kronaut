@@ -65,7 +65,7 @@ function usage(m: CliMessages): string {
     '  kronaut backup run --dir <dir>',
     '  kronaut backup schedule --dir <dir>',
     ...registrations().map(([provider, shape]) => registerUsageLine(m, provider, shape)),
-    `${'  kronaut provider-app replace-secret <provider>'.padEnd(REGISTER_LINE_WIDTH)} (${m.usage_replace_secret_stdin({})})`,
+    `${'  kronaut provider-app replace-secret <provider> [--client-id <client id>]'.padEnd(REGISTER_LINE_WIDTH)} (${m.usage_replace_secret_stdin({})})`,
     '  kronaut provider-app remove <provider> [--client-id <client id>]',
     '  kronaut provider-app key create <app-id>',
     '  kronaut provider-app key activate <app-id> <kid>',

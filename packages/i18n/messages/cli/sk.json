@@ -49,7 +49,7 @@
       "selectors": ["provider"],
       "match": {
         "provider=bluesky": "aplikácia pre {provider} je už zaregistrovaná: {id}; ak ju chcete zaregistrovať znova, najprv spustite provider-app remove {provider} --client-id {clientId}",
-        "provider=*": "aplikácia pre {provider} je už zaregistrovaná: {id}; tajný kľúč vymeníte príkazom provider-app replace-secret {provider}, a ak ju chcete zaregistrovať znova, najprv spustite provider-app remove {provider} --client-id {clientId}"
+        "provider=*": "aplikácia pre {provider} je už zaregistrovaná: {id}; tajný kľúč vymeníte príkazom provider-app replace-secret {provider} --client-id {clientId}, a ak ju chcete zaregistrovať znova, najprv spustite provider-app remove {provider} --client-id {clientId}"
       }
     }
   ],
@@ -57,7 +57,10 @@
   "provider_app_not_found": "žiadna aplikácia siete nemá toto id",
   "provider_app_missing": "na tomto serveri nie je zaregistrovaná žiadna aktívna aplikácia pre {provider}",
   "provider_app_none": "taká aplikácia pre {provider} nie je na tomto serveri zaregistrovaná",
-  "provider_app_in_use": "k aplikácii {clientId} pre {provider} patrí kanál, preto ju nemožno odstrániť; nič sa nezmenilo. Inú aplikáciu pre {provider} odstránite, ak ju uvediete cez --client-id",
+  "provider_app_in_use": "k aplikácii {clientId} pre {provider} patrí kanál, preto ju nemožno odstrániť; nič sa nezmenilo",
+  "provider_app_choose": "tento server má pre {provider} viac aplikácií: {list}. Uveďte jednu z nich cez --client-id; nič sa nezmenilo",
+  "provider_app_second": "aplikácia {clientId} pre {provider} je aktívna a pri dvoch aktívnych aplikáciách by sa nikto nemohol pripojiť; nič sa nezmenilo. Ak je {clientId} nesprávna aplikácia, najprv ju odstráňte. Inak znova pripojte kanály druhej aplikácie; nové pripojenie použije {clientId}",
+  "provider_app_off": "aplikácia {clientId} pre {provider} je vypnutá; ak ju chcete zaregistrovať znova, najprv spustite provider-app remove {provider} --client-id {clientId}",
   "review_state_invalid": "stav posúdenia musí byť unknown, development, in_review, approved alebo limited",
   "expected_review_args": "zadajte sieť a stav posúdenia",
   "key_not_found": "táto aplikácia nemá kľúč s týmto kid",

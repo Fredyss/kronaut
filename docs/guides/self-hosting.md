@@ -257,7 +257,9 @@ Bluesky has no secret. If Settings → Networks shows **Setup not finished** or 
 docker compose run --rm cli kronaut provider-app remove instagram
 ```
 
-It refuses while a channel belongs to the app, also a disconnected one, because the network ties a channel's sign-in to the app ID. With a wrong ID nobody could connect, so that doesn't get in the way. A Bluesky app that has channels can't move to a new address yet, so settle on `KRONAUT_PUBLIC_URL` before you connect them. If a network has two apps on this server, add `--client-id <id>` to name the one to remove.
+It refuses while a channel belongs to the app, also a disconnected one, because the network ties a channel's sign-in to the app ID. With a wrong ID nobody could connect, so that doesn't get in the way. A Bluesky app that has channels can't move to a new address yet, so settle on `KRONAUT_PUBLIC_URL` before you connect them.
+
+If a network has two apps on this server and it isn't clear which one you mean, `replace-secret` and `remove` refuse and list them. Add `--client-id <id>` to name one. An app that needs fixing can't come back beside an active one, because nobody could connect with two. If the active app is the wrong one, remove it and replace the secret then. If it is the right one, connect the other app's channels again; the new connection uses the active app. Some networks, such as LinkedIn and TikTok, give each app its own ID for an account. There you get a new channel, so move the scheduled posts to it.
 
 Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. `register` also creates the key it signs in with; the commands to change that key are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
 
