@@ -1,6 +1,6 @@
 const RUN_MAX = 100;
 const NOT_DRAWN = /[\p{Cc}\p{Cf}\p{Co}\p{Default_Ignorable_Code_Point}]/gu;
-const RUNS = /\p{M}+/gu;
+const RUNS = /[\p{M}\p{Cs}]+/gu;
 
 function* stringsIn(body: unknown): Generator<string> {
   const left: unknown[] = [body];
@@ -14,7 +14,8 @@ function* stringsIn(body: unknown): Generator<string> {
 }
 
 // Normalizing takes quadratic time in the length of a run of combining marks, and no language writes a long one.
-// Neighbouring text nodes are joined later, so the runs that start a string count together.
+// Neighbouring text nodes are joined later, so the runs that start a string count together,
+// and half a surrogate pair counts as a mark, because the join can complete it to one.
 export function hasLongMarkRun(body: unknown): boolean {
   let leading = 0;
   for (const text of stringsIn(body)) {

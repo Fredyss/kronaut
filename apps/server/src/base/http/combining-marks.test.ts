@@ -45,6 +45,12 @@ describe('long runs of combining marks in a request body', () => {
     expect(hasLongMarkRun(docOf(['a', marks(50), 'b', marks(50)]))).toBe(false);
   });
 
+  it('sees a run whose text nodes join through halves of a surrogate pair', () => {
+    const nodes = Array.from({ length: 10 }, () => `\udd65${marks(50)}\ud834`);
+    expect(hasLongMarkRun(docOf(nodes))).toBe(true);
+    expect(hasLongMarkRun({ text: '\u{1F600}'.repeat(500) })).toBe(false);
+  });
+
   it('walks a very deep body without running out of stack', () => {
     const depth = 200_000;
     expect(hasLongMarkRun(JSON.parse('['.repeat(depth) + ']'.repeat(depth)))).toBe(false);
