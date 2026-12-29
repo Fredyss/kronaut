@@ -61,7 +61,7 @@ export const INSTAGRAM_STEPS = [
   'In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Look for "API setup with Instagram login" under Use cases, Customize, or under Instagram in the left menu of a Business-type app. If it is in neither place, stop here: Kronaut can\'t connect through "API setup with Unified login" yet.',
   'Give the app the permissions listed below.',
   'In "API setup with Instagram login", open "Set up Instagram business login", then "Business login settings". Add the callback URL below under "OAuth redirect URIs". It must match exactly.',
-  'In the same settings, set the "Deauthorize callback URL" to https://kronaut.example.test/v1/meta/instagram/deauthorize and the "Data deletion request URL" to https://kronaut.example.test/v1/meta/instagram/deletion, then save.',
+  'Look at the next two fields first. If they already hold another service\'s addresses, use a different app, because replacing them cuts that service off from Meta\'s requests. Otherwise set the "Deauthorize callback URL" to https://kronaut.example.test/v1/meta/instagram/deauthorize and the "Data deletion request URL" to https://kronaut.example.test/v1/meta/instagram/deletion, then save.',
   'Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instagram\'s website, in its settings under "Tester Invites".',
   'In "Business login settings", copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.',
 ];

@@ -23,7 +23,7 @@ const GUIDE_ENGLISH = {
   system_guide_instagram_step_3:
     'In "API setup with Instagram login", open "Set up Instagram business login", then "Business login settings". Add the callback URL below under "OAuth redirect URIs". It must match exactly.',
   system_guide_instagram_step_4:
-    'In the same settings, set the "Deauthorize callback URL" to {deauthorizeUrl} and the "Data deletion request URL" to {deletionUrl}, then save.',
+    'Look at the next two fields first. If they already hold another service\'s addresses, use a different app, because replacing them cuts that service off from Meta\'s requests. Otherwise set the "Deauthorize callback URL" to {deauthorizeUrl} and the "Data deletion request URL" to {deletionUrl}, then save.',
   system_guide_instagram_step_5:
     'Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instagram\'s website, in its settings under "Tester Invites".',
   system_guide_instagram_step_6:

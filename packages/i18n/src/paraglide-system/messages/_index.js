@@ -925,7 +925,7 @@ export const system_guide_instagram_step_3 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "In the same settings, set the \"Deauthorize callback URL\" to {deauthorizeUrl} and the \"Data deletion request URL\" to {deletionUrl}, then save." |
+* | "Look at the next two fields first. If they already hold another service's addresses, use a different app, because replacing them cuts that service off from M..." |
 *
 * @param {System_Guide_Instagram_Step_4Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

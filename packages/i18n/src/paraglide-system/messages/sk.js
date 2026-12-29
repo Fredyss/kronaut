@@ -341,7 +341,7 @@ export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_In
 };
 
 export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`V tých istých nastaveniach zadajte do poľa „Deauthorize callback URL“ adresu ${i?.deauthorizeUrl} a do poľa „Data deletion request URL“ adresu ${i?.deletionUrl}. Potom nastavenia uložte.`)
+	return /** @type {LocalizedString} */ (`Najprv sa pozrite na ďalšie dve polia. Ak v nich už sú adresy inej služby, použite inú aplikáciu, pretože po ich nahradení by tá služba prestala dostávať požiadavky od Mety. Inak zadajte do poľa „Deauthorize callback URL“ adresu ${i?.deauthorizeUrl} a do poľa „Data deletion request URL“ adresu ${i?.deletionUrl}. Potom nastavenia uložte.`)
 };
 
 export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {

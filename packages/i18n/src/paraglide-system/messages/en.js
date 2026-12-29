@@ -339,7 +339,7 @@ export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_In
 };
 
 export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`In the same settings, set the "Deauthorize callback URL" to ${i?.deauthorizeUrl} and the "Data deletion request URL" to ${i?.deletionUrl}, then save.`)
+	return /** @type {LocalizedString} */ (`Look at the next two fields first. If they already hold another service's addresses, use a different app, because replacing them cuts that service off from Meta's requests. Otherwise set the "Deauthorize callback URL" to ${i?.deauthorizeUrl} and the "Data deletion request URL" to ${i?.deletionUrl}, then save.`)
 };
 
 export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
