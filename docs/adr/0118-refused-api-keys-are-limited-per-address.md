@@ -1,6 +1,6 @@
 # ADR-0118: Refused API keys are limited per client address
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0119](0119-refused-api-keys-are-limited-per-address.md)
 - **Date:** 2026-12-29
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
