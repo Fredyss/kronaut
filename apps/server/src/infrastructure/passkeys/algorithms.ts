@@ -6,12 +6,23 @@ type Key = ReturnType<typeof decodeCredentialPublicKey>;
 const { COSEKEYS, COSECRV } = cose;
 const RSA_MIN_BYTES = 256;
 
+function isBytes(value: unknown): value is Uint8Array {
+  return value instanceof Uint8Array && value.length > 0;
+}
+
 function onCurve(curve: number) {
-  return (key: Key) => cose.isCOSEPublicKeyEC2(key) && key.get(COSEKEYS.crv) === curve;
+  return (key: Key) =>
+    cose.isCOSEPublicKeyEC2(key) &&
+    key.get(COSEKEYS.crv) === curve &&
+    isBytes(key.get(COSEKEYS.x)) &&
+    isBytes(key.get(COSEKEYS.y));
 }
 
 function ofLength(bytes: number) {
-  return (key: Key) => cose.isCOSEPublicKeyAKP(key) && key.get(COSEKEYS.pub)?.length === bytes;
+  return (key: Key) => {
+    const pub = cose.isCOSEPublicKeyAKP(key) ? key.get(COSEKEYS.pub) : undefined;
+    return isBytes(pub) && pub.length === bytes;
+  };
 }
 
 function longRsa(key: Key): boolean {

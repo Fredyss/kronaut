@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { isoCBOR } from '@simplewebauthn/server/helpers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type NewPasskeyAnswer, readNewPasskey } from './new-passkey.ts';
 import {
@@ -12,6 +13,7 @@ import {
 
 const SITE = { rpId: 'kronaut.example.test', origin: 'https://kronaut.example.test' };
 const CHALLENGE = randomBytes(56);
+const UNSUPPORTED = { kind: 'refused', reason: 'unsupported' };
 
 // Signed by a certificate that names a revocation list at http://crl.kronaut.example.test/list.crl. The library accepts it.
 const RECORDED_CHALLENGE = Buffer.from('a recorded challenge');
@@ -54,14 +56,46 @@ describe('reading a new passkey (AUTH-07)', () => {
     },
   );
 
-  it('refuses a kind of key that was not offered', async () => {
-    const short = ['EdDSA', 'RS256 short', 'RS256 one bit short'] as const;
-    const mislabelled = MISLABELLED.map(([name, named]) => makeTestPasskey(name, { named }));
-    for (const passkey of [...short.map((name) => makeTestPasskey(name)), ...mislabelled]) {
-      expect(await read(register(passkey))).toEqual({
-        ...{ kind: 'refused', reason: 'unsupported' },
-      });
-    }
+  it.each(['EdDSA', 'RS256 short', 'RS256 one bit short'] as const)(
+    'refuses a kind of key that was not offered: %s',
+    async (name) => {
+      expect(await read(register(makeTestPasskey(name)))).toEqual(UNSUPPORTED);
+    },
+  );
+
+  it.each(MISLABELLED)('refuses a %s key that calls itself %s', async (name, named) => {
+    expect(await read(register(makeTestPasskey(name, { named })))).toEqual(UNSUPPORTED);
+  });
+
+  it.each<[string, [number, number | string | Uint8Array<ArrayBuffer>][]]>([
+    [
+      'an ES256 key without its point',
+      [
+        [1, 2],
+        [3, -7],
+        [-1, 1],
+      ],
+    ],
+    [
+      'an ES256 key with half its point',
+      [
+        [1, 2],
+        [3, -7],
+        [-1, 1],
+        [-2, new Uint8Array(32)],
+      ],
+    ],
+    [
+      'a text for an ML-DSA key',
+      [
+        [1, 7],
+        [3, -48],
+        [-1, 'x'.repeat(1312)],
+      ],
+    ],
+  ])('refuses %s, which could never sign in', async (_what, parts) => {
+    const publicKey = Buffer.from(isoCBOR.encode(new Map(parts)));
+    expect(await read(register({ ...makeTestPasskey(), publicKey }))).toEqual(UNSUPPORTED);
   });
 
   it('refuses another challenge', async () => {

@@ -111,7 +111,7 @@ export interface TestPasskey {
   sign(data: Uint8Array): Buffer;
 }
 
-// `named` puts the label of another algorithm on the key.
+// `named` puts the label of another algorithm on the key, which then signs as that one where it can.
 export function makeTestPasskey(
   name: TestAlgorithm = 'ES256',
   {
@@ -122,13 +122,14 @@ export function makeTestPasskey(
   const kind: Kind = KINDS[name];
   const { privateKey, publicKey } = kind.make();
   const jwk = publicKey.export({ format: 'jwk' });
-  const algorithm = KINDS[named].id;
+  const { id: algorithm, digest: wanted } = KINDS[named];
+  const digest = kind.digest === null ? null : (wanted ?? kind.digest);
   const cose = new Map([...kind.cose(jwk), [COSE.alg, algorithm] as const]);
   return {
     credentialId: randomBytes(32),
     publicKey: Buffer.from(isoCBOR.encode(cose)),
     ...{ algorithm, synced },
-    sign: (data) => sign(kind.digest, data, privateKey),
+    sign: (data) => sign(digest, data, privateKey),
   };
 }
 

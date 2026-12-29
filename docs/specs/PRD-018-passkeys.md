@@ -334,7 +334,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 Two new packages, both MIT:
 
 - **`@simplewebauthn/server` 14.2.1** checks the answers. OWASP advises against writing this check oneself. It checks type, challenge, origin, host, presence, user verification and signature.
-  - **`infrastructure/passkeys` adds what it doesn't** (tried with 14.2.1): it refuses `crossOrigin: true` and any `topOrigin`, a wrong user handle and a changed "may sync". It also refuses RSA keys under 2048 bits, which is this plan's own rule. The library throws for a synced passkey whose counter falls, so the counter is judged under the lock instead.
+  - **`infrastructure/passkeys` adds what it doesn't** (tried with 14.2.1): it refuses `crossOrigin: true` and any `topOrigin`, a wrong user handle and a changed "may sync". It also refuses RSA keys under 2048 bits, which is this plan's own rule, and a key whose kind, curve or length isn't that of the algorithm it names. The library throws for a synced passkey whose counter falls, so the counter is judged under the lock instead.
   - It brings about 20 small packages, all under allowed licences, most for attestation certificates that Kronaut doesn't ask for.
   - It can fetch revocation lists named in such a certificate. That would be a request to an address a stranger chose, past `packages/egress`. So `infrastructure/passkeys` lets only the formats `none` and `packed` without certificates reach the library, never starts its metadata services, and a test holds that nothing is fetched.
   - `readNewPasskey` passes only the algorithms offered; the library's own default list isn't used.
