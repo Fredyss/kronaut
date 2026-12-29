@@ -37,7 +37,7 @@ When it is done:
 | [ADR-0106](../adr/0106-team-members-join-by-invite.md)'s build | more than one member, removal, and the step that stops a removed person's posts |
 | [ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)'s build (on `main` for the server) | standing approvals for connected agents |
 
-- Slice 2 also waits for the shared passkey check of ADR-0098's sign-in passkeys, or builds it if that step isn't there yet. One module verifies both kinds; two would drift apart.
+- Slice 2 also waits for the shared passkey check of ADR-0098's sign-in passkeys, or builds it if that step isn't there yet. One module verifies both kinds; two would drift apart. A sign-off key has its own user handle, never the user id that sign-in passkeys use ([PRD-018](PRD-018-passkeys.md)).
 - If one of these lands differently from its plan, the slice that needs it says so in its PR and updates this file first.
 - While slices 3 to 5 are open, nothing else works on `apps/server/src/steps/publish/`, `flow/posts/schedule/` or `policy/approval-policy/`.
 
