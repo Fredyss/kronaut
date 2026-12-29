@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BrokerClient } from '../../../base/broker/client.ts';
 import { createTestInstance, loginAs } from '../../../base/http/testing.ts';
 import { openWebhookSecrets } from '../../../infrastructure/credentials/webhook-secret.ts';
-import { whileDemoted } from '../../../testing/lock-wait.ts';
+import { whileDemoted, whileHeld } from '../../../testing/lock-wait.ts';
 import { callHooks, type HookFixture, SYSTEM, startHooks, stopHooks } from '../testing.ts';
 import { WORKSPACE_MAX } from './limits.ts';
 
@@ -418,5 +418,52 @@ describe('a role lost while the request waits', () => {
     );
     expect(status).toBe(403);
     expect(await all()).toEqual(before);
+  });
+});
+
+describe('a role lost while the broker waits', () => {
+  it('changes the URL one write late, but shows the new secret to nobody', async () => {
+    const { json } = await create();
+    const endpointId = internalId(json?.id);
+    const reach = (scope: string) =>
+      fixture.root.withActor(SYSTEM, (trx) =>
+        trx
+          .updateTable('memberships')
+          .set({ resource_scope: scope })
+          .where('workspace_id', '=', fixture.workspaceId)
+          .where('role', '=', 'admin')
+          .execute(),
+      );
+    const url = 'https://hooks.example.test/moved-late';
+    const held = Promise.withResolvers<void>();
+    // Chained here, because the broker's client refuses a call that starts inside a transaction, as the one below is.
+    const asked = held.promise.then(() =>
+      callHooks(
+        fixture,
+        { cookie: fixture.cookies.admin },
+        { method: 'POST', path: `/${String(json?.id)}/change-url`, body: { url } },
+      ),
+    );
+    const answer = await whileHeld(
+      fixture.root,
+      (trx) =>
+        trx
+          .selectFrom('webhook_endpoints')
+          .select('id')
+          .where('id', '=', endpointId)
+          .forUpdate()
+          .execute(),
+      () => {
+        held.resolve();
+        return asked;
+      },
+      async () => {
+        await reach('restricted');
+      },
+    );
+    await reach('workspace');
+    expect(answer.status).toBe(403);
+    expect(answer.text).not.toContain('whsec_');
+    expect(await sealedRow(endpointId)).toMatchObject({ url });
   });
 });

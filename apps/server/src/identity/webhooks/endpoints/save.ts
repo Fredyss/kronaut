@@ -89,13 +89,13 @@ function whoOf({ ctx, userId }: EndpointActor) {
   return { userId, requestId: ctx.requestId };
 }
 
+// Reads the rights once more, so a secret made while they ended is shown to nobody.
 async function revealed(
   actor: EndpointActor,
   answer: { readonly endpointId: string; readonly secret: string },
 ): Promise<WithSecret> {
   const ref = { workspaceId: actor.workspaceId, endpointId: answer.endpointId };
-  const row = await actor.ctx.tenant((trx) => endpointById(trx, ref), 'read');
-  return { row, secret: answer.secret };
+  return { row: await actor.ctx.tenant((trx) => endpointById(trx, ref)), secret: answer.secret };
 }
 
 export async function createEndpoint(
