@@ -117,6 +117,8 @@
   "factor_guessed": "niekto hádal kódy tejto osoby, takže pozná jej heslo; nič sa nezmenilo. Spustite `kronaut user reset-password <email>`, počkajte, kým si osoba nastaví nové heslo, a potom spustite tento príkaz znova",
   "factor_mail_failed": "e-mail sa nepodarilo zaradiť na odoslanie; povedzte tejto osobe sami, že jej druhý faktor bol zrušený",
   "admin_without_account": "účet neexistuje: {email}",
+  "release_marked_copy": "táto databáza patrila inej inštalácii, preto sa teraz považuje za obnovenú a zatiaľ sa nič neuvoľnilo",
+  "release_again": "nechajte vlastníkov a administrátorov potvrdiť prístupy, skontrolujte pozastavené príspevky a potom znova spustite `kronaut release`",
   "release_needs_migrate": "databáza je staršia ako táto verzia, preto sa nič neuvoľnilo. Najprv spustite `kronaut migrate`",
   "restore_needs_migrate": "uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie, odkazy na posúdenie, API kľúče, agenti alebo webhooky môžu stále fungovať. Spustite `kronaut migrate` a potom znova `kronaut restore-complete`",
   "restore_check_people": "všetky relácie aj odkazy na posúdenie sú ukončené a API kľúče, agenti, trvalé schválenia a webhooky sú pozastavené, kým ich vlastník alebo administrátor jednotlivo nepotvrdí v aplikácii. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy",

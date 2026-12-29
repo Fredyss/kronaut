@@ -107,7 +107,7 @@ describe('one-time links after a restore (AUTH-06)', () => {
     const who = await newPerson(rig, 'released');
     const token = await resetLinkFor(who.id);
     await rig.rows(sql`select instance_pause()`);
-    await rig.rows(sql`select instance_release(${randomUUID()})`);
+    await rig.rows(sql`select instance_release(instance_id, null) from instance_state`);
     expect((await reset(token)).status).toBe(200);
   });
 });
