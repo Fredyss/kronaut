@@ -83,7 +83,7 @@
   - `KRONAUT_SMTP_FROM`: the sender address, required once the host is set.
   - `KRONAUT_SMTP_TLS`: `starttls` (required STARTTLS, the default), `tls` (implicit TLS, the default on port 465) or `none` (a local relay only). Certificates are always verified.
   - Every minute the worker emails each in-app notification from the last day to its recipient, in their UI language, as plain text. Delivery is at most once and best effort; the in-app notification stays the source of truth.
-  - **Account notices (`security_notice`, queue `security-notice`):** the worker also emails a person whose password was changed or reset, whose authenticator app was added, replaced, removed or cleared, who made new recovery codes, who had five wrong sign-in codes in a row, or whose sign-in codes were switched off ([Security](06-security.md)). A temporary mail error is tried up to 10 times over about 3.5 hours; a crash right after the send can send it twice. While publishing is paused the notice waits, 15 minutes at a time. It is dropped 24 hours after the event. A refused recipient, a last failed attempt and a dropped notice each log a warning with the user id only. Without SMTP the job ends without sending or a warning.
+  - **Account notices (`security_notice`, queue `security-notice`):** the worker also emails a person whose password was changed or reset, whose authenticator app was added, replaced, removed or cleared, whose passkey was added or removed, who made new recovery codes, who had five wrong sign-in codes in a row, or whose sign-in codes were switched off ([Security](06-security.md)). A temporary mail error is tried up to 10 times over about 3.5 hours; a crash right after the send can send it twice. While publishing is paused the notice waits, 15 minutes at a time. It is dropped 24 hours after the event. A refused recipient, a last failed attempt and a dropped notice each log a warning with the user id only. Without SMTP the job ends without sending or a warning.
 - **Meta data deletion and deauthorize (ADR-0057)**
   - Meta posts a `signed_request` to `/v1/meta/<provider>/deletion` or `/deauthorize`. Kronaut verifies it with that provider's app secret, answers with a status URL and a confirmation code, and the `meta_lifecycle` job does the work.
   - **Deletion:** in every workspace, the matching channels are disconnected, their tokens are deleted at once and their name, handle and profile URL are wiped. Posts stay.
@@ -179,17 +179,28 @@
   - Cron health stays out of `/readyz`: a failed maintenance run does not stop the API from serving requests, and a red probe would take the whole instance out of rotation. A failed run is logged at error level, and the admin page shows the last `cron_runs` row per task.
   - Instance-level incidents (`provider_app_incidents`) appear on the admin page; hosted also gets a status page (Phase 3).
 - **Rate limits for our own API:** per-grant and per-IP buckets in the same `rate_buckets` table. Redis is not used.
-  - An API key gets 300 requests a minute unless its `rate_limit_per_min` says otherwise; each client address gets 30 a minute per route family: `auth` (login, its code step, password set, opening a setup link), `oauth` (callback, provider documents), `meta` (the Meta callbacks), `public` (anything else). `/healthz`, `/readyz` and signed-in sessions aren't limited, except that password checks of one person wait in a line ([Security](06-security.md)). Beyond a limit the API answers `429 rate_limited` with `Retry-After` (ADR-0070).
+  - An API key gets 300 requests a minute unless its `rate_limit_per_min` says otherwise; each client address gets 30 a minute per route family: `auth` (login, its code step, a passkey sign-in, password set, opening a setup link), `oauth` (callback, provider documents), `meta` (the Meta callbacks), `public` (anything else). `/healthz`, `/readyz` and signed-in sessions aren't limited, except that password checks of one person wait in a line ([Security](06-security.md)). Beyond a limit the API answers `429 rate_limited` with `Retry-After` (ADR-0070).
   - Refused API keys and access tokens count per client address, 600 a minute over REST and MCP together. Past that the address gets 429 for every key, also a good one, until the budget refills at 10 a second. The count is in memory, so a restart clears it, and the app logs a warning about once a minute for such an address, without naming it (ADR-0119).
   - The client address comes from `CF-Connecting-IP` only when `ACCESS_AUD` is set, because Cloudflare Tunnel is then the only way in. Without the Access gate it is the socket address, and only when that address is public. Behind a proxy (cloudflared without Access, any reverse proxy) the socket address is private, so public routes get **no per-IP limit**, and the app logs `per-IP rate limits are off behind a proxy until ACCESS_AUD is set` at startup. Set `ACCESS_AUD` to turn them on. `X-Forwarded-For` is never read.
   - Sign-in also counts wrong passwords per account ([Security](06-security.md#machine-access-adr-0013-adr-0014-adr-0027)). A person who gets "Too many attempts" waits at most a minute; there is nothing to unlock. This count works behind a proxy too, but only `ACCESS_AUD` lets it tell a guesser from the account's owner.
-  - Wrong codes of a second factor count per account as well. After 100 in a row that kind of code is switched off until the person signs in with the other kind.
+  - Wrong codes of a second factor count per account as well. After 100 in a row that kind of code is switched off until the person signs in with the other kind or a passkey.
 - **Second factors (ADR-0098)**
   - **Lost phone and recovery codes:** `kronaut user clear-second-factor <email>`. If it says that someone has been guessing, run `kronaut user reset-password <email>`, wait until the person has set a new password, then run it again. Check that the request really comes from that person first: afterwards the password alone opens the account. Tell the person yourself when mail isn't set up or publishing is paused, because the email about it isn't sent then or can be dropped. The command then prints a setup link: give it to that person only, over a channel you trust. It needs `KRONAUT_SECRET` and `KRONAUT_PUBLIC_URL` as well as both database addresses, which the `cli` service has.
   - **Someone who can't get the setup email:** `kronaut user second-factor-link <email>` prints a link that lets them add an authenticator app. It works once, for 15 minutes, and only with their password.
-  - **Who still lacks one:** `kronaut user second-factor-missing` prints one address per line. An address in `KRONAUT_INSTANCE_ADMINS` without an account goes to stderr.
+  - **Who still lacks one:** `kronaut user second-factor-missing` prints one address per line, also for someone whose only second factor is a switched-off app or a passkey of another host. An address in `KRONAUT_INSTANCE_ADMINS` without an account goes to stderr.
   - **Going back to a version before `0058_second_factor`:** it refuses to sign in anyone with an authenticator app. While the newer version is still installed, list those people and clear each one:
 
     ```sh
     docker compose exec postgres psql -U kronaut -d kronaut -At -c "SELECT email FROM users WHERE totp_secret_ciphertext IS NOT NULL ORDER BY email"
+    ```
+  - **Going back to a version before `0082_passkeys`:** that version knows no passkeys. It refuses to sign in anyone who has a passkey and no authenticator app, and its `reset-password` prints a link that doesn't work for them. While the newer version is still installed, list those people and clear each one:
+
+    ```sh
+    docker compose exec postgres psql -U kronaut -d kronaut -At -c "SELECT email FROM users u WHERE totp_secret_ciphertext IS NULL AND EXISTS (SELECT 1 FROM user_passkeys p WHERE p.user_id = u.id) ORDER BY email"
+    ```
+
+    Then stop the app and end every session, because in an open one that version takes the password alone as proof from someone with a passkey:
+
+    ```sh
+    docker compose exec postgres psql -U kronaut -d kronaut -c "DELETE FROM sessions"
     ```

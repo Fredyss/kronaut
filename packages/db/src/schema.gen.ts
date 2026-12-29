@@ -1158,6 +1158,22 @@ export interface UsageCounters {
   period_start: string;
 }
 
+export interface UserPasskeys {
+  algorithm: number;
+  backed_up: boolean;
+  created_at: Generated<Timestamp>;
+  credential_id: Buffer;
+  id: Generated<string>;
+  last_used_at: Timestamp | null;
+  name: string;
+  public_key: Buffer;
+  rp_id: string;
+  sign_count: Generated<Int8>;
+  synced: boolean;
+  transports: Generated<string[]>;
+  user_id: string;
+}
+
 export interface UserRecoveryCodes {
   code_hash: Buffer;
   created_at: Generated<Timestamp>;
@@ -1369,6 +1385,7 @@ export interface DB {
   standing_approvals: StandingApprovals;
   tags: Tags;
   usage_counters: UsageCounters;
+  user_passkeys: UserPasskeys;
   user_recovery_codes: UserRecoveryCodes;
   users: Users;
   variant_items: VariantItems;

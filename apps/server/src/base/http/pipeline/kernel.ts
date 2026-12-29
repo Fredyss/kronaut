@@ -36,6 +36,7 @@ export interface HttpKeys {
   readonly recoveryCode: Uint8Array;
   readonly setupLink: Uint8Array;
   readonly totpSetup: Uint8Array;
+  readonly passkeyChallenge: Uint8Array;
 }
 
 export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
@@ -52,6 +53,7 @@ export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
     recoveryCode: purposeKey(secret, 'recovery-code/v1'),
     setupLink: purposeKey(secret, 'setup-link/v1'),
     totpSetup: purposeKey(secret, 'totp-setup/v1'),
+    passkeyChallenge: purposeKey(secret, 'passkey-challenge/v1'),
   };
 }
 

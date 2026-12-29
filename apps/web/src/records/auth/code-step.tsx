@@ -9,7 +9,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { CodeField } from './code-field.tsx';
 
 export type CodeRequest = Extract<AuthLoginResponse, { status: 'code_required' }>;
-type Method = CodeRequest['methods'][number];
+type Method = Exclude<CodeRequest['methods'][number], 'passkey'>;
 
 interface CodeStepProps {
   readonly request: CodeRequest;
@@ -27,7 +27,9 @@ function problemText(error: unknown, method: Method): string {
 
 function useCodeStep({ request, onSignedIn, onExpired }: CodeStepProps) {
   const client = useApiClient();
-  const [methods, setMethods] = useState(request.methods);
+  const [methods, setMethods] = useState(() =>
+    request.methods.filter((kind) => kind !== 'passkey'),
+  );
   const [picked, setPicked] = useState<Method>('totp');
   const [code, setCode] = useState('');
   const method = methods.includes(picked) ? picked : methods[0];
@@ -51,16 +53,18 @@ function useCodeStep({ request, onSignedIn, onExpired }: CodeStepProps) {
     setCode('');
     send.reset();
   };
-  return { methods, method, code, setCode, send, pick };
+  const mayLackApp = request.methods.includes('passkey') && !request.methods.includes('totp');
+  const appOff = !mayLackApp && !methods.includes('totp');
+  return { methods, method, appOff, code, setCode, send, pick };
 }
 
-function hintFor(method: Method, methods: readonly Method[]): string {
+function hintFor(method: Method, appOff: boolean): string {
   if (method === 'totp') return m.login_code_app_hint();
-  return methods.includes('totp') ? m.login_code_recovery_hint() : m.login_code_app_off();
+  return appOff ? m.login_code_app_off() : m.login_code_recovery_hint();
 }
 
 export function CodeStep(props: CodeStepProps) {
-  const { methods, method, code, setCode, send, pick } = useCodeStep(props);
+  const { methods, method, appOff, code, setCode, send, pick } = useCodeStep(props);
   const input = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => input.current?.focus(), [method, send.error]);
   const back = (
@@ -85,7 +89,7 @@ export function CodeStep(props: CodeStepProps) {
   const other = methods.find((kind) => kind !== method);
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
-      <p className="text-muted-foreground text-sm">{hintFor(method, methods)}</p>
+      <p className="text-muted-foreground text-sm">{hintFor(method, appOff)}</p>
       <CodeField
         key={method}
         inputRef={input}

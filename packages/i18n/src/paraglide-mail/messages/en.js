@@ -39,6 +39,14 @@
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
 /** @typedef {{}} Meta_Status_UnknownInputs */
+/** @typedef {{}} Passkey_Added_Notice_BodyInputs */
+/** @typedef {{}} Passkey_Added_Notice_ExpectedInputs */
+/** @typedef {{}} Passkey_Added_Notice_SubjectInputs */
+/** @typedef {{}} Passkey_Added_Notice_UnexpectedInputs */
+/** @typedef {{}} Passkey_Removed_Notice_BodyInputs */
+/** @typedef {{}} Passkey_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} Passkey_Removed_Notice_SubjectInputs */
+/** @typedef {{}} Passkey_Removed_Notice_UnexpectedInputs */
 /** @typedef {{}} Password_Notice_BodyInputs */
 /** @typedef {{}} Password_Notice_ExpectedInputs */
 /** @typedef {{}} Password_Notice_SubjectInputs */
@@ -222,6 +230,38 @@ export const meta_status_received = /** @type {(inputs: Meta_Status_ReceivedInpu
 
 export const meta_status_unknown = /** @type {(inputs: Meta_Status_UnknownInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Unknown confirmation code.`)
+};
+
+export const passkey_added_notice_body = /** @type {(inputs: Passkey_Added_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A new passkey can now sign in to your Kronaut account, without your password.`)
+};
+
+export const passkey_added_notice_expected = /** @type {(inputs: Passkey_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, you don't need to do anything.`)
+};
+
+export const passkey_added_notice_subject = /** @type {(inputs: Passkey_Added_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A passkey was added to your Kronaut account`)
+};
+
+export const passkey_added_notice_unexpected = /** @type {(inputs: Passkey_Added_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone else can get into your account. Tell the person who runs this Kronaut right away.`)
+};
+
+export const passkey_removed_notice_body = /** @type {(inputs: Passkey_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`One of the passkeys of your Kronaut account no longer signs in to it. Your other sessions were signed out.`)
+};
+
+export const passkey_removed_notice_expected = /** @type {(inputs: Passkey_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, delete it in your password manager or on your security key too.`)
+};
+
+export const passkey_removed_notice_subject = /** @type {(inputs: Passkey_Removed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A passkey was removed from your Kronaut account`)
+};
+
+export const passkey_removed_notice_unexpected = /** @type {(inputs: Passkey_Removed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, change your password right away and tell the person who runs this Kronaut.`)
 };
 
 export const password_notice_body = /** @type {(inputs: Password_Notice_BodyInputs) => LocalizedString} */ () => {

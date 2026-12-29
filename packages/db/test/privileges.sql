@@ -62,6 +62,7 @@ INSERT INTO expected_app VALUES
   ('sessions', 'DELETE,INSERT,SELECT,UPDATE(enrol_until),UPDATE(idle_expires_at),UPDATE(opened_with),'
                'UPDATE(reauthenticated_at)'),
   ('usage_counters', 'INSERT,SELECT,UPDATE'),
+  ('user_passkeys', 'DELETE,INSERT,SELECT,UPDATE(backed_up),UPDATE(last_used_at),UPDATE(name),UPDATE(sign_count)'),
   ('user_recovery_codes', 'DELETE,INSERT,SELECT,UPDATE(used_at)'),
   ('users', 'SELECT,UPDATE(display_name),UPDATE(display_timezone),UPDATE(email),UPDATE(email_normalized),'
             'UPDATE(erased_at),UPDATE(password_hash),UPDATE(recovery_failures),UPDATE(recovery_off_at),'
@@ -297,6 +298,8 @@ INSERT INTO expected_definer VALUES
   ('oauth_client_find(text)', true, false),
   ('oauth_client_consented(uuid)', true, false),
   ('auth_login_lookup(text)', true, false),
+  ('auth_login_lookup(text,text)', true, false),
+  ('auth_lookup_passkey(bytea)', true, false),
   ('auth_create_user(text,text,text,text,text)', true, false),
   ('auth_user_workspaces(uuid)', true, false),
   ('auth_sponsored_grants(uuid)', true, false),
@@ -388,6 +391,9 @@ INSERT INTO sessions (id, token_hash, user_id, expires_at, idle_expires_at, reau
 INSERT INTO security_events (user_id, kind) VALUES (:U1, 'auth.login'), (:U2, 'auth.login');
 INSERT INTO user_recovery_codes (user_id, code_hash) VALUES
   (:U1, decode(repeat('71', 32), 'hex')), (:U2, decode(repeat('72', 32), 'hex'));
+INSERT INTO user_passkeys (user_id, credential_id, public_key, algorithm, rp_id, name, synced, backed_up) VALUES
+  (:U1, '\x81', '\xa1', -7, 'x.example', 'One', true, true), (:U2, '\x82', '\xa2', -7, 'x.example', 'Two', true, true),
+  ('00000000-0000-7000-8000-000000000009', '\x89', '\xa9', -7, 'x.example', 'Erased', true, true);
 INSERT INTO meta_lifecycle_requests (provider, kind, request_hash, subject_hmac, confirmation_code, completed_at) VALUES
   ('facebook', 'deletion', decode(repeat('61', 32), 'hex'), decode(repeat('60', 32), 'hex'), repeat('A', 20), now() - interval '181 days'),
   ('threads', 'deletion', decode(repeat('62', 32), 'hex'), decode(repeat('60', 32), 'hex'), repeat('B', 20), now() - interval '179 days');
@@ -596,6 +602,16 @@ SELECT pg_temp.must_fail('AR-01 cannot add a recovery code to another user',
   $$INSERT INTO user_recovery_codes (user_id, code_hash) VALUES ('00000000-0000-7000-8000-000000000002', decode(repeat('73', 32), 'hex'))$$, '42501');
 SELECT pg_temp.must_fail('AR-01 cannot change a stored recovery code',
   $$UPDATE user_recovery_codes SET code_hash = decode(repeat('74', 32), 'hex')$$, '42501');
+SELECT pg_temp.must('AR-01 passkeys: only own', (SELECT array_agg(DISTINCT user_id) FROM user_passkeys) = ARRAY[:U1]::uuid[]);
+WITH u AS (UPDATE user_passkeys SET sign_count = 9 WHERE user_id = :U2 RETURNING 1)
+SELECT pg_temp.must('AR-01 cannot change another user''s passkey', count(*) = 0) FROM u;
+WITH d AS (DELETE FROM user_passkeys WHERE user_id = :U2 RETURNING 1)
+SELECT pg_temp.must('AR-01 cannot remove another user''s passkey', count(*) = 0) FROM d;
+SELECT pg_temp.must_fail('AR-01 cannot add a passkey to another user',
+  $$INSERT INTO user_passkeys (user_id, credential_id, public_key, algorithm, rp_id, name, synced, backed_up) VALUES ('00000000-0000-7000-8000-000000000002', '\x83', '\xa3', -7, 'x.example', 'Mine', true, true)$$, '42501');
+SELECT pg_temp.must_fail('AR-01 cannot swap the key of a stored passkey',
+  $$UPDATE user_passkeys SET public_key = '\xff'$$, '42501');
+SELECT pg_temp.must_fail('AR-01 cannot move a passkey to another host', $$UPDATE user_passkeys SET rp_id = 'y.example'$$, '42501');
 SELECT pg_temp.must_fail('AR-01 cannot rewrite security events', $$UPDATE security_events SET kind = 'x.y'$$, '42501');
 SELECT pg_temp.must_fail('AR-01 cannot create workspaces directly',
   $$INSERT INTO workspaces (organization_id, name, slug, timezone) VALUES ('00000000-0000-7000-8000-0000000000a2', 'x', 'x', 'UTC')$$, '42501');
@@ -640,6 +656,17 @@ SELECT pg_temp.must_fail('auth: sponsored grants refuse another user',
 SELECT pg_temp.must_fail('auth: sponsored grants refuse a null user',
   $$SELECT * FROM auth_sponsored_grants(NULL)$$, 'KR006');
 SELECT pg_temp.must('auth: login lookup', (SELECT user_id FROM auth_login_lookup('b@x')) = :U2);
+SELECT pg_temp.must('auth: an older server gets no password hash for a person with only a passkey',
+  (SELECT user_id = :U2 AND password_hash IS NULL AND NOT totp_enabled FROM auth_login_lookup('b@x')));
+SELECT pg_temp.must('auth: login lookup still gives the hash without a passkey',
+  (SELECT password_hash FROM auth_login_lookup('c@x')) = 'h3');
+SELECT pg_temp.must('auth: a passkey for this host works',
+  (SELECT second_factor = 'working' AND password_hash = 'h2' FROM auth_login_lookup('b@x', 'x.example')));
+SELECT pg_temp.must('auth: a passkey for another host leaves the person stuck',
+  (SELECT second_factor FROM auth_login_lookup('b@x', 'y.example')) = 'stuck');
+SELECT pg_temp.must('auth: no second factor', (SELECT second_factor FROM auth_login_lookup('c@x', 'x.example')) = 'none');
+SELECT pg_temp.must('auth: passkey lookup finds its person', (SELECT user_id FROM auth_lookup_passkey('\x82')) = :U2);
+SELECT pg_temp.must('auth: passkey lookup knows no erased person', NOT EXISTS (SELECT 1 FROM auth_lookup_passkey('\x89')));
 SELECT pg_temp.must('auth: valid session', (SELECT user_id FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = :U2);
 SELECT pg_temp.must('auth: session tells how it was opened', (SELECT opened_with FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = 'password');
 SELECT pg_temp.must('auth: expired session', NOT EXISTS (SELECT 1 FROM auth_lookup_session(decode(repeat('53', 32), 'hex'))));

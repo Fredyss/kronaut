@@ -3,6 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { constantTimeEqual, TOKEN_PREFIX } from '../../../base/crypto/crypto.ts';
+import { rpIdOf } from '../../../infrastructure/passkeys/site.ts';
 import { issueToken, type VerifiedToken, verifyToken } from '../one-time-tokens/signed-token.ts';
 import { accountBinding, type LockedAccount, lockAccount } from './account.ts';
 
@@ -38,10 +39,10 @@ export async function printSetupLink(
   issue: { readonly userId: string; readonly now: Temporal.Instant; readonly publicUrl: URL },
 ): Promise<PrintedLink> {
   const { userId, now, publicUrl } = issue;
-  const account = await lockAccount(trx, userId);
+  const account = await lockAccount(trx, userId, rpIdOf(publicUrl));
   if (account === null) return { kind: 'no_account' };
   if (account.passwordHash === null) return { kind: 'no_password' };
-  if (account.seed !== null) return { kind: 'has_factor' };
+  if (account.secondFactor !== 'none') return { kind: 'has_factor' };
   await trx
     .insertInto('security_events')
     .values({ kind: 'cli.setup_link_issued', user_id: userId, detail: '{}' })
@@ -66,7 +67,7 @@ export async function setupLinkUsable(
   account: LockedAccount,
   link: { readonly id: string; readonly binding: Buffer },
 ): Promise<boolean> {
-  if (account.seed !== null) return false;
+  if (account.secondFactor !== 'none') return false;
   if (!constantTimeEqual(await accountBinding(trx, account), link.binding)) return false;
   const opened = await trx
     .selectFrom('security_events')

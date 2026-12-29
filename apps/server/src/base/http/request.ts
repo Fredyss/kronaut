@@ -109,12 +109,14 @@ export interface BoundRoute<R extends Route = Route> {
   readonly handler: RouteHandler<R>;
   readonly prepare?: RoutePreparation<R>;
   readonly sameHost?: boolean;
+  readonly sameOrigin?: boolean;
   readonly challenge?: Challenge;
   readonly errorShape?: ErrorShape;
 }
 
 export interface BindOptions {
   readonly sameHost?: boolean;
+  readonly sameOrigin?: boolean;
   readonly challenge?: Challenge;
   readonly errorShape?: ErrorShape;
 }
@@ -128,6 +130,7 @@ export function bindRoute<R extends Route>(
     route,
     handler,
     ...(options.sameHost === true ? { sameHost: true } : {}),
+    ...(options.sameOrigin === true ? { sameOrigin: true } : {}),
     ...(options.challenge === undefined ? {} : { challenge: options.challenge }),
     ...(options.errorShape === 'oauth' ? { errorShape: 'oauth' as const } : {}),
   };

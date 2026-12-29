@@ -13,7 +13,8 @@ export type KeyPurpose =
   | 'sign-in-challenge/v1'
   | 'recovery-code/v1'
   | 'setup-link/v1'
-  | 'totp-setup/v1';
+  | 'totp-setup/v1'
+  | 'passkey-challenge/v1';
 
 export const TOKEN_PREFIX = {
   session: 'kro_sess_',

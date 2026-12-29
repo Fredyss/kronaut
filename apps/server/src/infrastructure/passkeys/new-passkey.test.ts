@@ -1,0 +1,111 @@
+import { randomBytes } from 'node:crypto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type NewPasskeyAnswer, readNewPasskey } from './new-passkey.ts';
+import {
+  type Attested,
+  makeTestPasskey,
+  registerWith,
+  type TestPasskey,
+  type Tweaks,
+} from './testing.ts';
+
+const SITE = { rpId: 'kronaut.example.test', origin: 'https://kronaut.example.test' };
+const CHALLENGE = randomBytes(56);
+
+// Signed by a certificate that names a revocation list at http://crl.kronaut.example.test/list.crl. The library accepts it.
+const RECORDED_CHALLENGE = Buffer.from('a recorded challenge');
+const RECORDED: NewPasskeyAnswer = {
+  id: 'ScT_r_JlC2mtHMSRkNiAyphNQU-jPvsCjb1dSEFiPkg',
+  rawId: 'ScT_r_JlC2mtHMSRkNiAyphNQU-jPvsCjb1dSEFiPkg',
+  type: 'public-key',
+  response: {
+    clientDataJSON:
+      'eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiWVNCeVpXTnZjbVJsWkNCamFHRnNiR1Z1WjJVIiwib3JpZ2luIjoiaHR0cHM6Ly9rcm9uYXV0LmV4YW1wbGUudGVzdCIsImNyb3NzT3JpZ2luIjpmYWxzZX0',
+    attestationObject:
+      'o2NmbXRmcGFja2VkZ2F0dFN0bXSjY2FsZyZjc2lnWEgwRgIhAPoiW2-0yCbEpo-BTrwMnqtVeJ_Wp6h105Cu5WyN6PYCAiEArNSPZHahhMP4Caa4nxHVmG_91emjq_rHyBMswCjTwBhjeDVjgVkCLTCCAikwggHQoAMCAQICFAVVpqnNEKuyHRKjnkD2LXNa43SGMAoGCCqGSM49BAMCMF4xCzAJBgNVBAYTAlNLMRUwEwYDVQQKDAxLcm9uYXV0IHRlc3QxIjAgBgNVBAsMGUF1dGhlbnRpY2F0b3IgQXR0ZXN0YXRpb24xFDASBgNVBAMMC1Rlc3QgZGV2aWNlMCAXDTI2MTIyOTE4NTcyNVoYDzIxMjYxMjA1MTg1NzI1WjBeMQswCQYDVQQGEwJTSzEVMBMGA1UECgwMS3JvbmF1dCB0ZXN0MSIwIAYDVQQLDBlBdXRoZW50aWNhdG9yIEF0dGVzdGF0aW9uMRQwEgYDVQQDDAtUZXN0IGRldmljZTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJ5hhPzYHEscu3pfNWyCY4d-gkNRubuG1X1V5DVuKVv2fXWFJaVoylpxKlMXbdbN_WLlqKJYS_nVfNyLJE8tueGjajBoMAwGA1UdEwEB_wQCMAAwOQYDVR0fBDIwMDAuoCygKoYoaHR0cDovL2NybC5rcm9uYXV0LmV4YW1wbGUudGVzdC9saXN0LmNybDAdBgNVHQ4EFgQULNko-sOcbXBCrQsiSl-w1OOhLp0wCgYIKoZIzj0EAwIDRwAwRAIgQ3CKIwkCMjkIiNd9FoeMMIJSo1jNgVr3CHpRKbErwJQCICVH5-vS7Pl0s6-YsEp-IBic6ARVJv-ZeYUtQ4uo-OzNaGF1dGhEYXRhWKRZ1hpM20XuWfcvl91x1NkGVTd3RcLzbEVrfqEqJmf8610AAAAAAAAAAAAAAAAAAAAAAAAAAAAgScT_r_JlC2mtHMSRkNiAyphNQU-jPvsCjb1dSEFiPkilAQIgASFYIGSmkJZkz_1LWH9tEZDJuOGp68-Ruz1aEvVCtkNdVB7UIlggoXBJ-pFGAYl1iDYHQ8EVI8sABh3Z2yUt5gcu8CEkwkADJg',
+  },
+};
+
+function read(answer: NewPasskeyAnswer, challenge: Uint8Array = CHALLENGE) {
+  return readNewPasskey(answer, { site: SITE, challenge: (signed) => signed.equals(challenge) });
+}
+
+function register(passkey: TestPasskey, tweaks: Tweaks & Attested = {}): NewPasskeyAnswer {
+  return registerWith(passkey, { site: SITE, challenge: CHALLENGE }, tweaks);
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('reading a new passkey (AUTH-07)', () => {
+  it.each(['ML-DSA-87', 'ML-DSA-65', 'ML-DSA-44', 'ES384', 'RS256', 'ES256'] as const)(
+    'takes a new passkey made with %s, signed by itself or not at all',
+    async (name) => {
+      const passkey = makeTestPasskey(name);
+      const { credentialId, publicKey, algorithm } = passkey;
+      for (const format of ['none', 'packed']) {
+        expect(await read(register(passkey, { format, counter: 3 }))).toEqual({
+          ...{ kind: 'read', credentialId, publicKey, algorithm },
+          ...{ counter: 3, synced: true, backedUp: true },
+        });
+      }
+    },
+  );
+
+  it('refuses a kind of key that was not offered', async () => {
+    for (const name of ['EdDSA', 'RS256 short'] as const) {
+      expect(await read(register(makeTestPasskey(name)))).toEqual({
+        ...{ kind: 'refused', reason: 'unsupported' },
+      });
+    }
+  });
+
+  it('refuses another challenge', async () => {
+    const answer = register(makeTestPasskey());
+    expect(await read(answer, randomBytes(56))).toEqual({ kind: 'refused', reason: 'challenge' });
+  });
+
+  it.each<[string, Tweaks & Attested]>([
+    ['the type of a sign-in', { clientData: { type: 'webauthn.get' } }],
+    ['another origin', { clientData: { origin: 'https://evil.example.test' } }],
+    ['a frame of another site', { clientData: { crossOrigin: true } }],
+    ['a frame that names the page around it', { clientData: { topOrigin: SITE.origin } }],
+    ['another host in the device data', { rpId: 'evil.example.test' }],
+    ['no fingerprint, face or PIN', { verified: false }],
+    ['an unknown format', { format: 'something-new' }],
+  ])('refuses %s', async (_what, tweaks) => {
+    const answer = register(makeTestPasskey(), tweaks);
+    expect(await read(answer)).toEqual({ kind: 'refused', reason: 'invalid' });
+  });
+
+  it('refuses a self-signature by another key', async () => {
+    const passkey = makeTestPasskey();
+    const forged = { ...passkey, sign: makeTestPasskey().sign };
+    expect(await read(register(forged, { format: 'packed' }))).toEqual({
+      ...{ kind: 'refused', reason: 'invalid' },
+    });
+  });
+
+  it('refuses an id that is not the one in the device data, and unreadable data', async () => {
+    const answer = register(makeTestPasskey());
+    const id = randomBytes(32).toString('base64url');
+    const invalid = { kind: 'refused', reason: 'invalid' };
+    expect(await read({ ...answer, id, rawId: id })).toEqual(invalid);
+    const response = { ...answer.response, attestationObject: 'AAAA' };
+    expect(await read({ ...answer, response })).toEqual(invalid);
+  });
+
+  it('refuses certificates of any format and fetches nothing that they name', async () => {
+    const fetched = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no network'));
+    const invalid = { kind: 'refused', reason: 'invalid' };
+    expect(await read(RECORDED, RECORDED_CHALLENGE)).toEqual(invalid);
+    const formats = ['packed', 'apple', 'android-key', 'android-safetynet', 'fido-u2f', 'tpm'];
+    for (const format of formats) {
+      const certificates = [Uint8Array.from(randomBytes(64))];
+      const answer = register(makeTestPasskey(), { format, certificates });
+      expect(await read(answer)).toEqual(invalid);
+    }
+    expect(fetched).not.toHaveBeenCalled();
+  });
+});

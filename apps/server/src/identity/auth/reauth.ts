@@ -12,6 +12,7 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../base/http/request.ts';
+import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { SESSION_INVALID } from './profile.ts';
 import { oneProofAtATime, type Proof, SessionCode, verifyProof, wrongProof } from './proof.ts';
@@ -111,8 +112,12 @@ async function confirm(
 }
 
 // Holding both rows serialises attempts, so parallel guesses cannot outrun the lockout.
-export async function lockForSession(trx: TenantDb, session: SessionInfo): Promise<LockedAccount> {
-  const account = await lockAccount(trx, session.userId);
+export async function lockForSession(
+  trx: TenantDb,
+  { publicBaseUrl }: Pick<AuthDeps, 'publicBaseUrl'>,
+  session: SessionInfo,
+): Promise<LockedAccount> {
+  const account = await lockAccount(trx, session.userId, rpIdOf(publicBaseUrl));
   await stopWrites(trx, session.userId);
   const locked = await trx
     .selectFrom('sessions')
@@ -153,11 +158,11 @@ async function attempt(
   proof: Proof,
 ): Promise<Outcome> {
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    const account = await lockForSession(trx, session);
+    const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
     const refusal = await refuseProof(trx, ctx, deps, { account, session, proof });
     if (refusal !== null) return { kind: 'refused', refusal };
-    const method = account.seed === null ? 'password' : 'totp';
+    const method = account.app === 'none' ? 'password' : 'totp';
     return { kind: 'confirmed', at: await confirm(trx, ctx, session, method) };
   });
 }

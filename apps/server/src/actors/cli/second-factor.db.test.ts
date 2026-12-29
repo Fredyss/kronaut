@@ -15,6 +15,7 @@ import {
   type TestInstance,
 } from '../../base/http/testing.ts';
 import { issueResetToken } from '../../identity/auth/one-time-tokens/reset-token.ts';
+import { addTestPasskey, passkeysOf } from '../../identity/auth/passkeys/testing.ts';
 import { lockAccount } from '../../identity/auth/second-factor/account.ts';
 import {
   addTestFactor,
@@ -98,7 +99,9 @@ async function guess(label: string, times: number, password = PASSWORD): Promise
 }
 
 async function resetPassword(id: string, password = NEW_PASSWORD, status = 200): Promise<void> {
-  const user = await db.withActor({ kind: 'user', id }, (trx) => lockAccount(trx, id));
+  const user = await db.withActor({ kind: 'user', id }, (trx) =>
+    lockAccount(trx, id, 'kronaut.example.test'),
+  );
   const token = issueResetToken(instance.deps.keys.reset, {
     userId: id,
     passwordHash: user?.passwordHash ?? null,
@@ -150,6 +153,19 @@ describe('kronaut user clear-second-factor (AUTH-06)', () => {
     expect(await sessionsOf(other)).toBe(1);
     expect(await clearsOf(other)).toBe(0);
     const signedIn = await post('login', { email: 'lost@example.test', password: PASSWORD });
+    expect(await signedIn.json()).toMatchObject({ status: 'signed_in' });
+  });
+
+  it('removes every passkey, also one made for another host (AUTH-07)', async () => {
+    const id = await createTestUser(db, 'keyed');
+    await addTestPasskey(owner, id);
+    await addTestPasskey(owner, id, { rpId: 'old.example.test' });
+    const other = await createTestUser(db, 'keyed-too');
+    await addTestPasskey(owner, other);
+    await expect(clear('keyed')).resolves.toMatchObject({ link: expect.any(String) });
+    expect(await passkeysOf(owner, id)).toEqual([]);
+    expect(await passkeysOf(owner, other)).toHaveLength(1);
+    const signedIn = await post('login', { email: 'keyed@example.test', password: PASSWORD });
     expect(await signedIn.json()).toMatchObject({ status: 'signed_in' });
   });
 
@@ -262,6 +278,11 @@ describe('kronaut user second-factor-link (AUTH-06)', () => {
   it('is refused with a factor, without a password and for an unknown address', async () => {
     await personWithFactor('linked-already');
     await expect(linkFor('linked-already')).rejects.toThrow('has a second factor already');
+    for (const rpId of ['kronaut.example.test', 'old.example.test']) {
+      const label = `linked-${rpId.split('.')[0]}`;
+      await addTestPasskey(owner, await createTestUser(db, label), { rpId });
+      await expect(linkFor(label)).rejects.toThrow('has a second factor already');
+    }
     const id = await createTestUser(db, 'no-password');
     await rows(sql`update users set password_hash = null where id = ${id}`);
     await expect(linkFor('no-password')).rejects.toThrow('has no password yet');
@@ -279,7 +300,7 @@ async function workspaceNamed(name: string): Promise<string> {
 }
 
 describe('kronaut user second-factor-missing (AUTH-06)', () => {
-  it('lists exactly the people who must have a second factor and have none', async () => {
+  it('lists exactly the people who must have a second factor and have no working one', async () => {
     const agency = await workspaceNamed('agency');
     const member = async (label: string, role: string, approves = false, workspace = agency) => {
       const id = await createTestUser(db, label);
@@ -295,17 +316,23 @@ describe('kronaut user second-factor-missing (AUTH-06)', () => {
     }
     await member('list-approver', 'client', true);
     await addTestFactor(owner, keyring, await member('list-coded', 'owner'));
+    const rpId = 'example.test';
+    await addTestPasskey(owner, await member('list-keyed', 'owner'), { rpId });
+    const moved = await member('list-moved', 'editor');
+    await addTestPasskey(owner, moved, { rpId: 'old.example.test' });
+    const off = await member('list-off', 'editor');
+    await addTestFactor(owner, keyring, off);
+    await rows(sql`update users set totp_off_at = now() where id = ${off}`);
+    await addTestPasskey(owner, await createTestUser(db, 'list-keyed-admin'), { rpId });
+    const movedAdmin = await createTestUser(db, 'list-moved-admin');
+    await addTestPasskey(owner, movedAdmin, { rpId: 'old.example.test' });
     await createTestUser(db, 'list-loner');
     await addTestFactor(owner, keyring, await createTestUser(db, 'list-coded-admin'));
-    const instanceAdmins = ['loner', 'coded-admin', 'owner', 'ghost', 'ghost'].map(
-      (label) => `list-${label}@example.test`,
-    );
-    const found = await missingSecondFactor(
-      { db, operator },
-      { rpId: 'example.test', instanceAdmins },
-    );
+    const admins = ['loner', 'coded-admin', 'keyed-admin', 'moved-admin', 'owner', 'ghost'];
+    const instanceAdmins = [...admins, 'ghost'].map((label) => `list-${label}@example.test`);
+    const found = await missingSecondFactor({ db, operator }, { rpId, instanceAdmins });
     expect(found).toEqual({
-      emails: ['admin', 'approver', 'editor', 'owner', 'loner'].map(
+      emails: ['admin', 'approver', 'editor', 'moved', 'off', 'owner', 'loner', 'moved-admin'].map(
         (label) => `list-${label}@example.test`,
       ),
       withoutAccount: ['list-ghost@example.test'],

@@ -94,7 +94,7 @@ async function change(
   { proof, newPassword }: Change,
 ): Promise<Outcome> {
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    const account = await lockForSession(trx, session);
+    const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
     const failure = await verifyProof(trx, ctx, deps, { account, proof });
     const stored = account.passwordHash;

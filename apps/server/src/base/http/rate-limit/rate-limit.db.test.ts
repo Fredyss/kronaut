@@ -184,6 +184,20 @@ describe('per-IP limit on public routes (RL-02)', () => {
     expect(health.status).toBe(200);
   });
 
+  it('counts sign-ins with a passkey with those by password (AUTH-07)', async () => {
+    const headers = { 'cf-connecting-ip': '203.0.113.11', origin: BASE };
+    for (const path of ['/options', '']) {
+      const passkey = () =>
+        Promise.resolve(
+          app.request(`${BASE}/v1/auth/login/passkey${path}`, { method: 'POST', headers }),
+        );
+      expect(await statuses(1, passkey)).not.toContain(429);
+      await statuses(PUBLIC_LIMIT, () => login('203.0.113.11'));
+      expect((await passkey()).status).toBe(429);
+      await root.withActor(CLI, (trx) => trx.deleteFrom('rate_buckets').execute());
+    }
+  });
+
   it('shares one bucket per IPv6 /64 and stores no address', async () => {
     await statuses(PUBLIC_LIMIT, () => login('2001:db8:1:2::1'));
     expect((await login('2001:db8:1:2:ffff::9')).status).toBe(429);

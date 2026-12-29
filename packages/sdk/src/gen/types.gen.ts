@@ -310,7 +310,7 @@ export type AuthLoginResponses = {
         userId: string;
     } | {
         challenge: string;
-        methods: Array<'totp' | 'recovery_code'>;
+        methods: Array<'passkey' | 'totp' | 'recovery_code'>;
         status: 'code_required';
     };
 };
@@ -348,6 +348,78 @@ export type AuthLoginCodeResponses = {
 };
 
 export type AuthLoginCodeResponse = AuthLoginCodeResponses[keyof AuthLoginCodeResponses];
+
+export type AuthLoginPasskeyData = {
+    body: {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/login/passkey';
+};
+
+export type AuthLoginPasskeyErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthLoginPasskeyError = AuthLoginPasskeyErrors[keyof AuthLoginPasskeyErrors];
+
+export type AuthLoginPasskeyResponses = {
+    /**
+     * OK
+     */
+    200: {
+        status: 'signed_in';
+        userId: string;
+    };
+};
+
+export type AuthLoginPasskeyResponse = AuthLoginPasskeyResponses[keyof AuthLoginPasskeyResponses];
+
+export type AuthLoginPasskeyOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/login/passkey/options';
+};
+
+export type AuthLoginPasskeyOptionsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthLoginPasskeyOptionsError = AuthLoginPasskeyOptionsErrors[keyof AuthLoginPasskeyOptionsErrors];
+
+export type AuthLoginPasskeyOptionsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        options: {
+            challenge: string;
+            rpId: string;
+            timeout: number;
+            userVerification: 'required';
+        };
+    };
+};
+
+export type AuthLoginPasskeyOptionsResponse = AuthLoginPasskeyOptionsResponses[keyof AuthLoginPasskeyOptionsResponses];
 
 export type AuthLogoutData = {
     body?: never;

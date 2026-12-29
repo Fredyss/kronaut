@@ -66,8 +66,14 @@ export function useCode(
   return use(trx, ctx, deps, { account, code: typed.code });
 }
 
-export async function usableKinds(trx: TenantDb, account: LockedAccount): Promise<CodeKind[]> {
-  const kinds: CodeKind[] = account.counts.totp.off ? [] : ['totp'];
+export async function usableKinds(
+  trx: TenantDb,
+  account: LockedAccount,
+): Promise<('passkey' | CodeKind)[]> {
+  const kinds: ('passkey' | CodeKind)[] = [
+    ...(account.passkeys.counting > 0 ? (['passkey'] as const) : []),
+    ...(account.app === 'on' ? (['totp'] as const) : []),
+  ];
   if (account.counts.recovery_code.off) return kinds;
   const left = await trx
     .selectFrom('user_recovery_codes')

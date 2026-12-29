@@ -83,13 +83,13 @@ export async function endSetupRight(
   trx: TenantDb,
   ctx: RequestContext,
   sessionId: string,
-  { proven }: { readonly proven: boolean },
+  { proven }: { readonly proven: 'totp' | null },
 ): Promise<void> {
   await trx
     .updateTable('sessions')
     .set({
       enrol_until: null,
-      ...(proven ? { opened_with: 'totp', reauthenticated_at: toDate(ctx.now) } : {}),
+      ...(proven === null ? {} : { opened_with: proven, reauthenticated_at: toDate(ctx.now) }),
     })
     .where('id', '=', sessionId)
     .execute();
