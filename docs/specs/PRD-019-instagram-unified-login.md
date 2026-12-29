@@ -32,7 +32,7 @@ When it is done:
 | --- | --- |
 | PRD-010 slices 3 and 4 on `main` | They move connecting, network apps, Meta's callbacks and publishing into the broker, so this plan is built on top of them |
 | No slice of PRD-010 open, whichever it is, while a slice here is open | PRD-010 keeps `packages/providers` and `steps/publish` to itself while one of its slices is open, and every slice here touches one of the two |
-| An ADR that lists the four new `SECURITY DEFINER` functions under [Data](#data), and the new condition of `sweep_expiring_credentials` | [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows no other. It comes in its own PR before slice 1 and covers slice 2 as well |
+| [ADR-0122](../adr/0122-four-functions-for-metas-apps.md) on `main` | It lists the four new `SECURITY DEFINER` functions under [Data](#data) and the new condition of `sweep_expiring_credentials`. [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows no other |
 
 Where this plan says "the server" for connecting, apps, callbacks, publishing, checking and renewing, that is the broker. The columns below that steer a secret are guarded as PRD-010 says: only the operator writes them on an instance app.
 
@@ -95,8 +95,9 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 | `replace-secret` for a broken app of Facebook or Instagram while another of its sort is `active` | refused: retire one of them first. Two active apps would stop every connect |
 | `replace-secret --client-id` names a retired app | the same: the leaked secret stops counting for callbacks, and the app stays retired |
 | A call made with the old secret is refused after the replacement, with an error Kronaut knows as a refused secret | the app isn't marked broken: `flagApp` compares the secret's version it used with the current one. The call counts as `transient` before a public send and as unclear on one |
-| `switch-login` with an `active` Unified app | switched. Running it again changes nothing and succeeds |
-| `switch-login` with none, or a broken one | refused |
+| `switch-login` with an `active` Unified app | switched |
+| `switch-login` once switched, whatever state the app is in | changes nothing and succeeds |
+| `switch-login`, not switched, with none or a broken one | refused |
 | `retire` of an old-login app, not switched, a Unified app live | refused: switch over first, or retire the Unified app |
 | `remove` of an app no channel belongs to, also no disconnected one | removed, as today, except in the next row |
 | `remove` of a live old-login app, not switched, a Unified app live | refused, as `retire` is: without an old-login app and without the switch nobody could connect |
@@ -268,10 +269,10 @@ One migration in slice 1 and one in slice 2. The coordinator gives the numbers.
 | Where | Change |
 | --- | --- |
 | `provider_apps.login_config_id` | `text`, null, digits only, only on instance rows with an empty host. Guarded: the trigger `trg_provider_app_instance_guard` already refuses it to the app |
-| Trigger on `provider_apps` | refuses a change of `login_config_id` from a value to null always, and from null to a value when any channel names the row, also a disconnected one. Its function is `SECURITY DEFINER`, because the operator can't read channels |
+| Trigger on `provider_apps`, `trg_provider_app_sort_guard` | refuses a change of `login_config_id` from a value to null always, and from null to a value when any channel names the row, also a disconnected one. Its function is `SECURITY DEFINER`, because the operator can't read channels |
 | `provider_apps.secret_version` | `integer`, starts at 1 and goes up with each new secret. The fence for `flagApp` |
 | `retire_provider_app(app_id)` | a `SECURITY DEFINER` function for the operator: sets `disabled`, closes the app's open incidents and writes the event |
-| `sweep_expiring_credentials` | the existing function, replaced in slice 1: leaves out channels whose app is `disabled`, on every network. Channels without an app stay in |
+| `sweep_expiring_credentials` | the existing function, replaced in slice 1: leaves out channels whose app is `disabled`, on every network |
 | `instance_state.unified_login_since` | `timestamptz`, null. The app and the broker read it. Only `switch_unified_login()` sets it, a `SECURITY DEFINER` function for the operator that writes the event and never clears it |
 | `count_app_channels(app_id)` | a `SECURITY DEFINER` function for the operator: the number of channels that aren't disconnected, nothing else |
 | `meta_lifecycle_requests.app_client_id` | `text`, null only for a row stored before this release. The client id and not the row's id, so a request outlives the removal of one of the app's rows |
