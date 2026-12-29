@@ -73,16 +73,23 @@ async function pause(reason: 'restore_quarantine' | 'operator'): Promise<void> {
   );
 }
 
+// A copy is marked first, which ends every session, so a new id counts as marked here already.
 async function release(newId: boolean): Promise<void> {
   const { instance_id: known } = await owner.withActor(CLI, async (trx) => {
     await sql`insert into instance_state (instance_id) values (gen_random_uuid())
               on conflict do nothing`.execute(trx);
     return await trx.selectFrom('instance_state').select('instance_id').executeTakeFirstOrThrow();
   });
+  const id = newId ? randomUUID() : known;
+  if (newId) {
+    await owner.withActor(CLI, (trx) =>
+      trx.updateTable('instance_state').set({ marked_instance_id: id }).execute(),
+    );
+  }
   const operator = createDatabase({ connectionString: test.operatorUrl });
   try {
     await operator.withActor(CLI, (trx) =>
-      sql`select instance_release(${newId ? randomUUID() : known}::uuid)`.execute(trx),
+      sql`select instance_release(${id}::uuid, ${process.versions.tz})`.execute(trx),
     );
   } finally {
     await operator.destroy();
