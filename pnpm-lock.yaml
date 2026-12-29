@@ -249,9 +249,6 @@ catalogs:
     '@types/node':
       specifier: 24.19.5
       version: 24.19.5
-    '@types/nodemailer':
-      specifier: 8.0.2
-      version: 8.0.2
     '@types/pg':
       specifier: 8.23.1
       version: 8.23.1
@@ -261,9 +258,6 @@ catalogs:
     '@types/react-dom':
       specifier: 19.2.7
       version: 19.2.7
-    '@types/tar-stream':
-      specifier: 3.1.5
-      version: 3.1.5
     '@types/yazl':
       specifier: 3.3.1
       version: 3.3.1
@@ -513,9 +507,6 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.0
-      '@types/tar-stream':
-        specifier: 'catalog:'
-        version: 3.1.5
       '@types/yazl':
         specifier: 'catalog:'
         version: 3.3.1
@@ -673,10 +664,6 @@ importers:
       undici:
         specifier: 'catalog:'
         version: 8.14.1
-    devDependencies:
-      '@types/nodemailer':
-        specifier: 'catalog:'
-        version: 8.0.2
 
   packages/i18n:
     devDependencies:
@@ -2127,9 +2114,6 @@ packages:
   '@types/node@24.19.5':
     resolution: {integrity: sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==}
 
-  '@types/nodemailer@8.0.2':
-    resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
-
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
@@ -2146,9 +2130,6 @@ packages:
 
   '@types/ssh2@1.15.6':
     resolution: {integrity: sha512-oGdxhBqcRTwSTKFm+9EiKzkNVYRLEFkcW44lhguvBalGJbWfGnDt/ezwSUZc+SF9m9bMc3VyklNAtp7zICjS5w==}
-
-  '@types/tar-stream@3.1.5':
-    resolution: {integrity: sha512-zCUA6CSDw0t2cpQiZixpyzfubpeuVZmBr5wztvuCG4bhy7reX/9wGXdZxEzz2CjMFLQ32UPR/01jzUUSRJeCeQ==}
 
   '@types/use-sync-external-store@0.0.6':
     resolution: {integrity: sha512-zFDAD+tlpf2r4asuHEj0XH6pY6i0g5NeAHPn+15wk3BV6JA69eERFXC1gyGThDkVa1zCyKr5jox1+2LbV/AMLg==}
@@ -5094,10 +5075,6 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
-  '@types/nodemailer@8.0.2':
-    dependencies:
-      '@types/node': 24.19.2
-
   '@types/pg@8.23.1':
     dependencies:
       '@types/node': 24.19.2
@@ -5117,10 +5094,6 @@ snapshots:
   '@types/ssh2@1.15.6':
     dependencies:
       '@types/node': 18.19.130
-
-  '@types/tar-stream@3.1.5':
-    dependencies:
-      '@types/node': 24.19.2
 
   '@types/use-sync-external-store@0.0.6': {}
 

@@ -32,11 +32,9 @@ catalog:
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
   '@types/node': 24.19.5
-  '@types/nodemailer': 8.0.2
   '@types/pg': 8.23.1
   '@types/react': 19.2.18
   '@types/react-dom': 19.2.7
-  '@types/tar-stream': 3.1.5
   '@types/yazl': 3.3.1
   '@vitejs/plugin-react': 6.3.1
   age-encryption: 0.3.1

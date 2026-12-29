@@ -11,8 +11,5 @@
   "dependencies": {
     "nodemailer": "catalog:",
     "undici": "catalog:"
-  },
-  "devDependencies": {
-    "@types/nodemailer": "catalog:"
   }
 }
