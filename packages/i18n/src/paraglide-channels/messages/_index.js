@@ -68,6 +68,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Channels_Server_UnreachableInputs */
 /** @typedef {{}} Channels_Setup_AskInputs */
 /** @typedef {{}} Channels_Setup_Ask_RestInputs */
+/** @typedef {{}} Channels_Setup_Check_Own_AppInputs */
 /** @typedef {{}} Channels_Setup_DocsInputs */
 /** @typedef {{}} Channels_Setup_HereInputs */
 /** @typedef {{}} Channels_Setup_Open_GuideInputs */
@@ -1097,6 +1098,21 @@ export const channels_setup_ask_rest = /** @type {((inputs?: Channels_Setup_Ask_
 	if (locale === "sk") return __sk.channels_setup_ask_rest(inputs)
 	if (locale === "cs") return __cs.channels_setup_ask_rest(inputs)
 	return __en.channels_setup_ask_rest(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Fix your own app" |
+*
+* @param {Channels_Setup_Check_Own_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_setup_check_own_app = /** @type {((inputs?: Channels_Setup_Check_Own_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Setup_Check_Own_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_setup_check_own_app(inputs)
+	if (locale === "cs") return __cs.channels_setup_check_own_app(inputs)
+	return __en.channels_setup_check_own_app(inputs)
 });
 /**
 * | output |

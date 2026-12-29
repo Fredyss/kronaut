@@ -66,6 +66,7 @@
 /** @typedef {{}} Channels_Server_UnreachableInputs */
 /** @typedef {{}} Channels_Setup_AskInputs */
 /** @typedef {{}} Channels_Setup_Ask_RestInputs */
+/** @typedef {{}} Channels_Setup_Check_Own_AppInputs */
 /** @typedef {{}} Channels_Setup_DocsInputs */
 /** @typedef {{}} Channels_Setup_HereInputs */
 /** @typedef {{}} Channels_Setup_Open_GuideInputs */
@@ -361,6 +362,10 @@ export const channels_setup_ask = /** @type {(inputs: Channels_Setup_AskInputs) 
 
 export const channels_setup_ask_rest = /** @type {(inputs: Channels_Setup_Ask_RestInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`You can set up the networks with a link yourself. For the others, ask the person who runs this server.`)
+};
+
+export const channels_setup_check_own_app = /** @type {(inputs: Channels_Setup_Check_Own_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fix your own app`)
 };
 
 export const channels_setup_docs = /** @type {(inputs: Channels_Setup_DocsInputs) => LocalizedString} */ () => {

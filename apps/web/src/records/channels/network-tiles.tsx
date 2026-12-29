@@ -50,6 +50,7 @@ const SETUP_LABELS: Readonly<Record<SetupPlace, () => string>> = {
   guide: () => m.channels_setup_open_guide(),
   bot: () => m.channels_chat_own_apps(),
   'own-app': () => m.channels_setup_own_app(),
+  'check-own-app': () => m.channels_setup_check_own_app(),
 };
 
 function SetupTile({ provider, place }: { readonly provider: string; readonly place: SetupPlace }) {

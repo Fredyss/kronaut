@@ -15,6 +15,7 @@
   "channels_setup_ask": "Ask the person who runs this server to set up the network you need.",
   "channels_setup_ask_rest": "You can set up the networks with a link yourself. For the others, ask the person who runs this server.",
   "channels_setup_open_guide": "Setup guide",
+  "channels_setup_check_own_app": "Fix your own app",
   "channels_setup_own_app": "Add your own app",
   "channels_connect_button": "Connect {name}",
   "channels_handle_label": "Your handle (optional)",

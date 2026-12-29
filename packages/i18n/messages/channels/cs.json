@@ -15,6 +15,7 @@
   "channels_setup_ask": "O nastavení sítě, kterou potřebujete, požádejte provozovatele tohoto serveru.",
   "channels_setup_ask_rest": "Sítě s odkazem si můžete nastavit sami. O ostatní požádejte provozovatele tohoto serveru.",
   "channels_setup_open_guide": "Návod k nastavení",
+  "channels_setup_check_own_app": "Opravit vlastní aplikaci",
   "channels_setup_own_app": "Přidat vlastní aplikaci",
   "channels_connect_button": "Připojit {name}",
   "channels_handle_label": "Vaše uživatelské jméno (nepovinné)",

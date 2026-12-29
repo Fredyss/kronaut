@@ -66,6 +66,7 @@
 /** @typedef {{}} Channels_Server_UnreachableInputs */
 /** @typedef {{}} Channels_Setup_AskInputs */
 /** @typedef {{}} Channels_Setup_Ask_RestInputs */
+/** @typedef {{}} Channels_Setup_Check_Own_AppInputs */
 /** @typedef {{}} Channels_Setup_DocsInputs */
 /** @typedef {{}} Channels_Setup_HereInputs */
 /** @typedef {{}} Channels_Setup_Open_GuideInputs */
@@ -369,6 +370,10 @@ export const channels_setup_ask = /** @type {(inputs: Channels_Setup_AskInputs) 
 
 export const channels_setup_ask_rest = /** @type {(inputs: Channels_Setup_Ask_RestInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Siete s odkazom si môžete nastaviť sami. O ostatné požiadajte prevádzkovateľa tohto servera.`)
+};
+
+export const channels_setup_check_own_app = /** @type {(inputs: Channels_Setup_Check_Own_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Opraviť vlastnú aplikáciu`)
 };
 
 export const channels_setup_docs = /** @type {(inputs: Channels_Setup_DocsInputs) => LocalizedString} */ () => {

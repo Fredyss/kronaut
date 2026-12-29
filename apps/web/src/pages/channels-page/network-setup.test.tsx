@@ -102,7 +102,7 @@ warmUp(async () => {
 
 describe('setting up a network from the add dialog', () => {
   it('links each missing network to its guide for the person who runs the server', async () => {
-    const { dialog, paths } = await openDialog({ viewer: OPERATOR });
+    const { dialog } = await openDialog({ viewer: OPERATOR });
     const ready = within(dialog).getByRole('region', { name: 'Ready to connect' });
     expect(within(ready).getAllByRole('button')).toHaveLength(1);
     expect(within(ready).getByRole('button', { name: 'Connect Mastodon' })).toBeDefined();
@@ -116,7 +116,20 @@ describe('setting up a network from the add dialog', () => {
     ).toBe('/settings/workspace-apps');
     expect(setupLinks(dialog)).toHaveLength(ALL_READY.length - 1);
     expect(within(missing).queryAllByRole('button')).toHaveLength(0);
-    expect(paths).not.toContain('/v1/workspaces/ws_1/provider-apps');
+  });
+
+  it.each([
+    ['misconfigured', 'X Fix your own app', '/settings/workspace-apps'],
+    ['disabled', 'X Setup guide', '/settings/networks/x_com'],
+  ])('sends an instance admin with a %s own app to the right place', async (status, name, href) => {
+    const app = { provider: 'x_com', clientId: 'id', status, createdAt: '', updatedAt: '' };
+    const { dialog, paths } = await openDialog({
+      viewer: OPERATOR,
+      ownApps: () => Response.json({ supported: ['x_com'], bots: [], items: [app] }),
+    });
+    await waitFor(() => expect(paths).toContain('/v1/workspaces/ws_1/provider-apps'));
+    const link = await within(dialog).findByRole('link', { name });
+    expect(link.getAttribute('href')).toBe(href);
   });
 
   it('points an owner to the public guide while the server names no operator', async () => {
