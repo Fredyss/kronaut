@@ -14,7 +14,7 @@ describe('guideSteps', () => {
       deletionUrl: 'https://other.example.test:8443/v1/meta/instagram/deletion',
     });
     expect(steps?.[3]).toBe(
-      'In the same settings, set the deauthorize callback URL to https://other.example.test:8443/v1/meta/instagram/deauthorize and the data deletion request URL to https://other.example.test:8443/v1/meta/instagram/deletion.',
+      'Look at the next two fields first. If they already hold another service\'s addresses, use a different app, because replacing them cuts that service off from Meta\'s requests. Otherwise set the "Deauthorize callback URL" to https://other.example.test:8443/v1/meta/instagram/deauthorize and the "Data deletion request URL" to https://other.example.test:8443/v1/meta/instagram/deletion, then save.',
     );
   });
 
