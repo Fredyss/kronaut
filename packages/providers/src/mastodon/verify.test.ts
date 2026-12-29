@@ -168,7 +168,7 @@ describe('mastodon verify on an answer no server should send', () => {
     ],
     [
       'more statuses than a page',
-      Array.from({ length: 41 }, (_, n) => status(`${n + 1}`, 0)),
+      Array.from({ length: 41 }, (_, n) => status(`${41 - n}`, -10 * n)),
       'inconclusive',
     ],
   ])('settles on %s without a long wait', async (_, list, kind) => {

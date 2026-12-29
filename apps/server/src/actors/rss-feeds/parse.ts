@@ -6,7 +6,6 @@ import { ATTRIBUTE, attribute, list, type Node, record, textOf } from './nodes.t
 import { cutSummary, cutTitle, decodeEntities, htmlToText } from './plain-text.ts';
 
 const MAX_ITEMS = 1000;
-const LINK_MAX = 2048;
 const TEXT = '#text';
 const LISTS: ReadonlySet<string> = new Set([
   'item',
@@ -69,8 +68,7 @@ function hasDoctype(xml: string): boolean {
 function resolveLink(raw: string | null, base: string): string | null {
   if (raw === null) return null;
   const url = URL.parse(decodeEntities(raw.trim()), base);
-  if (url === null || (url.protocol !== 'https:' && url.protocol !== 'http:')) return null;
-  return url.href.length > LINK_MAX ? null : url.href;
+  return url !== null && (url.protocol === 'https:' || url.protocol === 'http:') ? url.href : null;
 }
 
 function instantOf(raw: string): Temporal.Instant | null {

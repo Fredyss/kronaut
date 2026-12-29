@@ -191,15 +191,15 @@ describe('plain text', () => {
     expect(performance.now() - started).toBeLessThan(1000);
   });
 
-  it('cuts a title at 5000 characters and takes a link over 2048 as none', () => {
+  it('cuts a title at 5000 characters and keeps a long link', () => {
     const [item] = parseFeed(
       rss(
-        `<item><guid>1</guid><title>${'a'.repeat(6000)}</title><link>/${'x'.repeat(2048)}</link></item>`,
+        `<item><guid>1</guid><title>${'a'.repeat(6000)}</title><link>/${'文'.repeat(300)}</link></item>`,
       ),
       BASE,
     );
     expect([...(item?.title ?? '')]).toHaveLength(5000);
-    expect(item?.link).toBeNull();
+    expect(item?.link).toBe(`https://blog.example.test/${encodeURIComponent('文').repeat(300)}`);
   });
 
   it('keeps 30 combining marks in a row, so a template that repeats the title stays quick', () => {
