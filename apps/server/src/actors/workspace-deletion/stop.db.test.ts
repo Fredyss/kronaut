@@ -262,10 +262,15 @@ describe('undoing it', () => {
     await stopJob();
     const paused = (on: boolean) =>
       sql`update instance_state set publishing_paused = ${on}, paused_reason = ${on ? 'operator' : null}`;
+    // The restore also signs everyone out, and the tests after this one need their session.
     await owner.withActor(CLI, async (trx) => {
       await sql`insert into instance_state (instance_id) values (gen_random_uuid())
                 on conflict do nothing`.execute(trx);
+      await sql`create temporary table signed_in on commit drop as select * from sessions`.execute(
+        trx,
+      );
       await sql`select instance_mark_restored()`.execute(trx);
+      await sql`insert into sessions select * from signed_in`.execute(trx);
     });
     try {
       expect(await undoIt()).toEqual({ canceledPosts: 1, evergreenPosts: 0 });
