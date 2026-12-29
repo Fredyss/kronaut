@@ -39,7 +39,7 @@ Where this plan says "the server" for connecting, apps, callbacks, publishing, c
 ## Terms
 
 - **Unified app** and **old-login app:** as in ADR-0120. A row with a login configuration id is a Unified app. The sort is fixed while a channel is bound to the row, also a disconnected one, and a Unified app never becomes an old-login app.
-- **Same app:** the same client id. The Facebook row and the Unified Instagram row with one Meta app id are one app. An old-login app has an Instagram app id and is always its own.
+- **Same app:** the same client id. The Facebook row and the Unified Instagram row with one Meta app id are one app. An old-login app has an Instagram app id and is its own. One registered by mistake with a Meta app id, because `--config-id` was forgotten, counts as the same app as the Facebook row with that id.
 - **Live:** not `disabled`. **Retired:** `disabled`.
 - **Switched:** the instance has the lasting fact `unified_login_since`.
 - **Maker:** the app, and with it the login, whose token made a container, a carousel's children or a post.
@@ -70,6 +70,7 @@ All run as `kronaut provider-app …` and need the operator's login, like the ot
 | --- | --- |
 | `register instagram --client-id <meta app id> --config-id <id>` | Registers a Unified app, with the Meta app secret on stdin |
 | `replace-secret <network> [--client-id <id>]` | As today. For Facebook and Instagram, `--client-id` is needed when more than one app is live |
+| `remove <network> [--client-id <id>]` | As today. For Facebook and Instagram, `--client-id` is needed when more than one app is live |
 | `replace-config instagram --config-id <id>` | Changes the configuration id of the live Unified app. No secret is asked for |
 | `switch-login instagram --yes` | Switches over. Without `--yes` it says what will happen and that it can't be undone, and changes nothing |
 | `retire <network> --client-id <id> --yes` | Retires an app of Facebook or Instagram. Without `--yes` it says how many channels would stop, and changes nothing |
@@ -93,10 +94,13 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 | `replace-secret` | the secret changes in every row of that app, retired ones too. Live rows become `active` and their open incident closes. Retired rows stay retired |
 | `replace-secret` for a broken app of Facebook or Instagram while another of its sort is `active` | refused: retire one of them first. Two active apps would stop every connect |
 | `replace-secret --client-id` names a retired app | the same: the leaked secret stops counting for callbacks, and the app stays retired |
-| A call made with the old secret is refused after the replacement | the app isn't marked broken: `flagApp` compares the secret's version it used with the current one. The call counts as `transient` before a public send and as unclear on one |
+| A call made with the old secret is refused after the replacement, with an error Kronaut knows as a refused secret | the app isn't marked broken: `flagApp` compares the secret's version it used with the current one. The call counts as `transient` before a public send and as unclear on one |
 | `switch-login` with an `active` Unified app | switched. Running it again changes nothing and succeeds |
 | `switch-login` with none, or a broken one | refused |
 | `retire` of an old-login app, not switched, a Unified app live | refused: switch over first, or retire the Unified app |
+| `remove` of an app no channel belongs to, also no disconnected one | removed, as today, except in the next row |
+| `remove` of a live old-login app, not switched, a Unified app live | refused, as `retire` is: without an old-login app and without the switch nobody could connect |
+| `remove` of an app Meta's callbacks named before | removed. A stored request still covers the channels of the app's other row. With none left it finds no channel and ends as done |
 | `retire` of an app with an open incident | the incident closes in the same transaction: the app is off on purpose. A call still under way can't open it again: `flagApp` locks the app's row and does nothing for a retired one |
 | `retire` of the last live app of a network | allowed. Connects then fail with `app_config` |
 | `retire` of an app that both networks use | only the network named. The other keeps working |
@@ -148,7 +152,7 @@ What was decided at the start is stored with the connect: the app, whether it is
 | The same; the channel named isn't among them | the others are saved and the page says that this account wasn't chosen at Meta |
 | The same; none is left | `no_accounts` |
 | The switch happened between start and callback, app of the old login | refused with `login_changed`: start again |
-| The app was retired or broken between start and callback | `app_config` |
+| The app was retired, removed or broken between start and callback | `app_config` |
 | The switch happened between start and callback, Unified app | goes on by the rules of its start: a reconnect saves only what it could before, a test connect still asks before it moves a channel |
 | The person cancels at Meta, or doesn't grant everything | `provider_denied` or `missing_permission`, as today |
 | More than the allowed number of accounts | `too_many_accounts`, as today |
@@ -188,7 +192,7 @@ A reviewer never becomes an instance admin on a live instance. The guide says:
 | Meta refuses a new token that isn't renewable, also in the middle of publishing | no renewal is tried. The channel goes to `needs_reauth` and the post to `blocked/account_needs_reauth`, or to `unconfirmed` after a recorded send |
 | The app's secret is refused | `app_config`; the channel stays |
 
-The manifest keeps `refresh: 'self_refresh'`. The runtime gains an optional `renewable(credentials)`; where it answers no, the sweep only warns, and the publishing path treats `auth_expired` as `auth_revoked` instead of asking for a renewal. Analytics change nothing on the channel, as [ADR-0060](../adr/0060-provider-data-retention.md) says for networks without a retention rule: a channel that only gets read is noticed at its next post, at Meta's callback, or at the warning before a token runs out.
+The manifest keeps `refresh: 'self_refresh'`. The runtime gains an optional `renewable(credentials)`; where it answers no, the sweep only warns, and sets the channel to `needs_reauth` once the token has run out, so it leaves the list the sweep reads. The publishing path treats `auth_expired` as `auth_revoked` instead of asking for a renewal. Analytics change nothing on the channel, as [ADR-0060](../adr/0060-provider-data-retention.md) says for networks without a retention rule: a channel that only gets read is noticed at its next post, at Meta's callback, or at the warning before a token runs out.
 
 ## Moving a channel
 
@@ -215,9 +219,19 @@ The working state of an Instagram send records its maker, login and client id, f
 
 ## Errors
 
-- **A refused proof** is `app_config`, for Facebook and Instagram. Meta documents no code for it, so check 6 records it. Until then an error Kronaut doesn't know on a signed call counts as `transient` before a public send and as `ambiguous` on one, for both networks. Code 100 without a subcode Kronaut knows counts as unknown there too, also on Facebook, which maps it to `invalid_parameter` today. The post is tried up to six times, within 15 minutes at most and often about 8. If the secret is repaired before the last try, it goes out. Otherwise it ends `failed/attempts_exhausted`, or `failed` at its deadline, with nothing public, and a person can try again. No incident opens before check 6 names the error, so until then the operator sees a wrong secret only in failed posts. That is a reason not to switch before slice 3 is done. The quota call right before `media_publish` is signed too, so a wrong secret shows up there first, before anything is public.
-- **Analytics until check 6** do the same. Otherwise one wrong secret would end the readings of every post for good. A post that is really gone is then tried like one behind an outage.
-- **Error codes** of `graph.facebook.com` for Instagram are the ones `graph-errors.ts` already knows. Slice 2 compares them with Meta's error page.
+- **A refused proof** is `app_config`, for Facebook and Instagram. Meta documents no code for it, so check 6 records it.
+- **Until check 6, Facebook stays as it is today,** also its code 100 (`invalid_parameter`): Kronaut can't tell a refused proof from a refused parameter, and a post Meta clearly rejects must keep its reason.
+- **Until check 6, on the new login,** an error Kronaut doesn't know counts by the call that got it:
+
+| Call | Outcome |
+| --- | --- |
+| Before the public send of a post. The quota call right before `media_publish` is one, so a wrong secret shows up here | `transient`: tried up to six times, within 15 minutes at most and often about 8. If the secret is repaired before the last try, the post goes out. Otherwise it ends `failed/attempts_exhausted`, or `failed` at its deadline, with nothing public, and a person can try again |
+| The public send itself, and a first comment, which has no private call before it | `ambiguous`, as today: checked, then `unconfirmed` if the check can't settle it. Never sent again, also once the secret is repaired |
+| Analytics | `transient`. As `permanent`, one wrong secret would end the readings of every post for good. A post that is really gone is then tried like one behind an outage |
+
+No incident opens for it, so until check 6 the operator sees a wrong secret only in failed posts. That is a reason not to switch before slice 3 is done.
+
+**Error codes** of `graph.facebook.com` for Instagram are the ones `graph-errors.ts` already knows. Slice 2 compares them with Meta's error page.
 
 ## Meta's callbacks
 
@@ -226,13 +240,14 @@ The addresses stay `/v1/meta/instagram/…` and `/v1/meta/facebook/…`.
 | Event | Outcome |
 | --- | --- |
 | A request arrives at either address | its signature is compared with the current secret of every Facebook and Instagram server app, also retired ones. No match: 400, as today |
-| It matches an app | stored with that app, once per address, kind and request |
+| It matches an app | stored with that app's client id, once per address, kind and request |
 | The job runs | in each workspace it takes the channels bound to any row of that app, on both networks, that ADR-0057's rule for their network matches. No others |
 | The channel was moved to another app since | not touched: its new grant wasn't removed |
 | The same request comes to both addresses | the second finds nothing left to do |
 | The secret was replaced a moment ago | the old one counts for at most 60 more seconds, the cache ADR-0057 allows |
 | A row stored before this release | runs as today, by network |
-| Two apps share a secret | not possible at Meta. If it happens, the request is refused, because it is unclear whose it is |
+| Several rows with one client id match | one app, whatever their sort, so a forgotten `--config-id` stops no Facebook callback |
+| Rows with different client ids share a secret | not possible at Meta. If it happens, the request is refused, because it is unclear whose it is |
 
 Threads keeps its own address, secret and matching.
 
@@ -259,7 +274,7 @@ One migration in slice 1 and one in slice 2. The coordinator gives the numbers.
 | `sweep_expiring_credentials` | the existing function, replaced in slice 1: leaves out channels whose app is `disabled`, on every network. Channels without an app stay in |
 | `instance_state.unified_login_since` | `timestamptz`, null. The app and the broker read it. Only `switch_unified_login()` sets it, a `SECURITY DEFINER` function for the operator that writes the event and never clears it |
 | `count_app_channels(app_id)` | a `SECURITY DEFINER` function for the operator: the number of channels that aren't disconnected, nothing else |
-| `meta_lifecycle_requests.provider_app_id` | `uuid`, null, references `provider_apps` |
+| `meta_lifecycle_requests.app_client_id` | `text`, null only for a row stored before this release. The client id and not the row's id, so a request outlives the removal of one of the app's rows |
 
 `backup import` keeps the switch as the backup has it. A backup from before the switch brings back the time before it, so the guide says to run `switch-login` again after such a restore.
 
