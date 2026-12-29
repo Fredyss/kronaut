@@ -25,11 +25,14 @@ export function providerApp(
   return {
     provider,
     instanceApp,
+    signingKeyReady: true,
     workspaceApps,
     ...setupUrls(provider),
     scopes: null,
     setupCaveats: [],
     command: `docker compose run --rm cli kronaut provider-app register ${provider}`,
+    replaceSecretCommand:
+      provider === 'bluesky' ? null : `kronaut provider-app replace-secret ${provider}`,
   };
 }
 
@@ -81,7 +84,7 @@ export const PROVIDER_APPS: readonly ProviderAppState[] = [
 ];
 
 const APPS = '/v1/workspaces/ws_1/system/provider-apps';
-const ME = {
+export const ME = {
   user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
   instanceAdmin: true,
   instanceAdminsConfigured: true,

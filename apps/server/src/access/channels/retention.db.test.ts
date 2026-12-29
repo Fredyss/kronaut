@@ -5,7 +5,7 @@ import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { idleMediaGc } from '../../actors/media/testing/db.ts';
+import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import { cronTaskList } from '../../cron.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
@@ -75,7 +75,7 @@ async function runRetention(): Promise<unknown> {
   );
   const tasks = cronTaskList(fixture.db, pino({ level: 'silent' }), {
     ...fixture.deps,
-    ...idleMediaGc(),
+    ...idleCronDeps(),
     providers,
   });
   await tasks[CRON_TASKS.credentialRetention]?.({}, {} as JobHelpers);

@@ -82,6 +82,7 @@ export interface FixtureUrls {
   readonly ownerUrl: string;
   readonly appUrl: string;
   readonly operatorUrl: string;
+  readonly brokerUrl?: string;
 }
 
 export async function startPublishFixture(

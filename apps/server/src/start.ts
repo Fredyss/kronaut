@@ -20,7 +20,7 @@ import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
 import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
-import { createBrokerClient } from './base/broker/client.ts';
+import { type BrokerClient, createBrokerClient } from './base/broker/client.ts';
 import { overSocket } from './base/broker/socket-exchange.ts';
 import type { ServerConfig, ServerRole } from './base/config/config.ts';
 import type { Env } from './base/config/env.ts';
@@ -106,6 +106,7 @@ interface Boot {
   readonly clock: Clock;
   readonly providers: ReturnType<typeof createProviderRegistry>;
   readonly keyring: ReturnType<typeof keyringFromEnv>;
+  readonly broker: BrokerClient;
   readonly state: Running;
 }
 
@@ -177,7 +178,7 @@ async function startWorker(boot: Boot): Promise<void> {
     logger: jobLogger(logger),
     noHandleSignals: true,
     taskList: {
-      ...cronTaskList(db, logger, { ...publishing, staging, store }, email),
+      ...cronTaskList(db, logger, { ...publishing, staging, store, broker: boot.broker }, email),
       [JOBS.publish]: publish,
       [JOBS.verify]: verify,
       [JOBS.revokeCredential]: revokeTask({ ...publishing, flagAccount }),
@@ -252,7 +253,7 @@ async function startApi(boot: Boot): Promise<void> {
     providers,
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
-    broker: createBrokerClient(overSocket(config.brokerSocket)),
+    broker: boot.broker,
   });
   const api = createHttpApp(deps, routes);
   state.http = await listen(api.fetch, config.port);
@@ -301,7 +302,9 @@ export async function startServer(
 
     const providers = createProviderRegistry(manifests, runtimes);
     const keyring = keyringFromEnv(options.env ?? process.env);
-    const boot: Boot = { config, databaseUrl, options, db, clock, providers, keyring, state };
+    const broker = createBrokerClient(overSocket(config.brokerSocket));
+    const base = { config, databaseUrl, options, db, clock };
+    const boot: Boot = { ...base, providers, keyring, broker, state };
 
     if (serves('worker')) await startWorker(boot);
     if (serves('api')) await startApi(boot);

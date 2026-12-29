@@ -1,16 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { WebhookEventType } from '@kronaut/contract';
-import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { askForPerson } from '../../../base/broker/ask.ts';
+import type { BrokerClient } from '../../../base/broker/client.ts';
+import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
+import { WORKSPACE_MAX } from './limits.ts';
 import {
-  openWebhookSecrets,
-  sealWebhookSecrets,
-} from '../../../infrastructure/credentials/webhook-secret.ts';
-import { newSigningSecret } from './input.ts';
-import {
-  assertRoomForEndpoint,
   type EndpointRef,
   type EndpointRow,
   endpointById,
@@ -18,13 +15,11 @@ import {
   lockEndpoint,
 } from './store.ts';
 
-export const PREVIOUS_SECRET_OVERLAP_HOURS = 24;
-
 type Ctx = Pick<RequestContext, 'tenant' | 'requestId'>;
 
 export interface EndpointActor {
   readonly ctx: Ctx;
-  readonly keyring: Keyring;
+  readonly broker: BrokerClient;
   readonly workspaceId: string;
   readonly userId: string;
 }
@@ -77,38 +72,72 @@ export async function auditEndpoint(
     .execute();
 }
 
+const NOT_FOUND = () => new HttpError('not_found', 'Not found.');
+
+function refused(code: string, message: string): HttpError {
+  return new HttpError('unprocessable', message, { details: [{ path: 'body.url', code }] });
+}
+
+function needsNewSecret(): HttpError {
+  return refused(
+    'url_needs_change_url',
+    'A new address needs a new signing secret: use the change-url route.',
+  );
+}
+
+function whoOf({ ctx, userId }: EndpointActor) {
+  return { userId, requestId: ctx.requestId };
+}
+
+// Reads the rights once more, so a secret made while they ended is shown to nobody.
+async function revealed(
+  actor: EndpointActor,
+  answer: { readonly endpointId: string; readonly secret: string },
+): Promise<WithSecret> {
+  const ref = { workspaceId: actor.workspaceId, endpointId: answer.endpointId };
+  return { row: await actor.ctx.tenant((trx) => endpointById(trx, ref)), secret: answer.secret };
+}
+
 export async function createEndpoint(
   actor: EndpointActor,
-  input: NewEndpoint,
+  { url, events, description }: NewEndpoint,
 ): Promise<WithSecret> {
-  const { workspaceId, keyring } = actor;
-  return await actor.ctx.tenant(async (trx) => {
-    await assertRoomForEndpoint(trx, workspaceId);
-    const id = randomUUID();
-    const secret = newSigningSecret();
-    await trx
-      .insertInto('webhook_endpoints')
-      .values({
-        workspace_id: workspaceId,
-        id,
-        url: input.url,
-        events: [...input.events],
-        description: input.description,
-        created_by_user_id: actor.userId,
-        ...sealWebhookSecrets(
-          keyring,
-          { endpointId: id, workspaceId },
-          { current: secret, previous: null },
-        ),
-      })
-      .execute();
-    await auditEndpoint(trx, actor, {
-      action: 'webhook_endpoint.created',
-      endpointId: id,
-      args: { events: input.events },
-    });
-    return { row: await endpointById(trx, { workspaceId, endpointId: id }), secret };
+  const answer = await askForPerson(actor.ctx, actor.broker, 'webhook.create', {
+    workspaceId: actor.workspaceId,
+    url,
+    events: [...events],
+    description,
+    who: whoOf(actor),
   });
+  if (answer.kind === 'secret') return await revealed(actor, answer);
+  throw new HttpError('conflict', `A workspace has at most ${WORKSPACE_MAX} webhook endpoints.`, {
+    details: [{ path: 'body', code: 'webhook_limit' }],
+  });
+}
+
+export async function changeEndpointUrl(
+  actor: EndpointActor,
+  ref: EndpointRef,
+  url: string,
+): Promise<WithSecret> {
+  const input = { ...ref, url, who: whoOf(actor) };
+  const answer = await askForPerson(actor.ctx, actor.broker, 'webhook.change_url', input);
+  if (answer.kind === 'secret') return await revealed(actor, answer);
+  if (answer.kind === 'not_found') throw NOT_FOUND();
+  throw refused('url_unchanged', 'The endpoint already has this URL.');
+}
+
+export async function rotateSecret(actor: EndpointActor, ref: EndpointRef): Promise<WithSecret> {
+  const input = { ...ref, who: whoOf(actor) };
+  const answer = await askForPerson(actor.ctx, actor.broker, 'webhook.rotate', input);
+  if (answer.kind === 'not_found') throw NOT_FOUND();
+  return await revealed(actor, answer);
+}
+
+export async function deleteEndpoint(actor: EndpointActor, ref: EndpointRef): Promise<void> {
+  const input = { ...ref, who: whoOf(actor) };
+  const answer = await askForPerson(actor.ctx, actor.broker, 'webhook.remove', input);
+  if (answer.kind === 'not_found') throw NOT_FOUND();
 }
 
 function enabledChange(row: EndpointRow, enabled: boolean | undefined) {
@@ -124,12 +153,10 @@ export async function updateEndpoint(
 ): Promise<EndpointRow> {
   return await actor.ctx.tenant(async (trx) => {
     const row = await lockEndpoint(trx, ref);
+    if (patch.url !== undefined && patch.url !== row.url) throw needsNewSecret();
     await trx
       .updateTable('webhook_endpoints')
       .set({
-        ...(patch.url === undefined || patch.url === row.url
-          ? {}
-          : { url: patch.url, consecutive_failures: 0, failing_since: null }),
         ...(patch.events === undefined ? {} : { events: [...patch.events] }),
         ...(patch.description === undefined ? {} : { description: patch.description }),
         ...enabledChange(row, patch.enabled),
@@ -148,63 +175,5 @@ export async function updateEndpoint(
       args: { fields, ...(patch.events === undefined ? {} : { events: patch.events }) },
     });
     return await endpointById(trx, ref);
-  });
-}
-
-async function sealedSecrets(trx: TenantDb, ref: EndpointRef) {
-  return await trx
-    .selectFrom('webhook_endpoints')
-    .select([
-      'secret_ciphertext',
-      'secret_nonce',
-      'secret_wrapped_dek',
-      'kek_version',
-      'previous_secret_ciphertext',
-      'previous_secret_nonce',
-      'previous_secret_wrapped_dek',
-    ])
-    .where('workspace_id', '=', ref.workspaceId)
-    .where('id', '=', ref.endpointId)
-    .executeTakeFirstOrThrow();
-}
-
-// The old secret is opened and sealed again beside the new one, so both sit under the current KEK.
-export async function rotateSecret(actor: EndpointActor, ref: EndpointRef): Promise<WithSecret> {
-  const { keyring } = actor;
-  const aad = { endpointId: ref.endpointId, workspaceId: ref.workspaceId };
-  return await actor.ctx.tenant(async (trx) => {
-    await lockEndpoint(trx, ref);
-    const old = openWebhookSecrets(keyring, aad, await sealedSecrets(trx, ref), false);
-    const secret = newSigningSecret();
-    await trx
-      .updateTable('webhook_endpoints')
-      .set({
-        ...sealWebhookSecrets(keyring, aad, { current: secret, previous: old.current }),
-        previous_secret_expires_at: sql<Date>`now() + make_interval(hours => ${PREVIOUS_SECRET_OVERLAP_HOURS})`,
-        updated_at: sql<Date>`now()`,
-      })
-      .where('workspace_id', '=', ref.workspaceId)
-      .where('id', '=', ref.endpointId)
-      .execute();
-    await auditEndpoint(trx, actor, {
-      action: 'webhook_endpoint.secret_rotated',
-      endpointId: ref.endpointId,
-    });
-    return { row: await endpointById(trx, ref), secret };
-  });
-}
-
-export async function deleteEndpoint(actor: EndpointActor, ref: EndpointRef): Promise<void> {
-  await actor.ctx.tenant(async (trx) => {
-    await lockEndpoint(trx, ref);
-    await trx
-      .deleteFrom('webhook_endpoints')
-      .where('workspace_id', '=', ref.workspaceId)
-      .where('id', '=', ref.endpointId)
-      .execute();
-    await auditEndpoint(trx, actor, {
-      action: 'webhook_endpoint.deleted',
-      endpointId: ref.endpointId,
-    });
   });
 }

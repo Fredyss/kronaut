@@ -1,4 +1,5 @@
 import {
+  webhooksChangeUrl,
   webhooksConfirm,
   webhooksCreate,
   webhooksDelete,
@@ -9,14 +10,14 @@ import {
 import { toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
+import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import { restorePauseKey } from '../../records/restore-pause/queries.ts';
 import { TEST_SAYS } from './errors.ts';
-import { type WebhookEvent, webhooksKey } from './queries.ts';
+import { type Endpoint, type WebhookEvent, webhooksKey } from './queries.ts';
 
 interface EndpointDraft {
   readonly url: string;
@@ -26,6 +27,13 @@ interface EndpointDraft {
 export interface Revealed {
   readonly secret: string;
   readonly previousUntil: string | null;
+  readonly eventsSaved?: boolean;
+}
+
+// The server stores an address the way URL writes it, so `https://a.test` and `https://A.test/` are the same one.
+export function movesTo(typed: string, endpoint: Pick<Endpoint, 'url'>): boolean {
+  const address = typed.trim();
+  return (URL.parse(address)?.href ?? address) !== endpoint.url;
 }
 
 function reportFailure(error: unknown): void {
@@ -39,7 +47,7 @@ function useInvalidate(workspaceId: string) {
 
 export function useSaveEndpoint(
   workspaceId: string,
-  endpointId: string | null,
+  endpoint: Pick<Endpoint, 'id' | 'url'> | null,
   onSaved: (revealed: Revealed | null) => void,
 ) {
   const client = useApiClient();
@@ -47,18 +55,40 @@ export function useSaveEndpoint(
   const key = useWriteKey('replace');
   return useMutation({
     mutationFn: async (draft: EndpointDraft): Promise<Revealed | null> => {
-      const body = { url: draft.url.trim(), events: [...draft.events] };
-      if (endpointId === null) {
+      const url = draft.url.trim();
+      const events = [...draft.events];
+      if (endpoint === null) {
+        const body = { url, events };
         const created = (await webhooksCreate({ client, path: { workspaceId }, body })).data;
         return { secret: created.secret, previousUntil: null };
       }
-      const path = { workspaceId, webhookId: endpointId };
-      await key.send({ path, body }, (keyed) => webhooksUpdate({ client, ...keyed }));
-      return null;
+      const path = { workspaceId, webhookId: endpoint.id };
+      const saveEvents = () =>
+        key.send({ path, body: { events } }, (keyed) => webhooksUpdate({ client, ...keyed }));
+      if (!movesTo(url, endpoint)) {
+        await saveEvents();
+        return null;
+      }
+      // An earlier try can have moved the endpoint without its answer arriving; the events are still to be saved.
+      const alreadyMoved = async (error: unknown): Promise<never> => {
+        if (detailCodes(error).includes('url_unchanged')) await saveEvents();
+        throw error;
+      };
+      const change = webhooksChangeUrl({ client, path, body: { url } });
+      const changed = (await change.catch(alreadyMoved)).data;
+      // The new secret shows only once, so it is shown even when saving the events fails after it.
+      const eventsSaved = await saveEvents().then(
+        () => true,
+        (error: unknown) => {
+          reportFailure(error);
+          return false;
+        },
+      );
+      return { secret: changed.secret, previousUntil: null, eventsSaved };
     },
     onSuccess: (revealed) => {
       key.done();
-      toast(integrationsText.integrations_webhooks_saved());
+      if (revealed?.eventsSaved !== false) toast(integrationsText.integrations_webhooks_saved());
       onSaved(revealed);
     },
     onError: (error) => key.failed(error),

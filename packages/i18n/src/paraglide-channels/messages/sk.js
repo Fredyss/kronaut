@@ -209,7 +209,7 @@ export const channels_empty_body = /** @type {(inputs: Channels_Empty_BodyInputs
 };
 
 export const channels_error_app_config = /** @type {(inputs: Channels_Error_App_ConfigInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Táto sieť nie je na serveri správne nastavená. Obráťte sa na správcu servera.`)
+	return /** @type {LocalizedString} */ (`Aplikácia tejto siete nie je správne nastavená. Skontrolujte ju v Nastaveniach v časti Siete alebo Vlastné aplikácie, alebo sa obráťte na toho, kto spravuje tento server.`)
 };
 
 export const channels_error_forbidden = /** @type {(inputs: Channels_Error_ForbiddenInputs) => LocalizedString} */ () => {

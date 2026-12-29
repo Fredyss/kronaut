@@ -5,7 +5,7 @@ import { m as integrationsText } from '../../i18n/integrations.ts';
 import { endpointErrors } from './errors.ts';
 import { eventLabel, isWebhookEvent, WEBHOOK_EVENTS } from './events.ts';
 import { ENDPOINT_URL_MAX, type Endpoint, type WebhookEvent } from './queries.ts';
-import { type Revealed, useSaveEndpoint } from './writes.ts';
+import { movesTo, type Revealed, useSaveEndpoint } from './writes.ts';
 
 function eventItems() {
   return WEBHOOK_EVENTS.map((id) => ({ id, name: eventLabel(id), hint: id }));
@@ -23,8 +23,9 @@ export function EndpointDialog({ workspaceId, endpoint, onClose }: EndpointDialo
   const [events, setEvents] = useState<ReadonlySet<WebhookEvent>>(
     () => new Set(endpoint?.events.filter(isWebhookEvent)),
   );
-  const save = useSaveEndpoint(workspaceId, endpoint?.id ?? null, onClose);
+  const save = useSaveEndpoint(workspaceId, endpoint, onClose);
   const errors = save.error === null ? {} : endpointErrors(save.error);
+  const moves = endpoint !== null && movesTo(url, endpoint);
   const ready = url.trim() !== '' && events.size > 0;
   const close = () => {
     if (!save.isPending) onClose(null);
@@ -45,7 +46,11 @@ export function EndpointDialog({ workspaceId, endpoint, onClose }: EndpointDialo
         <fieldset disabled={save.isPending} className="contents">
           <TextField
             label={integrationsText.integrations_webhooks_url()}
-            hint={integrationsText.integrations_webhooks_url_hint()}
+            hint={
+              moves
+                ? integrationsText.integrations_webhooks_url_new_secret()
+                : integrationsText.integrations_webhooks_url_hint()
+            }
             inputMode="url"
             autoComplete="off"
             spellCheck={false}

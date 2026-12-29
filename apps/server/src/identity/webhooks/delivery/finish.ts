@@ -4,10 +4,13 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { endWaitingDeliveries } from '../endpoints/store.ts';
 import type { Claimed } from './claim.ts';
-import type { SendOutcome } from './egress.ts';
 import { DISABLE_AFTER_DAYS, retryDelaySeconds } from './schedule.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
+
+export type SendOutcome =
+  | { readonly ok: true; readonly status: number }
+  | { readonly ok: false; readonly status: number | null; readonly error: string };
 
 export type Finished = 'delivered' | 'retry' | 'dead' | 'stale';
 

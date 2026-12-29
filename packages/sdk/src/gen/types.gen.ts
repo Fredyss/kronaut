@@ -8259,11 +8259,13 @@ export type SystemProviderAppsResponses = {
             deletionUrl: string | null;
             instanceApp: 'active' | 'misconfigured' | 'disabled' | 'none';
             provider: string;
+            replaceSecretCommand: string | null;
             scopes: Array<string> | null;
             setupCaveats: Array<{
                 checked: string;
                 kind: 'app_review' | 'business_verification' | 'paid_usage' | 'test_mode_token_expiry' | 'legal_entity' | 'login_availability' | 'trial_access';
             }>;
+            signingKeyReady: boolean;
             workspaceApps: boolean;
         }>;
     };
@@ -8578,6 +8580,50 @@ export type WebhooksUpdateResponses = {
 };
 
 export type WebhooksUpdateResponse = WebhooksUpdateResponses[keyof WebhooksUpdateResponses];
+
+export type WebhooksChangeUrlData = {
+    body: {
+        url: string;
+    };
+    path: {
+        workspaceId: string;
+        webhookId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/webhooks/{webhookId}/change-url';
+};
+
+export type WebhooksChangeUrlErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WebhooksChangeUrlError = WebhooksChangeUrlErrors[keyof WebhooksChangeUrlErrors];
+
+export type WebhooksChangeUrlResponses = {
+    /**
+     * OK
+     */
+    200: {
+        consecutiveFailures: number;
+        createdAt: string;
+        description: string | null;
+        disabledReason: 'manual' | 'failing' | null;
+        enabled: boolean;
+        events: Array<string>;
+        failingSince: string | null;
+        id: string;
+        paused: boolean;
+        previousSecretExpiresAt: string | null;
+        secret: string;
+        updatedAt: string;
+        url: string;
+    };
+};
+
+export type WebhooksChangeUrlResponse = WebhooksChangeUrlResponses[keyof WebhooksChangeUrlResponses];
 
 export type WebhooksConfirmData = {
     body?: never;

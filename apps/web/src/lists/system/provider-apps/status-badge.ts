@@ -10,7 +10,13 @@ const STATUSES: Readonly<Record<ProviderAppState['instanceApp'], { tone: Tone; t
     none: { tone: 'neutral', text: () => systemText.system_provider_app_none() },
   };
 
-export function appBadge({ instanceApp }: ProviderAppState): { tone: Tone; text: string } {
-  const { tone, text } = STATUSES[instanceApp];
+export function connectable({ instanceApp, signingKeyReady }: ProviderAppState): boolean {
+  return instanceApp === 'active' && signingKeyReady;
+}
+
+export function appBadge(app: ProviderAppState): { tone: Tone; text: string } {
+  if (app.instanceApp === 'active' && !app.signingKeyReady)
+    return { tone: 'warn', text: systemText.system_provider_app_unfinished() };
+  const { tone, text } = STATUSES[app.instanceApp];
   return { tone, text: text() };
 }

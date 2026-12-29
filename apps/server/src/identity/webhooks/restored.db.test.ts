@@ -6,11 +6,13 @@ import type { HttpClient } from '@kronaut/egress';
 import { type RawBuilder, sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import { loginAs } from '../../base/http/testing.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
 import { channelExpiringEvent } from './channel-events.ts';
 import { claimDelivery } from './delivery/claim.ts';
 import { BATCH, deliverWebhooks } from './delivery/deliver.ts';
+import { MAX_ATTEMPTS } from './delivery/schedule.ts';
 import { writeWebhookEvent } from './events.ts';
 import { callHooks, type HookFixture, SYSTEM, startHooks, stopHooks } from './testing.ts';
 
@@ -44,7 +46,7 @@ let fixture: HookFixture;
 
 beforeAll(async () => {
   test = await startTestDatabase();
-  fixture = await startHooks(test);
+  fixture = await startHooks(test, { webhookHttp: http });
 });
 
 afterAll(async () => {
@@ -109,8 +111,8 @@ async function event(): Promise<void> {
 
 async function deliver(): Promise<number> {
   const before = sent.length;
-  const { db, keyring, logger } = fixture;
-  await deliverWebhooks({ db, keyring, http, logger, now: () => Temporal.Now.instant() });
+  const { db, broker, logger } = fixture;
+  await deliverWebhooks({ db, broker, logger, now: () => Temporal.Now.instant() });
   return sent.length - before;
 }
 
@@ -168,7 +170,8 @@ describe('RES-04 a webhook endpoint after a restore', () => {
   it.each([
     ['a new endpoint', 'POST', () => '', { url: URL_OF, events: ['post.approved'] }],
     ['a new secret', 'POST', (id: string) => `/${id}/rotate-secret`, undefined],
-    ['a change', 'PATCH', (id: string) => `/${id}`, { url: `${URL_OF}/stolen` }],
+    ['a change', 'PATCH', (id: string) => `/${id}`, { description: 'stolen' }],
+    ['a new URL', 'POST', (id: string) => `/${id}/change-url`, { url: `${URL_OF}/stolen` }],
     ['a confirmation', 'POST', (id: string) => `/${id}/confirm`, undefined],
     ['a removal', 'DELETE', (id: string) => `/${id}`, undefined],
     ['a test event', 'POST', (id: string) => `/${id}/test`, undefined],
@@ -178,7 +181,9 @@ describe('RES-04 a webhook endpoint after a restore', () => {
       const id = await endpoint();
       if (what === 'a confirmation') await restore();
       const now = () =>
-        asOwner(sql`select id, url, secret_ciphertext, paused_at from webhook_endpoints`);
+        asOwner(
+          sql`select id, url, description, secret_ciphertext, paused_at from webhook_endpoints`,
+        );
       const before = await now();
       const { cookie } = await loginAs(fixture.app, 'admin');
       const request = { method, path: path(id), ...(body === undefined ? {} : { body }) };
@@ -215,6 +220,41 @@ describe('RES-04 a webhook endpoint after a restore', () => {
     expect(await states()).toEqual(['pending']);
   });
 
+  it('is not sent by the broker when the restore comes after the claim', async () => {
+    await endpoint();
+    await event();
+    const [row] = await asOwner(sql<{ id: string }>`select id from webhook_deliveries`);
+    const { workspaceId, db, broker } = fixture;
+    const deliveryId = row?.id ?? '';
+    const claimed = await claimDelivery(db, { workspaceId, id: deliveryId });
+    expect(claimed?.attempt).toBe(1);
+    await restore();
+    const reply = await broker.call('webhook.deliver', { workspaceId, deliveryId, attempt: 1 });
+    expect(reply).toEqual({ kind: 'answer', answer: { kind: 'stale' } });
+    expect(sent).toEqual([]);
+  });
+
+  it('keeps its last attempt when the restore comes between the claim and the send', async () => {
+    const id = await endpoint();
+    await event();
+    await asOwner(
+      sql`update webhook_deliveries set state = 'retry_wait', attempt_count = ${MAX_ATTEMPTS - 1}`,
+    );
+    const { db, broker, logger } = fixture;
+    const pausing: BrokerClient = {
+      call: async (name, input) => {
+        if (name === 'webhook.deliver') await restore();
+        return await broker.call(name, input);
+      },
+    };
+    await deliverWebhooks({ db, broker: pausing, logger, now: () => Temporal.Now.instant() });
+    expect(sent).toEqual([]);
+    expect(await states()).toEqual(['retry_wait']);
+    await call('POST', `/${id}/confirm`);
+    expect(await deliver()).toBe(1);
+    expect(await states()).toEqual(['delivered']);
+  });
+
   it('leaves the whole batch to other endpoints, however much waits', async () => {
     await endpoint();
     for (let n = 0; n <= BATCH; n += 1) await event();
@@ -229,9 +269,12 @@ describe('RES-04 a webhook endpoint after a restore', () => {
     await call('PATCH', `/${id}`, { enabled: false });
     await restore();
     expect(await pausedCount()).toBe(0);
-    expect(
-      (await call('PATCH', `/${id}`, { enabled: true, url: `${URL_OF}/new` })).json,
-    ).toMatchObject({ enabled: true, paused: true });
+    expect((await call('PATCH', `/${id}`, { enabled: true })).json).toMatchObject({
+      enabled: true,
+      paused: true,
+    });
+    const moved = await call('POST', `/${id}/change-url`, { url: `${URL_OF}/new` });
+    expect(moved.json).toMatchObject({ paused: true });
     expect((await call('POST', `/${id}/rotate-secret`)).json).toMatchObject({ paused: true });
     await event();
     expect(await deliver()).toBe(0);

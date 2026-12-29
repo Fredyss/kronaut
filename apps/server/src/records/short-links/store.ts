@@ -2,7 +2,7 @@ import type { TenantDb } from '@kronaut/db';
 import type { SealedShortenerKey } from '../../infrastructure/credentials/shortener-key.ts';
 import type { ShortenerProvider } from './shortener.ts';
 
-export interface StoredShortener extends SealedShortenerKey {
+export interface ShortenerSettings {
   readonly id: string;
   readonly provider: ShortenerProvider;
   readonly base_url: string;
@@ -11,21 +11,36 @@ export interface StoredShortener extends SealedShortenerKey {
   readonly updated_at: Date;
 }
 
-export async function loadShortener(
+export type StoredShortener = ShortenerSettings & SealedShortenerKey;
+
+const SETTINGS = ['id', 'provider', 'base_url', 'domain', 'created_at', 'updated_at'] as const;
+
+export async function shortenerSettings(
   trx: TenantDb,
   workspaceId: string,
-  lock = false,
-): Promise<StoredShortener | null> {
-  const query = trx
+): Promise<ShortenerSettings | null> {
+  const row = await trx
     .selectFrom('link_shorteners')
-    .select(['id', 'provider', 'base_url', 'domain', 'created_at', 'updated_at'])
-    .select(['key_ciphertext', 'key_nonce', 'key_wrapped_dek', 'kek_version', 'aad_v'])
-    .where('workspace_id', '=', workspaceId);
-  const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
+    .select(SETTINGS)
+    .where('workspace_id', '=', workspaceId)
+    .executeTakeFirst();
   return row === undefined ? null : { ...row, provider: row.provider as ShortenerProvider };
 }
 
-export function shortenerDto(row: StoredShortener) {
+export async function loadShortener(
+  trx: TenantDb,
+  workspaceId: string,
+): Promise<StoredShortener | null> {
+  const row = await trx
+    .selectFrom('link_shorteners')
+    .select(SETTINGS)
+    .select(['key_ciphertext', 'key_nonce', 'key_wrapped_dek', 'kek_version', 'aad_v'])
+    .where('workspace_id', '=', workspaceId)
+    .executeTakeFirst();
+  return row === undefined ? null : { ...row, provider: row.provider as ShortenerProvider };
+}
+
+export function shortenerDto(row: ShortenerSettings) {
   return {
     provider: row.provider,
     baseUrl: row.base_url,

@@ -6,6 +6,7 @@ import {
   registerCommandLine,
   registrableProviders,
   registrationShape,
+  replaceSecretCommandLine,
   type StdinLine,
 } from './registration.ts';
 
@@ -142,6 +143,23 @@ describe('registerCommandLine', () => {
       expect(registerCommandLine(provider)).toBeNull();
     },
   );
+});
+
+describe('replaceSecretCommandLine', () => {
+  const REPLACE = 'docker compose run --rm -T cli kronaut provider-app replace-secret';
+
+  it.each([
+    ['x_com', `printf '%s' "$X_CLIENT_SECRET" | ${REPLACE} x_com`],
+    [
+      'discord_bot',
+      `printf '%s\\n%s\\n' "$DISCORD_CLIENT_SECRET" "$DISCORD_BOT_TOKEN" | ${REPLACE} discord_bot`,
+    ],
+    ['bluesky', null],
+    ['telegram', null],
+    ['nope', null],
+  ])('builds the %s command', (provider, line) => {
+    expect(replaceSecretCommandLine(provider)).toBe(line);
+  });
 });
 
 describe('client ids', () => {
