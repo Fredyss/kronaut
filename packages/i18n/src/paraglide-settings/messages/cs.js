@@ -191,6 +191,7 @@
 /** @typedef {{}} Settings_Name_FailedInputs */
 /** @typedef {{}} Settings_Name_SavedInputs */
 /** @typedef {{}} Settings_Nav_LabelInputs */
+/** @typedef {{}} Settings_Networks_NavInputs */
 /** @typedef {{}} Settings_Not_RequiredInputs */
 /** @typedef {{}} Settings_Not_SetInputs */
 /** @typedef {{}} Settings_Password_ChangeInputs */
@@ -1238,6 +1239,10 @@ export const settings_name_saved = /** @type {(inputs: Settings_Name_SavedInputs
 
 export const settings_nav_label = /** @type {(inputs: Settings_Nav_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sekce nastavení`)
+};
+
+export const settings_networks_nav = /** @type {(inputs: Settings_Networks_NavInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sítě`)
 };
 
 export const settings_not_required = /** @type {(inputs: Settings_Not_RequiredInputs) => LocalizedString} */ () => {

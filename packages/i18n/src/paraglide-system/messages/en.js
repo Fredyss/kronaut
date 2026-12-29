@@ -101,6 +101,15 @@
 /** @typedef {{}} System_Incident_Tier_Not_EnrolledInputs */
 /** @typedef {{}} System_Incidents_EmptyInputs */
 /** @typedef {{}} System_Incidents_TitleInputs */
+/** @typedef {{}} System_Network_BackInputs */
+/** @typedef {{}} System_Network_ConnectInputs */
+/** @typedef {{}} System_Network_StatusInputs */
+/** @typedef {{}} System_Network_TitleInputs */
+/** @typedef {{}} System_Network_UnknownInputs */
+/** @typedef {{}} System_Networks_IntroInputs */
+/** @typedef {{}} System_Networks_Open_GuideInputs */
+/** @typedef {{}} System_Networks_OthersInputs */
+/** @typedef {{}} System_Networks_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
 /** @typedef {{}} System_Provider_App_ActiveInputs */
@@ -536,6 +545,42 @@ export const system_incidents_title = /** @type {(inputs: System_Incidents_Title
 	return /** @type {LocalizedString} */ (`Network incidents`)
 };
 
+export const system_network_back = /** @type {(inputs: System_Network_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`All networks`)
+};
+
+export const system_network_connect = /** @type {(inputs: System_Network_ConnectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Connect a channel`)
+};
+
+export const system_network_status = /** @type {(inputs: System_Network_StatusInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Server app`)
+};
+
+export const system_network_title = /** @type {(inputs: System_Network_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Set up a network`)
+};
+
+export const system_network_unknown = /** @type {(inputs: System_Network_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This network has no setup guide.`)
+};
+
+export const system_networks_intro = /** @type {(inputs: System_Networks_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Each network needs an app on this server before anyone can connect a channel. You set it up once per network.`)
+};
+
+export const system_networks_open_guide = /** @type {(inputs: System_Networks_Open_GuideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Setup guide`)
+};
+
+export const system_networks_others = /** @type {(inputs: System_Networks_OthersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mastodon needs no setup. For Telegram, each workspace adds its own bot under Own apps.`)
+};
+
+export const system_networks_title = /** @type {(inputs: System_Networks_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Networks`)
+};
+
 export const system_no_data = /** @type {(inputs: System_No_DataInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No data`)
 };
@@ -545,19 +590,19 @@ export const system_ok = /** @type {(inputs: System_OkInputs) => LocalizedString
 };
 
 export const system_provider_app_active = /** @type {(inputs: System_Provider_App_ActiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Server app active`)
+	return /** @type {LocalizedString} */ (`Set up`)
 };
 
 export const system_provider_app_disabled = /** @type {(inputs: System_Provider_App_DisabledInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Server app disabled`)
+	return /** @type {LocalizedString} */ (`Turned off`)
 };
 
 export const system_provider_app_misconfigured = /** @type {(inputs: System_Provider_App_MisconfiguredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Server app misconfigured`)
+	return /** @type {LocalizedString} */ (`Needs fixing`)
 };
 
 export const system_provider_app_none = /** @type {(inputs: System_Provider_App_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No server app`)
+	return /** @type {LocalizedString} */ (`Not set up`)
 };
 
 export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_App_Own_AppsInputs) => LocalizedString} */ () => {
@@ -573,7 +618,7 @@ export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Ap
 };
 
 export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Network apps`)
+	return /** @type {LocalizedString} */ (`Networks on this server`)
 };
 
 export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {

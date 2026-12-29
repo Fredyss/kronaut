@@ -103,6 +103,15 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Incident_Tier_Not_EnrolledInputs */
 /** @typedef {{}} System_Incidents_EmptyInputs */
 /** @typedef {{}} System_Incidents_TitleInputs */
+/** @typedef {{}} System_Network_BackInputs */
+/** @typedef {{}} System_Network_ConnectInputs */
+/** @typedef {{}} System_Network_StatusInputs */
+/** @typedef {{}} System_Network_TitleInputs */
+/** @typedef {{}} System_Network_UnknownInputs */
+/** @typedef {{}} System_Networks_IntroInputs */
+/** @typedef {{}} System_Networks_Open_GuideInputs */
+/** @typedef {{}} System_Networks_OthersInputs */
+/** @typedef {{}} System_Networks_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
 /** @typedef {{}} System_Provider_App_ActiveInputs */
@@ -1661,6 +1670,141 @@ export const system_incidents_title = /** @type {((inputs?: System_Incidents_Tit
 /**
 * | output |
 * | --- |
+* | "All networks" |
+*
+* @param {System_Network_BackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_back = /** @type {((inputs?: System_Network_BackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_BackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_back(inputs)
+	if (locale === "cs") return __cs.system_network_back(inputs)
+	return __en.system_network_back(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connect a channel" |
+*
+* @param {System_Network_ConnectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_connect = /** @type {((inputs?: System_Network_ConnectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_ConnectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_connect(inputs)
+	if (locale === "cs") return __cs.system_network_connect(inputs)
+	return __en.system_network_connect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Server app" |
+*
+* @param {System_Network_StatusInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_status = /** @type {((inputs?: System_Network_StatusInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_StatusInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_status(inputs)
+	if (locale === "cs") return __cs.system_network_status(inputs)
+	return __en.system_network_status(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set up a network" |
+*
+* @param {System_Network_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_title = /** @type {((inputs?: System_Network_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_title(inputs)
+	if (locale === "cs") return __cs.system_network_title(inputs)
+	return __en.system_network_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This network has no setup guide." |
+*
+* @param {System_Network_UnknownInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_network_unknown = /** @type {((inputs?: System_Network_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Network_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_network_unknown(inputs)
+	if (locale === "cs") return __cs.system_network_unknown(inputs)
+	return __en.system_network_unknown(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Each network needs an app on this server before anyone can connect a channel. You set it up once per network." |
+*
+* @param {System_Networks_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_intro = /** @type {((inputs?: System_Networks_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_intro(inputs)
+	if (locale === "cs") return __cs.system_networks_intro(inputs)
+	return __en.system_networks_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Setup guide" |
+*
+* @param {System_Networks_Open_GuideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_open_guide = /** @type {((inputs?: System_Networks_Open_GuideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_Open_GuideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_open_guide(inputs)
+	if (locale === "cs") return __cs.system_networks_open_guide(inputs)
+	return __en.system_networks_open_guide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Mastodon needs no setup. For Telegram, each workspace adds its own bot under Own apps." |
+*
+* @param {System_Networks_OthersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_others = /** @type {((inputs?: System_Networks_OthersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_OthersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_others(inputs)
+	if (locale === "cs") return __cs.system_networks_others(inputs)
+	return __en.system_networks_others(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Networks" |
+*
+* @param {System_Networks_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_networks_title = /** @type {((inputs?: System_Networks_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Networks_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_networks_title(inputs)
+	if (locale === "cs") return __cs.system_networks_title(inputs)
+	return __en.system_networks_title(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "No data" |
 *
 * @param {System_No_DataInputs} inputs
@@ -1691,7 +1835,7 @@ export const system_ok = /** @type {((inputs?: System_OkInputs, options?: { loca
 /**
 * | output |
 * | --- |
-* | "Server app active" |
+* | "Set up" |
 *
 * @param {System_Provider_App_ActiveInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1706,7 +1850,7 @@ export const system_provider_app_active = /** @type {((inputs?: System_Provider_
 /**
 * | output |
 * | --- |
-* | "Server app disabled" |
+* | "Turned off" |
 *
 * @param {System_Provider_App_DisabledInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1721,7 +1865,7 @@ export const system_provider_app_disabled = /** @type {((inputs?: System_Provide
 /**
 * | output |
 * | --- |
-* | "Server app misconfigured" |
+* | "Needs fixing" |
 *
 * @param {System_Provider_App_MisconfiguredInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1736,7 +1880,7 @@ export const system_provider_app_misconfigured = /** @type {((inputs?: System_Pr
 /**
 * | output |
 * | --- |
-* | "No server app" |
+* | "Not set up" |
 *
 * @param {System_Provider_App_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1796,7 +1940,7 @@ export const system_provider_apps_empty = /** @type {((inputs?: System_Provider_
 /**
 * | output |
 * | --- |
-* | "Network apps" |
+* | "Networks on this server" |
 *
 * @param {System_Provider_Apps_TitleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

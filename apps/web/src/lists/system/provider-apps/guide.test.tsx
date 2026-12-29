@@ -3,10 +3,11 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderAppState } from './queries.ts';
 import {
+  appGuide,
   CAVEAT_TEXT,
-  card,
   caveatItems,
   codes,
+  guide,
   INSTAGRAM_APP,
   INSTAGRAM_STEPS,
   mount,
@@ -43,21 +44,8 @@ const CALLBACK = 'https://kronaut.example.test/v1/oauth/instagram/callback';
 const HINT =
   'Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret.';
 
-async function guide(name: string): Promise<HTMLElement> {
-  const region = await card();
-  return within(region).getByRole('region', { name });
-}
-
 async function instagramGuide(app: ProviderAppState = INSTAGRAM_APP): Promise<HTMLElement> {
-  mount([app]);
-  return guide('Instagram');
-}
-
-function row(region: HTMLElement, name: string): HTMLElement {
-  const title = within(region).getByText(name, { selector: 'div' });
-  const element = title.parentElement?.parentElement;
-  if (!element) throw new Error(`no row for ${name}`);
-  return element;
+  return appGuide(app, 'Instagram');
 }
 
 function follows(first: Node, second: Node): boolean {
@@ -74,18 +62,38 @@ async function toastRole(message: string): Promise<string | null | undefined> {
 }
 
 describe('provider setup guides', () => {
-  it('shows a guide under the Bluesky, Instagram, X and YouTube rows, right after each row', async () => {
-    mount(PROVIDER_APPS);
-    const region = await card();
-    const bluesky = within(region).getByRole('region', { name: 'Bluesky' });
-    const instagram = within(region).getByRole('region', { name: 'Instagram' });
-    const x = within(region).getByRole('region', { name: 'X' });
-    const youtube = within(region).getByRole('region', { name: 'YouTube' });
-    expect(within(region).getAllByRole('heading', { name: 'Set up the app' })).toHaveLength(4);
-    expect(row(region, 'Bluesky').nextElementSibling).toBe(bluesky);
-    expect(row(region, 'Instagram').nextElementSibling).toBe(instagram);
-    expect(row(region, 'X').nextElementSibling).toBe(x);
-    expect(row(region, 'YouTube').nextElementSibling).toBe(youtube);
+  it("shows only the selected network's guide, with a way back to all networks", async () => {
+    mount(PROVIDER_APPS, 'x_com');
+    await guide('X');
+    expect(screen.getAllByRole('heading', { name: 'Set up the app' })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'All networks' }).getAttribute('href')).toBe(
+      '/settings/networks',
+    );
+  });
+
+  it('says so for a network without a guide', async () => {
+    mount(PROVIDER_APPS, 'telegram');
+    expect(await screen.findByText('This network has no setup guide.')).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Set up the app' })).toBeNull();
+  });
+
+  it('leads from an active app to Channels and to Own apps', async () => {
+    mount(PROVIDER_APPS, 'x_com');
+    await guide('X');
+    const region = screen.getAllByRole('region', { name: 'X' })[0] as HTMLElement;
+    expect(within(region).getByText('Set up')).toBeDefined();
+    expect(within(region).getByText('Workspaces can register their own app.')).toBeDefined();
+    const href = (name: string) => within(region).getByRole('link', { name }).getAttribute('href');
+    expect(href('Connect a channel')).toBe('/channels');
+    expect(href('Open Own apps')).toBe('/settings/workspace-apps');
+  });
+
+  it('offers neither link while the app is not set up and workspaces cannot bring one', async () => {
+    mount(PROVIDER_APPS, 'youtube');
+    await guide('YouTube');
+    expect(screen.getByText('Not set up')).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Connect a channel' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open Own apps' })).toBeNull();
   });
 
   it('heads each guide with "Set up the app" as an h4', async () => {
@@ -100,8 +108,7 @@ describe('provider setup guides', () => {
   });
 
   it('lists the three X steps in order', async () => {
-    mount(PROVIDER_APPS);
-    await card();
+    mount(PROVIDER_APPS, 'x_com');
     expect(steps(await guide('X'))).toEqual(X_STEPS);
   });
 
@@ -122,8 +129,7 @@ describe('provider setup guides', () => {
   });
 
   it('shows the X scopes and command exactly as the route returned them', async () => {
-    mount(PROVIDER_APPS);
-    await card();
+    mount(PROVIDER_APPS, 'x_com');
     expect(codes(await guide('X'))).toEqual([
       X_APP.callbackUrl,
       ...(X_APP.scopes ?? []),
@@ -153,8 +159,7 @@ describe('provider setup guides', () => {
   });
 
   it('shows the X paid usage caveat with its date', async () => {
-    mount(PROVIDER_APPS);
-    await card();
+    mount(PROVIDER_APPS, 'x_com');
     const items = caveatItems(await guide('X'));
     expect(items).toHaveLength(1);
     expect(within(items[0] as HTMLElement).getByText(CAVEAT_TEXT.paid_usage)).toBeDefined();
@@ -181,16 +186,16 @@ describe('provider setup guides', () => {
     expect(within(section).getByText('Permissions Kronaut asks for')).toBeDefined();
   });
 
-  it('orders steps, callback, scopes, caveats, then command with hint and copy button', async () => {
+  it('orders caveats, steps, callback, scopes, then command with hint and copy button', async () => {
     const section = await instagramGuide();
     const [callbackCode, , , , , commandCode] = Array.from(section.querySelectorAll('code'));
     const nodes = [
+      within(section).getByText('Before you start'),
       section.querySelector('ol') as Node,
       within(section).getByText('Callback URL'),
       callbackCode as Node,
       within(section).getByRole('button', { name: 'Copy callback URL' }),
       within(section).getByText('Permissions Kronaut asks for'),
-      within(section).getByText('Before you start'),
       within(section).getByText('Register the app on the server'),
       commandCode as Node,
       within(section).getByText(HINT),
@@ -200,12 +205,10 @@ describe('provider setup guides', () => {
   });
 
   it('shows the client id placeholder only inside the command code', async () => {
-    mount(PROVIDER_APPS);
-    const region = await card();
+    const region = await instagramGuide();
     const command = within(region).getByText(INSTAGRAM_APP.command, { selector: 'code' });
     expect(region.textContent?.split('<instagram app id>')).toHaveLength(2);
     expect(command.textContent?.split('<instagram app id>')).toHaveLength(2);
-    expect(region.textContent?.split('<x oauth 2.0 client id>')).toHaveLength(2);
   });
 });
 
@@ -228,8 +231,7 @@ describe('guide copy buttons', () => {
   it('copies the X command from the X guide', async () => {
     const writeText = vi.fn((_text: string) => Promise.resolve());
     stubClipboard({ writeText });
-    mount(PROVIDER_APPS);
-    await card();
+    mount(PROVIDER_APPS, 'x_com');
     fireEvent.click(within(await guide('X')).getByRole('button', { name: 'Copy command' }));
     await waitFor(() => expect(writeText.mock.calls).toEqual([[X_APP.command]]));
   });

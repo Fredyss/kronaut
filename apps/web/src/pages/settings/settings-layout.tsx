@@ -63,6 +63,11 @@ const API_KEYS_SECTION = {
   label: () => settingsText.settings_api_keys_nav(),
 } as const;
 
+const NETWORKS_SECTION = {
+  to: '/settings/networks',
+  label: () => settingsText.settings_networks_nav(),
+} as const;
+
 const SYSTEM_SECTION = {
   to: '/settings/system',
   label: () => settingsText.settings_system_title(),
@@ -106,6 +111,7 @@ export function SettingsLayout() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
   const writer = isManager(me?.workspaces[0]?.role ?? '');
+  const operator = canReadSystem(me);
   const showGuidesHint = writer && me?.instanceAdminsConfigured === false;
   const sections = [
     ...SECTIONS,
@@ -116,12 +122,13 @@ export function SettingsLayout() {
       ? [
           FEEDS_SECTION,
           SHORT_LINKS_SECTION,
+          ...(operator ? [NETWORKS_SECTION] : []),
           WORKSPACE_APPS_SECTION,
           WEBHOOKS_SECTION,
           API_KEYS_SECTION,
         ]
       : []),
-    ...(canReadSystem(me) ? [SYSTEM_SECTION] : []),
+    ...(operator ? [SYSTEM_SECTION] : []),
   ];
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:flex-row md:gap-10 md:p-6">

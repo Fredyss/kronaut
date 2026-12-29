@@ -86,8 +86,9 @@ export function ProviderGuide({ app }: { readonly app: ProviderAppState }): Reac
   return (
     <section
       aria-label={providerUi(app.provider).name()}
-      className="flex flex-col gap-4 px-6 pb-4 text-sm"
+      className="flex flex-col gap-4 px-6 py-4 text-sm"
     >
+      <Caveats caveats={app.setupCaveats} />
       <h4 className="font-medium">{systemText.system_guide_steps_title()}</h4>
       <ol className="flex list-decimal flex-col gap-1 pl-5">
         {steps.map((step) => (
@@ -102,7 +103,6 @@ export function ProviderGuide({ app }: { readonly app: ProviderAppState }): Reac
         />
       )}
       <Scopes scopes={app.scopes} />
-      <Caveats caveats={app.setupCaveats} />
       <CopyableCode
         label={systemText.system_guide_command()}
         code={app.command}

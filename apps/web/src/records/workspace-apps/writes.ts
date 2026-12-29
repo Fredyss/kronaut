@@ -6,6 +6,7 @@ import {
 } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { useQueryClient } from '@tanstack/react-query';
+import { connectableKey } from '../../base/api/connectable-key.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type WorkspaceApp, type WorkspaceApps, workspaceAppsKey } from './queries.ts';
@@ -36,7 +37,7 @@ function useAppsCache(workspaceId: string) {
             : item,
         ),
       ),
-    refresh: () => [queryKey],
+    refresh: () => [queryKey, connectableKey(workspaceId)],
   };
 }
 

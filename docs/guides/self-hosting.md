@@ -205,7 +205,7 @@ docker compose ps
   ```
 
   It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. Kronaut then offers to add an authenticator app, which takes about two minutes and keeps a stolen password from opening your account. You can also do it later under Settings → Account: the link for it comes by email or, without email, from `docker compose run --rm cli kronaut user second-factor-link <email>`. `docker compose run --rm cli kronaut user reset-password <email>` issues a new password link. If someone loses their authenticator app and their recovery codes, `docker compose run --rm cli kronaut user clear-second-factor <email>` removes both and prints a link to set up a new one ([Operations](../architecture/11-operations.md)).
-- **Instance health page:** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` if you left it empty in step 2, and run `docker compose up -d`. Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides. It is off while the variable is empty.
+- **Instance health page:** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` if you left it empty in step 2, and run `docker compose up -d`. Settings → System then shows the publishing SLOs, background jobs, provider incidents, and API version sunsets, and Settings → Networks shows each network's state and setup guide. Both are off while the variable is empty.
 - **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then run `docker compose up -d`.
 
 ### Notification email (optional)
@@ -225,7 +225,7 @@ Kronaut can email in-app notifications, such as approval requests, through your 
 
 ## 5. Provider apps
 
-Each network needs an app in its developer console before anyone can connect a channel. Open **Settings → System → Network apps**: each network there has a guide with the console steps, this server's callback URL, the permissions Kronaut asks for, the caveats with the date they were checked, and the exact register command to copy.
+Each network needs an app in its developer console before anyone can connect a channel. Open **Settings → Networks** and select a network: its guide has the console steps, this server's callback URL, the permissions Kronaut asks for, the caveats with the date they were checked, and the exact register command to copy. If Settings has no **Networks**, put your email in `KRONAUT_INSTANCE_ADMINS` first (section 4).
 
 Registration stays on the command line, so secrets never pass through the browser. Export the secret in the environment variable the command names, then run it from `infra/compose`; commands that read stdin need `-T`:
 
@@ -249,7 +249,7 @@ Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS wi
 
 ### Meta analytics
 
-Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. Each network's guide under Settings → System → Network apps lists the full permissions.
+Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. Each network's guide under Settings → Networks lists the full permissions.
 
 ### Facebook Pages
 
