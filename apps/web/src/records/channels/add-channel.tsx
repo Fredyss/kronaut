@@ -1,19 +1,19 @@
 import { Button, trapTab } from '@kronaut/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
-import { ProviderIcon } from '../../base/providers/icon.tsx';
-import { knownProviders, providerUi } from '../../base/providers/ui.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as channelsText } from '../../i18n/channels.ts';
 import { ChatConnectForm } from './chat-connect.tsx';
 import { ConnectForm, type ConnectRequest } from './connect-option.tsx';
-import { OwnAppsLink } from './own-apps-link.tsx';
+import type { NetworkSetup } from './network-setup.ts';
+import { NetworkTiles } from './network-tiles.tsx';
 import { type Connectable, type Connectables, connectsByChat } from './queries.ts';
 
 export interface AddChannelProps {
   readonly workspaceId: string;
   readonly available: readonly Connectable[];
   readonly connectPaths: Connectables['connectPaths'];
+  readonly setup: NetworkSetup;
   readonly initial: string | null;
   readonly pending: boolean;
   readonly connect: (request: ConnectRequest) => void;
@@ -24,65 +24,6 @@ export interface AddChannelProps {
 function needsForm(option: Connectable | undefined): boolean {
   if (option === undefined) return false;
   return option.instance || option.loginHint || option.connect === 'chat';
-}
-
-interface TileProps {
-  readonly provider: string;
-  readonly available: boolean;
-  readonly chat: boolean;
-  readonly pending: boolean;
-  onPick(provider: string): void;
-}
-
-function Tile({ provider, available, chat, pending, onPick }: TileProps) {
-  const ui = providerUi(provider);
-  const noteId = useId();
-  const name = ui.name();
-  return (
-    <li className="flex flex-col gap-2">
-      <button
-        type="button"
-        disabled={!available || pending}
-        aria-label={channelsText.channels_connect_button({ name })}
-        aria-describedby={available ? undefined : noteId}
-        onClick={() => onPick(provider)}
-        className="flex w-full flex-1 flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center text-sm transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
-      >
-        <ProviderIcon provider={provider} className="size-7" />
-        <span className="font-medium">{name}</span>
-        {available ? null : (
-          <span id={noteId} className="text-muted-foreground text-xs">
-            {channelsText.channels_not_set_up()}
-          </span>
-        )}
-      </button>
-      {provider === 'youtube' ? <GoogleTerms /> : null}
-      {chat && !available ? (
-        <div className="text-center">
-          <OwnAppsLink />
-        </div>
-      ) : null}
-    </li>
-  );
-}
-
-function GoogleTerms() {
-  const link = 'underline underline-offset-4';
-  return (
-    <p className="flex flex-wrap justify-center gap-x-2 text-center text-muted-foreground text-xs">
-      <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer" className={link}>
-        {channelsText.channels_youtube_terms()}
-      </a>
-      <a
-        href="https://policies.google.com/privacy"
-        target="_blank"
-        rel="noreferrer"
-        className={link}
-      >
-        {channelsText.channels_google_privacy()}
-      </a>
-    </p>
-  );
 }
 
 function CloseIcon() {
@@ -152,8 +93,6 @@ export function AddChannelDialog(props: AddChannelProps) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
-  const ids = available.map((option) => option.id);
-  const providers = [...new Set([...knownProviders(), ...ids])];
   const pick = (provider: string) => {
     if (needsForm(available.find((option) => option.id === provider))) setPicked(provider);
     else connect({ provider });
@@ -186,18 +125,13 @@ export function AddChannelDialog(props: AddChannelProps) {
           </Button>
         </div>
         {picked === null ? (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {providers.map((provider) => (
-              <Tile
-                key={provider}
-                provider={provider}
-                available={ids.includes(provider)}
-                chat={connectsByChat(props, provider)}
-                pending={pending}
-                onPick={pick}
-              />
-            ))}
-          </ul>
+          <NetworkTiles
+            available={available}
+            connectPaths={props.connectPaths}
+            setup={props.setup}
+            pending={pending}
+            onPick={pick}
+          />
         ) : (
           <div className="flex flex-col gap-4">
             <Button

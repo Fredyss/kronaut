@@ -2,13 +2,14 @@ import { channelsConnectStart } from '@kronaut/sdk';
 import { Button, toast } from '@kronaut/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as channelsText } from '../../i18n/channels.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
+import type { AddChannelProps } from '../../records/channels/add-channel.tsx';
 import { type ConnectRequest, connectError } from '../../records/channels/connect-option.tsx';
 import { useDisconnect } from '../../records/channels/disconnect.tsx';
 import { PickChannels } from '../../records/channels/pick-channels.tsx';
@@ -23,6 +24,7 @@ import {
 import { SearchToasts } from '../../records/channels/search-toasts.tsx';
 import { httpsUrl } from '../../records/posts/destinations.ts';
 import { ChannelList } from './channel-card.tsx';
+import { useNetworkSetup } from './use-network-setup.ts';
 
 const AddChannelDialog = lazy(() =>
   import('../../records/channels/add-channel.tsx').then((module) => ({
@@ -97,6 +99,29 @@ function PendingPick({ workspaceId }: { readonly workspaceId: string }) {
   return <PickChannels workspaceId={workspaceId} selectionId={pick} onClose={close} />;
 }
 
+function AddChannel(props: Omit<AddChannelProps, 'setup'>) {
+  const setup = useNetworkSetup(props.workspaceId);
+  return (
+    <Suspense fallback={null}>
+      <AddChannelDialog {...props} setup={setup} />
+    </Suspense>
+  );
+}
+
+function NoChannels({ addButton }: { readonly addButton: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-12 text-center">
+      <h2 className="font-medium text-lg">{m.channels_empty_title()}</h2>
+      {addButton === null ? null : (
+        <>
+          <p className="mb-2 text-muted-foreground text-sm">{channelsText.channels_empty_body()}</p>
+          {addButton}
+        </>
+      )}
+    </div>
+  );
+}
+
 function Channels({ workspaceId, role }: { readonly workspaceId: string; readonly role: string }) {
   const client = useApiClient();
   const channels = useQuery({
@@ -125,6 +150,11 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
     return fieldError(connect.error, attempt);
   };
 
+  const addButton =
+    providers === undefined ? null : (
+      <Button onClick={() => setAdding({ initial: null })}>{channelsText.channels_add()}</Button>
+    );
+
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6">
       {search.connected === undefined && search.error === undefined ? null : (
@@ -135,11 +165,7 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
           <h1 className="font-semibold text-2xl tracking-tight">{channelsText.channels_title()}</h1>
           <p className="text-muted-foreground text-sm">{channelsText.channels_subtitle()}</p>
         </div>
-        {providers === undefined ? null : (
-          <Button onClick={() => setAdding({ initial: null })}>
-            {channelsText.channels_add()}
-          </Button>
-        )}
+        {channels.data?.length === 0 ? null : addButton}
       </header>
       {channels.isError ? (
         <p role="alert" className="text-destructive text-sm">
@@ -147,12 +173,7 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
         </p>
       ) : null}
       {channels.data === undefined ? null : channels.data.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-12 text-center">
-          <h2 className="font-medium text-lg">{m.channels_empty_title()}</h2>
-          {providers === undefined ? null : (
-            <p className="text-muted-foreground text-sm">{channelsText.channels_empty_body()}</p>
-          )}
-        </div>
+        <NoChannels addButton={addButton} />
       ) : (
         <ChannelList
           channels={channels.data}
@@ -171,18 +192,16 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
       )}
       <PendingPick workspaceId={workspaceId} />
       {providers === undefined || adding === null ? null : (
-        <Suspense fallback={null}>
-          <AddChannelDialog
-            workspaceId={workspaceId}
-            available={providers.items}
-            connectPaths={providers.connectPaths}
-            initial={adding.initial}
-            pending={connect.isPending}
-            connect={(body) => connect.mutate({ body, fromForm: true })}
-            errorFor={errorFor}
-            onClose={() => setAdding(null)}
-          />
-        </Suspense>
+        <AddChannel
+          workspaceId={workspaceId}
+          available={providers.items}
+          connectPaths={providers.connectPaths}
+          initial={adding.initial}
+          pending={connect.isPending}
+          connect={(body) => connect.mutate({ body, fromForm: true })}
+          errorFor={errorFor}
+          onClose={() => setAdding(null)}
+        />
       )}
     </section>
   );

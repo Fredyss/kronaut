@@ -101,6 +101,15 @@
 /** @typedef {{}} System_Incident_Tier_Not_EnrolledInputs */
 /** @typedef {{}} System_Incidents_EmptyInputs */
 /** @typedef {{}} System_Incidents_TitleInputs */
+/** @typedef {{}} System_Network_BackInputs */
+/** @typedef {{}} System_Network_ConnectInputs */
+/** @typedef {{}} System_Network_StatusInputs */
+/** @typedef {{}} System_Network_TitleInputs */
+/** @typedef {{}} System_Network_UnknownInputs */
+/** @typedef {{}} System_Networks_IntroInputs */
+/** @typedef {{}} System_Networks_Open_GuideInputs */
+/** @typedef {{}} System_Networks_OthersInputs */
+/** @typedef {{}} System_Networks_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
 /** @typedef {{}} System_Provider_App_ActiveInputs */
@@ -540,6 +549,42 @@ export const system_incidents_title = /** @type {(inputs: System_Incidents_Title
 	return /** @type {LocalizedString} */ (`Incidenty sietí`)
 };
 
+export const system_network_back = /** @type {(inputs: System_Network_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Všetky siete`)
+};
+
+export const system_network_connect = /** @type {(inputs: System_Network_ConnectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pripojiť kanál`)
+};
+
+export const system_network_status = /** @type {(inputs: System_Network_StatusInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikácia`)
+};
+
+export const system_network_title = /** @type {(inputs: System_Network_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavenie siete`)
+};
+
+export const system_network_unknown = /** @type {(inputs: System_Network_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Táto sieť nemá návod na nastavenie.`)
+};
+
+export const system_networks_intro = /** @type {(inputs: System_Networks_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Každá sieť potrebuje na tomto serveri aplikáciu, až potom sa dá pripojiť kanál. Každú sieť nastavíte len raz.`)
+};
+
+export const system_networks_open_guide = /** @type {(inputs: System_Networks_Open_GuideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Návod na nastavenie`)
+};
+
+export const system_networks_others = /** @type {(inputs: System_Networks_OthersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mastodon netreba nastavovať. Pre Telegram si každý pracovný priestor pridá vlastného bota v časti Vlastné aplikácie.`)
+};
+
+export const system_networks_title = /** @type {(inputs: System_Networks_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Siete`)
+};
+
 export const system_no_data = /** @type {(inputs: System_No_DataInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Bez údajov`)
 };
@@ -549,19 +594,19 @@ export const system_ok = /** @type {(inputs: System_OkInputs) => LocalizedString
 };
 
 export const system_provider_app_active = /** @type {(inputs: System_Provider_App_ActiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Serverová aplikácia je aktívna`)
+	return /** @type {LocalizedString} */ (`Nastavené`)
 };
 
 export const system_provider_app_disabled = /** @type {(inputs: System_Provider_App_DisabledInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Serverová aplikácia je vypnutá`)
+	return /** @type {LocalizedString} */ (`Vypnuté`)
 };
 
 export const system_provider_app_misconfigured = /** @type {(inputs: System_Provider_App_MisconfiguredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Serverová aplikácia je nesprávne nastavená`)
+	return /** @type {LocalizedString} */ (`Treba opraviť`)
 };
 
 export const system_provider_app_none = /** @type {(inputs: System_Provider_App_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Bez serverovej aplikácie`)
+	return /** @type {LocalizedString} */ (`Nenastavené`)
 };
 
 export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_App_Own_AppsInputs) => LocalizedString} */ () => {
@@ -577,7 +622,7 @@ export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Ap
 };
 
 export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Aplikácie sietí`)
+	return /** @type {LocalizedString} */ (`Siete na tomto serveri`)
 };
 
 export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {

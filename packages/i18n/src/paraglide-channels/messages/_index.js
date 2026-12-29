@@ -58,6 +58,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Channels_Pick_ExpiredInputs */
 /** @typedef {{}} Channels_Pick_TitleInputs */
 /** @typedef {{}} Channels_QueueInputs */
+/** @typedef {{}} Channels_ReadyInputs */
 /** @typedef {{}} Channels_ReconnectInputs */
 /** @typedef {{}} Channels_Server_InvalidInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Server_LabelInputs */
@@ -65,6 +66,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Channels_Server_Rate_LimitedInputs */
 /** @typedef {{}} Channels_Server_RejectedInputs */
 /** @typedef {{}} Channels_Server_UnreachableInputs */
+/** @typedef {{}} Channels_Setup_AskInputs */
+/** @typedef {{}} Channels_Setup_Ask_RestInputs */
+/** @typedef {{}} Channels_Setup_DocsInputs */
+/** @typedef {{}} Channels_Setup_HereInputs */
+/** @typedef {{}} Channels_Setup_Open_GuideInputs */
+/** @typedef {{}} Channels_Setup_Own_AppInputs */
 /** @typedef {{}} Channels_Shorten_LinksInputs */
 /** @typedef {{}} Channels_Shorten_Links_OffInputs */
 /** @typedef {{}} Channels_Shorten_Links_OnInputs */
@@ -325,7 +332,7 @@ export const channels_connect_check_handle = /** @type {((inputs?: Channels_Conn
 /**
 * | output |
 * | --- |
-* | "No networks are set up on this server yet. Ask the server admin to register one." |
+* | "No networks are set up on this server yet." |
 *
 * @param {Channels_Connect_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -822,7 +829,7 @@ export const channels_insights_reconnect = /** @type {((inputs?: Channels_Insigh
 /**
 * | output |
 * | --- |
-* | "Not set up" |
+* | "Not set up yet" |
 *
 * @param {Channels_Not_Set_UpInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -944,6 +951,21 @@ export const channels_queue = /** @type {((inputs?: Channels_QueueInputs, option
 /**
 * | output |
 * | --- |
+* | "Ready to connect" |
+*
+* @param {Channels_ReadyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_ready = /** @type {((inputs?: Channels_ReadyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_ReadyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_ready(inputs)
+	if (locale === "cs") return __cs.channels_ready(inputs)
+	return __en.channels_ready(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Reconnect" |
 *
 * @param {Channels_ReconnectInputs} inputs
@@ -1045,6 +1067,96 @@ export const channels_server_unreachable = /** @type {((inputs?: Channels_Server
 	if (locale === "sk") return __sk.channels_server_unreachable(inputs)
 	if (locale === "cs") return __cs.channels_server_unreachable(inputs)
 	return __en.channels_server_unreachable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Ask the person who runs this server to set up the network you need." |
+*
+* @param {Channels_Setup_AskInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_setup_ask = /** @type {((inputs?: Channels_Setup_AskInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Setup_AskInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_setup_ask(inputs)
+	if (locale === "cs") return __cs.channels_setup_ask(inputs)
+	return __en.channels_setup_ask(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can set up the networks with a link yourself. For the others, ask the person who runs this server." |
+*
+* @param {Channels_Setup_Ask_RestInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_setup_ask_rest = /** @type {((inputs?: Channels_Setup_Ask_RestInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Setup_Ask_RestInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_setup_ask_rest(inputs)
+	if (locale === "cs") return __cs.channels_setup_ask_rest(inputs)
+	return __en.channels_setup_ask_rest(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Each network needs an app on this server first. If you run the server, follow the guide. If not, ask the person who does." |
+*
+* @param {Channels_Setup_DocsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_setup_docs = /** @type {((inputs?: Channels_Setup_DocsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Setup_DocsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_setup_docs(inputs)
+	if (locale === "cs") return __cs.channels_setup_docs(inputs)
+	return __en.channels_setup_docs(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Each network needs an app on this server first. Select a network to see the steps." |
+*
+* @param {Channels_Setup_HereInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_setup_here = /** @type {((inputs?: Channels_Setup_HereInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Setup_HereInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_setup_here(inputs)
+	if (locale === "cs") return __cs.channels_setup_here(inputs)
+	return __en.channels_setup_here(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Setup guide" |
+*
+* @param {Channels_Setup_Open_GuideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_setup_open_guide = /** @type {((inputs?: Channels_Setup_Open_GuideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Setup_Open_GuideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_setup_open_guide(inputs)
+	if (locale === "cs") return __cs.channels_setup_open_guide(inputs)
+	return __en.channels_setup_open_guide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add your own app" |
+*
+* @param {Channels_Setup_Own_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_setup_own_app = /** @type {((inputs?: Channels_Setup_Own_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Setup_Own_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_setup_own_app(inputs)
+	if (locale === "cs") return __cs.channels_setup_own_app(inputs)
+	return __en.channels_setup_own_app(inputs)
 });
 /**
 * | output |

@@ -56,6 +56,7 @@
 /** @typedef {{}} Channels_Pick_ExpiredInputs */
 /** @typedef {{}} Channels_Pick_TitleInputs */
 /** @typedef {{}} Channels_QueueInputs */
+/** @typedef {{}} Channels_ReadyInputs */
 /** @typedef {{}} Channels_ReconnectInputs */
 /** @typedef {{}} Channels_Server_InvalidInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Server_LabelInputs */
@@ -63,6 +64,12 @@
 /** @typedef {{}} Channels_Server_Rate_LimitedInputs */
 /** @typedef {{}} Channels_Server_RejectedInputs */
 /** @typedef {{}} Channels_Server_UnreachableInputs */
+/** @typedef {{}} Channels_Setup_AskInputs */
+/** @typedef {{}} Channels_Setup_Ask_RestInputs */
+/** @typedef {{}} Channels_Setup_DocsInputs */
+/** @typedef {{}} Channels_Setup_HereInputs */
+/** @typedef {{}} Channels_Setup_Open_GuideInputs */
+/** @typedef {{}} Channels_Setup_Own_AppInputs */
 /** @typedef {{}} Channels_Shorten_LinksInputs */
 /** @typedef {{}} Channels_Shorten_Links_OffInputs */
 /** @typedef {{}} Channels_Shorten_Links_OnInputs */
@@ -145,7 +152,7 @@ export const channels_connect_check_handle = /** @type {(inputs: Channels_Connec
 };
 
 export const channels_connect_none = /** @type {(inputs: Channels_Connect_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No networks are set up on this server yet. Ask the server admin to register one.`)
+	return /** @type {LocalizedString} */ (`No networks are set up on this server yet.`)
 };
 
 export const channels_connect_not_set_up = /** @type {(inputs: Channels_Connect_Not_Set_UpInputs) => LocalizedString} */ () => {
@@ -281,7 +288,7 @@ export const channels_insights_reconnect = /** @type {(inputs: Channels_Insights
 };
 
 export const channels_not_set_up = /** @type {(inputs: Channels_Not_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Not set up`)
+	return /** @type {LocalizedString} */ (`Not set up yet`)
 };
 
 export const channels_open_profile = /** @type {(inputs: Channels_Open_ProfileInputs) => LocalizedString} */ () => {
@@ -316,6 +323,10 @@ export const channels_queue = /** @type {(inputs: Channels_QueueInputs) => Local
 	return /** @type {LocalizedString} */ (`Queue`)
 };
 
+export const channels_ready = /** @type {(inputs: Channels_ReadyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ready to connect`)
+};
+
 export const channels_reconnect = /** @type {(inputs: Channels_ReconnectInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Reconnect`)
 };
@@ -342,6 +353,30 @@ export const channels_server_rejected = /** @type {(inputs: Channels_Server_Reje
 
 export const channels_server_unreachable = /** @type {(inputs: Channels_Server_UnreachableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That server couldn't be reached. Try again later.`)
+};
+
+export const channels_setup_ask = /** @type {(inputs: Channels_Setup_AskInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ask the person who runs this server to set up the network you need.`)
+};
+
+export const channels_setup_ask_rest = /** @type {(inputs: Channels_Setup_Ask_RestInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can set up the networks with a link yourself. For the others, ask the person who runs this server.`)
+};
+
+export const channels_setup_docs = /** @type {(inputs: Channels_Setup_DocsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Each network needs an app on this server first. If you run the server, follow the guide. If not, ask the person who does.`)
+};
+
+export const channels_setup_here = /** @type {(inputs: Channels_Setup_HereInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Each network needs an app on this server first. Select a network to see the steps.`)
+};
+
+export const channels_setup_open_guide = /** @type {(inputs: Channels_Setup_Open_GuideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Setup guide`)
+};
+
+export const channels_setup_own_app = /** @type {(inputs: Channels_Setup_Own_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add your own app`)
 };
 
 export const channels_shorten_links = /** @type {(inputs: Channels_Shorten_LinksInputs) => LocalizedString} */ () => {

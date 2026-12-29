@@ -8,7 +8,6 @@ import { ApiVersionsCard } from './api-versions-card.tsx';
 import { BrokerCard } from './broker-card.tsx';
 import { CronCard } from './cron-card.tsx';
 import { IncidentsCard } from './incidents-card.tsx';
-import { ProviderAppsCard } from './provider-apps/card.tsx';
 import { SloCard } from './slo-card.tsx';
 import { systemStatusQuery } from './status.ts';
 
@@ -41,12 +40,7 @@ export function SystemSettingsPage() {
   const workspace = useQuery(meQuery(client)).data?.workspaces[0];
   return (
     <SettingsPage title={systemText.system_title()}>
-      {workspace === undefined ? null : (
-        <>
-          <SystemStatusCards workspaceId={workspace.id} />
-          <ProviderAppsCard workspaceId={workspace.id} />
-        </>
-      )}
+      {workspace === undefined ? null : <SystemStatusCards workspaceId={workspace.id} />}
     </SettingsPage>
   );
 }

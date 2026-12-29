@@ -193,6 +193,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Name_FailedInputs */
 /** @typedef {{}} Settings_Name_SavedInputs */
 /** @typedef {{}} Settings_Nav_LabelInputs */
+/** @typedef {{}} Settings_Networks_NavInputs */
 /** @typedef {{}} Settings_Not_RequiredInputs */
 /** @typedef {{}} Settings_Not_SetInputs */
 /** @typedef {{}} Settings_Password_ChangeInputs */
@@ -3341,6 +3342,21 @@ export const settings_nav_label = /** @type {((inputs?: Settings_Nav_LabelInputs
 	if (locale === "sk") return __sk.settings_nav_label(inputs)
 	if (locale === "cs") return __cs.settings_nav_label(inputs)
 	return __en.settings_nav_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Networks" |
+*
+* @param {Settings_Networks_NavInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_networks_nav = /** @type {((inputs?: Settings_Networks_NavInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Networks_NavInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_networks_nav(inputs)
+	if (locale === "cs") return __cs.settings_networks_nav(inputs)
+	return __en.settings_networks_nav(inputs)
 });
 /**
 * | output |

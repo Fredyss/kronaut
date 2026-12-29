@@ -54,6 +54,7 @@
   "settings_password_or_code_incorrect": "The current password or the code is incorrect.",
   "settings_password_changed": "Password changed. Other devices were signed out.",
   "settings_password_failed": "Your password wasn't changed. Try again.",
+  "settings_networks_nav": "Networks",
   "settings_system_title": "System",
   "settings_tags_title": "Tags",
   "settings_tags_intro": "Internal labels for finding and grouping posts. They are never published.",

@@ -56,6 +56,7 @@
 /** @typedef {{}} Channels_Pick_ExpiredInputs */
 /** @typedef {{}} Channels_Pick_TitleInputs */
 /** @typedef {{}} Channels_QueueInputs */
+/** @typedef {{}} Channels_ReadyInputs */
 /** @typedef {{}} Channels_ReconnectInputs */
 /** @typedef {{}} Channels_Server_InvalidInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Server_LabelInputs */
@@ -63,6 +64,12 @@
 /** @typedef {{}} Channels_Server_Rate_LimitedInputs */
 /** @typedef {{}} Channels_Server_RejectedInputs */
 /** @typedef {{}} Channels_Server_UnreachableInputs */
+/** @typedef {{}} Channels_Setup_AskInputs */
+/** @typedef {{}} Channels_Setup_Ask_RestInputs */
+/** @typedef {{}} Channels_Setup_DocsInputs */
+/** @typedef {{}} Channels_Setup_HereInputs */
+/** @typedef {{}} Channels_Setup_Open_GuideInputs */
+/** @typedef {{}} Channels_Setup_Own_AppInputs */
 /** @typedef {{}} Channels_Shorten_LinksInputs */
 /** @typedef {{}} Channels_Shorten_Links_OffInputs */
 /** @typedef {{}} Channels_Shorten_Links_OnInputs */
@@ -145,7 +152,7 @@ export const channels_connect_check_handle = /** @type {(inputs: Channels_Connec
 };
 
 export const channels_connect_none = /** @type {(inputs: Channels_Connect_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na tomto serveri zatiaľ nie je nastavená žiadna sieť. Požiadajte správcu servera, aby ju zaregistroval.`)
+	return /** @type {LocalizedString} */ (`Na tomto serveri zatiaľ nie je nastavená žiadna sieť.`)
 };
 
 export const channels_connect_not_set_up = /** @type {(inputs: Channels_Connect_Not_Set_UpInputs) => LocalizedString} */ () => {
@@ -285,7 +292,7 @@ export const channels_insights_reconnect = /** @type {(inputs: Channels_Insights
 };
 
 export const channels_not_set_up = /** @type {(inputs: Channels_Not_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nie je nastavené`)
+	return /** @type {LocalizedString} */ (`Zatiaľ nenastavené`)
 };
 
 export const channels_open_profile = /** @type {(inputs: Channels_Open_ProfileInputs) => LocalizedString} */ () => {
@@ -324,6 +331,10 @@ export const channels_queue = /** @type {(inputs: Channels_QueueInputs) => Local
 	return /** @type {LocalizedString} */ (`Front`)
 };
 
+export const channels_ready = /** @type {(inputs: Channels_ReadyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pripravené na pripojenie`)
+};
+
 export const channels_reconnect = /** @type {(inputs: Channels_ReconnectInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Znova pripojiť`)
 };
@@ -350,6 +361,30 @@ export const channels_server_rejected = /** @type {(inputs: Channels_Server_Reje
 
 export const channels_server_unreachable = /** @type {(inputs: Channels_Server_UnreachableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`K tomuto serveru sa nepodarilo pripojiť. Skúste to neskôr.`)
+};
+
+export const channels_setup_ask = /** @type {(inputs: Channels_Setup_AskInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`O nastavenie siete, ktorú potrebujete, požiadajte prevádzkovateľa tohto servera.`)
+};
+
+export const channels_setup_ask_rest = /** @type {(inputs: Channels_Setup_Ask_RestInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Siete s odkazom si môžete nastaviť sami. O ostatné požiadajte prevádzkovateľa tohto servera.`)
+};
+
+export const channels_setup_docs = /** @type {(inputs: Channels_Setup_DocsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Každá sieť najprv potrebuje aplikáciu na tomto serveri. Ak server prevádzkujete, postupujte podľa návodu. Ak nie, obráťte sa na jeho prevádzkovateľa.`)
+};
+
+export const channels_setup_here = /** @type {(inputs: Channels_Setup_HereInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Každá sieť najprv potrebuje aplikáciu na tomto serveri. Vyberte sieť a zobrazia sa kroky.`)
+};
+
+export const channels_setup_open_guide = /** @type {(inputs: Channels_Setup_Open_GuideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Návod na nastavenie`)
+};
+
+export const channels_setup_own_app = /** @type {(inputs: Channels_Setup_Own_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridať vlastnú aplikáciu`)
 };
 
 export const channels_shorten_links = /** @type {(inputs: Channels_Shorten_LinksInputs) => LocalizedString} */ () => {
