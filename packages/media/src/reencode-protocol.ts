@@ -9,12 +9,7 @@ export interface ReencodedImage {
   readonly height: number;
 }
 
-export interface ReencodeShape {
-  readonly maxSide?: number;
-  readonly firstFrameOnly?: boolean;
-}
-
-export interface ReencodeJob extends ReencodeShape {
+export interface ReencodeJob {
   readonly bytes: Uint8Array;
   readonly format: ReencodeFormat;
 }

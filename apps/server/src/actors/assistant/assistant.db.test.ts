@@ -18,7 +18,6 @@ import {
   requestAs,
 } from '../../base/http/testing.ts';
 import { AI_COMPANY, DATA_KINDS, DATA_VERSION } from './data-list.ts';
-import { fakeAssistant } from './testing/fake-model.ts';
 
 const CLI = { kind: 'cli' } as const;
 const CURRENT = { on: true, company: AI_COMPANY, dataVersion: DATA_VERSION };
@@ -41,14 +40,13 @@ let otherId: string;
 const ids: Record<string, string> = {};
 const auths: Record<string, Auth> = {};
 const agent = randomGrantToken();
-const signedIn = randomGrantToken();
 
 beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
   root = createDatabase({ connectionString: test.ownerUrl });
   const keys = deriveHttpKeys(randomBytes(32));
-  configured = createTestInstance({ db, keys, assistant: fakeAssistant() }).app;
+  configured = createTestInstance({ db, keys, assistantConfigured: true }).app;
   unconfigured = createTestInstance({ db, keys }).app;
   for (const label of ['owner', 'restricted', ...MEMBERS]) {
     ids[label] = await createTestUser(db, label);
@@ -83,13 +81,11 @@ beforeAll(async () => {
         brand_id: brand.id,
       })
       .execute();
-    const grant = {
+    await insertTestGrant(trx, keys.grant, agent, {
       workspaceId,
       sponsorUserId: ids.owner ?? '',
       scopes: ['channels:read', 'ai:generate'],
-    };
-    await insertTestGrant(trx, keys.grant, agent, grant);
-    await insertTestGrant(trx, keys.grant, signedIn, { ...grant, signedIn: true });
+    });
   });
 });
 
@@ -208,11 +204,9 @@ describe('GET /assistant', () => {
     expect([403, 404]).toContain(foreign.status);
   });
 
-  it('AI-01: refuses an API key and a signed-in agent that hold ai:generate', async () => {
-    for (const bearer of [agent, signedIn]) {
-      const read = await requestAs(configured, { bearer }, { method: 'GET', url: url() });
-      expect(read.status).toBe(401);
-    }
+  it('refuses an API key that holds ai:generate', async () => {
+    const read = await requestAs(configured, { bearer: agent }, { method: 'GET', url: url() });
+    expect(read.status).toBe(401);
   });
 });
 
@@ -243,15 +237,13 @@ describe('PUT /assistant', () => {
     expect(await audits()).toHaveLength(1);
   });
 
-  it('refuses everyone else, an API key and a signed-in agent, in both directions', async () => {
+  it('refuses everyone else, and an API key, in both directions', async () => {
     await turnOn();
     for (const body of [CURRENT, { on: false }]) {
       for (const label of ['editor', 'restricted', 'contributor', 'viewer', 'client']) {
         await expectError(await put(body, as(label)), 403, 'forbidden');
       }
-      for (const bearer of [agent, signedIn]) {
-        expect((await put(body, { bearer })).status).toBe(401);
-      }
+      expect((await put(body, { bearer: agent })).status).toBe(401);
     }
     expect(await status()).toMatchObject({ on: true });
     expect(await audits()).toHaveLength(1);
@@ -305,18 +297,5 @@ describe('an opt-in to an older company or data list', () => {
     expect(again.enabledAt).not.toBe(before.enabledAt);
     expect(await stored()).toMatchObject({ enabled_by_user_id: ids.owner });
     expect(await audits()).toHaveLength(2);
-  });
-});
-
-describe('asking on a server without a key or a model', () => {
-  it.each([
-    ['proposals', { brief: 'A brief', channelIds: ['any'], mediaIds: [], posts: 1 }],
-    ['rewrites', { text: 'A text', writtenForChannelIds: ['any'], channelId: 'any' }],
-  ])('answers assistant_off, also with an opt-in: %s', async (path, body) => {
-    await turnOn();
-    const request = { method: 'POST', url: `${url()}/${path}`, body } as const;
-    const response = await requestAs(unconfigured, as('owner'), request);
-    const error = await expectError(response, 422, 'unprocessable');
-    expect(error.details).toEqual([{ path: 'workspace', code: 'assistant_off' }]);
   });
 });

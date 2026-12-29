@@ -47,39 +47,33 @@ export function createMediaSigner(deps: MediaSignerDeps): MediaSigner {
   };
 }
 
-async function readyKey(db: Database, workspaceId: string, assetId: string): Promise<string> {
-  const row = await db.withTenant(workspaceId, { kind: 'system' }, (trx) =>
-    trx
-      .selectFrom('media_assets')
-      .select(['storage_key', 'state', 'original_purged_at'])
-      .where('workspace_id', '=', workspaceId)
-      .where('id', '=', assetId)
-      .executeTakeFirst(),
-  );
-  if (row === undefined) throw new Error('media asset not found');
-  if (row.state !== 'ready' || row.original_purged_at !== null) {
-    throw new Error('media asset is not available');
-  }
-  return row.storage_key;
-}
-
-export function readReadyMedia({
-  db,
-  store,
-}: Pick<MediaAccessDeps, 'db' | 'store'>): MediaAccess['read'] {
-  return async (workspaceId, assetId) =>
-    await readObject(store, await readyKey(db, workspaceId, assetId));
-}
-
 export function createMediaAccess(deps: MediaAccessDeps): MediaAccess {
   const signer = createMediaSigner(deps);
+
+  async function readyKey(workspaceId: string, assetId: string): Promise<string> {
+    const row = await deps.db.withTenant(workspaceId, { kind: 'system' }, (trx) =>
+      trx
+        .selectFrom('media_assets')
+        .select(['storage_key', 'state', 'original_purged_at'])
+        .where('workspace_id', '=', workspaceId)
+        .where('id', '=', assetId)
+        .executeTakeFirst(),
+    );
+    if (row === undefined) throw new Error('media asset not found');
+    if (row.state !== 'ready' || row.original_purged_at !== null) {
+      throw new Error('media asset is not available');
+    }
+    return row.storage_key;
+  }
 
   return {
     async signedUrl(workspaceId, assetId, ttlSeconds) {
       assertTtl(ttlSeconds);
-      return signer.sign(await readyKey(deps.db, workspaceId, assetId), ttlSeconds);
+      return signer.sign(await readyKey(workspaceId, assetId), ttlSeconds);
     },
 
-    read: readReadyMedia(deps),
+    async read(workspaceId, assetId) {
+      return await readObject(deps.store, await readyKey(workspaceId, assetId));
+    },
   };
 }

@@ -4,7 +4,6 @@
 
 - The page that turns the assistant on or off for the workspace. It names the AI company and every kind of data that is sent, and says what to know first.
 - It asks for a reload when the server sends more than the page can describe, and says so when the operator hasn't set the assistant up.
-- A card under Settings → System with the model and the month's spending, for the operator.
 
 ## How a user gets there
 
@@ -14,7 +13,6 @@
 
 - Opens the page, sees Anthropic and the list, and turns the assistant on with the keyboard.
 - Reloads, sees it still on, and turns it off.
-- Opens Settings → System and sees the card: nothing spent of a cap of $10.
 
 ## Gotchas
 

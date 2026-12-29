@@ -14,23 +14,12 @@ const LANES = {
   brand: { workers: 1, running: 0, waiting: [] },
 } satisfies Record<string, Lane>;
 
-function acquire(lane: Lane, signal: AbortSignal | undefined): Promise<void> {
+function acquire(lane: Lane): Promise<void> {
   if (lane.running < lane.workers) {
     lane.running++;
     return Promise.resolve();
   }
-  return new Promise((resolve, reject) => {
-    const enter = () => {
-      signal?.removeEventListener('abort', leave);
-      resolve();
-    };
-    const leave = () => {
-      lane.waiting.splice(lane.waiting.indexOf(enter), 1);
-      reject(signal?.reason);
-    };
-    lane.waiting.push(enter);
-    signal?.addEventListener('abort', leave, { once: true });
-  });
+  return new Promise((resolve) => lane.waiting.push(resolve));
 }
 
 function release(lane: Lane): void {
@@ -47,7 +36,6 @@ export interface WorkerRun {
   readonly transfer?: ArrayBuffer[];
   readonly timeoutMs?: number;
   readonly maxWaiting?: number;
-  readonly signal?: AbortSignal | undefined;
 }
 
 export class ImageWorkersBusyError extends Error {}
@@ -69,8 +57,6 @@ function start<Reply>(run: WorkerRun): Promise<Reply> {
       workerData: run.data,
       transferList: run.transfer ?? [],
     });
-    const stop = () => void worker.terminate();
-    run.signal?.addEventListener('abort', stop, { once: true });
     if (run.timeoutMs !== undefined) {
       timer = setTimeout(() => {
         late = true;
@@ -85,7 +71,6 @@ function start<Reply>(run: WorkerRun): Promise<Reply> {
       settle(() => reject(new Error(`${run.name} worker failed`, { cause: error })));
     });
     worker.once('exit', (code) => {
-      run.signal?.removeEventListener('abort', stop);
       settle(() =>
         reject(
           late
@@ -98,12 +83,11 @@ function start<Reply>(run: WorkerRun): Promise<Reply> {
 }
 
 export async function runImageWorker<Reply>(run: WorkerRun): Promise<Reply> {
-  run.signal?.throwIfAborted();
   const lane: Lane = LANES[run.lane];
   if (lane.waiting.length >= (run.maxWaiting ?? Infinity)) {
     throw new ImageWorkersBusyError(`too many images wait for the ${run.name} worker`);
   }
-  await acquire(lane, run.signal);
+  await acquire(lane);
   try {
     return await start<Reply>(run);
   } finally {

@@ -225,7 +225,7 @@ Kronaut can email in-app notifications, such as approval requests, through your 
 
 ### Built-in assistant (optional)
 
-Kronaut is getting an assistant that suggests posts from a short brief. With a key set, owners and admins can turn it on at `/settings/assistant`. This version has no page for asking it yet, only the API routes behind it. It uses Claude from Anthropic, on your account and at your cost.
+Kronaut is getting an assistant that suggests posts from a short brief. This version only has its settings: with a key set, owners and admins can turn it on at `/settings/assistant`, but nothing is sent to an AI company yet. It uses Claude from Anthropic, on your account and at your cost.
 
 1. In the [Claude Console](https://platform.claude.com/settings/workspaces), create a workspace for Kronaut and set its **Monthly spend limit** under **Spend limits**. This limit holds even when Kronaut's own count is wrong, for example after you restore a backup.
 2. On the [API keys](https://platform.claude.com/settings/keys) page, choose that workspace and select **Create key**. Put the key on the server and fix its owner:
@@ -238,8 +238,6 @@ Kronaut is getting an assistant that suggests posts from a short brief. With a k
 
 3. In `.env`, set `KRONAUT_AI_MODEL` and `KRONAUT_AI_MONTHLY_CAP_USD`; the comments in `.env.example` list the models. Then add `COMPOSE_FILE=compose.yaml:compose.assistant.yaml`, or add `:compose.assistant.yaml` to that line if you already have one, for example for the [website and docs](website-and-docs.md). With this line set, Docker no longer reads a `compose.override.yaml` by itself; add it to the end of the list if you use one.
 4. Apply it: `docker compose up -d --force-recreate app`.
-
-**Settings → System** shows what the assistant has cost this month. The number can be a little above the bill, because a call that broke off counts with the most it could have cost.
 
 To take the key away again, remove `:compose.assistant.yaml` from the line and run the same command.
 
@@ -386,7 +384,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
-  Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. For the same reason API keys, connected agents and standing approvals are paused until an owner or admin confirms each one. The built-in assistant is off in every workspace until an owner or admin turns it on again under Settings → Assistant. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
+  Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. For the same reason API keys, connected agents and standing approvals are paused until an owner or admin confirms each one. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
 
   1. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again.
   2. Review the posts that were due, and cancel those that had gone out already. Posts that were being sent show up in the inbox after the release.

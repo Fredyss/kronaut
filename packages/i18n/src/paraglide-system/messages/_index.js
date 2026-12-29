@@ -9,13 +9,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Api_TitleInputs */
 /** @typedef {{ version: NonNullable<unknown> }} System_Api_VersionInputs */
 /** @typedef {{}} System_Api_WarnInputs */
-/** @typedef {{}} System_Assistant_Cap_NearInputs */
-/** @typedef {{}} System_Assistant_Cap_ReachedInputs */
-/** @typedef {{}} System_Assistant_CountingInputs */
-/** @typedef {{}} System_Assistant_No_CapInputs */
-/** @typedef {{ month: NonNullable<unknown>, spent: NonNullable<unknown> }} System_Assistant_Spent_No_CapInputs */
-/** @typedef {{ month: NonNullable<unknown>, spent: NonNullable<unknown>, cap: NonNullable<unknown> }} System_Assistant_Spent_Of_CapInputs */
-/** @typedef {{}} System_Assistant_TitleInputs */
 /** @typedef {{}} System_Broker_AboutInputs */
 /** @typedef {{ command: NonNullable<unknown> }} System_Broker_FixInputs */
 /** @typedef {{}} System_Broker_Not_AnsweringInputs */
@@ -253,111 +246,6 @@ export const system_api_warn = /** @type {((inputs?: System_Api_WarnInputs, opti
 	if (locale === "sk") return __sk.system_api_warn(inputs)
 	if (locale === "cs") return __cs.system_api_warn(inputs)
 	return __en.system_api_warn(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Over 80% of the cap used" |
-*
-* @param {System_Assistant_Cap_NearInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const system_assistant_cap_near = /** @type {((inputs?: System_Assistant_Cap_NearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Assistant_Cap_NearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.system_assistant_cap_near(inputs)
-	if (locale === "cs") return __cs.system_assistant_cap_near(inputs)
-	return __en.system_assistant_cap_near(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Cap reached" |
-*
-* @param {System_Assistant_Cap_ReachedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const system_assistant_cap_reached = /** @type {((inputs?: System_Assistant_Cap_ReachedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Assistant_Cap_ReachedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.system_assistant_cap_reached(inputs)
-	if (locale === "cs") return __cs.system_assistant_cap_reached(inputs)
-	return __en.system_assistant_cap_reached(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Counts the largest possible cost of calls still running. Months follow UTC." |
-*
-* @param {System_Assistant_CountingInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const system_assistant_counting = /** @type {((inputs?: System_Assistant_CountingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Assistant_CountingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.system_assistant_counting(inputs)
-	if (locale === "cs") return __cs.system_assistant_counting(inputs)
-	return __en.system_assistant_counting(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "No spending cap" |
-*
-* @param {System_Assistant_No_CapInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const system_assistant_no_cap = /** @type {((inputs?: System_Assistant_No_CapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Assistant_No_CapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.system_assistant_no_cap(inputs)
-	if (locale === "cs") return __cs.system_assistant_no_cap(inputs)
-	return __en.system_assistant_no_cap(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Spent in {month}: {spent}" |
-*
-* @param {System_Assistant_Spent_No_CapInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const system_assistant_spent_no_cap = /** @type {((inputs: System_Assistant_Spent_No_CapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Assistant_Spent_No_CapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.system_assistant_spent_no_cap(inputs)
-	if (locale === "cs") return __cs.system_assistant_spent_no_cap(inputs)
-	return __en.system_assistant_spent_no_cap(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Spent in {month}: {spent} of {cap}" |
-*
-* @param {System_Assistant_Spent_Of_CapInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const system_assistant_spent_of_cap = /** @type {((inputs: System_Assistant_Spent_Of_CapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Assistant_Spent_Of_CapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.system_assistant_spent_of_cap(inputs)
-	if (locale === "cs") return __cs.system_assistant_spent_of_cap(inputs)
-	return __en.system_assistant_spent_of_cap(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Built-in assistant" |
-*
-* @param {System_Assistant_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const system_assistant_title = /** @type {((inputs?: System_Assistant_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Assistant_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.system_assistant_title(inputs)
-	if (locale === "cs") return __cs.system_assistant_title(inputs)
-	return __en.system_assistant_title(inputs)
 });
 /**
 * | output |

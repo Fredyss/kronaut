@@ -1,8 +1,8 @@
 import { ConfigError, type Env, envValue, type ReadFile } from './env.ts';
 
 // Slice 2 of PRD-011 prices each of these; a model without a price can't be configured.
-export const AI_MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'] as const;
-export type AiModel = (typeof AI_MODELS)[number];
+const AI_MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'] as const;
+type AiModel = (typeof AI_MODELS)[number];
 
 export interface AssistantConfig {
   readonly apiKey: string;

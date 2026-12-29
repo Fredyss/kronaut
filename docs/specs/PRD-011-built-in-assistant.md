@@ -184,7 +184,7 @@ At the prices of 2026-12-23 the largest possible call reserves about $0.52 on Op
 
 Prices stand in the code per allowed model, each with its source and date. A model without a price can't be configured. When the AI company raises a price, the sum is wrong until an update. That, and a restored backup that forgets later spending, is why the guide tells the operator to set a limit in the AI company's own console too.
 
-**Limits slow down how fast one person or workspace can spend.** All four limits are counted from `assistant_runs` and answer 429 `rate_limited` with `Retry-After`: 5 seconds when 3 calls are running, or the time until enough runs are old enough, whichever is longer.
+**Limits slow down how fast one person or workspace can spend.** All four limits are counted from `assistant_runs` and answer 429 `rate_limited` with `Retry-After`: 5 seconds when 3 calls are running, otherwise the time until enough runs are old enough.
 
 | Who | Limit |
 | --- | --- |

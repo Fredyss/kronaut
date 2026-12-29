@@ -14,7 +14,6 @@ const JOINING = ['Arab', 'Syrc', 'Deva', 'Beng', 'Guru', 'Gujr', 'Orya', 'Taml',
   .concat(['Mlym', 'Sinh', 'Mong', 'Khmr', 'Mymr'])
   .map((script) => String.raw`\p{scx=${script}}`)
   .join('');
-const MONGOLIAN_LETTER = String.raw`(?=\p{L})\p{sc=Mong}`;
 
 const LEGITIMATE = new RegExp(
   [
@@ -23,8 +22,7 @@ const LEGITIMATE = new RegExp(
     String.raw`(?<=${PICTOGRAPH}(?:\u{FE0F}|\p{Emoji_Modifier})?)\u{200D}(?=${PICTOGRAPH})`,
     String.raw`(?<=\u{1F3F4})\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0073}\u{E0063}\u{E0074}|\u{E0077}\u{E006C}\u{E0073})\u{E007F}`,
     String.raw`(?<=[${JOINING}])[\u{200C}\u{200D}]`,
-    String.raw`(?<=${MONGOLIAN_LETTER})[\u{180B}-\u{180D}\u{180F}]`,
-    String.raw`(?<=${MONGOLIAN_LETTER}[\u{180B}-\u{180D}\u{180F}]?)\u{180E}`,
+    String.raw`(?<=\p{sc=Mong})[\u{180B}-\u{180F}]`,
   ].join('|'),
   'gu',
 );
@@ -38,29 +36,10 @@ const DIRECTION_MARK = new RegExp(
 const DIRECTION_CONTROL = /[\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
 const HIDDEN =
   /(?![\n\t])[\p{Cc}\p{Default_Ignorable_Code_Point}\u{2028}\u{2029}\u{2800}\u{FFF9}-\u{FFFB}]/gu;
-const KEPT_OR_HIDDEN = new RegExp(
-  `(${LEGITIMATE.source}|${DIRECTION_MARK.source})|${HIDDEN.source}`,
-  'gu',
-);
 const TAG_BASE = 0xe0000;
-const CLEANING_ROUNDS = 5;
 
 function withoutLegitimate(text: string): string {
   return text.replace(LEGITIMATE, '').replace(DIRECTION_CONTROL, '').replace(DIRECTION_MARK, '');
-}
-
-// Leaves nothing for contentWarnings to report, so whoever reads the result sees only what a person sees.
-export function visibleText(text: string): string {
-  let shown = text.replaceAll(/\r\n?/g, '\n').normalize('NFC').replace(DIRECTION_CONTROL, '');
-  // Taking out one character can bring together two that were harmless only apart.
-  for (let round = 0; round < CLEANING_ROUNDS; round += 1) {
-    const before = shown;
-    shown = shown.replace(KEPT_OR_HIDDEN, (part, kept?: string) =>
-      kept === undefined ? '' : part,
-    );
-    if (shown === before) return shown.normalize('NFC');
-  }
-  return shown.replace(HIDDEN, '').normalize('NFC');
 }
 
 // Channels share most of a post and differ in a line such as the signature, so a line several channels hold counts once.

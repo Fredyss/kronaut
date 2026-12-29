@@ -16,7 +16,7 @@ Keep the app's host from Self-hosting. On a new install, any name directly under
 
 ## Set it up
 
-1. **Folders:** put the finished files of each site in a folder, with `index.html` and `404.html` at its top, and name the folders in `infra/compose/.env` as `KRONAUT_SITE_DIR` and `KRONAUT_DOCS_DIR`. Both are required. Keep your files outside the repository, because `site/` in it is the Kronaut project's own page. Do this first: when a folder is missing, `docker compose up -d` stops with `bind source path does not exist` and starts nothing new. Until you have docs, give both the website's folder and don't add the `docs` route.
+1. **Folders:** put the finished files of each site in a folder, with `index.html` and `404.html` at its top, and name the folders in `infra/compose/.env` as `KRONAUT_SITE_DIR` and `KRONAUT_DOCS_DIR`. Both are required. Every user must be able to read them (folders `755`, files `644`), because the container runs as a user of its own; otherwise the site answers 404. Keep your files outside the repository, because `site/` in it is the Kronaut project's own page. Do this first: when a folder is missing, `docker compose up -d` stops with `bind source path does not exist` and starts nothing new. Until you have docs, give both the website's folder and don't add the `docs` route.
 2. **Turn it on:** in `infra/compose/.env`, uncomment `COMPOSE_FILE=compose.yaml:compose.sites.yaml`, or add the line if your `.env` is older. If the line is already there, add `:compose.sites.yaml` to its end. Every `docker compose` command then includes the `sites` container. With this line set, Docker no longer reads a `compose.override.yaml` by itself; add it to the end of the list if you use one.
 3. **Start:** `docker compose up -d`. `docker compose ps` shows `sites` as `(healthy)`.
 4. **Routes:** in the tunnel's **Routes** tab, select **Add route > Published application** for each `sites` address in the table. For the bare domain, leave the subdomain empty. If Cloudflare reports that a DNS record already exists, delete the old record for that name first, once you are sure nothing else uses it. Then turn on **SSL/TLS > Edge Certificates > Always Use HTTPS** for the domain ([Cloudflare's page](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/)), so that no visit stays on plain HTTP.
@@ -27,8 +27,11 @@ Keep the app's host from Self-hosting. On a new install, any name directly under
 The Kronaut project serves its own two sites from a clone of this repository, so there `KRONAUT_SITE_DIR=../../site` and `KRONAUT_DOCS_DIR=../../apps/docs/dist/site`. The website needs no build. Build the docs at the repository root before the first start, and again after each `git pull` that changes them:
 
 ```sh
+mkdir -p apps/docs/dist/site && chmod 755 apps/docs/dist/site
 docker build -f apps/docs/Dockerfile -o apps/docs/dist/site .
 ```
+
+The first line matters: a folder that Docker creates itself is closed to everyone but its owner, and the docs would answer 404.
 
 A page that was removed or renamed stays in the folder. To clear it, run `find apps/docs/dist/site -mindepth 1 -delete` after a build that worked, then the same build again, which takes only seconds. More in the [docs app's README](../../apps/docs/README.md).
 

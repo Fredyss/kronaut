@@ -23,16 +23,6 @@ export function useDateFormat() {
   return (date: string) => format.format(new Date(`${date}T00:00:00Z`));
 }
 
-export function useMonthFormat() {
-  const { locale } = useLocale();
-  const format = new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-  return (month: string) => format.format(new Date(`${month}-01T00:00:00Z`));
-}
-
 export function usePercentFormat() {
   const { locale } = useLocale();
   const format = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 });
@@ -49,12 +39,6 @@ export function useNumberFormat() {
   const { locale } = useLocale();
   const format = new Intl.NumberFormat(locale);
   return (value: number) => format.format(value);
-}
-
-export function useDollarFormat() {
-  const { locale } = useLocale();
-  const format = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' });
-  return (usdMicros: number) => format.format(usdMicros / 1_000_000);
 }
 
 const A_MONDAY = Date.UTC(2024, 0, 1);

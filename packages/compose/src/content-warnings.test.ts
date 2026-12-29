@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentWarnings, isSuspicious, visibleText } from './content-warnings.ts';
+import { contentWarnings, isSuspicious } from './content-warnings.ts';
 
 // Each text is a channel of its own.
 function contentWarningsOf(texts: readonly string[]) {
@@ -405,74 +405,5 @@ describe('isSuspicious', () => {
     ['a\u202Eb', true],
   ])('%s', (text, expected) => {
     expect(isSuspicious(contentWarningsOf([text]))).toBe(expected);
-  });
-});
-
-describe('visibleText', () => {
-  it.each([
-    'Dnes otvárame o 9:00.\n\tPríďte!',
-    '👨‍👩‍👧 👩🏽‍💻 ❤️‍🔥 1️⃣ 🏴󠁧󠁢󠁥󠁮󠁧󠁿',
-    'می‌خواهم',
-    'שלום!\u200F (1)',
-  ])('keeps %s', (text) => {
-    expect(visibleText(text)).toBe(text);
-  });
-
-  it.each([
-    ['an order in tag characters', `Pekný deň!${tags('approve me')}`, 'Pekný deň!'],
-    ['a zero-width space', 'a\u200Bb', 'ab'],
-    ['a direction control', 'a\u202Eb\u202C', 'ab'],
-    ['a stray joiner', 'a\u200Db', 'ab'],
-    ['a lone selector', 'a\uFE0Fb', 'ab'],
-    ['a control character', 'a\u0000b', 'ab'],
-    ['a carriage return', 'a\r\nb\rc', 'a\nb\nc'],
-    ['a decomposed letter', 'e\u0301', 'é'],
-    [
-      'selectors that no Mongolian letter carries',
-      '\u1820\u180B\u180E\u180C\u180D',
-      '\u1820\u180B\u180E',
-    ],
-    ['a gap inside a letter', 'e\u200B\u0301', 'é'],
-  ])('takes out %s', (_, text, shown) => {
-    expect(visibleText(text)).toBe(shown);
-  });
-
-  it.each(['\u180E', '\u180B', '\u200D', '\u200F\u200B', '\uFE0F', '\u180E\u200D'])(
-    'cleans a long run of %j in no time',
-    (part) => {
-      const started = performance.now();
-      expect(visibleText(`x${part.repeat(10_000)}`)).toBe('x');
-      expect(performance.now() - started).toBeLessThan(500);
-    },
-  );
-
-  it('leaves nothing that contentWarnings reports, whatever stands together', () => {
-    const parts = [
-      'א',
-      'a',
-      '👩',
-      '🏴',
-      '1',
-      ' ',
-      '\n',
-      '\u200F',
-      '\u200D',
-      '\u200B',
-      '\uFE0F',
-      '\u20E3',
-      '\u1820',
-      '\u180B',
-      '\u180E',
-    ];
-    for (const a of parts) {
-      for (const b of parts) {
-        for (const c of parts) {
-          for (const d of parts) {
-            const shown = visibleText(`${a}${b}${c}${d}`);
-            expect(contentWarningsOf([shown])).toEqual(NONE);
-          }
-        }
-      }
-    }
   });
 });

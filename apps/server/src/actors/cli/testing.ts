@@ -110,19 +110,3 @@ export async function insertOpenLink(
     })
     .execute();
 }
-
-export async function insertOptIn(
-  trx: TenantDb,
-  { workspaceId, userId }: LinkOwner,
-): Promise<void> {
-  await trx
-    .insertInto('assistant_settings')
-    .values({
-      workspace_id: workspaceId,
-      company: 'anthropic',
-      data_version: 1,
-      enabled_by_user_id: userId,
-      enabled_at: sql<Date>`now()`,
-    })
-    .execute();
-}

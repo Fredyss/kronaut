@@ -17,17 +17,13 @@ function encode(pipeline: Sharp, format: ReencodeFormat): Sharp {
 
 async function run(job: ReencodeJob): Promise<ReencodeReply> {
   try {
-    const decoded = sharp(job.bytes, {
+    const pipeline = sharp(job.bytes, {
       limitInputPixels: MEDIA_IMAGE_MAX_PIXELS,
       failOn: 'error',
-      animated: job.format === 'webp' && job.firstFrameOnly !== true,
+      animated: job.format === 'webp',
     })
       .rotate()
       .toColorspace('srgb');
-    const pipeline =
-      job.maxSide === undefined
-        ? decoded
-        : decoded.resize(job.maxSide, job.maxSide, { fit: 'inside', withoutEnlargement: true });
     const { data, info } = await encode(pipeline, job.format).toBuffer({ resolveWithObject: true });
     return {
       ok: true,
