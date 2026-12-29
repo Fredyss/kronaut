@@ -99,6 +99,7 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 | `switch-login` with an `active` Unified app | switched |
 | `switch-login` once switched, whatever state the app is in | changes nothing and succeeds |
 | `switch-login`, not switched, with none or a broken one | refused |
+| `switch-login`, or a registration that switches, before the server's first start | refused, nothing is stored: start the server first |
 | `retire` of an old-login app, not switched, a Unified app live | refused: switch over first, or retire the Unified app |
 | `remove` of an app no channel belongs to, also no disconnected one | removed, as today, except in the next row |
 | `remove` of a live old-login app, not switched, a Unified app live | refused, as `retire` is: without an old-login app and without the switch nobody could connect |
@@ -112,7 +113,7 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 
 - a post that comes due ends as `blocked/app_credentials_invalid`; no incident opens and the app isn't marked `misconfigured`, because the operator did this on purpose;
 - a post whose send was recorded is still checked as [Moving a channel](#moving-a-channel) says once the channel has a usable token, and ends `unconfirmed` when the check window closes first;
-- renewals, warnings before a token runs out, and analytics skip them. The sweep leaves them out in its query, so their old tokens never take the places of tokens that can be renewed;
+- renewals and analytics skip them. The warning before a token runs out still comes. Once it has run out, the sweep leaves the channel out in its query, so old tokens never take the places of tokens that can be renewed;
 - the channel page shows them as "Reconnect", from a new field `appRetired` in the channel list.
 
 ## Connecting
@@ -273,7 +274,7 @@ One migration in slice 1 and one in slice 2. The coordinator gives the numbers.
 | `provider_apps.login_config_id` | `text`, null, digits only, only on instance rows with an empty host. Guarded: the trigger `trg_provider_app_instance_guard` already refuses it to the app |
 | Trigger on `provider_apps`, `trg_provider_app_sort_guard` | refuses a change of `login_config_id` from a value to null always, and from null to a value when any channel names the row, also a disconnected one. Its function is `SECURITY DEFINER`, because the operator can't read channels |
 | `provider_apps.secret_version` | `integer`, starts at 1 and goes up with each new secret. The fence for `flagApp` |
-| `sweep_expiring_credentials` | the existing function, replaced in slice 1: leaves out channels whose app is `disabled`, on every network |
+| `sweep_expiring_credentials` | the existing function, replaced in slice 1: leaves out channels whose app is `disabled` once every expiry of their credential has passed, on every network |
 | `instance_state.unified_login_since` | `timestamptz`, null. The app and the broker read it. Only `switch_unified_login()` sets it, a `SECURITY DEFINER` function for the operator that writes the event and never clears it |
 | `count_app_channels(app_id)` | a `SECURITY DEFINER` function for the operator: the number of channels that aren't disconnected, nothing else |
 | `meta_lifecycle_requests.app_client_id` | `text`, null only for a row stored before this release. The client id and not the row's id, so a request outlives the removal of one of the app's rows |

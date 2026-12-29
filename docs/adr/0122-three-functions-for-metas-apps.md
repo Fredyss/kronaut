@@ -13,11 +13,11 @@ ADR-0056's entry points gain three `SECURITY DEFINER` functions. No network proc
 
 | Function | Role | Purpose |
 |---|---|---|
-| `switch_unified_login` | operator | Stores once, in `instance_state`, when the instance switched to Unified Login, and writes a `security_events` row. Before the switch it refuses without an active Unified app. After it, a further call changes nothing and writes no event, whatever state the app is in. No function or command clears the fact. Restoring a backup from before the switch does, and the operator then switches again. |
+| `switch_unified_login` | operator | Stores once, in `instance_state`, when the instance switched to Unified Login, and writes a `security_events` row. Before the switch it refuses without an active Unified app, and on a database whose server has never started, because `instance_state` has no row yet. After it, a further call changes nothing and writes no event, whatever state the app is in. No function or command clears the fact. Restoring a backup from before the switch does, and the operator then switches again. |
 | `count_app_channels` | operator | How many channels of one instance app, in all workspaces, aren't disconnected. A number, never which channels or whose. |
 | `trg_provider_app_sort_guard` | nobody; it runs only as a trigger on `provider_apps` | Fixes an app's sort: refuses to clear a login configuration id, or to set the first one while any channel, also a disconnected one, belongs to the app. A refusal never says which channels or whose. |
 
-`sweep_expiring_credentials` also leaves out a channel whose app is `disabled`, on every network and for a workspace's own app too. The same sweep feeds the warnings before a token runs out, so such a channel gets none until its app comes back. What the sweep returns doesn't change: `(workspace_id, credential_id)`.
+`sweep_expiring_credentials` also leaves out a channel whose app is `disabled` once every expiry its credential stores has passed, on every network and for a workspace's own app too. Until then the channel stays in, so its owners are still warned that its token runs out. What the sweep returns doesn't change: `(workspace_id, credential_id)`.
 
 Retiring an app needs no function. The operator's role may already disable an app and resolve its incidents (ADR-0056), and it records the change itself under [ADR-0117](0117-the-operator-role-records-what-it-changes.md).
 
@@ -25,13 +25,14 @@ Retiring an app needs no function. The operator's role may already disable an ap
 
 [ADR-0120](0120-instagram-connects-through-unified-login.md) stores the switch as a fact that is never undone, asks the command to say how many channels stop, and forbids changing an app's sort while channels use it. The operator's role may only read `instance_state` and has no privilege on tenant tables, so it can neither store the switch nor see channels. Both limits are ADR-0056's and stay.
 
-Nothing renews the token of a retired app. Such tokens expire first and never leave the front of the sweep's list, so 1000 of them would keep every other channel's token from being renewed.
+Nothing renews the token of a retired app. Once such tokens have run out, they stay at the front of the sweep's list for good, so 1000 of them would keep every other channel's token from being renewed.
 
 ## Rejected
 
 - **Let the operator's role read channels.** It would see every workspace's accounts to learn one number.
 - **Let the operator's role write `instance_state`.** It could then clear the switch, which ADR-0120 rules out, or lift a pause without the functions for it.
 - **Check an app's sort only in the command.** The operator's role may update `provider_apps` directly, and a changed sort leaves channels with the wrong host and secret.
+- **Leave out every channel of a disabled app.** The sweep also feeds the warnings before a token runs out. Without one, nobody learns in time that bringing the app back won't be enough.
 - **Skip retired apps in the job instead of the sweep.** The job sees at most 1000 rows, and those rows would be the skipped ones.
 
 ## Revisit when
