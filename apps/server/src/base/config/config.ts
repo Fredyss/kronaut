@@ -1,7 +1,6 @@
 import { hostname } from 'node:os';
 import { resolve } from 'node:path';
 import { isMailAddress, SMTP_TLS_MODES, type SmtpConfig, type SmtpTls } from '@kronaut/egress/smtp';
-import { type AssistantConfig, parseAssistant } from './assistant-config.ts';
 import {
   ConfigError,
   defaultReadFile,
@@ -42,7 +41,6 @@ export interface ServerConfig {
   readonly workerId: string;
   readonly webDir: string | null;
   readonly smtp: SmtpConfig | null;
-  readonly assistant: AssistantConfig | null;
   readonly instanceAdmins: readonly string[];
   readonly sourceUrl: string;
   readonly brokerSocket: string;
@@ -226,7 +224,6 @@ export function loadServerConfig(
     workerId: parseWorkerId(envValue(env, 'KRONAUT_WORKER_ID', readFile), role),
     webDir: parseWebDir(envValue(env, 'KRONAUT_WEB_DIR', readFile)),
     smtp: parseSmtp(env, readFile),
-    assistant: parseAssistant(env, readFile),
     instanceAdmins: parseInstanceAdmins(envValue(env, 'KRONAUT_INSTANCE_ADMINS', readFile)),
     sourceUrl: parseSourceUrl(envValue(env, 'KRONAUT_SOURCE_URL', readFile)),
     brokerSocket: brokerSocket(env, readFile),

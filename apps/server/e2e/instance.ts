@@ -63,7 +63,6 @@ function config(
     workerId: 'e2e-api',
     webDir: WEB_DIR,
     smtp: null,
-    assistant: { apiKey: 'e2e-no-key', model: 'claude-sonnet-5-6', monthlyCapUsd: 10 },
     instanceAdmins: [],
     sourceUrl: DEFAULT_SOURCE_URL,
     brokerSocket: join(dataDir, 'broker.sock'),
