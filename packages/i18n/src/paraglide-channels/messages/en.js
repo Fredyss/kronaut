@@ -364,11 +364,11 @@ export const channels_setup_ask_rest = /** @type {(inputs: Channels_Setup_Ask_Re
 };
 
 export const channels_setup_docs = /** @type {(inputs: Channels_Setup_DocsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Each network needs an app on this server first. If you run the server, follow the guide. If not, ask the person who does.`)
+	return /** @type {LocalizedString} */ (`Most networks need an app on this server first. If you run the server, follow the guide. If not, ask the person who does.`)
 };
 
 export const channels_setup_here = /** @type {(inputs: Channels_Setup_HereInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Each network needs an app on this server first. Select a network to see the steps.`)
+	return /** @type {LocalizedString} */ (`Most networks need an app on this server first. Select a network to see the steps.`)
 };
 
 export const channels_setup_open_guide = /** @type {(inputs: Channels_Setup_Open_GuideInputs) => LocalizedString} */ () => {

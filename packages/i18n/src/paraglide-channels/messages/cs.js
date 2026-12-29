@@ -372,11 +372,11 @@ export const channels_setup_ask_rest = /** @type {(inputs: Channels_Setup_Ask_Re
 };
 
 export const channels_setup_docs = /** @type {(inputs: Channels_Setup_DocsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Každá síť nejdřív potřebuje aplikaci na tomto serveru. Pokud server provozujete, postupujte podle návodu. Pokud ne, obraťte se na jeho provozovatele.`)
+	return /** @type {LocalizedString} */ (`Většina sítí nejdřív potřebuje aplikaci na tomto serveru. Pokud server provozujete, postupujte podle návodu. Pokud ne, obraťte se na jeho provozovatele.`)
 };
 
 export const channels_setup_here = /** @type {(inputs: Channels_Setup_HereInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Každá síť nejdřív potřebuje aplikaci na tomto serveru. Vyberte síť a zobrazí se postup.`)
+	return /** @type {LocalizedString} */ (`Většina sítí nejdřív potřebuje aplikaci na tomto serveru. Vyberte síť a zobrazí se postup.`)
 };
 
 export const channels_setup_open_guide = /** @type {(inputs: Channels_Setup_Open_GuideInputs) => LocalizedString} */ () => {

@@ -1101,7 +1101,7 @@ export const channels_setup_ask_rest = /** @type {((inputs?: Channels_Setup_Ask_
 /**
 * | output |
 * | --- |
-* | "Each network needs an app on this server first. If you run the server, follow the guide. If not, ask the person who does." |
+* | "Most networks need an app on this server first. If you run the server, follow the guide. If not, ask the person who does." |
 *
 * @param {Channels_Setup_DocsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1116,7 +1116,7 @@ export const channels_setup_docs = /** @type {((inputs?: Channels_Setup_DocsInpu
 /**
 * | output |
 * | --- |
-* | "Each network needs an app on this server first. Select a network to see the steps." |
+* | "Most networks need an app on this server first. Select a network to see the steps." |
 *
 * @param {Channels_Setup_HereInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

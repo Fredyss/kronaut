@@ -165,6 +165,33 @@ describe('setting up a network from the add dialog', () => {
     expect(setupLinks(dialog)).toEqual([]);
   });
 
+  it('keeps the setup links inside the keyboard loop of the dialog', async () => {
+    const { dialog } = await openDialog({ viewer: OPERATOR });
+    const connect = within(dialog).getByRole('button', { name: 'Connect Mastodon' });
+    connect.focus();
+    expect(fireEvent.keyDown(connect, { key: 'Tab' })).toBe(true);
+    const last = within(dialog).getAllByRole('link').at(-1) as HTMLElement;
+    last.focus();
+    expect(fireEvent.keyDown(last, { key: 'Tab' })).toBe(false);
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }));
+  });
+
+  it('starts on the first setup link when nothing is ready', async () => {
+    const { dialog } = await openDialog({ viewer: OPERATOR, ready: [] });
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole('link', { name: 'Bluesky Setup guide' }),
+    );
+  });
+
+  it('offers the button inside the empty box', async () => {
+    mount({ viewer: OPERATOR });
+    const box = (await screen.findByRole('heading', { name: 'No channels yet' })).parentElement;
+    expect(
+      await within(box as HTMLElement).findByRole('button', { name: 'Add channel' }),
+    ).toBeDefined();
+    expect(screen.getAllByRole('button', { name: 'Add channel' })).toHaveLength(1);
+  });
+
   it('shows no setup part once every network is ready', async () => {
     const { dialog } = await openDialog({ viewer: OPERATOR, ready: ALL_READY });
     expect(within(dialog).queryByRole('region', { name: 'Not set up yet' })).toBeNull();

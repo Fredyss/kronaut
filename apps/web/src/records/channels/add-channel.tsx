@@ -79,7 +79,7 @@ export function AddChannelDialog(props: AddChannelProps) {
     return () => opener?.focus();
   }, []);
   useEffect(() => {
-    const target = picked === null ? 'li button:not([disabled])' : 'input';
+    const target = picked === null ? 'li button:not([disabled]), li a[href^="/"]' : 'input';
     (panel.current?.querySelector<HTMLElement>(target) ?? panel.current)?.focus();
   }, [picked]);
   useEffect(() => {
