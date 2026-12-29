@@ -84,7 +84,7 @@ export const PROVIDER_APPS: readonly ProviderAppState[] = [
 ];
 
 const APPS = '/v1/workspaces/ws_1/system/provider-apps';
-const ME = {
+export const ME = {
   user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
   instanceAdmin: true,
   instanceAdminsConfigured: true,
