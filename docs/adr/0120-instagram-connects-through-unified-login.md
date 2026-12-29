@@ -4,24 +4,24 @@
 - **Date:** 2026-12-29
 - **Deciders:** Frederik Schlentc
 - **Area:** Providers, security, data model
-- **Amends:** [ADR-0036](0036-provider-manifest-contract.md) and [ADR-0079](0079-credential-kinds.md) (whether a token can be renewed may differ between two credentials of one network), [ADR-0053](0053-multi-account-channel-connect.md) and [ADR-0067](0067-workspace-provider-apps.md) (which server app a connect picks), [ADR-0073](0073-provider-setup-guides.md) (what `auth.scopes` means for a login configuration), [ADR-0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) (which channels a Meta callback covers), [ADR-0082](0082-declared-connect-path-and-registration.md) (a `client_secret` registration may also need a login configuration id)
+- **Amends:** [ADR-0036](0036-provider-manifest-contract.md) and [ADR-0079](0079-credential-kinds.md) (whether a token can be renewed may differ between two credentials of one network), [ADR-0053](0053-multi-account-channel-connect.md) and [ADR-0067](0067-workspace-provider-apps.md) (which server app a connect picks), [ADR-0073](0073-provider-setup-guides.md) (what `auth.scopes` means for a login configuration), [ADR-0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) (which channels a Meta callback covers, and which apps' signatures count), [ADR-0082](0082-declared-connect-path-and-registration.md) (a `client_secret` registration may also need a login configuration id)
 - **Enforced by:** nothing yet
 
 ## Decision
 
 New Instagram connections use the Instagram API with Unified Login. The network stays `instagram`, so a channel keeps its place, its posts and its history.
 
-- **Two sorts of app.** A server app for Instagram with a login configuration id is a Unified app: Meta app id, Meta app secret and that id, which is no secret. One without it is an old-login app. From the release in which the setup guide moves, no new old-login app can be registered.
+- **Two sorts of app.** A server app for Instagram with a login configuration id is a Unified app: Meta app id, Meta app secret and that id, which is no secret. One without it is an old-login app. Live means not disabled, as in ADR-0067, so a broken app is still live and a connect through it fails with `app_config`. From the release in which the setup guide moves, no new old-login app can be registered.
 - **Registering is not switching.** An installation without a live old-login app uses its Unified app at once. One with both keeps connecting through the old login until the operator switches over, so customers aren't cut off while Meta reviews the new app. Before that, only instance admins can connect through the Unified app, to test it and show it to Meta. After the switch no connect falls back to the old login, whatever state the Unified app is in: it fails with `app_config`.
-- **Channels connected before** keep publishing and renewing through the old login. Connecting the account again through the Unified app moves the channel. A connect through the old login never moves one back.
+- **Channels connected before** keep publishing and renewing through the old login. Connecting the account again through the Unified app moves the channel. A connect through the old login never moves one back; the app a channel is bound to decides that.
 - **Moving a channel never causes a second post.** Once a send is recorded, its container is only checked, never made again; if the new token can't settle it, the post ends `unconfirmed`. A container with no recorded send is made again.
 - **The credential decides.** It says which login made it, and address, account path, signing and renewal follow from that. Its kind stays `oauth`.
 - **Token:** a 60-day token that Kronaut renews, if a test on a real app shows that Meta renews this kind. Otherwise one that doesn't expire.
 - **Signed calls:** every call with a new token carries `appsecret_proof`. A refused proof is a fault of the app, `app_config`, for Facebook too, with the outcomes the pipeline gives that error before and after a public send. The guide recommends "Require App Secret" in Meta only for a Meta app no old-login channel uses, once a test on a real app shows that every call Kronaut makes still works.
 - **Permissions** live in the login configuration, so the request sends no `scope`. `auth.scopes` lists what the configuration must contain.
 - **Several accounts:** one login may return several, each a channel, as in ADR-0053. Disconnecting one revokes nothing at Meta, because the grant may serve the others.
-- **Meta's callbacks:** a request is accepted when it is signed with the secret of any app that is live or still has channels, on either network that uses that Meta app id. Of the channels ADR-0057 matches, it covers those connected through that Meta app, on both networks, and no others.
-- **Repair and retire:** the operator can replace an app's secret and configuration id without its channels losing it, and can retire an app. A repair never turns one sort of app into the other while channels use it. How the commands do this, and how an upgrade settles an installation that already has two live apps, belongs to the build spec.
+- **Meta's callbacks:** a request is accepted when it is signed with the secret of any app that Kronaut still holds, retired ones included, on either network that uses that Meta app id. Of the channels ADR-0057 matches, it covers those connected through that Meta app, on both networks, and no others.
+- **Repair and retire:** the operator can replace an app's secret and configuration id without its channels losing it, and can retire an app. A retired app's channels stop until they are connected again, and the command says how many there are. An old-login app can't be retired before the switch while a Unified app is live, so retiring never switches customers over by accident. A repair never turns one sort of app into the other while channels use it. How the commands do this, and how an upgrade settles an installation that already has two live apps, belongs to the build spec.
 
 ## Why
 
@@ -36,8 +36,8 @@ Meta calls the old login legacy and adds features only to Unified Login. Its mig
 
 ## Known limits
 
-- Each customer needs a Meta business portfolio that holds their Instagram account, and Kronaut's Meta app must belong to one too. The old login needs neither.
-- Meta doesn't document which id its callbacks carry for this login. Kronaut stores the app-scoped `id` that `/me` returns for the new token. The build tests removal and deletion on a real app before the guide moves to Unified Login, that both logins give the same account id, as Meta's migration guide says, and that posts published through the old login can still be read and commented on. If they can't, their numbers stop at the last reading and a waiting first comment fails with a clear reason; the setup guide says so before the switch. If the id matches nothing, the guide doesn't move until deletion requests work another way.
+- Each customer needs a Meta business portfolio that holds their Instagram account, and Kronaut's Meta app must belong to one too. The old login doesn't need one from the customer.
+- Meta doesn't document which id its callbacks carry for this login. Kronaut stores the app-scoped `id` that `/me` returns for the new token. The build tests removal and deletion on a real app before the guide moves to Unified Login, that both logins give the same account id, as Meta's migration guide says, and that posts published through the old login can still be read and commented on. If the account ids differ, the guide doesn't move and this decision is reopened. If the posts can't be reached, their numbers stop at the last reading and a waiting first comment fails with a clear reason; the setup guide says so before the switch. If the id matches nothing, the guide doesn't move until deletion requests work another way.
 - After its last channel is disconnected, the customer's grant stays valid at Meta until they remove Kronaut in their business settings. The disconnect dialog tells them where.
 
 ## Revisit when
