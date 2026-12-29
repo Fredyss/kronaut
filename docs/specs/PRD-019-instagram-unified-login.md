@@ -104,6 +104,7 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 | `remove` of a live old-login app, not switched, a Unified app live | refused, as `retire` is: without an old-login app and without the switch nobody could connect |
 | `remove` of an app Meta's callbacks named before | removed. A stored request still covers the channels of the app's other row. With none left it finds no channel and ends as done |
 | `retire` of an app with an open incident | the incident closes in the same transaction: the app is off on purpose. A call still under way can't open it again: `flagApp` locks the app's row and does nothing for a retired one |
+| `retire` of a retired app | changes nothing, writes no event and succeeds |
 | `retire` of the last live app of a network | allowed. Connects then fail with `app_config` |
 | `retire` of an app that both networks use | only the network named. The other keeps working |
 
@@ -111,7 +112,7 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 
 - a post that comes due ends as `blocked/app_credentials_invalid`; no incident opens and the app isn't marked `misconfigured`, because the operator did this on purpose;
 - a post whose send was recorded is still checked as [Moving a channel](#moving-a-channel) says once the channel has a usable token, and ends `unconfirmed` when the check window closes first;
-- renewals and analytics skip them. The sweep leaves them out in its query, so their old tokens never take the places of tokens that can be renewed;
+- renewals, warnings before a token runs out, and analytics skip them. The sweep leaves them out in its query, so their old tokens never take the places of tokens that can be renewed;
 - the channel page shows them as "Reconnect", from a new field `appRetired` in the channel list.
 
 ## Connecting

@@ -15,9 +15,9 @@ ADR-0056's entry points gain three `SECURITY DEFINER` functions. No network proc
 |---|---|---|
 | `switch_unified_login` | operator | Stores once, in `instance_state`, when the instance switched to Unified Login, and writes a `security_events` row. Before the switch it refuses without an active Unified app. After it, a further call changes nothing and writes no event, whatever state the app is in. No function or command clears the fact. Restoring a backup from before the switch does, and the operator then switches again. |
 | `count_app_channels` | operator | How many channels of one instance app, in all workspaces, aren't disconnected. A number, never which channels or whose. |
-| `trg_provider_app_sort_guard` | nobody; it runs only as a trigger on `provider_apps` | Fixes an app's sort: refuses to clear a login configuration id, or to set the first one while any channel, also a disconnected one, belongs to the app. It says only that the app is in use. |
+| `trg_provider_app_sort_guard` | nobody; it runs only as a trigger on `provider_apps` | Fixes an app's sort: refuses to clear a login configuration id, or to set the first one while any channel, also a disconnected one, belongs to the app. A refusal never says which channels or whose. |
 
-`sweep_expiring_credentials` also leaves out a channel whose app is `disabled`, on every network and for a workspace's own app too. What it returns doesn't change: `(workspace_id, credential_id)`.
+`sweep_expiring_credentials` also leaves out a channel whose app is `disabled`, on every network and for a workspace's own app too. The same sweep feeds the warnings before a token runs out, so such a channel gets none until its app comes back. What the sweep returns doesn't change: `(workspace_id, credential_id)`.
 
 Retiring an app needs no function. The operator's role may already disable an app and resolve its incidents (ADR-0056), and it records the change itself under [ADR-0117](0117-the-operator-role-records-what-it-changes.md).
 
