@@ -86,6 +86,19 @@ describe('making an export', () => {
     expect(await notices()).toHaveLength(2);
   });
 
+  it.each([
+    ['image/jpeg', 'jpg'],
+    ['image/png', 'png'],
+    ['image/webp', 'webp'],
+    ['video/mp4', 'mp4'],
+  ])('names a file of type %s with the extension %s', async (mime, extension) => {
+    const id = await addMediaFile(exports, tenant.workspaceId, FILE, mime);
+    const ref = await exports.request(tenant);
+    await runExport(exports.deps, ref, FIRST);
+    const zip = await readZip(exports.zipPath(ref));
+    expect(zip.bytes(`media/${id}.${extension}`)).toEqual(FILE);
+  });
+
   it('names a file that was removed meanwhile, and still succeeds', async () => {
     const lost = await addMediaFile(exports, tenant.workspaceId, null);
     const ref = await exports.request(tenant);
@@ -93,7 +106,7 @@ describe('making an export', () => {
     const zip = await readZip(exports.zipPath(ref));
     expect(zip.manifest().missing).toEqual([lost]);
     expect(zip.names).toContain(`media/${mediaId}.png`);
-    expect(zip.names).not.toContain(`media/${lost}.png`);
+    expect(zip.names.filter((name) => name.includes(lost))).toEqual([]);
   });
 
   it('writes every row of a table that is longer than one fetch', async () => {

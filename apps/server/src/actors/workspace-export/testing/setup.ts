@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decodePublicId, encodePublicId, type Role } from '@kronaut/core';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
-import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { createLocalStore, type MediaStore, storageKey } from '@kronaut/media';
 import type { Hono } from 'hono';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
@@ -146,13 +146,14 @@ export async function addMediaFile(
   exports: ExportsDb,
   workspaceId: string,
   data: Buffer | null,
+  mime = 'image/png',
 ): Promise<string> {
-  const key = `${randomBytes(32).toString('hex')}.png`;
+  const key = storageKey(workspaceId, randomBytes(32));
   if (data !== null) await exports.store.put(key, data);
   const id = randomUUID();
   await exports.query(sql`
     insert into media_assets (workspace_id, id, kind, state, storage_key, sha256, mime, bytes)
-    values (${workspaceId}, ${id}, 'image', 'ready', ${key}, ${randomBytes(32)}, 'image/png',
+    values (${workspaceId}, ${id}, 'image', 'ready', ${key}, ${randomBytes(32)}, ${mime},
             ${data?.length ?? 1})`);
   return id;
 }

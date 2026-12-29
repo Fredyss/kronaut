@@ -21,7 +21,16 @@ interface StoredFile {
   readonly folder: 'media' | 'logos';
   readonly id: string;
   readonly storage_key: string;
+  readonly mime: string | null;
 }
+
+const LOGO_MIME = 'image/png';
+const EXTENSIONS: ReadonlyMap<string | null, string> = new Map([
+  ['image/jpeg', '.jpg'],
+  ['image/png', '.png'],
+  ['image/webp', '.webp'],
+  ['video/mp4', '.mp4'],
+]);
 
 // A purged or unfinished file has no master, so it is no missing file either.
 function masters(trx: TenantDb, workspaceId: string) {
@@ -38,11 +47,14 @@ function logos(trx: TenantDb, workspaceId: string) {
 
 async function storedFiles(trx: TenantDb, workspaceId: string): Promise<StoredFile[]> {
   const columns = ['id', 'storage_key'] as const;
-  const media = await masters(trx, workspaceId).select(columns).orderBy('id').execute();
+  const media = await masters(trx, workspaceId)
+    .select([...columns, 'mime'])
+    .orderBy('id')
+    .execute();
   const ofBrands = await logos(trx, workspaceId).select(columns).orderBy('id').execute();
   return [
     ...media.map((file) => ({ ...file, folder: 'media' as const })),
-    ...ofBrands.map((file) => ({ ...file, folder: 'logos' as const })),
+    ...ofBrands.map((file) => ({ ...file, folder: 'logos' as const, mime: LOGO_MIME })),
   ];
 }
 
@@ -79,9 +91,9 @@ function addData(deps: ContentDeps, workspaceId: string, archive: Archive): Prom
   return deps.db.withTenant(workspaceId, SYSTEM, snapshot, { snapshot: true });
 }
 
-function fileName({ folder, id, storage_key }: StoredFile): string {
-  const dot = storage_key.indexOf('.');
-  return `${folder}/${id}${dot === -1 ? '' : storage_key.slice(dot)}`;
+// The storage key of a photo or video has no extension.
+function fileName({ folder, id, mime }: StoredFile): string {
+  return `${folder}/${id}${EXTENSIONS.get(mime) ?? ''}`;
 }
 
 async function addFiles(
