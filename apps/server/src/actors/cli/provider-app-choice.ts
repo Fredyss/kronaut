@@ -22,3 +22,15 @@ export function namedOrOnly(
   }
   return apps[0];
 }
+
+export function refuseBesideActive(
+  apps: readonly ServerApp[],
+  given: ServerApp | undefined,
+  provider: string,
+): void {
+  if (given === undefined || given.status === 'active') return;
+  const active = apps.find((app) => app.status === 'active');
+  if (active === undefined) return;
+  const clientId = active.client_id;
+  throw new CommandError((m) => m.provider_app_second({ provider, clientId }));
+}

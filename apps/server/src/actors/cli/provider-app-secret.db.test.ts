@@ -141,6 +141,11 @@ describe('provider-app replace-secret', () => {
       'misconfigured',
       'CANARY_old',
     ]);
+    await setStatus(broken, 'disabled');
+    await expect(replaceAppSecret(deps(), 'facebook', next, 'old')).rejects.toThrow(
+      'the facebook app new is active',
+    );
+    await setStatus(broken, 'misconfigured');
     await setStatus(active, 'disabled');
     expect(await replaceAppSecret(deps(), 'facebook', next)).toBe(broken);
     expect(await status(broken)).toBe('active');

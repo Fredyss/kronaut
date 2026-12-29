@@ -144,27 +144,28 @@ describe('provider-app remove', () => {
   });
 
   it('is what register names for the app in the way, with replace-secret unless that app is off', async () => {
-    const old = await registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret');
-    await change(old, { status: 'misconfigured' });
-    await registerSecretApp(deps(), 'youtube', '2', 'CANARY_secret');
+    const id = await registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret');
+    await change(id, { status: 'misconfigured' });
     const broken = registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret');
     await expect(broken).rejects.toThrow('provider-app remove youtube --client-id 1 first');
     await expect(broken).rejects.toThrow('provider-app replace-secret youtube --client-id 1,');
-    const other = await apps('youtube');
-    await change(other.find((app) => app.client_id === '2')?.id ?? '', { status: 'misconfigured' });
-    await change(old, { status: 'disabled' });
-    const off = registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret');
-    await expect(off).rejects.toThrow(
+    await change(id, { status: 'disabled' });
+    await expect(registerSecretApp(deps(), 'youtube', '1', 'CANARY_secret')).rejects.toThrow(
       'the youtube app 1 is turned off; to register it again, run provider-app remove youtube --client-id 1 first',
     );
   });
 
-  it('names the app with the given client id, not an older active one', async () => {
-    const older = await registerSecretApp(deps(), 'instagram', '1', 'CANARY_secret');
-    await change(older, { status: 'misconfigured' });
-    const given = await registerSecretApp(deps(), 'instagram', '2', 'CANARY_secret');
-    await change(older, { status: 'active' });
-    await change(given, { status: 'misconfigured' });
+  it('is not what register advises for an app beside an active one, which it names instead', async () => {
+    const old = await registerSecretApp(deps(), 'instagram', '1', 'CANARY_secret');
+    await change(old, { status: 'misconfigured' });
+    await registerSecretApp(deps(), 'instagram', '2', 'CANARY_secret');
+    for (const status of ['misconfigured', 'disabled'] as const) {
+      await change(old, { status });
+      await expect(registerSecretApp(deps(), 'instagram', '1', 'CANARY_secret')).rejects.toThrow(
+        'the instagram app 2 is active, and with a second active app nobody could connect',
+      );
+    }
+    await change(old, { status: 'active' });
     await expect(registerSecretApp(deps(), 'instagram', '2', 'CANARY_secret')).rejects.toThrow(
       'provider-app replace-secret instagram --client-id 2,',
     );

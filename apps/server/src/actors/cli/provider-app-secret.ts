@@ -1,6 +1,6 @@
 import type { Keyring } from '@kronaut/credentials';
 import { CommandError } from './errors.ts';
-import { namedOrOnly, serverApps } from './provider-app-choice.ts';
+import { namedOrOnly, refuseBesideActive, serverApps } from './provider-app-choice.ts';
 import {
   type AppSecrets,
   CLI,
@@ -17,23 +17,15 @@ function repairable(
   provider: string,
   wanted: string | undefined,
 ): ServerApp {
-  const off = apps.find((app) => app.status === 'disabled' && app.client_id === wanted);
-  refuseExisting(off, provider);
+  const given = apps.find((app) => app.client_id === wanted);
+  refuseBesideActive(apps, given, provider);
+  if (given?.status === 'disabled') refuseExisting(given, provider);
   const usable = apps.filter((app) => app.status !== 'disabled');
   const app = namedOrOnly(usable, provider, wanted);
-  if (app === undefined) {
-    throw new CommandError((m) =>
-      wanted === undefined
-        ? m.provider_app_missing({ provider })
-        : m.provider_app_none({ provider }),
-    );
-  }
-  const active = usable.find((other) => other.status === 'active');
-  if (app.status !== 'active' && active !== undefined) {
-    const clientId = active.client_id;
-    throw new CommandError((m) => m.provider_app_second({ provider, clientId }));
-  }
-  return app;
+  if (app !== undefined) return app;
+  throw new CommandError((m) =>
+    wanted === undefined ? m.provider_app_missing({ provider }) : m.provider_app_none({ provider }),
+  );
 }
 
 export async function replaceAppSecret(

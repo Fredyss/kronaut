@@ -5,6 +5,7 @@ import { STATE_TTL_SECONDS } from '../../access/channels/pending/pending-connect
 import { cliRegistration } from '../../base/providers/registration.ts';
 import { createSigningKey } from '../../infrastructure/credentials/signing-keys.ts';
 import { CommandError } from './errors.ts';
+import { refuseBesideActive, serverApps } from './provider-app-choice.ts';
 import {
   type AppSecrets,
   CLI,
@@ -121,11 +122,10 @@ export async function registerSecretApp(
   const given = typeof secrets === 'string' ? { clientSecret: secrets } : secrets;
   const register = deps.db.withActor(CLI, async (trx) => {
     await lockRegistration(trx, provider);
-    const existing = instanceApps(trx, provider)
-      .select(['client_id', 'status'])
-      .where((eb) => eb.or([eb('status', '=', 'active'), eb('client_id', '=', clientId)]))
-      .orderBy((eb) => eb('client_id', '=', clientId), 'desc');
-    refuseExisting(await existing.executeTakeFirst(), provider);
+    const apps = await serverApps(trx, provider);
+    const taken = apps.find((app) => app.client_id === clientId);
+    refuseBesideActive(apps, taken, provider);
+    refuseExisting(taken ?? apps.find((app) => app.status === 'active'), provider);
     const appId = await insertInstanceApp(trx, provider, clientId);
     await trx
       .updateTable('provider_apps')
