@@ -1,18 +1,21 @@
 import type { Keyring } from '@kronaut/credentials';
-import type { Actor, Database, TenantDb } from '@kronaut/db';
+import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import type { Logger } from 'pino';
 import { CONNECT_TTL_SECONDS } from '../../base/broker/channel-actions.ts';
 import { cliRegistration } from '../../base/providers/registration.ts';
-import { sealAppSecret, sealBotToken } from '../../infrastructure/credentials/credential-store.ts';
 import { createSigningKey } from '../../infrastructure/credentials/signing-keys.ts';
 import { CommandError } from './errors.ts';
-
-const CLI: Actor = { kind: 'cli' };
-export interface ProviderAppCommandDeps {
-  readonly db: Database;
-  readonly logger: Logger;
-}
+import {
+  type AppSecrets,
+  CLI,
+  insertInstanceApp,
+  instanceApps,
+  lockRegistration,
+  type ProviderAppCommandDeps,
+  refuseExisting,
+  restoreApp,
+  sealSecrets,
+} from './provider-app-store.ts';
 
 export interface KeyListing {
   readonly kid: string;
@@ -20,9 +23,11 @@ export interface KeyListing {
   readonly createdAt: Date;
 }
 
-function foreignKeyViolation(err: unknown): boolean {
-  if (typeof err !== 'object' || err === null) return false;
-  return (err as { code?: unknown }).code === '23503';
+const FOREIGN_KEY = '23503';
+const UNIQUE = '23505';
+
+function violates(err: unknown, code: string): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === code;
 }
 
 function metadataUrl(provider: string, publicUrl: URL): string {
@@ -33,58 +38,83 @@ function metadataUrl(provider: string, publicUrl: URL): string {
   return new URL(`/oauth/${provider}/${registration.document}`, publicUrl).toString();
 }
 
-function instanceApps(trx: TenantDb, provider: string) {
-  return trx
-    .selectFrom('provider_apps')
-    .select('id')
-    .where('provider', '=', provider)
-    .where('instance_host', '=', '')
-    .where('workspace_id', 'is', null);
+interface KeyedApp {
+  readonly id: string;
+  readonly provider: string;
 }
 
-async function lockRegistration(trx: TenantDb, provider: string): Promise<void> {
-  await sql`select pg_advisory_xact_lock(hashtextextended(${`provider_app_register:${provider}`}, 0))`.execute(
-    trx,
-  );
-}
-
-function refuseExisting(existing: { readonly id: string } | undefined, provider: string): void {
-  if (existing === undefined) return;
-  const id = existing.id;
-  throw new CommandError((m) => m.provider_app_exists({ provider, id }));
-}
-
-async function insertInstanceApp(
+async function insertKey(
   trx: TenantDb,
-  provider: string,
-  clientId: string,
+  keyring: Keyring,
+  app: KeyedApp,
+  status: 'next' | 'active',
 ): Promise<string> {
-  const row = await trx
-    .insertInto('provider_apps')
-    .values({ provider, instance_host: '', client_id: clientId })
-    .returning('id')
-    .executeTakeFirstOrThrow();
-  return row.id;
+  const key = createSigningKey(keyring, app.id, app.provider);
+  await trx
+    .insertInto('provider_app_keys')
+    .values({
+      ...key,
+      public_jwk: JSON.stringify(key.public_jwk),
+      provider_app_id: app.id,
+      status,
+    })
+    .execute();
+  return key.kid;
+}
+
+async function setKeyActive(trx: TenantDb, keyId: string): Promise<void> {
+  await trx
+    .updateTable('provider_app_keys')
+    .set({ status: 'active', updated_at: sql<Date>`now()` })
+    .where('id', '=', keyId)
+    .execute();
+}
+
+async function addedActiveKey(trx: TenantDb, keyring: Keyring, app: KeyedApp): Promise<boolean> {
+  const keys = await trx
+    .selectFrom('provider_app_keys')
+    .select(['id', 'status'])
+    .where('provider_app_id', '=', app.id)
+    .orderBy('created_at', 'desc')
+    .orderBy('id', 'desc')
+    .forUpdate()
+    .execute();
+  if (keys.some((key) => key.status === 'active')) return false;
+  const next = keys.find((key) => key.status === 'next');
+  if (next === undefined) await insertKey(trx, keyring, app, 'active');
+  else await setKeyActive(trx, next.id);
+  return true;
 }
 
 export async function registerMetadataApp(
-  deps: ProviderAppCommandDeps,
+  deps: ProviderAppCommandDeps & { readonly keyring: Keyring },
   provider: string,
   publicUrl: URL,
 ): Promise<string> {
   const clientId = metadataUrl(provider, publicUrl);
   const id = await deps.db.withActor(CLI, async (trx) => {
     await lockRegistration(trx, provider);
-    refuseExisting(await instanceApps(trx, provider).executeTakeFirst(), provider);
-    return await insertInstanceApp(trx, provider, clientId);
+    const [existing, ...others] = await instanceApps(trx, provider)
+      .select(['client_id', 'status'])
+      .execute();
+    if (existing === undefined) {
+      const appId = await insertInstanceApp(trx, provider, clientId);
+      await insertKey(trx, deps.keyring, { id: appId, provider }, 'active');
+      return appId;
+    }
+    if (others.length > 0 || existing.client_id !== clientId || existing.status === 'disabled')
+      refuseExisting(existing, provider);
+    const keyAdded = await addedActiveKey(trx, deps.keyring, { id: existing.id, provider });
+    if (existing.status === 'active' && !keyAdded) refuseExisting(existing, provider);
+    await restoreApp(trx, existing.id, {});
+    return existing.id;
   });
   deps.logger.info({ providerAppId: id, provider }, 'provider app registered');
   return id;
 }
 
-export interface AppSecrets {
-  readonly clientSecret: string;
-  readonly botToken?: string;
+function clientIdTaken(err: unknown): unknown {
+  return violates(err, UNIQUE) ? new CommandError((m) => m.client_id_taken({})) : err;
 }
 
 export async function registerSecretApp(
@@ -93,22 +123,23 @@ export async function registerSecretApp(
   clientId: string,
   secrets: string | AppSecrets,
 ): Promise<string> {
-  const { clientSecret, botToken } =
-    typeof secrets === 'string' ? { clientSecret: secrets, botToken: undefined } : secrets;
-  const id = await deps.db.withActor(CLI, async (trx) => {
+  const given = typeof secrets === 'string' ? { clientSecret: secrets } : secrets;
+  const register = deps.db.withActor(CLI, async (trx) => {
     await lockRegistration(trx, provider);
-    const active = instanceApps(trx, provider).where('status', '=', 'active');
-    refuseExisting(await active.executeTakeFirst(), provider);
+    const existing = instanceApps(trx, provider).where((eb) =>
+      eb.or([eb('status', '=', 'active'), eb('client_id', '=', clientId)]),
+    );
+    refuseExisting(await existing.executeTakeFirst(), provider);
     const appId = await insertInstanceApp(trx, provider, clientId);
     await trx
       .updateTable('provider_apps')
-      .set({
-        ...sealAppSecret(deps.keyring, appId, provider, clientSecret),
-        ...(botToken === undefined ? {} : sealBotToken(deps.keyring, appId, provider, botToken)),
-      })
+      .set(sealSecrets(deps.keyring, { id: appId, provider }, given))
       .where('id', '=', appId)
       .execute();
     return appId;
+  });
+  const id = await register.catch((err: unknown) => {
+    throw clientIdTaken(err);
   });
   deps.logger.info({ providerAppId: id, provider }, 'provider app registered');
   return id;
@@ -125,17 +156,7 @@ export async function createKey(
       .where('id', '=', appId)
       .executeTakeFirst();
     if (app === undefined) throw new CommandError((m) => m.provider_app_not_found({}));
-    const key = createSigningKey(deps.keyring, appId, app.provider);
-    await trx
-      .insertInto('provider_app_keys')
-      .values({
-        ...key,
-        public_jwk: JSON.stringify(key.public_jwk),
-        provider_app_id: appId,
-        status: 'next',
-      })
-      .execute();
-    return key.kid;
+    return await insertKey(trx, deps.keyring, { id: appId, provider: app.provider }, 'next');
   });
   deps.logger.info({ providerAppId: appId, kid }, 'signing key created as next');
   return kid;
@@ -165,11 +186,7 @@ export async function activateKey(
       .where('provider_app_id', '=', appId)
       .where('status', '=', 'active')
       .execute();
-    await trx
-      .updateTable('provider_app_keys')
-      .set({ status: 'active', updated_at: sql<Date>`now()` })
-      .where('id', '=', key.id)
-      .execute();
+    await setKeyActive(trx, key.id);
   });
   deps.logger.info({ providerAppId: appId, kid }, 'signing key activated');
 }
@@ -203,7 +220,7 @@ export async function deleteKey(
       await trx.deleteFrom('provider_app_keys').where('id', '=', key.id).execute();
     });
   } catch (err) {
-    if (foreignKeyViolation(err)) {
+    if (violates(err, FOREIGN_KEY)) {
       throw new CommandError((m) => m.key_in_use({ kid }));
     }
     throw err;

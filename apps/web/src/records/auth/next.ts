@@ -10,5 +10,6 @@ export function safeNext(raw: unknown): string {
     return '/';
   }
   if (url.origin !== PROBE_ORIGIN || url.pathname === '/login') return '/';
+  if (url.pathname.startsWith('//')) return '/';
   return `${url.pathname}${url.search}${url.hash}`;
 }

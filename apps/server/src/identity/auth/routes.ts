@@ -8,17 +8,24 @@ import { DEFAULT_SOURCE_URL } from '../../base/config/config.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
+import { accessReviewDue } from './access-review/due.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
+import {
+  RESET_TOKEN_MAX_LENGTH,
+  resetBinding,
+  verifyResetToken,
+} from './one-time-tokens/reset-token.ts';
+import { restoreMark } from './one-time-tokens/restore-mark.ts';
+import type { VerifiedToken } from './one-time-tokens/signed-token.ts';
 import { openSession, setSessionCookie } from './open-session.ts';
 import { hashPassword, replacementProblem } from './password.ts';
 import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
-import { passwordBinding, RESET_TOKEN_MAX_LENGTH, verifyResetToken } from './reset-token.ts';
+import { revokeAllSessions, revokeSession } from './revoke-sessions.ts';
 import { lockAccount } from './second-factor/account.ts';
 import { needsSecondFactor, readFactorState, SecondFactorSchema } from './second-factor/state.ts';
-import { revokeAllSessions, revokeSession, SESSION_COOKIE } from './session.ts';
-import type { VerifiedToken } from './signed-token.ts';
+import { SESSION_COOKIE } from './session.ts';
 import { readUserWorkspaces, replacePasswordHash } from './store.ts';
 
 export const LOGIN_PASSWORD_MAX_LENGTH = 1024;
@@ -64,6 +71,7 @@ const meRoute = defineRoute({
   response: z.object({
     user: UserSchema,
     secondFactor: SecondFactorSchema,
+    accessReviewDue: z.boolean(),
     instanceAdmin: z.boolean(),
     instanceAdminsConfigured: z.boolean(),
     sourceUrl: z.string(),
@@ -88,7 +96,7 @@ function bindLogout(deps: AuthDeps) {
   return bindRoute(logoutRoute, async (_input, ctx) => {
     const session = requireSession(ctx);
     await deps.db.withActor({ kind: 'user', id: session.userId }, (trx) =>
-      revokeSession(trx, session.sessionId),
+      revokeSession(trx, session),
     );
     ctx.clearCookie(SESSION_COOKIE);
     return { body: undefined };
@@ -104,9 +112,9 @@ async function resetPassword(
 ): Promise<string | null> {
   const { userId } = verified;
   const account = await lockAccount(trx, userId);
-  if (account === null || !passwordBinding(account.passwordHash).equals(verified.binding)) {
-    throw new HttpError('invalid_request', INVALID_RESET_LINK);
-  }
+  if (account === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
+  const binding = resetBinding({ ...account, restored: await restoreMark(trx) });
+  if (!binding.equals(verified.binding)) throw new HttpError('invalid_request', INVALID_RESET_LINK);
   const ctx = underLock(deps, arrived);
   const problem = await replacementProblem(account.passwordHash, password);
   if (problem !== null) {
@@ -150,7 +158,7 @@ function bindPasswordReset(deps: AuthDeps) {
 function bindMe(deps: AuthDeps) {
   return bindRoute(meRoute, async (_input, ctx) => {
     const session = requireSession(ctx);
-    const { user, factor, workspaces } = await deps.db.withActor(
+    const { user, factor, workspaces, reviewDue } = await deps.db.withActor(
       { kind: 'user', id: session.userId },
       async (trx) => {
         const row = await readUser(trx, session.userId);
@@ -158,6 +166,7 @@ function bindMe(deps: AuthDeps) {
           user: row,
           factor: await readFactorState(trx, session, ctx.now),
           workspaces: await readUserWorkspaces(trx, session.userId),
+          reviewDue: await accessReviewDue(trx, session.userId),
         };
       },
     );
@@ -172,6 +181,7 @@ function bindMe(deps: AuthDeps) {
       body: {
         user,
         secondFactor: { ...factor, needed: needsSecondFactor(workspaces, instanceAdmin) },
+        accessReviewDue: reviewDue,
         instanceAdmin,
         instanceAdminsConfigured: (deps.instanceAdmins ?? []).length > 0,
         sourceUrl: deps.sourceUrl ?? DEFAULT_SOURCE_URL,

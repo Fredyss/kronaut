@@ -9,19 +9,13 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { readUser } from '../profile.ts';
-import {
-  actorOf,
-  lockForSession,
-  oneProofAtATime,
-  type Proof,
-  type Refusal,
-  refuseProof,
-} from '../reauth.ts';
+import { oneProofAtATime, type Proof } from '../proof.ts';
+import { actorOf, lockForSession, type Refusal, refuseProof } from '../reauth.ts';
+import { type RenewedSession, renewSession, setRenewedCookie } from '../renew-session.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
-import { revokeOtherSessions } from '../session.ts';
 import type { LockedAccount } from './account.ts';
 import { CODE_MAX_LENGTH } from './codes.ts';
 import { endSetupRight, storeFactor } from './factor-store.ts';
@@ -62,7 +56,7 @@ const confirmRoute = defineRoute({
   idempotency: false,
   summary: 'Finish setting up an authenticator app',
   description:
-    'Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. Answers ten new recovery codes, which no later call shows again. Every other session of the user is signed out. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again.',
+    'Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. Answers ten new recovery codes, which no later call shows again. Every other session of the user is signed out, and this one gets a new cookie. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again.',
   tags: ['auth'],
 });
 
@@ -71,7 +65,11 @@ type Started =
   | { readonly kind: 'refused'; readonly refusal: Refusal };
 
 type Confirmed =
-  | { readonly kind: 'confirmed'; readonly recoveryCodes: string[] }
+  | {
+      readonly kind: 'confirmed';
+      readonly recoveryCodes: string[];
+      readonly renewed: RenewedSession;
+    }
   | { readonly kind: 'incorrect' | 'setup_expired' };
 
 function appAddress(publicBaseUrl: string, email: string, secret: string): string {
@@ -145,12 +143,12 @@ async function confirm(
     if (step === null) return { kind: 'incorrect' };
     const recoveryCodes = await storeFactor(trx, deps, { userId, seed, step });
     seed.fill(0);
-    await revokeOtherSessions(trx, userId, sessionId);
     await endSetupRight(trx, ctx, sessionId, { proven: !hasFactor || ground === 'proof' });
     const change = hasFactor ? 'second_factor_replaced' : 'second_factor_added';
     await recordEvent(trx, ctx, { kind: `user.${change}`, userId, detail: {} });
     await enqueueSecurityNotice(trx, { userId, notice: change, queuedAt: now.toString() });
-    return { kind: 'confirmed', recoveryCodes };
+    const renewed = await renewSession(trx, deps.keys.session, session);
+    return { kind: 'confirmed', recoveryCodes, renewed };
   });
 }
 
@@ -168,7 +166,10 @@ function bindStart(deps: AuthDeps) {
 function bindConfirm(deps: AuthDeps) {
   return bindRoute(confirmRoute, async ({ body }, ctx) => {
     const result = await confirm(deps, ctx, requireSession(ctx), body);
-    if (result.kind === 'confirmed') return { body: { recoveryCodes: result.recoveryCodes } };
+    if (result.kind === 'confirmed') {
+      setRenewedCookie(ctx, result.renewed);
+      return { body: { recoveryCodes: result.recoveryCodes } };
+    }
     const message =
       result.kind === 'incorrect'
         ? 'The code is incorrect.'

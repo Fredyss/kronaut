@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import type { ConnectedAccount, CredentialKind } from '@kronaut/core';
-import { toDateOrNull } from '@kronaut/core';
+import { type ConnectedAccount, type CredentialKind, toDateOrNull } from '@kronaut/core';
 import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { channelReconnectedEvent, writeWebhookEvent } from '../../identity/webhooks/events.ts';
+import { profileText } from '../../base/providers/profile-text.ts';
+import { channelReconnectedEvent } from '../../identity/webhooks/channel-events.ts';
+import { writeWebhookEvent } from '../../identity/webhooks/events.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
 
 interface Connection {
@@ -17,10 +18,6 @@ interface Connection {
   readonly credentialKind: CredentialKind;
   readonly account: ConnectedAccount<unknown>;
   readonly requestId: string;
-}
-
-function nfc(value: string | undefined): string | null {
-  return value === undefined ? null : value.normalize('NFC');
 }
 
 interface Existing {
@@ -45,8 +42,8 @@ async function upsertAccount(
 ): Promise<{ id: string; previous: string | null; changedAt: Date }> {
   const { account } = input;
   const fields = {
-    handle: nfc(account.handle),
-    display_name: account.displayName.normalize('NFC'),
+    handle: account.handle === undefined ? null : profileText(account.handle),
+    display_name: profileText(account.displayName),
     profile_url: account.profileUrl ?? null,
     provider_subject_id: account.subjectId ?? null,
     account_kind: account.accountKind,

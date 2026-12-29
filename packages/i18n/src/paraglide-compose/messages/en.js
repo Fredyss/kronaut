@@ -23,6 +23,7 @@
 /** @typedef {{}} Compose_Channel_Video_UnsupportedInputs */
 /** @typedef {{}} Compose_Channels_TitleInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Check_ContentInputs */
+/** @typedef {{}} Compose_Comment_DelayInputs */
 /** @typedef {{}} Compose_Comment_LabelInputs */
 /** @typedef {{}} Compose_Connect_ChannelInputs */
 /** @typedef {{}} Compose_Consent_FirstInputs */
@@ -30,6 +31,8 @@
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Compose_Delay_AfterInputs */
+/** @typedef {{}} Compose_Delay_NoneInputs */
 /** @typedef {{}} Compose_Discord_Ping_EveryoneInputs */
 /** @typedef {{}} Compose_Discord_SilentInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Edit_Canceled_NoteInputs */
@@ -109,7 +112,9 @@
 /** @typedef {{}} Compose_Reload_PostInputs */
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_DelayInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
+/** @typedef {{}} Compose_Start_Image_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FilledInputs */
@@ -255,6 +260,10 @@ export const compose_check_content = /** @type {(inputs: Compose_Check_ContentIn
 	return /** @type {LocalizedString} */ (`Check the content for ${i?.channels}.`)
 };
 
+export const compose_comment_delay = /** @type {(inputs: Compose_Comment_DelayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Delay of the first comment`)
+};
+
 export const compose_comment_label = /** @type {(inputs: Compose_Comment_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`First comment`)
 };
@@ -281,6 +290,14 @@ export const compose_customize = /** @type {(inputs: Compose_CustomizeInputs) =>
 
 export const compose_customized = /** @type {(inputs: Compose_CustomizedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Customized`)
+};
+
+export const compose_delay_after = /** @type {(inputs: Compose_Delay_AfterInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.time} after the part before`)
+};
+
+export const compose_delay_none = /** @type {(inputs: Compose_Delay_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Right after the part before`)
 };
 
 export const compose_discord_ping_everyone = /** @type {(inputs: Compose_Discord_Ping_EveryoneInputs) => LocalizedString} */ () => {
@@ -603,8 +620,16 @@ export const compose_remove_reply = /** @type {(inputs: Compose_Remove_ReplyInpu
 	return /** @type {LocalizedString} */ (`Remove reply ${i?.position}`)
 };
 
+export const compose_reply_delay = /** @type {(inputs: Compose_Reply_DelayInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Delay of reply ${i?.position}`)
+};
+
 export const compose_reply_label = /** @type {(inputs: Compose_Reply_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Reply ${i?.position}`)
+};
+
+export const compose_start_image_failed = /** @type {(inputs: Compose_Start_Image_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The image couldn't be added. It may have been deleted.`)
 };
 
 export const compose_starter_ask = /** @type {(inputs: Compose_Starter_AskInputs) => LocalizedString} */ (i) => {

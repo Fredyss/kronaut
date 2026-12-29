@@ -1,16 +1,16 @@
 import { parseArgs } from 'node:util';
 import type { ClientSecretRegistration } from '@kronaut/core';
-import { parseBaseUrl, parseUuid, requireEnv } from '../../base/config/config.ts';
+import { parseBaseUrl, parseUuid, requireEnv } from '../../base/config/env.ts';
 import { cliRegistration, type StdinShape } from '../../base/providers/registration.ts';
 import { keyring, positionals, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';
+import { replaceAppSecret } from './provider-app-secret.ts';
+import type { AppSecrets, ProviderAppCommandDeps } from './provider-app-store.ts';
 import {
-  type AppSecrets,
   activateKey,
   createKey,
   deleteKey,
   listKeys,
-  type ProviderAppCommandDeps,
   REVIEW_STATES,
   type ReviewState,
   registerMetadataApp,
@@ -92,7 +92,10 @@ async function registerWithoutSecrets(provider: string): Promise<void> {
     'KRONAUT_PUBLIC_URL',
     requireEnv(process.env, 'KRONAUT_PUBLIC_URL'),
   );
-  const id = await withOperator((deps) => registerMetadataApp(deps, provider, publicUrl));
+  const ring = keyring();
+  const id = await withOperator((deps) =>
+    registerMetadataApp({ ...deps, keyring: ring }, provider, publicUrl),
+  );
   process.stdout.write(`${id}\n`);
 }
 
@@ -134,6 +137,22 @@ async function registerCommand(args: readonly string[]): Promise<void> {
   await registerWithoutSecrets(provider);
 }
 
+async function replaceSecretCommand(args: readonly string[]): Promise<void> {
+  const [provider, ...extra] = args;
+  if (provider === undefined || extra.length > 0)
+    throw new UsageError((m) => m.expected_one_provider({}));
+  const registration = cliRegistration(provider);
+  if (registration === undefined) throw new UsageError((m) => m.provider_unsupported({}));
+  if (registration.kind !== 'client_secret')
+    throw new UsageError((m) => m.provider_without_secret({ provider }));
+  const secrets = await readStdinSecrets(registration.stdin);
+  const ring = keyring();
+  const id = await withOperator((deps) =>
+    replaceAppSecret({ ...deps, keyring: ring }, provider, secrets),
+  );
+  process.stdout.write(`${id}\n`);
+}
+
 function isReviewState(value: string): value is ReviewState {
   return (REVIEW_STATES as readonly string[]).includes(value);
 }
@@ -151,6 +170,10 @@ export async function providerAppCommand(args: readonly string[]): Promise<void>
   const [sub, ...rest] = args;
   if (sub === 'register') {
     await registerCommand(rest);
+    return;
+  }
+  if (sub === 'replace-secret') {
+    await replaceSecretCommand(rest);
     return;
   }
   if (sub === 'key') {

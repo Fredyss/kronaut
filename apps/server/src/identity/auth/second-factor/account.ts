@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import type { SealedTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
-import { bindingOf } from '../signed-token.ts';
+import { restoreMark } from '../one-time-tokens/restore-mark.ts';
+import { bindingOf } from '../one-time-tokens/signed-token.ts';
 
 export type CodeKind = 'totp' | 'recovery_code';
 
@@ -73,5 +74,5 @@ export async function accountBinding(trx: TenantDb, account: LockedAccount): Pro
     .orderBy('id', 'desc')
     .limit(1)
     .executeTakeFirst();
-  return bindingOf(`${account.passwordHash ?? ''}|${event?.id ?? ''}`);
+  return bindingOf(`${account.passwordHash ?? ''}|${event?.id ?? ''}|${await restoreMark(trx)}`);
 }

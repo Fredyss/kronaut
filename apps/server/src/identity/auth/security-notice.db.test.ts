@@ -18,15 +18,16 @@ import {
   type TestInstance,
 } from '../../base/http/testing.ts';
 import { installJobQueue, jobLogger } from '../../infrastructure/jobs/job-queue.ts';
+import { JOBS } from '../../infrastructure/jobs/jobs.ts';
 import {
   deferSecurityNotice,
   enqueueSecurityNotice,
-  JOBS,
   type SecurityNoticeJob,
-} from '../../infrastructure/jobs/jobs.ts';
-import { issueResetToken } from './reset-token.ts';
+} from '../../infrastructure/jobs/security-notice-jobs.ts';
+import { issueResetToken } from './one-time-tokens/reset-token.ts';
 import { lockAccount } from './second-factor/account.ts';
 import { securityNoticeTask } from './security-notice.ts';
+import { NEVER_RESTORED } from './testing.ts';
 
 const CLI = { kind: 'cli' } as const;
 const CANARY = 'canary-9f3b passphrase';
@@ -104,6 +105,7 @@ async function reset({ id }: Person, password = CANARY): Promise<number> {
   const token = issueResetToken(instance.deps.keys.reset, {
     userId: id,
     passwordHash: user?.passwordHash ?? null,
+    restored: NEVER_RESTORED,
     now: Temporal.Now.instant(),
   });
   const response = await instance.app.request(`${BASE}/v1/auth/password`, {

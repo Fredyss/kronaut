@@ -10,6 +10,7 @@ import type { Actor, DB, TenantDb } from '@kronaut/db';
 import { type ExpressionBuilder, sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import type { ChannelRef } from '../../access/channels/channel-ref.ts';
+import { profileText } from '../../base/providers/profile-text.ts';
 import { createBaseContext, type ProviderEntry } from '../../base/providers/providers.ts';
 import { deadGrant, followerFailure, resumeAt } from './failure-policy.ts';
 import {
@@ -73,8 +74,8 @@ async function storeFollowers(
 
 async function storeProfile(trx: TenantDb, channel: ChannelRef, profile: AccountProfile) {
   const next = {
-    display_name: profile.displayName.normalize('NFC'),
-    handle: profile.handle?.normalize('NFC') ?? null,
+    display_name: profileText(profile.displayName),
+    handle: profile.handle === undefined ? null : profileText(profile.handle),
     profile_url: profile.profileUrl ?? null,
   };
   await trx

@@ -1,6 +1,6 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
-import { askBroker } from '../../../base/broker/ask.ts';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { type BoundRoute, bindPreparedRoute, bindRoute } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
@@ -122,7 +122,7 @@ function bindRegister({ broker, providers }: ChannelRouteDeps) {
     supportedEntry(providers, { provider, path: 'body.provider', shape: 'client_secret' });
     const clientId = validClientId(provider, body.clientId);
     const app = { ...asked, provider, clientId, clientSecret };
-    const answer = await askBroker(broker, 'app.register', app);
+    const answer = await askForPerson(ctx, broker, 'app.register', app);
     if (answer.kind !== 'saved') {
       throw storeConflict(answer.kind, { path: 'body.clientId', code: 'client_id_taken' });
     }
@@ -140,7 +140,7 @@ function bindReplaceSecret({ broker, providers }: ChannelRouteDeps) {
     const { provider } = params;
     supportedEntry(providers, { provider, path: 'params.provider', shape: 'client_secret' });
     const app = { ...asked, provider, clientSecret: body.clientSecret };
-    const answer = await askBroker(broker, 'app.replace_secret', app);
+    const answer = await askForPerson(ctx, broker, 'app.replace_secret', app);
     if (answer.kind !== 'saved') throw noLiveApp();
     const { workspaceId } = asked;
     return async () => ({ body: await savedItem(ctx, { workspaceId, appId: answer.appId }) });
@@ -152,7 +152,7 @@ function bindDisable({ broker, providers }: ChannelRouteDeps) {
     const asked = askedBy(ctx, params.workspaceId);
     const { provider } = params;
     supportedEntry(providers, { provider, path: 'params.provider', shape: 'any' });
-    const answer = await askBroker(broker, 'app.disable', { ...asked, provider });
+    const answer = await askForPerson(ctx, broker, 'app.disable', { ...asked, provider });
     if (answer.kind !== 'disabled') throw noLiveApp();
     return async () => ({ body: undefined });
   });

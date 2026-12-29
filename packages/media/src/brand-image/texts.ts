@@ -15,7 +15,8 @@ export function plainTexts(
   const texts: Record<string, string> = {};
   for (const { id, required, max } of layout.texts) {
     const text = (given[id] ?? '')
-      .replace(/\s+/gu, ' ')
+      .replaceAll('\uFEFF', '')
+      .replace(/[\s\u0085]+/gu, ' ')
       .replace(INVISIBLE, '')
       .replace(/ +/gu, ' ')
       .normalize('NFC')

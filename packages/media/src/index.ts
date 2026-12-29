@@ -11,7 +11,8 @@ export type {
   BrandLook,
   DrawnImage,
 } from './brand-image/protocol.ts';
-export { BrandImageError, drawBrandImage, LogoError, prepareLogo } from './brand-image/render.ts';
+export { drawBrandImage, LogoError, prepareLogo } from './brand-image/render.ts';
+export { BrandImageError } from './brand-image/reply.ts';
 export type { ByteRange, MediaStore } from './local-store.ts';
 export { createLocalStore, readObject } from './local-store.ts';
 export { ReencodeError, reencodeImage } from './reencode.ts';
@@ -31,4 +32,4 @@ export type { VideoProbe, VideoStreamInfo } from './video-probe.ts';
 export { probeVideo } from './video-probe.ts';
 export type { VideoToolErrorKind, VideoToolOptions } from './video-run.ts';
 export { VIDEO_TOOL_TIMEOUT_MS, VideoToolError } from './video-run.ts';
-export { ImageWorkersBusyError } from './worker-run.ts';
+export { ImageWorkerLateError, ImageWorkersBusyError } from './worker-run.ts';

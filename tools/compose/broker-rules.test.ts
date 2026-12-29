@@ -29,11 +29,12 @@ const volumes = (name: string, ...mounts: NonNullable<ComposeService['volumes']>
   changed(name, { volumes: mounts });
 
 describe('the broker in the self-hosted stack (ADR-0095)', () => {
-  it('keeps every mount rule, also with the website container', () => {
+  it('keeps every mount rule, also with the website and media containers', () => {
     expect(service('broker').secrets).toEqual(['broker_database_url', 'kek_1']);
     expect(service('app').volumes).toContain('broker_socket:/run/kronaut-broker:ro');
     expect(brokerRuleBreaks(real)).toEqual([]);
     expect(brokerRuleBreaks(read('compose.sites.yaml'))).toEqual([]);
+    expect(brokerRuleBreaks(read('compose.media.yaml'))).toEqual([]);
   });
 
   it.each(['app', 'migrate', 'cli', 'media', 'backup', 'postgres'])(
@@ -99,6 +100,12 @@ describe('the broker in the self-hosted stack (ADR-0095)', () => {
     ]);
     expect(changed('broker', { networks: ['db', 'egress'] })).toEqual(['broker joins egress']);
     expect(changed('app', { networks: ['db', 'broker_egress'] })).toHaveLength(1);
+  });
+
+  it.each(['app', 'media', 'postgres'])('fails when %s publishes a port', (name) => {
+    expect(changed(name, { ports: ['3000:3000'] } as ComposeService)).toEqual([
+      `${name} uses ports`,
+    ]);
   });
 
   it.each([

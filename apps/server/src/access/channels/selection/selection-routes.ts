@@ -2,7 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import { decodePublicId, encodePublicId, MAX_CONNECT_ACCOUNTS } from '@kronaut/core';
 import * as z from 'zod';
 import type { BrokerInput } from '../../../base/broker/actions.ts';
-import { askBroker } from '../../../base/broker/ask.ts';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import { MAX_CONNECT_CANDIDATES } from '../../../base/broker/channel-actions.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import {
@@ -91,7 +91,7 @@ function accountsIssue(code: string): HttpError {
 function bindRead({ broker }: ChannelRouteDeps) {
   return bindRoute(selectionReadRoute, async ({ params: raw }, ctx) => {
     const offer = selectionRequest(ctx, raw);
-    const found = await askBroker(broker, 'channel.connect_candidates', offer);
+    const found = await askForPerson(ctx, broker, 'channel.connect_candidates', offer);
     if (found.kind === 'not_found') throw expired();
     return { body: { provider: found.provider, items: found.items } };
   });
@@ -102,7 +102,7 @@ function bindConfirm({ broker }: ChannelRouteDeps) {
     const offer = selectionRequest(ctx, raw);
     const accounts = [...new Set(body.accounts)];
     if (accounts.length > MAX_CONNECT_ACCOUNTS) throw accountsIssue('too_many_accounts');
-    const picked = await askBroker(broker, 'channel.connect_pick', { ...offer, accounts });
+    const picked = await askForPerson(ctx, broker, 'channel.connect_pick', { ...offer, accounts });
     if (picked.kind === 'not_offered') throw accountsIssue('not_offered');
     if (picked.kind !== 'connected') throw expired();
     const connected = picked.accountIds.map((id) => encodePublicId('socialAccount', id));
@@ -112,7 +112,7 @@ function bindConfirm({ broker }: ChannelRouteDeps) {
 
 function bindCancel({ broker }: ChannelRouteDeps) {
   return bindPreparedRoute(selectionCancelRoute, async ({ params: raw }, ctx) => {
-    await askBroker(broker, 'channel.connect_discard', selectionRequest(ctx, raw));
+    await askForPerson(ctx, broker, 'channel.connect_discard', selectionRequest(ctx, raw));
     return async () => ({ body: undefined });
   });
 }

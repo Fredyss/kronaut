@@ -5,12 +5,12 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(import.meta.dirname, '../../../../../..');
 
 const ENGLISH = {
-  system_provider_apps_title: 'Network apps',
+  system_provider_apps_title: 'Networks on this server',
   system_provider_apps_empty: 'No network on this server needs an app.',
-  system_provider_app_active: 'Server app active',
-  system_provider_app_misconfigured: 'Server app misconfigured',
-  system_provider_app_disabled: 'Server app disabled',
-  system_provider_app_none: 'No server app',
+  system_provider_app_active: 'Set up',
+  system_provider_app_misconfigured: 'Needs fixing',
+  system_provider_app_disabled: 'Turned off',
+  system_provider_app_none: 'Not set up',
   system_provider_app_workspace_apps: 'Workspaces can register their own app.',
   system_provider_app_own_apps: 'Open Own apps',
 };
@@ -18,16 +18,16 @@ const ENGLISH = {
 const GUIDE_ENGLISH = {
   system_guide_steps_title: 'Set up the app',
   system_guide_instagram_step_1:
-    'In Meta for Developers, create an app of the Business type and add the Instagram use case with "API setup with Instagram login".',
-  system_guide_instagram_step_2: 'Give the use case the permissions listed below.',
+    'In Meta for Developers, open an app that already has Instagram login, or create one with the use case "Manage messaging & content on Instagram". Look for "API setup with Instagram login" under Use cases, Customize, or under Instagram in the left menu of a Business-type app. If it is in neither place, stop here: Kronaut can\'t connect through "API setup with Unified login" yet.',
+  system_guide_instagram_step_2: 'Give the app the permissions listed below.',
   system_guide_instagram_step_3:
-    'In the business login settings, add the callback URL below as a redirect URI. It must match exactly.',
+    'In "API setup with Instagram login", open "Set up Instagram business login", then "Business login settings". Add the callback URL below under "OAuth redirect URIs". It must match exactly.',
   system_guide_instagram_step_4:
-    'In the same settings, set the deauthorize callback URL to {deauthorizeUrl} and the data deletion request URL to {deletionUrl}.',
+    'Look at the next two fields first. If they already hold another service\'s addresses, use a different app, because replacing them cuts that service off from Meta\'s requests. Otherwise set the "Deauthorize callback URL" to {deauthorizeUrl} and the "Data deletion request URL" to {deletionUrl}, then save.',
   system_guide_instagram_step_5:
-    'Add a public Instagram professional account as an Instagram Tester.',
+    'Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instagram\'s website, in its settings under "Tester Invites".',
   system_guide_instagram_step_6:
-    'Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.',
+    'In "Business login settings", copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.',
   system_guide_x_com_step_1:
     'In the X developer console, create an app and set up OAuth 2.0 user authentication with the type "Web App, Automated App or Bot".',
   system_guide_x_com_step_2:
@@ -49,7 +49,7 @@ const GUIDE_ENGLISH = {
   system_guide_caveat_legal_entity:
     'The network gives API access only to a registered company or other legal entity.',
   system_guide_caveat_login_availability:
-    "The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on.",
+    "The network says newly created apps can't use the login Kronaut needs. If your app's setup doesn't offer it, you can't connect an account yet.",
   system_guide_command: 'Register the app on the server',
   system_guide_command_hint:
     'Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret.',
@@ -87,10 +87,10 @@ describe('network apps copy', () => {
     });
   }
 
-  it('says in the self-hosting guide that Settings → System shows the network apps', () => {
+  it('says in the self-hosting guide that Settings → Networks shows the network apps', () => {
     const guide = readFileSync(resolve(ROOT, 'docs/guides/self-hosting.md'), 'utf8');
     expect(guide).toContain(
-      'Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides.',
+      "Settings → System then shows the publishing SLOs, background jobs, provider incidents, and API version sunsets, and Settings → Networks shows each network's state and setup guide.",
     );
   });
 });

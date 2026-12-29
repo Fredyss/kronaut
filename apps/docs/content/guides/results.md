@@ -16,7 +16,7 @@ Kronaut never sends a post again on its own when it might already be live. That 
 
 ## Notifications
 
-The bell shows failures, approval requests and decisions, and channels that need reconnecting. The same groups can come by email; turn each one on or off under **Settings → Notifications**. Email works when the server [has it set up](/self-hosting/start#notification-email-optional).
+The bell shows failures, posts whose remaining replies or comment were stopped, approval requests and decisions, and channels that need reconnecting. The same groups can come by email; turn each one on or off under **Settings → Notifications**. Email works when the server [has it set up](/self-hosting/start#notification-email-optional).
 
 ## Analytics
 

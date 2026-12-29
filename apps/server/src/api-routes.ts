@@ -32,6 +32,7 @@ import { systemRoutes } from './base/http/system-routes.ts';
 import type { ProviderRegistry } from './base/providers/providers.ts';
 import { postRoutes } from './flow/posts/routes.ts';
 import { endCover, requestEnder } from './flow/posts/schedule/standing-end.ts';
+import { accessReviewRoutes } from './identity/auth/access-review/review-routes.ts';
 import { authenticate } from './identity/auth/authenticate.ts';
 import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
 import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
@@ -101,6 +102,19 @@ function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
   ];
 }
 
+function instanceRoutes({
+  http,
+  providers,
+  cronTasks,
+  broker,
+}: Pick<ApiRouteDeps, 'http' | 'providers' | 'cronTasks' | 'broker'>) {
+  const instanceAdmins = http.instanceAdmins ?? [];
+  return [
+    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins, broker }),
+    ...systemProviderAppRoutes({ providers, instanceAdmins, publicBaseUrl: http.publicBaseUrl }),
+  ];
+}
+
 function accountRoutes(deps: AuthDeps) {
   return [
     ...authRoutes(deps),
@@ -111,6 +125,7 @@ function accountRoutes(deps: AuthDeps) {
     ...setupLinkRoutes(deps),
     ...setupRoutes(deps),
     ...secondFactorChangeRoutes(deps),
+    ...accessReviewRoutes(deps),
   ];
 }
 
@@ -142,7 +157,6 @@ export function apiRoutes({
   broker,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
-  const instanceAdmins = http.instanceAdmins ?? [];
   const routes = [
     ...systemRoutes(http),
     ...accountRoutes({ ...http, keyring, mailer }),
@@ -175,12 +189,7 @@ export function apiRoutes({
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
     ...webhookRoutes({ broker }),
-    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins, broker }),
-    ...systemProviderAppRoutes({
-      providers,
-      instanceAdmins,
-      publicBaseUrl: http.publicBaseUrl,
-    }),
+    ...instanceRoutes({ http, providers, cronTasks, broker }),
     ...channelRoutes({
       db: http.db,
       keys: http.keys,

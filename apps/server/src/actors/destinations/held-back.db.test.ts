@@ -1,8 +1,9 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   type Auth,
+  CLI,
   call,
   errorOf,
   fetched,
@@ -175,5 +176,152 @@ describe('deleting a post', () => {
 
   it('is open to a key when nothing may be live', async () => {
     expect((await deletePost(await stoppedWith('failed'), key)).status).toBe(204);
+  });
+});
+
+describe('RES-02 a destination the release marked, before the worker came by (ADR-0020)', () => {
+  async function marked(
+    state: 'failed' | 'chain_next' | 'scheduled' | 'verifying',
+  ): Promise<InState> {
+    const target = await postIn(state);
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ restore_held: true })
+        .where('id', '=', target.destinationId)
+        .execute(),
+    );
+    return target;
+  }
+
+  const mark = (target: InState) =>
+    owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('post_destinations')
+        .select('restore_held')
+        .where('id', '=', target.destinationId)
+        .executeTakeFirstOrThrow(),
+    );
+
+  async function setLive(target: InState): Promise<void> {
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ published_at: sql<Date>`now()` })
+        .where('id', '=', target.destinationId)
+        .execute(),
+    );
+  }
+
+  it('needs the acknowledgement even after it failed, which then lifts the mark', async () => {
+    const target = await marked('failed');
+    const refused = await act(target, 'send-again', { mode: 'asap' });
+    expect(refused.status).toBe(422);
+    expect((await errorOf(refused)).details).toEqual([
+      { path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' },
+    ]);
+    expect(await mark(target)).toEqual({ restore_held: true });
+    await ok(await act(target, 'send-again', { mode: 'asap', acknowledgeDuplicate: true }));
+    expect(await stateOf(target)).toBe('scheduled');
+    expect(await mark(target)).toEqual({ restore_held: false });
+  });
+
+  it('is canceled by a person, never by a key', async () => {
+    const target = await marked('chain_next');
+    await setLive(target);
+    expect((await act(target, 'cancel', {}, key)).status).toBe(403);
+    expect((await cancelPost(target, key)).status).toBe(409);
+    expect(await stateOf(target)).toBe('retry_wait');
+    await ok(await act(target, 'cancel'));
+    expect(await stateOf(target)).toBe('canceled');
+    expect(await mark(target)).toEqual({ restore_held: false });
+  });
+
+  it('takes no request to stop from a key while it is being checked', async () => {
+    const target = await marked('verifying');
+    const asked = () =>
+      owner.withActor(SYSTEM, (trx) =>
+        trx
+          .selectFrom('post_destinations')
+          .select(sql<boolean>`cancel_requested_at is not null`.as('stops'))
+          .where('id', '=', target.destinationId)
+          .executeTakeFirstOrThrow(),
+      );
+    expect((await cancelPost(target, key)).status).toBe(409);
+    await setLive(target);
+    expect((await act(target, 'cancel', {}, key)).status).toBe(403);
+    expect(await asked()).toEqual({ stops: false });
+    await ok(await cancelPost(target, ownerAuth));
+    expect(await asked()).toEqual({ stops: true });
+  });
+
+  it.each([
+    ['unscheduled', 'unschedule', {}],
+    ['moved', 'reschedule', { scheduleLocal: '2099-01-08T09:00', scheduleTz: 'Europe/Bratislava' }],
+  ])(
+    'is not %s, by a person either, since nothing would warn of a duplicate',
+    async (_, path, body) => {
+      const target = await marked('scheduled');
+      const { version } = await fetched(target.post);
+      const response = await call('POST', `posts/${target.post.id}/${path}`, ownerAuth, {
+        expectedVersion: version,
+        ...body,
+      });
+      expect(response.status).toBe(409);
+      expect(await errorOf(response)).toMatchObject({ code: 'destination_live' });
+      expect(await stateOf(target)).toBe('scheduled');
+      expect(await mark(target)).toEqual({ restore_held: true });
+    },
+  );
+});
+
+describe('RES-02 a past-due destination before the release', () => {
+  async function pausedAs(reason: 'restore_quarantine' | 'operator' | null): Promise<void> {
+    await owner.withActor(CLI, (trx) =>
+      sql`insert into instance_state (instance_id, publishing_paused, paused_reason)
+          values (gen_random_uuid(), ${reason !== null}, ${reason})
+          on conflict (singleton) do update
+             set publishing_paused = excluded.publishing_paused,
+                 paused_reason = excluded.paused_reason`.execute(trx),
+    );
+  }
+
+  afterEach(() => pausedAs(null));
+
+  async function pastDue(): Promise<InState> {
+    const target = await postIn('scheduled');
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations set run_at = now() - interval '1 hour'
+           where id = ${target.destinationId}`.execute(trx),
+    );
+    return target;
+  }
+
+  async function unschedule(target: InState, auth: Auth): Promise<number> {
+    const { version } = await fetched(target.post);
+    const path = `posts/${target.post.id}/unschedule`;
+    return (await call('POST', path, auth, { expectedVersion: version })).status;
+  }
+
+  it('stays put after a restore, for a person and a key', async () => {
+    const target = await pastDue();
+    await pausedAs('restore_quarantine');
+    expect(await unschedule(target, ownerAuth)).toBe(409);
+    expect((await cancelPost(target, key)).status).toBe(409);
+    expect(await stateOf(target)).toBe('scheduled');
+    await ok(await cancelPost(target, ownerAuth));
+    expect(await stateOf(target)).toBe('canceled');
+  });
+
+  it("can be moved during an operator's own pause", async () => {
+    const target = await pastDue();
+    await pausedAs('operator');
+    expect(await unschedule(target, ownerAuth)).toBe(200);
+  });
+
+  it('that is not due yet can be moved after a restore', async () => {
+    const target = await postIn('scheduled');
+    await pausedAs('restore_quarantine');
+    expect(await unschedule(target, ownerAuth)).toBe(200);
   });
 });

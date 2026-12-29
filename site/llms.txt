@@ -6,6 +6,7 @@
 - It runs on your own server with Docker Compose and Postgres, or as a private instance that we run for you.
 - Networks: Instagram, Facebook, Threads, LinkedIn, YouTube, X, TikTok, Pinterest, Bluesky, Mastodon, Discord and Telegram. Kronaut is in an early pilot: all twelve are built, they open one by one, and none is marked live yet. TikTok and Pinterest keep posts private until they have checked the app. LinkedIn means personal profiles.
 - Pilot prices: Personal EUR 49 a month, Agency EUR 99 a month, self-hosted free.
+- Run by FRTZ (https://frtz.tech/), Bratislava, Slovakia. Contact: team@kronautai.com.
 
 ## Links
 

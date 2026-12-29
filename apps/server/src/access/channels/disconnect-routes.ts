@@ -2,7 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
-import { askBroker } from '../../base/broker/ask.ts';
+import { askForPerson } from '../../base/broker/ask.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { bindRoute } from '../../base/http/request.ts';
 import { enqueueRevoke } from '../../infrastructure/jobs/jobs.ts';
@@ -59,7 +59,10 @@ export function bindDisconnect(deps: ChannelRouteDeps) {
     const channel = { workspaceId, accountId };
     const who = { userId: ctx.session.userId, requestId: ctx.requestId };
     await ctx.tenant((trx) => queueRevoke(trx, deps, channel));
-    const { result } = await askBroker(deps.broker, 'channel.disconnect', { ...channel, who });
+    const { result } = await askForPerson(ctx, deps.broker, 'channel.disconnect', {
+      ...channel,
+      who,
+    });
     if (result === 'not_found') throw new HttpError('not_found', 'Not found.');
     return { body: undefined };
   });

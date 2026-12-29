@@ -30,7 +30,7 @@ const notificationPreferencesRoute = defineRoute({
   response: PreferencesSchema,
   summary: 'Read my notification preferences',
   description:
-    "The caller's own email preferences in this workspace, per group: failures (failed, unconfirmed and awaiting-manual destinations), approvals (approval requests and decisions) and channels (reconnect and expiry warnings). true means emailed; the default is true for every group. In-app notifications are always shown.",
+    "The caller's own email preferences in this workspace, per group: failures (failed, unconfirmed and awaiting-manual destinations, and a live post whose remaining parts were stopped), approvals (approval requests and decisions) and channels (reconnect and expiry warnings). true means emailed; the default is true for every group. In-app notifications are always shown.",
   tags: ['notifications'],
 });
 
@@ -94,7 +94,7 @@ export function notificationPreferenceRoutes(): BoundRoute[] {
     }),
     bindRoute(notificationPreferencesUpdateRoute, async ({ params, body }, ctx) => {
       const owner = ownerOf(ctx, pathId('workspace', params.workspaceId));
-      return { body: await ctx.tenant((trx) => writePreferences(trx, owner, body)) };
+      return { body: await ctx.tenant((trx) => writePreferences(trx, owner, body), 'alone') };
     }),
   ];
 }

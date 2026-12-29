@@ -99,6 +99,7 @@ export interface FakeProvider {
   readonly checks: readonly FakeCall[];
   readonly refreshes: readonly FakeRefreshCall[];
   script(...behaviours: FakeBehaviour[]): void;
+  fallback(behaviour: FakeBehaviour | undefined): void;
   scriptVerify(...behaviours: FakeVerify[]): void;
   scriptPoll(...behaviours: FakePoll[]): void;
   configure(config: FakeVerifyConfig): void;
@@ -204,6 +205,9 @@ export function fakeProvider(): FakeProvider {
     refreshes: q.refreshes,
     script: (...behaviours) => {
       q.queue.push(...behaviours);
+    },
+    fallback: (behaviour) => {
+      q.fallback = behaviour;
     },
     scriptVerify: (...behaviours) => {
       q.verifyQueue.push(...behaviours);

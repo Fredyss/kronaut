@@ -1,5 +1,4 @@
 import type { Route } from '@kronaut/contract';
-import type { AccessScope, Principal } from '@kronaut/core';
 import { bind, type TenantTarget, tenantOf } from '../caller/bind.ts';
 import { checkSameOrigin } from '../caller/same-host.ts';
 import { parseInput, readLimited } from '../input.ts';
@@ -22,9 +21,7 @@ export interface FoundRequest extends Inbound {
 
 interface Authorized extends FoundRequest {
   readonly cookies: ReadonlyMap<string, string>;
-  readonly principal: Principal | null;
   readonly session: SessionInfo | null;
-  readonly scopeInput: { readonly accessScope?: AccessScope };
   readonly target: TenantTarget | null;
   readonly state: RequestState;
 }
@@ -53,6 +50,8 @@ export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Res
     now,
     logger,
     via: req.via,
+    clientIp: req.clientIp,
+    keyLookup: kernel.keyLookup,
   });
   const { authn, principal, accessScope, session } = await bind(
     deps.db,
@@ -74,8 +73,14 @@ export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Res
   const scopeInput = accessScope === undefined ? {} : { accessScope };
   const target = tenantOf(principal);
   const owed = preauthorize({ route: bound, principal, target, now, scopeInput });
-  const state: RequestState = { owed, shared: null, unusedReads: 0 };
-  const authorized = { ...req, cookies, principal, session, scopeInput, target, state };
+  const state: RequestState = {
+    caller: { principal, scopeInput },
+    owed,
+    shared: null,
+    sharedCheck: null,
+    unusedReads: 0,
+  };
+  const authorized = { ...req, cookies, session, target, state };
   return await finish(kernel, await prepare(kernel, authorized));
 }
 
@@ -97,11 +102,9 @@ async function prepare(kernel: Kernel, req: Authorized): Promise<Prepared> {
     db: kernel.deps.db,
     route: bound,
     requestId: req.requestId,
-    principal: req.principal,
     session: req.session,
     now: req.now,
     logger: req.logger,
-    scopeInput: req.scopeInput,
     target: req.target,
     cookies: req.cookies,
     setCookies,
@@ -147,7 +150,8 @@ async function finish(kernel: Kernel, prepared: Prepared): Promise<Response> {
   }
 
   for (const cookie of setCookies) headers.append('Set-Cookie', cookie);
-  for (const [name, value] of Object.entries(outcome.headers ?? {})) {
+  const routeHeaders: Readonly<Record<string, string | undefined>> = { ...outcome.headers };
+  for (const [name, value] of Object.entries(routeHeaders)) {
     if (value !== undefined) headers.set(name, value);
   }
   return respond(outcome.status, outcome.body, headers, execution.bound.route.responseEncoding);

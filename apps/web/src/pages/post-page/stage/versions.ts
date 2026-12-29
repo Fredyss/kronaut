@@ -41,7 +41,7 @@ export function versionsOf(post: Post, channels: ReadonlyMap<string, Channel>): 
     const none = { provider: null, name: '', handle: null, own: false, destination: null };
     return [{ ...none, id: post.id, items, preview: 'short-feed' }];
   }
-  const live = post.destinations.filter(({ state }) => state !== 'canceled');
+  const live = post.destinations.filter((d) => d.state !== 'canceled' || d.publishedAt !== null);
   return (live.length === 0 ? post.destinations : live).map((destination) => {
     const channel = channels.get(destination.accountId);
     const own = ownItems(post, destination);

@@ -2,8 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import { decodePublicId, encodePublicId, isChatRuntime } from '@kronaut/core';
 import * as z from 'zod';
 import type { BrokerAnswer } from '../../../base/broker/actions.ts';
-import { askBroker } from '../../../base/broker/ask.ts';
-import { authorizeWrite } from '../../../base/http/caller/authorize-write.ts';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { bindPreparedRoute, type RequestContext } from '../../../base/http/request.ts';
 import type { ChannelRouteDeps } from '../deps.ts';
@@ -69,10 +68,9 @@ export function bindConnectChat(deps: ChannelRouteDeps) {
     const { provider } = params;
     const { workspaceId, who } = chatTarget(deps, ctx, params);
     const input = { workspaceId, provider, chat: body.chat, who };
-    const found = await askBroker(broker, 'channel.connect_chat', input);
+    const found = await askForPerson(ctx, broker, 'channel.connect_chat', input);
     if (found.kind === 'failed') throw chatError(found);
-    await ctx.tenant((trx) => authorizeWrite(trx, ctx, 'channels:connect', workspaceId));
-    const picked = await askBroker(broker, 'channel.connect_pick', {
+    const picked = await askForPerson(ctx, broker, 'channel.connect_pick', {
       workspaceId,
       offerId: found.offerId,
       accounts: 'all',

@@ -9,6 +9,73 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Alt_LabelInputs */
 /** @typedef {{}} Media_Alt_SaveInputs */
 /** @typedef {{}} Media_Alt_SavedInputs */
+/** @typedef {{}} Media_Brand_AgainInputs */
+/** @typedef {{}} Media_Brand_Agent_WordsInputs */
+/** @typedef {{}} Media_Brand_BackgroundInputs */
+/** @typedef {{}} Media_Brand_BrandInputs */
+/** @typedef {{}} Media_Brand_Color_AccentInputs */
+/** @typedef {{}} Media_Brand_Color_DarkInputs */
+/** @typedef {{}} Media_Brand_Color_LightInputs */
+/** @typedef {{}} Media_Brand_Color_MainInputs */
+/** @typedef {{}} Media_Brand_ContrastInputs */
+/** @typedef {{}} Media_Brand_FailedInputs */
+/** @typedef {{}} Media_Brand_FormatInputs */
+/** @typedef {{}} Media_Brand_Format_LandscapeInputs */
+/** @typedef {{}} Media_Brand_Format_PortraitInputs */
+/** @typedef {{}} Media_Brand_Format_SquareInputs */
+/** @typedef {{}} Media_Brand_Format_StoryInputs */
+/** @typedef {{}} Media_Brand_GoneInputs */
+/** @typedef {{}} Media_Brand_IntroInputs */
+/** @typedef {{}} Media_Brand_LayoutInputs */
+/** @typedef {{}} Media_Brand_Layout_EventInputs */
+/** @typedef {{}} Media_Brand_Layout_HeadlineInputs */
+/** @typedef {{}} Media_Brand_Layout_ListInputs */
+/** @typedef {{}} Media_Brand_Layout_NumberInputs */
+/** @typedef {{}} Media_Brand_Layout_PhotoInputs */
+/** @typedef {{}} Media_Brand_Layout_ProductInputs */
+/** @typedef {{}} Media_Brand_Layout_QuoteInputs */
+/** @typedef {{}} Media_Brand_MadeInputs */
+/** @typedef {{}} Media_Brand_MakeInputs */
+/** @typedef {{}} Media_Brand_NoneInputs */
+/** @typedef {{}} Media_Brand_None_LinkInputs */
+/** @typedef {{ label: NonNullable<unknown> }} Media_Brand_OptionalInputs */
+/** @typedef {{}} Media_Brand_PhotoInputs */
+/** @typedef {{}} Media_Brand_Photo_AiInputs */
+/** @typedef {{}} Media_Brand_Photo_CurrentInputs */
+/** @typedef {{}} Media_Brand_Photo_EmptyInputs */
+/** @typedef {{}} Media_Brand_Photo_GoneInputs */
+/** @typedef {{}} Media_Brand_Photo_NoneInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Media_Brand_Photo_OfInputs */
+/** @typedef {{}} Media_Brand_Photo_SizeInputs */
+/** @typedef {{}} Media_Brand_Photo_TypeInputs */
+/** @typedef {{}} Media_Brand_Photo_UploadInputs */
+/** @typedef {{}} Media_Brand_Photo_UploadingInputs */
+/** @typedef {{}} Media_Brand_PickInputs */
+/** @typedef {{}} Media_Brand_PreviewInputs */
+/** @typedef {{}} Media_Brand_Preview_AltInputs */
+/** @typedef {{}} Media_Brand_Style_ChangedInputs */
+/** @typedef {{}} Media_Brand_SubmitInputs */
+/** @typedef {{}} Media_Brand_SubmittingInputs */
+/** @typedef {{ character: NonNullable<unknown> }} Media_Brand_Text_CharacterInputs */
+/** @typedef {{}} Media_Brand_Text_DateInputs */
+/** @typedef {{}} Media_Brand_Text_HeadlineInputs */
+/** @typedef {{}} Media_Brand_Text_LabelInputs */
+/** @typedef {{ limit: NonNullable<unknown> }} Media_Brand_Text_LongInputs */
+/** @typedef {{}} Media_Brand_Text_MissingInputs */
+/** @typedef {{}} Media_Brand_Text_NameInputs */
+/** @typedef {{}} Media_Brand_Text_NumberInputs */
+/** @typedef {{}} Media_Brand_Text_PlaceInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Media_Brand_Text_PointInputs */
+/** @typedef {{}} Media_Brand_Text_PriceInputs */
+/** @typedef {{}} Media_Brand_Text_ProductInputs */
+/** @typedef {{}} Media_Brand_Text_QuoteInputs */
+/** @typedef {{}} Media_Brand_Text_RoleInputs */
+/** @typedef {{}} Media_Brand_Text_SourceInputs */
+/** @typedef {{}} Media_Brand_Text_TextInputs */
+/** @typedef {{}} Media_Brand_Text_TimeInputs */
+/** @typedef {{}} Media_Brand_Text_TitleInputs */
+/** @typedef {{}} Media_Create_PostInputs */
+/** @typedef {{}} Media_Create_Post_UnsavedInputs */
 /** @typedef {{}} Media_DeleteInputs */
 /** @typedef {{}} Media_Delete_BodyInputs */
 /** @typedef {{}} Media_Delete_ConfirmInputs */
@@ -164,6 +231,1011 @@ export const media_alt_saved = /** @type {((inputs?: Media_Alt_SavedInputs, opti
 	if (locale === "sk") return __sk.media_alt_saved(inputs)
 	if (locale === "cs") return __cs.media_alt_saved(inputs)
 	return __en.media_alt_saved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Make again with a change" |
+*
+* @param {Media_Brand_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_again = /** @type {((inputs?: Media_Brand_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_again(inputs)
+	if (locale === "cs") return __cs.media_brand_again(inputs)
+	return __en.media_brand_again(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An agent wrote words in this image, so a post that uses the new one needs a person's approval." |
+*
+* @param {Media_Brand_Agent_WordsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_agent_words = /** @type {((inputs?: Media_Brand_Agent_WordsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Agent_WordsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_agent_words(inputs)
+	if (locale === "cs") return __cs.media_brand_agent_words(inputs)
+	return __en.media_brand_agent_words(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Background" |
+*
+* @param {Media_Brand_BackgroundInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_background = /** @type {((inputs?: Media_Brand_BackgroundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_BackgroundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_background(inputs)
+	if (locale === "cs") return __cs.media_brand_background(inputs)
+	return __en.media_brand_background(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Brand" |
+*
+* @param {Media_Brand_BrandInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_brand = /** @type {((inputs?: Media_Brand_BrandInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_BrandInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_brand(inputs)
+	if (locale === "cs") return __cs.media_brand_brand(inputs)
+	return __en.media_brand_brand(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Accent color" |
+*
+* @param {Media_Brand_Color_AccentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_color_accent = /** @type {((inputs?: Media_Brand_Color_AccentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Color_AccentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_color_accent(inputs)
+	if (locale === "cs") return __cs.media_brand_color_accent(inputs)
+	return __en.media_brand_color_accent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Dark color" |
+*
+* @param {Media_Brand_Color_DarkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_color_dark = /** @type {((inputs?: Media_Brand_Color_DarkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Color_DarkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_color_dark(inputs)
+	if (locale === "cs") return __cs.media_brand_color_dark(inputs)
+	return __en.media_brand_color_dark(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Light color" |
+*
+* @param {Media_Brand_Color_LightInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_color_light = /** @type {((inputs?: Media_Brand_Color_LightInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Color_LightInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_color_light(inputs)
+	if (locale === "cs") return __cs.media_brand_color_light(inputs)
+	return __en.media_brand_color_light(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Main color" |
+*
+* @param {Media_Brand_Color_MainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_color_main = /** @type {((inputs?: Media_Brand_Color_MainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Color_MainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_color_main(inputs)
+	if (locale === "cs") return __cs.media_brand_color_main(inputs)
+	return __en.media_brand_color_main(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Text is hard to read on this background. Choose another one." |
+*
+* @param {Media_Brand_ContrastInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_contrast = /** @type {((inputs?: Media_Brand_ContrastInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_ContrastInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_contrast(inputs)
+	if (locale === "cs") return __cs.media_brand_contrast(inputs)
+	return __en.media_brand_contrast(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The image can't be drawn right now. Try again shortly." |
+*
+* @param {Media_Brand_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_failed = /** @type {((inputs?: Media_Brand_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_failed(inputs)
+	if (locale === "cs") return __cs.media_brand_failed(inputs)
+	return __en.media_brand_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Format" |
+*
+* @param {Media_Brand_FormatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_format = /** @type {((inputs?: Media_Brand_FormatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_FormatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_format(inputs)
+	if (locale === "cs") return __cs.media_brand_format(inputs)
+	return __en.media_brand_format(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Landscape" |
+*
+* @param {Media_Brand_Format_LandscapeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_format_landscape = /** @type {((inputs?: Media_Brand_Format_LandscapeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Format_LandscapeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_format_landscape(inputs)
+	if (locale === "cs") return __cs.media_brand_format_landscape(inputs)
+	return __en.media_brand_format_landscape(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Portrait" |
+*
+* @param {Media_Brand_Format_PortraitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_format_portrait = /** @type {((inputs?: Media_Brand_Format_PortraitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Format_PortraitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_format_portrait(inputs)
+	if (locale === "cs") return __cs.media_brand_format_portrait(inputs)
+	return __en.media_brand_format_portrait(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Square" |
+*
+* @param {Media_Brand_Format_SquareInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_format_square = /** @type {((inputs?: Media_Brand_Format_SquareInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Format_SquareInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_format_square(inputs)
+	if (locale === "cs") return __cs.media_brand_format_square(inputs)
+	return __en.media_brand_format_square(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Story" |
+*
+* @param {Media_Brand_Format_StoryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_format_story = /** @type {((inputs?: Media_Brand_Format_StoryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Format_StoryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_format_story(inputs)
+	if (locale === "cs") return __cs.media_brand_format_story(inputs)
+	return __en.media_brand_format_story(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The brand of this image is archived or has no style any more. Choose the brand the new image is for." |
+*
+* @param {Media_Brand_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_gone = /** @type {((inputs?: Media_Brand_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_gone(inputs)
+	if (locale === "cs") return __cs.media_brand_gone(inputs)
+	return __en.media_brand_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose a layout and write the texts. The logo, colors and fonts come from the brand's style." |
+*
+* @param {Media_Brand_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_intro = /** @type {((inputs?: Media_Brand_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_intro(inputs)
+	if (locale === "cs") return __cs.media_brand_intro(inputs)
+	return __en.media_brand_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Layout" |
+*
+* @param {Media_Brand_LayoutInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_layout = /** @type {((inputs?: Media_Brand_LayoutInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_LayoutInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_layout(inputs)
+	if (locale === "cs") return __cs.media_brand_layout(inputs)
+	return __en.media_brand_layout(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Event" |
+*
+* @param {Media_Brand_Layout_EventInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_layout_event = /** @type {((inputs?: Media_Brand_Layout_EventInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Layout_EventInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_layout_event(inputs)
+	if (locale === "cs") return __cs.media_brand_layout_event(inputs)
+	return __en.media_brand_layout_event(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Headline" |
+*
+* @param {Media_Brand_Layout_HeadlineInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_layout_headline = /** @type {((inputs?: Media_Brand_Layout_HeadlineInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Layout_HeadlineInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_layout_headline(inputs)
+	if (locale === "cs") return __cs.media_brand_layout_headline(inputs)
+	return __en.media_brand_layout_headline(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "List" |
+*
+* @param {Media_Brand_Layout_ListInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_layout_list = /** @type {((inputs?: Media_Brand_Layout_ListInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Layout_ListInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_layout_list(inputs)
+	if (locale === "cs") return __cs.media_brand_layout_list(inputs)
+	return __en.media_brand_layout_list(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Number" |
+*
+* @param {Media_Brand_Layout_NumberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_layout_number = /** @type {((inputs?: Media_Brand_Layout_NumberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Layout_NumberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_layout_number(inputs)
+	if (locale === "cs") return __cs.media_brand_layout_number(inputs)
+	return __en.media_brand_layout_number(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Photo" |
+*
+* @param {Media_Brand_Layout_PhotoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_layout_photo = /** @type {((inputs?: Media_Brand_Layout_PhotoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Layout_PhotoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_layout_photo(inputs)
+	if (locale === "cs") return __cs.media_brand_layout_photo(inputs)
+	return __en.media_brand_layout_photo(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Product" |
+*
+* @param {Media_Brand_Layout_ProductInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_layout_product = /** @type {((inputs?: Media_Brand_Layout_ProductInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Layout_ProductInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_layout_product(inputs)
+	if (locale === "cs") return __cs.media_brand_layout_product(inputs)
+	return __en.media_brand_layout_product(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Quote" |
+*
+* @param {Media_Brand_Layout_QuoteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_layout_quote = /** @type {((inputs?: Media_Brand_Layout_QuoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Layout_QuoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_layout_quote(inputs)
+	if (locale === "cs") return __cs.media_brand_layout_quote(inputs)
+	return __en.media_brand_layout_quote(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The image is in the media library." |
+*
+* @param {Media_Brand_MadeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_made = /** @type {((inputs?: Media_Brand_MadeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_MadeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_made(inputs)
+	if (locale === "cs") return __cs.media_brand_made(inputs)
+	return __en.media_brand_made(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Make a brand image" |
+*
+* @param {Media_Brand_MakeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_make = /** @type {((inputs?: Media_Brand_MakeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_MakeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_make(inputs)
+	if (locale === "cs") return __cs.media_brand_make(inputs)
+	return __en.media_brand_make(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No brand has a style yet. Owners and admins set it up in Settings → Brands." |
+*
+* @param {Media_Brand_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_none = /** @type {((inputs?: Media_Brand_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_none(inputs)
+	if (locale === "cs") return __cs.media_brand_none(inputs)
+	return __en.media_brand_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Go to brands" |
+*
+* @param {Media_Brand_None_LinkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_none_link = /** @type {((inputs?: Media_Brand_None_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_None_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_none_link(inputs)
+	if (locale === "cs") return __cs.media_brand_none_link(inputs)
+	return __en.media_brand_none_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{label} (optional)" |
+*
+* @param {Media_Brand_OptionalInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_optional = /** @type {((inputs: Media_Brand_OptionalInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_OptionalInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_optional(inputs)
+	if (locale === "cs") return __cs.media_brand_optional(inputs)
+	return __en.media_brand_optional(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Photo" |
+*
+* @param {Media_Brand_PhotoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo = /** @type {((inputs?: Media_Brand_PhotoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_PhotoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo(inputs)
+	if (locale === "cs") return __cs.media_brand_photo(inputs)
+	return __en.media_brand_photo(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The photo I upload was made with AI" |
+*
+* @param {Media_Brand_Photo_AiInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_ai = /** @type {((inputs?: Media_Brand_Photo_AiInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_AiInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_ai(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_ai(inputs)
+	return __en.media_brand_photo_ai(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Photo used before" |
+*
+* @param {Media_Brand_Photo_CurrentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_current = /** @type {((inputs?: Media_Brand_Photo_CurrentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_CurrentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_current(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_current(inputs)
+	return __en.media_brand_photo_current(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No images in the library yet." |
+*
+* @param {Media_Brand_Photo_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_empty = /** @type {((inputs?: Media_Brand_Photo_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_empty(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_empty(inputs)
+	return __en.media_brand_photo_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This photo can't be used any more. Choose another one." |
+*
+* @param {Media_Brand_Photo_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_gone = /** @type {((inputs?: Media_Brand_Photo_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_gone(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_gone(inputs)
+	return __en.media_brand_photo_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No photo" |
+*
+* @param {Media_Brand_Photo_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_none = /** @type {((inputs?: Media_Brand_Photo_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_none(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_none(inputs)
+	return __en.media_brand_photo_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Photo uploaded {date}" |
+*
+* @param {Media_Brand_Photo_OfInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_of = /** @type {((inputs: Media_Brand_Photo_OfInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_OfInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_of(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_of(inputs)
+	return __en.media_brand_photo_of(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The photo is larger than 8 MB." |
+*
+* @param {Media_Brand_Photo_SizeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_size = /** @type {((inputs?: Media_Brand_Photo_SizeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_SizeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_size(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_size(inputs)
+	return __en.media_brand_photo_size(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose a JPEG, PNG or WebP image." |
+*
+* @param {Media_Brand_Photo_TypeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_type = /** @type {((inputs?: Media_Brand_Photo_TypeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_TypeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_type(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_type(inputs)
+	return __en.media_brand_photo_type(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Upload a photo" |
+*
+* @param {Media_Brand_Photo_UploadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_upload = /** @type {((inputs?: Media_Brand_Photo_UploadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_UploadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_upload(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_upload(inputs)
+	return __en.media_brand_photo_upload(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Uploading…" |
+*
+* @param {Media_Brand_Photo_UploadingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_photo_uploading = /** @type {((inputs?: Media_Brand_Photo_UploadingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Photo_UploadingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_photo_uploading(inputs)
+	if (locale === "cs") return __cs.media_brand_photo_uploading(inputs)
+	return __en.media_brand_photo_uploading(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose a brand" |
+*
+* @param {Media_Brand_PickInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_pick = /** @type {((inputs?: Media_Brand_PickInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_PickInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_pick(inputs)
+	if (locale === "cs") return __cs.media_brand_pick(inputs)
+	return __en.media_brand_pick(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Preview" |
+*
+* @param {Media_Brand_PreviewInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_preview = /** @type {((inputs?: Media_Brand_PreviewInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_PreviewInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_preview(inputs)
+	if (locale === "cs") return __cs.media_brand_preview(inputs)
+	return __en.media_brand_preview(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Preview of the brand image" |
+*
+* @param {Media_Brand_Preview_AltInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_preview_alt = /** @type {((inputs?: Media_Brand_Preview_AltInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Preview_AltInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_preview_alt(inputs)
+	if (locale === "cs") return __cs.media_brand_preview_alt(inputs)
+	return __en.media_brand_preview_alt(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The brand's style has changed. Close this window and open it again." |
+*
+* @param {Media_Brand_Style_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_style_changed = /** @type {((inputs?: Media_Brand_Style_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Style_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_style_changed(inputs)
+	if (locale === "cs") return __cs.media_brand_style_changed(inputs)
+	return __en.media_brand_style_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add to library" |
+*
+* @param {Media_Brand_SubmitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_submit = /** @type {((inputs?: Media_Brand_SubmitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_SubmitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_submit(inputs)
+	if (locale === "cs") return __cs.media_brand_submit(inputs)
+	return __en.media_brand_submit(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Making the image…" |
+*
+* @param {Media_Brand_SubmittingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_submitting = /** @type {((inputs?: Media_Brand_SubmittingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_SubmittingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_submitting(inputs)
+	if (locale === "cs") return __cs.media_brand_submitting(inputs)
+	return __en.media_brand_submitting(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The brand's font doesn't have the character “{character}”." |
+*
+* @param {Media_Brand_Text_CharacterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_character = /** @type {((inputs: Media_Brand_Text_CharacterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_CharacterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_character(inputs)
+	if (locale === "cs") return __cs.media_brand_text_character(inputs)
+	return __en.media_brand_text_character(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Date" |
+*
+* @param {Media_Brand_Text_DateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_date = /** @type {((inputs?: Media_Brand_Text_DateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_DateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_date(inputs)
+	if (locale === "cs") return __cs.media_brand_text_date(inputs)
+	return __en.media_brand_text_date(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Headline" |
+*
+* @param {Media_Brand_Text_HeadlineInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_headline = /** @type {((inputs?: Media_Brand_Text_HeadlineInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_HeadlineInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_headline(inputs)
+	if (locale === "cs") return __cs.media_brand_text_headline(inputs)
+	return __en.media_brand_text_headline(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Label" |
+*
+* @param {Media_Brand_Text_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_label = /** @type {((inputs?: Media_Brand_Text_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_label(inputs)
+	if (locale === "cs") return __cs.media_brand_text_label(inputs)
+	return __en.media_brand_text_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Too long for this layout. Characters that fit: {limit}." |
+*
+* @param {Media_Brand_Text_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_long = /** @type {((inputs: Media_Brand_Text_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_long(inputs)
+	if (locale === "cs") return __cs.media_brand_text_long(inputs)
+	return __en.media_brand_text_long(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Write something here." |
+*
+* @param {Media_Brand_Text_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_missing = /** @type {((inputs?: Media_Brand_Text_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_missing(inputs)
+	if (locale === "cs") return __cs.media_brand_text_missing(inputs)
+	return __en.media_brand_text_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Name" |
+*
+* @param {Media_Brand_Text_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_name = /** @type {((inputs?: Media_Brand_Text_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_name(inputs)
+	if (locale === "cs") return __cs.media_brand_text_name(inputs)
+	return __en.media_brand_text_name(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Number" |
+*
+* @param {Media_Brand_Text_NumberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_number = /** @type {((inputs?: Media_Brand_Text_NumberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_NumberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_number(inputs)
+	if (locale === "cs") return __cs.media_brand_text_number(inputs)
+	return __en.media_brand_text_number(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Place" |
+*
+* @param {Media_Brand_Text_PlaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_place = /** @type {((inputs?: Media_Brand_Text_PlaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_PlaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_place(inputs)
+	if (locale === "cs") return __cs.media_brand_text_place(inputs)
+	return __en.media_brand_text_place(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Point {number}" |
+*
+* @param {Media_Brand_Text_PointInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_point = /** @type {((inputs: Media_Brand_Text_PointInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_PointInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_point(inputs)
+	if (locale === "cs") return __cs.media_brand_text_point(inputs)
+	return __en.media_brand_text_point(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Price" |
+*
+* @param {Media_Brand_Text_PriceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_price = /** @type {((inputs?: Media_Brand_Text_PriceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_PriceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_price(inputs)
+	if (locale === "cs") return __cs.media_brand_text_price(inputs)
+	return __en.media_brand_text_price(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Product name" |
+*
+* @param {Media_Brand_Text_ProductInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_product = /** @type {((inputs?: Media_Brand_Text_ProductInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_ProductInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_product(inputs)
+	if (locale === "cs") return __cs.media_brand_text_product(inputs)
+	return __en.media_brand_text_product(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Quote" |
+*
+* @param {Media_Brand_Text_QuoteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_quote = /** @type {((inputs?: Media_Brand_Text_QuoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_QuoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_quote(inputs)
+	if (locale === "cs") return __cs.media_brand_text_quote(inputs)
+	return __en.media_brand_text_quote(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Role" |
+*
+* @param {Media_Brand_Text_RoleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_role = /** @type {((inputs?: Media_Brand_Text_RoleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_RoleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_role(inputs)
+	if (locale === "cs") return __cs.media_brand_text_role(inputs)
+	return __en.media_brand_text_role(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Source" |
+*
+* @param {Media_Brand_Text_SourceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_source = /** @type {((inputs?: Media_Brand_Text_SourceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_SourceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_source(inputs)
+	if (locale === "cs") return __cs.media_brand_text_source(inputs)
+	return __en.media_brand_text_source(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Text" |
+*
+* @param {Media_Brand_Text_TextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_text = /** @type {((inputs?: Media_Brand_Text_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_text(inputs)
+	if (locale === "cs") return __cs.media_brand_text_text(inputs)
+	return __en.media_brand_text_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Time" |
+*
+* @param {Media_Brand_Text_TimeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_time = /** @type {((inputs?: Media_Brand_Text_TimeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_TimeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_time(inputs)
+	if (locale === "cs") return __cs.media_brand_text_time(inputs)
+	return __en.media_brand_text_time(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Title" |
+*
+* @param {Media_Brand_Text_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_title = /** @type {((inputs?: Media_Brand_Text_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_title(inputs)
+	if (locale === "cs") return __cs.media_brand_text_title(inputs)
+	return __en.media_brand_text_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Create post with this image" |
+*
+* @param {Media_Create_PostInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_create_post = /** @type {((inputs?: Media_Create_PostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Create_PostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_create_post(inputs)
+	if (locale === "cs") return __cs.media_create_post(inputs)
+	return __en.media_create_post(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save the alt text first, so the post gets it." |
+*
+* @param {Media_Create_Post_UnsavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_create_post_unsaved = /** @type {((inputs?: Media_Create_Post_UnsavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Create_Post_UnsavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_create_post_unsaved(inputs)
+	if (locale === "cs") return __cs.media_create_post_unsaved(inputs)
+	return __en.media_create_post_unsaved(inputs)
 });
 /**
 * | output |

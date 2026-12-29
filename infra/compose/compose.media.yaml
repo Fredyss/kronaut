@@ -1,0 +1,35 @@
+services:
+  media:
+    mem_limit: 512m
+
+  media-tls:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    entrypoint: [sh, /etc/caddy/media/start.sh]
+    command: [run]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp, /config]
+    restart: unless-stopped
+    environment:
+      KRONAUT_MEDIA_URL: ${KRONAUT_MEDIA_URL:?set KRONAUT_MEDIA_URL in .env}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - ./media:/etc/caddy/media:ro
+      - media-tls:/data/caddy
+    networks: [media, media-public]
+    mem_limit: 512m
+    cpu_shares: 256
+    depends_on:
+      media:
+        condition: service_started
+
+networks:
+  media-public: {}
+
+volumes:
+  media-tls:

@@ -2,6 +2,9 @@
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
+/** @typedef {{}} Channel_CancelInputs */
+/** @typedef {{}} Channel_Cancel_BodyInputs */
+/** @typedef {{}} Channel_Cancel_TitleInputs */
 /** @typedef {{}} Checks_ConnectedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Checks_DisconnectedInputs */
 /** @typedef {{}} Checks_FailedInputs */
@@ -57,6 +60,7 @@
 /** @typedef {{}} Fact_TitleInputs */
 /** @typedef {{}} Fact_UnlistedInputs */
 /** @typedef {{}} Fact_VisibilityInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Item_DelayInputs */
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Media_AltInputs */
@@ -72,11 +76,26 @@
 /** @typedef {{}} Note_From_KeyInputs */
 /** @typedef {{}} Note_From_MemberInputs */
 /** @typedef {{}} Note_From_YouInputs */
+/** @typedef {{}} Post_Copy_LinkInputs */
+/** @typedef {{}} Post_CustomizedInputs */
+/** @typedef {{}} Post_Link_CopiedInputs */
+/** @typedef {{}} Post_Link_Copy_FailedInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
+/** @typedef {{}} Post_Schedule_AsapInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
+/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
+/** @typedef {{}} Post_Schedule_NoneInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Queue_All_DoneInputs */
 /** @typedef {{}} Queue_EmptyInputs */
 /** @typedef {{}} Queue_FailedInputs */
 /** @typedef {{}} Queue_TitleInputs */
 /** @typedef {{}} Queue_TruncatedInputs */
+/** @typedef {{}} Rest_CancelInputs */
+/** @typedef {{}} Rest_Cancel_BodyInputs */
+/** @typedef {{}} Rest_Cancel_KeepInputs */
+/** @typedef {{}} Rest_Cancel_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Rest_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, value: NonNullable<unknown> }} Short_Link_ClicksInputs */
 /** @typedef {{}} Short_Link_Clicks_UnreadInputs */
 /** @typedef {{}} Video_PauseInputs */
@@ -97,6 +116,18 @@ export const changes_label = /** @type {(inputs: Changes_LabelInputs) => Localiz
 
 export const changes_note_failed = /** @type {(inputs: Changes_Note_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your note wasn't saved, so nothing was decided. Try again.`)
+};
+
+export const channel_cancel = /** @type {(inputs: Channel_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cancel this channel`)
+};
+
+export const channel_cancel_body = /** @type {(inputs: Channel_Cancel_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The post won't go out on this channel. Other channels stay as they are.`)
+};
+
+export const channel_cancel_title = /** @type {(inputs: Channel_Cancel_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cancel this channel?`)
 };
 
 export const checks_connected = /** @type {(inputs: Checks_ConnectedInputs) => LocalizedString} */ () => {
@@ -321,6 +352,10 @@ export const fact_visibility = /** @type {(inputs: Fact_VisibilityInputs) => Loc
 	return /** @type {LocalizedString} */ (`Visibility`)
 };
 
+export const item_delay = /** @type {(inputs: Item_DelayInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.time} after the part before`)
+};
+
 export const item_first_comment = /** @type {(inputs: Item_First_CommentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`First comment`)
 };
@@ -383,6 +418,46 @@ export const note_from_you = /** @type {(inputs: Note_From_YouInputs) => Localiz
 	return /** @type {LocalizedString} */ (`Your note`)
 };
 
+export const post_copy_link = /** @type {(inputs: Post_Copy_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy link`)
+};
+
+export const post_customized = /** @type {(inputs: Post_CustomizedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text customized for this channel`)
+};
+
+export const post_link_copied = /** @type {(inputs: Post_Link_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Link copied.`)
+};
+
+export const post_link_copy_failed = /** @type {(inputs: Post_Link_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Couldn't copy the link.`)
+};
+
+export const post_published_at = /** @type {(inputs: Post_Published_AtInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Published ${i?.when}`)
+};
+
+export const post_schedule_asap = /** @type {(inputs: Post_Schedule_AsapInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`As soon as possible`)
+};
+
+export const post_schedule_at = /** @type {(inputs: Post_Schedule_AtInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Scheduled for ${i?.when}`)
+};
+
+export const post_schedule_at_tz = /** @type {(inputs: Post_Schedule_At_TzInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Scheduled for ${i?.when} (${i?.tz})`)
+};
+
+export const post_schedule_none = /** @type {(inputs: Post_Schedule_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not scheduled`)
+};
+
+export const post_signature = /** @type {(inputs: Post_SignatureInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Signature: ${i?.text}`)
+};
+
 export const queue_all_done = /** @type {(inputs: Queue_All_DoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nothing else waits for approval.`)
 };
@@ -401,6 +476,26 @@ export const queue_title = /** @type {(inputs: Queue_TitleInputs) => LocalizedSt
 
 export const queue_truncated = /** @type {(inputs: Queue_TruncatedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This list is full. More posts wait for approval than it shows.`)
+};
+
+export const rest_cancel = /** @type {(inputs: Rest_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cancel the rest`)
+};
+
+export const rest_cancel_body = /** @type {(inputs: Rest_Cancel_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The live post stays. Replies and the first comment that haven't gone out yet won't be sent.`)
+};
+
+export const rest_cancel_keep = /** @type {(inputs: Rest_Cancel_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep it`)
+};
+
+export const rest_cancel_title = /** @type {(inputs: Rest_Cancel_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cancel what is still to be sent?`)
+};
+
+export const rest_next = /** @type {(inputs: Rest_NextInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Next part ${i?.when}`)
 };
 
 export const short_link_clicks = /** @type {(inputs: Short_Link_ClicksInputs) => LocalizedString} */ (i) => {

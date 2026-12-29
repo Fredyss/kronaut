@@ -24,7 +24,10 @@ import {
   type TestInstance,
 } from '../../base/http/testing.ts';
 import { createProviderRegistry, type ProviderRegistry } from '../../base/providers/providers.ts';
-import { registerCommandLine } from '../../base/providers/registration.ts';
+import {
+  registerCommandLine,
+  replaceSecretCommandLine,
+} from '../../base/providers/registration.ts';
 import { fakeProvider } from '../../steps/publish/testing.ts';
 import { registerSecretApp } from '../cli/provider-apps.ts';
 import { NOT_INSTANCE_ADMIN } from './instance-admin.ts';
@@ -48,6 +51,8 @@ interface EntryDto {
   readonly scopes: string[] | null;
   readonly setupCaveats: { kind: string; checked: string }[];
   readonly command: string;
+  readonly signingKeyReady: boolean;
+  readonly replaceSecretCommand: string | null;
 }
 
 interface ProviderAppsDto {
@@ -132,11 +137,12 @@ async function instanceRow(
   clientId: string,
   status: 'active' | 'misconfigured' | 'disabled',
   instanceHost = '',
+  provider = X,
 ): Promise<void> {
   await operator.withActor(CLI, (trx) =>
     trx
       .insertInto('provider_apps')
-      .values({ provider: X, client_id: clientId, status, instance_host: instanceHost })
+      .values({ provider, client_id: clientId, status, instance_host: instanceHost })
       .execute(),
   );
 }
@@ -251,11 +257,12 @@ describe('system.provider_apps entries', () => {
         'instagram_business_manage_insights',
       ],
       setupCaveats: [
-        { kind: 'login_availability', checked: '2026-10-23' },
+        { kind: 'login_availability', checked: '2026-12-29' },
         { kind: 'app_review', checked: '2026-10-23' },
         { kind: 'business_verification', checked: '2026-10-23' },
       ],
       command: registerCommandLine('instagram'),
+      replaceSecretCommand: replaceSecretCommandLine('instagram'),
     });
     expect(instagram?.command).toEqual(expect.any(String));
   });
@@ -268,6 +275,7 @@ describe('system.provider_apps entries', () => {
       scopes: ['atproto', 'transition:generic'],
       setupCaveats: [],
       command: registerCommandLine('bluesky'),
+      replaceSecretCommand: null,
     });
   });
 
@@ -314,7 +322,48 @@ describe('system.provider_apps instanceApp', () => {
     await instanceRow('x-misconfigured-client', 'misconfigured');
     expect((await entry(X))?.instanceApp).toBe('misconfigured');
     await instanceRow('x-active-client', 'active');
-    expect((await entry(X))?.instanceApp).toBe('active');
+    expect(await entry(X)).toMatchObject({ instanceApp: 'active', signingKeyReady: true });
+  });
+});
+
+describe('system.provider_apps signingKeyReady', () => {
+  async function key(status: 'next' | 'active'): Promise<void> {
+    await owner.withActor(CLI, async (trx) => {
+      const app = await trx
+        .selectFrom('provider_apps')
+        .select('id')
+        .where('client_id', '=', 'bluesky-client')
+        .executeTakeFirstOrThrow();
+      const blank = Buffer.alloc(16);
+      await trx
+        .insertInto('provider_app_keys')
+        .values({
+          provider_app_id: app.id,
+          kid: `kid-${status}-0001`,
+          alg: 'ES256',
+          public_jwk: '{}',
+          ciphertext: blank,
+          nonce: blank,
+          wrapped_dek: blank,
+          kek_version: 1,
+          status,
+        })
+        .execute();
+    });
+  }
+
+  it('is false while the Bluesky app has no active key', async () => {
+    const state = async () => {
+      const bluesky = await entry('bluesky');
+      return [bluesky?.instanceApp, bluesky?.signingKeyReady];
+    };
+    expect(await state()).toEqual(['none', true]);
+    await instanceRow('bluesky-client', 'active', '', 'bluesky');
+    expect(await state()).toEqual(['active', false]);
+    await key('next');
+    expect(await state()).toEqual(['active', false]);
+    await key('active');
+    expect(await state()).toEqual(['active', true]);
   });
 });
 

@@ -147,7 +147,7 @@ async function insertAssistant(): Promise<string> {
         kind: 'internal_ai',
         name: 'Assistant',
         sponsor_user_id: ownerId,
-        scopes: ['posts:read'],
+        scopes: ['posts:draft'],
         resource_scope: 'workspace',
       })
       .returning('id')

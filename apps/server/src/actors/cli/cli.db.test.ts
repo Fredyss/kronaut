@@ -178,7 +178,7 @@ describe('owner CLI', () => {
       paused_reason: 'restore_quarantine',
     });
 
-    const instanceId = randomUUID();
+    const instanceId = before?.instance_id ?? '';
     await release({ db: operator, logger: deps.logger }, instanceId);
     expect(await ownerRows(state)).toEqual([
       {

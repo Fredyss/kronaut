@@ -4,6 +4,7 @@
   "usage_app_secret_stdin": "tajný kľúč aplikácie na stdin",
   "usage_client_secret_stdin": "tajný kľúč klienta na stdin",
   "usage_bot_token_stdin": "tajný kľúč klienta a pod ním token bota, každý na vlastnom riadku na stdin",
+  "usage_replace_secret_stdin": "rovnaké tajné kľúče na stdin ako pri register",
   "config_error": "chyba v konfigurácii",
   "unexpected_error": "neočakávaná chyba",
   "unknown_command": "neznámy príkaz",
@@ -40,8 +41,19 @@
   "bot_token_stdin_lines": "na stdin pošlite tajný kľúč klienta a token bota, každý na samostatnom riadku",
   "expected_one_provider": "zadajte práve jednu sieť",
   "bluesky_client_id": "bluesky nepoužíva --client-id",
+  "provider_without_secret": "aplikácia pre {provider} nemá tajný kľúč, ktorý by sa dal vymeniť",
   "provider_unsupported": "zaregistrovať sa dá len bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com alebo youtube",
-  "provider_app_exists": "aplikácia pre {provider} je už zaregistrovaná: {id}",
+  "provider_app_exists": [
+    {
+      "declarations": ["input provider"],
+      "selectors": ["provider"],
+      "match": {
+        "provider=bluesky": "aplikácia pre {provider} je už zaregistrovaná: {id}",
+        "provider=*": "aplikácia pre {provider} je už zaregistrovaná: {id}; tajný kľúč vymeníte príkazom provider-app replace-secret {provider}"
+      }
+    }
+  ],
+  "client_id_taken": "toto client id už na tomto serveri používa vlastná aplikácia pracovného priestoru",
   "provider_app_not_found": "žiadna aplikácia siete nemá toto id",
   "provider_app_missing": "na tomto serveri nie je zaregistrovaná žiadna aktívna aplikácia pre {provider}",
   "review_state_invalid": "stav posúdenia musí byť unknown, development, in_review, approved alebo limited",
@@ -65,7 +77,7 @@
   "backup_mode": "očakáva sa `backup run` alebo `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME musí mať tvar HH:MM (24-hodinový čas)",
   "import_done": "epocha obnovy {epoch}; uverejňovanie je pozastavené v karanténe po obnove",
-  "import_next": "spustite `kronaut migrate`, skontrolujte príspevky v karanténe a potom spustite `kronaut release`",
+  "import_next": "spustite `kronaut migrate`, nechajte vlastníkov a administrátorov potvrdiť v aplikácii API kľúče, agentov, trvalé schválenia a webhooky, skontrolujte príspevky v karanténe a potom spustite `kronaut release`",
   "db_url_invalid": "URL databázy nie je platná adresa postgres://",
   "db_url_password": "URL databázy obsahuje poškodené heslo",
   "tool_missing": "{tool} sa v PATH nenašiel",
@@ -117,8 +129,11 @@
   "factor_guessed": "niekto hádal kódy tejto osoby, takže pozná jej heslo; nič sa nezmenilo. Spustite `kronaut user reset-password <email>`, počkajte, kým si osoba nastaví nové heslo, a potom spustite tento príkaz znova",
   "factor_mail_failed": "e-mail sa nepodarilo zaradiť na odoslanie; povedzte tejto osobe sami, že jej druhý faktor bol zrušený",
   "admin_without_account": "účet neexistuje: {email}",
-  "restore_needs_migrate": "uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie stále fungujú. Spustite `kronaut migrate` a potom znova `kronaut restore-complete`",
-  "restore_check_people": "všetci, čo sa prihlasujú účtom, sú odhlásení. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy",
+  "release_marked_copy": "táto databáza patrila inej inštalácii, preto sa teraz považuje za obnovenú a zatiaľ sa nič neuvoľnilo",
+  "release_again": "nechajte vlastníkov a administrátorov potvrdiť prístupy, skontrolujte pozastavené príspevky a potom znova spustite `kronaut release`",
+  "release_needs_migrate": "databáza je staršia ako táto verzia, preto sa nič neuvoľnilo. Najprv spustite `kronaut migrate`",
+  "restore_needs_migrate": "uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie, odkazy na posúdenie, API kľúče, agenti alebo webhooky môžu stále fungovať. Spustite `kronaut migrate` a potom znova `kronaut restore-complete`",
+  "restore_check_people": "všetky relácie aj odkazy na posúdenie sú ukončené a API kľúče, agenti, trvalé schválenia a webhooky sú pozastavené, kým ich vlastník alebo administrátor jednotlivo nepotvrdí v aplikácii. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy",
   "factor_link_hint": "nový si môže nastaviť týmto odkazom, raz a do 15 minút; bude potrebovať svoje heslo",
   "factor_link_failed": "odkaz na nastavenie sa nepodarilo vytvoriť; spustite `kronaut user second-factor-link <email>`",
   "setup_link_has_factor": "tento účet už druhý faktor má; ak ho osoba stratila, najprv ho zrušte",

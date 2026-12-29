@@ -25,7 +25,7 @@ When it is done:
 
 - Signing in. Sign-in passkeys ([ADR-0098](../adr/0098-second-factor-sign-in.md)) are other keys with another purpose.
 - What ADR-0096 lists under "What it doesn't cover". Nothing here claims more.
-- A sign-off by a reviewer, an agent or the assistant. None of them ever signs.
+- A sign-off by a reviewer or an agent. Neither ever signs.
 - Binding a channel connect to a signed statement. See [Connecting a channel](#connecting-a-channel).
 
 ## Before the build
@@ -37,7 +37,7 @@ When it is done:
 | [ADR-0106](../adr/0106-team-members-join-by-invite.md)'s build | more than one member, removal, and the step that stops a removed person's posts |
 | [ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)'s build (on `main` for the server) | standing approvals for connected agents |
 
-- Slice 2 also waits for the shared passkey check of ADR-0098's sign-in passkeys, or builds it if that step isn't there yet. One module verifies both kinds; two would drift apart.
+- Slice 2 also waits for the shared passkey check of ADR-0098's sign-in passkeys, or builds it if that step isn't there yet. One module verifies both kinds; two would drift apart. A sign-off key has its own user handle, never the user id that sign-in passkeys use ([PRD-018](PRD-018-passkeys.md)).
 - If one of these lands differently from its plan, the slice that needs it says so in its PR and updates this file first.
 - While slices 3 to 5 are open, nothing else works on `apps/server/src/steps/publish/`, `flow/posts/schedule/` or `policy/approval-policy/`.
 
@@ -200,7 +200,7 @@ One function in `packages/signing`, `signedInstant(local, zone, offset)`, turns 
 | The main post under a standing sign-off | the planned time − 60 seconds, when the planned time lies in the window | the planned time + 6 hours |
 | A later part before the first delay | when the part before it is confirmed | no end once the main post is live (ADR-0104) |
 | A part from the first delay on | its due time, from the broker's own `settled_at` of the part before (ADR-0104) | its due time + 6 hours |
-| The first part of a rest that is sent later | the time of the sign-off with `from`. Without one, the due time the destination holds (`dueTimeOf` in PRD-013), when it lies in the signed slot or the standing window | that time + 6 hours. The time itself is at most 7 days after the main post went live (ADR-0104) |
+| The first part of a rest that is sent later | the time of the sign-off with `from`. Without one, the due time the destination holds (`dueTimeOf` in `@kronaut/core`), when it lies in the signed slot or the standing window | that time + 6 hours. The time itself is at most 7 days after the main post went live (ADR-0104) |
 
 - Six hours is today's deadline, `PUBLISH_DEADLINE_MS`. The tolerance is added so that a post moved within it keeps its full six hours.
 - A part without an end is still sent once at most, in its order, with the signed text.

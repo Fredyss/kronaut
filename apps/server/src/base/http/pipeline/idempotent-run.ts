@@ -1,6 +1,5 @@
 import type { Database } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
-import { authorizeWrite } from '../caller/authorize-write.ts';
 import type { TenantTarget } from '../caller/bind.ts';
 import type { Turns } from '../turns.ts';
 import { type Execution, execute, type Outcome } from './execute.ts';
@@ -95,10 +94,6 @@ async function reserveAndRun(
     target.workspaceId,
     target.actor,
     async (trx): Promise<Settled> => {
-      const { prepare: prepared, route } = execution.bound;
-      if (prepared !== undefined && route.action !== null) {
-        await authorizeWrite(trx, execution.ctx, route.action, target.workspaceId);
-      }
       const reservation = await reserveIdempotency(trx, slot, hash, {
         now,
         retentionMs: run.idempotencyRetentionMs,
@@ -106,6 +101,9 @@ async function reserveAndRun(
       if (reservation.kind === 'replay') return replayed(reservation);
       execution.state.shared = trx;
       try {
+        // Its slow work is over, so the caller is checked before anything else runs, a write that skips ctx.tenant too.
+        if (execution.bound.prepare !== undefined)
+          await execution.ctx.tenant(async () => undefined);
         const done = await execute(execution);
         await completeIdempotency(trx, slot, done.status, done.body);
         return { replayed: false, ...done };

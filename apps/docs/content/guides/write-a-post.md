@@ -2,7 +2,7 @@
 
 One text for all channels, changed only where a network needs it.
 
-In the **Calendar**, select **Create post**, or a free spot to start with that time filled in.
+In the **Calendar**, select **Create post**, or the **+** on today or a later day to start with that date filled in. In the day view, select a free hour.
 
 ![The composer with channels, the text and a preview](/img/composer.webp)
 
@@ -29,7 +29,8 @@ Kronaut converts each video to an MP4 that the networks accept. A network may ta
 ## Threads and first comments
 
 - **Add reply** makes a thread on Bluesky, Mastodon, Threads and X. Each reply is text.
-- **Add first comment** adds a comment right after the post on Instagram and Facebook.
+- **Add first comment** adds a comment after the post on Instagram and Facebook.
+- **A delay** beside a reply or the first comment sends it 1 minute to 24 hours after the part before it is live. All delays of one post add up to at most 24 hours. Whoever approves the post sees them. A post you publish by hand can't have one.
 
 A channel that can't do either publishes the main post only, and the composer tells you.
 

@@ -11,6 +11,8 @@ import { ConnectedAgents } from './connected-agents.tsx';
 import { CreateDialog } from './create-dialog.tsx';
 import { KeyRow } from './key-row.tsx';
 import { McpAddress } from './mcp-address.tsx';
+import { useLoadPaused } from './paused/load.ts';
+import { pausedFirst, waitsForConfirmation } from './paused/order.ts';
 import { apiKeysQuery } from './queries.ts';
 
 const BEARER = 'Authorization: Bearer <token>';
@@ -60,8 +62,15 @@ function KeyList({ workspaceId }: { readonly workspaceId: string }) {
   const keys = useInfiniteQuery(apiKeysQuery(client, workspaceId));
   const approvals = useQuery(standingApprovalsQuery(client, workspaceId)).data ?? [];
   const channels = useQuery(channelsQuery(client, workspaceId)).data ?? [];
+  useLoadPaused(workspaceId, keys);
   if (keys.data === undefined) return <LoadState failed={keys.isError} />;
-  const items = keys.data.pages.flatMap((page) => page.items);
+  const all = keys.data.pages.flatMap((page) => page.items);
+  const items = pausedFirst(
+    all,
+    (key) =>
+      key.status === 'paused' ||
+      approvals.some((it) => waitsForConfirmation(it) && it.grantId === key.id),
+  );
   if (items.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">

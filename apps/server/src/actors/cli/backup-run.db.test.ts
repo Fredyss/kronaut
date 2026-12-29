@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { importArchive } from './backup/import.ts';
 import { spawnPgTools } from './backup/pg-tools.ts';
 import { runBackup } from './backup/run.ts';
+import { CommandError } from './errors.ts';
 import { release, restoreComplete } from './instance.ts';
 import { dockerLauncher, psql } from './testing.ts';
 
@@ -138,10 +139,11 @@ describe('kronaut backup run', () => {
         { publishing_paused: true, paused_reason: 'restore_quarantine' },
       ]);
       const releasedId = randomUUID();
+      await expect(release({ db: operator, logger }, releasedId)).rejects.toThrow(CommandError);
       await release({ db: operator, logger }, releasedId);
       expect(await instanceState(owner)).toEqual([
         {
-          restore_epoch: epoch + 1,
+          restore_epoch: epoch + 2,
           publishing_paused: false,
           paused_reason: null,
           instance_id: releasedId,

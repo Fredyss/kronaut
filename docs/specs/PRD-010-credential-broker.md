@@ -32,7 +32,7 @@ Not needed for the first release. It is the base for signed publishing (#355).
 
 - Whether a person allowed a post, and what it says: [ADR-0096](../adr/0096-signed-publishing.md), #355. See [What waits for #355](#what-waits-for-355).
 - The broker's public listener, its own mail login, break-glass requests and the `doctor` check on its host. They exist for ADR-0096 and come with it.
-- What ADR-0095 leaves in the app: `KRONAUT_SECRET`, tokens stored as hashes, the SMTP password, and the assistant's model key (ADR-0099).
+- What ADR-0095 leaves in the app: `KRONAUT_SECRET`, tokens stored as hashes, and the SMTP password.
 - Exporting a workspace and erasing a person (#358). [Erasure](#erasure) says what that work can rely on.
 
 ## Before the build
@@ -41,7 +41,7 @@ Not needed for the first release. It is the base for signed publishing (#355).
 | --- | --- |
 | This PRD, [ADR-0108](../adr/0108-send-again-until-signed-publishing.md) and [ADR-0109](../adr/0109-the-brokers-global-tables.md) | ADR-0108 settles "Send again"; ADR-0109 the authenticator table and the role's global grants |
 | The build of [ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md) | It changes the claim and the publishing code |
-| Slice 1 of [PRD-009](PRD-009-authenticator-and-recovery-codes.md) | It adds the first use of the authenticator secret |
+| Slice 1 of PRD-009 (on `main`; now in [Security](../architecture/06-security.md)) | It adds the first use of the authenticator secret |
 
 - Slice 5 below also waits for PRD-009's slices 2 and 3, which set a factor up and clear it.
 - The build doesn't wait for the live proof (#348). If the proof was finished before slice 4 lands, it is repeated afterwards, because slice 4 changes the code that publishes.

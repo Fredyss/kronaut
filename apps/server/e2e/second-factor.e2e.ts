@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import * as integrationsEn from '@kronaut/i18n/integrations/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page, test } from '@playwright/test';
@@ -28,7 +29,16 @@ async function scan(page: Page): Promise<string[]> {
   return codes;
 }
 
-test('goes from the first link to an authenticator app, and replaces it with a recovery code (AUTH-06)', async ({
+async function makeKey(page: Page, name: string): Promise<void> {
+  const me = await (await page.request.get(appUrl('/v1/me'))).json();
+  const created = await page.request.post(appUrl(`/v1/workspaces/${me.workspaces[0].id}/grants`), {
+    headers: { origin: new URL(appUrl('/')).origin },
+    data: { name, scopes: ['posts:read'] },
+  });
+  expect(created.status()).toBe(201);
+}
+
+test('goes from the first link to an authenticator app, and replaces it, then checks the keys (AUTH-06)', async ({
   page,
 }) => {
   await page.goto(fromEnv('E2E_NEWCOMER_LINK'));
@@ -56,4 +66,13 @@ test('goes from the first link to an authenticator app, and replaces it with a r
   await scan(page);
   await expect(page.getByText(settingsEn.factor_codes_left({ count: 10 }))).toBeVisible();
   await expect(page.getByText(settingsEn.factor_needed({}))).toBeVisible();
+
+  await makeKey(page, 'Reports');
+  await page.goto(appUrl('/settings/tags'));
+  await expect(page.getByRole('listitem').filter({ hasText: 'Reports' })).toBeVisible();
+  await page.getByRole('button', { name: integrationsEn.integrations_review_mine({}) }).click();
+  await expect(page).toHaveURL(appUrl('/settings/tags'));
+  await page.reload();
+  await expect(page.getByRole('button', { name: NEWCOMER.name })).toBeVisible();
+  await expect(page).toHaveURL(appUrl('/settings/tags'));
 });

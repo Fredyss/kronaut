@@ -2,13 +2,8 @@ import { defineRoute } from '@kronaut/contract';
 import { authorize, encodePublicId, type UserPrincipal } from '@kronaut/core';
 import * as z from 'zod';
 import type { BrokerInput } from '../../base/broker/actions.ts';
-import { askBroker } from '../../base/broker/ask.ts';
-import {
-  type Bound,
-  bindUser,
-  bindUserForWrite,
-  sessionOpen,
-} from '../../base/http/caller/principal.ts';
+import { askForPerson } from '../../base/broker/ask.ts';
+import { type Bound, bindUserForWrite, sessionOpen } from '../../base/http/caller/principal.ts';
 import { bindRoute, type RequestContext } from '../../base/http/request.ts';
 import {
   findSession,
@@ -47,10 +42,7 @@ type Finished =
   | { readonly kind: 'connected'; readonly ids: readonly string[] }
   | { readonly kind: 'pick'; readonly offerId: string };
 
-interface Caller {
-  readonly workspaceId: string;
-  readonly session: SessionRecord;
-}
+type Connector = Pick<RequestContext, 'tenant'>;
 
 function publicAccountId(id: string): string {
   return encodePublicId('socialAccount', id);
@@ -81,37 +73,39 @@ function requireConnect(
   }
 }
 
-async function checkCaller(
-  deps: ChannelRouteDeps,
+// Like a route's own `ctx.tenant`: every transaction reads the session and the rights again, because the network can
+// take a minute to answer.
+function connector(
+  { db }: ChannelRouteDeps,
   workspaceId: string,
-  ctx: RequestContext,
-): Promise<Caller> {
+  session: SessionRecord,
+  now: RequestContext['now'],
+): Connector {
+  return {
+    tenant: async (fn) =>
+      await db.withTenant(workspaceId, { kind: 'user', id: session.userId }, async (trx) => {
+        if (!(await sessionOpen(trx, session))) throw new ConnectFailure('session_mismatch');
+        requireConnect(await bindUserForWrite(trx, workspaceId, session), workspaceId, now);
+        return await fn(trx);
+      }),
+  };
+}
+
+async function callerSession(deps: ChannelRouteDeps, ctx: RequestContext): Promise<SessionRecord> {
   const token = ctx.cookie(SESSION_COOKIE);
   const session = token === undefined ? null : await findSession(deps.db, deps.keys.session, token);
   if (session === null || !sessionActive(session, ctx.now)) {
     throw new ConnectFailure('session_mismatch');
   }
-  requireConnect(await bindUser(deps.db, workspaceId, session), workspaceId, ctx.now);
-  return { workspaceId, session };
-}
-
-// The network was asked meanwhile, which can take a minute, so the session and the rights are read again.
-async function checkAgain(
-  deps: ChannelRouteDeps,
-  { workspaceId, session }: Caller,
-  ctx: RequestContext,
-): Promise<void> {
-  await deps.db.withTenant(workspaceId, { kind: 'user', id: session.userId }, async (trx) => {
-    if (!(await sessionOpen(trx, session.sessionId))) throw new ConnectFailure('session_mismatch');
-    requireConnect(await bindUserForWrite(trx, workspaceId, session), workspaceId, ctx.now);
-  });
+  return session;
 }
 
 async function connectAll(
-  deps: ChannelRouteDeps,
+  { broker }: ChannelRouteDeps,
+  person: Connector,
   offer: Omit<BrokerInput<'channel.connect_pick'>, 'accounts'>,
 ): Promise<readonly string[]> {
-  const picked = await askBroker(deps.broker, 'channel.connect_pick', {
+  const picked = await askForPerson(person, broker, 'channel.connect_pick', {
     ...offer,
     accounts: 'all',
   });
@@ -133,10 +127,11 @@ async function finish(
   }
   const workspaceId = await deps.db.withActor(SYSTEM, (trx) => takeRoute(trx, state));
   if (workspaceId === null) throw new ConnectFailure('state_invalid');
-  const caller = await checkCaller(deps, workspaceId, ctx);
-  const { userId, sessionId } = caller.session;
+  const session = await callerSession(deps, ctx);
+  const person = connector(deps, workspaceId, session, ctx.now);
+  const { userId, sessionId } = session;
   const who = { userId, requestId: ctx.requestId };
-  const finished = await askBroker(deps.broker, 'channel.connect_finish', {
+  const finished = await askForPerson(person, deps.broker, 'channel.connect_finish', {
     workspaceId,
     provider,
     params,
@@ -145,9 +140,11 @@ async function finish(
   });
   if (finished.kind === 'failed') throw new ConnectFailure(finished.code, finished.reason);
   const { offerId, choose } = finished;
-  await checkAgain(deps, caller, ctx);
-  if (choose) return { kind: 'pick', offerId };
-  return { kind: 'connected', ids: await connectAll(deps, { workspaceId, offerId, who }) };
+  if (choose) {
+    await person.tenant(async () => undefined);
+    return { kind: 'pick', offerId };
+  }
+  return { kind: 'connected', ids: await connectAll(deps, person, { workspaceId, offerId, who }) };
 }
 
 export function bindConnectCallback(deps: ChannelRouteDeps) {

@@ -1,8 +1,7 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
 import type { BrokerAnswer } from '../../../base/broker/actions.ts';
-import { askBroker } from '../../../base/broker/ask.ts';
-import { authorizeWrite } from '../../../base/http/caller/authorize-write.ts';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { type BoundRoute, bindPreparedRoute } from '../../../base/http/request.ts';
 import type { ChannelRouteDeps } from '../deps.ts';
@@ -70,10 +69,9 @@ export function botTokenRoutes({ broker, providers }: ChannelRouteDeps): BoundRo
       supportedEntry(providers, { provider, path: 'params.provider', shape: 'bot_token' });
       const app = { ...asked, provider, botToken: body.botToken };
       const { workspaceId } = asked;
-      const { result } = await askBroker(broker, 'app.check_bot_token', app);
+      const { result } = await askForPerson(ctx, broker, 'app.check_bot_token', app);
       if (result !== 'checked') throw refusal(result);
-      await ctx.tenant((trx) => authorizeWrite(trx, ctx, 'provider_apps:manage', workspaceId));
-      const answer = await askBroker(broker, 'app.save_bot_token', app);
+      const answer = await askForPerson(ctx, broker, 'app.save_bot_token', app);
       if (answer.kind !== 'saved') throw refusal(answer.kind);
       return async () => ({ body: await savedItem(ctx, { workspaceId, appId: answer.appId }) });
     }),

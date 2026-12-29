@@ -23,6 +23,13 @@ function durationFormat(): DurationFormatCtor | undefined {
 
 export function formatDuration(ms: number, locale: string): string {
   const total = Math.round(ms / 1000);
+  if (total === 0) {
+    return new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: 'millisecond',
+      maximumFractionDigits: 0,
+    }).format(Math.max(0, ms));
+  }
   const Format = durationFormat();
   if (Format !== undefined) {
     const minutes = Math.floor(total / 60);
