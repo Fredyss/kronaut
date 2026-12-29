@@ -127,7 +127,7 @@ If the app named here is missing or broken, the connect fails with `app_config`.
 - `testLogin: true` asks for a test connect. 422 `not_supported` for another network, once switched, or without a live Unified app. 403 for a person who isn't an instance admin;
 - `reconnect: <channel id>` names the channel being reconnected. The page sends it from every "Reconnect" button. 404 for a channel of another workspace or network. It decides the app only for Instagram; other networks ignore it.
 
-`GET …/channels/providers` gains `testLogin` for each network: true only for an instance admin while a test connect is possible. The add-channel window then shows a second button, "Test the new login". With `testLogin`, `moves: [<channel id>, …]` names the channels the person agreed to move. 422 `not_supported` without `testLogin`, 404 for a channel of another workspace or network.
+`GET …/channels/providers` gains `testLogin` for each network: true only for an instance admin while a test connect is possible. For Instagram it also gains `switched`. The add-channel window then shows a second button, "Test the new login". With `testLogin`, `moves: [<channel id>, …]` names the channels the person agreed to move. 422 `not_supported` without `testLogin`, 404 for a channel of another workspace or network.
 
 ### What a connect saves
 
@@ -136,11 +136,12 @@ What was decided at the start is stored with the connect: the app, whether it is
 | Event | Outcome |
 | --- | --- |
 | Ordinary connect after the switch | every account Meta returns is saved, or none, as in ADR-0053. A channel bound to an old-login app moves |
+| Ordinary connect or reconnect through the old login; every other account | saved, as today |
 | Ordinary connect or reconnect through the old login; the account is a channel bound to the live Unified app | nothing changes. The page shows `new_login_channel`: "This account already uses the new login", with a button that starts a reconnect of that channel. The redirect carries the channel's id for it. The button is the only way for a disconnected channel, which has no card |
-| The same, but that Unified app is retired | the channel returns to the old login |
+| Through the old login; the account is a channel bound to a retired Unified app | the channel returns to the old login |
 | Test connect; not switched, and the person is no longer an instance admin | `forbidden`, nothing saved |
 | Test connect; every returned account that is a channel of this workspace on another app is named in `moves`, or there is none | all saved |
-| Test connect; at least one such channel isn't named | nothing is saved and the token is dropped. The page shows `would_move_channels` with those channels: "This moves these channels to the new login". Its button starts a new test connect with their ids and the ids already named in `moves`. Once the instance is switched, which the page reads from the current `testLogin` of the server, it starts an ordinary connect instead. To leave one out, the person unticks it at Meta |
+| Test connect; at least one such channel isn't named | nothing is saved and the token is dropped. The page shows `would_move_channels` with those channels: "This moves these channels to the new login". Its button starts a new test connect with their ids and the ids already named in `moves`. The page reads the server's current state for it: once `switched`, it starts an ordinary connect instead; not switched and `testLogin` false, there is no button and the page says that the test is no longer possible. To leave one out, the person unticks it at Meta |
 | Reconnect after the switch | as an ordinary connect: every account Meta returns is saved, as ADR-0053 says, also a disconnected channel. The page names the channels it saved, as today |
 | Reconnect through the Unified app, started before the switch | saves only returned accounts that are channels of this workspace already bound to that app, also when Meta returned more |
 | The same; a returned account is a disconnected channel, and not the one named | not saved: a reconnect of one channel never revives another |
@@ -214,7 +215,7 @@ The working state of an Instagram send records its maker, login and client id, f
 
 ## Errors
 
-- **A refused proof** is `app_config`, for Facebook and Instagram. Meta documents no code for it, so check 6 records it. Until then an error Kronaut doesn't know on a signed call counts as `transient` before a public send and as `ambiguous` on one, for both networks. Code 100 without a subcode Kronaut knows counts as unknown there too, also on Facebook, which maps it to `invalid_parameter` today. The post is tried up to six times, within about 15 minutes. If the secret is repaired in that time it goes out. Otherwise it ends `failed/attempts_exhausted`, or `failed` at its deadline, with nothing public, and a person can try again. No incident opens before check 6 names the error, so until then the operator sees a wrong secret only in failed posts. That is a reason not to switch before slice 3 is done. The quota call right before `media_publish` is signed too, so a wrong secret shows up there first, before anything is public.
+- **A refused proof** is `app_config`, for Facebook and Instagram. Meta documents no code for it, so check 6 records it. Until then an error Kronaut doesn't know on a signed call counts as `transient` before a public send and as `ambiguous` on one, for both networks. Code 100 without a subcode Kronaut knows counts as unknown there too, also on Facebook, which maps it to `invalid_parameter` today. The post is tried up to six times, within 15 minutes at most and often about 8. If the secret is repaired before the last try, it goes out. Otherwise it ends `failed/attempts_exhausted`, or `failed` at its deadline, with nothing public, and a person can try again. No incident opens before check 6 names the error, so until then the operator sees a wrong secret only in failed posts. That is a reason not to switch before slice 3 is done. The quota call right before `media_publish` is signed too, so a wrong secret shows up there first, before anything is public.
 - **Analytics until check 6** do the same. Otherwise one wrong secret would end the readings of every post for good. A post that is really gone is then tried like one behind an outage.
 - **Error codes** of `graph.facebook.com` for Instagram are the ones `graph-errors.ts` already knows. Slice 2 compares them with Meta's error page.
 
@@ -283,7 +284,7 @@ These need a Meta app that a business portfolio owns, a test account and a perso
 | 6 | Which error does a refused proof give? Does everything work with "Require App Secret" on, also the upload of a Facebook Reel? | the guide doesn't recommend the setting |
 | 7 | Can posts from the old login be read and commented on through the new one, and the other way round? | the guide and the comment's error say so |
 | 8 | Does the exchange need `redirect_uri`, and does `debug_token` show the scopes of this token? | slice 2's code is corrected |
-| 9 | Can a customer without a role on the app connect while `instagram_manage_messages` has no Advanced Access? | the operator asks for that permission in App Review too, and Meta may refuse it because Kronaut doesn't use it |
+| 9 | Can a customer without a role on the app connect while `instagram_manage_messages` has no Advanced Access? | the guide doesn't move, and the maintainer decides how to go on. Asking for that permission in App Review too may fail, because Kronaut doesn't use it |
 
 An expired container takes 24 hours, so check 4 takes two days. Check 9 needs an app that passed App Review for the other permissions, so only slice 4 waits for it. An operator with both apps runs it before `switch-login`, and stays on the old login if customers can't connect.
 
@@ -307,7 +308,7 @@ An interactive session builds each slice as its own PR into `main`. There are no
 
 **Slice 3: the tests on a real app.** Results in `provider-facts.md`, `PROVEN_MOVES`, the renewal and the error code set from them. Done when checks 2 to 8 have an answer.
 
-**Slice 4: the guide moves.** Setup guide, `docs/guides/self-hosting.md`, the docs page, Operations, the provider contract chapter, `auth.scopes`; a new old-login app is refused. Only if checks 2 and 3 passed, and check 9 too, or else Meta approved `instagram_manage_messages` for the maintainer's app. From here on a new installation has no old login to stay on, so its customers must be able to connect. Done when:
+**Slice 4: the guide moves.** Setup guide, `docs/guides/self-hosting.md`, the docs page, Operations, the provider contract chapter, `auth.scopes`; a new old-login app is refused. Only if checks 2, 3 and 9 passed. From here on a new installation has no old login to stay on, so its customers must be able to connect. Done when:
 
 1. A person follows the guide from an empty server to a published post.
 2. The guide says what customers need: a professional account in a business portfolio.
