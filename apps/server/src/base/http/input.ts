@@ -7,6 +7,7 @@ import {
   queryObject,
   readBody,
 } from './body.ts';
+import { hasLongMarkRun } from './combining-marks.ts';
 import { HttpError, type IssueDetail } from './errors.ts';
 import type { RouteInput } from './request.ts';
 
@@ -53,9 +54,19 @@ function parseForm(raw: Uint8Array, contentType: string | null): unknown {
   }
 }
 
+function readableText(body: unknown): unknown {
+  if (hasLongMarkRun(body)) {
+    throw new HttpError(
+      'invalid_request',
+      'The request body has too many combining marks in a row.',
+    );
+  }
+  return body;
+}
+
 function rawBody(route: Route, raw: Uint8Array, contentType: string | null): unknown {
-  if (route.bodyEncoding === 'json') return parseJson(raw, contentType);
-  if (route.bodyEncoding === 'form') return parseForm(raw, contentType);
+  if (route.bodyEncoding === 'json') return readableText(parseJson(raw, contentType));
+  if (route.bodyEncoding === 'form') return readableText(parseForm(raw, contentType));
   if (!isOctetStreamContentType(contentType)) {
     throw new HttpError(
       'unsupported_media_type',
