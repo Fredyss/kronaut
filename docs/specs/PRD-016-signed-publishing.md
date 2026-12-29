@@ -25,7 +25,7 @@ When it is done:
 
 - Signing in. Sign-in passkeys ([ADR-0098](../adr/0098-second-factor-sign-in.md)) are other keys with another purpose.
 - What ADR-0096 lists under "What it doesn't cover". Nothing here claims more.
-- A sign-off by a reviewer, an agent or the assistant. None of them ever signs.
+- A sign-off by a reviewer or an agent. Neither ever signs.
 - Binding a channel connect to a signed statement. See [Connecting a channel](#connecting-a-channel).
 
 ## Before the build

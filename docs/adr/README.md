@@ -82,7 +82,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag; extended by 0090 (who may make a deciding review link); amended by 0096 (passkey sign-offs); amended by 0098 (second-factor sign-in); amended by 0106 (team invites) |
 | [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089; which decisions are audited is narrowed by 0103 |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086; amended by 0105 (brand images) |
-| [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools; amended by 0099 (a built-in assistant that only proposes drafts) |
+| [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools; the server calls no model today (0118) |
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070; amended by 0107 (deletion and erasure) |
 | [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database; amended by 0107 (deletion and erasure) and 0112 (how the log is sealed) |
 | [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040); the OAuth grant flow is set by 0088; amended by 0111 (restore pause); amended by 0118 (refused keys) |
@@ -101,7 +101,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0095](0095-credential-broker.md) | A credential broker in its own container is the only runtime holder of the KEK, and every use of a stored secret, publishing included, runs there; the app calls it over a Unix socket, and whatever steers which secret is used, where it goes or what a public step sends is signed or broker-written; a public listener on its own host serves ADR-0096's pages (amends 0008, 0009, 0021, 0031, 0049, 0056, 0058, 0061, 0094); amended by 0096 (passkey sign-offs); amended by 0098 (sign-in passkeys are separate) |
 | [0097](0097-localhost-is-a-loopback-redirect.md) | An `http://localhost` redirect URI is a loopback redirect like `127.0.0.1` and `[::1]`, port ignored, loopback warning at consent (amends 0088) |
 | [0098](0098-second-factor-sign-in.md) | People sign in with a passkey, or a password plus a second factor; mandatory for whoever can publish, approve or change settings; sign-in passkeys are separate from sign-off passkeys; recent authentication for changes that give lasting access (amends 0028, 0056, 0084, 0090, 0095, 0096); amended by 0106 (team invites) |
-| [0099](0099-built-in-assistant-drafts-only.md) | A built-in assistant proposes posts with zero tools; a person saves them, they count as agent content; off by default, one operator model key per instance (amends 0039); its first known limit is closed by 0100 |
+| [0099](0099-built-in-assistant-drafts-only.md) | ~~A built-in assistant that only proposes drafts~~ Superseded by 0118 |
+| [0118](0118-people-bring-their-own-agent.md) | No built-in assistant: AI writing comes from a person's own agent, at their own cost; the server calls no language model (supersedes 0099) |
 | [0103](0103-the-audit-log-records-what-went-through.md) | The audit log records changes; a refused action writes no row and a read needs none (amends 0029) |
 | [0106](0106-team-members-join-by-invite.md) | Team members join by a mailed one-time invite, with their second factor set up first; admins manage members who cannot approve, only owners give owner, admin and approval rights; removing someone revokes what acts in their name (amends 0028, 0056, 0084, 0090, 0098, 0101); amended by 0107 (deletion and erasure) |
 | [0108](0108-send-again-until-signed-publishing.md) | Until 0096 enforces sign-offs, the broker sends a part that may already be live once more when a person confirms it with "Send again" (amends 0095) |
@@ -180,7 +181,6 @@ These can be changed later without a costly migration, so they are deliberately 
 - **Queue-slot UX**, plus the UI and timing of brands, groups and locations.
 - **Ops screens:** status-page contents and notification channels.
 - **Analytics:** chart types. The pull schedule, its defaults and per-provider overrides, is set by [ADR-0068](0068-per-provider-analytics-schedule.md).
-- **AI:** vendor and model.
 - **Review page:** its design.
 - **Business:** pricing numbers and tiers, the marketing message, the interview script.
 - **Tuning values:** timings in the table above.
