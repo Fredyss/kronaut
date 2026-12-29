@@ -242,7 +242,7 @@ export const system_guide_caveat_legal_entity = /** @type {(inputs: System_Guide
 };
 
 export const system_guide_caveat_login_availability = /** @type {(inputs: System_Guide_Caveat_Login_AvailabilityInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Síť nemusí nově vytvořené aplikaci nabídnout své přihlašování. Než budete pokračovat, ověřte, že ho nastavení vaší aplikace stále nabízí.`)
+	return /** @type {LocalizedString} */ (`Síť uvádí, že nové aplikace nemohou používat přihlašování, které Kronaut potřebuje. Pokud ho nastavení vaší aplikace nenabízí, účet zatím připojit nelze.`)
 };
 
 export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_Caveat_Paid_UsageInputs) => LocalizedString} */ () => {
@@ -338,27 +338,27 @@ export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Fac
 };
 
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V Meta for Developers vytvořte aplikaci typu Business a přidejte do ní případ použití Instagram s možností „API setup with Instagram login“.`)
+	return /** @type {LocalizedString} */ (`V Meta for Developers otevřete aplikaci, která už má Instagram login, nebo vytvořte novou s případem použití „Manage messaging & content on Instagram“. Možnost „API setup with Instagram login“ hledejte v části Use cases, Customize, nebo u aplikace typu Business v levém menu pod položkou Instagram. Pokud není ani na jednom místě, dál nepokračujte: přes „API setup with Unified login“ se Kronaut zatím připojit neumí.`)
 };
 
 export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Případu použití udělte oprávnění uvedená níže.`)
+	return /** @type {LocalizedString} */ (`Aplikaci udělte oprávnění uvedená níže.`)
 };
 
 export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_Instagram_Step_3Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V nastavení business login přidejte URL zpětného volání uvedenou níže jako redirect URI. Musí se shodovat přesně.`)
+	return /** @type {LocalizedString} */ (`V části „API setup with Instagram login“ otevřete „Set up Instagram business login“ a pak „Business login settings“. Do „OAuth redirect URIs“ přidejte URL zpětného volání uvedenou níže. Musí se shodovat přesně.`)
 };
 
 export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Ve stejném nastavení zadejte jako URL zpětného volání při zrušení autorizace ${i?.deauthorizeUrl} a jako URL žádosti o smazání dat ${i?.deletionUrl}.`)
+	return /** @type {LocalizedString} */ (`Nejdřív se podívejte na další dvě pole. Pokud v nich už jsou adresy jiné služby, použijte jinou aplikaci, protože po jejich nahrazení by ta služba přestala dostávat požadavky od Mety. Jinak zadejte do pole „Deauthorize callback URL“ adresu ${i?.deauthorizeUrl} a do pole „Data deletion request URL“ adresu ${i?.deletionUrl}. Pak nastavení uložte.`)
 };
 
 export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Přidejte veřejný profesionální účet Instagramu jako Instagram Tester.`)
+	return /** @type {LocalizedString} */ (`V části App roles, Roles přidejte každý účet Instagramu jako Instagram Tester. Musí to být veřejný profesionální účet. Účet pozvánku přijme na webu Instagramu, v nastavení v části „Tester Invites“.`)
 };
 
 export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_Instagram_Step_6Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zkopírujte Instagram app ID a Instagram app secret, ne ty od Mety, a na serveru spusťte příkaz uvedený níže.`)
+	return /** @type {LocalizedString} */ (`V „Business login settings“ zkopírujte Instagram app ID a Instagram app secret, ne ty od Mety, a na serveru spusťte příkaz uvedený níže.`)
 };
 
 export const system_guide_linkedin_step_1 = /** @type {(inputs: System_Guide_Linkedin_Step_1Inputs) => LocalizedString} */ () => {

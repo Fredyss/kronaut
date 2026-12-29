@@ -2,7 +2,7 @@ import { m as integrationsText } from '../../../i18n/integrations.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { StandingApproval } from '../../../records/standing-approvals/queries.ts';
 import { StandingApprovalRow } from '../../../records/standing-approvals/standing-row.tsx';
-import { ConfirmButton } from '../paused/confirm-button.tsx';
+import { ConfirmPaused } from '../paused/confirm-button.tsx';
 import { waitsForConfirmation } from '../paused/order.ts';
 
 interface KeyStandingApprovalsProps {
@@ -28,7 +28,7 @@ function Waiting({ workspaceId, approval, title }: WaitingProps) {
     );
   }
   return (
-    <ConfirmButton
+    <ConfirmPaused
       workspaceId={workspaceId}
       item={{ kind: 'standing', id: approval.id }}
       name={title}

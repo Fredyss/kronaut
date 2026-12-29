@@ -3,9 +3,10 @@ import { useRef, useState } from 'react';
 import { useLocale } from '../../base/locale/context.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
+import { StepUpButton } from '../../records/auth/step-up-button.tsx';
 import { eventLabel } from './events.ts';
 import { type Endpoint, endpointHost } from './queries.ts';
-import { type Revealed, useEndpointWrites } from './writes.ts';
+import { type Revealed, useConfirmEndpoint, useEndpointWrites } from './writes.ts';
 
 const PREVIOUS_SECRET_HOURS = 24;
 
@@ -15,12 +16,18 @@ function Details({ endpoint, host }: { readonly endpoint: Endpoint; readonly hos
   const { locale } = useLocale();
   const when = useFormat(null);
   const events = new Intl.ListFormat(locale).format(endpoint.events.map(eventLabel));
+  const noted = endpoint.paused || endpoint.disabledReason === 'failing';
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+    <div className={`flex min-w-0 flex-1 flex-col gap-1 text-sm ${noted ? 'basis-64' : ''}`}>
       <span className="truncate font-medium" title={endpoint.url}>
         {host}
       </span>
       <span className="text-muted-foreground">{events}</span>
+      {endpoint.paused ? (
+        <p role="status" className="border-l-4 bg-muted px-3 py-2">
+          {integrationsText.integrations_webhooks_paused()}
+        </p>
+      ) : null}
       {endpoint.disabledReason === 'failing' ? (
         <p role="status" className="border-destructive border-l-4 bg-destructive/10 px-3 py-2">
           {integrationsText.integrations_webhooks_failing()}
@@ -91,6 +98,7 @@ export function EndpointRow({
     onDeleted: () => focusNeighbour(row.current),
     onRevealed,
   });
+  const confirm = useConfirmEndpoint(workspaceId, endpoint.id);
   const [asking, setAsking] = useState<Asking>(null);
   const host = endpointHost(endpoint.url);
   const action = (label: string, named: string, onClick: () => void, disabled = false) => (
@@ -119,6 +127,13 @@ export function EndpointRow({
           ? integrationsText.integrations_webhooks_on()
           : integrationsText.integrations_webhooks_off()}
       </span>
+      {endpoint.paused ? (
+        <StepUpButton
+          label={integrationsText.integrations_paused_confirm()}
+          named={integrationsText.integrations_paused_confirm_named({ name: host })}
+          write={confirm}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {action(
           integrationsText.integrations_webhooks_edit(),
@@ -129,7 +144,7 @@ export function EndpointRow({
           integrationsText.integrations_webhooks_test(),
           integrationsText.integrations_webhooks_test_named({ host }),
           () => writes.test.mutate(),
-          writes.test.isPending || !endpoint.enabled,
+          writes.test.isPending || !endpoint.enabled || endpoint.paused,
         )}
         {action(
           integrationsText.integrations_webhooks_deliveries(),

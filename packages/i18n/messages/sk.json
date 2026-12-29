@@ -635,10 +635,10 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Po obnove je pozastavená {count} položka medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ju nepotvrdíte, nič nerobí.",
-        "countPlural=few": "Po obnove sú pozastavené {count} položky medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.",
-        "countPlural=many": "Po obnove je pozastavených {count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.",
-        "countPlural=*": "Po obnove je pozastavených {count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia."
+        "countPlural=one": "Po obnove je pozastavená {count} položka medzi API kľúčmi, agentmi, trvalými schváleniami a webhookmi. Kým ju nepotvrdíte, nič nerobí.",
+        "countPlural=few": "Po obnove sú pozastavené {count} položky medzi API kľúčmi, agentmi, trvalými schváleniami a webhookmi. Kým ich nepotvrdíte, nič nerobia.",
+        "countPlural=many": "Po obnove je pozastavených {count} položiek medzi API kľúčmi, agentmi, trvalými schváleniami a webhookmi. Kým ich nepotvrdíte, nič nerobia.",
+        "countPlural=*": "Po obnove je pozastavených {count} položiek medzi API kľúčmi, agentmi, trvalými schváleniami a webhookmi. Kým ich nepotvrdíte, nič nerobia."
       }
     }
   ],

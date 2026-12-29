@@ -113,6 +113,17 @@ async function connectingAs(): Promise<string | undefined> {
   return starts[0]?.app.clientSecret ?? starts[0]?.app.clientId;
 }
 
+async function offersX(): Promise<boolean> {
+  const path = `/v1/workspaces/${encodePublicId('workspace', workspaceId)}/channels/providers`;
+  const response = await requestAs(
+    app,
+    { cookie: owner },
+    { method: 'GET', url: `${BASE}${path}` },
+  );
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { items: { id: string }[] }).items.some(({ id }) => id === X);
+}
+
 async function provisionOther(): Promise<string> {
   const userId = await createTestUser(db, 'other-owner');
   return await db.withActor({ kind: 'user', id: userId }, async (trx) => {
@@ -242,7 +253,9 @@ describe('connect start', () => {
       { path: 'body.provider', code: 'app_config' },
     ]);
     expect(starts).toEqual([]);
+    expect(await offersX()).toBe(false);
     expect((await disable()).status).toBe(204);
+    expect(await offersX()).toBe(true);
   });
 
   it('reactivates a disabled app when the workspace registers its client id again', async () => {

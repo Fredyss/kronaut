@@ -205,7 +205,7 @@ it('loads the page that a paused key waits on', async () => {
   mount([], {
     [`${WS}/grants`]: { items: [key('grt_new', 'New', 'active')], nextCursor: 'next' },
     [`${WS}/grants?cursor=next`]: { items: [key('grt_late', 'Late', 'paused')], nextCursor: null },
-    [`${WS}/grants/paused`]: { agents: 2, standingApprovals: 0 },
+    [`${WS}/grants/paused`]: { agents: 2, standingApprovals: 0, webhooks: 0 },
   });
   expect(await screen.findByRole('button', { name: 'Confirm Late' })).toBeDefined();
 });
@@ -214,7 +214,7 @@ it('loads the page of a confirmed key whose standing approval still waits', asyn
   mount([], {
     [`${WS}/grants`]: { items: [key('grt_top', 'Top', 'active')], nextCursor: 'next' },
     [`${WS}/grants?cursor=next`]: { items: [key('grt_new', 'New', 'active')], nextCursor: null },
-    [`${WS}/grants/paused`]: { agents: 0, standingApprovals: 1 },
+    [`${WS}/grants/paused`]: { agents: 0, standingApprovals: 1, webhooks: 0 },
   });
   expect(await screen.findByRole('button', { name: 'Confirm Studio feed' })).toBeDefined();
 });
@@ -225,7 +225,7 @@ it('loads no further page for a paused standing approval whose window has ended'
     [`${WS}/grants`]: { items: [key('grt_top', 'Top', 'active')], nextCursor: 'next' },
     [`${WS}/grants?cursor=next`]: { items: [key('grt_late', 'Late', 'active')], nextCursor: null },
     [`${WS}/standing-approvals`]: { items: [over] },
-    [`${WS}/grants/paused`]: { agents: 1, standingApprovals: 0 },
+    [`${WS}/grants/paused`]: { agents: 1, standingApprovals: 0, webhooks: 0 },
   });
   await screen.findByRole('button', { name: 'Confirm Chat app' });
   await new Promise((resolve) => setTimeout(resolve, 100));

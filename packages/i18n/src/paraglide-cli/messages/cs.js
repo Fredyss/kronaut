@@ -245,7 +245,7 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 };
 
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`spusťte \`kronaut migrate\`, nechte vlastníky a administrátory potvrdit v aplikaci API klíče, agenty a trvalá schválení, zkontrolujte příspěvky v karanténě a pak spusťte \`kronaut release\``)
+	return /** @type {LocalizedString} */ (`spusťte \`kronaut migrate\`, nechte vlastníky a administrátory potvrdit v aplikaci API klíče, agenty, trvalá schválení a webhooky, zkontrolujte příspěvky v karanténě a pak spusťte \`kronaut release\``)
 };
 
 export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedString} */ () => {
@@ -354,11 +354,11 @@ export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateIn
 };
 
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`všechny relace i odkazy k posouzení jsou ukončené a API klíče, agenti a trvalá schválení jsou pozastavené, dokud je vlastník nebo administrátor jednotlivě nepotvrdí v aplikaci. Pošlete klientům nové odkazy. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
+	return /** @type {LocalizedString} */ (`všechny relace i odkazy k posouzení jsou ukončené a API klíče, agenti, trvalá schválení a webhooky jsou pozastavené, dokud je vlastník nebo administrátor jednotlivě nepotvrdí v aplikaci. Pošlete klientům nové odkazy. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace, odkazy k posouzení, API klíče nebo agenti mohou stále fungovat. Spusťte \`kronaut migrate\` a potom znovu \`kronaut restore-complete\``)
+	return /** @type {LocalizedString} */ (`publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace, odkazy k posouzení, API klíče, agenti nebo webhooky mohou stále fungovat. Spusťte \`kronaut migrate\` a potom znovu \`kronaut restore-complete\``)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {

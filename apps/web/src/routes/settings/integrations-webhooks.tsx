@@ -1,1 +1,1 @@
-export { WebhookSettingsPage } from '../../records/webhooks/settings-page.tsx';
+export { WebhookSettingsPage } from '../../lists/webhooks/settings-page.tsx';

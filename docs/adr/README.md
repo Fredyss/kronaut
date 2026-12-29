@@ -85,7 +85,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools; the server calls no model today (0118) |
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070; amended by 0107 (deletion and erasure) |
 | [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database; amended by 0107 (deletion and erasure) and 0112 (how the log is sealed) |
-| [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040); the OAuth grant flow is set by 0088; amended by 0111 (restore pause); amended by 0118 (refused keys) |
+| [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040); the OAuth grant flow is set by 0088; amended by 0111 (restore pause); amended by 0119 (refused keys) |
 | [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet. Planning flow steps 1 and 2 amended by 0083; who merges into `main` to be amended by 0102 (proposed) |
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070); amended by 0086 (query passthrough); authentication and the Access-gate bypass superseded in part by 0088 (a bypass needs `ACCESS_EXEMPT_AGENT_AUTH`) |
 | [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074, 0120 (scopes of a login configuration) and 0121 (place) |
@@ -112,7 +112,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0112](0112-how-the-audit-log-is-sealed.md) | The database seals each workspace's audit rows every hour in a chain that outlives them, a copy of each seal leaves the database, and an operator command checks both (amends 0015, 0045, 0056) |
 | [0115](0115-webhooks-wait-after-a-restore.md) | After a restore, nothing is sent to a webhook endpoint until an owner or admin confirms it; its events wait (amends 0020, 0069, 0111); amended by 0116 (a copy under a new id) |
 | [0116](0116-a-copy-under-a-new-id-is-a-restore.md) | A database that starts under another instance id counts as restored: agents and webhooks wait for a person, sessions and review links end (amends 0020, 0056, 0111, 0115) |
-| [0118](0118-refused-api-keys-are-limited-per-address.md) | Refused API keys and agent access tokens are limited per client address, 600 a minute, counted in memory (amends 0070) |
+| [0118](0118-refused-api-keys-are-limited-per-address.md) | ~~Refused API keys are limited per client address~~ Superseded by 0119, the same decision under its own number |
+| [0119](0119-refused-api-keys-are-limited-per-address.md) | Refused API keys and agent access tokens are limited per client address, 600 a minute, counted in memory (amends 0070) |
 
 ## Providers & product
 

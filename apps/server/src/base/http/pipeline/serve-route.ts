@@ -50,6 +50,8 @@ export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Res
     now,
     logger,
     via: req.via,
+    clientIp: req.clientIp,
+    keyLookup: kernel.keyLookup,
   });
   const { authn, principal, accessScope, session } = await bind(
     deps.db,

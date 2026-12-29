@@ -529,7 +529,7 @@ export const system_guide_caveat_legal_entity = /** @type {((inputs?: System_Gui
 /**
 * | output |
 * | --- |
-* | "The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on." |
+* | "The network says newly created apps can't use the login Kronaut needs. If your app's setup doesn't offer it, you can't connect an account yet." |
 *
 * @param {System_Guide_Caveat_Login_AvailabilityInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -889,7 +889,7 @@ export const system_guide_facebook_step_6 = /** @type {((inputs?: System_Guide_F
 /**
 * | output |
 * | --- |
-* | "In Meta for Developers, create an app of the Business type and add the Instagram use case with \"API setup with Instagram login\"." |
+* | "In Meta for Developers, open an app that already has Instagram login, or create one with the use case \"Manage messaging & content on Instagram\". Look for \"AP..." |
 *
 * @param {System_Guide_Instagram_Step_1Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -904,7 +904,7 @@ export const system_guide_instagram_step_1 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "Give the use case the permissions listed below." |
+* | "Give the app the permissions listed below." |
 *
 * @param {System_Guide_Instagram_Step_2Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -919,7 +919,7 @@ export const system_guide_instagram_step_2 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "In the business login settings, add the callback URL below as a redirect URI. It must match exactly." |
+* | "In \"API setup with Instagram login\", open \"Set up Instagram business login\", then \"Business login settings\". Add the callback URL below under \"OAuth redirect..." |
 *
 * @param {System_Guide_Instagram_Step_3Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -934,7 +934,7 @@ export const system_guide_instagram_step_3 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "In the same settings, set the deauthorize callback URL to {deauthorizeUrl} and the data deletion request URL to {deletionUrl}." |
+* | "Look at the next two fields first. If they already hold another service's addresses, use a different app, because replacing them cuts that service off from M..." |
 *
 * @param {System_Guide_Instagram_Step_4Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -949,7 +949,7 @@ export const system_guide_instagram_step_4 = /** @type {((inputs: System_Guide_I
 /**
 * | output |
 * | --- |
-* | "Add a public Instagram professional account as an Instagram Tester." |
+* | "Under App roles, Roles, add each Instagram account as an Instagram Tester. It must be a public professional account. The account accepts the invite on Instag..." |
 *
 * @param {System_Guide_Instagram_Step_5Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -964,7 +964,7 @@ export const system_guide_instagram_step_5 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server." |
+* | "In \"Business login settings\", copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server." |
 *
 * @param {System_Guide_Instagram_Step_6Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
