@@ -218,27 +218,31 @@ export async function readyProviders(
       return [
         'p.provider',
         'p.workspace_id',
+        'p.status',
         eb
           .or([eb.not(eb.exists(keys())), eb.exists(keys().where('k.status', '=', 'active'))])
           .as('ready'),
       ];
     })
-    .where('p.status', '=', 'active')
+    .where('p.status', '<>', 'disabled')
     .where('p.instance_host', '=', '')
     .where((eb) =>
       eb.or([eb('p.workspace_id', 'is', null), eb('p.workspace_id', '=', workspaceId)]),
     )
     .execute();
-  const instance = rows.filter((row) => row.workspace_id === null);
+  const active = rows.filter((row) => row.status === 'active');
+  const instance = active.filter((row) => row.workspace_id === null);
+  const own = rows.filter(
+    (row) => row.workspace_id !== null && takesWorkspaceApp(providers, row.provider),
+  );
+  const broughtOwn = new Set(own.map((row) => row.provider));
   const apps = new Map<string, number>();
   for (const row of instance) apps.set(row.provider, (apps.get(row.provider) ?? 0) + 1);
   return new Set([
     ...instance
-      .filter((row) => row.ready && apps.get(row.provider) === 1)
+      .filter((row) => row.ready && apps.get(row.provider) === 1 && !broughtOwn.has(row.provider))
       .map((row) => row.provider),
-    ...rows
-      .filter((row) => row.workspace_id !== null && takesWorkspaceApp(providers, row.provider))
-      .map((row) => row.provider),
+    ...own.filter((row) => row.status === 'active').map((row) => row.provider),
     ...providers
       .list()
       .filter(registersOnDemand)
