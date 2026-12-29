@@ -1,4 +1,5 @@
 import {
+  COMBINING_RUNS,
   isProviderFailure,
   ProviderFailure,
   type PublishContext,
@@ -17,7 +18,6 @@ const PAGE = 40;
 const CLOCK_SKEW = Temporal.Duration.from({ minutes: 2 });
 const NO_DELAY = Temporal.Duration.from({ seconds: 0 });
 const WINDOW = Temporal.Duration.from({ milliseconds: mastodonManifest.verify.windowMs });
-const MARKS = /\p{M}+/gu;
 const MARKS_MAX = 100;
 const REMOTE_MENTION =
   /(?<![\p{L}\p{N}_/=@])(@[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?)@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
@@ -77,9 +77,8 @@ export function comparable(text: string): string {
   return text.normalize('NFC').replace(REMOTE_MENTION, '$1').replace(/\s+/gu, ' ').trim();
 }
 
-// Normalizing takes quadratic time in the length of a run of combining marks; no language writes such a run.
 export function isComparable(text: string): boolean {
-  for (const [run] of text.matchAll(MARKS)) if (run.length > MARKS_MAX) return false;
+  for (const [run] of text.matchAll(COMBINING_RUNS)) if (run.length > MARKS_MAX) return false;
   return true;
 }
 

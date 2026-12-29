@@ -18,6 +18,7 @@ describe('long runs of combining marks in a request body', () => {
       'क्षेत्रीय हिन्दी',
       'ก็ที่นี่',
       'שָׁלוֹם',
+      '안녕하세요 반갑습니다'.normalize('NFD').repeat(100),
       '\u2764\uFE0F'.repeat(500),
       'नि\n'.repeat(500),
     ];
@@ -49,6 +50,15 @@ describe('long runs of combining marks in a request body', () => {
     const nodes = Array.from({ length: 10 }, () => `\udd65${marks(50)}\ud834`);
     expect(hasLongMarkRun(docOf(nodes))).toBe(true);
     expect(hasLongMarkRun({ text: '\u{1F600}'.repeat(500) })).toBe(false);
+  });
+
+  it.each([
+    ['Kirat Rai vowel signs', '\u{16D68}'],
+    ['Kirat Rai vowel signs between Korean vowels', '\u1161\u{16D68}'],
+    ['Kirat Rai vowel signs between Korean finals', '\u11A8\u{16D67}'],
+  ])('sees a run of %s, also over text nodes', (_, signs) => {
+    expect(hasLongMarkRun({ text: `a${signs.repeat(60)}` })).toBe(true);
+    expect(hasLongMarkRun(docOf(Array.from({ length: 10 }, () => signs.repeat(10))))).toBe(true);
   });
 
   it('walks a very deep body without running out of stack', () => {
