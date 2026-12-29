@@ -174,6 +174,6 @@ The MCP tools cover the main path. An agent that can make HTTP requests reaches 
 |---|---|
 | `approval_required` | No standing approval covers the post, and nobody approved this version yet or it was edited since. When `approval.state` is still `approved`, an edit came after the approval: ask again with `request_approval`. |
 | `forbidden` with `scope_missing` in its details, or a tool is not listed | The key lacks that permission. Create a new key; a key's permissions can't be changed. |
-| `rate_limited` | Too many requests for this key. The answer says how long to wait. |
+| `rate_limited` | Too many requests for this key, or too many refused keys from the same address. The answer says how long to wait. |
 | `idempotency_key_required` | The agent left out the `idempotencyKey` a writing tool needs. Sending the same one again repeats nothing. |
 | `403` on every request | The key lacks See posts, its owner left the workspace, the address is wrong, or Cloudflare refused the service token. |
