@@ -13,25 +13,39 @@ import type { Database, TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import type { TenantTarget } from '../caller/bind.ts';
+import { bindWriter } from '../caller/bind-writer.ts';
+import { stopWrites } from '../caller/write-lock.ts';
 import { databaseError, denyError, HttpError } from '../errors.ts';
 import { issueReadScope, type ReadLedger } from '../read-scope.ts';
-import type { RequestContext, RouteCall, RouteReply, SessionInfo, Via } from '../request.ts';
+import type {
+  RequestContext,
+  RouteCall,
+  RouteReply,
+  SessionInfo,
+  TenantUse,
+  Via,
+} from '../request.ts';
 import { serializeCookie } from './cookies.ts';
 
+export interface BoundCaller {
+  readonly principal: Principal | null;
+  readonly scopeInput: { readonly accessScope?: AccessScope };
+}
+
 export interface RequestState extends ReadLedger {
+  caller: BoundCaller;
   owed: boolean;
   shared: TenantDb | null;
+  sharedCheck: Promise<void> | null;
 }
 
 export interface ContextInput {
   readonly db: Database;
   readonly route: Route;
   readonly requestId: string;
-  readonly principal: Principal | null;
   readonly session: SessionInfo | null;
   readonly now: Temporal.Instant;
   readonly logger: Logger;
-  readonly scopeInput: { readonly accessScope?: AccessScope };
   readonly target: TenantTarget | null;
   readonly cookies: ReadonlyMap<string, string>;
   readonly setCookies: string[];
@@ -64,10 +78,9 @@ export function deniedAtEntry(decision: Decision): DenyCode | null {
   return decision.kind === 'deny' && !OWED_DENIALS.has(decision.code) ? decision.code : null;
 }
 
-export type Preauthorization = Pick<
-  ContextInput,
-  'route' | 'principal' | 'target' | 'now' | 'scopeInput'
->;
+export type Preauthorization = Pick<ContextInput, 'route' | 'target' | 'now'> & BoundCaller;
+
+type Recheck = Pick<ContextInput, 'route' | 'session' | 'target' | 'now' | 'state'>;
 
 export function preauthorize(input: Preauthorization): boolean {
   const { route: bound, principal, target, now, scopeInput } = input;
@@ -87,19 +100,25 @@ export function preauthorize(input: Preauthorization): boolean {
   return decision.kind !== 'allow';
 }
 
+// The session can end and the role can change while a write waits for a lock or an outside call. So every write of a
+// signed-in person binds them again inside its transaction, and what it authorizes there goes by the result. That is at
+// the first use of the transaction, so slow work before it holds no lock.
+async function recheckCaller(trx: TenantDb, input: Recheck, use: TenantUse): Promise<void> {
+  const { route: bound, session, target, now, state } = input;
+  if (bound.method === 'GET' || session === null || target?.actor.kind !== 'user') return;
+  if (use === 'alone') await stopWrites(trx, session.userId);
+  const { principal, accessScope } = await bindWriter(trx, target.workspaceId, session);
+  const caller = { principal, scopeInput: accessScope === undefined ? {} : { accessScope } };
+  const before = state.caller;
+  state.caller = caller;
+  if (!preauthorize({ route: bound, target, now, ...caller })) return;
+  if (!preauthorize({ route: bound, target, now, ...before })) throw denyError('out_of_scope');
+}
+
 export function createContext(input: ContextInput): RequestContext {
-  const {
-    db,
-    route: bound,
-    principal,
-    now,
-    scopeInput,
-    target,
-    cookies,
-    setCookies,
-    state,
-  } = input;
+  const { db, route: bound, now, target, cookies, setCookies, state } = input;
   const decide = (action: Action, resource: Resource, inputs: Inputs): Allowed => {
+    const { principal, scopeInput } = state.caller;
     if (principal === null) {
       throw new HttpError('internal', 'No principal is bound to this request.');
     }
@@ -113,8 +132,12 @@ export function createContext(input: ContextInput): RequestContext {
   };
   return {
     requestId: input.requestId,
-    principal,
-    accessScope: scopeInput.accessScope,
+    get principal() {
+      return state.caller.principal;
+    },
+    get accessScope() {
+      return state.caller.scopeInput.accessScope;
+    },
     session: input.session,
     now,
     logger: input.logger,
@@ -122,14 +145,21 @@ export function createContext(input: ContextInput): RequestContext {
     clientIp: input.clientIp,
     acceptLanguage: input.acceptLanguage,
     via: input.via,
-    async tenant(fn) {
+    async tenant(fn, use = 'write') {
       const shared = state.shared;
       try {
-        if (shared !== null) return await fn(shared);
+        if (shared !== null) {
+          if (use !== 'read') {
+            state.sharedCheck ??= recheckCaller(shared, input, use);
+            await state.sharedCheck;
+          }
+          return await fn(shared);
+        }
         if (target === null) {
           throw new HttpError('internal', 'No workspace is bound to this request.');
         }
         return await db.withTenant(target.workspaceId, target.actor, async (trx) => {
+          if (use !== 'read') await recheckCaller(trx, input, use);
           const result = await fn(trx);
           settle(state, bound);
           return result;

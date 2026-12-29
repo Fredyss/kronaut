@@ -54,7 +54,14 @@ function owed(restricted: boolean): boolean {
 }
 
 function fresh(restricted: boolean) {
-  return { owed: owed(restricted), shared: null, unusedReads: 0 };
+  const { principal, scopeInput } = entry(restricted);
+  return {
+    caller: { principal, scopeInput },
+    owed: owed(restricted),
+    shared: null,
+    sharedCheck: null,
+    unusedReads: 0,
+  };
 }
 
 function scopedContext(state = fresh(true)) {
@@ -62,9 +69,9 @@ function scopedContext(state = fresh(true)) {
 }
 
 function context(restricted: boolean, state = fresh(restricted)) {
-  const input = entry(restricted);
+  const { route, target, now } = entry(restricted);
   return createContext({
-    ...input,
+    ...{ route, target, now },
     db: DB as unknown as Database,
     requestId: 'r',
     session: null,
