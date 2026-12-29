@@ -32,6 +32,7 @@ When it is done:
 | --- | --- |
 | PRD-010 slices 3 and 4 on `main` | They move connecting, network apps, Meta's callbacks and publishing into the broker, so this plan is built on top of them |
 | No slice of PRD-010 open, whichever it is, while a slice here is open | PRD-010 keeps `packages/providers` and `steps/publish` to itself while one of its slices is open, and every slice here touches one of the two |
+| An ADR that lists the four new `SECURITY DEFINER` functions under [Data](#data) | [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows no other. It comes in its own PR before slice 1 and covers slice 2 as well |
 | [Check 1](#tests-on-a-real-app) answered | If the configuration can't be saved without the messages permission, App Review may refuse it, and the maintainer decides before the code is written |
 
 Where this plan says "the server" for connecting, apps, callbacks, publishing, checking and renewing, that is the broker. The columns below that steer a secret are guarded as PRD-010 says: only the operator writes them on an instance app.
@@ -89,8 +90,9 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 | The client id exists as an old-login app, `--config-id` is given, and a channel is bound to it, also a disconnected one | refused |
 | The same, and no channel is bound, for example after a forgotten `--config-id` | the row becomes a Unified app and takes the configuration id and the secret given, under the rules for a new app |
 | An old-login app with a new client id, once the guide has moved (slice 4) | refused, pointing at the guide. A retired one still comes back |
-| The same Meta app id is registered for the other network | the secret given becomes the secret of both rows |
+| The same Meta app id is registered for the other network | the secret given becomes the secret of both rows. The other row keeps its status, and so it does when a retired app comes back |
 | `replace-secret` | the secret changes in every row of that app, retired ones too. Live rows become `active` and their open incident closes. Retired rows stay retired |
+| `replace-secret` for a broken app of Facebook or Instagram while another of its sort is `active` | refused: retire one of them first. Two active apps would stop every connect |
 | `replace-secret --client-id` names a retired app | the same: the leaked secret stops counting for callbacks, and the app stays retired |
 | A call made with the old secret is refused after the replacement | the app isn't marked broken: `flagApp` compares the secret's version it used with the current one. The call counts as `transient` before a public send and as unclear on one |
 | `switch-login` with an `active` Unified app | switched. Running it again changes nothing and succeeds |
@@ -99,7 +101,7 @@ Commands and the saving of a connect hold the same advisory lock: a command excl
 | `retire` of the last live app of a network | allowed. Connects then fail with `app_config` |
 | `retire` of an app that both networks use | only the network named. The other keeps working |
 
-**Channels of a retired app** keep their status, so they work again when the app comes back. Until then:
+**Channels of a retired app** keep their status, so they work again when the app comes back, as long as their token hasn't run out meanwhile. Nothing renews it in that time, so a channel whose token ran out needs a reconnect. `retire` says so. Until the app comes back:
 
 - a post that comes due ends as `blocked/app_credentials_invalid`; no incident opens and the app isn't marked `misconfigured`, because the operator did this on purpose;
 - a post whose send was recorded is still checked as [Moving a channel](#moving-a-channel) says once the channel has a usable token, and ends `unconfirmed` when the check window closes first;
@@ -134,7 +136,7 @@ What was decided at the start is stored with the connect: the app and whether it
 | Event | Outcome |
 | --- | --- |
 | Ordinary connect after the switch | every account Meta returns is saved, or none, as in ADR-0053. A channel bound to an old-login app moves |
-| Ordinary connect through the old login; the account is a channel bound to the live Unified app | refused with `new_login_channel`: "This channel already uses the new login. Reconnect it from its card." Nothing changes |
+| Ordinary connect through the old login; the account is a channel bound to the live Unified app | nothing changes. The page shows `new_login_channel`: "This account already uses the new login", with a button that starts a reconnect of that channel. The redirect carries the channel's id for it. The button is the only way for a disconnected channel, which has no card |
 | The same, but that Unified app is retired | the channel returns to the old login |
 | Test connect; no returned account is a channel of this workspace on another app | all saved |
 | Test connect; at least one is | nothing is saved yet. The picker lists all accounts, with "Moves this channel to the new login" on those, and none ticked. Picked ones are saved, the rest aren't |
@@ -169,7 +171,7 @@ A reviewer never becomes an instance admin on a live instance. The guide says:
 
 - The old login's shape stays as it is.
 - The new one is `{login: 'unified', userId, systemUserToken, issuedAt, scopes}`. The token has another name on purpose: the previous release requires `accessToken`, so it can't read the new shape and never sends the token to `graph.instagram.com`.
-- Host, signing, renewal and permission names all follow from the shape, in one place in `packages/providers/src/instagram/`. No other file asks which login it is.
+- Host, account path, signing, renewal and permission names all follow from the shape, in one place in `packages/providers/src/instagram/`. No other file asks which login it is. For the new login every read of the account uses the stored account id, also the follower count, because `/me` is the person there.
 - Every call with a new token carries `appsecret_proof`, made from the app's current secret.
 
 ### Renewal
@@ -183,7 +185,7 @@ A reviewer never becomes an instance admin on a live instance. The guide says:
 | Meta refuses a new token that isn't renewable, also in the middle of publishing | no renewal is tried. The channel goes to `needs_reauth` and the post to `blocked/account_needs_reauth`, or to `unconfirmed` after a recorded send |
 | The app's secret is refused | `app_config`; the channel stays |
 
-The manifest keeps `refresh: 'self_refresh'`. The runtime gains an optional `renewable(credentials)`; where it answers no, the sweep only warns, and the publishing path treats `auth_expired` as `auth_revoked` instead of asking for a renewal. Analytics do the same, so a channel that only gets read is noticed too.
+The manifest keeps `refresh: 'self_refresh'`. The runtime gains an optional `renewable(credentials)`; where it answers no, the sweep only warns, and the publishing path treats `auth_expired` as `auth_revoked` instead of asking for a renewal. Analytics change nothing on the channel, as [ADR-0060](../adr/0060-provider-data-retention.md) says for networks without a retention rule: a channel that only gets read is noticed at its next post, at Meta's callback, or at the warning before a token runs out.
 
 ## Moving a channel
 
@@ -201,16 +203,17 @@ The working state of an Instagram send records its maker, login and client id, f
 | Send recorded, container `IN_PROGRESS` | waits, as today | the same, and `unconfirmed` when the time is up |
 | Send recorded, the container can't be read: refused, not found, no permission | as today | never `failed` and never sent again: `unconfirmed` |
 | Send recorded, the network is down or limits the rate | tried again, as today | the same |
-| The first comment waits, the post's `anchor` names its maker | posted, as today | same login, another app: posted, as today. From the old login to the new one: posted, if [check 7](#tests-on-a-real-app) passed. Otherwise it ends before sending with `post_not_reachable`: "Instagram doesn't let the new connection comment on posts from the old one." |
+| The first comment waits, the post's `anchor` names its maker | posted, as today | same login, another app: posted, as today. From the old login to the new one: posted, if [check 7](#tests-on-a-real-app) passed. From the new login back to the old one: posted, if check 7 passed for that direction. Otherwise it ends before sending with `post_not_reachable`: "This post was made through another Instagram connection, so this one can't comment on it." |
 | The first comment waits, the post has no `anchor` (made before this release) | the token is of the old login: posted, as today | the token is of the new login: as from the old login to the new one in the row above |
 
 - **"As today" holds for a post in flight during the upgrade** too, except that its state has no maker. If its send was recorded and its container isn't `PUBLISHED`, it ends `unconfirmed` instead of being sent again. That also covers a post waiting after a rate limit on the send. It is at most a few posts, once.
 - Both paths that look at a container follow this table: the check (`verifyContainer`) and the next attempt (`publishContainers`).
-- **Analytics** read old posts with the new token. If check 7 fails, their numbers stop at the last reading.
+- **Analytics** read posts made through the other login with the token now in use. If check 7 fails for that direction, their numbers stop at the last reading.
 
 ## Errors
 
 - **A refused proof** is `app_config`, for Facebook and Instagram. Meta documents no code for it, so check 6 records it. Until then it is what the general rules make of it: `permanent` before a public send, `ambiguous` on one. The quota call right before `media_publish` is signed too, so a wrong secret shows up there first, before anything is public.
+- **Analytics until check 6:** an error Kronaut doesn't know on a signed call counts as `transient`, not `permanent`. Otherwise one wrong secret would end the readings of every post for good. A post that is really gone is then tried like one behind an outage.
 - **Error codes** of `graph.facebook.com` for Instagram are the ones `graph-errors.ts` already knows. Slice 2 compares them with Meta's error page.
 
 ## Meta's callbacks
@@ -274,7 +277,7 @@ These need a Meta app that a business portfolio owns, a test account and a perso
 | 4 | Does the new token read the true state of a container made through the old login: published, finished, expired? | `PROVEN_MOVES` stays empty for this kind |
 | 5 | Is a token with 60 days renewed? | the guide says to choose a token that doesn't expire |
 | 6 | Which error does a refused proof give? Does everything work with "Require App Secret" on, also the upload of a Facebook Reel? | the guide doesn't recommend the setting |
-| 7 | Can posts from the old login be read and commented on? | the guide and the comment's error say so |
+| 7 | Can posts from the old login be read and commented on through the new one, and the other way round? | the guide and the comment's error say so |
 | 8 | Does the exchange need `redirect_uri`, and does `debug_token` show the scopes of this token? | slice 2's code is corrected |
 
 An expired container takes 24 hours, so check 4 takes two days.
@@ -321,7 +324,7 @@ An interactive session builds each slice as its own PR into `main`. There are no
 | The switch is stored in `instance_state` | It is a fact about the instance. On an app's row it would be lost when that app is retired |
 | A test connect that moves a channel goes through the existing picker | Kronaut learns only after Meta's dialog which accounts come back, and the picker already holds them for 15 minutes |
 | A state without a maker counts as an unknown move | The other way round, a channel moved at the wrong moment could post twice |
-| Retired channels keep their status | The app can come back, and then nobody has to reconnect |
+| Channels of a retired app keep their status | The app can come back, and then only channels whose token ran out need a reconnect |
 
 ## Open questions
 
