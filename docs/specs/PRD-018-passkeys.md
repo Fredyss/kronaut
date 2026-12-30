@@ -53,7 +53,7 @@ In this plan:
 1. The sign-in page shows "Sign in with a passkey" above the email and password. It is hidden where the browser has no passkeys or the page is open on an IP address.
 2. The browser shows the passkeys it has for this host. The person picks one and unlocks it. They type nothing.
 3. A valid answer opens a full session, recorded as `passkey` and as just authenticated. Both wrong-code counters go back to zero and on.
-4. Anything else answers one general message: "That passkey didn't work. Use another way to sign in." Nothing shows whether the passkey or the account exists.
+4. Anything else answers one general message: "That passkey didn't work. Try again or use another way to sign in." Nothing shows whether the passkey or the account exists.
 
 **With a password** on an account that has a passkey: the answer is `code_required` as today, and `methods` may now also hold `passkey`. The second page then offers the passkey, the authenticator code and the recovery code, in this order, each only if the account has it. The passkey button there starts the same sign-in as on the first page. The challenge of the password step isn't used for it.
 
@@ -81,7 +81,7 @@ A failed passkey answer doesn't count towards the five failures that end a sessi
 
 The setup page offers "Passkey (recommended)" and "Authenticator app". Then:
 
-1. The person names it. The field starts with "Passkey" and the next number.
+1. The person names it. The field starts with "Passkey" and the next number that no passkey in the list has; one of another address stays in the list, so it counts too.
 2. The browser asks where to keep it and unlocks it.
 3. **First factor:** the page shows ten recovery codes, as with the authenticator app. Every other session ends, this one gets a new cookie, counts as opened with `passkey` and as just authenticated.
 4. **A further one:** no new codes and no session ends. Codes come with the first factor.
@@ -96,7 +96,7 @@ A person can have at most ten passkeys that count. Stale ones aren't in that num
 
 ### Seeing, naming and removing
 
-Settings → Account lists each passkey with its name, when it was added, when it was last used and whether the password manager syncs it. A stale one says "Made for another address" or "No longer accepted", and that it can be removed. A new name needs proof like the other changes: with swapped names, a stolen session could make the owner remove the wrong one.
+Settings → Account lists each passkey with its name, when it was added, when it was last used and whether the password manager syncs it. A stale one says that it was made for another address and can be removed. The first algorithm that is retired adds "No longer accepted". A new name needs proof like the other changes: with swapped names, a stolen session could make the owner remove the wrong one.
 
 | Change | Needs | Effect |
 | --- | --- | --- |
@@ -175,10 +175,11 @@ A 401 for an unknown passkey comes a little sooner than one for a wrong signatur
 | An algorithm that wasn't offered | nothing stored | 422 `passkey_unsupported`. Apple's password app was seen making an ES256 key for a page that didn't offer it, so the server checks |
 | Anything else wrong with it, or an id that is already stored for anyone | nothing stored | 422 `passkey_refused` |
 | The device already holds one for this account | the browser refuses | the page says so |
-| The person closes the browser's window | nothing stored | the page stays; trying again starts a new challenge |
+| The person closes the browser's window | nothing stored | the page stays; trying again uses the same challenge where a proof was given for it, so nobody has to prove it twice, and a new one on the 15-minute right |
 | The same answer sent twice | the first moves the account's state on | one 200, one 422; after a first factor the second gets 401, because the cookie is new |
-| The answer gets lost after a first factor was stored | the passkey works, the codes were never seen | the person makes new codes |
-| Ten passkeys that count already | nothing stored | 409 `conflict` |
+| The answer gets lost after a first factor was stored | the passkey works, the codes were never seen | the page says that the passkey may be there already and where to look; the person makes new codes |
+| The answer gets lost after another passkey joined | the passkey works | the page says so and starts again with a new proof and a new challenge, which names that passkey, so the device says it holds one already and doesn't replace it |
+| Ten passkeys that count already | nothing stored | 409 `conflict` with `passkey_limit`; the page asks to remove one first |
 
 ## Which algorithms
 
@@ -254,12 +255,12 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 | --- | --- | --- |
 | `POST /login/passkey/options` | public | → `{options}` |
 | `POST /login/passkey` | public | `{passkey: answer}` → `{status: 'signed_in', userId}` |
-| `POST /login` | public | `methods` may hold `passkey` |
+| `POST /login` | public | `methods` may hold `passkey`, and `appOff` says that there is an app but it is switched off |
 | `POST /passkey-proof/options` | session | → `{options}`, listing the person's passkeys that count; 409 when there is none |
 | `POST /reauthenticate`, `/password/change`, `/totp/start`, `/totp/remove`, `/recovery-codes` | session | `{passkey: answer}`, or `{password, code?}`. `code` becomes optional on all five, so that a missing one counts as wrong instead of 400. `/password/change` keeps the name `currentPassword`, and `newPassword` stays beside either proof |
 | `POST /passkeys/options` | session | proof, or nothing with the right → `{options}` |
 | `POST /passkeys` | session | `{passkey: answer, name}` → `{id, recoveryCodes: string[] \| null}` |
-| `GET /passkeys` | session | → `{items: [{id, name, createdAt, lastUsedAt, synced, state}]}`; `state` is `counts`, `other_host` or `retired` |
+| `GET /passkeys` | session | → `{items: [{id, name, createdAt, lastUsedAt, synced, state}]}`; `state` is `counts` or `other_host`; the first retirement adds `retired`. `host`, beside `items`, is the host new passkeys are made for, or `null` where there can be none |
 | `PATCH /passkeys/{id}` | session | `{name}` and proof → 204 |
 | `POST /passkeys/{id}/remove` | session | proof → `{recoveryCodes: string[] \| null}` |
 | `POST /totp/confirm`, `/totp/remove` | session | `recoveryCodes` may be `null`; `remove` answers 200 instead of 204 |
@@ -269,8 +270,8 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 - None of these routes is idempotent, because answers can hold recovery codes.
 - `passkey` joins the id prefixes as `pky`.
 - Options ask for a discoverable passkey (`residentKey: 'required'`), `userVerification: 'required'` and `attestation: 'none'`. Adding sends as `excludeCredentials` the person's passkeys for this host whose algorithm is still offered, so a device can replace one that is being retired. Signing in sends no list, so the request says nothing about any account.
-- Where `KRONAUT_PUBLIC_URL` is an IP address, or `http` on anything but `localhost`, the options routes answer 409 and Settings says why.
-- `SecurityNoticeJob.notice` gains `passkey_added` and `passkey_removed`, already in slice 1: an older worker drops a notice it doesn't know.
+- Where `KRONAUT_PUBLIC_URL` is an IP address, or `http` on anything but `localhost`, the options routes answer 409 `conflict`, those for signing in and adding with `passkey_no_host`, and Settings says why.
+- `SecurityNoticeJob.notice` gains `passkey_added` and `passkey_removed`, already in slice 1: an older worker drops a notice it doesn't know. Slice 3 adds `app_added` and `app_removed`, for an app beside a passkey, `first_passkey_added` and `last_passkey_removed`, because after these the usual mails would say something wrong about the password. `passkey_removed` now says that new recovery codes were made.
 
 ## Permissions and security
 

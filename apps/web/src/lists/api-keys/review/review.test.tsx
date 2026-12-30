@@ -38,7 +38,10 @@ function read(state: State, url: string): Response {
   state.meReads += 1;
   return Response.json({
     user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
-    secondFactor: { totp: 'none', recoveryCodesLeft: 0, needed: false, setupUntil: null },
+    secondFactor: {
+      ...{ state: 'none', totp: 'none', recoveryCodesLeft: 0, needed: false, setupUntil: null },
+      passkeys: { counting: 0, stale: 0 },
+    },
     accessReviewDue: state.due,
     workspaces: [],
     closedWorkspaces: [],

@@ -68,7 +68,7 @@ const openRoute = defineRoute({
   status: 204,
   summary: 'Open a setup link with the password',
   description:
-    'Opens a session that may set up an authenticator app for 15 minutes. The link works once. 400 when it is used, expired, or older than a password or second factor change; 422 at `body.password` with `incorrect` for a wrong password, which counts like one at sign-in (429 with `Retry-After`).',
+    'Opens a session that may set up a passkey or an authenticator app for 15 minutes. The link works once. 400 when it is used, expired, or older than a password or second factor change; 422 at `body.password` with `incorrect` for a wrong password, which counts like one at sign-in (429 with `Retry-After`).',
   tags: ['auth'],
 });
 

@@ -4,7 +4,7 @@ import { errorCode } from '../../base/api/errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { CodeField } from './code-field.tsx';
 import { usePasskeyPrompt } from './passkey-prompt.ts';
-import { type Proof, type ProofWays, useProofWays } from './second-factor.ts';
+import { type Proof, type ProofWays, useProofWays, type Way, wayOf } from './second-factor.ts';
 import { SetUpLink, stalePasskeysText } from './stale-passkeys.tsx';
 
 interface PasswordDialogProps {
@@ -14,8 +14,6 @@ interface PasswordDialogProps {
   onConfirm(proof: Proof): void;
   onClose(): void;
 }
-
-type Way = 'passkey' | 'typed';
 
 interface PartProps extends Omit<PasswordDialogProps, 'body'> {
   readonly typed: ProofWays['typed'];
@@ -120,7 +118,7 @@ export function PasswordDialog({ body, error, onConfirm, onClose, ...rest }: Pas
   const { passkey, typed } = ways;
   const [picked, setPicked] = useState<Way | null>(null);
   const [sent, setSent] = useState<Way | null>(null);
-  const way = picked ?? (passkey ? 'passkey' : 'typed');
+  const way = wayOf(ways, picked);
   const titleId = useId();
   const bodyId = useId();
   // Read while rendering: by the time an effect runs here, the part below has taken the focus.

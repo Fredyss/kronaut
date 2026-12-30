@@ -20,6 +20,8 @@ import { m } from '../../base/locale/i18n.ts';
 import { AuthLayout } from './auth-layout.tsx';
 import type { CodeRequest } from './code-step.tsx';
 import { safeNext } from './next.ts';
+import { PasskeySignIn } from './passkey-sign-in.tsx';
+import { passkeysWorkHere } from './passkey-support.ts';
 
 export interface LoginSearch {
   readonly next?: string;
@@ -38,12 +40,11 @@ function notice(reason: LoginSearch['reason']): string | null {
 }
 
 interface PasswordStepProps {
-  readonly info: string | null;
   onSignedIn(): Promise<void>;
   onCodeRequired(request: CodeRequest): void;
 }
 
-function PasswordStep({ info, onSignedIn, onCodeRequired }: PasswordStepProps) {
+function PasswordStep({ onSignedIn, onCodeRequired }: PasswordStepProps) {
   const client = useApiClient();
   const login = useMutation({
     gcTime: 0,
@@ -67,11 +68,6 @@ function PasswordStep({ info, onSignedIn, onCodeRequired }: PasswordStepProps) {
 
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
-      {info === null ? null : (
-        <p role="status" className="rounded-md bg-secondary px-3 py-2 text-sm">
-          {info}
-        </p>
-      )}
       {login.error === null ? null : (
         <p role="alert" className="text-destructive text-sm">
           {apiErrorMessage(errorCode(login.error))}
@@ -123,7 +119,20 @@ export function LoginPage() {
         </CardHeader>
         <CardContent>
           {request === null ? (
-            <PasswordStep info={info} onSignedIn={signedIn} onCodeRequired={setRequest} />
+            <div className="flex flex-col gap-5">
+              {info === null ? null : (
+                <p role="status" className="rounded-md bg-secondary px-3 py-2 text-sm">
+                  {info}
+                </p>
+              )}
+              {passkeysWorkHere() ? (
+                <>
+                  <PasskeySignIn onSignedIn={signedIn} />
+                  <p className="text-center text-muted-foreground text-sm">{m.login_or()}</p>
+                </>
+              ) : null}
+              <PasswordStep onSignedIn={signedIn} onCodeRequired={setRequest} />
+            </div>
           ) : (
             <Suspense fallback={<p className="text-muted-foreground text-sm">{m.loading()}</p>}>
               <CodeStep

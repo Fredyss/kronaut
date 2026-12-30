@@ -30,6 +30,7 @@ import {
   signIn,
   whileLineIsFull,
   withFactor,
+  withRight,
 } from './testing/setup-rig.ts';
 import { codeCounts } from './testing.ts';
 
@@ -48,12 +49,6 @@ afterAll(async () => {
   await rig?.stop();
   await test?.stop();
 });
-
-async function withRight(label: string) {
-  const who = await newPerson(rig, label);
-  const cookie = cookieOf(await openLink(rig, await mailedLink(rig, who.cookie)));
-  return { ...who, first: who.cookie, cookie };
-}
 
 async function sessionOf(id: string) {
   return await rig.rows(sql<{ opened_with: string; right: boolean; fresh: boolean }>`
@@ -83,7 +78,7 @@ const CLEAN = { totp_failures: 0, recovery_failures: 0, totp_off: false, recover
 
 describe('setting up the first authenticator app (AUTH-06)', () => {
   it('stores it, ends the other sessions and mails the person once', async () => {
-    const who = await withRight('first');
+    const who = await withRight(rig, 'first');
     const started = await begin(rig, who.cookie);
     expect(started.secret).toMatch(/^[A-Z2-7]{32}$/);
     expect(started.uri).toBe(
@@ -107,7 +102,7 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
   });
 
   it('makes codes that sign in, and refuses the one that confirmed the setup', async () => {
-    const who = await withRight('usable');
+    const who = await withRight(rig, 'usable');
     const started = await begin(rig, who.cookie);
     const codes = await finish(rig, who.cookie, started);
     const totp = (steps: number) => ({
@@ -123,7 +118,7 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
   });
 
   it('refuses a wrong code without counting it, and takes the right one after it', async () => {
-    const who = await withRight('typo');
+    const who = await withRight(rig, 'typo');
     const started = await begin(rig, who.cookie);
     const { setup } = started;
     await expectConfirm(who.cookie, { setup, code: codeFor(rig, started.secret, 5) }, 'incorrect');
@@ -133,14 +128,14 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
   });
 
   it('expires after 10 minutes', async () => {
-    const who = await withRight('slow');
+    const who = await withRight(rig, 'slow');
     const { setup, secret } = await begin(rig, who.cookie);
     rig.tick({ minutes: 10, seconds: 1 });
     await expectConfirm(who.cookie, { setup, code: codeFor(rig, secret) }, 'setup_expired');
   });
 
   it('expires with the right that it was started on', async () => {
-    const who = await withRight('last-minute');
+    const who = await withRight(rig, 'last-minute');
     rig.tick({ minutes: 12 });
     const { setup, secret } = await begin(rig, who.cookie);
     rig.tick({ minutes: 4 });
@@ -148,8 +143,8 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
   });
 
   it('is bound to its session, its secret and its signature', async () => {
-    const who = await withRight('bound');
-    const other = await withRight('stranger');
+    const who = await withRight(rig, 'bound');
+    const other = await withRight(rig, 'stranger');
     const mine = await begin(rig, who.cookie);
     const theirs = await begin(rig, other.cookie);
     const code = codeFor(rig, theirs.secret);
@@ -163,7 +158,7 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
   });
 
   it('is stored once when it is confirmed twice at once', async () => {
-    const who = await withRight('twice');
+    const who = await withRight(rig, 'twice');
     const { setup, secret } = await begin(rig, who.cookie);
     const body = { setup, code: codeFor(rig, secret) };
     const answers = await Promise.all([
@@ -175,11 +170,11 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
 
   it.each(['set up', 'removed'])('leaves a copied cookie dead once it is %s', async (change) => {
     const who =
-      change === 'removed' ? await withFactor(rig, 'copied-off') : await withRight('copied');
+      change === 'removed' ? await withFactor(rig, 'copied-off') : await withRight(rig, 'copied');
     const copy = rig.current(who.cookie);
     if ('secret' in who) {
       const proof = { password: PASSWORD, code: codeFor(rig, who.secret) };
-      expect((await post(rig, 'totp/remove', proof, copy)).status).toBe(204);
+      expect((await post(rig, 'totp/remove', proof, copy)).status).toBe(200);
     } else {
       await finish(rig, copy, await begin(rig, copy));
     }
@@ -190,7 +185,7 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
   });
 
   it('dies with a password change', async () => {
-    const who = await withRight('new-password');
+    const who = await withRight(rig, 'new-password');
     const { setup, secret } = await begin(rig, who.cookie);
     const change = { currentPassword: PASSWORD, newPassword: 'a brand new passphrase' };
     expect((await post(rig, 'password/change', change, who.cookie)).status).toBe(204);
@@ -198,7 +193,7 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
   });
 
   it('dies with the account state it was started on, even in the same session', async () => {
-    const who = await withRight('state');
+    const who = await withRight(rig, 'state');
     const { setup, secret } = await begin(rig, who.cookie);
     await rig.rows(sql`
       insert into security_events (user_id, kind) values (${who.id}, 'user.second_factor_removed')`);
@@ -206,7 +201,7 @@ describe('setting up the first authenticator app (AUTH-06)', () => {
   });
 
   it('starts with a clean count of both kinds', async () => {
-    const who = await withRight('counted');
+    const who = await withRight(rig, 'counted');
     await wrongCodes(who.id);
     await finish(rig, who.cookie, await begin(rig, who.cookie));
     expect(await codeCounts(rig.root, who.id)).toEqual(CLEAN);
@@ -307,7 +302,7 @@ describe('removing the authenticator app (AUTH-06)', () => {
     const { cookie: other } = await signedIn(who.label, who.secret);
     rig.tick({ seconds: 60 });
     const proof = { password: PASSWORD, code: codeFor(rig, who.secret) };
-    expect((await post(rig, 'totp/remove', proof, who.cookie)).status).toBe(204);
+    expect((await post(rig, 'totp/remove', proof, who.cookie)).status).toBe(200);
     expect(await me(rig, other)).toBeNull();
     expect(await me(rig, who.cookie)).toEqual({
       ...{ state: 'none', totp: 'none', passkeys: { counting: 0, stale: 0 } },
@@ -325,7 +320,7 @@ describe('removing the authenticator app (AUTH-06)', () => {
     const proof = () => ({ password: PASSWORD, code: codeFor(rig, who.secret) });
     const older = await begin(rig, who.cookie, proof());
     rig.tick({ seconds: 60 });
-    expect((await post(rig, 'totp/remove', proof(), who.cookie)).status).toBe(204);
+    expect((await post(rig, 'totp/remove', proof(), who.cookie)).status).toBe(200);
     const body = { setup: older.setup, code: codeFor(rig, older.secret) };
     await expectConfirm(who.cookie, body, 'setup_expired');
   });
@@ -359,7 +354,7 @@ describe('removing the authenticator app (AUTH-06)', () => {
   it('leaves a re-added app with a clean count', async () => {
     const who = await withFactor(rig, 're-added');
     const proof = { password: PASSWORD, code: codeFor(rig, who.secret) };
-    expect((await post(rig, 'totp/remove', proof, who.cookie)).status).toBe(204);
+    expect((await post(rig, 'totp/remove', proof, who.cookie)).status).toBe(200);
     await wrongCodes(who.id);
     const cookie = cookieOf(await openLink(rig, await laterLink(who.cookie)));
     await finish(rig, cookie, await begin(rig, cookie));

@@ -1,7 +1,7 @@
+import * as accountEn from '@kronaut/i18n/account/messages/en';
 import * as cs from '@kronaut/i18n/messages/cs';
 import * as en from '@kronaut/i18n/messages/en';
 import * as settingsCs from '@kronaut/i18n/settings/messages/cs';
-import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page, test } from '@playwright/test';
 import { appUrl } from './env.ts';
 
@@ -26,7 +26,7 @@ test('keeps a new display name after a reload', async ({ page }) => {
   await page.goto(appUrl('/settings/account'));
   const name = page
     .getByRole('main')
-    .getByLabel(settingsEn.settings_display_name({}), { exact: true });
+    .getByLabel(accountEn.account_display_name({}), { exact: true });
   await name.fill(NAME);
   const saved = savedMe(page);
   await page

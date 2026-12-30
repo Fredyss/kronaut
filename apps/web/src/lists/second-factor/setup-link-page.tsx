@@ -16,7 +16,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode } from '../../base/api/errors.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as settingsText } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { useLinkToken } from '../../records/auth/link-token.ts';
 

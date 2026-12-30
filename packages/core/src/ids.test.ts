@@ -62,6 +62,7 @@ describe('ID_PREFIXES', () => {
       reviewLink: 'rvl',
       comment: 'cmt',
       workspaceExport: 'wexp',
+      passkey: 'pky',
     });
   });
 
