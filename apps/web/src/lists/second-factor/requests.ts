@@ -9,7 +9,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
-import { LostAnswer } from '../../base/api/session-change.ts';
+import { LostAnswer } from '../../base/api/lost-answer.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as shell } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/account.ts';

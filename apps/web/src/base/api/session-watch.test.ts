@@ -2,8 +2,9 @@
 import { toApiRequestError } from '@kronaut/sdk';
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { trackChange } from '../ui/track-change.ts';
 import { ME_KEY } from './me.ts';
-import { forgetChanges, sessionEnded, trackChange } from './session-change.ts';
+import { forgetChanges, sessionEnded } from './session-change.ts';
 import { watchSession } from './session-watch.ts';
 
 beforeEach(() => void vi.useFakeTimers());

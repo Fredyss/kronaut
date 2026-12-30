@@ -1,7 +1,7 @@
 import { Button, SettingsCard, SettingsRow, toast } from '@kronaut/ui';
 import { useState } from 'react';
 import type { Me } from '../../base/api/me.ts';
-import { useInterrupted } from '../../base/api/session-change.ts';
+import { useInterrupted } from '../../base/ui/track-change.ts';
 import { m } from '../../i18n/account.ts';
 import type { Codes, OnChanged } from './factor-change.ts';
 import { MailLink } from './mail-link.tsx';

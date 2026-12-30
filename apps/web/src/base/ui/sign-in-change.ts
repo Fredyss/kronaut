@@ -1,8 +1,9 @@
 import { toast } from '@kronaut/ui';
 import { useMutation } from '@tanstack/react-query';
 import { flushSync } from 'react-dom';
-import { type SessionChange, trackChange } from '../api/session-change.ts';
+import type { SessionChange } from '../api/session-change.ts';
 import { m } from '../locale/i18n.ts';
+import { trackChange } from './track-change.ts';
 import { isBusy, startHold } from './use-stay.ts';
 
 interface SignInChange<V, R> {
