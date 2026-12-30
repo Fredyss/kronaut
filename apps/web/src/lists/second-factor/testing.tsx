@@ -153,6 +153,15 @@ export async function endRequests(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+// A real reload forgets everything but the storage of the tab.
+export async function reload(): Promise<void> {
+  const kept = { ...sessionStorage };
+  cleanup();
+  await endRequests();
+  sessionStorage.clear();
+  for (const [key, value] of Object.entries(kept)) sessionStorage.setItem(key, value);
+}
+
 export async function clearPage(): Promise<void> {
   cleanup();
   clearToasts();

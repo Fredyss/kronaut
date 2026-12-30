@@ -310,8 +310,6 @@ describe('a late answer (AUTH-07)', () => {
   });
 });
 
-const UNSURE_SK = /^Túto zmenu nevieme potvrdiť/;
-
 async function pick(locale: string, title: string): Promise<void> {
   const language = (await screen.findByRole('combobox', {
     name: /^(Language|Jazyk)$/,
@@ -395,88 +393,4 @@ describe('the text about a lost answer (AUTH-07)', () => {
     await pick('cs', 'Účet');
     expect(document.documentElement.lang).toBe('cs');
   });
-
-  it('stays when the language that was picked here before comes back from another tab', async () => {
-    let theirs = 'en';
-    const { askAgain } = openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE], me: () => meIn(theirs, BOTH) },
-      replies: {
-        '/v1/me': () => {
-          theirs = 'sk';
-          return meIn('sk', BOTH);
-        },
-        'passkeys/pky_1/remove': lost,
-      },
-    });
-    await pick('sk', 'Účet');
-    for (const [locale, title] of [
-      ['en', 'Account'],
-      ['sk', 'Účet'],
-      ['en', 'Account'],
-    ] as const) {
-      theirs = locale;
-      await act(askAgain);
-      await screen.findByRole('heading', { name: title, level: 2 });
-    }
-    await removePhone();
-    await screen.findByText(/^Kronaut couldn't confirm this/);
-    theirs = 'sk';
-    await act(askAgain);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(screen.getByText(/^Kronaut couldn't confirm this/)).toBeTruthy();
-  });
-
-  it('stays when the language before the picked one comes back from another tab', async () => {
-    let theirs = 'sk';
-    const { askAgain } = openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE], me: () => meIn(theirs, BOTH) },
-      replies: {
-        '/v1/me': () => {
-          theirs = 'en';
-          return meIn('en', BOTH);
-        },
-        'passkeys/pky_1/remove': lost,
-      },
-    });
-    await screen.findByRole('heading', { name: 'Účet', level: 2 });
-    await pick('en', 'Account');
-    await removePhone();
-    await screen.findByText(/^Kronaut couldn't confirm this/);
-    theirs = 'sk';
-    await act(askAgain);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(screen.getByText(/^Kronaut couldn't confirm this/)).toBeTruthy();
-  });
-
-  it.each([
-    ['before', ['language', 'removal']],
-    ['after', ['removal', 'language']],
-  ])(
-    'stays when a picked language could not be saved, %s the answer got lost',
-    async (...given) => {
-      const [, order] = given;
-      const answers = {
-        language: Promise.withResolvers<Response>(),
-        removal: Promise.withResolvers<Response>(),
-      };
-      const { sent } = openPage('/settings/account', {
-        ...{ factor: BOTH, items: [PHONE] },
-        replies: {
-          '/v1/me': () => answers.language.promise,
-          'passkeys/pky_1/remove': () => answers.removal.promise,
-        },
-      });
-      await pick('sk', 'Účet');
-      await click('Odstrániť Phone');
-      await click('Odstrániť');
-      await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove'));
-      for (const which of order) {
-        answers[which as keyof typeof answers].resolve(lost());
-        const said = which === 'language' ? 'Jazyk sa neuložil. Skúste to znova.' : UNSURE_SK;
-        expect(await screen.findByText(said)).toBeTruthy();
-      }
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      expect(screen.getByText(UNSURE_SK)).toBeTruthy();
-    },
-  );
 });

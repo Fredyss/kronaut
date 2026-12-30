@@ -120,7 +120,7 @@ describe('insert saved text', () => {
   it('inserts into the box last focused, then the main box once that box is gone', async () => {
     mountWith([SIGNATURE]);
     const main = await editor();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Ada on Threads/ }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Ada on Threads/ }));
     fireEvent.click(screen.getByRole('button', { name: composeText.compose_add_reply() }));
     const replyLabel = composeText.compose_reply_label({ position: 1 });
     const reply = await editor(replyLabel);

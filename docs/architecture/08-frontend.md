@@ -184,8 +184,9 @@
 - **Locales:**
   - `en` (source), `sk`, `cs`.
   - Stored per user (`users.locale`); the first visit falls back to `Accept-Language`.
+  - A new language builds the page again. Only one that the person picks on the page does that. One saved in another tab comes with the next page, and so does the old one when the picked one can't be saved, so neither takes away what is open.
   - No locale in URLs (the app is behind login). The review page starts in the language the link's creator picked, else the browser's, and the reviewer can switch.
-- **Bundles:** only the active locale ships. Paraglide compiles one module per locale, so sk/cs add 0 KB to an English session. CI fails on a missing key in any locale.
+- **Bundles:** only the active locale ships; a page with the language list loads the others too, so that a picked one shows at once. Paraglide compiles one module per locale, so sk/cs add 0 KB to any other page of an English session. CI fails on a missing key in any locale.
 - **Route catalogs:** the strings of a lazy route ship with that route, not with the shell.
   - Each group (`ROUTE_GROUPS` in `packages/i18n/i18n.config.ts`) is its own Paraglide project, `messages/<group>/{en,sk,cs}.json`, compiled to `src/paraglide-<group>/`, next to the shell project, the mail one and the CLI one.
   - A group's catalog for the active locale loads with its route's chunk. A language switch loads every group already in use before the UI changes language, so a screen never mixes languages.

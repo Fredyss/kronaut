@@ -2,7 +2,10 @@ import { createContext, useContext } from 'react';
 import type { Locale } from './i18n.ts';
 
 export interface LocaleState {
+  // What the page is in. `wanted` is what is saved: it can come from another tab, and shows with the next page.
   readonly locale: Locale;
+  readonly wanted?: Locale;
+  // Only for a language that is loaded, because the page is built again in it at once.
   choose(locale: Locale): void;
 }
 

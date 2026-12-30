@@ -1,6 +1,7 @@
 import { Select } from '@kronaut/ui';
+import { useEffect, useReducer } from 'react';
 import { useLocale } from './context.ts';
-import { isLocale, localeName, locales } from './i18n.ts';
+import { isLoaded, isLocale, loadLocale, localeName, locales } from './i18n.ts';
 
 interface LocaleSelectProps {
   readonly id: string;
@@ -8,19 +9,24 @@ interface LocaleSelectProps {
   readonly disabled?: boolean;
 }
 
+// A language can be picked once its texts are there. It builds the page again at once then, and not under a later press.
 export function LocaleSelect(props: LocaleSelectProps) {
-  const { locale, choose } = useLocale();
+  const { locale, wanted = locale, choose } = useLocale();
+  const [, tell] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    for (const option of locales) loadLocale(option).then(tell, () => undefined);
+  }, []);
   return (
     <Select
       {...props}
-      value={locale}
+      value={wanted}
       onChange={(event) => {
         const next = event.currentTarget.value;
         if (isLocale(next)) choose(next);
       }}
     >
       {locales.map((option) => (
-        <option key={option} value={option} lang={option}>
+        <option key={option} value={option} lang={option} disabled={!isLoaded(option)}>
           {localeName(option)}
         </option>
       ))}
