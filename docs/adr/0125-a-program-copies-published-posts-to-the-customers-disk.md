@@ -4,7 +4,7 @@
 - **Date:** 2026-12-30
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
-- **Amends:** [ADR-0027](0027-frozen-scope-vocabulary.md) (one more grantable scope, `media:copy`)
+- **Amends:** [ADR-0027](0027-frozen-scope-vocabulary.md) (one more grantable scope, `media:copy`), [ADR-0070](0070-api-key-management-and-rate-limits.md) (which key can hold it), [ADR-0078](0078-egress-is-the-only-network-path.md) (the program has a client of its own), [ADR-0088](0088-oauth-sign-in-for-mcp-clients.md) (the sign-in of an agent doesn't offer this scope), [ADR-0111](0111-agents-wait-after-a-restore.md) (confirming such a key also decides about its earlier copies)
 - **Enforced by:** nothing yet. Planned with the build ([PRD-020](../specs/PRD-020-storage-after-publishing.md)): a security test that a key with only `media:copy` reaches nothing but the two copy routes, and tests of the program against a server that sends wrong names, types, sizes and contents.
 
 ## Decision
@@ -12,10 +12,11 @@
 For **cold storage**, a small program runs on the customer's computer. Every few days it fetches the published posts it doesn't have yet and saves them to a folder the customer chose, such as an external disk.
 
 - **The program asks, the server answers.** Kronaut never opens a connection to the customer and stores no password for their storage.
-- **Its key can do two things:** list published posts with their files, and confirm a copy. That is the new scope `media:copy`. A key that has it has no other scope and covers the whole workspace. It can't read drafts, post, or change anything else. It is made, paused after a restore and revoked like any API key (ADR-0070, [ADR-0111](0111-agents-wait-after-a-restore.md)). After a restore, the copies it confirmed before count again only once a person says so.
+- **Its key can do two things:** list published posts with their files, and confirm a copy. That is the new scope `media:copy`. Only an API key can have it, with no other scope and for the whole workspace. The sign-in of an agent neither offers nor accepts it. It can't read drafts, post, or change anything else. It is made, paused after a restore and revoked like any API key (ADR-0070, [ADR-0111](0111-agents-wait-after-a-restore.md)). After a restore, the copies it confirmed before count again only once a person says so, and whoever confirms the key has to answer that.
 - **A copy counts only when it is safe on the disk.** The program first writes the file to its final place, then reads it back from the disk and sends the SHA-256 of what it read. The server compares it. The list doesn't name the expected hash, so a program that didn't read the file can't confirm it by mistake.
-- **Server answers are data, never instructions.** The program runs nothing it receives and takes no command, file name or folder from the server. It makes names from dates and ids, accepts only JPEG, PNG, WebP and MP4 by their content, next to texts it writes itself, stays inside its folder, and never overwrites. It deletes only a file it wrote in the same run and that turned out wrong, so no answer of the server can make it remove an older copy.
-- **It doesn't update itself.** Each release is built in public CI and carries a signed proof of where it came from, which the installer checks.
+- **Server answers are data, never instructions.** The program runs nothing it receives and takes no command, file name or folder from the server. It makes names from dates and ids, accepts only JPEG, PNG, WebP and MP4 by their content, next to texts it writes itself, stays inside its folder, and never overwrites. It deletes only its own unfinished downloads and a file it wrote in the same run that turned out wrong, so no answer of the server can make it remove an older copy.
+- **It calls two addresses only:** the server's and that server's media address, both confirmed by a person, over HTTPS and without following redirects. Its key goes only to the first. A link to anywhere else is an error. ADR-0078's rules are for the server and don't bind this program, because a customer's own server may lie in a private network.
+- **It doesn't update itself.** Each release is built in public CI and carries a signed proof of where it came from, and the guide shows how to check it.
 - **The copies are ordinary files.** They open without Kronaut and without a key.
 
 ## Why
