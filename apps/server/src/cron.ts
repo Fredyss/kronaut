@@ -17,6 +17,7 @@ import { type DeletionTaskDeps, finishDeletions } from './actors/workspace-delet
 import { type CleanUpDeps, cleanUpExports } from './actors/workspace-export/clean-up.ts';
 import { workspaceExportFiles } from './actors/workspace-export/workspace-files.ts';
 import type { BrokerClient } from './base/broker/client.ts';
+import { eraseDeletedPosts } from './flow/posts/draft/erase-deleted.ts';
 import { recomputeTimes } from './flow/posts/schedule/tz-recompute.ts';
 import { revokeDeadGrants } from './identity/auth/oauth/connected/dead-grants.ts';
 import { deliverWebhooks } from './identity/webhooks/delivery/deliver.ts';
@@ -134,6 +135,9 @@ export function cronTaskList(
     ),
     [CRON_TASKS.oauthGrantSweep]: recorded(db, CRON_TASKS.oauthGrantSweep, () =>
       revokeDeadGrants({ db, logger }),
+    ),
+    [CRON_TASKS.postRetention]: recorded(db, CRON_TASKS.postRetention, () =>
+      eraseDeletedPosts(sweeps),
     ),
     [CRON_TASKS.publishDueSweep]: recorded(db, CRON_TASKS.publishDueSweep, () => sweepDue(sweeps)),
     [CRON_TASKS.publishLeaseReaper]: async () => {

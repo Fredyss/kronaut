@@ -81,6 +81,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
   },
   {
+    task: CRON_TASKS.postRetention,
+    identifier: CRON_TASKS.postRetention,
+    match: '37 3 * * *',
+    options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
+  },
+  {
     task: CRON_TASKS.publishDueSweep,
     identifier: CRON_TASKS.publishDueSweep,
     match: '* * * * *',
