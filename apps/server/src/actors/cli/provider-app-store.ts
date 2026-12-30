@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { sealAppSecret, sealBotToken } from '../../infrastructure/credentials/credential-store.ts';
 import { CommandError } from './errors.ts';
+import { writeOperatorEvent } from './operator-events.ts';
 
 export const CLI: Actor = { kind: 'cli' };
 
@@ -65,6 +66,10 @@ export async function insertInstanceApp(
     .values({ provider, instance_host: '', client_id: clientId })
     .returning('id')
     .executeTakeFirstOrThrow();
+  await writeOperatorEvent(trx, 'cli.provider_app_registered', row.id, {
+    provider,
+    client_id: clientId,
+  });
   return row.id;
 }
 
