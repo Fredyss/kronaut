@@ -84,3 +84,22 @@ it('leaves nothing of an erased post but its audit rows and notifications', asyn
     'notifications.post_id',
   ]);
 });
+
+it('finds the comments on a post, on its items and under a comment through an index', async () => {
+  const lookups = await fx.query(sql<{ columns: string; indexed: boolean }>`
+    select (select string_agg(a.attname, ',' order by k.place)
+              from unnest(f.conkey) with ordinality k(attnum, place)
+              join pg_attribute a on a.attrelid = f.conrelid and a.attnum = k.attnum) as columns,
+           exists (select from pg_index i
+                    where i.indrelid = f.conrelid and i.indisvalid
+                      and (i.indkey::int2[])[0:cardinality(f.conkey) - 1] @> f.conkey) as indexed
+      from pg_constraint f
+     where f.contype = 'f' and f.conrelid = 'comments'::regclass
+       and f.confrelid in ('posts'::regclass, 'variant_items'::regclass, 'comments'::regclass)
+     order by 1`);
+  expect(lookups).toEqual([
+    { columns: 'workspace_id,item_id', indexed: true },
+    { columns: 'workspace_id,parent_id', indexed: true },
+    { columns: 'workspace_id,post_id', indexed: true },
+  ]);
+});

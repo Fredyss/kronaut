@@ -50,6 +50,7 @@
   - **Restores:** `instance_mark_restored()` gives every closed workspace its 7 days again, so a copy under another instance id does too (ADR-0116). `instance_state.deletion_log_id`, set once through `instance_set_deletion_log`, names the server's first deletion log.
   - **Webhooks:** `sweep_due_webhook_deliveries` leaves out closed workspaces.
   - **Channels:** the broker reads `id` and `deletion_requested_at` of the current workspace, so that it ends a channel only once the 7 days are over.
+- `0087_comment_parent_index` and `0088_comment_item_index`: the partial indexes `ix_comments_parent` on `comments (workspace_id, parent_id)` and `ix_comments_item` on `comments (workspace_id, item_id)`, each only where the second column is set, so erasing a post finds the replies to its comments and the comments on its items without reading every comment.
 
 **Conventions**
 
