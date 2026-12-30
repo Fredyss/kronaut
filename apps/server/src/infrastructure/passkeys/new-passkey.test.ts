@@ -37,6 +37,40 @@ function register(passkey: TestPasskey, tweaks: Tweaks & Attested = {}): NewPass
   return registerWith(passkey, { site: SITE, challenge: CHALLENGE }, tweaks);
 }
 
+type Parts = [number, number | string | Uint8Array<ArrayBuffer>][];
+
+const bytes = (length: number, last = 1) => {
+  const made = new Uint8Array(length).fill(0xc1);
+  made[length - 1] = last;
+  return made;
+};
+const onP256 = (...point: Parts): Parts => [[1, 2], [3, -7], [-1, 1], ...point];
+const onP384 = (...point: Parts): Parts => [[1, 2], [3, -35], [-1, 2], ...point];
+const rsa = (...rest: Parts): Parts => [[1, 3], [3, -257], ...rest];
+const EXPONENT: Parts[number] = [-2, Uint8Array.of(1, 0, 1)];
+
+const NEVER_USABLE: [string, Parts][] = [
+  ['an ES256 key without its point', onP256()],
+  ['an ES256 key with half its point', onP256([-2, bytes(32)])],
+  ['an ES256 key with a point of two bytes', onP256([-2, bytes(1)], [-3, bytes(1)])],
+  ['an ES256 key whose point is not on the curve', onP256([-2, bytes(32)], [-3, bytes(32)])],
+  ['an ES384 key with a point for ES256', onP384([-2, bytes(32)], [-3, bytes(32)])],
+  ['an ES384 key whose point is not on the curve', onP384([-2, bytes(48)], [-3, bytes(48)])],
+  ['an RS256 key without an exponent', rsa([-1, bytes(256)])],
+  ['an RS256 key with the exponent 1', rsa([-1, bytes(256)], [-2, Uint8Array.of(0, 0, 1)])],
+  ['an RS256 key with an even exponent', rsa([-1, bytes(256)], [-2, Uint8Array.of(1, 0, 0)])],
+  ['an RS256 key with an even modulus', rsa([-1, bytes(256, 2)], EXPONENT)],
+  ['an RS256 key too long to check', rsa([-1, bytes(1025)], EXPONENT)],
+  [
+    'a text for an ML-DSA key',
+    [
+      [1, 7],
+      [3, -48],
+      [-1, 'x'.repeat(1312)],
+    ],
+  ],
+];
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -67,33 +101,7 @@ describe('reading a new passkey (AUTH-07)', () => {
     expect(await read(register(makeTestPasskey(name, { named })))).toEqual(UNSUPPORTED);
   });
 
-  it.each<[string, [number, number | string | Uint8Array<ArrayBuffer>][]]>([
-    [
-      'an ES256 key without its point',
-      [
-        [1, 2],
-        [3, -7],
-        [-1, 1],
-      ],
-    ],
-    [
-      'an ES256 key with half its point',
-      [
-        [1, 2],
-        [3, -7],
-        [-1, 1],
-        [-2, new Uint8Array(32)],
-      ],
-    ],
-    [
-      'a text for an ML-DSA key',
-      [
-        [1, 7],
-        [3, -48],
-        [-1, 'x'.repeat(1312)],
-      ],
-    ],
-  ])('refuses %s, which could never sign in', async (_what, parts) => {
+  it.each(NEVER_USABLE)('refuses %s, which could never sign in', async (_what, parts) => {
     const publicKey = Buffer.from(isoCBOR.encode(new Map(parts)));
     expect(await read(register({ ...makeTestPasskey(), publicKey }))).toEqual(UNSUPPORTED);
   });
