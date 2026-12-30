@@ -28,7 +28,7 @@ Name it after the agent and tick what it may do. For the whole job, from a draft
 | Submit posts for approval | ask you to approve |
 | Schedule posts | schedule what you approved |
 | Cancel scheduled posts | take a scheduled post back |
-| See analytics | read the numbers |
+| See analytics | read the numbers, and which posts did best |
 
 An agent sees only the tools its key allows. Under **Access**, you can limit the key to some brands and channels. You can also set a last day and a number of requests a minute. After the last day, posts the key had scheduled are blocked too.
 

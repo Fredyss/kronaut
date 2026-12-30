@@ -37,7 +37,7 @@ Open **Settings → API keys** and select **Create API key**.
   | Submit posts for approval | ask you to approve |
   | Schedule posts | schedule a post you approved |
   | Cancel scheduled posts | take a scheduled post back |
-  | See analytics | read a post's numbers |
+  | See analytics | read a post's numbers, and which posts did best |
 
   An agent sees only the tools its key allows. Leave a permission out and the tool isn't offered.
 - **Access:** the whole workspace, or only the brands and channels you choose.
@@ -133,9 +133,10 @@ Ask it in plain words, for example: "Draft a post for my Bluesky channel about o
 What it does, tool by tool:
 
 1. `list_channels` and `get_brand_context`: where it can post, your signatures and templates, and each brand's style.
-2. `draft_campaign`: one draft with a destination on each channel. `add_media_from_url` first when the post has an image or a video; the link must be `https`. `make_brand_image` when it should be an image in your brand's style. A post with such an image always needs your approval, or a standing one, even if you add the image to it yourself.
-3. `validate_draft` and `preview_post`: what each network would refuse, and the text as it would go out.
-4. `request_approval`, with the time it should go out.
+2. `get_analytics_summary`, when it should plan from what worked: the totals, each channel's numbers and the ten best posts of a range of days. Ask, for example: "Which posts did best last month? Plan three more like them."
+3. `draft_campaign`: one draft with a destination on each channel. `add_media_from_url` first when the post has an image or a video; the link must be `https`. `make_brand_image` when it should be an image in your brand's style. A post with such an image always needs your approval, or a standing one, even if you add the image to it yourself.
+4. `validate_draft` and `preview_post`: what each network would refuse, and the text as it would go out.
+5. `request_approval`, with the time it should go out.
 
 ## 5. Approve
 
