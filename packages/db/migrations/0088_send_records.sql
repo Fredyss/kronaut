@@ -1,7 +1,10 @@
 SET LOCAL lock_timeout = '5s';
 
 -- The app is stopped for this upgrade. A worker that still runs waits here and then lacks the right to send.
-LOCK TABLE post_destinations, destination_items, publish_attempts IN SHARE ROW EXCLUSIVE MODE;
+-- In a DO block, because the CI schema job runs migrations outside a transaction, where a plain LOCK TABLE fails.
+DO $$ BEGIN
+  LOCK TABLE post_destinations, destination_items, publish_attempts IN SHARE ROW EXCLUSIVE MODE;
+END $$;
 
 -- What the broker knows about each part it sent (PRD-010). No foreign key to the destination: a post that is deleted
 -- and made again under the same id doesn't make its record forget.
@@ -83,7 +86,7 @@ CREATE FUNCTION pg_temp.media_refs(p_items jsonb, p_position smallint) RETURNS j
 $$;
 
 -- An attempt without a position belongs to the main post. A part that an edit took away may still have attempts.
-CREATE TEMP TABLE parts ON COMMIT DROP AS
+CREATE TEMP TABLE parts AS
 SELECT d.workspace_id, d.id AS destination_id, p.position, i.role, i.state AS item_state, d.state AS dest_state,
        d.state_reason, d.post_id, d.social_account_id, d.provider, d.publish_type, d.frozen_post_version, d.frozen_at,
        d.published_at, d.provider_state,
@@ -105,7 +108,7 @@ SELECT d.workspace_id, d.id AS destination_id, p.position, i.role, i.state AS it
        AND i.position = p.position;
 
 -- A check is an attempt too, and doesn't count.
-CREATE TEMP TABLE sent ON COMMIT DROP AS
+CREATE TEMP TABLE sent AS
 SELECT a.workspace_id, a.destination_id, coalesce(a.item_position, 0::smallint) AS position, a.id, a.post_version,
        a.public_send_at, a.outcome, a.error_code, a.error_message, a.retry_after, a.finished_at,
        coalesce(a.outcome IN ('permanent','rate_limited','retry_not_sent'), false) AS refused,
@@ -117,7 +120,7 @@ SELECT a.workspace_id, a.destination_id, coalesce(a.item_position, 0::smallint) 
 WINDOW part AS (PARTITION BY a.workspace_id, a.destination_id, coalesce(a.item_position, 0::smallint)
                 ORDER BY a.attempt_no DESC);
 
-CREATE TEMP TABLE judged ON COMMIT DROP AS
+CREATE TEMP TABLE judged AS
 SELECT p.*, s.id AS attempt_id, s.post_version AS sent_version, s.public_send_at, s.outcome, s.error_code,
        s.error_message, s.retry_after, s.finished_at, coalesce(s.unclear_before, false) AS unclear_before,
        CASE
@@ -178,6 +181,7 @@ SELECT j.workspace_id, j.destination_id, j.position,
      LIMIT 1) shown ON true
  WHERE j.verdict <> 'skipped';
 
+DROP TABLE pg_temp.judged, pg_temp.sent, pg_temp.parts;
 DROP FUNCTION pg_temp.media_refs(jsonb, smallint);
 
 -- From here on only the broker says that a send has started.
