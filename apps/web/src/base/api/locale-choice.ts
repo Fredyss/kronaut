@@ -17,7 +17,8 @@ interface Change {
   readonly previous: string;
 }
 
-export function useLocaleChoice(client: Client): LocaleChoice {
+// `onPick` hears the language that the person picks here, and the earlier one when that can't be saved.
+export function useLocaleChoice(client: Client, onPick: (locale: Locale) => void): LocaleChoice {
   const queryClient = useQueryClient();
   const { queryKey } = meQuery(client);
   const me = useQuery({ ...meQuery(client), enabled: false }).data;
@@ -29,15 +30,17 @@ export function useLocaleChoice(client: Client): LocaleChoice {
   const save = useMutation({
     mutationFn: ({ locale }: Change) => authMeUpdate({ client, body: { locale } }),
     onError: (error, { locale, previous }) => {
-      queryClient.setQueryData(queryKey, (old: Me | undefined) =>
-        old?.user.locale === locale ? { ...old, user: { ...old.user, locale: previous } } : old,
-      );
+      if (queryClient.getQueryData(queryKey)?.user.locale === locale) {
+        setUserLocale(previous);
+        onPick(pickLocale(previous, browserLanguages()));
+      }
       if (!isUnauthenticated(error)) toast(m.locale_save_failed(), 'destructive');
     },
   });
   return {
     wanted: chosen ?? pickLocale(me?.user.locale, browserLanguages()),
     choose: (locale) => {
+      onPick(locale);
       if (me === undefined) {
         setChosen(locale);
         return;

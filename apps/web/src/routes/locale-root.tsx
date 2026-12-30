@@ -13,15 +13,17 @@ interface LocaleRootProps {
 }
 
 export function LocaleRoot({ router, client }: LocaleRootProps) {
-  const { wanted: chosen, choose } = useLocaleChoice(client);
   const [locale, setLocale] = useState<Locale | null>(null);
   // A language from another tab can arrive with any answer, and a new one builds the page again.
   // One that the person picks here doesn't wait, and neither does the way back when it can't be saved.
-  const [picked, setPicked] = useState<readonly Locale[]>([]);
+  const [picked, setPicked] = useState<Locale | null>(null);
+  const { wanted: chosen, choose } = useLocaleChoice(client, setPicked);
   const hold = useHeld();
-  const mustWait = hold !== null && !(hold === 'notice' && picked.includes(chosen));
+  const mustWait = hold !== null && !(hold === 'notice' && picked === chosen);
   const wanted = mustWait && locale !== null ? locale : chosen;
   if (locale !== wanted && isLoaded(wanted)) setLocale(wanted);
+  // It counts once: the same language can come from another tab later.
+  if (picked !== null && picked === locale) setPicked(null);
   useEffect(() => {
     if (isLoaded(wanted)) return;
     let live = true;
@@ -42,12 +44,8 @@ export function LocaleRoot({ router, client }: LocaleRootProps) {
   }, [locale]);
   if (locale === null) return null;
   applyLocale(locale);
-  const pick = (next: Locale) => {
-    setPicked([next, chosen]);
-    choose(next);
-  };
   return (
-    <LocaleContext value={{ locale, choose: pick }}>
+    <LocaleContext value={{ locale, choose }}>
       <RouterProvider key={locale} router={router} />
     </LocaleContext>
   );

@@ -221,6 +221,14 @@ describe.each(
     expect(sessionEnded()).toEqual(ended.late);
   });
 
+  it('is nothing to the next person after a session that ended later', () => {
+    worksLater();
+    sessionEnded();
+    recallChanges();
+    worksNow();
+    expect(saidOn()).toEqual([]);
+  });
+
   it('is said nowhere else after the sign-in page', () => {
     sessionEnded();
     worksNow();
