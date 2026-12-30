@@ -249,6 +249,7 @@ interface Row {
   readonly basis: string | null;
   readonly resent: boolean;
   readonly has_send: boolean;
+  readonly opened: boolean;
   readonly remote_id: string | null;
   readonly refusal: unknown;
   readonly rendered_text: string | null;
@@ -289,6 +290,7 @@ beforeAll(async () => {
   rows = await query<Row>(
     url,
     `select right(destination_id::text, 3)::int - 100 as n, position, state, basis, resent, send_id is not null as has_send,
+            opened_at is not null as opened,
             remote_id, refusal, rendered_text, provider_state, settings, media, encode(content_hash, 'hex') as hash,
             attempt_id, frozen_at is not distinct from (
               select d.frozen_at from post_destinations d where d.id = destination_id) as as_frozen
@@ -388,6 +390,14 @@ it.each([
     hash: '02'.repeat(32),
     as_frozen: true,
   });
+});
+
+// The cleanup after a deleted post keeps a record for 180 days from there, and drops one that never started at once.
+it('knows when a refused or absent part was sent, and that a new one never was', () => {
+  const opened = (basis: string | null) =>
+    new Set(rows.filter((row) => row.basis === basis).map((row) => row.opened));
+  for (const basis of ['refused', 'absent', null]) expect(opened(basis)).toEqual(new Set([true]));
+  expect(opened('new')).toEqual(new Set([false]));
 });
 
 it('describes an open part by the revision that was sent, without the text of a later one', () => {

@@ -27,7 +27,7 @@ function attemptsOf(trx: TenantDb, claimed: Claimed) {
   const { workspaceId, id } = claimed.job;
   return trx
     .selectFrom('publish_attempts')
-    .select('started_at')
+    .select('finished_at')
     .where('workspace_id', '=', workspaceId)
     .where('destination_id', '=', id)
     .where((eb) =>
@@ -37,6 +37,7 @@ function attemptsOf(trx: TenantDb, claimed: Claimed) {
     );
 }
 
+// From the first time the network said that it is still processing. The wait and the upload before that don't count.
 async function asyncElapsedMs(
   trx: TenantDb,
   claimed: Claimed,
@@ -50,7 +51,7 @@ async function asyncElapsedMs(
   const row =
     counted ?? (await attemptsOf(trx, claimed).orderBy('attempt_no').limit(1).executeTakeFirst());
   if (row === undefined) return null;
-  return now.epochMilliseconds - new Date(row.started_at).getTime();
+  return row.finished_at === null ? 0 : now.epochMilliseconds - row.finished_at.getTime();
 }
 
 // A closed workspace stops its posts without a member's cancel, and a refused step says only that it was canceled.

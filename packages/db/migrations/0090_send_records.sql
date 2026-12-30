@@ -161,7 +161,8 @@ SELECT j.workspace_id, j.destination_id, j.position,
        CASE WHEN j.verdict IN ('confirmed','open') THEN gen_random_uuid() END,
        j.attempt_id,
        CASE WHEN j.verdict IN ('confirmed','open')
-            THEN coalesce(j.public_send_at, j.send_started_at, j.published_at, now()) END,
+            THEN coalesce(j.public_send_at, j.send_started_at, j.published_at, now())
+            WHEN j.verdict IN ('refused','absent') THEN j.public_send_at END,
        CASE WHEN j.verdict <> 'open' THEN coalesce(j.confirmed_at, j.published_at, j.finished_at) END,
        CASE WHEN j.verdict = 'confirmed' THEN j.remote_id END,
        CASE WHEN j.verdict = 'confirmed' THEN j.remote_url END,

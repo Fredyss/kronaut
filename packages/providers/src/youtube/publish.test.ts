@@ -106,7 +106,7 @@ describe('youtube publish', () => {
     });
     expect(calls[0]?.body).toBeUndefined();
     expect(calls[1]?.headers['Content-Range']).toBe(`bytes ${CHUNK_BYTES}-${SIZE - 1}/${SIZE}`);
-    expect(events[0]).toBe('step:upload_video');
+    expect(events.slice(0, 2)).toEqual([`request:PUT ${SESSION}`, 'step:upload_video']);
     expect(events.filter((event) => event === 'step:upload_video')).toHaveLength(1);
     expect(checkpoints).toEqual([done]);
   });
@@ -122,10 +122,25 @@ describe('youtube publish', () => {
 
   it('reads the file of a resumed upload before the send starts again', async () => {
     const read = () => Promise.reject(permanent('file_changed'));
-    const { error, events, calls } = await publish([], { state: sent, read });
+    const { error, events } = await publish([resumeIncomplete()], { state: sent, read });
     expect(error).toEqual({ kind: 'permanent', code: 'file_changed' });
-    expect(events).toEqual([]);
-    expect(calls).toEqual([]);
+    expect(events).toEqual([`request:PUT ${SESSION}`]);
+  });
+
+  it('needs no file when the resumed upload turns out to be complete', async () => {
+    const read = () => Promise.reject(permanent('file_changed'));
+    const { result, events } = await publish([uploaded()], { state: sent, read });
+    expect(result).toEqual({ kind: 'published', remoteId: VIDEO_ID, url: WATCH });
+    expect(events).toEqual([`request:PUT ${SESSION}`, 'checkpoint']);
+  });
+
+  it.each([
+    ['refuses the token', googleError(401, 'authError', 'PUT', SESSION), 'auth_expired'],
+    ['has an error', { ...uploaded(), status: 500 }, 'transient'],
+  ])('starts no send when the status query %s', async (_name, exchange, kind) => {
+    const { error, events } = await publish([exchange], { state: sent });
+    expect(error?.kind).toBe(kind);
+    expect(events).toEqual([`request:PUT ${SESSION}`]);
   });
 
   it('finishes without sending when the status query says the upload completed', async () => {
@@ -153,8 +168,9 @@ describe('youtube publish', () => {
 
   it('never re-uploads when the session expired after the send began', async () => {
     const expired = { method: 'PUT', url: SESSION, status: 404 };
-    const { error, calls, checkpoints } = await publish([expired], { state: sent });
+    const { error, calls, checkpoints, events } = await publish([expired], { state: sent });
     expect(error).toEqual({ kind: 'ambiguous', detail: 'upload_session_expired' });
+    expect(events.at(-1)).toBe('step:upload_video');
     expect(calls).toHaveLength(1);
     expect(checkpoints).toEqual([]);
   });
@@ -262,7 +278,7 @@ describe('youtube publish', () => {
     expect(runs.map(({ error }) => error?.kind)).toEqual([
       undefined,
       'ambiguous',
-      'ambiguous',
+      'transient',
       'ambiguous',
       'ambiguous',
     ]);

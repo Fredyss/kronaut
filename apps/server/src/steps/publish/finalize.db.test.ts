@@ -4,10 +4,12 @@ import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditsAbout } from '../../access/audit/testing.ts';
 import { BACKOFF_BASE_MS } from './backoff.ts';
+import { runPublish } from './task.ts';
 import {
   audits,
   CLI,
   createApp,
+  deps,
   fake,
   owner,
   publish,
@@ -18,6 +20,7 @@ import {
   startHarness,
   stopHarness,
   updateDestination,
+  workspaceId,
 } from './testing/harness.ts';
 import type { Seeded } from './testing.ts';
 
@@ -139,6 +142,29 @@ describe('publish job', () => {
       [1, true, 'retry_not_sent'],
       [2, false, 'ok'],
     ]);
+  });
+
+  it('gives up on a processing post by the time since the network said so, not since the claim', async () => {
+    const seeded = await seed();
+    const claimedLongAgo = () =>
+      owner.withActor(SYSTEM, async (trx) => {
+        await sql`update publish_attempts set started_at = now() - interval '2 hours'
+                   where destination_id = ${seeded.destinationId}`.execute(trx);
+      });
+    fake.script({ kind: 'pending', pollAfterMs: 1000, before: claimedLongAgo });
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'retry_wait',
+      state_reason: 'provider_processing',
+    });
+    await updateDestination(seeded, sql`run_at = now() - interval '1 second'`);
+    fake.script({ kind: 'pending', pollAfterMs: 1000 });
+    const now = () => deps.now().add({ hours: 2 });
+    await runPublish({ ...deps, now }, { workspaceId, id: seeded.destinationId });
+    expect(await destination(seeded)).toMatchObject({
+      state: 'failed',
+      state_reason: 'async_give_up',
+    });
   });
 
   it('verifies an ambiguous public step and retries an ambiguous private one (PUB-01)', async () => {

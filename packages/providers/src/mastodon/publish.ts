@@ -73,21 +73,26 @@ function statusForm({ item, inReplyTo }: CheckedItem, state: State): string {
   return form.toString();
 }
 
+function statusRequest(input: Input, checked: CheckedItem, state: State) {
+  return {
+    url: endpoint(input, '/api/v1/statuses'),
+    init: {
+      method: 'POST',
+      headers: {
+        ...authorized(input),
+        'content-type': 'application/x-www-form-urlencoded',
+        'idempotency-key': idempotencyKey(input.destinationId, checked.item.position),
+      },
+      body: statusForm(checked, state),
+    },
+  };
+}
+
 async function createStatus(
   ctx: PublishContext,
-  input: Input,
-  checked: CheckedItem,
-  state: State,
+  { url: target, init }: ReturnType<typeof statusRequest>,
 ): Promise<NonNullable<State['status']>> {
-  const response = await send(ctx, 'public', endpoint(input, '/api/v1/statuses'), {
-    method: 'POST',
-    headers: {
-      ...authorized(input),
-      'content-type': 'application/x-www-form-urlencoded',
-      'idempotency-key': idempotencyKey(input.destinationId, checked.item.position),
-    },
-    body: statusForm(checked, state),
-  });
+  const response = await send(ctx, 'public', target, init);
   if (response.status !== 200) throw failureOf(ctx, response, 'public', 'status_invalid');
   const { id, url } = await readJson(response, status, 'public');
   const link = httpsUrl(url);
@@ -110,8 +115,9 @@ export async function publishStatus(ctx: PublishContext, input: Input): Promise<
   await ctx.step('upload_media');
   const uploaded = await uploadMedia(ctx, input, item, state);
   if (uploaded.kind === 'pending') return { kind: 'pending', pollAfterMs };
+  const request = statusRequest(input, checked, uploaded.state);
   const sent = await beginPublicSend(ctx, 'create_status', uploaded.state);
-  const posted = await createStatus(ctx, input, checked, sent);
+  const posted = await createStatus(ctx, request);
   await save(ctx, { ...sent, status: posted });
   return published(posted);
 }

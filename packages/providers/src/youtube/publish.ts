@@ -26,6 +26,7 @@ import {
 
 type Input = PublishInput<YoutubeCredentials, YoutubeSettings>;
 
+const UPLOAD_STEP = 'upload_video';
 const WATCH_URL = 'https://www.youtube.com/watch?v=';
 
 const youtubeState = z.object({
@@ -86,22 +87,29 @@ async function completed(ctx: PublishContext, state: State, id: string): Promise
   return { kind: 'published', ...watch(id) };
 }
 
-async function start(upload: Upload, state: State, metadata: unknown): Promise<Opened> {
+async function start(upload: Upload, metadata: unknown): Promise<Opened> {
   const uri = await initiate(upload, metadata);
-  const opened = { ...state, sessionUri: uri.href };
+  const opened = { sessionUri: uri.href };
   await upload.ctx.checkpoint(opened);
   return { session: { ...upload, uri }, offset: 0, state: opened };
 }
 
+// Sends no byte of the video, so it may still end the run as not sent.
 async function open(upload: Upload, state: State, metadata: unknown): Promise<Opened | string> {
-  if (state.sessionUri === undefined) return start(upload, state, metadata);
+  if (state.sessionUri === undefined) return start(upload, metadata);
   const session = { ...upload, uri: sessionTarget(state.sessionUri) };
-  const progress = await queryStatus(session, state.sentAt === undefined ? 'private' : 'public');
+  const progress = await queryStatus(session, 'private');
   if (progress.kind === 'done') return progress.videoId;
   if (progress.kind === 'incomplete') return { session, offset: progress.offset, state };
-  if (state.sentAt !== undefined)
-    throw new ProviderFailure({ kind: 'ambiguous', detail: 'upload_session_expired' });
-  return start(upload, {}, metadata);
+  if (state.sentAt === undefined) return start(upload, metadata);
+  await upload.ctx.step(UPLOAD_STEP);
+  throw new ProviderFailure({ kind: 'ambiguous', detail: 'upload_session_expired' });
+}
+
+async function beginUpload(ctx: PublishContext, state: State): Promise<State> {
+  if (state.sentAt === undefined) return beginPublicSend(ctx, UPLOAD_STEP, state);
+  await ctx.step(UPLOAD_STEP);
+  return state;
 }
 
 export async function publishVideo(ctx: PublishContext, input: Input): Promise<PublishOutcome> {
@@ -109,15 +117,11 @@ export async function publishVideo(ctx: PublishContext, input: Input): Promise<P
   const initial = stateOf(input.state);
   if (initial.videoId !== undefined) return { kind: 'published', ...watch(initial.videoId) };
   const metadata = metadataOf(input.settings, video);
-  const bytes = await ctx.media.read(video.ref.id);
-  if (initial.sentAt !== undefined) await ctx.step('upload_video');
-  const upload: Upload = { ctx, token: input.credentials.accessToken, total: bytes.byteLength };
+  const upload: Upload = { ctx, token: input.credentials.accessToken, total: video.ref.bytes };
   const opened = await open(upload, initial, metadata);
   if (typeof opened === 'string') return completed(ctx, initial, opened);
-  const state =
-    opened.state.sentAt === undefined
-      ? await beginPublicSend(ctx, 'upload_video', opened.state)
-      : opened.state;
+  const bytes = await ctx.media.read(video.ref.id);
+  const state = await beginUpload(ctx, opened.state);
   return completed(ctx, state, await sendChunks(opened.session, bytes, opened.offset));
 }
 

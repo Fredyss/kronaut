@@ -76,7 +76,7 @@ Every call that connects a channel, asks for its live options or capabilities, r
 **ctx**
 
 - egress `http`: rate-limited, retry-aware, redacted logs. `request()` takes an optional `timeoutMs` for one slow call (a large upload); egress clamps it between the 30 s provider default and 10 minutes, and it never shortens the default.
-- `media.signedUrl()` / `media.read()`. Only for the files the post names; `read()` waits for room in memory and checks each file against its frozen SHA-256. Call it before the public step: once a send has started, a changed file or a stop no longer ends the run as not sent.
+- `media.signedUrl()` / `media.read()`. Only for the files the post names; `read()` waits for room in memory and checks each file against its frozen SHA-256. Read the files, build the request and ask for the state of an earlier upload before the public step: once a send has started, a failure there no longer ends the run as not sent.
 - `checkpoint()`, which stores the part's working state in the send record after each step. The app can't read it, since an upload address in it is as good as a secret.
 - `logger`.
 - Providers never touch the DB.
