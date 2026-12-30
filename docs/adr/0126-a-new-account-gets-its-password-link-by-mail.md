@@ -30,7 +30,7 @@ The operator had to pass each link on by hand, within 15 minutes, over whatever 
 ## Consequences
 
 - Whoever reads the mailbox first within 72 hours can take the new account. The person then finds that their link no longer works and asks the operator.
-- A mistyped address gives a stranger an empty account, unless something in front of the instance, such as Cloudflare Access, keeps them out. To end a mailed link early, the operator prints one with `reset-password` and sets a password with it. Do that too before adding an address to the instance admins within 72 hours of making its account.
+- A mistyped address gives a stranger an empty account, unless something in front of the instance, such as Cloudflare Access, keeps them out. To end a mailed link early, the operator prints one with `reset-password` and sets a password with it. Do that too before adding an address to the instance admins while its account has no password.
 
 ## Revisit when
 
