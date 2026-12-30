@@ -117,6 +117,24 @@ afterAll(async () => {
   await test?.stop();
 });
 
+describe('the excerpt of a best post', () => {
+  it('is the text its channel published, its own version included', async () => {
+    const [own, common] = [
+      await publishOne('own-version', undefined, undefined, 'Vlastný text kanála'),
+      await publishOne('common-version'),
+    ];
+    await moveTo(own, '2025-03-10T12:00:00Z');
+    await moveTo(common, '2025-03-11T12:00:00Z');
+    await observe(own, { likes: 3 });
+    await observe(common, { likes: 1 });
+    const { topPosts } = await month('from=2025-03-01&to=2025-03-31');
+    expect(topPosts.map((post) => [post.channelId, post.excerpt])).toEqual([
+      [own.channel, 'Vlastný text kanála'],
+      [common.channel, 'Ahoj'],
+    ]);
+  });
+});
+
 describe('ranking the top posts', () => {
   it('breaks a tie on engagements and views by destination id', async () => {
     const a = await published('tie a', '2027-03-10T12:00:00Z', { likes: 4, views: 10 });
