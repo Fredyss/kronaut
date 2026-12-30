@@ -6,6 +6,8 @@ import { POSTGRES_IMAGE } from './testing.ts';
 
 const W = '01900000-0000-7000-8000-000000000ab1';
 const ACCOUNT = '01900000-0000-7000-8000-000000000900';
+// A channel has one running send at a time.
+const SECOND_ACCOUNT = '01900000-0000-7000-8000-000000000903';
 const VARIANT = '01900000-0000-7000-8000-000000000901';
 const ASSET = '01900000-0000-7000-8000-000000000902';
 const id = (n: number) => `01900000-0000-7000-8000-000000000${n}`;
@@ -29,6 +31,7 @@ interface Seed {
   readonly state: string;
   readonly reason?: string;
   readonly remoteId?: string;
+  readonly account?: string;
   readonly items?: readonly Item[];
   readonly attempts?: readonly Attempt[];
 }
@@ -94,17 +97,19 @@ function attempt(n: number, a: Attempt, index: number): string {
         ${text(a.outcome)}, ${position ?? 'null'}, ${a.outcome === 'ok' ? 'null' : `'E'`});`;
 }
 
-function seeded({ n, state, reason, remoteId, items = [], attempts = [] }: Seed): string {
+function seeded(seed: Seed): string {
+  const { n, state, reason, remoteId, account = ACCOUNT, items = [], attempts = [] } = seed;
   return `insert into posts (workspace_id, id, origin) values ('${W}', '${id(n)}', 'ui');
     ${revision(n, 1)} ${revision(n, 2)}
     insert into post_destinations (workspace_id, id, post_id, social_account_id, provider, account_label,
         publish_type, selection_source, state, state_reason, frozen_post_version, frozen_at, remote_id, provider_state)
-      values ('${W}', '${id(n + 100)}', '${id(n)}', '${ACCOUNT}', 'mastodon', 'X', 'post', 'manual', '${state}',
+      values ('${W}', '${id(n + 100)}', '${id(n)}', '${account}', 'mastodon', 'X', 'post', 'manual', '${state}',
         ${text(reason)}, 2, now(), ${text(remoteId)}, '{"upload":"u"}');
     ${items.map((entry, position) => item(n, entry, position)).join('\n')}
     ${attempts.map((entry, index) => attempt(n, entry, index)).join('\n')}`;
 }
 
+// The version before this one leaves the item `sending` while a refused or absent send waits for its next try.
 const SEEDS: readonly Seed[] = [
   {
     n: 101,
@@ -134,15 +139,24 @@ const SEEDS: readonly Seed[] = [
   {
     n: 106,
     state: 'retry_wait',
-    items: [{ state: 'pending' }],
-    attempts: [{ outcome: 'unconfirmed' }, { outcome: 'rate_limited' }],
+    reason: 'rate_limited',
+    items: [{ state: 'sending' }],
+    attempts: [
+      { outcome: 'unconfirmed' },
+      { kind: 'verify', outcome: 'verify_absent', sent: false },
+      { outcome: 'rate_limited' },
+    ],
   },
   {
     n: 107,
     state: 'retry_wait',
     reason: 'absent_verified',
-    items: [{ state: 'pending' }],
-    attempts: [{ outcome: 'unconfirmed' }, { kind: 'verify', outcome: 'verify_absent' }],
+    items: [{ state: 'sending' }],
+    attempts: [
+      { outcome: 'retry_not_sent', sent: false },
+      { outcome: 'unconfirmed' },
+      { kind: 'verify', outcome: 'verify_absent', sent: false },
+    ],
   },
   {
     n: 108,
@@ -154,7 +168,7 @@ const SEEDS: readonly Seed[] = [
   {
     n: 109,
     state: 'retry_wait',
-    items: [{ state: 'pending' }],
+    items: [{ state: 'sending' }],
     attempts: [{ outcome: 'interrupted' }],
   },
   {
@@ -195,8 +209,36 @@ const SEEDS: readonly Seed[] = [
     n: 117,
     state: 'retry_wait',
     reason: 'rate_limited',
-    items: [{ state: 'confirmed', remoteId: 'r17' }, { state: 'pending' }, { state: 'pending' }],
-    attempts: [{ outcome: 'ok' }, { outcome: 'rate_limited', position: 1 }],
+    items: [{ state: 'confirmed', remoteId: 'r17' }, { state: 'sending' }, { state: 'pending' }],
+    attempts: [
+      { outcome: 'ok' },
+      { outcome: 'retry_not_sent', sent: false, position: 1 },
+      { outcome: 'rate_limited', position: 1 },
+    ],
+  },
+  {
+    n: 118,
+    state: 'retry_wait',
+    reason: 'transient_error',
+    items: [{ state: 'sending' }],
+    attempts: [{ outcome: 'retry_not_sent' }, { outcome: 'retry_not_sent' }],
+  },
+  {
+    n: 119,
+    state: 'blocked',
+    reason: 'account_disconnected',
+    items: [{ state: 'sending' }],
+    attempts: [{ outcome: 'retry_not_sent' }],
+  },
+  {
+    n: 120,
+    state: 'publishing',
+    account: SECOND_ACCOUNT,
+    items: [{ state: 'pending' }],
+    attempts: [
+      { outcome: 'retry_not_sent', sent: false },
+      { outcome: null, sent: false },
+    ],
   },
 ];
 
@@ -239,7 +281,8 @@ beforeAll(async () => {
        values ('${W}', '${id(990)}', 'w', 'W', 'UTC', 'en');
      insert into social_accounts (workspace_id, id, provider, provider_app_id, provider_account_id, account_kind,
          handle, display_name)
-       values ('${W}', '${ACCOUNT}', 'mastodon', '${id(991)}', 'a', 'user', 'x', 'X');
+       values ('${W}', '${ACCOUNT}', 'mastodon', '${id(991)}', 'a', 'user', 'x', 'X'),
+              ('${W}', '${SECOND_ACCOUNT}', 'mastodon', '${id(991)}', 'b', 'user', 'y', 'Y');
      ${SEEDS.map(seeded).join('\n')} commit;`,
   );
   await migrate({ connectionString: url });
@@ -299,6 +342,18 @@ describe('a part gets the record its history allows', () => {
       ],
     ],
     ['two sends that may both be live', 116, [[0, 'open', null, true]]],
+    [
+      'a chain whose second part waits after a refusal',
+      117,
+      [
+        [0, 'confirmed', null, false],
+        [1, 'ready', 'refused', false],
+        [2, 'ready', 'new', false],
+      ],
+    ],
+    ['a send that waits after two temporary refusals', 118, [[0, 'ready', 'refused', false]]],
+    ['a send the old version left in flight when it was blocked', 119, [[0, 'open', null, false]]],
+    ['a run that was stopped before its send', 120, [[0, 'ready', 'new', false]]],
   ])('%s', (_title, n, expected) => {
     expect(verdicts(n)).toEqual(expected);
   });
@@ -322,6 +377,7 @@ it('hands the working state only to the part that is still being sent', () => {
 // The retry asks the network about the earlier upload, and only a record that is as frozen keeps its state.
 it.each([
   ['refused', 117, 1],
+  ['refused', 118, 0],
   ['absent', 107, 0],
 ])('lets the retry of a part that was %s go on with the earlier upload', (basis, n, position) => {
   expect(only(n, position)).toMatchObject({

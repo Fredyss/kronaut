@@ -126,7 +126,9 @@ SELECT p.*, s.id AS attempt_id, s.post_version AS sent_version, s.public_send_at
        CASE
          WHEN p.item_state = 'confirmed' OR (p.position = 0 AND p.dest_state = 'published' AND p.remote_id IS NOT NULL)
            THEN 'confirmed'
-         WHEN p.item_state IN ('sending','unconfirmed')
+         WHEN p.item_state = 'unconfirmed'
+           -- A refusal that is tried again leaves the item in flight until the next claim.
+           OR (p.item_state = 'sending' AND NOT (p.is_current AND p.dest_state = 'retry_wait'))
            OR (p.is_current AND p.dest_state IN ('verifying','unconfirmed')) THEN 'open'
          WHEN s.unclear_before THEN 'open'
          WHEN p.is_current AND p.dest_state = 'retry_wait' AND p.state_reason = 'absent_verified' THEN 'absent'

@@ -108,7 +108,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 3. **When the broker is down,** Settings → System says so, and connecting a channel or saving a key answers 503 `unavailable`.
 4. **Scheduling a part that may already be live asks a person first,** however it is scheduled. See [Send again](#send-again).
 
-`workspace.tidy` runs daily for each workspace, called by the app's retention job. It empties a webhook's previous secret once its 24 hours are over, deletes `short_links` after 90 days, expired `channel_connects`, prepared re-sends whose `send_id` is no longer the open one, and send records as [Erasure](#erasure) says.
+`workspace.tidy` runs daily for each workspace, called by the app's retention job. It empties a webhook's previous secret once its 24 hours are over, deletes `short_links` after 90 days, expired `channel_connects`, prepared re-sends whose `send_id` is no longer the open one, whose confirmation is withdrawn or whose post is deleted, and send records as [Erasure](#erasure) says.
 
 ## Guarded columns and tables
 
@@ -332,7 +332,7 @@ The first matching line counts for each part. An attempt without an `item_positi
 | Found at the migration | Record |
 | --- | --- |
 | The part is `confirmed`, or it is the main post of a published destination with a remote id | `confirmed` with its id, link and anchor |
-| The part is `sending` or `unconfirmed`, or it is the current part of a destination that is `verifying` or `unconfirmed` | `open` |
+| The part is `sending` or `unconfirmed`, or it is the current part of a destination that is `verifying` or `unconfirmed`. Not the current part in `sending` while its destination is in `retry_wait`: the old version leaves it so after a refusal, and the lines below decide | `open` |
 | Before the newest attempt with a `public_send_at` there is another one that didn't end `permanent`, `rate_limited` or `retry_not_sent` | `open`, `resent` |
 | The destination waits in `retry_wait` because a check found the post absent | `ready`, `absent` |
 | The newest attempt with a `public_send_at` ended `permanent`, `rate_limited` or `retry_not_sent` | `ready`, `refused` |
