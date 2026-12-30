@@ -25,7 +25,7 @@ import {
 } from './proof.ts';
 import { revokeSession } from './revoke-sessions.ts';
 import type { AuthDeps } from './routes.ts';
-import { type LockedAccount, lockAccount } from './second-factor/account.ts';
+import { type LockedAccount, lockAccount, readFactors } from './second-factor/account.ts';
 import {
   LOCKED_OUT,
   PASSKEY_REFUSED,
@@ -117,6 +117,14 @@ async function confirm(
     detail: { method },
   });
   return at;
+}
+
+// Without a lock, so only for what may be answered before the line of proofs. The lock judges it again.
+export async function factorsBeforeLock(deps: AuthDeps, session: SessionInfo) {
+  const { userId } = session;
+  return await deps.db.withActor(actorOf(session), (trx) =>
+    readFactors(trx, userId, rpIdOf(deps.publicBaseUrl)),
+  );
 }
 
 // Holding both rows serialises attempts, so parallel guesses cannot outrun the lockout.

@@ -25,6 +25,7 @@ import {
   type SetupRig,
   setupRig,
   signIn,
+  whileLineIsFull,
   withFactor,
 } from './testing/setup-rig.ts';
 import { codeCounts } from './testing.ts';
@@ -414,6 +415,18 @@ describe('wrong passwords and codes on the factor routes (AUTH-06)', () => {
       expect((await post(rig, path, wrong, who.cookie)).status).toBe(422);
     },
   );
+});
+
+describe('requests that check no password (AUTH-06)', () => {
+  it.each([
+    ['totp/start', 403],
+    ['totp/remove', 409],
+    ['recovery-codes', 409],
+  ])('take no place in the line of proofs without a second factor: %s', async (path, status) => {
+    const who = await newPerson(rig, `no-line-${path.replace('/', '-')}`);
+    const send = () => post(rig, path, { password: WRONG }, who.cookie);
+    expect((await whileLineIsFull(who.id, send)).status).toBe(status);
+  });
 });
 
 describe('what the server writes down about a setup (SEC-01)', () => {

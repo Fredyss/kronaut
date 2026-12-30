@@ -2,9 +2,8 @@ import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { SessionInfo } from '../../../base/http/request.ts';
-import { countPasskeys } from '../passkeys/passkey-store.ts';
 import { readSetupRight } from '../session.ts';
-import { readAppState, secondFactorOf } from './account.ts';
+import { readFactors } from './account.ts';
 
 export const SecondFactorSchema = z.object({
   state: z.enum(['working', 'stuck', 'none']),
@@ -46,9 +45,7 @@ export async function readFactorState(
   { userId, sessionId }: SessionInfo,
   { now, rpId }: { readonly now: Temporal.Instant; readonly rpId: string },
 ): Promise<FactorState> {
-  const totp = await readAppState(trx, userId);
-  const passkeys = await countPasskeys(trx, userId, rpId);
-  const state = secondFactorOf(totp, passkeys);
+  const { app: totp, passkeys, secondFactor: state } = await readFactors(trx, userId, rpId);
   const hasFactor = state !== 'none';
   const until = await setupRightUntil(trx, sessionId, { hasFactor, now });
   const setupUntil = until?.toISOString() ?? null;
