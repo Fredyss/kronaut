@@ -43,11 +43,14 @@ describe('a request that crosses a new session cookie', () => {
     expect(sent).toHaveLength(2);
   });
 
-  it('is sent again when it signs out', async () => {
-    const { sent, post } = setup([401, 200]);
-    expect(await post('/v1/auth/logout')).toBe(200);
-    expect(sent).toHaveLength(2);
-  });
+  it.each(['logout', 'passkey-proof/options'])(
+    'is sent again where a 401 is no wrong password: %s',
+    async (path) => {
+      const { sent, post } = setup([401, 200]);
+      expect(await post(`/v1/auth/${path}`)).toBe(200);
+      expect(sent).toHaveLength(2);
+    },
+  );
 
   it.each([403, 409, 500])('is not sent again after a %i', async (status) => {
     const { sent, post } = setup([status, 200]);

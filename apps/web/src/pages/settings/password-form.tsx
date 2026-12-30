@@ -16,7 +16,7 @@ import {
   passwordProblem,
   policyMessage,
 } from '../../records/auth/password-policy.ts';
-import { type ProofWays, useProofWays } from '../../records/auth/second-factor.ts';
+import { type ProofWays, useProofWays, type Way, wayOf } from '../../records/auth/second-factor.ts';
 import { SetUpLink, stalePasskeysText } from '../../records/auth/stale-passkeys.tsx';
 
 interface Problems {
@@ -95,13 +95,13 @@ interface Typed {
   readonly next: string;
 }
 
-interface Way {
+interface Asked {
   readonly passkey: boolean;
   readonly coded: boolean;
 }
 
 function useChangePassword(
-  { passkey, coded }: Way,
+  { passkey, coded }: Asked,
   onProblems: (problems: Problems) => void,
   onDone: () => void,
 ) {
@@ -144,7 +144,7 @@ function submitLabel(passkey: boolean, pending: boolean): string {
 
 interface ProofFieldsProps {
   readonly typed: Typed;
-  readonly way: Way;
+  readonly way: Asked;
   readonly appOff: boolean;
   readonly error: string | undefined;
   readonly inputRef: RefObject<HTMLInputElement | null>;
@@ -169,7 +169,7 @@ function ProofFields({ typed, way, appOff, error, inputRef, onType }: ProofField
   );
 }
 
-function useTypedPassword(way: Way, onDone: () => void) {
+function useTypedPassword(way: Asked, onDone: () => void) {
   const [typed, setTyped] = useState<Typed>({ current: '', code: '', next: '' });
   const [repeat, setRepeat] = useState('');
   const [problems, setProblems] = useState<Problems>({});
@@ -195,8 +195,8 @@ function useTypedPassword(way: Way, onDone: () => void) {
 }
 
 function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): void }) {
-  const [typing, setTyping] = useState(false);
-  const way = { passkey: ways.passkey && !typing, coded: ways.typed !== 'password' };
+  const [picked, setPicked] = useState<Way | null>(null);
+  const way = { passkey: wayOf(ways, picked) === 'passkey', coded: ways.typed !== 'password' };
   const form = useTypedPassword(way, onDone);
   const { typed, problems, isPending } = form;
   const first = useRef<HTMLInputElement>(null);
@@ -239,7 +239,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
             size="sm"
             variant="ghost"
             onClick={() => {
-              setTyping(!typing);
+              setPicked(way.passkey ? 'typed' : 'passkey');
               form.setProblems({});
             }}
           >

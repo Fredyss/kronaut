@@ -205,6 +205,15 @@ describe('a right that ended meanwhile (AUTH-06)', () => {
   });
 });
 
+describe('a person with only stale passkeys (AUTH-07)', () => {
+  it('is told how to get the right, not offered a link that is never sent', async () => {
+    const stale = { ...NONE, state: 'stuck' as const, passkeys: { counting: 0, stale: 1 } };
+    mount('/second-factor', stale);
+    expect(await screen.findByText(/were made for another address/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Email me the link' })).toBeNull();
+  });
+});
+
 describe('opening a setup link (AUTH-06)', () => {
   it('takes the token out of the address and goes on to the setup', async () => {
     const { sent, history, become } = mount('/setup-link#token=kro_sul_1', null, {

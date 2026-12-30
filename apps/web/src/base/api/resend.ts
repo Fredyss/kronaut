@@ -2,7 +2,7 @@ import type { Client } from '@kronaut/sdk';
 
 const NEW_COOKIE_MS = 500;
 // Here a 401 can be the answer to a wrong password or code, and sending that again would count twice.
-const PROOF_PATH = /^\/v1\/auth\/(?!logout$)/;
+const PROOF_PATH = /^\/v1\/auth\/(?!(?:logout|passkey-proof\/options)$)/;
 
 function mayResend(request: Request): boolean {
   if (PROOF_PATH.test(new URL(request.url).pathname)) return false;

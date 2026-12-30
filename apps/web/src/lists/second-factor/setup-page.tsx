@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
+import { m as common } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/settings.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { MailLink } from './mail-link.tsx';
@@ -33,6 +34,16 @@ function StartStep({ factor, onStarted, onLeave }: StartStepProps) {
       >
         <p className="text-sm">{m.factor_replace_body()}</p>
       </ProofForm>
+    );
+  }
+  if (factor.setupUntil === null && factor.state === 'stuck') {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-sm">{common.reauth_passkey_stale()}</p>
+        <Button type="button" size="sm" variant="ghost" className="self-start" onClick={onLeave}>
+          {m.factor_later()}
+        </Button>
+      </div>
     );
   }
   if (factor.setupUntil === null) {

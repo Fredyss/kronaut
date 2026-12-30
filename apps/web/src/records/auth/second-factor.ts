@@ -16,6 +16,14 @@ export interface ProofWays {
   readonly setUp: boolean;
 }
 
+export type Way = 'passkey' | 'typed';
+
+// Wrong codes can switch the app off while the window is open, so what the person picked holds only while it works.
+export function wayOf({ passkey, typed }: ProofWays, picked: Way | null): Way {
+  if (!passkey) return 'typed';
+  return picked === 'typed' && typed !== 'none' ? 'typed' : 'passkey';
+}
+
 function useSecondFactor(): SecondFactor | undefined {
   const client = useApiClient();
   return useQuery(meQuery(client)).data?.secondFactor;
