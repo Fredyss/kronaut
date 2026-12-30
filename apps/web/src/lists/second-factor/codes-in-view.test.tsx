@@ -194,6 +194,8 @@ describe('signing out (AUTH-07)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
     await click('Sign out');
     await waitFor(() => expect(sent.at(-1)?.path).toBe('logout'));
+    // Leaving holds back every change until the sign-in page is there, also in the next test.
+    expect(await screen.findByLabelText('Email')).toBeTruthy();
   });
 });
 
