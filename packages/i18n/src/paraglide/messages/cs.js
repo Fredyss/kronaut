@@ -6,7 +6,7 @@
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
-/** @typedef {{ day: NonNullable<unknown> }} Analytics_Watch_UntilInputs */
+/** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -508,8 +508,8 @@ export const analytics_title = /** @type {(inputs: Analytics_TitleInputs) => Loc
 	return /** @type {LocalizedString} */ (`Statistiky`)
 };
 
-export const analytics_watch_until = /** @type {(inputs: Analytics_Watch_UntilInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů. Zahrnuje zhlédnutí přibližně do ${i?.day}.`)
+export const analytics_watch_late = /** @type {(inputs: Analytics_Watch_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů, takže v ní mohou chybět nejnovější zhlédnutí.`)
 };
 
 export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} */ () => {

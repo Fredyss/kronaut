@@ -58,15 +58,21 @@ export async function insightsOrNone(read: () => Promise<Insights>): Promise<Ins
 
 // The basic counts were already read, so a failed insights call must not cost them; a transient one writes nothing, so it can't overwrite earlier values with NULL.
 export async function extraInsights(
-  read: () => Promise<Insights>,
+  read: (names: InsightNames) => Promise<Insights>,
   names: InsightNames,
+  optional: InsightNames = {},
 ): Promise<PostMetrics> {
+  const all = { ...names, ...optional };
   try {
-    return insightMetrics(await read(), names);
+    return insightMetrics(await read(all), all);
   } catch (error) {
-    const { kind } = toProviderFailure(error, 'none').error;
-    if (kind === 'transient') return {};
-    if (kind === 'permanent') return insightMetrics(undefined, names);
+    const failure = toProviderFailure(error, 'none').error;
+    if (failure.kind === 'transient') return {};
+    // Meta refuses the whole request for one metric it doesn't know, so the others are asked for again without the optional ones.
+    if (failure.kind === 'permanent' && !noData(failure) && Object.keys(optional).length > 0) {
+      return { ...insightMetrics(undefined, optional), ...(await extraInsights(read, names)) };
+    }
+    if (failure.kind === 'permanent') return insightMetrics(undefined, all);
     throw error;
   }
 }

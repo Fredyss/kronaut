@@ -7,15 +7,10 @@ import { destinationOf, docOf, openPage, WS, waitingPost } from '../testing.tsx'
 afterEach(cleanup);
 
 const OBSERVED = '2026-12-23T11:00:00.000Z';
-const LATE =
-  'YouTube reports watch time 2 to 3 days late. It counts views up to about Dec 20, 2026.';
+const LATE = 'YouTube reports watch time 2 to 3 days late, so it can leave out the newest views.';
 const LIVE = { state: 'published', publishedAt: '2026-12-20T10:00:00.000Z' };
 
-function mount(
-  values: Readonly<Record<string, number | null>>,
-  provider = 'youtube',
-  readAt: Readonly<Record<string, string>> = {},
-) {
+function mount(values: Readonly<Record<string, number | null>>, provider = 'youtube') {
   const post = waitingPost('post_1', 'Main text', {
     publishSummary: 'completed',
     approval: null,
@@ -23,10 +18,7 @@ function mount(
     items: [{ position: 0, role: 'main', doc: docOf('Main text'), media: [], delayMinutes: null }],
   });
   const latest = Object.fromEntries(
-    Object.entries(values).map(([metric, value]) => [
-      metric,
-      { value, observedAt: readAt[metric] ?? OBSERVED },
-    ]),
+    Object.entries(values).map(([metric, value]) => [metric, { value, observedAt: OBSERVED }]),
   );
   const metrics = {
     destinations: [
@@ -70,17 +62,8 @@ describe('the watch time of a published video', () => {
     expect(screen.queryByText(LATE)).toBeNull();
   });
 
-  it('says up to which day the watch time of YouTube counts', async () => {
+  it('says that the watch time of YouTube comes late', async () => {
     mount({ views: 3, watch_ms: null, avg_watch_ms: 9000 });
-    expect(await screen.findByText(LATE)).toBeDefined();
-  });
-
-  it('goes by the later of the two reads, since a number is stored only when it changes', async () => {
-    const earlier = '2026-12-03T11:00:00.000Z';
-    mount({ watch_ms: 60_000, avg_watch_ms: 9000 }, 'youtube', { watch_ms: earlier });
-    expect(await screen.findByText(LATE)).toBeDefined();
-    cleanup();
-    mount({ watch_ms: 60_000, avg_watch_ms: 9000 }, 'youtube', { avg_watch_ms: earlier });
     expect(await screen.findByText(LATE)).toBeDefined();
   });
 

@@ -6,7 +6,7 @@
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
-/** @typedef {{ day: NonNullable<unknown> }} Analytics_Watch_UntilInputs */
+/** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -508,8 +508,8 @@ export const analytics_title = /** @type {(inputs: Analytics_TitleInputs) => Loc
 	return /** @type {LocalizedString} */ (`Analytics`)
 };
 
-export const analytics_watch_until = /** @type {(inputs: Analytics_Watch_UntilInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`YouTube reports watch time 2 to 3 days late. It counts views up to about ${i?.day}.`)
+export const analytics_watch_late = /** @type {(inputs: Analytics_Watch_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`YouTube reports watch time 2 to 3 days late, so it can leave out the newest views.`)
 };
 
 export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} */ () => {

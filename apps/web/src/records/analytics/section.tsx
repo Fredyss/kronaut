@@ -3,7 +3,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { useLocale } from '../../base/locale/context.ts';
-import { useDateFormat, useNumberFormat } from '../../base/locale/format.ts';
+import { useNumberFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { watchText } from '../../base/locale/minutes.ts';
 import { providerUi } from '../../base/providers/ui.ts';
@@ -62,21 +62,12 @@ interface RowProps {
   readonly format: (iso: string) => string;
 }
 
-const DAY_MS = 86_400_000;
-
-function WatchTimeUntil({ row, provider }: Pick<RowProps, 'row' | 'provider'>) {
-  const date = useDateFormat();
-  const late = provider === undefined ? undefined : providerUi(provider).watchTimeDaysLate;
-  const readAt = [row.latest.watch_ms, row.latest.avg_watch_ms].flatMap((latest) =>
-    latest === undefined || latest.value === null ? [] : [Date.parse(latest.observedAt)],
-  );
-  if (late === undefined || readAt.length === 0) return null;
-  const until = new Date(Math.max(...readAt) - late * DAY_MS);
-  return (
-    <span className="text-muted-foreground text-xs">
-      {m.analytics_watch_until({ day: date(until.toISOString().slice(0, 10)) })}
-    </span>
-  );
+function WatchTimeLate({ row, provider }: Pick<RowProps, 'row' | 'provider'>) {
+  const late = provider !== undefined && providerUi(provider).watchTimeLate === true;
+  const { watch_ms: total, avg_watch_ms: average } = row.latest;
+  const watched = [total, average].some((latest) => typeof latest?.value === 'number');
+  if (!late || !watched) return null;
+  return <span className="text-muted-foreground text-xs">{m.analytics_watch_late()}</span>;
 }
 
 function MetricsRow({ row, channel, provider, format }: RowProps) {
@@ -112,7 +103,7 @@ function MetricsRow({ row, channel, provider, format }: RowProps) {
           {m.analytics_as_of({ when: format(asOf) })}
         </span>
       )}
-      <WatchTimeUntil row={row} provider={provider} />
+      <WatchTimeLate row={row} provider={provider} />
     </li>
   );
 }

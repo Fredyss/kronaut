@@ -505,7 +505,7 @@
   "analytics_missing": "—",
   "analytics_not_reported": "neuvedeno",
   "analytics_as_of": "Stav k {when}",
-  "analytics_watch_until": "YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů. Zahrnuje zhlédnutí přibližně do {day}.",
+  "analytics_watch_late": "YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů, takže v ní mohou chybět nejnovější zhlédnutí.",
   "approval_void_post_deleted": "Příspěvek byl smazán.",
   "close": "Zavřít",
   "post_action_stats": "Statistiky",
