@@ -90,15 +90,25 @@ describe('isReachable', () => {
   it('asks for the head alone, and takes any answer', async () => {
     const asked = vi.fn(async () => new Response(null, { status: 503 }));
     vi.stubGlobal('fetch', asked);
-    expect(await isReachable('https://media.example.test/m/a')).toBe(true);
+    expect(await isReachable('https://media.example.test/m/a', 1000)).toBe(true);
     expect(asked).toHaveBeenCalledWith('https://media.example.test/m/a', {
       method: 'HEAD',
       mode: 'no-cors',
+      signal: expect.any(AbortSignal),
     });
   });
 
   it('is false when the connection fails', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
-    expect(await isReachable('https://media.example.test/m/a')).toBe(false);
+    expect(await isReachable('https://media.example.test/m/a', 1000)).toBe(false);
+  });
+
+  it('is false when no answer comes in time', async () => {
+    vi.stubGlobal('fetch', (_url: string, { signal }: { signal?: AbortSignal }) => {
+      return new Promise((_, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason));
+      });
+    });
+    expect(await isReachable('https://media.example.test/m/a', 1)).toBe(false);
   });
 });

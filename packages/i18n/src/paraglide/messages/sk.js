@@ -243,6 +243,7 @@
 /** @typedef {{}} Login_TitleInputs */
 /** @typedef {{}} Media_DownloadInputs */
 /** @typedef {{}} Media_Download_FailedInputs */
+/** @typedef {{}} Media_Download_SlowInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -1479,6 +1480,10 @@ export const media_download = /** @type {(inputs: Media_DownloadInputs) => Local
 
 export const media_download_failed = /** @type {(inputs: Media_Download_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Súbor sa nepodarilo stiahnuť. Skúste to znova.`)
+};
+
+export const media_download_slow = /** @type {(inputs: Media_Download_SlowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trvá to dlhšie ako zvyčajne. Sťahovanie sa spustí samo.`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {

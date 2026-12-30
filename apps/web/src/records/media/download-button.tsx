@@ -16,6 +16,11 @@ interface DownloadButtonProps {
   readonly className?: string;
 }
 
+function say(outcome: 'slow' | 'failed'): void {
+  if (outcome === 'slow') toast(m.media_download_slow());
+  else toast(m.media_download_failed(), 'destructive');
+}
+
 async function linkTo(client: Client, workspaceId: string, mediaId: string): Promise<string> {
   return (await mediaDownload({ client, path: { workspaceId, mediaId } })).data.url;
 }
@@ -26,7 +31,7 @@ export function DownloadButton(props: DownloadButtonProps) {
   const queryClient = useQueryClient();
   const download = useMutation({
     mutationFn: () => linkTo(client, workspaceId, asset.id),
-    onSuccess: (url) => saveFromMedia(url, () => toast(m.media_download_failed(), 'destructive')),
+    onSuccess: (url) => saveFromMedia(url, say),
     onError: (error) => {
       if (errorStatus(error) === 401) return;
       toast(apiErrorMessage(errorCode(error)), 'destructive');

@@ -18,6 +18,7 @@ beforeEach(() => vi.stubGlobal('fetch', async () => new Response()));
 afterEach(() => {
   cleanup();
   clearToasts();
+  vi.useRealTimers();
   for (const frame of document.querySelectorAll('iframe')) frame.remove();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -69,6 +70,19 @@ describe('the download button', () => {
     expect(refreshed).not.toHaveBeenCalled();
     expect(frames()).toEqual([]);
     expect(button()).toHaveProperty('disabled', false);
+  });
+
+  it('says when the media address is slow, and can be pressed again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    show(() => Response.json({ url: FILE }));
+    vi.stubGlobal('fetch', () => new Promise(() => undefined));
+    fireEvent.click(button());
+    await waitFor(() => expect(button()).toHaveProperty('disabled', true));
+    await vi.advanceTimersByTimeAsync(10_000);
+    await screen.findByText('This is taking longer than usual. The download will start by itself.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(frames()).toEqual([FILE]);
+    await waitFor(() => expect(button()).toHaveProperty('disabled', false));
   });
 
   it('says that the file was deleted meanwhile, and reads the media again', async () => {

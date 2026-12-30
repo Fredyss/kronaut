@@ -245,6 +245,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_TitleInputs */
 /** @typedef {{}} Media_DownloadInputs */
 /** @typedef {{}} Media_Download_FailedInputs */
+/** @typedef {{}} Media_Download_SlowInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -4151,6 +4152,21 @@ export const media_download_failed = /** @type {((inputs?: Media_Download_Failed
 	if (locale === "sk") return __sk.media_download_failed(inputs)
 	if (locale === "cs") return __cs.media_download_failed(inputs)
 	return __en.media_download_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This is taking longer than usual. The download will start by itself." |
+*
+* @param {Media_Download_SlowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_download_slow = /** @type {((inputs?: Media_Download_SlowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Download_SlowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_download_slow(inputs)
+	if (locale === "cs") return __cs.media_download_slow(inputs)
+	return __en.media_download_slow(inputs)
 });
 /**
 * | output |

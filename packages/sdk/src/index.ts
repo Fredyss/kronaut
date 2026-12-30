@@ -99,9 +99,10 @@ export function toApiRequestError(
   return new ApiRequestError(status, { error: { code, message: '' } }, retryAfterSeconds);
 }
 
-export async function isReachable(url: string): Promise<boolean> {
+export async function isReachable(url: string, withinMs: number): Promise<boolean> {
   try {
-    await globalThis.fetch(url, { method: 'HEAD', mode: 'no-cors' });
+    const signal = AbortSignal.timeout(withinMs);
+    await globalThis.fetch(url, { method: 'HEAD', mode: 'no-cors', signal });
     return true;
   } catch {
     return false;
