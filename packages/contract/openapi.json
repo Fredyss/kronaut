@@ -729,7 +729,7 @@
     },
     "/v1/auth/login": {
       "post": {
-        "description": "Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names the kinds of code that work now; it is empty when only the operator can help.",
+        "description": "Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names what works now; it is empty when only the operator can help. `passkey` means `POST /v1/auth/login/passkey`, which needs no challenge from here.",
         "operationId": "auth.login",
         "requestBody": {
           "content": {
@@ -789,6 +789,7 @@
                         "methods": {
                           "items": {
                             "enum": [
+                              "passkey",
                               "totp",
                               "recovery_code"
                             ],
@@ -838,7 +839,7 @@
     },
     "/v1/auth/login/code": {
       "post": {
-        "description": "Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind. 401 when the challenge has expired, or the password or the second factor has changed since.",
+        "description": "Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since.",
         "operationId": "auth.login_code",
         "requestBody": {
           "content": {
@@ -911,6 +912,214 @@
         },
         "security": [],
         "summary": "Finish signing in with a code",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      }
+    },
+    "/v1/auth/login/passkey": {
+      "post": {
+        "description": "Takes what the browser answers to the request of `POST /v1/auth/login/passkey/options`, and opens a full session without a password or a code. Waits after wrong passwords or codes never hold it up, and it switches kinds of code that were switched off back on. Every refusal is the same 401: an expired or used request, an unknown passkey, one made for another host, or a wrong signature.",
+        "operationId": "auth.login_passkey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "passkey": {
+                    "properties": {
+                      "id": {
+                        "contentEncoding": "base64url",
+                        "format": "base64url",
+                        "maxLength": 1364,
+                        "minLength": 1,
+                        "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                        "type": "string"
+                      },
+                      "rawId": {
+                        "contentEncoding": "base64url",
+                        "format": "base64url",
+                        "maxLength": 1364,
+                        "minLength": 1,
+                        "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                        "type": "string"
+                      },
+                      "response": {
+                        "properties": {
+                          "authenticatorData": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 4096,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "clientDataJSON": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 4096,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "signature": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 8192,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "userHandle": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 88,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "clientDataJSON",
+                          "authenticatorData",
+                          "signature"
+                        ],
+                        "type": "object"
+                      },
+                      "type": {
+                        "const": "public-key",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rawId",
+                      "type",
+                      "response"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "passkey"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "const": "signed_in",
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "userId"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Sign in with a passkey",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      }
+    },
+    "/v1/auth/login/passkey/options": {
+      "post": {
+        "description": "Answers the request that the browser shows to the person, good for 5 minutes and one sign-in. It names no account. 409 when this instance runs on an IP address, or without HTTPS on anything but localhost, where browsers offer no passkeys.",
+        "operationId": "auth.login_passkey_options",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "options": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "challenge": {
+                          "type": "string"
+                        },
+                        "rpId": {
+                          "type": "string"
+                        },
+                        "timeout": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "userVerification": {
+                          "const": "required",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "challenge",
+                        "rpId",
+                        "timeout",
+                        "userVerification"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Start signing in with a passkey",
         "tags": [
           "auth"
         ],
@@ -1164,7 +1373,7 @@
     },
     "/v1/auth/recovery-codes": {
       "post": {
-        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
+        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
         "operationId": "auth.recovery_codes",
         "requestBody": {
           "content": {
@@ -1426,7 +1635,7 @@
     },
     "/v1/auth/totp/remove": {
       "post": {
-        "description": "Removes the app and the recovery codes, signs every other session of the user out and gives this one a new cookie. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.",
+        "description": "Removes the app and the recovery codes, signs every other session of the user out and gives this one a new cookie. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.",
         "operationId": "auth.totp_remove",
         "requestBody": {
           "content": {

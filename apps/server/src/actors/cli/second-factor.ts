@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { type PrintedLink, printSetupLink } from '../../identity/auth/second-factor/setup-link.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
+import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { CommandError } from './errors.ts';
 import { findAccount } from './users.ts';
 
@@ -52,7 +53,7 @@ async function linkFor(deps: LinkDeps, userId: string): Promise<PrintedLink> {
 }
 
 export async function secondFactorLink(deps: LinkDeps, email: string): Promise<string> {
-  const account = await findAccount(deps.db, email);
+  const account = await findAccount(deps.db, email, rpIdOf(deps.publicUrl));
   if (account === undefined) throw new CommandError((m) => m.user_not_found({}));
   const printed = await linkFor(deps, account.user_id);
   if (printed.kind === 'link') return printed.link;
@@ -86,7 +87,7 @@ async function linkAfterClear(deps: ClearDeps, userId: string): Promise<string |
 }
 
 export async function clearSecondFactor(deps: ClearDeps, email: string): Promise<Cleared> {
-  const account = await findAccount(deps.db, email);
+  const account = await findAccount(deps.db, email, rpIdOf(deps.publicUrl));
   if (account === undefined) throw new CommandError((m) => m.user_not_found({}));
   const userId = account.user_id;
   if (!(await clearInDatabase(deps.operator, userId))) {
@@ -110,9 +111,9 @@ export async function missingSecondFactor(
   const missing = new Map(members.map((member) => [member.user_id, member.email]));
   const withoutAccount: string[] = [];
   for (const email of new Set(instanceAdmins)) {
-    const account = await findAccount(db, email);
+    const account = await findAccount(db, email, rpId);
     if (account === undefined) withoutAccount.push(email);
-    else if (!account.totp_enabled && !missing.has(account.user_id)) {
+    else if (account.second_factor !== 'working' && !missing.has(account.user_id)) {
       missing.set(account.user_id, email);
     }
   }

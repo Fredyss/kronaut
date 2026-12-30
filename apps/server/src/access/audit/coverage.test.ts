@@ -142,6 +142,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'identity/auth/oauth/connected/connected.db.test.ts': {
     'agent_auth.connected_revoke': 'grant.revoked',
   },
+  'identity/auth/passkeys/sign-in.db.test.ts': {
+    'auth.login_passkey': 'auth.login_succeeded',
+  },
   'identity/auth/password-change.db.test.ts': {
     'auth.password_change': 'user.password_changed',
   },
@@ -219,6 +222,7 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 const NOT_RECORDED: Readonly<Record<string, string>> = {
   'agent_auth.consent': 'issues a short-lived code; agent_auth.token records the grant',
   'agent_auth.register': 'registers a client that can do nothing until a person connects it',
+  'auth.login_passkey_options': 'stores nothing; auth.login_passkey records the sign-in',
   'auth.logout': "ends only the caller's own session",
   'auth.me_update': "changes only the caller's own name or language",
   'auth.totp_start': 'stores nothing; auth.totp_confirm records the new app',

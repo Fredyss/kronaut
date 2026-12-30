@@ -37,8 +37,8 @@ export async function verifyProof(
   { account, proof }: { readonly account: LockedAccount; readonly proof: Proof },
 ): Promise<'password' | 'code' | null> {
   if (!(await verifyPassword(account.passwordHash, proof.password))) return 'password';
-  if (account.seed === null) return null;
-  if (account.counts.totp.off || proof.code === undefined || proof.code === '') return 'code';
+  if (account.secondFactor === 'none') return null;
+  if (account.app !== 'on' || proof.code === undefined || proof.code === '') return 'code';
   const key = deps.keys.loginAttempt;
   const typed = { kind: 'totp', code: proof.code } as const;
   if (await useCode(trx, ctx, deps, { account, typed })) {
@@ -50,5 +50,5 @@ export async function verifyProof(
 }
 
 export function wrongProof(account: LockedAccount): string {
-  return account.seed === null ? WRONG_PASSWORD : WRONG_PASSWORD_OR_CODE;
+  return account.secondFactor === 'none' ? WRONG_PASSWORD : WRONG_PASSWORD_OR_CODE;
 }

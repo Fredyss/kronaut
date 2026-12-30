@@ -6,6 +6,7 @@ import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../identity/auth/email.ts';
 import { issueResetToken } from '../../identity/auth/one-time-tokens/reset-token.ts';
 import { restoreMark } from '../../identity/auth/one-time-tokens/restore-mark.ts';
 import { revokeAllSessions } from '../../identity/auth/revoke-sessions.ts';
+import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { CommandError, UsageError } from './errors.ts';
 
 export interface UserCommandDeps {
@@ -36,7 +37,7 @@ export interface CreatedOwner extends IssuedLink {
 interface LoginRow {
   readonly user_id: string;
   readonly password_hash: string | null;
-  readonly totp_enabled: boolean;
+  readonly second_factor: 'working' | 'stuck' | 'none';
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -173,17 +174,22 @@ export async function createOwner(
   return { ...ids, link: resetLink(deps.publicUrl, token) };
 }
 
-export async function findAccount(db: Database, rawEmail: string): Promise<LoginRow | undefined> {
+export async function findAccount(
+  db: Database,
+  rawEmail: string,
+  rpId: string,
+): Promise<LoginRow | undefined> {
   return await db.withActor({ kind: 'system' }, async (trx) => {
     const result = await sql<LoginRow>`
-      select user_id, password_hash, totp_enabled from auth_login_lookup(${normalizeEmail(rawEmail)})
+      select user_id, password_hash, second_factor
+        from auth_login_lookup(${normalizeEmail(rawEmail)}, ${rpId})
     `.execute(trx);
     return result.rows[0];
   });
 }
 
 export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {
-  const account = await findAccount(deps.db, rawEmail);
+  const account = await findAccount(deps.db, rawEmail, rpIdOf(deps.publicUrl));
   if (account === undefined) throw new CommandError((m) => m.user_not_found({}));
 
   const userId = account.user_id;
