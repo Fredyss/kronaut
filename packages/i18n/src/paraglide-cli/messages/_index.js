@@ -53,6 +53,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Link_FailedInputs */
 /** @typedef {{}} Factor_Link_HintInputs */
 /** @typedef {{}} Factor_Mail_FailedInputs */
+/** @typedef {{}} First_Password_MailInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -917,6 +918,21 @@ export const factor_mail_failed = /** @type {((inputs?: Factor_Mail_FailedInputs
 	if (locale === "sk") return __sk.factor_mail_failed(inputs)
 	if (locale === "cs") return __cs.factor_mail_failed(inputs)
 	return __en.factor_mail_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "if this server can send email, they also get a link of their own by email, valid for 3 days; if not, send them this one, it works once, for 15 minutes" |
+*
+* @param {First_Password_MailInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_password_mail = /** @type {((inputs?: First_Password_MailInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Password_MailInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_password_mail(inputs)
+	if (locale === "cs") return __cs.first_password_mail(inputs)
+	return __en.first_password_mail(inputs)
 });
 /**
 * | output |

@@ -51,6 +51,7 @@
 /** @typedef {{}} Factor_Link_FailedInputs */
 /** @typedef {{}} Factor_Link_HintInputs */
 /** @typedef {{}} Factor_Mail_FailedInputs */
+/** @typedef {{}} First_Password_MailInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -342,6 +343,10 @@ export const factor_link_hint = /** @type {(inputs: Factor_Link_HintInputs) => L
 
 export const factor_mail_failed = /** @type {(inputs: Factor_Mail_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`e-mail sa nepodarilo zaradiť na odoslanie; povedzte tejto osobe sami, že jej druhý faktor bol zrušený`)
+};
+
+export const first_password_mail = /** @type {(inputs: First_Password_MailInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`ak tento server vie posielať e-maily, táto osoba dostane aj vlastný odkaz e-mailom, platný 3 dni; ak nie, pošlite jej tento, funguje raz a platí 15 minút`)
 };
 
 export const identity_empty = /** @type {(inputs: Identity_EmptyInputs) => LocalizedString} */ () => {

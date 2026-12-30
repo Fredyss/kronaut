@@ -25,6 +25,7 @@ import { overSocket } from './base/broker/socket-exchange.ts';
 import type { ServerConfig, ServerRole } from './base/config/config.ts';
 import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
+import { purposeKey } from './base/crypto/crypto.ts';
 import { bootAccess } from './base/http/caller/access.ts';
 import { drain, listen, type StartedServer, started } from './base/http/listen.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeline/kernel.ts';
@@ -115,7 +116,15 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
     [JOBS.shortLinks]: shortLinksTask(boot),
     [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
-    [JOBS.securityNotice]: securityNoticeTask({ db, mailer: email?.mailer ?? null, logger }),
+    [JOBS.securityNotice]: securityNoticeTask({
+      db,
+      mailer: email?.mailer ?? null,
+      logger,
+      firstPassword: {
+        resetKey: purposeKey(config.secret, 'reset-token/v1'),
+        publicUrl: config.publicUrl,
+      },
+    }),
     [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),
     [JOBS.workspaceStopPosts]: stopPostsTask({ db, logger }),
     [JOBS.workspaceNotice]: workspaceNoticeTask({ db, email, logger }),

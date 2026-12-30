@@ -51,6 +51,7 @@
 /** @typedef {{}} Factor_Link_FailedInputs */
 /** @typedef {{}} Factor_Link_HintInputs */
 /** @typedef {{}} Factor_Mail_FailedInputs */
+/** @typedef {{}} First_Password_MailInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -342,6 +343,10 @@ export const factor_link_hint = /** @type {(inputs: Factor_Link_HintInputs) => L
 
 export const factor_mail_failed = /** @type {(inputs: Factor_Mail_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`no email could be queued; tell this person yourself that their second factor was cleared`)
+};
+
+export const first_password_mail = /** @type {(inputs: First_Password_MailInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`if this server can send email, they also get a link of their own by email, valid for 3 days; if not, send them this one, it works once, for 15 minutes`)
 };
 
 export const identity_empty = /** @type {(inputs: Identity_EmptyInputs) => LocalizedString} */ () => {

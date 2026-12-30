@@ -58,6 +58,7 @@ async function createCommand(rest: string[]): Promise<void> {
     createOwner(deps, { email, name, workspace, timezone, slug: values.slug }),
   );
   process.stdout.write(`${created.link}\n`);
+  process.stderr.write(`${messages.first_password_mail({})}\n`);
 }
 
 function oneEmail(rest: string[]): string {
@@ -77,6 +78,7 @@ async function resetPasswordCommand(rest: string[]): Promise<void> {
   const email = oneEmail(rest);
   const issued = await withUserDeps((deps) => resetPassword(deps, email));
   process.stdout.write(`${issued.link}\n`);
+  if (issued.mailQueued) process.stderr.write(`${messages.first_password_mail({})}\n`);
 }
 
 function withBothRoles<T>(fn: (deps: SecondFactorDeps) => Promise<T>): Promise<T> {
