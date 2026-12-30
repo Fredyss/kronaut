@@ -24,7 +24,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048, then 0056: read [0056](0056-least-privilege-global-tables-third-revision.md). Its `provider_apps` grants are partly superseded by 0067 |
 | [0046](0046-job-queue-schema-owned-by-the-migration-role.md) | Job queue schema owned by the migration role |
 | [0048](0048-least-privilege-global-tables-and-cross-tenant-entry-points-revised.md) | ~~Least-privilege global tables and bounded cross-tenant entry points (revised)~~ Superseded by 0056: read [0056](0056-least-privilege-global-tables-third-revision.md) |
-| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`), 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants); amended by 0095 (the credential broker); amended by 0098 (passkey and recovery-code tables); amended by 0106 (team invites); amended by 0107 (deletion and erasure); amended by 0112 (`seal_audit_rows` joins the entry points); amended by 0113 (`auth_sponsored_grants` and `workspace_member_email` join the entry points); amended by 0116 (a copy under a new id); amended by 0117 (the operator role may add security events about server apps and signing keys); amended by 0122 (functions for Meta apps; passed expiries of disabled apps don't count in the renewal sweep) |
+| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`), 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants); amended by 0095 (the credential broker); amended by 0098 (passkey and recovery-code tables); amended by 0106 (team invites); amended by 0107 (deletion and erasure); amended by 0112 (`seal_audit_rows` joins the entry points); amended by 0113 (`auth_sponsored_grants` and `workspace_member_email` join the entry points); amended by 0116 (a copy under a new id); amended by 0117 (the operator role may add security events about server apps and signing keys); amended by 0122 (functions for Meta apps; passed expiries of disabled apps don't count in the renewal sweep); amended by 0124 (three entry points for media files) |
 | [0092](0092-oauth-codes-are-a-tenant-table.md) | `oauth_codes` is a tenant table under `tenant_isolation`; `oauth_clients` stays instance-wide; six OAuth definer functions join the entry points (amends 0056, 0088) |
 | [0093](0093-media-imports-sweep.md) | `sweep_media_imports` is an allowlisted entry point: stale and expired media imports for the hourly media GC, ids only, paused with publishing (amends 0056) |
 | [0094](0094-provider-apps-workspace-column-grants.md) | The app role may update only the health, client-secret and bot-token columns and `bot_username` of `provider_apps`; row rules unchanged (amends 0056, 0067, 0075); amended by 0095 (the credential broker) |
@@ -33,6 +33,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0113](0113-two-more-entry-points.md) | `auth_sponsored_grants` (the acting user's own keys and agents in all their workspaces) and `workspace_member_email` (whether an address is a member's, yes or no) are allowlisted entry points (amends 0056) |
 | [0117](0117-the-operator-role-records-what-it-changes.md) | The operator role may insert security events about server apps and signing keys, kind and detail only, and can't read or change any; commands that change a server app or a signing key write one with the change (amends 0056) |
 | [0122](0122-three-functions-for-metas-apps.md) | Three entry points for Meta apps: switch the Instagram login, count an app's channels, and keep an app's sort; passed expiries of disabled apps don't count in the renewal sweep (amends 0056) |
+| [0123](0123-published-videos-can-be-cleared.md) | A workspace can have the originals of published videos deleted after 1 to 365 days; the thumbnail, post and links stay, and Kronaut never promises to get a video back (amends 0020) |
 
 ## Content & approval
 
@@ -61,7 +62,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0007](0007-eleven-destination-states.md) | Eleven destination states |
 | [0008](0008-write-ahead-public-send-marker.md) | Write-ahead public send marker; amended by 0095 (the credential broker) |
 | [0009](0009-token-refresh-lease.md) | Token refresh lease; amended by 0095 (the credential broker) |
-| [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing; amended by 0107 (deletion and erasure); amended by 0111 (restore pause) and 0115 (webhooks); amended by 0116 (a copy under a new id) |
+| [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing; amended by 0107 (deletion and erasure); amended by 0111 (restore pause) and 0115 (webhooks); amended by 0116 (a copy under a new id); amended by 0123 (clearing videos waits) |
 | [0022](0022-provider-rate-buckets-in-postgres.md) | Provider rate buckets in Postgres |
 | [0031](0031-outgoing-webhooks.md) | Outgoing webhooks; extended by 0069; amended by 0095 (the credential broker) |
 | [0032](0032-providererror-contract.md) | ProviderError contract |
@@ -80,7 +81,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0019](0019-entitlements-boundary.md) | Entitlements boundary; planned |
 | [0021](0021-credential-envelope-encryption.md) | Credential envelope encryption; amended by 0095 (the credential broker) |
 | [0026](0026-principal-types.md) | Principal types |
-| [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`); amended by 0096 (passkey sign-offs) |
+| [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`); amended by 0096 (passkey sign-offs); amended by 0125 (`media:copy` for the copy program) |
 | [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag; extended by 0090 (who may make a deciding review link); amended by 0096 (passkey sign-offs); amended by 0098 (second-factor sign-in); amended by 0106 (team invites) |
 | [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089; which decisions are audited is narrowed by 0103 |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086; amended by 0105 (brand images) |
@@ -101,7 +102,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072); amended by 0105 (brand images) |
 | [0088](0088-oauth-sign-in-for-mcp-clients.md) | OAuth sign-in for MCP clients: Kronaut as its own authorization server, PKCE, metadata documents and DCR, owner/admin consent per workspace, tokens only for the MCP route (supersedes in part 0072); amended by 0092 (`oauth_codes` is a tenant table); amended by 0097 (`localhost` redirects); amended by 0111 (restore pause) |
 | [0089](0089-a-workspace-wide-read-must-apply-its-scope.md) | A workspace-wide read reaches a handler only as a read scope it must use (filter, refuse or a listed entry gate); an unused one fails the request. |
-| [0095](0095-credential-broker.md) | A credential broker in its own container is the only runtime holder of the KEK, and every use of a stored secret, publishing included, runs there; the app calls it over a Unix socket, and whatever steers which secret is used, where it goes or what a public step sends is signed or broker-written; a public listener on its own host serves ADR-0096's pages (amends 0008, 0009, 0021, 0031, 0049, 0056, 0058, 0061, 0094); amended by 0096 (passkey sign-offs); amended by 0098 (sign-in passkeys are separate) |
+| [0095](0095-credential-broker.md) | A credential broker in its own container is the only runtime holder of the KEK, and every use of a stored secret, publishing included, runs there; the app calls it over a Unix socket, and whatever steers which secret is used, where it goes or what a public step sends is signed or broker-written; a public listener on its own host serves ADR-0096's pages (amends 0008, 0009, 0021, 0031, 0049, 0056, 0058, 0061, 0094); amended by 0096 (passkey sign-offs); amended by 0098 (sign-in passkeys are separate); amended by 0124 (the broker gets the media key) |
 | [0097](0097-localhost-is-a-loopback-redirect.md) | An `http://localhost` redirect URI is a loopback redirect like `127.0.0.1` and `[::1]`, port ignored, loopback warning at consent (amends 0088) |
 | [0098](0098-second-factor-sign-in.md) | People sign in with a passkey, or a password plus a second factor; mandatory for whoever can publish, approve or change settings; sign-in passkeys are separate from sign-off passkeys; recent authentication for changes that give lasting access (amends 0028, 0056, 0084, 0090, 0095, 0096); amended by 0106 (team invites) |
 | [0099](0099-built-in-assistant-drafts-only.md) | ~~A built-in assistant that only proposes drafts~~ Superseded by 0118 |
@@ -116,6 +117,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0116](0116-a-copy-under-a-new-id-is-a-restore.md) | A database that starts under another instance id counts as restored: agents and webhooks wait for a person, sessions and review links end (amends 0020, 0056, 0111, 0115) |
 | [0118](0118-refused-api-keys-are-limited-per-address.md) | ~~Refused API keys are limited per client address~~ Superseded by 0119, the same decision under its own number |
 | [0119](0119-refused-api-keys-are-limited-per-address.md) | Refused API keys and agent access tokens are limited per client address, 600 a minute, counted in memory (amends 0070) |
+| [0124](0124-stored-media-files-are-encrypted.md) | Stored media files are encrypted with a key of their own, and videos are converted in a container without secrets, database or network (amends 0054, 0056, 0095) |
+| [0125](0125-a-program-copies-published-posts-to-the-customers-disk.md) | A program on the customer's computer copies published posts to their disk, with a key that can only list them and confirm copies (amends 0027) |
 
 ## Providers & product
 
@@ -135,7 +138,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0051](0051-per-instance-oauth-apps.md) | Per-instance OAuth apps (Mastodon), extends 0049; partly superseded by 0067 |
 | [0052](0052-mvp-scope-cut.md) | MVP scope cut: Phase 1 and Phase 1.1 |
 | [0053](0053-multi-account-channel-connect.md) | One connect can add several channels (supersedes 0049); app selection partly superseded by 0067; amended by 0120 (Instagram Unified Login) |
-| [0054](0054-video-pipeline.md) | Video upload, conversion and publishing |
+| [0054](0054-video-pipeline.md) | Video upload, conversion and publishing; amended by 0124 (the converter has a container of its own) |
 | [0055](0055-reply-chains-and-first-comment.md) | Reply chains and first comment, published one item at a time; amended by 0104 (replies and comments can wait) |
 | [0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) | Meta data deletion and deauthorize callbacks; amended by 0120 (which channels a callback covers and whose signature counts) |
 | [0060](0060-provider-data-retention.md) | Provider data retention |

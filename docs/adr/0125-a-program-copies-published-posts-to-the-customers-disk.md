@@ -1,0 +1,41 @@
+# ADR-0125: A program on the customer's computer copies published posts to their disk
+
+- **Status:** Accepted
+- **Date:** 2026-12-30
+- **Deciders:** Frederik Schlentc
+- **Area:** Identity, agents & security
+- **Amends:** [ADR-0027](0027-frozen-scope-vocabulary.md) (one more grantable scope, `media:copy`)
+- **Enforced by:** nothing yet. Planned with the build ([PRD-020](../specs/PRD-020-storage-after-publishing.md)): a security test that a key with only `media:copy` reaches nothing but the two copy routes, and tests of the program against a server that sends wrong names, types, sizes and contents.
+
+## Decision
+
+For **cold storage**, a small program runs on the customer's computer. Every few days it fetches the published posts it doesn't have yet and saves them to a folder the customer chose, such as an external disk.
+
+- **The program asks, the server answers.** Kronaut never opens a connection to the customer and stores no password for their storage.
+- **Its key can do two things:** list published posts with their files, and confirm a copy. That is the new scope `media:copy`. A key that has it has no other scope and covers the whole workspace. It can't read drafts, post, or change anything else. It is made, paused after a restore and revoked like any API key (ADR-0070, [ADR-0111](0111-agents-wait-after-a-restore.md)).
+- **A copy counts only when it is safe on the disk.** The program first writes the file to its final place, then reads it back from the disk and sends the SHA-256 of what it read. The server compares it. The list doesn't name the expected hash, so a program that didn't read the file can't confirm it by mistake.
+- **Server answers are data, never instructions.** The program runs nothing it receives and takes no command, file name or folder from the server. It makes names from dates and ids, accepts only JPEG, PNG, WebP and MP4 by their content, next to texts it writes itself, stays inside its folder, and never overwrites. It deletes only a file it has just written and that turned out wrong.
+- **It doesn't update itself.** Each release is built in public CI and carries a signed proof of where it came from, which the installer checks.
+- **The copies are ordinary files.** They open without Kronaut and without a key.
+
+## Why
+
+A server can't reach a disk on someone's desk, and it shouldn't be able to. A copy may allow the only other file to be deleted ([ADR-0123](0123-published-videos-can-be-cleared.md)), so what counts as one has to be fixed.
+
+A program on customers' computers that takes orders from a server would hand all of them to whoever takes over that server.
+
+## Rejected
+
+- **Pushing to the customer's cloud storage first.** Kronaut would hold a password to each customer's storage. It can come later, through the broker.
+- **The existing scopes `posts:read` and `media:read`.** They also show drafts, and neither lets a key confirm a copy.
+- **Encrypting the copies.** A lost key would destroy the only copy. The guide recommends encrypting the disk with what the system offers.
+- **An own agent doing it through MCP.** It would work only while that agent runs and does what it was told, and here a mistake deletes files.
+
+## Known limits
+
+- Whoever steals the key can read published posts, and can confirm a copy that the customer doesn't have. The waiting days still apply, the settings page shows each copy with its time and key, and the program warns when more posts are confirmed under its key than it has on the disk.
+- A disk that breaks after the confirmation takes the copy with it. The guide says to keep a second one.
+
+## Revisit when
+
+Customers need a copy without a computer that runs, or a second kind of program needs its own scope.

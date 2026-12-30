@@ -46,6 +46,18 @@
 
 **Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days. Avoid: backup, which is a copy of the whole server.
 
+**Original:** the full-quality photo or video file Kronaut publishes from, made from what a member uploaded. Avoid: master (the code's word).
+
+**Cleared video:** a video whose original Kronaut deleted some days after everything that uses it was published. Its thumbnail, posts and links stay; publishing it again needs the video added again. Not a deleted one, which is gone from the media library too.
+
+**Kept video:** a video a person marked so that it is never cleared.
+
+**Cold storage:** a copy of published posts, with their files, texts and links, that the copy program saves on the customer's own disk. Avoid: backup, which is a copy of the whole server, and workspace export.
+
+**Copy program:** the small program on a customer's computer that fetches published posts for cold storage.
+
+**Media key:** the secret that opens the media files stored on the server. Without it they can't be read by anyone.
+
 **Role:** what a member may do in a workspace: owner, admin, editor, contributor, viewer or client. The right to approve is given to a member separately, on top of the role.
 
 **Review link:** a link a member sends to someone outside the workspace, such as a client, to read a fixed set of posts and comment on them. A deciding link also lets that person approve, after a code sent to their email. Revoking a link withdraws its approvals on open requests; a link that expires keeps them.
