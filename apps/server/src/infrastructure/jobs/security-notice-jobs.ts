@@ -14,6 +14,9 @@ export const SECURITY_NOTICES = [
   'recovery_codes_renewed',
   'passkey_added',
   'passkey_removed',
+  'last_passkey_removed',
+  'app_added',
+  'app_removed',
 ] as const;
 
 export type SecurityNotice = (typeof SECURITY_NOTICES)[number];

@@ -1,4 +1,12 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} App_Added_Notice_BodyInputs */
+/** @typedef {{}} App_Added_Notice_ExpectedInputs */
+/** @typedef {{}} App_Added_Notice_SubjectInputs */
+/** @typedef {{}} App_Added_Notice_UnexpectedInputs */
+/** @typedef {{}} App_Removed_Notice_BodyInputs */
+/** @typedef {{}} App_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} App_Removed_Notice_SubjectInputs */
+/** @typedef {{}} App_Removed_Notice_UnexpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_BodyInputs */
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
@@ -35,6 +43,10 @@
 /** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
 /** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
 /** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -70,12 +82,44 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
+export const app_added_notice_body = /** @type {(inputs: App_Added_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your passkeys and recovery codes still work.`)
+};
+
+export const app_added_notice_expected = /** @type {(inputs: App_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, you don't need to do anything.`)
+};
+
+export const app_added_notice_subject = /** @type {(inputs: App_Added_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`An authenticator app was added to your Kronaut account`)
+};
+
+export const app_added_notice_unexpected = /** @type {(inputs: App_Added_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone else can get into your account. Tell the person who runs this Kronaut right away.`)
+};
+
+export const app_removed_notice_body = /** @type {(inputs: App_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Codes from the authenticator app no longer sign in to your Kronaut account. Your old recovery codes no longer work: Kronaut showed new ones after the change. Your other sessions were signed out.`)
+};
+
+export const app_removed_notice_expected = /** @type {(inputs: App_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, keep the new recovery codes in a safe place.`)
+};
+
+export const app_removed_notice_subject = /** @type {(inputs: App_Removed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The authenticator app was removed from your Kronaut account`)
+};
+
+export const app_removed_notice_unexpected = /** @type {(inputs: App_Removed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, change your password right away and tell the person who runs this Kronaut.`)
+};
+
 export const codes_off_notice_body = /** @type {(inputs: Codes_Off_Notice_BodyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`After 100 wrong codes in a row, Kronaut switched off that kind of sign-in code for your account.`)
 };
 
 export const codes_off_notice_expected = /** @type {(inputs: Codes_Off_Notice_ExpectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`To switch it back on, sign in with the other kind: a code from your authenticator app or a recovery code. If neither works, ask the person who runs this Kronaut.`)
+	return /** @type {LocalizedString} */ (`To switch it back on, sign in another way: with a passkey, or with the other kind of code (from your authenticator app or a recovery code). If nothing works, ask the person who runs this Kronaut.`)
 };
 
 export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_SubjectInputs) => LocalizedString} */ () => {
@@ -83,7 +127,7 @@ export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_Sub
 };
 
 export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_UnexpectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away.`)
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone knows your password. Sign in another way first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away.`)
 };
 
 export const codes_renewed_notice_body = /** @type {(inputs: Codes_Renewed_Notice_BodyInputs) => LocalizedString} */ () => {
@@ -214,6 +258,22 @@ export const factor_replaced_notice_unexpected = /** @type {(inputs: Factor_Repl
 	return /** @type {LocalizedString} */ (`If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away.`)
 };
 
+export const last_passkey_removed_notice_body = /** @type {(inputs: Last_Passkey_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The last passkey and the recovery codes of your Kronaut account were removed. Your password alone now opens your account. Your other sessions were signed out.`)
+};
+
+export const last_passkey_removed_notice_expected = /** @type {(inputs: Last_Passkey_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, delete the passkey in your password manager or on your security key too.`)
+};
+
+export const last_passkey_removed_notice_subject = /** @type {(inputs: Last_Passkey_Removed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The last passkey was removed from your Kronaut account`)
+};
+
+export const last_passkey_removed_notice_unexpected = /** @type {(inputs: Last_Passkey_Removed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, change your password right away and tell the person who runs this Kronaut.`)
+};
+
 export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Done. Kronaut deleted the data of ${i?.count} channel.`);
@@ -249,7 +309,7 @@ export const passkey_added_notice_unexpected = /** @type {(inputs: Passkey_Added
 };
 
 export const passkey_removed_notice_body = /** @type {(inputs: Passkey_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`One of the passkeys of your Kronaut account no longer signs in to it. Your other sessions were signed out.`)
+	return /** @type {LocalizedString} */ (`One of the passkeys of your Kronaut account no longer signs in to it. Your old recovery codes no longer work either: Kronaut showed new ones after the change. Your other sessions were signed out.`)
 };
 
 export const passkey_removed_notice_expected = /** @type {(inputs: Passkey_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {

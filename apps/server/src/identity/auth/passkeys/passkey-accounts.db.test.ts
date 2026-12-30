@@ -126,7 +126,7 @@ describe.each(HOSTS)('an account with only a passkey, $state (AUTH-07)', ({ stat
       passkeys: state === 'working' ? { counting: 1, stale: 0 } : { counting: 0, stale: 1 },
       setupUntil: expect.any(String),
     });
-    expect(await finish(rig, cookie, await begin(rig, cookie))).toHaveLength(10);
+    expect(await finish(rig, cookie, await begin(rig, cookie))).toBeNull();
     const events = await rig.rows(sql`
       select kind from security_events where user_id = ${id} and kind like 'user.%' order by id`);
     expect(events).toEqual([

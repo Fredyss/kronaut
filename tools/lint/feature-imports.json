@@ -167,6 +167,7 @@
   "server/identity/auth -> infrastructure/jobs/security-notice-jobs.ts",
   "server/identity/auth -> infrastructure/jobs/workspace-sweep.ts",
   "server/identity/auth -> infrastructure/passkeys/answer.ts",
+  "server/identity/auth -> infrastructure/passkeys/new-passkey.ts",
   "server/identity/auth -> infrastructure/passkeys/request.ts",
   "server/identity/auth -> infrastructure/passkeys/site.ts",
   "server/identity/auth -> infrastructure/review-link/usable.ts",

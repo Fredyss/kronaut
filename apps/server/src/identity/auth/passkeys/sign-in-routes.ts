@@ -11,7 +11,7 @@ import {
   readAnswer,
 } from '../../../infrastructure/passkeys/answer.ts';
 import { PasskeyRequestSchema, requestOptions } from '../../../infrastructure/passkeys/request.ts';
-import { type PasskeySite, passkeySite } from '../../../infrastructure/passkeys/site.ts';
+import type { PasskeySite } from '../../../infrastructure/passkeys/site.ts';
 import { underLock } from '../events.ts';
 import {
   type ChallengeOf,
@@ -24,6 +24,7 @@ import { openSession, setSessionCookie } from '../open-session.ts';
 import type { AuthDeps } from '../routes.ts';
 import { lockAccount } from '../second-factor/account.ts';
 import { clearWrongCodes } from '../second-factor/attempts.ts';
+import { siteOf } from './passkey-site.ts';
 import { type FoundPasskey, lookupPasskey } from './passkey-store.ts';
 import { usePasskey } from './use-passkey.ts';
 
@@ -56,14 +57,6 @@ const signInRoute = defineRoute({
     'Takes what the browser answers to the request of `POST /v1/auth/login/passkey/options`, and opens a full session without a password or a code. Waits after wrong passwords or codes never hold it up, and it switches kinds of code that were switched off back on. Every refusal is the same 401: an expired or used request, an unknown passkey, one made for another host, or a wrong signature.',
   tags: ['auth'],
 });
-
-function siteOf(deps: AuthDeps): PasskeySite {
-  const site = passkeySite(deps.publicBaseUrl);
-  if (site === null) {
-    throw new HttpError('conflict', 'Passkeys need HTTPS and a host name, not an IP address.');
-  }
-  return site;
-}
 
 async function signInChallenge(
   trx: TenantDb,

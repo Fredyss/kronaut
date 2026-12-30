@@ -483,6 +483,238 @@ export type AuthPasskeyProofOptionsResponses = {
 
 export type AuthPasskeyProofOptionsResponse = AuthPasskeyProofOptionsResponses[keyof AuthPasskeyProofOptionsResponses];
 
+export type AuthPasskeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/passkeys';
+};
+
+export type AuthPasskeysErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthPasskeysError = AuthPasskeysErrors[keyof AuthPasskeysErrors];
+
+export type AuthPasskeysResponses = {
+    /**
+     * OK
+     */
+    200: {
+        host: string | null;
+        items: Array<{
+            createdAt: string;
+            id: string;
+            lastUsedAt: string | null;
+            name: string;
+            state: 'counts' | 'other_host';
+            synced: boolean;
+        }>;
+    };
+};
+
+export type AuthPasskeysResponse = AuthPasskeysResponses[keyof AuthPasskeysResponses];
+
+export type AuthPasskeyAddData = {
+    body: {
+        name: string;
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                attestationObject: string;
+                clientDataJSON: string;
+                transports?: Array<string>;
+            };
+            type: 'public-key';
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/passkeys';
+};
+
+export type AuthPasskeyAddErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthPasskeyAddError = AuthPasskeyAddErrors[keyof AuthPasskeyAddErrors];
+
+export type AuthPasskeyAddResponses = {
+    /**
+     * OK
+     */
+    200: {
+        id: string;
+        recoveryCodes: Array<string> | null;
+    };
+};
+
+export type AuthPasskeyAddResponse = AuthPasskeyAddResponses[keyof AuthPasskeyAddResponses];
+
+export type AuthPasskeyOptionsData = {
+    body: {
+        code?: string;
+        password?: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/passkeys/options';
+};
+
+export type AuthPasskeyOptionsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthPasskeyOptionsError = AuthPasskeyOptionsErrors[keyof AuthPasskeyOptionsErrors];
+
+export type AuthPasskeyOptionsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        options: {
+            attestation: 'none';
+            authenticatorSelection: {
+                requireResidentKey: true;
+                residentKey: 'required';
+                userVerification: 'required';
+            };
+            challenge: string;
+            excludeCredentials: Array<{
+                id: string;
+                transports: Array<'ble' | 'cable' | 'hybrid' | 'internal' | 'nfc' | 'smart-card' | 'usb'>;
+                type: 'public-key';
+            }>;
+            pubKeyCredParams: Array<{
+                alg: number;
+                type: 'public-key';
+            }>;
+            rp: {
+                id: string;
+                name: string;
+            };
+            timeout: number;
+            user: {
+                displayName: string;
+                id: string;
+                name: string;
+            };
+        };
+    };
+};
+
+export type AuthPasskeyOptionsResponse = AuthPasskeyOptionsResponses[keyof AuthPasskeyOptionsResponses];
+
+export type AuthPasskeyRenameData = {
+    body: {
+        code?: string;
+        name: string;
+        password: string;
+    } | {
+        name: string;
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
+    };
+    path: {
+        passkeyId: string;
+    };
+    query?: never;
+    url: '/v1/auth/passkeys/{passkeyId}';
+};
+
+export type AuthPasskeyRenameErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthPasskeyRenameError = AuthPasskeyRenameErrors[keyof AuthPasskeyRenameErrors];
+
+export type AuthPasskeyRenameResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AuthPasskeyRenameResponse = AuthPasskeyRenameResponses[keyof AuthPasskeyRenameResponses];
+
+export type AuthPasskeyRemoveData = {
+    body: {
+        code?: string;
+        password: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
+    };
+    path: {
+        passkeyId: string;
+    };
+    query?: never;
+    url: '/v1/auth/passkeys/{passkeyId}/remove';
+};
+
+export type AuthPasskeyRemoveErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthPasskeyRemoveError = AuthPasskeyRemoveErrors[keyof AuthPasskeyRemoveErrors];
+
+export type AuthPasskeyRemoveResponses = {
+    /**
+     * OK
+     */
+    200: {
+        recoveryCodes: Array<string> | null;
+    };
+};
+
+export type AuthPasskeyRemoveResponse = AuthPasskeyRemoveResponses[keyof AuthPasskeyRemoveResponses];
+
 export type AuthPasswordResetData = {
     body: {
         password: string;
@@ -718,7 +950,7 @@ export type AuthTotpConfirmResponses = {
      * OK
      */
     200: {
-        recoveryCodes: Array<string>;
+        recoveryCodes: Array<string> | null;
     };
 };
 
@@ -759,7 +991,9 @@ export type AuthTotpRemoveResponses = {
     /**
      * OK
      */
-    204: void;
+    200: {
+        recoveryCodes: Array<string> | null;
+    };
 };
 
 export type AuthTotpRemoveResponse = AuthTotpRemoveResponses[keyof AuthTotpRemoveResponses];

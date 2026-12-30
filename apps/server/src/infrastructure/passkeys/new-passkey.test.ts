@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { isoCBOR } from '@simplewebauthn/server/helpers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type NewPasskeyAnswer, readNewPasskey } from './new-passkey.ts';
+import { type NewPasskeyAnswer, NewPasskeyAnswerSchema, readNewPasskey } from './new-passkey.ts';
 import {
   type Attested,
   MISLABELLED,
@@ -85,6 +85,7 @@ describe('reading a new passkey (AUTH-07)', () => {
         expect(await read(register(passkey, { format, counter: 3 }))).toEqual({
           ...{ kind: 'read', credentialId, publicKey, algorithm },
           ...{ counter: 3, synced: true, backedUp: true },
+          ...{ challenge: expect.any(Buffer), transports: [] },
         });
       }
     },
@@ -104,6 +105,27 @@ describe('reading a new passkey (AUTH-07)', () => {
   it.each(NEVER_USABLE)('refuses %s, which could never sign in', async (_what, parts) => {
     const publicKey = Buffer.from(isoCBOR.encode(new Map(parts)));
     expect(await read(register({ ...makeTestPasskey(), publicKey }))).toEqual(UNSUPPORTED);
+  });
+
+  it('refuses a key that is padded past what can be stored', async () => {
+    const passkey = makeTestPasskey();
+    const key = isoCBOR.decodeFirst<Map<number, number | Uint8Array<ArrayBuffer>>>(
+      Uint8Array.from(passkey.publicKey),
+    );
+    for (const [length, kind] of [
+      [3000, 'read'],
+      [4096, 'refused'],
+    ] as const) {
+      const publicKey = Buffer.from(isoCBOR.encode(new Map([...key, [-70_000, bytes(length)]])));
+      expect(await read(register({ ...passkey, publicKey }))).toMatchObject({ kind });
+    }
+  });
+
+  it('keeps the ways to reach the device that it knows, each once', async () => {
+    const answer = register(makeTestPasskey());
+    const response = { ...answer.response, transports: ['internal', 'telepathy', 'internal'] };
+    const parsed = NewPasskeyAnswerSchema.parse({ ...answer, response });
+    expect(await read(parsed)).toMatchObject({ kind: 'read', transports: ['internal'] });
   });
 
   it('refuses another challenge', async () => {

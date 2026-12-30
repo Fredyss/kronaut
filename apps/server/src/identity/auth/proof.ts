@@ -1,15 +1,14 @@
 import type { TenantDb } from '@kronaut/db';
-import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext, SessionInfo } from '../../base/http/request.ts';
 import { createWaitingLines } from '../../base/http/waiting-lines.ts';
-import { type PasskeyAnswer, PasskeyAnswerSchema } from '../../infrastructure/passkeys/answer.ts';
+import type { PasskeyAnswer } from '../../infrastructure/passkeys/answer.ts';
 import { type CheckedPasskey, checkPasskey, provePasskey } from './passkeys/prove-passkey.ts';
 import { verifyPassword } from './password.ts';
-import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
+import type { AuthDeps } from './routes.ts';
 import type { LockedAccount } from './second-factor/account.ts';
 import { clearWrongCodes, countWrongCode } from './second-factor/attempts.ts';
-import { CODE_MAX_LENGTH, useCode } from './second-factor/codes.ts';
+import { useCode } from './second-factor/codes.ts';
 import { PASSKEY_REFUSED, proofError } from './second-factor/proof-error.ts';
 
 const WRONG_PASSWORD = 'The password is incorrect.';
@@ -26,18 +25,6 @@ export const oneProofAtATime = createWaitingLines({
     }),
 });
 
-export const SessionCode = z.string().max(CODE_MAX_LENGTH).optional();
-
-export const PasskeyProof = { passkey: PasskeyAnswerSchema };
-
-export const ProofBody = z.union([
-  z.strictObject({
-    password: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
-    code: SessionCode,
-  }),
-  z.strictObject(PasskeyProof),
-]);
-
 interface TypedProof {
   readonly kind: 'typed';
   readonly password: string;
@@ -46,7 +33,7 @@ interface TypedProof {
 
 export type Proof = TypedProof | { readonly kind: 'passkey'; readonly checked: CheckedPasskey };
 
-interface SentProof {
+export interface SentProof {
   readonly password?: string | undefined;
   readonly code?: string | undefined;
   readonly passkey?: PasskeyAnswer | undefined;

@@ -112,6 +112,30 @@ const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>>
       messages.passkey_removed_notice_unexpected({}),
     ],
   }),
+  last_passkey_removed: (messages) => ({
+    subject: messages.last_passkey_removed_notice_subject({}),
+    paragraphs: [
+      messages.last_passkey_removed_notice_body({}),
+      messages.last_passkey_removed_notice_expected({}),
+      messages.last_passkey_removed_notice_unexpected({}),
+    ],
+  }),
+  app_added: (messages) => ({
+    subject: messages.app_added_notice_subject({}),
+    paragraphs: [
+      messages.app_added_notice_body({}),
+      messages.app_added_notice_expected({}),
+      messages.app_added_notice_unexpected({}),
+    ],
+  }),
+  app_removed: (messages) => ({
+    subject: messages.app_removed_notice_subject({}),
+    paragraphs: [
+      messages.app_removed_notice_body({}),
+      messages.app_removed_notice_expected({}),
+      messages.app_removed_notice_unexpected({}),
+    ],
+  }),
   recovery_codes_renewed: (messages) => ({
     subject: messages.codes_renewed_notice_subject({}),
     paragraphs: [
