@@ -17,7 +17,7 @@ import { oneProofAtATime, ProofBody, readProof } from '../proof.ts';
 import { actorOf, factorsBeforeLock, lockForSession, refuseProof } from '../reauth.ts';
 import { renewSession, setRenewedCookie } from '../renew-session.ts';
 import type { AuthDeps } from '../routes.ts';
-import { readUserWorkspaces } from '../store.ts';
+import { readClosedWorkspaces, readUserWorkspaces } from '../store.ts';
 import type { LockedAccount } from './account.ts';
 import { deleteFactor, endSetupRight, replaceRecoveryCodes } from './factor-store.ts';
 import { proofError, type Refusal } from './proof-error.ts';
@@ -99,10 +99,12 @@ async function proven<T>(
   return result.done;
 }
 
+// An owner can open a closed workspace again, so it counts like an open one.
 async function mustKeepIt(trx: TenantDb, deps: AuthDeps, userId: string): Promise<boolean> {
   const user = await readUser(trx, userId);
   const admin = isInstanceAdmin(deps.instanceAdmins, user?.email ?? null);
-  return needsSecondFactor(await readUserWorkspaces(trx, userId), admin);
+  if (needsSecondFactor(await readUserWorkspaces(trx, userId), admin)) return true;
+  return (await readClosedWorkspaces(trx, userId)).length > 0;
 }
 
 function bindRemove(deps: AuthDeps) {

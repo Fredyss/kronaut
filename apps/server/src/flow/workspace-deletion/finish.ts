@@ -37,37 +37,42 @@ async function lockDue(trx: TenantDb, workspaceId: string): Promise<boolean> {
   return due;
 }
 
-// Queued before a channel ends, so a lost answer can't leave the network's grant in place. The job does nothing for a
-// channel that is still connected when it runs; the next run of the deletion queues it again.
-async function queueRevokes(
-  { providers }: FinishDeps,
-  trx: TenantDb,
+// Queued right before its channel ends, so a lost answer can't leave the network's grant in place. The wait is longer
+// than the broker may take. The job does nothing for a channel that is still connected; the next run queues it again.
+async function nextChannel(
+  { db, providers }: FinishDeps,
   workspaceId: string,
-): Promise<string[]> {
-  const connected = await trx
-    .selectFrom('social_accounts')
-    .select(['id', 'provider'])
-    .where('workspace_id', '=', workspaceId)
-    .where('status', '<>', 'disconnected')
-    .orderBy('id')
-    .execute();
-  for (const { id: accountId, provider } of connected) {
-    if (providers.get(provider)?.runtime.revoke === undefined) continue;
-    await enqueueRevoke(trx, { workspaceId, accountId }, LOST_ANSWER_SECONDS);
-  }
-  return connected.map(({ id }) => id);
+  after: string | null,
+): Promise<string | null | 'not_due'> {
+  return await db.withTenant(workspaceId, SYSTEM, async (trx) => {
+    if (!(await lockDue(trx, workspaceId))) return 'not_due';
+    const channel = await trx
+      .selectFrom('social_accounts')
+      .select(['id', 'provider'])
+      .where('workspace_id', '=', workspaceId)
+      .where('status', '<>', 'disconnected')
+      .$if(after !== null, (query) => query.where('id', '>', after))
+      .orderBy('id')
+      .limit(1)
+      .executeTakeFirst();
+    if (channel === undefined) return null;
+    const { id: accountId, provider } = channel;
+    if (providers.get(provider)?.runtime.revoke !== undefined) {
+      await enqueueRevoke(trx, { workspaceId, accountId }, LOST_ANSWER_SECONDS);
+    }
+    return accountId;
+  });
 }
 
 async function endChannels(deps: FinishDeps, workspaceId: string): Promise<boolean> {
-  const connected = await deps.db.withTenant(workspaceId, SYSTEM, async (trx) =>
-    (await lockDue(trx, workspaceId)) ? await queueRevokes(deps, trx, workspaceId) : null,
-  );
-  if (connected === null) return false;
   const correlationId = randomUUID();
-  for (const accountId of connected) {
+  let accountId = await nextChannel(deps, workspaceId, null);
+  while (accountId !== null) {
+    if (accountId === 'not_due') return false;
     const channel = { workspaceId, accountId, correlationId };
     const { result } = await askBroker(deps.broker, 'channel.end', channel);
     if (result === 'not_due') return false;
+    accountId = await nextChannel(deps, workspaceId, accountId);
   }
   return true;
 }

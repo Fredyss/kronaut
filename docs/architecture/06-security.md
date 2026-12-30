@@ -230,6 +230,7 @@
   - only an owner's session reaches it, with a password confirmed within the last 10 minutes and the workspace's name typed; no key or agent can. The operator's command starts the same 7 days
   - a closed workspace is refused where a member, key, agent or reviewer is bound to it (`base/workspaces/open.ts`), so no route has to check. The claim and the write-ahead check it again before anything is sent
   - the database keeps the 7 days, not the app: a trigger sets the date only to now, refuses an undo after 7 days or without an owner, and `kronaut_app` has no `DELETE` on `workspaces`. `delete_workspace` and `purge_workspace_audit` refuse a workspace that is open, still in its 7 days, or while publishing is paused
+  - both begin like every write of a person (**Rights during a write**), by locking the session and the membership, though a closed workspace binds nobody; an owner of a closed workspace also can't remove their only second factor
   - the undo names the workspace in a `self` route, which checks in the database that the caller owns it; anything else is 404
   - its audit rows go with it. What stays is a receipt with ids and counts, and the deletion log, which holds ids and never a name or address
 - **Credentials (ADR-0021):**

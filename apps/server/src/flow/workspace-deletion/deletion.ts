@@ -2,7 +2,9 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { type AuditSource, writeResourceAudit } from '../../access/audit/write.ts';
+import { holdMember } from '../../base/http/caller/bind-writer.ts';
 import { HttpError } from '../../base/http/errors.ts';
+import type { SessionInfo } from '../../base/http/request.ts';
 import { deleteAfter, GRACE_DAYS, lockToChange } from '../../base/workspaces/open.ts';
 import type { DeletionLog } from '../../infrastructure/deletion-log/log.ts';
 import {
@@ -27,6 +29,11 @@ export interface Undone {
   readonly evergreenPosts: number;
 }
 
+// A person comes with their session, which is read again under a lock. The operator has none.
+export interface DeletionCaller extends AuditSource {
+  readonly session?: Pick<SessionInfo, 'sessionId' | 'userId'>;
+}
+
 function actorOf({ principal }: AuditSource): Actor {
   return principal?.kind === 'user' ? { kind: 'user', id: principal.userId } : { kind: 'cli' };
 }
@@ -47,6 +54,14 @@ export class DeletionRefused extends HttpError {
     super(code, message);
     this.reason = reason;
   }
+}
+
+// Before the workspace row, in the order of every other write: a request that waits for a lock must not outlive its
+// session.
+async function holdCaller(trx: TenantDb, workspaceId: string, by: DeletionCaller): Promise<void> {
+  if (by.principal?.kind === 'cli') return;
+  if (by.session === undefined) throw new HttpError('unauthenticated', 'Sign in to continue.');
+  await holdMember(trx, workspaceId, by.session);
 }
 
 // The route's own check may be older than this lock.
@@ -109,11 +124,12 @@ async function tellOwners(trx: TenantDb, workspaceId: string): Promise<void> {
 export async function close(
   { db, log }: DeletionDeps,
   { workspaceId, name }: Closing,
-  by: AuditSource,
+  by: DeletionCaller,
 ): Promise<Temporal.Instant> {
   const actor = actorOf(by);
   return await log.logged((record) =>
     db.withTenant(workspaceId, actor, async (trx) => {
+      await holdCaller(trx, workspaceId, by);
       const workspace = await lockToChange(trx, workspaceId);
       if (workspace === undefined || workspace.deletionRequestedAt !== null)
         throw new DeletionRefused('not_found');
@@ -188,11 +204,12 @@ async function reopen(trx: TenantDb, workspaceId: string): Promise<void> {
 export async function undo(
   { db, log }: DeletionDeps,
   workspaceId: string,
-  by: AuditSource,
+  by: DeletionCaller,
 ): Promise<Undone> {
   const actor = actorOf(by);
   return await log.logged((record) =>
     db.withTenant(workspaceId, actor, async (trx) => {
+      await holdCaller(trx, workspaceId, by);
       const workspace = await lockToChange(trx, workspaceId);
       if (workspace === undefined || workspace.deletionRequestedAt === null) {
         throw new DeletionRefused('not_found');

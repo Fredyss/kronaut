@@ -7,7 +7,7 @@ import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { type AuditSource, OPERATOR_SOURCE } from '../../access/audit/write.ts';
+import { OPERATOR_SOURCE } from '../../access/audit/write.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   accountA,
@@ -26,7 +26,12 @@ import {
   stopPosts as stopFixture,
   workspaceId,
 } from '../../flow/posts/testing.ts';
-import { close, type DeletionDeps, undo } from '../../flow/workspace-deletion/deletion.ts';
+import {
+  close,
+  type DeletionCaller,
+  type DeletionDeps,
+  undo,
+} from '../../flow/workspace-deletion/deletion.ts';
 import { deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { asReviewer, makeLink, opened, openLink } from '../review-links/reviewer/testing.ts';
 import {
@@ -61,13 +66,20 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const byOwner = (): AuditSource => ({
-  principal: { kind: 'user', userId: ownerId },
-  via: null,
-  requestId: null,
-});
-const closeIt = () => close(deps, { workspaceId, name: null }, byOwner());
-const undoIt = () => undo(deps, workspaceId, byOwner());
+async function byOwner(): Promise<DeletionCaller> {
+  const { id: sessionId } = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('sessions')
+      .select('id')
+      .where('user_id', '=', ownerId)
+      .limit(1)
+      .executeTakeFirstOrThrow(),
+  );
+  const session = { sessionId, userId: ownerId };
+  return { principal: { kind: 'user', userId: ownerId }, via: null, requestId: null, session };
+}
+const closeIt = async () => close(deps, { workspaceId, name: null }, await byOwner());
+const undoIt = async () => undo(deps, workspaceId, await byOwner());
 
 afterEach(async () => {
   await undoIt().catch(() => null);

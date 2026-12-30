@@ -354,6 +354,30 @@ describe('ending the channels', () => {
     },
   );
 
+  it('queues each revoke only when its channel is next, and stops at a pause', async () => {
+    const ids = [await addChannel(), await addChannel()].sort();
+    const [first = '', second = ''] = ids;
+    await close();
+    const deps = deletionDepsOf(exports);
+    const broker: typeof deps.broker = {
+      async call(name, input) {
+        expect(await revokesOf(second)).toEqual([]);
+        const answer = await deps.broker.call(name, input);
+        await setPaused(true);
+        return answer;
+      },
+    };
+    try {
+      expect(await finish({ ...deps, broker }, tenant.workspaceId)).toBe('not_due');
+    } finally {
+      await setPaused(false);
+    }
+    expect(await statusOf(first)).toMatchObject([{ status: 'disconnected' }]);
+    expect(await statusOf(second)).toMatchObject([{ status: 'active' }]);
+    expect(await run()).toBe('revoking');
+    expect(await revokesOf(second)).toHaveLength(1);
+  });
+
   it('goes no further when a restore gave the 7 days again meanwhile', async () => {
     const id = await addChannel();
     await close();

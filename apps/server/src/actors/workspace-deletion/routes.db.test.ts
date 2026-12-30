@@ -1,10 +1,12 @@
 import { encodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Auth, expectError } from '../../base/http/testing.ts';
 import { readLog } from '../../infrastructure/deletion-log/read.ts';
+import { whileHeld } from '../../testing/lock-wait.ts';
 import { type ExportsDb, startExports, type Tenant } from '../workspace-export/testing/setup.ts';
 import { requestedHoursAgo, undoPath, workspacePath } from './testing.ts';
 
@@ -164,6 +166,36 @@ describe('an owner', () => {
     exports.clock = now.add({ minutes: 11 });
     const late = await expectError(await undo(), 403, 'forbidden');
     expect(JSON.stringify(late)).toContain('reauth_required');
+    expect(await requestedAt()).not.toBeNull();
+  });
+});
+
+describe('a session that ends while its request waits', () => {
+  const endSessions = (trx: TenantDb) =>
+    sql`delete from sessions where user_id = ${tenant.userId}`.execute(trx);
+
+  it('does not close the workspace', async () => {
+    const answer = await whileHeld(exports.owner, endSessions, () => close());
+    await expectError(answer, 401, 'unauthenticated');
+    expect(await requestedAt()).toBeNull();
+    expect(await logged()).toEqual([]);
+  });
+
+  it('does not open it again', async () => {
+    await closed();
+    const answer = await whileHeld(exports.owner, endSessions, () => undo());
+    await expectError(answer, 401, 'unauthenticated');
+    expect(await requestedAt()).not.toBeNull();
+    expect(await logged()).toEqual(['workspace.deletion_requested']);
+  });
+
+  it('neither for an owner who is made an admin meanwhile', async () => {
+    await closed();
+    const demote = (trx: TenantDb) =>
+      sql`update memberships set role = 'admin' where workspace_id = ${tenant.workspaceId}`.execute(
+        trx,
+      );
+    await expectError(await whileHeld(exports.owner, demote, () => undo()), 404, 'not_found');
     expect(await requestedAt()).not.toBeNull();
   });
 });

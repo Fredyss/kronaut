@@ -1,12 +1,16 @@
 import { defineRoute } from '@kronaut/contract';
 import { SELF_ACTION } from '@kronaut/core';
 import * as z from 'zod';
-import type { AuditSource } from '../../access/audit/write.ts';
 import { pathId } from '../../base/http/params.ts';
 import { requireRecentReauth } from '../../base/http/recent-reauth.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { GRACE_DAYS } from '../../base/workspaces/open.ts';
-import { close, type DeletionDeps, undo } from '../../flow/workspace-deletion/deletion.ts';
+import {
+  close,
+  type DeletionCaller,
+  type DeletionDeps,
+  undo,
+} from '../../flow/workspace-deletion/deletion.ts';
 import { requireSession } from '../../identity/auth/events.ts';
 
 const NAME_MAX_LENGTH = 200;
@@ -44,9 +48,10 @@ const undoRoute = defineRoute({
   tags: ['workspace'],
 });
 
-function ownerOf(ctx: RequestContext): AuditSource {
-  const { userId } = requireSession(ctx);
-  return { principal: { kind: 'user', userId }, via: ctx.via, requestId: ctx.requestId };
+function ownerOf(ctx: RequestContext): DeletionCaller {
+  const session = requireSession(ctx);
+  const principal = { kind: 'user', userId: session.userId } as const;
+  return { principal, via: ctx.via, requestId: ctx.requestId, session };
 }
 
 export function workspaceDeletionRoutes(deps: DeletionDeps): BoundRoute[] {

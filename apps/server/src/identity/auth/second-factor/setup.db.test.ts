@@ -332,7 +332,7 @@ describe('removing the authenticator app (AUTH-06)', () => {
 
   it('is refused for a person who must have one', async () => {
     const who = await withFactor(rig, 'keeper');
-    await provisionTestWorkspace(rig.db, who.id, 'keeper-agency');
+    const workspaceId = await provisionTestWorkspace(rig.db, who.id, 'keeper-agency');
     expect(await me(rig, who.cookie)).toMatchObject({ needed: true });
     const proof = { password: PASSWORD, code: codeFor(rig, who.secret) };
     const refused = await post(rig, 'totp/remove', proof, who.cookie);
@@ -340,6 +340,12 @@ describe('removing the authenticator app (AUTH-06)', () => {
     expect((await errorOf(refused)).details).toEqual([
       { path: 'body', code: 'second_factor_needed' },
     ]);
+    await rig.db.withTenant(workspaceId, { kind: 'cli' }, (trx) =>
+      sql`update workspaces set deletion_requested_at = now()`.execute(trx),
+    );
+    rig.tick({ seconds: 60 });
+    const later = { password: PASSWORD, code: codeFor(rig, who.secret) };
+    expect((await post(rig, 'totp/remove', later, who.cookie)).status, 'closed').toBe(422);
     expect(await me(rig, who.cookie)).toMatchObject({ totp: 'on', recoveryCodesLeft: 10 });
   });
 

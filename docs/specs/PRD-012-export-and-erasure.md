@@ -173,7 +173,7 @@ A person left without any workspace sees a page that says so, with sign-out and 
 | The claim | checks the workspace first and cancels with `workspace_deleted`, so nothing slips out before the job reaches it. The write-ahead before a public send also reads, without a lock, that the workspace is open. If it is closed, the run ends like a requested cancel, with `workspace_deleted`, so a run that is still uploading stops there |
 | Feeds that are active | paused with the reason `manual` in the transaction of the request. `close` writes that itself, since the feeds' own code lies above it |
 | Series, evergreen, time zone recompute, metrics, emails, webhooks | skipped |
-| Token refresh, network data rules (ADR-0057, ADR-0060), retention, media cleanup | go on, so an undo finds working channels and no deadline is missed |
+| Token refresh, network data rules (ADR-0057, ADR-0060), retention, media cleanup | go on (only unused brand logos wait), so an undo finds working channels and no deadline is missed |
 
 Every cron task or job that goes through all workspaces must say whether it `skip`s or `visit`s a closed one. There is no default, so a new task has to choose ([Modules](#modules)). The webhook sweep joins `workspaces` instead.
 
@@ -185,7 +185,7 @@ A run that began before the request must not take the closed workspace for a los
 
 An hourly job, `workspace_deletion`, takes each workspace whose grace period is over. Every step can run again, and each one first locks the workspace row and checks the date again.
 
-1. **Channels.** Each one that isn't disconnected yet becomes `disconnected` with the reason `workspace_deleted`, through `markDisconnected` and `enqueueRevoke`, so its token is revoked at the networks that support it.
+1. **Channels.** Each one that isn't disconnected yet becomes `disconnected` with the reason `workspace_deleted`, channel by channel: the app queues the revoke, then the broker ends the channel (`channel.end`) after checking itself that the 7 days are over, so its token is revoked at the networks that support it. Without an answer of the broker the run fails before any file goes, and the next hour tries again.
 2. **Wait.** The job goes on only when the last channel was disconnected at least 2 hours ago. The 8 tries of `revoke_credential` fit in that time. A network that is down longer doesn't stop the deletion: the token is deleted here and runs out there.
 3. **Files.** Media masters, renditions, unfinished uploads and exports are deleted from the disk. Media keys are built from the workspace's id, so no other workspace shares one. The rows still exist, so a crash here loses no key.
 4. **Audit rows**, in batches of 10,000, through `purge_workspace_audit`. It adds each batch to a counter on the workspace row in the same transaction, so a restart loses no count.

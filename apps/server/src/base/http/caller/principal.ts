@@ -93,12 +93,11 @@ export async function sessionOpen(
 }
 
 // The row lock keeps a role change or removal waiting until the caller's write commits.
-export async function bindUserForWrite(
+export async function holdMembership(
   trx: TenantDb,
   workspaceId: string,
-  session: Pick<SessionInfo, 'userId' | 'reauthenticatedAt'>,
-): Promise<Bound<UserPrincipal> | null> {
-  const { userId, reauthenticatedAt } = session;
+  userId: string,
+): Promise<void> {
   await trx
     .selectFrom('memberships')
     .select('user_id')
@@ -106,6 +105,15 @@ export async function bindUserForWrite(
     .where('user_id', '=', userId)
     .forShare()
     .execute();
+}
+
+export async function bindUserForWrite(
+  trx: TenantDb,
+  workspaceId: string,
+  session: Pick<SessionInfo, 'userId' | 'reauthenticatedAt'>,
+): Promise<Bound<UserPrincipal> | null> {
+  const { userId, reauthenticatedAt } = session;
+  await holdMembership(trx, workspaceId, userId);
   return await bindUserIn(trx, workspaceId, userId, reauthenticatedAt);
 }
 
