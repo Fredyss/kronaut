@@ -179,5 +179,11 @@
   "sign_up_submitting": "Vytvára sa účet…",
   "sign_up_taken": "Táto adresa už účet má. Prihláste sa svojím heslom.",
   "sign_up_closed": "Účet si tu sami vytvoriť nemôžete. Požiadajte toho, kto tento Kronaut prevádzkuje.",
-  "sign_up_have_account": "Účet už mám"
+  "sign_up_have_account": "Účet už mám",
+  "sign_up_workspace_refused": "Použite názov, ktorý má 1 až {max} znakov.",
+  "sign_up_address_changed": "Medzitým ste prišli s inou adresou, preto sa nič neuložilo. Skontrolujte adresu vyššie a skúste to znova.",
+  "sign_up_ready_for": "Účet s adresou {email} už na vás čaká. Zvoľte si k nemu heslo. Nabudúce sa prihlásite touto adresou a heslom.",
+  "sign_up_set_password": "Uložiť a pokračovať",
+  "sign_up_done": "Váš účet je pripravený",
+  "sign_up_done_body": "Môžete ho hneď lepšie ochrániť, aby na prihlásenie nestačilo ukradnuté heslo. Alebo to spravte neskôr v nastaveniach v časti Účet."
 }

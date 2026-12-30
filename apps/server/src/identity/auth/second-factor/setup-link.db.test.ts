@@ -210,7 +210,7 @@ describe('the first password of an account (AUTH-06)', () => {
     expect(await finish(rig, cookie, await begin(rig, cookie))).toHaveLength(10);
     const [event] = await rig.rows(sql<{ detail: unknown }>`
       select detail from security_events where user_id = ${id} and kind = 'user.password_reset'`);
-    expect(event?.detail).toEqual({ first: true });
+    expect(event?.detail).toEqual({ first: true, way: 'link' });
   });
 
   it('is no way in for an account that had one', async () => {

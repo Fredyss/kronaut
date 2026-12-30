@@ -2,11 +2,12 @@
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../../app.tsx';
 
 const EMAIL = 'ada@example.test';
 const PASSWORD = 'correct horse battery';
+const NAME_PROBLEM = 'Use a name with 1 to 120 characters.';
 const me = {
   user: { id: 'usr_1', email: EMAIL, displayName: 'ada', locale: 'en', timezone: null },
   secondFactor: {
@@ -17,10 +18,15 @@ const me = {
   ...{ sourceUrl: 'https://example.test', workspaces: [], closedWorkspaces: [] },
 };
 
+// happy-dom's localStorage keeps the first method it sees, so spies need a fresh Storage.
+beforeEach(() => {
+  vi.stubGlobal('localStorage', new Storage());
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 type State = 'new' | 'no_password' | 'ready' | 'closed';
@@ -30,13 +36,21 @@ interface Server {
   readonly answer?: () => Response;
   readonly after?: State;
   readonly offer?: Promise<void>;
+  readonly emailAfter?: string;
 }
+
+function offered(state: State, email: string): Response {
+  return Response.json(state === 'closed' ? { state } : { state, email });
+}
+
+type Opened = ReturnType<typeof open>;
 
 function refusal(code: string, status: number, details?: readonly object[]): () => Response {
   return () => Response.json({ error: { code, message: '', details } }, { status });
 }
 
-function open(path: string, { state = 'new', answer, after = state, offer }: Server = {}) {
+function open(path: string, server: Server = {}) {
+  const { state = 'new', answer, after = state, offer, emailAfter = EMAIL } = server;
   const sent: unknown[] = [];
   let now = state;
   const client = createApiClient({
@@ -49,7 +63,7 @@ function open(path: string, { state = 'new', answer, after = state, offer }: Ser
       }
       if (request.method === 'GET') {
         await offer;
-        return Response.json(now === 'closed' ? { state: now } : { state: now, email: EMAIL });
+        return offered(now, sent.length === 0 ? EMAIL : emailAfter);
       }
       sent.push(await request.json());
       now = after;
@@ -69,10 +83,14 @@ async function nameWorkspace(name = 'Ada Studio'): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
 
-async function choosePassword(password = PASSWORD, repeated = password): Promise<void> {
+async function choosePassword(
+  password = PASSWORD,
+  repeated = password,
+  button = 'Create my account',
+): Promise<void> {
   fireEvent.change(await screen.findByLabelText('Password'), { target: { value: password } });
   fireEvent.change(screen.getByLabelText('Repeat the password'), { target: { value: repeated } });
-  fireEvent.click(screen.getByRole('button', { name: 'Create my account' }));
+  fireEvent.click(screen.getByRole('button', { name: button }));
 }
 
 describe('opening Kronaut', () => {
@@ -142,16 +160,34 @@ describe('opening Kronaut', () => {
   });
 });
 
+describe('a browser that has worked with an account', () => {
+  it.each(['/', '/second-factor'])(
+    'is not greeted as new after %s opened signed in',
+    async (path) => {
+      const client = createApiClient({
+        baseUrl: 'http://kronaut.test',
+        fetch: async () => Response.json(me),
+      });
+      const { router } = createApp(client, createMemoryHistory({ initialEntries: [path] }));
+      await router.load();
+      cleanup();
+      open('/');
+      await screen.findByLabelText('Email');
+    },
+  );
+});
+
 describe('making an account', () => {
   it('asks for the workspace, then the password, and goes on signed in', async () => {
     const { sent, router } = open('/sign-up');
     await nameWorkspace('  Ada Studio ');
     await choosePassword();
-    await screen.findByRole('heading', { name: 'Add a second step' });
+    await screen.findByRole('heading', { name: 'Your account is ready' });
     expect(router.state.location.pathname).toBe('/second-factor');
     expect(localStorage.getItem('kronaut:has-account')).toBe('1');
     expect(sent).toEqual([
       {
+        email: EMAIL,
         workspace: 'Ada Studio',
         password: PASSWORD,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -160,16 +196,73 @@ describe('making an account', () => {
     ]);
   });
 
-  it('keeps the workspace name when going back', async () => {
-    open('/sign-up');
+  it.each([
+    ['the button', () => fireEvent.click(screen.getByRole('button', { name: 'Back' }))],
+    ['the browser', ({ router }: Opened) => router.history.back()],
+  ])('goes back to the workspace name with %s', async (_what, goBack) => {
+    const opened = open('/sign-up?next=%2Fchannels');
     await nameWorkspace();
-    fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
-    expect(screen.getByLabelText('Name your workspace')).toHaveProperty('value', 'Ada Studio');
+    const password = await screen.findByLabelText('Password');
+    await waitFor(() => expect(document.activeElement).toBe(password));
+    goBack(opened);
+    const name = await screen.findByLabelText('Name your workspace');
+    expect(name).toHaveProperty('value', 'Ada Studio');
+    await waitFor(() => expect(document.activeElement).toBe(name));
+    expect(opened.router.state.location.search).toEqual({ next: '/channels' });
+  });
+
+  it('does not come back to these steps once the person is in', async () => {
+    const { router } = open('/sign-up');
+    await nameWorkspace();
+    await choosePassword();
+    await screen.findByRole('heading', { name: 'Your account is ready' });
+    router.history.back();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
+
+  it('takes the tab out of a pasted name', async () => {
+    const { sent } = open('/sign-up');
+    await nameWorkspace('Ada\tStudio');
+    await choosePassword();
+    await waitFor(() => expect(sent).toMatchObject([{ workspace: 'Ada Studio' }]));
+  });
+
+  it.each(['   ', '\u0958'.repeat(120)])('stays on the name when it is not one', async (name) => {
+    open('/sign-up');
+    await nameWorkspace(name);
+    expect((await screen.findByRole('alert')).textContent).toBe(NAME_PROBLEM);
+    expect(screen.queryByLabelText('Password')).toBeNull();
+  });
+
+  it('leads back to the name when the server refuses it', async () => {
+    const details = [{ path: 'workspace', code: 'name_invalid' }];
+    open('/sign-up', { answer: refusal('unprocessable', 422, details) });
+    await nameWorkspace();
+    await choosePassword();
+    expect(await screen.findByLabelText('Name your workspace')).toHaveProperty(
+      'value',
+      'Ada Studio',
+    );
+    expect(screen.getByRole('alert').textContent).toBe(NAME_PROBLEM);
+  });
+
+  it('says so when another address came in meanwhile, and shows that one', async () => {
+    const details = [{ path: 'email', code: 'address_changed' }];
+    const answer = refusal('conflict', 409, details);
+    const { sent } = open('/sign-up', { answer, emailAfter: 'eve@example.test' });
+    await nameWorkspace();
+    await choosePassword();
+    await screen.findByText(/sign in with eve@example\.test/);
+    expect(screen.getByRole('alert').textContent).toMatch(/another address/);
+    await choosePassword();
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent).toMatchObject([{ email: EMAIL }, { email: 'eve@example.test' }]);
   });
 
   it('asks only for a password when the operator made the account', async () => {
     const { sent } = open('/sign-up', { state: 'no_password' });
-    await choosePassword();
+    await screen.findByText(/Choose a password for it/);
+    await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).not.toHaveProperty('workspace');
   });

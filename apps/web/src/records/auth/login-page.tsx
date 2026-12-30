@@ -23,7 +23,6 @@ import type { LoginReason } from './login-search.ts';
 import { safeNext } from './next.ts';
 import { PasskeySignIn } from './passkey-sign-in.tsx';
 import { passkeysWorkHere } from './passkey-support.ts';
-import { rememberAccountHere } from './sign-up/has-account.ts';
 import { signUpOffer } from './sign-up/sign-up-offer.ts';
 
 const route = getRouteApi('/login');
@@ -113,7 +112,6 @@ export function LoginPage() {
   const isKnown = offer?.state === 'ready';
   const maySignUp = offer?.state === 'new' || offer?.state === 'no_password';
   const signedIn = async () => {
-    rememberAccountHere();
     await queryClient.invalidateQueries({ queryKey: ME_KEY });
     await navigate({ href: safeNext(next), replace: true });
   };

@@ -121,7 +121,7 @@ async function resetPassword(
   if (account === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
   const binding = resetBinding({ ...account, restored: await restoreMark(trx) });
   if (!binding.equals(verified.binding)) throw new HttpError('invalid_request', INVALID_RESET_LINK);
-  const result = await replacePassword(trx, deps, arrived, { account, password });
+  const result = await replacePassword(trx, deps, arrived, { account, password, way: 'link' });
   if (result.kind === 'lost') throw new HttpError('invalid_request', INVALID_RESET_LINK);
   return result.firstSession;
 }

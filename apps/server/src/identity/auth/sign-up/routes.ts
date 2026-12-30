@@ -46,6 +46,7 @@ const signUpRoute = defineRoute({
   auth: 'public',
   action: null,
   body: z.object({
+    email: z.string().max(EMAIL_MAX_LENGTH),
     password: z.string().max(LOGIN_PASSWORD_MAX_LENGTH),
     workspace: z.string().max(NAME_SENT_MAX_LENGTH).optional(),
     timezone: z.string().max(64),
@@ -55,14 +56,20 @@ const signUpRoute = defineRoute({
   status: 204,
   summary: 'Make my own account and workspace',
   description:
-    'Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has no valid name for it. A `timezone` that the server does not know becomes UTC. 403 when people can not sign up by themselves here.',
+    'Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. `email` is the address that the page showed; it is only compared. 409 with `address_changed` at `email` when Access vouched for another one by now: ask again. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has no valid name for it. A `timezone` that the server does not know becomes UTC. 403 when people can not sign up by themselves here.',
   tags: ['auth'],
 });
 
-type Person = z.output<typeof signUpRoute.body> & { readonly email: string };
+type Person = z.output<typeof signUpRoute.body>;
 
 function hasAccount(): HttpError {
   return new HttpError('conflict', 'This address already has an account: sign in.');
+}
+
+function otherAddress(): HttpError {
+  return new HttpError('conflict', 'You are here with another address now.', {
+    details: [{ path: 'email', code: 'address_changed' }],
+  });
 }
 
 // The browser names the zone and the person never chose it, so one that the database doesn't take isn't their mistake.
@@ -126,7 +133,11 @@ async function signUpOnce(deps: AuthDeps, ctx: RequestContext, person: Person): 
     const account = await lockAccount(trx, userId, rpId);
     if (account === null || account.passwordHash !== null) throw hasAccount();
     const { password } = person;
-    const result = await replacePassword(trx, deps, ctx, { account, password });
+    const result = await replacePassword(trx, deps, ctx, {
+      account,
+      password,
+      way: 'sign_up',
+    });
     if (result.kind === 'lost' || result.firstSession === null) throw hasAccount();
     return result.firstSession;
   });
@@ -167,6 +178,7 @@ export function signUpRoutes(deps: AuthDeps): BoundRoute[] {
       async ({ body }, ctx) => {
         const email = vouchedFor(deps, ctx);
         if (email === null) throw new HttpError('forbidden', 'Nobody can sign up here.');
+        if (normalizeEmail(body.email) !== email) throw otherAddress();
         setSessionCookie(ctx, await signUp(deps, ctx, { ...body, email }));
         return { body: undefined };
       },

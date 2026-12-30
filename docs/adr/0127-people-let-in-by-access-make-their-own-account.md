@@ -11,7 +11,7 @@
 
 With `ACCESS_SIGN_UP=true`, a person whom Cloudflare Access let in, and whose address has no account, is asked for a workspace name and a password. They then have an account and an empty workspace of their own, and are signed in. The operator only adds the address to the Access policy.
 
-- **The address comes from Access's signed assertion,** which the server verifies on every request. Nothing typed or sent can change it. So a person can only ever act for their own address, and learns nothing about anyone else's.
+- **The address comes from Access's signed assertion,** which the server verifies on every request. Nothing typed or sent can change it: the page sends back the address it showed, and when Access has vouched for another one since, nothing is made. So a person can only ever act for their own address, and learns nothing about anyone else's.
 - **Only an account without a password can be started this way.** An account that the operator made and nobody has used yet gets its first password. One that has a password is never touched: Access still doesn't sign anyone in and isn't a factor, as ADR-0098 says.
 - **Off unless it is switched on.** Without Access, the server refuses to start with the setting. A service token names no person, so it can't sign up.
 - **Never for an instance admin's address** (`KRONAUT_INSTANCE_ADMINS`). That account opens the server's own pages from the start, so it is made on the command line.

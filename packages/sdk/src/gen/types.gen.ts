@@ -959,6 +959,7 @@ export type AuthSignUpOfferResponse = AuthSignUpOfferResponses[keyof AuthSignUpO
 
 export type AuthSignUpData = {
     body: {
+        email: string;
         locale: 'en' | 'sk' | 'cs';
         password: string;
         timezone: string;

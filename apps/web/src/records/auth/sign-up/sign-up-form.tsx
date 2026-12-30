@@ -10,38 +10,41 @@ import { useLocale } from '../../../base/locale/context.ts';
 import { m as shared } from '../../../base/locale/i18n.ts';
 import { m } from '../../../i18n/account.ts';
 import { passwordHint, passwordProblem, policyMessage } from '../password-policy.ts';
-import { rememberAccountHere } from './has-account.ts';
 import { signUpOffer } from './sign-up-offer.ts';
-
-const NAME_MAX_LENGTH = 120;
+import { cleanName, isName, NAME_MAX_LENGTH } from './workspace-name.ts';
 
 function refusal(error: unknown): string {
   const code = errorCode(error);
   const detail = errorDetails(error)[0]?.code ?? '';
+  if (detail === 'address_changed') return m.sign_up_address_changed();
   return (code === 'unprocessable' ? policyMessage(detail) : null) ?? apiErrorMessage(code);
 }
 
-function useSignUp() {
+function refusesName(error: unknown): boolean {
+  return errorDetails(error).some(({ path }) => path === 'workspace');
+}
+
+function useSignUp(onNameRefused: () => void) {
   const client = useApiClient();
   const { locale } = useLocale();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
     gcTime: 0,
-    mutationFn: async (typed: Pick<AuthSignUpData['body'], 'password' | 'workspace'>) => {
+    mutationFn: async (typed: Pick<AuthSignUpData['body'], 'email' | 'password' | 'workspace'>) => {
       const { timeZone: timezone } = Intl.DateTimeFormat().resolvedOptions();
       await authSignUp({ client, body: { ...typed, timezone, locale } });
     },
     meta: { authAttempt: true },
     // The answer changed since the page asked: the page then says so instead of this form.
     onError: async (error) => {
+      if (refusesName(error)) return onNameRefused();
       if (!['conflict', 'forbidden'].includes(errorCode(error))) return;
       await queryClient.invalidateQueries({ queryKey: signUpOffer(client).queryKey });
     },
     onSuccess: async () => {
-      rememberAccountHere();
       queryClient.clear();
-      await navigate({ to: '/second-factor', replace: true });
+      await navigate({ to: '/second-factor', replace: true, state: { hasSignedUp: true } });
     },
   });
 }
@@ -69,16 +72,25 @@ function Field({ id, label, hint, input }: FieldProps) {
 
 interface WorkspaceStepProps {
   readonly name: string;
+  readonly isRefused: boolean;
   onNamed(name: string): void;
 }
 
-export function WorkspaceStep({ name, onNamed }: WorkspaceStepProps) {
+export function WorkspaceStep({ name, isRefused, onNamed }: WorkspaceStepProps) {
+  const [isBad, setIsBad] = useState(isRefused);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onNamed(String(new FormData(event.currentTarget).get('workspace') ?? '').trim());
+    const typed = cleanName(String(new FormData(event.currentTarget).get('workspace') ?? ''));
+    setIsBad(!isName(typed));
+    if (isName(typed)) onNamed(typed);
   };
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
+      {isBad ? (
+        <p role="alert" className="text-destructive text-sm">
+          {m.sign_up_workspace_refused({ max: NAME_MAX_LENGTH })}
+        </p>
+      ) : null}
       <Field
         id="sign-up-workspace"
         label={m.sign_up_workspace()}
@@ -89,7 +101,6 @@ export function WorkspaceStep({ name, onNamed }: WorkspaceStepProps) {
             name="workspace"
             defaultValue={name}
             maxLength={NAME_MAX_LENGTH}
-            pattern=".*\S.*"
             autoComplete="organization"
             aria-describedby="sign-up-workspace-hint"
             required
@@ -103,12 +114,15 @@ export function WorkspaceStep({ name, onNamed }: WorkspaceStepProps) {
 
 interface PasswordStepProps {
   readonly email: string;
+  // Null when the account is there already and only needs its password.
   readonly workspace: string | null;
+  onNameRefused?(): void;
 }
 
-export function PasswordStep({ email, workspace }: PasswordStepProps) {
+export function PasswordStep({ email, workspace, onNameRefused = () => {} }: PasswordStepProps) {
   const [problem, setProblem] = useState<string | null>(null);
-  const signUp = useSignUp();
+  const signUp = useSignUp(onNameRefused);
+  const label = workspace === null ? m.sign_up_set_password() : m.sign_up_submit();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (signUp.isPending) return;
@@ -117,7 +131,8 @@ export function PasswordStep({ email, workspace }: PasswordStepProps) {
     const same = password === String(form.get('confirm') ?? '');
     const found = passwordProblem(password) ?? (same ? null : shared.reset_mismatch());
     setProblem(found);
-    if (found === null) signUp.mutate({ password, ...(workspace === null ? {} : { workspace }) });
+    if (found === null)
+      signUp.mutate({ email, password, ...(workspace === null ? {} : { workspace }) });
   };
   const message = problem ?? (signUp.error === null ? null : refusal(signUp.error));
   return (
@@ -157,7 +172,7 @@ export function PasswordStep({ email, workspace }: PasswordStepProps) {
         }
       />
       <Button type="submit" disabled={signUp.isPending}>
-        {signUp.isPending ? m.sign_up_submitting() : m.sign_up_submit()}
+        {signUp.isPending && workspace !== null ? m.sign_up_submitting() : label}
       </Button>
     </form>
   );

@@ -49,12 +49,16 @@ interface Send {
 
 function signUp(
   vouched: string | null,
-  { body = BODY, origin = BASE, on = instance, cookie }: Send = {},
+  { body = {}, origin = BASE, on = instance, cookie }: Send = {},
 ) {
   const headers = new Headers({ 'content-type': 'application/json', origin });
   if (vouched !== null) headers.set('cf-access-jwt-assertion', vouched);
   if (cookie !== undefined) headers.set('cookie', cookie);
-  const init = { method: 'POST', headers, body: JSON.stringify(body) };
+  const init = {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ email: vouched, ...BODY, ...body }),
+  };
   return on.app.request(`${BASE}/v1/auth/sign-up`, init);
 }
 
@@ -83,6 +87,11 @@ function cookieOf(response: Response): string {
 async function meWith(vouched: string, response: Response): Promise<unknown> {
   const headers = { cookie: cookieOf(response), 'cf-access-jwt-assertion': vouched };
   return await (await instance.app.request(`${BASE}/v1/me`, { headers })).json();
+}
+
+function eventsOf(userId: string | undefined) {
+  return asOwner(sql`
+    select kind, detail->>'way' as way from security_events where user_id = ${userId} order by kind`);
 }
 
 async function withoutPassword(): Promise<string> {
@@ -137,12 +146,10 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
         display_name: email.split('@')[0],
       },
     ]);
-    const events = await asOwner<{ kind: string }>(sql`
-      select kind from security_events where user_id = ${account?.id}`);
-    expect(events.map(({ kind }) => kind).sort()).toEqual([
-      'auth.login_succeeded',
-      'user.password_reset',
-      'user.signed_up',
+    expect(await eventsOf(account?.id)).toEqual([
+      { kind: 'auth.login_succeeded', way: null },
+      { kind: 'user.password_reset', way: 'sign_up' },
+      { kind: 'user.signed_up', way: null },
     ]);
     const me = await meWith(email, response);
     expect(me).toMatchObject({
@@ -158,7 +165,7 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
     'starts in UTC when the browser names the time zone "%s"',
     async (timezone) => {
       const email = newAddress();
-      expect((await signUp(email, { body: { ...BODY, timezone } })).status).toBe(204);
+      expect((await signUp(email, { body: { timezone } })).status).toBe(204);
       const zones = await asOwner(sql`
       select w.timezone from memberships m join workspaces w on w.id = m.workspace_id
         join users u on u.id = m.user_id where u.email_normalized = ${email}`);
@@ -166,11 +173,15 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
     },
   );
 
-  it('ignores an address in the request', async () => {
-    const [email, other] = [newAddress(), newAddress()];
-    const response = await signUp(email, { body: { ...BODY, email: other } });
-    expect(response.status).toBeLessThan(500);
-    expect(await accounts(other)).toEqual([]);
+  it('makes nothing when the page showed another address', async () => {
+    const [email, shown] = [newAddress(), newAddress()];
+    const response = await signUp(email, { body: { email: shown } });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      error: { details: [{ path: 'email', code: 'address_changed' }] },
+    });
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect([...(await accounts(email)), ...(await accounts(shown))]).toEqual([]);
   });
 
   it('makes a second account in a browser that is signed in to another one', async () => {
@@ -199,9 +210,14 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
   it('gives an account without a password its first one, and no workspace', async () => {
     const email = await withoutPassword();
     expect(await offered(email)).toEqual({ state: 'no_password', email });
-    const response = await signUp(email, { body: { ...BODY, workspace: undefined } });
+    const response = await signUp(email, { body: { workspace: undefined } });
     expect(response.status).toBe(204);
-    expect(await accounts(email)).toHaveLength(1);
+    const [account, ...more] = await accounts(email);
+    expect(more).toEqual([]);
+    expect(await eventsOf(account?.id)).toEqual([
+      { kind: 'auth.login_succeeded', way: null },
+      { kind: 'user.password_reset', way: 'sign_up' },
+    ]);
     expect(await meWith(email, response)).toMatchObject({ user: { email }, workspaces: [] });
   });
 
@@ -209,7 +225,7 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
     const email = newAddress();
     const both = await Promise.all([
       signUp(email),
-      signUp(email, { body: { ...BODY, password: 'another long passphrase' } }),
+      signUp(email, { body: { password: 'another long passphrase' } }),
     ]);
     expect(both.map(({ status }) => status).sort()).toEqual([204, 409]);
     const [account, ...more] = await accounts(email);
@@ -220,11 +236,11 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
   });
 
   it.each([
-    ['a short password', { ...BODY, password: 'short' }],
-    ['no workspace name', { ...BODY, workspace: undefined }],
-    ['an empty workspace name', { ...BODY, workspace: '   ' }],
-    ['a control character in the name', { ...BODY, workspace: 'a\u0000b' }],
-    ['a name that is too long once normalized', { ...BODY, workspace: '\u0958'.repeat(120) }],
+    ['a short password', { password: 'short' }],
+    ['no workspace name', { workspace: undefined }],
+    ['an empty workspace name', { workspace: '   ' }],
+    ['a control character in the name', { workspace: 'a\u0000b' }],
+    ['a name that is too long once normalized', { workspace: '\u0958'.repeat(120) }],
   ])('makes nothing with %s', async (_what, body) => {
     const email = newAddress();
     const response = await signUp(email, { body });
@@ -270,7 +286,7 @@ describe('who can not sign up (AUTH-09)', () => {
 
   it('needs a known language', async () => {
     const email = newAddress();
-    expect((await signUp(email, { body: { ...BODY, locale: 'de' } })).status).toBe(400);
+    expect((await signUp(email, { body: { locale: 'de' } })).status).toBe(400);
     expect(await accounts(email)).toEqual([]);
   });
 });

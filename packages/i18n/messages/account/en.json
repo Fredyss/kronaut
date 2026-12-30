@@ -173,5 +173,11 @@
   "sign_up_submitting": "Creating your account…",
   "sign_up_taken": "This address already has an account. Sign in with your password.",
   "sign_up_closed": "You can't create an account here by yourself. Ask the person who runs this Kronaut.",
-  "sign_up_have_account": "I already have an account"
+  "sign_up_have_account": "I already have an account",
+  "sign_up_workspace_refused": "Use a name with 1 to {max} characters.",
+  "sign_up_address_changed": "You have come in with another address since then, so nothing was saved. Check the address above, then try again.",
+  "sign_up_ready_for": "Your account for {email} is waiting for you. Choose a password for it. Next time, sign in with this address and that password.",
+  "sign_up_set_password": "Save and continue",
+  "sign_up_done": "Your account is ready",
+  "sign_up_done_body": "You can protect it better now, so a stolen password isn't enough to get in. Or do it later in the settings, under Account."
 }

@@ -130,14 +130,19 @@
 /** @typedef {{}} Passkey_TitleInputs */
 /** @typedef {{}} Passkey_UnsupportedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
+/** @typedef {{}} Sign_Up_Address_ChangedInputs */
 /** @typedef {{}} Sign_Up_BackInputs */
 /** @typedef {{}} Sign_Up_ClosedInputs */
 /** @typedef {{}} Sign_Up_ConfirmInputs */
 /** @typedef {{}} Sign_Up_ContinueInputs */
+/** @typedef {{}} Sign_Up_DoneInputs */
+/** @typedef {{}} Sign_Up_Done_BodyInputs */
 /** @typedef {{}} Sign_Up_Have_AccountInputs */
 /** @typedef {{}} Sign_Up_PasswordInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Password_SubtitleInputs */
 /** @typedef {{}} Sign_Up_Password_TitleInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Ready_ForInputs */
+/** @typedef {{}} Sign_Up_Set_PasswordInputs */
 /** @typedef {{ step: NonNullable<unknown>, of: NonNullable<unknown> }} Sign_Up_StepInputs */
 /** @typedef {{}} Sign_Up_SubmitInputs */
 /** @typedef {{}} Sign_Up_SubmittingInputs */
@@ -146,6 +151,7 @@
 /** @typedef {{}} Sign_Up_TitleInputs */
 /** @typedef {{}} Sign_Up_WorkspaceInputs */
 /** @typedef {{}} Sign_Up_Workspace_HintInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Sign_Up_Workspace_RefusedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -679,6 +685,10 @@ export const passkey_used = /** @type {(inputs: Passkey_UsedInputs) => Localized
 	return /** @type {LocalizedString} */ (`last used ${i?.date}`)
 };
 
+export const sign_up_address_changed = /** @type {(inputs: Sign_Up_Address_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You have come in with another address since then, so nothing was saved. Check the address above, then try again.`)
+};
+
 export const sign_up_back = /** @type {(inputs: Sign_Up_BackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Back`)
 };
@@ -695,6 +705,14 @@ export const sign_up_continue = /** @type {(inputs: Sign_Up_ContinueInputs) => L
 	return /** @type {LocalizedString} */ (`Continue`)
 };
 
+export const sign_up_done = /** @type {(inputs: Sign_Up_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your account is ready`)
+};
+
+export const sign_up_done_body = /** @type {(inputs: Sign_Up_Done_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can protect it better now, so a stolen password isn't enough to get in. Or do it later in the settings, under Account.`)
+};
+
 export const sign_up_have_account = /** @type {(inputs: Sign_Up_Have_AccountInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`I already have an account`)
 };
@@ -709,6 +727,14 @@ export const sign_up_password_subtitle = /** @type {(inputs: Sign_Up_Password_Su
 
 export const sign_up_password_title = /** @type {(inputs: Sign_Up_Password_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Choose a password`)
+};
+
+export const sign_up_ready_for = /** @type {(inputs: Sign_Up_Ready_ForInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Your account for ${i?.email} is waiting for you. Choose a password for it. Next time, sign in with this address and that password.`)
+};
+
+export const sign_up_set_password = /** @type {(inputs: Sign_Up_Set_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save and continue`)
 };
 
 export const sign_up_step = /** @type {(inputs: Sign_Up_StepInputs) => LocalizedString} */ (i) => {
@@ -741,4 +767,8 @@ export const sign_up_workspace = /** @type {(inputs: Sign_Up_WorkspaceInputs) =>
 
 export const sign_up_workspace_hint = /** @type {(inputs: Sign_Up_Workspace_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your posts and channels live here. Use your company or your own name. You can't change it later.`)
+};
+
+export const sign_up_workspace_refused = /** @type {(inputs: Sign_Up_Workspace_RefusedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Use a name with 1 to ${i?.max} characters.`)
 };

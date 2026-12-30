@@ -13,12 +13,18 @@ import { replacePasswordHash } from '../store.ts';
 type Replaced =
   { readonly kind: 'replaced'; readonly firstSession: string | null } | { readonly kind: 'lost' };
 
+interface Replacement {
+  readonly account: LockedAccount;
+  readonly password: string;
+  readonly way: 'link' | 'sign_up';
+}
+
 // `firstSession` is the token of the session that an account gets with its first password.
 export async function replacePassword(
   trx: TenantDb,
   deps: AuthDeps,
   arrived: RequestContext,
-  { account, password }: { readonly account: LockedAccount; readonly password: string },
+  { account, password, way }: Replacement,
 ): Promise<Replaced> {
   const { userId } = account;
   const ctx = underLock(deps, arrived);
@@ -39,7 +45,7 @@ export async function replacePassword(
   await recordEvent(trx, ctx, {
     kind: 'user.password_reset',
     userId,
-    detail: first ? { first: true } : {},
+    detail: first ? { first: true, way } : {},
   });
   if (first && account.secondFactor === 'none') {
     const opening = { userId, method: 'password', maySetUp: true } as const;

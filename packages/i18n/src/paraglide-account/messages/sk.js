@@ -130,14 +130,19 @@
 /** @typedef {{}} Passkey_TitleInputs */
 /** @typedef {{}} Passkey_UnsupportedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
+/** @typedef {{}} Sign_Up_Address_ChangedInputs */
 /** @typedef {{}} Sign_Up_BackInputs */
 /** @typedef {{}} Sign_Up_ClosedInputs */
 /** @typedef {{}} Sign_Up_ConfirmInputs */
 /** @typedef {{}} Sign_Up_ContinueInputs */
+/** @typedef {{}} Sign_Up_DoneInputs */
+/** @typedef {{}} Sign_Up_Done_BodyInputs */
 /** @typedef {{}} Sign_Up_Have_AccountInputs */
 /** @typedef {{}} Sign_Up_PasswordInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Password_SubtitleInputs */
 /** @typedef {{}} Sign_Up_Password_TitleInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Ready_ForInputs */
+/** @typedef {{}} Sign_Up_Set_PasswordInputs */
 /** @typedef {{ step: NonNullable<unknown>, of: NonNullable<unknown> }} Sign_Up_StepInputs */
 /** @typedef {{}} Sign_Up_SubmitInputs */
 /** @typedef {{}} Sign_Up_SubmittingInputs */
@@ -146,6 +151,7 @@
 /** @typedef {{}} Sign_Up_TitleInputs */
 /** @typedef {{}} Sign_Up_WorkspaceInputs */
 /** @typedef {{}} Sign_Up_Workspace_HintInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Sign_Up_Workspace_RefusedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -685,6 +691,10 @@ export const passkey_used = /** @type {(inputs: Passkey_UsedInputs) => Localized
 	return /** @type {LocalizedString} */ (`naposledy použitý ${i?.date}`)
 };
 
+export const sign_up_address_changed = /** @type {(inputs: Sign_Up_Address_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Medzitým ste prišli s inou adresou, preto sa nič neuložilo. Skontrolujte adresu vyššie a skúste to znova.`)
+};
+
 export const sign_up_back = /** @type {(inputs: Sign_Up_BackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Späť`)
 };
@@ -701,6 +711,14 @@ export const sign_up_continue = /** @type {(inputs: Sign_Up_ContinueInputs) => L
 	return /** @type {LocalizedString} */ (`Pokračovať`)
 };
 
+export const sign_up_done = /** @type {(inputs: Sign_Up_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Váš účet je pripravený`)
+};
+
+export const sign_up_done_body = /** @type {(inputs: Sign_Up_Done_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Môžete ho hneď lepšie ochrániť, aby na prihlásenie nestačilo ukradnuté heslo. Alebo to spravte neskôr v nastaveniach v časti Účet.`)
+};
+
 export const sign_up_have_account = /** @type {(inputs: Sign_Up_Have_AccountInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Účet už mám`)
 };
@@ -715,6 +733,14 @@ export const sign_up_password_subtitle = /** @type {(inputs: Sign_Up_Password_Su
 
 export const sign_up_password_title = /** @type {(inputs: Sign_Up_Password_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zvoľte si heslo`)
+};
+
+export const sign_up_ready_for = /** @type {(inputs: Sign_Up_Ready_ForInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Účet s adresou ${i?.email} už na vás čaká. Zvoľte si k nemu heslo. Nabudúce sa prihlásite touto adresou a heslom.`)
+};
+
+export const sign_up_set_password = /** @type {(inputs: Sign_Up_Set_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložiť a pokračovať`)
 };
 
 export const sign_up_step = /** @type {(inputs: Sign_Up_StepInputs) => LocalizedString} */ (i) => {
@@ -747,4 +773,8 @@ export const sign_up_workspace = /** @type {(inputs: Sign_Up_WorkspaceInputs) =>
 
 export const sign_up_workspace_hint = /** @type {(inputs: Sign_Up_Workspace_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tu budú vaše príspevky a kanály. Použite názov firmy alebo svoje meno. Neskôr sa už nedá zmeniť.`)
+};
+
+export const sign_up_workspace_refused = /** @type {(inputs: Sign_Up_Workspace_RefusedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Použite názov, ktorý má 1 až ${i?.max} znakov.`)
 };

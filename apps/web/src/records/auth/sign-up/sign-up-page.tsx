@@ -1,7 +1,7 @@
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+import { getRouteApi, Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { errorCode } from '../../../base/api/errors.ts';
 import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
@@ -13,6 +13,13 @@ import { PasswordStep, WorkspaceStep } from './sign-up-form.tsx';
 import { signUpOffer } from './sign-up-offer.ts';
 
 const route = getRouteApi('/sign-up');
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    workspaceName?: string;
+    hasSignedUp?: boolean;
+  }
+}
 
 interface ScreenProps {
   readonly title: string;
@@ -54,33 +61,55 @@ function ToSignIn() {
   );
 }
 
+function useSteps() {
+  const router = useRouter();
+  const navigate = useNavigate();
+  const named = useLocation({ select: ({ state }) => state.workspaceName });
+  const [typed, setTyped] = useState(named ?? '');
+  const [isRefused, setIsRefused] = useState(false);
+  const name = (workspace: string) => {
+    setTyped(workspace);
+    setIsRefused(false);
+    void navigate({ to: '/sign-up', search: true, state: { workspaceName: workspace } });
+  };
+  const refuse = () => {
+    setIsRefused(true);
+    router.history.back();
+  };
+  return { named, typed, isRefused, name, refuse, back: () => router.history.back() };
+}
+
 function NewPerson({ email }: { readonly email: string }) {
-  const [workspace, setWorkspace] = useState('');
-  const [isNamed, setIsNamed] = useState(false);
+  const { named, typed, isRefused, name, refuse, back } = useSteps();
+  const isNamed = named !== undefined;
+  const page = useRef<HTMLDivElement>(null);
+  const shown = useRef(isNamed);
+  useLayoutEffect(() => {
+    if (shown.current === isNamed) return;
+    shown.current = isNamed;
+    page.current?.querySelector<HTMLInputElement>('input:not([hidden])')?.focus();
+  }, [isNamed]);
   const step = m.sign_up_step({ step: isNamed ? 2 : 1, of: 2 });
-  if (!isNamed) {
-    const name = (typed: string) => {
-      setWorkspace(typed);
-      setIsNamed(true);
-    };
-    return (
-      <Screen title={m.sign_up_title()} step={step} text={m.sign_up_subtitle({ email })}>
-        <WorkspaceStep name={workspace} onNamed={name} />
-        <ToSignIn />
-      </Screen>
-    );
-  }
   return (
-    <Screen
-      title={m.sign_up_password_title()}
-      step={step}
-      text={m.sign_up_password_subtitle({ email })}
-    >
-      <PasswordStep email={email} workspace={workspace} />
-      <Button type="button" variant="ghost" onClick={() => setIsNamed(false)}>
-        {m.sign_up_back()}
-      </Button>
-    </Screen>
+    <div ref={page}>
+      {isNamed ? (
+        <Screen
+          title={m.sign_up_password_title()}
+          step={step}
+          text={m.sign_up_password_subtitle({ email })}
+        >
+          <PasswordStep email={email} workspace={named} onNameRefused={refuse} />
+          <Button type="button" variant="ghost" onClick={back}>
+            {m.sign_up_back()}
+          </Button>
+        </Screen>
+      ) : (
+        <Screen title={m.sign_up_title()} step={step} text={m.sign_up_subtitle({ email })}>
+          <WorkspaceStep name={typed} isRefused={isRefused} onNamed={name} />
+          <ToSignIn />
+        </Screen>
+      )}
+    </div>
   );
 }
 
@@ -91,7 +120,7 @@ function Offer() {
   if (offer.data?.state === 'no_password') {
     const { email } = offer.data;
     return (
-      <Screen title={m.sign_up_title()} text={m.sign_up_password_subtitle({ email })}>
+      <Screen title={m.sign_up_title()} text={m.sign_up_ready_for({ email })}>
         <PasswordStep email={email} workspace={null} />
         <ToSignIn />
       </Screen>

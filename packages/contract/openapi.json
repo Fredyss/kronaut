@@ -2895,13 +2895,17 @@
         ]
       },
       "post": {
-        "description": "Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has no valid name for it. A `timezone` that the server does not know becomes UTC. 403 when people can not sign up by themselves here.",
+        "description": "Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. `email` is the address that the page showed; it is only compared. 409 with `address_changed` at `email` when Access vouched for another one by now: ask again. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has no valid name for it. A `timezone` that the server does not know becomes UTC. 403 when people can not sign up by themselves here.",
         "operationId": "auth.sign_up",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "properties": {
+                  "email": {
+                    "maxLength": 320,
+                    "type": "string"
+                  },
                   "locale": {
                     "enum": [
                       "en",
@@ -2924,6 +2928,7 @@
                   }
                 },
                 "required": [
+                  "email",
                   "password",
                   "timezone",
                   "locale"

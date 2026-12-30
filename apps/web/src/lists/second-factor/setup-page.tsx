@@ -1,6 +1,6 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, toast } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
@@ -164,6 +164,7 @@ export function SecondFactorPage() {
   // What the account had when the page opened: finishing the setup changes it under the page.
   const [before, setBefore] = useState(factor);
   const { add } = route.useSearch();
+  const isFresh = useLocation({ select: ({ state }) => state.hasSignedUp === true });
   if (before === undefined) {
     if (factor !== undefined) setBefore(factor);
     return null;
@@ -173,10 +174,11 @@ export function SecondFactorPage() {
       <Card>
         <CardHeader>
           <CardTitle>
-            <h1>{titleOf(add, before)}</h1>
+            <h1>{isFresh ? m.sign_up_done() : titleOf(add, before)}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {isFresh ? <p className="mb-4 text-sm">{m.sign_up_done_body()}</p> : null}
           <Steps before={before} add={add} />
         </CardContent>
       </Card>
