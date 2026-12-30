@@ -13,7 +13,7 @@ When the operator makes an account on the command line, Kronaut also mails that 
 
 - **Only for an account that has no password yet.** Once it has one, ADR-0098 holds as before: without a second factor, a reset link comes only from the command line.
 - **The link works for 72 hours** (a tuning value), as an invite's does ([ADR-0106](0106-team-members-join-by-invite.md)), **and once.** It is dead as soon as a password is set, whichever link was used, and after a restore. A link that the command line prints still ends after 15 minutes.
-- **Never to an instance admin** (`KRONAUT_INSTANCE_ADMINS`). Their account opens the server's own pages from the start, so their link comes only from the command line. The list is read when the mail is sent: a link that went out before the address was added keeps working until it ends.
+- **Never to an instance admin** (`KRONAUT_INSTANCE_ADMINS`). Their account opens the server's own pages from the start, so their link comes only from the command line. The command checks the list in its own settings and queues no mail for such an address. The worker checks the list it started with once more before it sends. A link that went out before the address was added keeps working until it ends.
 - **It goes only to the account's own address.** It is made when the mail is sent, and is never stored or logged.
 - **The command line still prints a link,** so an instance without mail works as before. Asking it for a new link while there is no password mails a new one too. An older link isn't called back: it works until its time is up or a password is set.
 
