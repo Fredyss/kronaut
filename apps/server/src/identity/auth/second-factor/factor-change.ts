@@ -11,7 +11,7 @@ import { isInstanceAdmin } from '../instance-admins.ts';
 import { readUser } from '../profile.ts';
 import { type RenewedSession, renewSession } from '../renew-session.ts';
 import type { AuthDeps } from '../routes.ts';
-import { readUserWorkspaces } from '../store.ts';
+import { readClosedWorkspaces, readUserWorkspaces } from '../store.ts';
 import type { LockedAccount } from './account.ts';
 import { deleteRecoveryCodes, endSetupRight, replaceRecoveryCodes } from './factor-store.ts';
 import type { Ground } from './setup-ground.ts';
@@ -85,8 +85,11 @@ interface Removed {
 
 async function mustHaveOne(trx: TenantDb, deps: AuthDeps, userId: string): Promise<boolean> {
   const user = await readUser(trx, userId);
-  const admin = isInstanceAdmin(deps.instanceAdmins, user?.email ?? null);
-  return needsSecondFactor(await readUserWorkspaces(trx, userId), admin);
+  return needsSecondFactor({
+    workspaces: await readUserWorkspaces(trx, userId),
+    closed: await readClosedWorkspaces(trx, userId),
+    instanceAdmin: isInstanceAdmin(deps.instanceAdmins, user?.email ?? null),
+  });
 }
 
 // `left` is the second factor without the one that goes. Null when this person has to keep a working one: then nothing

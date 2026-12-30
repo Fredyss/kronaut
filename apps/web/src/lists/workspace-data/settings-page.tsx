@@ -2,10 +2,11 @@ import { Button, SettingsCard, SettingsPage } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { needsReauth } from '../../base/api/errors.ts';
-import { meQuery } from '../../base/api/me.ts';
+import { type Me, meQuery } from '../../base/api/me.ts';
 import { LoadState } from '../../base/ui/load-state.tsx';
 import { m as workspaceText } from '../../i18n/workspace.ts';
-import { Confirmed } from './confirmed.tsx';
+import { Confirmed } from '../../records/auth/confirmed.tsx';
+import { DeleteWorkspace } from './delete-workspace.tsx';
 import { ExportRow } from './export-row.tsx';
 import { isBeingMade, workspaceExportsQuery } from './exports.ts';
 import { useMakeExport } from './writes.ts';
@@ -21,7 +22,8 @@ function Explanation() {
   );
 }
 
-function Exports({ workspaceId }: { readonly workspaceId: string }) {
+function Exports({ workspace }: { readonly workspace: Me['workspaces'][number] }) {
+  const workspaceId = workspace.id;
   const client = useApiClient();
   const exports = useQuery(workspaceExportsQuery(client, workspaceId));
   const make = useMakeExport(workspaceId);
@@ -64,7 +66,17 @@ function Exports({ workspaceId }: { readonly workspaceId: string }) {
           </ul>
         </SettingsCard>
       )}
-      {asking ? <Confirmed onConfirmed={start} onClose={() => make.reset()} /> : null}
+      <DeleteWorkspace
+        workspace={workspace}
+        onExport={busy || exports.data === undefined ? null : start}
+      />
+      {asking ? (
+        <Confirmed
+          body={workspaceText.workspace_data_password()}
+          onConfirmed={start}
+          onClose={() => make.reset()}
+        />
+      ) : null}
     </>
   );
 }
@@ -80,7 +92,7 @@ export function WorkspaceDataSettingsPage() {
       {workspace === undefined ? null : (
         <div tabIndex={-1} className="flex flex-col gap-6 outline-none">
           {workspace.role === 'owner' ? (
-            <Exports workspaceId={workspace.id} />
+            <Exports key={workspace.id} workspace={workspace} />
           ) : (
             <p className="text-muted-foreground text-sm">
               {workspaceText.workspace_data_owners_only()}

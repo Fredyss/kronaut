@@ -14,6 +14,7 @@ export const JOBS = {
   securityNotice: 'security_notice',
   workspaceExport: 'workspace_export',
   workspaceNotice: 'workspace_notice',
+  workspaceStopPosts: 'workspace_stop_posts',
   connectionEnded: 'connection_ended',
 } as const;
 
@@ -29,6 +30,9 @@ export interface FeedJob {
 
 const REVOKE_ATTEMPTS = 8;
 const META_LIFECYCLE_ATTEMPTS = 8;
+
+// How long a queued revoke waits for the broker's answer to the call that ends the channel.
+export const LOST_ANSWER_SECONDS = 60;
 
 export async function enqueueRevoke(
   trx: TenantDb,

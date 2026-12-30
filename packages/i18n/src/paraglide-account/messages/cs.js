@@ -1,4 +1,17 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ count: NonNullable<unknown> }} Account_Closed_CanceledInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Account_Closed_EvergreenInputs */
+/** @typedef {{}} Account_Closed_KeepInputs */
+/** @typedef {{}} Account_Closed_Not_FoundInputs */
+/** @typedef {{}} Account_Closed_PasswordInputs */
+/** @typedef {{}} Account_Closed_TitleInputs */
+/** @typedef {{}} Account_Closed_Too_LateInputs */
+/** @typedef {{}} Account_Closed_UndoInputs */
+/** @typedef {{}} Account_Closed_Undo_BodyInputs */
+/** @typedef {{}} Account_Closed_Undo_ConfirmInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Account_Closed_Undo_TitleInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Account_Closed_UndoneInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Account_Closed_UntilInputs */
 /** @typedef {{}} Account_Display_NameInputs */
 /** @typedef {{}} Account_Name_FailedInputs */
 /** @typedef {{}} Account_Name_SavedInputs */
@@ -115,6 +128,66 @@
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const account_closed_canceled = /** @type {(inputs: Account_Closed_CanceledInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Zrušil se ${i?.count} příspěvek. Můžete ho vrátit mezi koncepty a znovu naplánovat.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Zrušily se ${i?.count} příspěvky. Můžete je vrátit mezi koncepty a znovu naplánovat.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Zrušilo se ${i?.count} příspěvku. Můžete je vrátit mezi koncepty a znovu naplánovat.`);
+	return /** @type {LocalizedString} */ (`Zrušilo se ${i?.count} příspěvků. Můžete je vrátit mezi koncepty a znovu naplánovat.`)
+};
+
+export const account_closed_evergreen = /** @type {(inputs: Account_Closed_EvergreenInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasový. Na daném kanálu se nezopakuje, dokud nebude zpátky mezi koncepty.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Z toho ${i?.count} jsou nadčasové. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasových. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.`);
+	return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasových. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.`)
+};
+
+export const account_closed_keep = /** @type {(inputs: Account_Closed_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nechat zavřený`)
+};
+
+export const account_closed_not_found = /** @type {(inputs: Account_Closed_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento prostor odsud znovu otevřít nejde.`)
+};
+
+export const account_closed_password = /** @type {(inputs: Account_Closed_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K opětovnému otevření prostoru je potřeba zadat heslo.`)
+};
+
+export const account_closed_title = /** @type {(inputs: Account_Closed_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zavřené pracovní prostory`)
+};
+
+export const account_closed_too_late = /** @type {(inputs: Account_Closed_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uplynulo 7 dní, tento prostor už znovu otevřít nejde.`)
+};
+
+export const account_closed_undo = /** @type {(inputs: Account_Closed_UndoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušit smazání`)
+};
+
+export const account_closed_undo_body = /** @type {(inputs: Account_Closed_Undo_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Členové, API klíče a odkazy k posouzení budou zase fungovat. Příspěvky, které byly naplánované, zůstanou zrušené a zdroje RSS pozastavené, dokud je neobnovíte.`)
+};
+
+export const account_closed_undo_confirm = /** @type {(inputs: Account_Closed_Undo_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Znovu otevřít`)
+};
+
+export const account_closed_undo_title = /** @type {(inputs: Account_Closed_Undo_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Znovu otevřít ${i?.name}?`)
+};
+
+export const account_closed_undone = /** @type {(inputs: Account_Closed_UndoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Prostor ${i?.name} je znovu otevřený.`)
+};
+
+export const account_closed_until = /** @type {(inputs: Account_Closed_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Smaže se po ${i?.when}`)
+};
 
 export const account_display_name = /** @type {(inputs: Account_Display_NameInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Jméno`)

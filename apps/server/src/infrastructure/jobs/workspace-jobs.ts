@@ -28,14 +28,16 @@ export async function enqueueWorkspaceExport(
   `.execute(trx);
 }
 
-export const WORKSPACE_NOTICES = ['export_ready'] as const;
-
-export interface WorkspaceNoticeJob {
+interface Notified {
   readonly workspaceId: string;
   readonly userId: string;
-  readonly notice: (typeof WORKSPACE_NOTICES)[number];
-  readonly exportId: string;
 }
+
+export type WorkspaceNoticeJob = Notified &
+  (
+    | { readonly notice: 'export_ready'; readonly exportId: string }
+    | { readonly notice: 'deletion_requested' }
+  );
 
 const WORKSPACE_NOTICE_ATTEMPTS = 10;
 
@@ -44,13 +46,24 @@ export async function enqueueWorkspaceNotice(
   job: WorkspaceNoticeJob,
   runAt: Temporal.Instant | null = null,
 ): Promise<void> {
-  const { workspaceId, userId, notice, exportId } = job;
   const at = runAt === null ? null : runAt.toString();
   await sql`
     select graphile_worker.add_job(${JOBS.workspaceNotice},
-      ${JSON.stringify({ workspaceId, userId, notice, exportId })}::json,
+      ${JSON.stringify(job)}::json,
       queue_name := 'workspace-notice',
       run_at := coalesce(${at}::timestamptz, now()),
       max_attempts := ${WORKSPACE_NOTICE_ATTEMPTS})
+  `.execute(trx);
+}
+
+const STOP_POSTS_ATTEMPTS = 10;
+
+export async function enqueueStopPosts(trx: TenantDb, workspaceId: string): Promise<void> {
+  await sql`
+    select graphile_worker.add_job(${JOBS.workspaceStopPosts},
+      ${JSON.stringify({ workspaceId })}::json,
+      max_attempts := ${STOP_POSTS_ATTEMPTS},
+      job_key := ${`workspace-stop:${workspaceId}`},
+      job_key_mode := 'replace')
   `.execute(trx);
 }

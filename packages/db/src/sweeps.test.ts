@@ -15,6 +15,7 @@ const listings = [
   ['mediaGc', (limit: number) => sweeps.mediaGc(limit)],
   ['mediaImports', (limit: number) => sweeps.mediaImports(limit)],
   ['workspaces', (limit: number) => sweeps.workspaces(null, limit)],
+  ['deletableWorkspaces', (limit: number) => sweeps.deletableWorkspaces(limit)],
 ] as const;
 
 describe('sweep limits', () => {

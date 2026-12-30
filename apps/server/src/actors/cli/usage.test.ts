@@ -13,6 +13,9 @@ const EN_USAGE = `usage:
   kronaut user clear-second-factor <email>
   kronaut user second-factor-link <email>
   kronaut user second-factor-missing
+  kronaut workspace delete <workspace-id> [--yes]
+  kronaut workspace undo-deletion <workspace-id> [--yes]
+  kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>
@@ -46,6 +49,9 @@ const SK_USAGE = `použitie:
   kronaut user clear-second-factor <email>
   kronaut user second-factor-link <email>
   kronaut user second-factor-missing
+  kronaut workspace delete <workspace-id> [--yes]
+  kronaut workspace undo-deletion <workspace-id> [--yes]
+  kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>

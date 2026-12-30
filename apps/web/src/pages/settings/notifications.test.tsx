@@ -10,6 +10,7 @@ afterEach(cleanup);
 const ME = {
   user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
   workspaces: [{ id: 'ws_1', name: 'Studio', role: 'editor', canApprove: false }],
+  closedWorkspaces: [],
 };
 
 const PATH = '/v1/workspaces/ws_1/notification-preferences';

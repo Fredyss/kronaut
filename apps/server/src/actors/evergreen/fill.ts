@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../base/http/errors.ts';
 import { blocksRepeats } from '../../base/providers/providers.ts';
+import { lockOpen } from '../../base/workspaces/open.ts';
 import { actAs, type Owned, OwnerLost } from '../../flow/posts/owner/owner.ts';
 import type { OwnerEnv } from '../../flow/posts/owner/turn.ts';
 import { type JobDeps, sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
@@ -122,6 +123,7 @@ async function settleWaiting(trx: TenantDb, run: Run, channel: Channel, scope: C
 }
 
 async function fillChannel(trx: TenantDb, run: Run, channel: Channel): Promise<void> {
+  if (!(await lockOpen(trx, channel.workspaceId))) return;
   await lockQueues(trx, [channel.accountId]);
   const scope = { ...channel, now: run.now };
   await settleWaiting(trx, run, channel, scope);
@@ -173,5 +175,7 @@ export async function fillEvergreen(deps: FillDeps): Promise<string> {
     failed: 0,
   };
   const run: Run = { deps, now: deps.now(), counts };
-  return await sweepCron(deps, TASK, counts, (workspaceId) => fillWorkspace(run, workspaceId));
+  return await sweepCron(deps, { task: TASK, closed: 'skip' }, counts, (workspaceId) =>
+    fillWorkspace(run, workspaceId),
+  );
 }

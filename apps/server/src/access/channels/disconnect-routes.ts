@@ -5,7 +5,7 @@ import * as z from 'zod';
 import { askForPerson } from '../../base/broker/ask.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { bindRoute } from '../../base/http/request.ts';
-import { enqueueRevoke } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueRevoke, LOST_ANSWER_SECONDS } from '../../infrastructure/jobs/jobs.ts';
 import type { ChannelRouteDeps } from './deps.ts';
 
 const channelDisconnectRoute = defineRoute({
@@ -28,8 +28,6 @@ interface Channel {
   readonly workspaceId: string;
   readonly accountId: string;
 }
-
-const LOST_ANSWER_SECONDS = 60;
 
 // Queued before the disconnect, so a lost answer can't leave the network's grant in place. The job does nothing for a
 // channel that is still connected when it runs. True when a job was queued.

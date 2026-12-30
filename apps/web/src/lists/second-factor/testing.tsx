@@ -81,6 +81,7 @@ export function openPage(
         user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
         secondFactor: current,
         workspaces: [],
+        closedWorkspaces: [],
       });
     },
   });

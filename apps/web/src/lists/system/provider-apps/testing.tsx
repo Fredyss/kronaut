@@ -90,6 +90,7 @@ export const ME = {
   instanceAdmin: true,
   instanceAdminsConfigured: true,
   workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
+  closedWorkspaces: [],
 };
 
 export type SetupCaveatKind = ProviderAppState['setupCaveats'][number]['kind'];

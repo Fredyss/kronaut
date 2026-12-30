@@ -18,6 +18,7 @@ import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from '../../api-routes.ts';
 import { hashGrantToken } from '../../identity/auth/grant.ts';
 import { hashPassword } from '../../identity/auth/password.ts';
 import { SESSION_COOKIE } from '../../identity/auth/session.ts';
+import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import type { CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
 import { brokerHandlers } from '../../start-broker.ts';
 import { type BrokerClient, createBrokerClient, inProcess } from '../broker/client.ts';
@@ -53,6 +54,7 @@ export interface TestInstanceOptions {
   readonly signer?: MediaSigner;
   readonly staging?: Staging;
   readonly exportFiles?: ExportFiles;
+  readonly deletionLog?: DeletionLog;
   readonly logger?: Logger;
   readonly clock?: () => Temporal.Instant;
   readonly cronTasks?: readonly CronTask[];
@@ -99,6 +101,7 @@ export function createTestInstance({
   }),
   staging = createStaging(NOWHERE),
   exportFiles = exportFilesIn(NOWHERE),
+  deletionLog = deletionLogIn(NOWHERE, logger),
   cronTasks = [],
   instanceAdmins = [],
   access,
@@ -149,7 +152,17 @@ export function createTestInstance({
   };
   const routes = apiRoutes({
     http: deps,
-    ...{ store, signer, staging, exportFiles, keyring, providers, cronTasks, feedHttp },
+    ...{
+      store,
+      signer,
+      staging,
+      exportFiles,
+      deletionLog,
+      keyring,
+      providers,
+      cronTasks,
+      feedHttp,
+    },
     metadataHttp,
     mailer,
     broker,

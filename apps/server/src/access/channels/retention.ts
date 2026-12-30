@@ -8,6 +8,7 @@ import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 import { type PurgeDeps, purgeLapsedData } from './data-retention.ts';
 import { credentialsDue, retentionRules } from './retention-rules.ts';
 
+const WALK = { task: CRON_TASKS.credentialRetention, closed: 'visit' } as const;
 const ACCOUNT_BATCH = 100;
 const SYSTEM: Actor = { kind: 'system' };
 
@@ -72,7 +73,7 @@ export async function purgeDisconnectedCredentials(
   const counts = { workspaces: 0, credentials: 0, purgedAccounts: 0, failed: 0 };
   const rules = retentionRules(deps.providers);
   const correlationId = randomUUID();
-  return await sweepCron(deps, CRON_TASKS.credentialRetention, counts, async (workspaceId) => {
+  return await sweepCron(deps, WALK, counts, async (workspaceId) => {
     counts.workspaces++;
     counts.credentials += await purgeWorkspace(deps, { workspaceId, batch, correlationId });
     for (const rule of rules) {

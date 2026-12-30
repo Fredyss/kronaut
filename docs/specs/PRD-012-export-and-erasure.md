@@ -173,11 +173,11 @@ A person left without any workspace sees a page that says so, with sign-out and 
 | The claim | checks the workspace first and cancels with `workspace_deleted`, so nothing slips out before the job reaches it. The write-ahead before a public send also reads, without a lock, that the workspace is open. If it is closed, the run ends like a requested cancel, with `workspace_deleted`, so a run that is still uploading stops there |
 | Feeds that are active | paused with the reason `manual` in the transaction of the request. `close` writes that itself, since the feeds' own code lies above it |
 | Series, evergreen, time zone recompute, metrics, emails, webhooks | skipped |
-| Token refresh, network data rules (ADR-0057, ADR-0060), retention, media cleanup | go on, so an undo finds working channels and no deadline is missed |
+| Token refresh, network data rules (ADR-0057, ADR-0060), retention, media cleanup | go on (only unused brand logos wait), so an undo finds working channels and no deadline is missed |
 
 Every cron task or job that goes through all workspaces must say whether it `skip`s or `visit`s a closed one. There is no default, so a new task has to choose ([Modules](#modules)). The webhook sweep joins `workspaces` instead.
 
-A run that began before the request must not take the closed workspace for a lost owner, because `schedulerPrincipal` now returns nothing. So series, evergreen and feed runs check inside their transaction that the workspace is open, and otherwise end without changing anything. That check is the first lock in the run's transaction and takes the workspace row `FOR SHARE`; the request, the undo and the stop job take the same row first, `FOR NO KEY UPDATE`, before posts and feeds. So neither waits for the other in a circle.
+A run that began before the request must not take the closed workspace for a lost owner, because `schedulerPrincipal` now returns nothing. So series, evergreen and feed runs check inside their transaction that the workspace is open, and otherwise end without changing anything. That check is the first lock in the run's transaction and takes the workspace row `FOR SHARE`; the request, the undo and the stop job take the same row, `FOR NO KEY UPDATE`, before posts and feeds. The request and the undo lock the session and the membership before it, and the last transaction locks the memberships before it deletes. So neither waits for the other in a circle.
 
 **Undo** first cancels every destination the stop job hasn't reached, as that job would, then clears the date, writes `workspace.deletion_undone` and opens the workspace. Keys, agents and links work again. Canceled posts stay canceled and can go back to draft; the page says how many. Series and evergreen posts go on from their next time. An evergreen post whose own destination was canceled fills no slot on that channel until that destination is back in draft; the page counts these too. Feeds stay paused until someone resumes them, because a resumed feed posts what it missed, up to 5 items per check. So nothing is published late because of an undo.
 
@@ -185,7 +185,7 @@ A run that began before the request must not take the closed workspace for a los
 
 An hourly job, `workspace_deletion`, takes each workspace whose grace period is over. Every step can run again, and each one first locks the workspace row and checks the date again.
 
-1. **Channels.** Each one that isn't disconnected yet becomes `disconnected` with the reason `workspace_deleted`, through `markDisconnected` and `enqueueRevoke`, so its token is revoked at the networks that support it.
+1. **Channels.** Each one that isn't disconnected yet becomes `disconnected` with the reason `workspace_deleted`, channel by channel: the app queues the revoke, then the broker ends the channel (`channel.end`) after checking itself that the 7 days are over, so its token is revoked at the networks that support it. Without an answer of the broker the run fails before any file goes, and the next hour tries again.
 2. **Wait.** The job goes on only when the last channel was disconnected at least 2 hours ago. The 8 tries of `revoke_credential` fit in that time. A network that is down longer doesn't stop the deletion: the token is deleted here and runs out there.
 3. **Files.** Media masters, renditions, unfinished uploads and exports are deleted from the disk. Media keys are built from the workspace's id, so no other workspace shares one. The rows still exist, so a crash here loses no key.
 4. **Audit rows**, in batches of 10,000, through `purge_workspace_audit`. It adds each batch to a counter on the workspace row in the same transaction, so a restart loses no count.
@@ -206,7 +206,7 @@ An hourly job, `workspace_deletion`, takes each workspace whose grace period is 
 | Undo within 7 days, by the database's clock | the workspace opens |
 | Undo while the stop job runs | both lock the workspace row, so one waits for the other. The undo cancels what is left in its own transaction, and the job ends when it holds the lock and `deletion_requested_at` is null. So it never cancels what an owner planned after the undo |
 | Undo after 7 days | 409 `conflict`: files may already be gone. A trigger enforces it, not only the route |
-| Undo and the final job at the same moment | the trigger and the job both compare with `clock_timestamp()` once they hold the row lock, not with `now()`, which is the start of the transaction. So an undo that waited for the lock past the 7 days is refused |
+| Undo and the final job at the same moment | the trigger and the job both compare with `clock_timestamp()` once they hold the row lock, not with `now()`, which is the start of the transaction. So an undo that waited for the lock past the 7 days is refused, and one that waited for the delete itself finds no workspace |
 | The final job dies at any step | the next hour starts at step 1 and finds less to do |
 | A file can't be deleted | that workspace waits for the next hour, `cron_runs` shows the failure, others go on |
 | `delete_workspace` is called too early | it raises an error and changes nothing |
@@ -332,7 +332,7 @@ The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change 
 | `DELETE /v1/workspaces/:workspaceId/exports/:exportId` | `workspace:export` | 204; 409 while it is being made |
 | `POST /v1/workspaces/:workspaceId/deletion` | `workspace:delete` | `{name}` → `{deleteAfter}`; 422 for a wrong name; 409 while an export is being made |
 | `GET /v1/me` | `self` | plus `closedWorkspaces: [{id, name, deleteAfter}]`, for owners |
-| `POST /v1/me/closed-workspaces/:closedWorkspaceId/undo-deletion` | `self` | 204; 404 unless they own it; 409 after 7 days |
+| `POST /v1/me/closed-workspaces/:closedWorkspaceId/undo-deletion` | `self` | `{canceledPosts, evergreenPosts}`, which the page shows; 404 unless they own it; 409 after 7 days |
 | `GET /v1/me/erasure` | `self` | what erasing would do, and which workspaces block it |
 | `POST /v1/me/erasure` | `self` | `{email}` → 204 and the session cookie cleared; 422 for a wrong address; 409 as the only owner |
 | `GET /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | the links to that address and the scheduled posts that rest on an approval through them |
@@ -360,7 +360,7 @@ Folders of one tier may not import each other ([Scheduling flow](../architecture
 | `actors/workspace-export/` | `request` and `list` for a workspace; `run`, `open` and `remove` for an export; `cleanUp` for the hourly task | the table list, the zip, run ids and paths |
 
 - **A failed workspace must stay visible.** Meta's data deletion marks a request complete only after every workspace went well, and the cleanup tasks report a failure to `cron_runs`. So each caller of `visitWorkspaces` throws when the count isn't 0, before it records anything as done. Slice 2 tests that for Meta's job with one failing workspace.
-- **Files are the one real seam.** The final delete must remove media and exports, and both live in tier 1, above it. So `flow/workspace-deletion/` takes a list of `WorkspaceFiles` with one method, `removeAll(workspaceId)`. Media and exports each supply one, and the wiring in `cron.ts` passes them in. Scheduling flow rejects callbacks passed between folders in general, so slice 2 adds this exception and its reason there. Nothing else gets an interface of its own, because it would have a single implementation.
+- **Files are the one real seam.** The final delete must remove media and exports, and both live in tier 1, above it. So `flow/workspace-deletion/` takes a list of `WorkspaceFiles` with one method, `removePage(trx, workspaceId, after)`, which runs in a transaction that holds the workspace row, so a pause stops the next page. Media and exports each supply one, and the wiring in `cron.ts` passes them in. Scheduling flow rejects callbacks passed between folders in general, so slice 2 adds this exception and its reason there. Nothing else gets an interface of its own, because it would have a single implementation.
 - **Canceling moves down one tier.** `cancelLocked` in `flow/posts/schedule/cancel-locked.ts` takes a request and only knows `user_canceled` and `skipped_manual`. It imports nothing above `steps/`, so it moves to `steps/publish/cancel.ts`, and takes who acts and why, as `endDestinationCover` does. The stop job, the undo and today's routes then share it.
 - **Tests go through these interfaces.** The outcome tables are tested on `close`, `undo`, `finish`, `erasePerson` and `run`. The routes and commands get one test each for rights and wiring.
 - `tools/lint/folders.ts`, `tools/lint/feature-imports.json` and the tier table in Scheduling flow change with each slice.

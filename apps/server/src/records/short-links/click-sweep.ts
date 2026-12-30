@@ -14,8 +14,9 @@ export interface ClickSweepDeps {
 export async function pullClicks(deps: ClickSweepDeps): Promise<string> {
   const { kind } = await deps.broker.call('ping', {});
   if (kind !== 'answer') return JSON.stringify({ broker: 'down' });
+  const walk = { task: CRON_TASKS.shortLinkClicks, closed: 'skip' } as const;
   const counts = { read: 0, postponed: 0, stopped: 0, failed: 0 };
-  return await sweepCron(deps, CRON_TASKS.shortLinkClicks, counts, async (workspaceId) => {
+  return await sweepCron(deps, walk, counts, async (workspaceId) => {
     const seen = await askBroker(deps.broker, 'links.clicks', { workspaceId });
     counts.read += seen.read;
     counts.postponed += seen.postponed;

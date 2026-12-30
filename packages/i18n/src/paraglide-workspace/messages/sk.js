@@ -31,6 +31,20 @@
 /** @typedef {{}} Workspace_Data_TitleInputs */
 /** @typedef {{}} Workspace_Data_Too_ManyInputs */
 /** @typedef {{ size: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_UntilInputs */
+/** @typedef {{}} Workspace_Deletion_DaysInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Workspace_Deletion_DialogInputs */
+/** @typedef {{ name: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Deletion_DoneInputs */
+/** @typedef {{}} Workspace_Deletion_ExportInputs */
+/** @typedef {{}} Workspace_Deletion_ExportingInputs */
+/** @typedef {{}} Workspace_Deletion_GoneInputs */
+/** @typedef {{}} Workspace_Deletion_IntroInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Workspace_Deletion_NameInputs */
+/** @typedef {{}} Workspace_Deletion_NowInputs */
+/** @typedef {{}} Workspace_Deletion_OpenInputs */
+/** @typedef {{}} Workspace_Deletion_PasswordInputs */
+/** @typedef {{}} Workspace_Deletion_PostsInputs */
+/** @typedef {{}} Workspace_Deletion_TitleInputs */
+/** @typedef {{}} Workspace_Deletion_Wrong_NameInputs */
 
 
 export const workspace_data_addresses = /** @type {(inputs: Workspace_Data_AddressesInputs) => LocalizedString} */ () => {
@@ -106,7 +120,7 @@ export const workspace_data_gone = /** @type {(inputs: Workspace_Data_GoneInputs
 };
 
 export const workspace_data_intro = /** @type {(inputs: Workspace_Data_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Stiahnite si kópiu všetkého, čo je v tomto pracovnom priestore.`)
+	return /** @type {LocalizedString} */ (`Stiahnite si kópiu všetkého, čo je v tomto pracovnom priestore, alebo ho odstráňte.`)
 };
 
 export const workspace_data_keep = /** @type {(inputs: Workspace_Data_KeepInputs) => LocalizedString} */ () => {
@@ -159,4 +173,60 @@ export const workspace_data_too_many = /** @type {(inputs: Workspace_Data_Too_Ma
 
 export const workspace_data_until = /** @type {(inputs: Workspace_Data_UntilInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.size}, k dispozícii do ${i?.when}`)
+};
+
+export const workspace_deletion_days = /** @type {(inputs: Workspace_Deletion_DaysInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ktorýkoľvek vlastník môže odstránenie 7 dní zrušiť v nastaveniach svojho účtu. Každý vlastník dostane e-mail, ak ho tento server vie poslať.`)
+};
+
+export const workspace_deletion_dialog = /** @type {(inputs: Workspace_Deletion_DialogInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odstrániť ${i?.name}?`)
+};
+
+export const workspace_deletion_done = /** @type {(inputs: Workspace_Deletion_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Priestor ${i?.name} je zatvorený. Odstráni sa po ${i?.when}.`)
+};
+
+export const workspace_deletion_export = /** @type {(inputs: Workspace_Deletion_ExportInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Chcete si nechať kópiu? Najprv vytvorte export.`)
+};
+
+export const workspace_deletion_exporting = /** @type {(inputs: Workspace_Deletion_ExportingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Export sa ešte pripravuje. Počkajte, kým bude hotový, a potom priestor odstráňte.`)
+};
+
+export const workspace_deletion_gone = /** @type {(inputs: Workspace_Deletion_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potom sa príspevky, médiá, štatistiky, kanály aj záznam auditu natrvalo odstránia. V zálohách servera zostanú, kým ich nenahradia novšie.`)
+};
+
+export const workspace_deletion_intro = /** @type {(inputs: Workspace_Deletion_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Priestor už nikto neotvorí a nič ďalšie sa z neho nezverejní. Na zrušenie odstránenia máte 7 dní.`)
+};
+
+export const workspace_deletion_name = /** @type {(inputs: Workspace_Deletion_NameInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Na potvrdenie napíšte názov priestoru: ${i?.name}`)
+};
+
+export const workspace_deletion_now = /** @type {(inputs: Workspace_Deletion_NowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nikto sa už dnu nedostane: ani členovia, API kľúče, agenti či odkazy na posúdenie.`)
+};
+
+export const workspace_deletion_open = /** @type {(inputs: Workspace_Deletion_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odstrániť priestor`)
+};
+
+export const workspace_deletion_password = /** @type {(inputs: Workspace_Deletion_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na odstránenie pracovného priestoru treba zadať heslo.`)
+};
+
+export const workspace_deletion_posts = /** @type {(inputs: Workspace_Deletion_PostsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Naplánované príspevky sa zrušia. Príspevok, ktorý sa práve odosiela, sa ešte môže zverejniť. Príspevky, ktoré už sú na sieťach, tam zostanú.`)
+};
+
+export const workspace_deletion_title = /** @type {(inputs: Workspace_Deletion_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odstránenie pracovného priestoru`)
+};
+
+export const workspace_deletion_wrong_name = /** @type {(inputs: Workspace_Deletion_Wrong_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Takto sa tento priestor nevolá.`)
 };

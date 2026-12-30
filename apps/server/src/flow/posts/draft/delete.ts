@@ -14,9 +14,9 @@ import { HttpError } from '../../../base/http/errors.ts';
 import { PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import { closeRequest } from '../../../steps/approvals/locked.ts';
+import { cancelLocked } from '../../../steps/publish/cancel.ts';
 import { maybeLive } from '../../../steps/publish/maybe-live.ts';
 import { CANCELABLE } from '../schedule/cancel.ts';
-import { cancelLocked } from '../schedule/cancel-locked.ts';
 
 const LIVE: ReadonlySet<string> = new Set(['publishing', 'retry_wait', 'verifying']);
 

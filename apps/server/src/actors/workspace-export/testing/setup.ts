@@ -3,12 +3,14 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decodePublicId, encodePublicId, type Role } from '@kronaut/core';
+import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { createLocalStore, type MediaStore, storageKey } from '@kronaut/media';
 import type { Hono } from 'hono';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
+import type { BrokerClient } from '../../../base/broker/client.ts';
 import {
   type Auth,
   BASE,
@@ -20,7 +22,9 @@ import {
   randomGrantToken,
   requestAs,
 } from '../../../base/http/testing.ts';
+import { type DeletionLog, deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
+import { startTestBroker } from '../../../testing/broker.ts';
 import { type ExportFiles, exportFilesIn } from '../files.ts';
 import type { ExportDeps } from '../run.ts';
 import type { ExportRef } from '../store.ts';
@@ -41,12 +45,19 @@ export interface ExportsDb {
   readonly store: MediaStore;
   readonly files: ExportFiles;
   readonly deps: ExportDeps;
+  readonly deletionLog: DeletionLog;
+  readonly broker: BrokerClient;
   readonly logged: string[];
   clock: Temporal.Instant | null;
   tenant(label: string): Promise<Tenant>;
   member(tenant: Tenant, label: string, role: Role): Promise<Auth>;
   grant(tenant: Tenant, scopes: readonly string[]): Promise<Auth>;
-  call(auth: Auth, method: 'GET' | 'POST' | 'DELETE', path: string): Promise<Response>;
+  call(
+    auth: Auth,
+    method: 'GET' | 'POST' | 'DELETE',
+    path: string,
+    body?: unknown,
+  ): Promise<Response>;
   pathOf(tenant: Tenant, ref?: ExportRef): string;
   request(tenant: Tenant): Promise<ExportRef>;
   row(ref: ExportRef): Promise<Record<string, unknown> | undefined>;
@@ -59,6 +70,7 @@ export interface ExportsDb {
 export async function startExports(urls: {
   readonly appUrl: string;
   readonly ownerUrl: string;
+  readonly brokerUrl: string;
 }): Promise<ExportsDb> {
   const db = createDatabase({ connectionString: urls.appUrl });
   const owner = createDatabase({ connectionString: urls.ownerUrl });
@@ -69,10 +81,15 @@ export async function startExports(urls: {
   await files.prepare();
   const logged: string[] = [];
   const logger = pino({ level: 'info' }, { write: (line: string) => logged.push(line) });
+  const deletionLog = deletionLogIn(root, logger);
+  const broker = startTestBroker(urls.brokerUrl, {
+    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+  });
   const instance = createTestInstance({
     db,
     store,
     exportFiles: files,
+    deletionLog,
     logger,
     clock: () => started.clock ?? Temporal.Now.instant(),
   });
@@ -86,6 +103,8 @@ export async function startExports(urls: {
     store,
     files,
     deps: { db, store, files, logger, now: () => Temporal.Now.instant() },
+    deletionLog,
+    broker: broker.client,
     logged,
     clock: null,
     async tenant(label) {
@@ -107,8 +126,8 @@ export async function startExports(urls: {
       );
       return { bearer: token };
     },
-    call(auth, method, path) {
-      return requestAs(instance.app, auth, { method, url: `${BASE}${path}` });
+    call(auth, method, path, body) {
+      return requestAs(instance.app, auth, { method, url: `${BASE}${path}`, body });
     },
     pathOf({ workspaceId }, ref) {
       const path = `/v1/workspaces/${encodePublicId('workspace', workspaceId)}/exports`;
@@ -134,6 +153,7 @@ export async function startExports(urls: {
       return (await readdir(join(root, 'exports'))).sort();
     },
     async stop() {
+      await broker.stop();
       await db.destroy();
       await owner.destroy();
       await rm(root, { recursive: true, force: true });

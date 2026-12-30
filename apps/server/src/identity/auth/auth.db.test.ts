@@ -119,6 +119,7 @@ describe('session self routes', () => {
           canApprove: true,
         },
       ],
+      closedWorkspaces: [],
     });
     await db.withTenant(workspaceId, SYSTEM, (trx) =>
       trx

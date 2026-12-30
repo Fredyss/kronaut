@@ -2,6 +2,7 @@ import { type DestinationState, dueTimeOf, type StateReason } from '@kronaut/cor
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
+import { isOpen } from '../../../base/workspaces/open.ts';
 import type { ContentProof } from '../../../policy/approval-policy/content-proof.ts';
 import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import {
@@ -15,7 +16,7 @@ import { currentLaterItem, failedReason, failLaterItem, failRefusedItem } from '
 import { prepareInput, type Ready } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
 import { endDestinationCover } from '../standing-cover.ts';
-import { CANCELED, skipOpenItems } from '../stop-waiting.ts';
+import { skipOpenItems } from '../stop-waiting.ts';
 import { auditTransition, type DestinationUpdate, transition } from '../transition.ts';
 import type { ClaimResult, ClaimScope } from './claim.ts';
 
@@ -56,6 +57,10 @@ export interface Inputs {
   readonly prepared: Ready;
   readonly resolved: ResolvedDestination;
   readonly consent: unknown;
+}
+
+interface Closed {
+  readonly kind: 'closed';
 }
 
 async function settle(
@@ -117,7 +122,7 @@ function pastRestWindow({ dest, deadlineAt }: ClaimScope): boolean {
 // The cancel comes first: any other end could be scheduled again, which drops the request.
 async function dropCanceled(scope: ClaimScope): Promise<ClaimResult> {
   await skipOpenItems(scope.trx, scope.ref);
-  return await settle(scope, CANCELED.state, CANCELED.reason);
+  return await settle(scope, 'canceled', 'user_canceled');
 }
 
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {
@@ -187,7 +192,7 @@ function settleUncovered(scope: ClaimScope, cover: Uncovered) {
 export async function checkContent(
   scope: ClaimScope,
   account: ClaimAccount,
-): Promise<ClaimResult | Inputs> {
+): Promise<ClaimResult | Inputs | Closed> {
   const { deps, trx, job, post, dest } = scope;
   const frozen = await readFrozen(trx, {
     workspaceId: job.workspaceId,
@@ -198,7 +203,11 @@ export async function checkContent(
   });
   const entry = deps.providers.get(dest.provider);
   const cover = await checkCover(scope, { account, entry, prove: frozen?.prove ?? null });
-  if (cover.kind !== 'covered' && cover.kind !== 'unproven') return settleUncovered(scope, cover);
+  if (cover.kind !== 'covered' && cover.kind !== 'unproven') {
+    // Nobody is bound to a closed workspace, and it may have closed after the claim looked.
+    if (!(await isOpen(trx, job.workspaceId))) return { kind: 'closed' };
+    return settleUncovered(scope, cover);
+  }
   if (frozen === undefined || cover.kind === 'unproven') return fail(scope, 'snapshot_invalid');
   if (entry === undefined) return fail(scope, 'provider_unavailable');
   const { resolved } = frozen;

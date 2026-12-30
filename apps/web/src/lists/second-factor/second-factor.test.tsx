@@ -55,6 +55,7 @@ function mount(path: string, factor: Factor | null, replies: Replies = {}) {
           user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
           secondFactor: current,
           workspaces: [],
+          closedWorkspaces: [],
         });
       }
       const text = await request.text();

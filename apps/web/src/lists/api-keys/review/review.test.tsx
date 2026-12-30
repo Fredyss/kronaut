@@ -44,6 +44,7 @@ function read(state: State, url: string): Response {
     },
     accessReviewDue: state.due,
     workspaces: [],
+    closedWorkspaces: [],
   });
 }
 

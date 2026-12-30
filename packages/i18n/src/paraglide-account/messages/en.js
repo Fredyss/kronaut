@@ -1,4 +1,17 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ count: NonNullable<unknown> }} Account_Closed_CanceledInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Account_Closed_EvergreenInputs */
+/** @typedef {{}} Account_Closed_KeepInputs */
+/** @typedef {{}} Account_Closed_Not_FoundInputs */
+/** @typedef {{}} Account_Closed_PasswordInputs */
+/** @typedef {{}} Account_Closed_TitleInputs */
+/** @typedef {{}} Account_Closed_Too_LateInputs */
+/** @typedef {{}} Account_Closed_UndoInputs */
+/** @typedef {{}} Account_Closed_Undo_BodyInputs */
+/** @typedef {{}} Account_Closed_Undo_ConfirmInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Account_Closed_Undo_TitleInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Account_Closed_UndoneInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Account_Closed_UntilInputs */
 /** @typedef {{}} Account_Display_NameInputs */
 /** @typedef {{}} Account_Name_FailedInputs */
 /** @typedef {{}} Account_Name_SavedInputs */
@@ -115,6 +128,62 @@
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const account_closed_canceled = /** @type {(inputs: Account_Closed_CanceledInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post was canceled. You can move it back to draft and schedule it again.`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts were canceled. You can move them back to draft and schedule them again.`)
+};
+
+export const account_closed_evergreen = /** @type {(inputs: Account_Closed_EvergreenInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft.`);
+	return /** @type {LocalizedString} */ (`${i?.count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft.`)
+};
+
+export const account_closed_keep = /** @type {(inputs: Account_Closed_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leave it closed`)
+};
+
+export const account_closed_not_found = /** @type {(inputs: Account_Closed_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This workspace can't be opened again from here.`)
+};
+
+export const account_closed_password = /** @type {(inputs: Account_Closed_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Opening a workspace again needs your password.`)
+};
+
+export const account_closed_title = /** @type {(inputs: Account_Closed_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Closed workspaces`)
+};
+
+export const account_closed_too_late = /** @type {(inputs: Account_Closed_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The 7 days are over, so this workspace can't be opened again.`)
+};
+
+export const account_closed_undo = /** @type {(inputs: Account_Closed_UndoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Undo deletion`)
+};
+
+export const account_closed_undo_body = /** @type {(inputs: Account_Closed_Undo_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them.`)
+};
+
+export const account_closed_undo_confirm = /** @type {(inputs: Account_Closed_Undo_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open again`)
+};
+
+export const account_closed_undo_title = /** @type {(inputs: Account_Closed_Undo_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Open ${i?.name} again?`)
+};
+
+export const account_closed_undone = /** @type {(inputs: Account_Closed_UndoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name} is open again.`)
+};
+
+export const account_closed_until = /** @type {(inputs: Account_Closed_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Will be deleted after ${i?.when}`)
+};
 
 export const account_display_name = /** @type {(inputs: Account_Display_NameInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Name`)

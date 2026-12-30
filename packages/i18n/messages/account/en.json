@@ -122,5 +122,36 @@
   "factor_remove_beside": "You get ten new recovery codes, the old ones stop working, and other devices are signed out.",
   "factor_left_codes": "After this, you get in only with your password and a recovery code. When you do, set up a new passkey or an authenticator app right away.",
   "factor_remove_beside_label": "Remove the authenticator app",
-  "factor_app_absent": "Not set up. It's a good second way in, if you lose the device with your passkey."
+  "factor_app_absent": "Not set up. It's a good second way in, if you lose the device with your passkey.",
+  "account_closed_title": "Closed workspaces",
+  "account_closed_until": "Will be deleted after {when}",
+  "account_closed_undo": "Undo deletion",
+  "account_closed_undo_title": "Open {name} again?",
+  "account_closed_undo_body": "Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them.",
+  "account_closed_undo_confirm": "Open again",
+  "account_closed_password": "Opening a workspace again needs your password.",
+  "account_closed_undone": "{name} is open again.",
+  "account_closed_canceled": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post was canceled. You can move it back to draft and schedule it again.",
+        "countPlural=*": "{count} posts were canceled. You can move them back to draft and schedule them again."
+      }
+    }
+  ],
+  "account_closed_evergreen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft.",
+        "countPlural=*": "{count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft."
+      }
+    }
+  ],
+  "account_closed_too_late": "The 7 days are over, so this workspace can't be opened again.",
+  "account_closed_not_found": "This workspace can't be opened again from here.",
+  "account_closed_keep": "Leave it closed"
 }

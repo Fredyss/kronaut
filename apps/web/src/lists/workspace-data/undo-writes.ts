@@ -1,0 +1,26 @@
+import { type WorkspacesUndoDeletionResponse, workspacesUndoDeletion } from '@kronaut/sdk';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useApiClient } from '../../base/api/client.ts';
+import { type Says, stepOf } from '../../base/api/write-failure.ts';
+import { m as accountText } from '../../i18n/account.ts';
+
+export type Undone = WorkspacesUndoDeletionResponse;
+
+const UNDO_SAYS: Says = {
+  codes: {
+    conflict: () => accountText.account_closed_too_late(),
+    not_found: () => accountText.account_closed_not_found(),
+  },
+};
+
+export function useUndoDeletion(closedWorkspaceId: string, onUndone: (undone: Undone) => void) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () =>
+      (await workspacesUndoDeletion({ client, path: { closedWorkspaceId } })).data,
+    onSuccess: onUndone,
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+  return { ...mutation, ...stepOf(mutation.error, UNDO_SAYS) };
+}

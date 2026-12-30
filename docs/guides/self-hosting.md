@@ -360,7 +360,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   ```
 
   It prints the archive path and rotates like the nightly run. `docker compose run --rm cli kronaut export --out /backup/<file>.age` still writes a single archive without rotation.
-- **Copy archives off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from root's cron, since only uid 65532 and root can read them.
+- **Copy archives and `deletions.jsonl` off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from root's cron, since only uid 65532 and root can read them.
 - **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, go to `kronaut/infra/compose` and unpack the copy from step 2:
 
   ```sh
@@ -386,9 +386,17 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. For the same reason API keys, connected agents, standing approvals and webhooks are paused until an owner or admin confirms each one. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
 
-  1. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again. Then **Settings → Webhooks**: confirm the endpoints still in use and delete the rest. If a receiver has a newer signing secret than the backup, rotate the secret before you confirm. Events wait for that and for the release in step 3.
-  2. Review the posts that were due, and cancel those that had gone out already. If time zone rules changed since the backup, a post due within the next day can be among them. Posts that were being sent show up in the inbox after the release.
-  3. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
+  1. Repeat what was deleted after the backup was made, because the backup brings it back:
+
+     ```sh
+     docker compose run --rm cli kronaut deletions list
+     ```
+
+     It names each workspace that is back and prints the commands to run, in order; put `docker compose run --rm cli` in front of each. A command only says what it would do until you add `--yes`. If it says that the deletion log doesn't go back to the first deletion, add `--file /backup/deletions.jsonl`: that copy lies beside the archives, so copy it off the host with them and put it back into `data/backups/` first.
+  2. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again. Then **Settings → Webhooks**: confirm the endpoints still in use and delete the rest. If a receiver has a newer signing secret than the backup, rotate the secret before you confirm. Events wait for that and for the release in step 4.
+  3. Review the posts that were due, and cancel those that had gone out already. If time zone rules changed since the backup, a post due within the next day can be among them. Posts that were being sent show up in the inbox after the release.
+  4. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
+- **Other ways to put the database back,** such as a volume snapshot: keep `app` stopped, run `docker compose run --rm cli kronaut restore-complete`, and only then start the stack and go on as after an import.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
   - If you run more than one `app` container, stop every old one before anyone adds a passkey. A version that knows no passkeys would still let that person's password alone confirm changes.
 - **Moving to another address:** a passkey works only at the host it was made for, so a new host in `KRONAUT_PUBLIC_URL` ends every passkey. Before the move, have everyone check that they still have recovery codes. Afterwards they sign in with their password and an authenticator code or a recovery code, and `docker compose run --rm cli kronaut user second-factor-missing` lists who needs to set up a second factor again. Settings → Account shows the old passkeys as made for another address; remove them there, and then in the password manager.
@@ -422,6 +430,19 @@ logos/<logo id>.png        each logo of a brand
 - **Left out:** passwords, keys, tokens, channel sign-ins, and what the server only needs for its own work.
 - **Addresses of webhooks and feeds** go in as they were entered. If one contains a token, the token is in the zip too.
 - **More than 4 GB:** the zip then uses the ZIP64 format. `unzip` opens it, as do most zip programs of today. The Archive Utility of macOS may not; use `unzip` in the Terminal there.
+
+### Deleting a workspace
+
+An owner deletes a workspace under **Settings → Workspace data → Delete workspace**. It closes at once, its scheduled posts are canceled, and for 7 days an owner can undo it under **Settings → Account**. After that Kronaut deletes its posts, media, statistics, channels and audit log. It does the last step only while publishing isn't paused.
+
+If its owners are gone, do it from the server. The workspace's id is in the address of its API and MCP endpoints, `/v1/workspaces/<id>/…`:
+
+```sh
+docker compose run --rm cli kronaut workspace delete <workspace id>
+docker compose run --rm cli kronaut workspace undo-deletion <workspace id>
+```
+
+Both only say what they would do until you add `--yes`. Backups hold a deleted workspace until they rotate out, about 5 weeks. Before you go back to a Kronaut version without this feature, undo the open deletions or let them finish.
 
 ## 7. Troubleshooting
 

@@ -124,5 +124,40 @@
   "factor_remove_beside": "Dostanete deset nových záložních kódů, staré přestanou platit a ostatní zařízení se odhlásí.",
   "factor_left_codes": "Potom se přihlásíte už jen heslem a záložním kódem. Hned po přihlášení si nastavte nový přístupový klíč nebo ověřovací aplikaci.",
   "factor_remove_beside_label": "Odebrat ověřovací aplikaci",
-  "factor_app_absent": "Není nastavená. Hodí se jako druhá cesta, když ztratíte zařízení s přístupovým klíčem."
+  "factor_app_absent": "Není nastavená. Hodí se jako druhá cesta, když ztratíte zařízení s přístupovým klíčem.",
+  "account_closed_title": "Zavřené pracovní prostory",
+  "account_closed_until": "Smaže se po {when}",
+  "account_closed_undo": "Zrušit smazání",
+  "account_closed_undo_title": "Znovu otevřít {name}?",
+  "account_closed_undo_body": "Členové, API klíče a odkazy k posouzení budou zase fungovat. Příspěvky, které byly naplánované, zůstanou zrušené a zdroje RSS pozastavené, dokud je neobnovíte.",
+  "account_closed_undo_confirm": "Znovu otevřít",
+  "account_closed_password": "K opětovnému otevření prostoru je potřeba zadat heslo.",
+  "account_closed_undone": "Prostor {name} je znovu otevřený.",
+  "account_closed_canceled": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Zrušil se {count} příspěvek. Můžete ho vrátit mezi koncepty a znovu naplánovat.",
+        "countPlural=few": "Zrušily se {count} příspěvky. Můžete je vrátit mezi koncepty a znovu naplánovat.",
+        "countPlural=many": "Zrušilo se {count} příspěvku. Můžete je vrátit mezi koncepty a znovu naplánovat.",
+        "countPlural=*": "Zrušilo se {count} příspěvků. Můžete je vrátit mezi koncepty a znovu naplánovat."
+      }
+    }
+  ],
+  "account_closed_evergreen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Z toho {count} je nadčasový. Na daném kanálu se nezopakuje, dokud nebude zpátky mezi koncepty.",
+        "countPlural=few": "Z toho {count} jsou nadčasové. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.",
+        "countPlural=many": "Z toho {count} je nadčasových. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.",
+        "countPlural=*": "Z toho {count} je nadčasových. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty."
+      }
+    }
+  ],
+  "account_closed_too_late": "Uplynulo 7 dní, tento prostor už znovu otevřít nejde.",
+  "account_closed_not_found": "Tento prostor odsud znovu otevřít nejde.",
+  "account_closed_keep": "Nechat zavřený"
 }
