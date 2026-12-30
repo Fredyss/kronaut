@@ -11,7 +11,7 @@
 
 Kronaut encrypts every media file it keeps: originals, thumbnails, brand logos, the parts of an unfinished upload and the workspace export.
 
-- **One key of its own, the media key,** `KRONAUT_MEDIA_KEY_<v>`. It isn't derived from `KRONAUT_SECRET` or a KEK, and it never lies in the media folder, the database or a backup.
+- **One key of its own, the media key,** a file for each version in a folder of its own among the secrets. It isn't derived from `KRONAUT_SECRET` or a KEK, and it never lies in the media folder, the database or a backup.
 - **AES-256-GCM in parts.** Each file has its own key, derived from the media key, a random salt and what the file is: its storage key, or the upload and number of a part, or the id of an export. Each part is bound to its place, and the last one is marked and checked whenever a file is opened. So a file that was cut short or swapped for another one doesn't open at all, and a part that was changed or moved never does: the stream ends there. Before a file is published, all of it is checked. Reading a range opens only the parts it needs.
 - **Hashes don't change.** Approvals and storage keys keep using the SHA-256 of the plain file.
 - **Who gets the key:** the processes that read or write media, which are the app, the media server and the broker, and `cli`. The backup copies the encrypted files without it.
