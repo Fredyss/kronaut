@@ -6,9 +6,10 @@ import * as z from 'zod';
 import type { BrokerInput } from '../../base/broker/actions.ts';
 import { askBroker } from '../../base/broker/ask.ts';
 import type { BrokerClient } from '../../base/broker/client.ts';
+import { JOBS } from '../../infrastructure/jobs/jobs.ts';
+import { visitWorkspaces } from '../../infrastructure/jobs/workspace-sweep.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
-const WORKSPACE_PAGE = 1000;
 
 const PayloadSchema = z.object({ requestId: z.uuid() });
 
@@ -36,21 +37,17 @@ async function loadRequest(db: Database, requestId: string): Promise<LifecycleRe
 
 // The broker counts each workspace afresh, also what an earlier run of this job changed, so the sum is stored whole.
 export async function runMetaLifecycle(
-  { db, broker }: Pick<MetaLifecycleDeps, 'db' | 'broker'>,
+  { db, broker, logger }: MetaLifecycleDeps,
   requestId: string,
 ): Promise<number | null> {
   const request = await loadRequest(db, requestId);
   if (request === null) return null;
   let matched = 0;
-  let after: string | null = null;
-  for (;;) {
-    const page: string[] = await db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) {
-      matched += (await askBroker(broker, 'meta.apply', { ...request, workspaceId })).changed;
-    }
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) break;
-  }
+  const walk = { task: JOBS.metaLifecycle, closed: 'visit' } as const;
+  const failed = await visitWorkspaces({ db, logger }, walk, async (workspaceId) => {
+    matched += (await askBroker(broker, 'meta.apply', { ...request, workspaceId })).changed;
+  });
+  if (failed > 0) throw new Error(`a Meta request failed in ${failed} workspaces`);
   const done = await db.withActor(SYSTEM, (trx) =>
     trx
       .updateTable('meta_lifecycle_requests')

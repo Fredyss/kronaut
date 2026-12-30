@@ -13,6 +13,7 @@ import { sourceCodeLink } from './source-code-link.ts';
 import type { Drive } from './support.ts';
 import { webhooks } from './webhooks.ts';
 import { workspaceData } from './workspace-data.ts';
+import { workspaceDeletion } from './workspace-deletion.ts';
 import { writeOutcome } from './write-outcome.ts';
 
 export const drives: Readonly<Record<string, Drive>> = {
@@ -28,6 +29,7 @@ export const drives: Readonly<Record<string, Drive>> = {
   'review-page': reviewPage,
   'second-factor': secondFactor,
   'workspace-data': workspaceData,
+  'workspace-deletion': workspaceDeletion,
   'write-outcome': writeOutcome,
   'group-preset': groupPreset,
   webhooks,

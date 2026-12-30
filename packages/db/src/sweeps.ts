@@ -16,6 +16,7 @@ export interface Sweeps {
   mediaGc(limit?: number): Promise<SweepRow[]>;
   mediaImports(limit?: number): Promise<SweepRow[]>;
   workspaces(after: string | null, limit?: number): Promise<string[]>;
+  deletableWorkspaces(limit?: number): Promise<string[]>;
 }
 
 interface RawSweepRow {
@@ -107,6 +108,13 @@ export function createSweeps(db: Kysely<DB>): Sweeps {
       const n = checkLimit(limit);
       const result = await sql<{ workspace_id: string }>`
         select workspace_id from sweep_workspaces(${after}::uuid, ${n})
+      `.execute(db);
+      return result.rows.map((row) => row.workspace_id);
+    },
+    async deletableWorkspaces(limit = MAX_LIMIT) {
+      const n = checkLimit(limit);
+      const result = await sql<{ workspace_id: string }>`
+        select workspace_id from sweep_deletable_workspaces(${n})
       `.execute(db);
       return result.rows.map((row) => row.workspace_id);
     },

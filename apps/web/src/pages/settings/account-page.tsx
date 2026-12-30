@@ -6,6 +6,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { LocaleSelect } from '../../base/locale/select.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { SecondFactorCard } from '../../lists/second-factor/second-factor-card.tsx';
+import { ClosedWorkspaces } from '../../lists/workspace-data/closed-workspaces.tsx';
 import { chooseTheme, THEMES, type Theme, useTheme } from '../../records/theme/theme.tsx';
 import { DisplayNameForm } from './display-name-form.tsx';
 import { PasswordCard } from './password-form.tsx';
@@ -55,6 +56,7 @@ export function AccountSettingsPage() {
   const user = me?.user;
   return (
     <SettingsPage title={settingsText.settings_account_title()}>
+      {me === undefined ? null : <ClosedWorkspaces closed={me.closedWorkspaces} />}
       {user === undefined ? null : (
         <SettingsCard title={settingsText.settings_profile_title()}>
           <SettingsRow label={m.login_email()}>

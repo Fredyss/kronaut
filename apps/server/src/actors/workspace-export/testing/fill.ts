@@ -97,6 +97,7 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     mime: 'video/mp4',
     storage_key: HEX_64,
   },
+  media_renditions: { storage_key: () => `${HEX_64()}.jpg` },
   media_imports: { state: 'failed', url: null },
   notifications: { kind: 'post.failed' },
   oauth_codes: { code_challenge: 'c'.repeat(43), scopes: ['posts:read'] },

@@ -11,9 +11,9 @@ import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { ExpectedVersion, PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { cancelLocked, IN_FLIGHT, requestStop } from '../../../steps/publish/cancel.ts';
 import { onlyPersonCancels } from '../../../steps/publish/maybe-live.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
-import { cancelLocked, IN_FLIGHT, requestStop } from './cancel-locked.ts';
 
 // unconfirmed may already be live, and a canceled row with no standing binding can go back to draft
 // without a duplicate check.

@@ -24,6 +24,7 @@ function me({ role, instanceAdmin }: Viewer) {
     instanceAdmin,
     instanceAdminsConfigured: true,
     workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
+    closedWorkspaces: [],
   };
 }
 

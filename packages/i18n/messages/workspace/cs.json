@@ -1,7 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "workspace_data_title": "Data pracovního prostoru",
-  "workspace_data_intro": "Stáhněte si kopii všeho, co je v tomto pracovním prostoru.",
+  "workspace_data_intro": "Stáhněte si kopii všeho, co je v tomto pracovním prostoru, nebo ho smažte.",
   "workspace_data_export": "Export",
   "workspace_data_contents": "Export je jeden soubor zip s příspěvky, kanály, schváleními, komentáři, statistikami a záznamem auditu tohoto pracovního prostoru a s jeho mediálními soubory. Nejsou v něm hesla, klíče ani přihlášení ke kanálům.",
   "workspace_data_addresses": "Adresy webhooků a zdrojů RSS jsou v něm tak, jak je někdo zadal. Taková adresa může obsahovat token.",
@@ -31,5 +31,19 @@
   "workspace_data_too_many": "V tomto prostoru dnes vzniklo příliš mnoho exportů. Zkuste to znovu zítra.",
   "workspace_data_gone": "Tento export už není k dispozici.",
   "workspace_data_password": "Export obsahuje všechno z pracovního prostoru, proto je k němu potřeba zadat heslo.",
-  "workspace_data_owners_only": "Exporty mohou vytvářet a stahovat jen vlastníci."
+  "workspace_data_owners_only": "Exporty mohou vytvářet a stahovat jen vlastníci.",
+  "workspace_deletion_title": "Smazání pracovního prostoru",
+  "workspace_deletion_intro": "Prostor už nikdo neotevře a nic dalšího se z něj nezveřejní. Na zrušení smazání máte 7 dní.",
+  "workspace_deletion_open": "Smazat prostor",
+  "workspace_deletion_dialog": "Smazat {name}?",
+  "workspace_deletion_now": "Nikdo se už dovnitř nedostane: ani členové, API klíče, agenti nebo odkazy k posouzení.",
+  "workspace_deletion_posts": "Naplánované příspěvky se zruší. Příspěvek, který se právě odesílá, se ještě může zveřejnit. Příspěvky, které už na sítích jsou, tam zůstanou.",
+  "workspace_deletion_days": "Kterýkoli vlastník může smazání 7 dní zrušit v nastavení svého účtu. Každý vlastník dostane e-mail, pokud ho tento server umí poslat.",
+  "workspace_deletion_gone": "Potom se příspěvky, média, statistiky, kanály i záznam auditu trvale smažou. V zálohách serveru zůstanou, dokud je nenahradí novější.",
+  "workspace_deletion_export": "Chcete si nechat kopii? Nejdřív vytvořte export.",
+  "workspace_deletion_name": "Pro potvrzení napište název prostoru: {name}",
+  "workspace_deletion_wrong_name": "Takhle se tento prostor nejmenuje.",
+  "workspace_deletion_exporting": "Export se ještě připravuje. Počkejte, až bude hotový, a potom prostor smažte.",
+  "workspace_deletion_done": "Prostor {name} je zavřený. Smaže se po {when}.",
+  "workspace_deletion_password": "Ke smazání pracovního prostoru je potřeba zadat heslo."
 }

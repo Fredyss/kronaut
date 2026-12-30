@@ -1,7 +1,7 @@
 import { authLogout } from '@kronaut/sdk';
 import { Button, buttonVariants, toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Outlet, useNavigate } from '@tanstack/react-router';
+import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { NotificationsBell } from '../../actions/notifications/bell.tsx';
 import { useApiClient } from '../../base/api/client.ts';
@@ -11,8 +11,10 @@ import { m } from '../../base/locale/i18n.ts';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
 import { RestorePauseNotice } from '../../records/restore-pause/notice.tsx';
 import { ThemeToggle } from '../../records/theme/theme.tsx';
+import { NoWorkspace } from './no-workspace.tsx';
 import { Rail } from './rail.tsx';
 
+const ACCOUNT_PATH = '/settings/account';
 const SecondFactorBar = lazy(() => import('./second-factor-bar.tsx'));
 
 function AccountMenu({ name, email }: { readonly name: string; readonly email: string | null }) {
@@ -52,7 +54,7 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
             {email === null ? null : <span className="text-muted-foreground">{email}</span>}
           </div>
           <Link
-            to="/settings/account"
+            to={ACCOUNT_PATH}
             onClick={toggle}
             className={buttonVariants({ variant: 'ghost', size: 'sm' })}
           >
@@ -75,12 +77,13 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
 export function AppShell() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
+  const pathname = useLocation({ select: (location) => location.pathname });
   if (me === undefined) return null;
   const workspace = me.workspaces[0];
   const name = me.user.displayName ?? me.user.email ?? m.account_menu();
   return (
     <div className="flex min-h-svh">
-      <Rail workspaceId={workspace?.id} role={workspace?.role} />
+      <Rail workspace={workspace} />
       <div className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
         <header className="flex items-center min-h-14 gap-4 border-b px-4 py-2 md:px-6">
           {workspace === undefined ? null : (
@@ -104,7 +107,7 @@ export function AppShell() {
           </Suspense>
         ) : null}
         <main className="flex flex-1 flex-col">
-          <Outlet />
+          {workspace === undefined && pathname !== ACCOUNT_PATH ? <NoWorkspace /> : <Outlet />}
         </main>
       </div>
     </div>

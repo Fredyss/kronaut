@@ -1,7 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "workspace_data_title": "Údaje pracovného priestoru",
-  "workspace_data_intro": "Stiahnite si kópiu všetkého, čo je v tomto pracovnom priestore.",
+  "workspace_data_intro": "Stiahnite si kópiu všetkého, čo je v tomto pracovnom priestore, alebo ho odstráňte.",
   "workspace_data_export": "Export",
   "workspace_data_contents": "Export je jeden súbor zip s príspevkami, kanálmi, schváleniami, komentármi, štatistikami a záznamom auditu tohto pracovného priestoru a s jeho mediálnymi súbormi. Nie sú v ňom heslá, kľúče ani prihlásenia ku kanálom.",
   "workspace_data_addresses": "Adresy webhookov a zdrojov RSS sú v ňom tak, ako ich niekto zadal. Takáto adresa môže obsahovať token.",
@@ -31,5 +31,19 @@
   "workspace_data_too_many": "V tomto priestore dnes vzniklo priveľa exportov. Skúste to znova zajtra.",
   "workspace_data_gone": "Tento export už nie je k dispozícii.",
   "workspace_data_password": "Export obsahuje všetko z pracovného priestoru, preto naň treba zadať heslo.",
-  "workspace_data_owners_only": "Exporty môžu vytvárať a sťahovať iba vlastníci."
+  "workspace_data_owners_only": "Exporty môžu vytvárať a sťahovať iba vlastníci.",
+  "workspace_deletion_title": "Odstránenie pracovného priestoru",
+  "workspace_deletion_intro": "Priestor už nikto neotvorí a nič ďalšie sa z neho nezverejní. Na zrušenie odstránenia máte 7 dní.",
+  "workspace_deletion_open": "Odstrániť priestor",
+  "workspace_deletion_dialog": "Odstrániť {name}?",
+  "workspace_deletion_now": "Nikto sa už dnu nedostane: ani členovia, API kľúče, agenti či odkazy na posúdenie.",
+  "workspace_deletion_posts": "Naplánované príspevky sa zrušia. Príspevok, ktorý sa práve odosiela, sa ešte môže zverejniť. Príspevky, ktoré už sú na sieťach, tam zostanú.",
+  "workspace_deletion_days": "Ktorýkoľvek vlastník môže odstránenie 7 dní zrušiť v nastaveniach svojho účtu. Každý vlastník dostane e-mail, ak ho tento server vie poslať.",
+  "workspace_deletion_gone": "Potom sa príspevky, médiá, štatistiky, kanály aj záznam auditu natrvalo odstránia. V zálohách servera zostanú, kým ich nenahradia novšie.",
+  "workspace_deletion_export": "Chcete si nechať kópiu? Najprv vytvorte export.",
+  "workspace_deletion_name": "Na potvrdenie napíšte názov priestoru: {name}",
+  "workspace_deletion_wrong_name": "Takto sa tento priestor nevolá.",
+  "workspace_deletion_exporting": "Export sa ešte pripravuje. Počkajte, kým bude hotový, a potom priestor odstráňte.",
+  "workspace_deletion_done": "Priestor {name} je zatvorený. Odstráni sa po {when}.",
+  "workspace_deletion_password": "Na odstránenie pracovného priestoru treba zadať heslo."
 }

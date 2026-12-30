@@ -41,6 +41,7 @@ function read(state: State, url: string): Response {
     secondFactor: { totp: 'none', recoveryCodesLeft: 0, needed: false, setupUntil: null },
     accessReviewDue: state.due,
     workspaces: [],
+    closedWorkspaces: [],
   });
 }
 

@@ -14,7 +14,6 @@ import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import type { BrokerClient } from '../../../base/broker/client.ts';
 import type { BoundRoute } from '../../../base/http/request.ts';
 import {
   type Auth,
@@ -27,7 +26,8 @@ import {
   requestAs,
   type TestRequest,
 } from '../../../base/http/testing.ts';
-import type { CleanUpDeps } from '../../workspace-export/clean-up.ts';
+import type { CronDeps } from '../../../cron.ts';
+import { deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
 import { exportFilesIn } from '../../workspace-export/files.ts';
 import { createMediaSigner } from '../access.ts';
 import type { MediaAssetDto } from '../dto.ts';
@@ -94,12 +94,14 @@ export const signer = createMediaSigner({
 });
 
 export function idleCronDeps(): MediaGcDeps &
-  Pick<CleanUpDeps, 'exportFiles'> & { readonly broker: BrokerClient } {
+  Pick<CronDeps, 'exportFiles' | 'deletionLog' | 'broker'> {
+  const logger = pino({ level: 'silent' });
   return {
     staging: createStaging('/nonexistent'),
     store: createLocalStore('/nonexistent'),
     exportFiles: exportFilesIn('/nonexistent'),
-    logger: pino({ level: 'silent' }),
+    deletionLog: deletionLogIn('/nonexistent', logger),
+    logger,
     broker: { call: async () => ({ kind: 'not_started' }) },
   };
 }

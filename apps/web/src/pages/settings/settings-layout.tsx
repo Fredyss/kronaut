@@ -8,8 +8,12 @@ import { NetworkMenu } from '../../lists/system/provider-apps/network-menu.tsx';
 import { canReadSystem } from '../../lists/system/status.ts';
 import { canShareForReview } from '../../records/posts/permissions.ts';
 
-const SECTIONS = [
-  { to: '/settings/account', label: () => settingsText.settings_account_title() },
+const ACCOUNT_SECTION = {
+  to: '/settings/account',
+  label: () => settingsText.settings_account_title(),
+} as const;
+
+const MEMBER_SECTIONS = [
   { to: '/settings/approvals', label: () => settingsText.settings_approvals_title() },
   { to: '/settings/notifications', label: () => m.notifications_title() },
 ] as const;
@@ -136,15 +140,17 @@ export function SettingsLayout() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
   const workspace = me?.workspaces[0];
-  const writer = isManager(workspace?.role ?? '');
+  const role = workspace?.role;
+  const writer = isManager(role ?? '');
   const operator = canReadSystem(me);
-  const isOwner = workspace?.role === 'owner';
+  const isOwner = role === 'owner';
   const showGuidesHint = writer && me?.instanceAdminsConfigured === false;
   const sections = [
-    ...SECTIONS,
+    ACCOUNT_SECTION,
+    ...(role === undefined ? [] : MEMBER_SECTIONS),
     ...(writer ? [TAGS_SECTION, BRANDS_SECTION, GROUPS_SECTION] : []),
-    SAVED_TEXTS_SECTION,
-    ...(canShareForReview(workspace?.role ?? '') ? [REVIEW_LINKS_SECTION] : []),
+    ...(role === undefined ? [] : [SAVED_TEXTS_SECTION]),
+    ...(canShareForReview(role ?? '') ? [REVIEW_LINKS_SECTION] : []),
     ...(writer
       ? [
           FEEDS_SECTION,

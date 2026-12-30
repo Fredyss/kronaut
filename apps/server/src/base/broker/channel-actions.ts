@@ -138,6 +138,12 @@ export const CHANNEL_ACTIONS = {
     answer: z.strictObject({ result: z.enum(['disconnected', 'already', 'not_found']) }),
     deadlineMs: DEADLINE_MS,
   }),
+  // For a workspace that is deleted for good. The broker checks itself that its 7 days are over.
+  'channel.end': action({
+    input: Channel.extend({ correlationId: Id }),
+    answer: z.strictObject({ result: z.enum(['ended', 'already', 'not_due']) }),
+    deadlineMs: DEADLINE_MS,
+  }),
   'channel.revoke': action({
     input: Channel,
     answer: z.strictObject({

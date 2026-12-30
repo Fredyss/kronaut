@@ -2,6 +2,8 @@ import { readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
+import { copyNewLines } from '../../../infrastructure/deletion-log/copy.ts';
+import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
 import { type ExportDeps, exportArchive } from './export.ts';
 import { archiveName, planRotation } from './rotation.ts';
 import { type BackupStatus, describeError } from './schedule.ts';
@@ -75,9 +77,20 @@ async function rotate(deps: ExportDeps, dir: string): Promise<void> {
   if (remove.length > 0) deps.logger.info({ removed: remove }, 'old backups removed');
 }
 
-export async function runBackup(deps: ExportDeps, dir: string): Promise<string> {
+export interface BackupDeps extends ExportDeps {
+  readonly deletionLog: string;
+}
+
+// Rotation leaves this file alone: it must outlive every archive that still holds what was deleted.
+async function copyDeletionLog({ deletionLog, logger }: BackupDeps, dir: string): Promise<void> {
+  const added = await copyNewLines(deletionLog, join(dir, DELETIONS_FILE));
+  if (added > 0) logger.info({ added }, 'deletion log copied');
+}
+
+export async function runBackup(deps: BackupDeps, dir: string): Promise<string> {
   const target = resolve(dir);
   await removeStaleWorkDirs(target, deps.now, deps.logger);
+  await copyDeletionLog(deps, target);
   const { path } = await exportArchive(deps, join(target, archiveName(deps.now)));
   try {
     await rotate(deps, target);

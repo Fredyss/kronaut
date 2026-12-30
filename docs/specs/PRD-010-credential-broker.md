@@ -84,7 +84,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 | Group | Actions | Answer |
 | --- | --- | --- |
 | Health | `ping` | version |
-| Channels | `channel.connect_start`, `connect_finish`, `connect_candidates`, `connect_pick`, `connect_discard`, `connect_chat`, `disconnect`, `revoke`, `drop_data`, `live_options`, `capabilities` | a link to open, channel ids, candidates' names, or options |
+| Channels | `channel.connect_start`, `connect_finish`, `connect_candidates`, `connect_pick`, `connect_discard`, `connect_chat`, `disconnect`, `end`, `revoke`, `drop_data`, `live_options`, `capabilities` | a link to open, channel ids, candidates' names, or options |
 | Credentials | `credential.refresh` | refreshed, rejected or try later; whether a warning was sent |
 | Provider apps | `app.register`, `app.replace_secret`, `app.check_bot_token`, `app.save_bot_token`, `app.disable` | the app without secrets |
 | Publishing | `publish.run`, `publish.check` | what happened; see [Publishing](#publishing) |
@@ -434,7 +434,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | A shortener, webhook or provider app is removed | its secret goes with the row |
 | A post is deleted | drafts, versions and destinations as today. Its send record stays 180 days after the last send, then `workspace.tidy` removes it; while the destination exists, the record does too. The next run empties the final text in it, unless the send is still `open` |
 | A send is still `open` when the post goes | the record is kept 180 days like any other; its text goes after 7 days |
-| A workspace is deleted | every row the broker owns goes with it through the foreign keys, whichever role deletes the workspace |
+| A workspace is deleted | `channel.end` disconnects each channel once the 7 days are over, which the broker checks itself, and the network's grant is revoked; then every row the broker owns goes with it through the foreign keys, whichever role deletes the workspace |
 | A person is erased | their authenticator secret goes with their row, or, when the row is kept, through the daily purge once its seed id is emptied; unfinished connects expire. The send record names no person |
 | A webhook's replaced secret | emptied after its 24 hours by `workspace.tidy` |
 | Short links | deleted after 90 days by `workspace.tidy`, or with their destination |
