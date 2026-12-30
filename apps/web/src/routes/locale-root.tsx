@@ -16,9 +16,10 @@ export function LocaleRoot({ router, client }: LocaleRootProps) {
   const { wanted: chosen, choose } = useLocaleChoice(client);
   const [locale, setLocale] = useState<Locale | null>(null);
   // A language from another tab can arrive with any answer, and a new one builds the page again.
-  const [picked, setPicked] = useState<Locale | null>(null);
+  // One that the person picks here doesn't wait, and neither does the way back when it can't be saved.
+  const [picked, setPicked] = useState<readonly Locale[]>([]);
   const hold = useHeld();
-  const mustWait = hold !== null && !(hold === 'notice' && picked === chosen);
+  const mustWait = hold !== null && !(hold === 'notice' && picked.includes(chosen));
   const wanted = mustWait && locale !== null ? locale : chosen;
   if (locale !== wanted && isLoaded(wanted)) setLocale(wanted);
   useEffect(() => {
@@ -42,7 +43,7 @@ export function LocaleRoot({ router, client }: LocaleRootProps) {
   if (locale === null) return null;
   applyLocale(locale);
   const pick = (next: Locale) => {
-    setPicked(next);
+    setPicked([next, chosen]);
     choose(next);
   };
   return (

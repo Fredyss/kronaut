@@ -32,6 +32,8 @@ withPasskeyBrowser();
 
 const UNSURE = /^You were signed out while your second step was being changed/;
 
+const EXPIRED = 'Your session has expired. Sign in again.';
+
 describe('an answer that got lost with the new cookie of the session (AUTH-07)', () => {
   it('is explained on the sign-in page after a removal', async () => {
     const { history, become } = openPage('/settings/account', {
@@ -98,7 +100,7 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
     expect(await screen.findByText(text, undefined, { timeout: 3000 })).toBeTruthy();
   });
 
-  it('is forgotten once the session has answered again', async () => {
+  it('is still the reason when the session worked before the change was made', async () => {
     const { become, askAgain } = openPage('/settings/account', {
       ...{ factor: BOTH, items: [PHONE] },
       replies: { 'passkeys/pky_1/remove': () => failure(502, 'internal') },
@@ -108,7 +110,36 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
     await act(askAgain);
     become(null);
     await act(askAgain);
-    expect(await screen.findByText('Your session has expired. Sign in again.')).toBeTruthy();
+    expect(await screen.findByText(UNSURE)).toBeTruthy();
+  });
+
+  it.each([
+    ['ends', UNSURE],
+    ['works', EXPIRED],
+  ])('is asked for after a minute, and the session %s', async (what, text) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true });
+    const me = vi.fn(() => undefined);
+    const { become, askAgain } = openPage('/settings/account', {
+      ...{ factor: BOTH, items: [PHONE], me },
+      replies: { 'passkeys/pky_1/remove': () => failure(502, 'internal') },
+    });
+    await removePhone();
+    await alertText();
+    await act(askAgain);
+    if (what === 'ends') become(null);
+    const asked = me.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(50_000));
+    expect(me.mock.calls.length).toBe(asked);
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(me.mock.calls.length).toBe(asked + 1);
+    if (what === 'works') {
+      await act(() => vi.advanceTimersByTimeAsync(120_000));
+      expect(me.mock.calls.length).toBe(asked + 1);
+      become(null);
+      await act(askAgain);
+    }
+    expect(await screen.findByText(text, undefined, { timeout: 3000 })).toBeTruthy();
+    vi.useRealTimers();
   });
 
   it('is not suspected when the server ended the session for wrong proofs', async () => {
@@ -122,7 +153,7 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
       },
     });
     await removePhone();
-    expect(await screen.findByText('Your session has expired. Sign in again.')).toBeTruthy();
+    expect(await screen.findByText(EXPIRED)).toBeTruthy();
   });
 });
 

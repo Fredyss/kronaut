@@ -2,7 +2,7 @@
 import { toApiRequestError } from '@kronaut/sdk';
 import { onlineManager } from '@tanstack/react-query';
 import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   codesAre,
   forgetChanges,
@@ -10,10 +10,14 @@ import {
   recallChanges,
   sessionEnded,
   sessionWorks,
+  settlesAt,
   trackChange,
   useInterrupted,
 } from './session-change.ts';
 
+const LIMIT_MS = 60_000;
+
+beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -26,48 +30,70 @@ afterEach(() => {
 const interrupted = (change: 'factor' | 'password') =>
   renderHook(() => useInterrupted(change)).result.current;
 const answer = (status: number) => () => Promise.reject(toApiRequestError(null, status));
-const lose = () => trackChange('factor', answer(502)).catch((error: unknown) => error);
+const lose = (change: 'factor' | 'password' = 'factor') =>
+  trackChange(change, answer(502)).catch((error: unknown) => error);
+const worksNow = () => sessionWorks(Date.now());
+const worksLater = () => {
+  vi.setSystemTime(Date.now() + LIMIT_MS);
+  worksNow();
+};
 
 describe('a change whose answer is on its way or lost (AUTH-07)', () => {
   it('is remembered from the start, and the session cannot settle it before its answer', async () => {
     const open = Promise.withResolvers<string>();
     const change = trackChange('password', () => open.promise);
-    sessionWorks();
-    expect(sessionEnded()).toBe('password');
+    worksLater();
+    expect(sessionEnded()).toEqual(['password']);
     open.resolve('done');
     expect(await change).toBe('done');
-    expect(sessionEnded()).toBeNull();
-  });
-
-  it('stays remembered when its answer gets lost, until the session answers', async () => {
-    expect(await lose()).toBeInstanceOf(LostAnswer);
-    expect(sessionEnded()).toBe('factor');
-    sessionWorks();
-    expect(sessionEnded()).toBeNull();
+    expect(sessionEnded()).toEqual([]);
   });
 
   it('counts as lost after a minute without an answer', async () => {
-    vi.useFakeTimers();
     const change = trackChange('factor', () => new Promise(() => undefined));
     const outcome = expect(change).rejects.toBeInstanceOf(LostAnswer);
-    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(LIMIT_MS);
     await outcome;
-    expect(sessionEnded()).toBe('factor');
+    expect(sessionEnded()).toEqual(['factor']);
+  });
+
+  it('is settled only by a session that was asked a minute after it was sent', async () => {
+    const sentAt = Date.now();
+    expect(await lose()).toBeInstanceOf(LostAnswer);
+    sessionWorks(sentAt + LIMIT_MS - 1);
+    expect(settlesAt()).toBe(sentAt + LIMIT_MS);
+    sessionWorks(sentAt + LIMIT_MS);
+    expect(settlesAt()).toBeUndefined();
+    expect(sessionEnded()).toEqual([]);
   });
 
   it.each([
-    ['is still suspected when the next one is refused with 401', 401, 'factor'],
-    ['is still suspected when the next one comes too often, which says nothing', 429, 'factor'],
-    ['is forgotten when the next one is refused otherwise, because the session works', 422, null],
-  ])('%s', async (_what, status, left) => {
-    await lose();
+    ['is still suspected when it is refused with 401 the next time', 401],
+    ['is still suspected when it comes too often the next time', 429],
+    ['is still suspected when it is refused otherwise within the minute', 422],
+  ])('%s', async (_what, status) => {
+    await lose('password');
+    const before = settlesAt();
+    vi.setSystemTime(Date.now() + 1000);
     await expect(trackChange('password', answer(status))).rejects.toMatchObject({ status });
-    expect(sessionEnded()).toBe(left);
+    expect(settlesAt()).toBe(before);
+    expect(sessionEnded()).toEqual(['password']);
+  });
+
+  it.each([
+    ['refused with 401, which says nothing', 401, ['factor']],
+    ['sent too often, which says nothing', 429, ['factor']],
+    ['refused otherwise, because the session works', 422, []],
+  ])('after a minute, when the other change is %s', async (_what, status, left) => {
+    await lose('factor');
+    vi.setSystemTime(Date.now() + LIMIT_MS);
+    await expect(trackChange('password', answer(status))).rejects.toMatchObject({ status });
+    expect(sessionEnded()).toEqual(left);
   });
 
   it('is not suspected at all when the server refused it', async () => {
     await expect(trackChange('password', answer(401))).rejects.toMatchObject({ status: 401 });
-    expect(sessionEnded()).toBeNull();
+    expect(sessionEnded()).toEqual([]);
   });
 
   it('is not even sent without a network', async () => {
@@ -75,91 +101,178 @@ describe('a change whose answer is on its way or lost (AUTH-07)', () => {
     const send = vi.fn(answer(502));
     await expect(trackChange('factor', send)).rejects.toMatchObject({ code: 'unavailable' });
     expect(send).not.toHaveBeenCalled();
-    expect(sessionEnded()).toBeNull();
+    expect(sessionEnded()).toEqual([]);
   });
 
   it('is remembered also in a browser that keeps nothing for the tab', async () => {
     vi.stubGlobal('sessionStorage', undefined);
     await lose();
-    expect(sessionEnded()).toBe('factor');
+    expect(sessionEnded()).toEqual(['factor']);
   });
 });
 
-describe('a change that a reload interrupted (AUTH-07)', () => {
-  it('is said once when the session still works, and never again after the sign-in page', async () => {
-    await lose();
+const BOTH = ['factor', 'password'];
+const STARTS = {
+  'a lost password': () => lose('password'),
+  'a lost second factor': () => lose('factor'),
+  'unsaved codes': async () => codesAre('unsaved'),
+  'unsaved codes, then a lost password': async () => {
+    codesAre('unsaved');
+    await lose('password');
+  },
+  'a lost password, then unsaved codes': async () => {
+    await lose('password');
+    codesAre('unsaved');
+  },
+  'both lost': async () => {
+    await lose('password');
+    await lose('factor');
+  },
+};
+const LOADED = {
+  no: () => undefined,
+  once: recallChanges,
+  twice: () => {
     recallChanges();
-    expect(interrupted('factor')).toBe(false);
-    sessionWorks();
-    expect([interrupted('factor'), interrupted('password')]).toEqual([true, false]);
-    expect(sessionEnded()).toBeNull();
+    worksNow();
     recallChanges();
-    sessionWorks();
-    expect(interrupted('factor')).toBe(false);
-    await lose();
-    recallChanges();
-    expect(sessionEnded()).toBe('factor');
-    sessionWorks();
-    expect(interrupted('factor')).toBe(false);
+  },
+};
+// What the pages say once the session works, then what the sign-in page says when the session ends: at once, after it
+// still worked within the minute, the same once the person has left the page that said it, and after it worked later.
+const CASES: readonly (readonly [
+  keyof typeof STARTS,
+  readonly (keyof typeof LOADED)[],
+  { said: string[]; atOnce: string[]; early: string[]; left: string[]; late: string[] },
+])[] = [
+  [
+    'a lost password',
+    ['no'],
+    { said: [], atOnce: ['password'], early: ['password'], left: ['password'], late: [] },
+  ],
+  [
+    'a lost password',
+    ['once', 'twice'],
+    { said: ['password'], atOnce: ['password'], early: ['password'], left: ['password'], late: [] },
+  ],
+  [
+    'a lost second factor',
+    ['no'],
+    { said: [], atOnce: ['factor'], early: ['factor'], left: ['factor'], late: [] },
+  ],
+  [
+    'a lost second factor',
+    ['once', 'twice'],
+    { said: ['factor'], atOnce: ['factor'], early: ['factor'], left: ['factor'], late: [] },
+  ],
+  // The codes hold the page until they are saved, so only a reload lets the session end first.
+  [
+    'unsaved codes',
+    ['once', 'twice'],
+    { said: ['factor'], atOnce: ['factor'], early: [], left: [], late: [] },
+  ],
+  [
+    'unsaved codes, then a lost password',
+    ['once', 'twice'],
+    { said: BOTH, atOnce: BOTH, early: BOTH, left: ['password'], late: [] },
+  ],
+  [
+    'a lost password, then unsaved codes',
+    ['once', 'twice'],
+    { said: BOTH, atOnce: BOTH, early: BOTH, left: ['password'], late: [] },
+  ],
+  ['both lost', ['no'], { said: [], atOnce: BOTH, early: BOTH, left: BOTH, late: [] }],
+  ['both lost', ['once', 'twice'], { said: BOTH, atOnce: BOTH, early: BOTH, left: BOTH, late: [] }],
+];
+const saidOn = () => BOTH.filter((change) => interrupted(change as 'factor' | 'password'));
+
+describe.each(
+  CASES.flatMap(([start, loads, outcome]) =>
+    loads.map((loaded) => ({ start, loaded, ...outcome })),
+  ),
+)('$start, page loaded again: $loaded (AUTH-07)', ({ start, loaded, said, ...ended }) => {
+  beforeEach(async () => {
+    await STARTS[start]();
+    LOADED[loaded]();
   });
 
-  it('counts until its codes are saved', () => {
-    codesAre('unsaved');
-    sessionWorks();
+  it('is said by the pages while the session works', () => {
+    worksNow();
+    expect(saidOn()).toEqual(said);
+  });
+
+  it('is said by the pages also when the session works later', () => {
+    worksLater();
+    expect(saidOn()).toEqual(said);
+  });
+
+  it('is said by the sign-in page when the session ends', () => {
+    expect(sessionEnded()).toEqual(ended.atOnce);
+  });
+
+  it('is said by the sign-in page when the session ends after it still worked', () => {
+    worksNow();
+    expect(sessionEnded()).toEqual(ended.early);
+  });
+
+  it('is not the reason once the session worked after the minute', () => {
+    worksLater();
+    expect(settlesAt()).toBeUndefined();
+    expect(sessionEnded()).toEqual(ended.late);
+  });
+
+  it('is said nowhere else after the sign-in page', () => {
+    sessionEnded();
+    worksNow();
+    expect([saidOn(), sessionEnded()]).toEqual([[], []]);
     recallChanges();
-    sessionWorks();
-    expect(interrupted('factor')).toBe(true);
-    codesAre('saved');
+    worksNow();
+    expect([saidOn(), sessionEnded()]).toEqual([[], []]);
+  });
+
+  it('is said by the sign-in page again when that asks once more', () => {
+    const first = sessionEnded();
+    expect(sessionEnded()).toEqual(first);
+  });
+
+  it('is nothing to the next person after signing out', () => {
+    worksNow();
+    forgetChanges();
     recallChanges();
-    sessionWorks();
-    expect(interrupted('factor')).toBe(false);
+    worksNow();
+    expect([saidOn(), sessionEnded()]).toEqual([[], []]);
+  });
+
+  it('is said once: only a change that may still be made counts after that', () => {
+    worksNow();
+    saidOn();
+    cleanup();
+    expect(saidOn()).toEqual([]);
+    expect(sessionEnded()).toEqual(ended.left);
   });
 });
 
-describe('codes and a new password at once (AUTH-07)', () => {
-  it('leaves a lost password in memory when the codes are saved', async () => {
-    codesAre('unsaved');
-    await expect(trackChange('password', answer(502))).rejects.toBeInstanceOf(LostAnswer);
+describe('unsaved codes on the screen (AUTH-07)', () => {
+  it('hide nothing of a lost password, and stay when it settles', async () => {
+    await STARTS['unsaved codes, then a lost password']();
+    worksLater();
+    expect(sessionEnded()).toEqual(['factor']);
+  });
+
+  it('are settled when they are saved, and a lost password is not', async () => {
+    await STARTS['unsaved codes, then a lost password']();
     codesAre('saved');
-    expect(sessionEnded()).toBe('password');
+    expect(sessionEnded()).toEqual(['password']);
   });
 
   it.each([
     ['that is done', () => Promise.resolve(null)],
     ['that is refused', answer(422)],
-  ])('leaves unsaved codes in memory after a password %s', async (_what, send) => {
+  ])('stay in memory after a password %s', async (_what, send) => {
     codesAre('unsaved');
     await trackChange('password', send).catch(() => undefined);
     recallChanges();
-    sessionWorks();
-    expect(interrupted('factor')).toBe(true);
-  });
-});
-
-describe('what the next person at this browser sees (AUTH-07)', () => {
-  const interrupt = async () => {
-    await lose();
-    recallChanges();
-    sessionWorks();
-  };
-
-  it('is nothing after signing out', async () => {
-    await interrupt();
-    forgetChanges();
-    expect(interrupted('factor')).toBe(false);
-  });
-
-  it('is nothing after the session has ended', async () => {
-    await interrupt();
-    expect(sessionEnded()).toBeNull();
-    expect(interrupted('factor')).toBe(false);
-  });
-
-  it('is nothing after a reload of the sign-in page that said it', async () => {
-    await lose();
-    expect(sessionEnded()).toBe('factor');
-    recallChanges();
-    sessionWorks();
-    expect(interrupted('factor')).toBe(false);
+    worksNow();
+    expect(saidOn()).toEqual(['factor']);
   });
 });

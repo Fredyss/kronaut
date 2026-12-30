@@ -216,6 +216,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Changes_UnsureInputs */
 /** @typedef {{}} Login_Code_App_HintInputs */
 /** @typedef {{}} Login_Code_App_OffInputs */
 /** @typedef {{}} Login_Code_App_Off_SessionInputs */
@@ -3713,6 +3714,21 @@ export const locale_sk = /** @type {((inputs?: Locale_SkInputs, options?: { loca
 	if (locale === "sk") return __sk.locale_sk(inputs)
 	if (locale === "cs") return __cs.locale_sk(inputs)
 	return __en.locale_sk(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You were signed out while your password and your second step were being changed, so both changes may be done already. Sign in with the new password, or with ..." |
+*
+* @param {Login_Changes_UnsureInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_changes_unsure = /** @type {((inputs?: Login_Changes_UnsureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Changes_UnsureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_changes_unsure(inputs)
+	if (locale === "cs") return __cs.login_changes_unsure(inputs)
+	return __en.login_changes_unsure(inputs)
 });
 /**
 * | output |

@@ -11,6 +11,7 @@
   "login_session_expired": "Platnosť prihlásenia vypršala. Prihláste sa znova.",
   "login_factor_unsure": "Počas zmeny druhého kroku ste boli odhlásení, takže zmena už možno platí. Prihláste sa znova a pozrite sa do nastavení v časti Účet. Ak tam máte druhý krok nastavený, vytvorte si nové záložné kódy, lebo tie staré už nemusia fungovať.",
   "login_password_unsure": "Počas ukladania nového hesla ste boli odhlásení, takže nové heslo už možno platí. Prihláste sa novým heslom. Ak to nepôjde, použite staré.",
+  "login_changes_unsure": "Počas zmeny hesla a druhého kroku ste boli odhlásení, takže obe zmeny už možno platia. Prihláste sa novým heslom, a ak to nepôjde, starým. Potom sa pozrite do nastavení v časti Účet. Ak tam máte druhý krok nastavený, vytvorte si nové záložné kódy, lebo tie staré už nemusia fungovať.",
   "login_password_set": "Heslo je nastavené. Teraz sa ním môžete prihlásiť.",
   "factor_bar_text": "Pridajte si druhý krok prihlásenia",
   "factor_bar_hide": "Skryť na týždeň",

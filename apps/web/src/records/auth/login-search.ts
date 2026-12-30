@@ -1,4 +1,10 @@
-const REASONS = ['expired', 'factor_unsure', 'password_unsure', 'password_set'] as const;
+const REASONS = [
+  'expired',
+  'factor_unsure',
+  'password_unsure',
+  'changes_unsure',
+  'password_set',
+] as const;
 
 export type LoginReason = (typeof REASONS)[number];
 

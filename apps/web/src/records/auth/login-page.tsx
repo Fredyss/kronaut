@@ -33,6 +33,7 @@ function notice(reason: LoginReason | undefined): string | null {
   if (reason === 'expired') return m.login_session_expired();
   if (reason === 'factor_unsure') return m.login_factor_unsure();
   if (reason === 'password_unsure') return m.login_password_unsure();
+  if (reason === 'changes_unsure') return m.login_changes_unsure();
   if (reason === 'password_set') return m.login_password_set();
   return null;
 }

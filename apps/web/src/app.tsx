@@ -1,7 +1,6 @@
 import { ApiRequestError, type Client } from '@kronaut/sdk';
 import { Toaster } from '@kronaut/ui';
 import {
-  hashKey,
   MutationCache,
   QueryCache,
   QueryClient,
@@ -22,12 +21,8 @@ import { ApiClientContext } from './base/api/client.ts';
 import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
 import { resendCrossedRequests } from './base/api/resend.ts';
-import {
-  recallChanges,
-  type SessionChange,
-  sessionEnded,
-  sessionWorks,
-} from './base/api/session-change.ts';
+import { recallChanges, sessionEnded } from './base/api/session-change.ts';
+import { watchSession } from './base/api/session-watch.ts';
 import { loadLocale, m } from './base/locale/i18n.ts';
 import { browserLanguages, pickLocale } from './base/locale/pick-locale.ts';
 import { runOnceFree, useKeepPage } from './base/ui/use-stay.ts';
@@ -97,10 +92,11 @@ type OpenedPage = {
   readonly location: ParsedLocation;
 };
 
-const UNSURE: Readonly<Record<SessionChange, LoginReason>> = {
-  factor: 'factor_unsure',
-  password: 'password_unsure',
-};
+function lostReason(): LoginReason | undefined {
+  const [first, second] = sessionEnded();
+  if (first === undefined) return undefined;
+  return `${second === undefined ? first : 'changes'}_unsure`;
+}
 
 async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
@@ -108,9 +104,9 @@ async function signedIn({ context, location }: OpenedPage): Promise<void> {
     await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
   } catch (error) {
     if (isUnauthenticated(error)) {
-      const lost = sessionEnded();
-      const reason = lost === null ? {} : { reason: UNSURE[lost] };
-      throw redirect({ to: '/login', search: { next: location.href, ...reason } });
+      const reason = lostReason();
+      const why = reason === undefined ? {} : { reason };
+      throw redirect({ to: '/login', search: { next: location.href, ...why } });
     }
     throw error;
   }
@@ -266,12 +262,7 @@ export function createApp(client: Client, history?: RouterHistory) {
   recallChanges();
   let router: AppRouter | null = null;
   const queryClient: QueryClient = new QueryClient({
-    queryCache: new QueryCache({
-      onError: (error, query) => expired(error, query.meta),
-      onSuccess: (_data, query) => {
-        if (query.queryHash === hashKey(ME_KEY)) sessionWorks();
-      },
-    }),
+    queryCache: new QueryCache({ onError: (error, query) => expired(error, query.meta) }),
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => expired(error, mutation.meta),
     }),
@@ -281,6 +272,7 @@ export function createApp(client: Client, history?: RouterHistory) {
   const checkSession = () => {
     queryClient.fetchQuery({ ...meQuery(client), staleTime: 0 }).catch(() => undefined);
   };
+  watchSession(queryClient, checkSession);
   function expired(error: unknown, meta: QueryMeta | undefined): void {
     if (!isUnauthenticated(error) || meta?.authAttempt === true) return;
     if (queryClient.getQueryData(ME_KEY) === undefined) return;
@@ -290,8 +282,7 @@ export function createApp(client: Client, history?: RouterHistory) {
       checkSession();
       return;
     }
-    const lost = sessionEnded();
-    const reason = lost === null ? 'expired' : UNSURE[lost];
+    const reason = lostReason() ?? 'expired';
     queryClient.clear();
     void router?.navigate({ to: '/login', search: { reason } });
   }

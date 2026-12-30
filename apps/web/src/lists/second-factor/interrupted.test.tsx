@@ -3,6 +3,7 @@ import { startAuthentication } from '@simplewebauthn/browser';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadLocale } from '../../base/locale/i18n.ts';
+import { isBusy } from '../../base/ui/use-stay.ts';
 import {
   APP,
   alertText,
@@ -230,6 +231,21 @@ describe('a second change in the same tab (AUTH-07)', () => {
     vi.useRealTimers();
     expect(await screen.findByText("Signing out didn't work. Try again.")).toBeTruthy();
     expect(remove()).toBe('false');
+  });
+
+  it('lets the person close the password form while signing out hangs', async () => {
+    openPage('/settings/account', {
+      ...{ factor: { ...NONE, needed: false }, replies: { logout: never } },
+    });
+    await click('Change password');
+    await click('Ada');
+    await click('Sign out');
+    const card = screen.getByRole('region', { name: 'Password' });
+    await waitFor(() => expect(isBusy()).toBe(true));
+    await act(async () => undefined);
+    expect(button('Cancel', card).disabled).toBe(false);
+    await click('Cancel');
+    expect(within(card).queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
   it('keeps its form beside unsaved codes, so that its lost answer is said', async () => {

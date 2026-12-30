@@ -214,6 +214,7 @@
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Changes_UnsureInputs */
 /** @typedef {{}} Login_Code_App_HintInputs */
 /** @typedef {{}} Login_Code_App_OffInputs */
 /** @typedef {{}} Login_Code_App_Off_SessionInputs */
@@ -1350,6 +1351,10 @@ export const locale_save_failed = /** @type {(inputs: Locale_Save_FailedInputs) 
 
 export const locale_sk = /** @type {(inputs: Locale_SkInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Slovenčina`)
+};
+
+export const login_changes_unsure = /** @type {(inputs: Login_Changes_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your password and your second step were being changed, so both changes may be done already. Sign in with the new password, or with the old one if that fails. Then look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.`)
 };
 
 export const login_code_app_hint = /** @type {(inputs: Login_Code_App_HintInputs) => LocalizedString} */ () => {

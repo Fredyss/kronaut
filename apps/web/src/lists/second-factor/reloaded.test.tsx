@@ -33,6 +33,8 @@ beforeEach(() => loadLocale('sk'));
 
 const UNSURE = /^Kronaut couldn't confirm this change, so it may be done already/;
 const SIGNED_OUT = /^You were signed out while your second step was being changed/;
+const BOTH_UNSURE =
+  /^You were signed out while your password and your second step were being changed/;
 // A real reload forgets everything but the storage of the tab.
 async function reload(): Promise<void> {
   const kept = { ...sessionStorage };
@@ -130,6 +132,33 @@ describe('a page loaded again in the middle of a sign-in change (AUTH-07)', () =
     openPage('/settings/account', { factor: APP });
     await screen.findByRole('button', { name: 'Make new codes' });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says on the sign-in page both a lost password and codes that were not saved', async () => {
+    const replies = {
+      'passkeys/pky_1/remove': () => Response.json({ recoveryCodes: CODES }),
+      'password/change': () => failure(502, 'internal'),
+    };
+    openPage('/settings/account', { factor: BOTH, items: [PHONE], replies });
+    await removePhone();
+    await screen.findByText(CODES[9] ?? '');
+    await changePassword();
+    await screen.findByText(/^Kronaut couldn't confirm the change/);
+    await reload();
+    openPage('/settings/account', { factor: APP, me: () => failure(401, 'unauthenticated') });
+    expect((await screen.findByText(BOTH_UNSURE)).textContent).toMatch(/make new recovery codes/);
+  });
+
+  it('gives way to the old language when a picked one could not be saved', async () => {
+    await removeUntil(never);
+    await reload();
+    openPage('/settings/account', { factor: APP });
+    expect(await alertText()).toMatch(UNSURE);
+    const language = (await screen.findByLabelText('Language')) as HTMLSelectElement;
+    await waitFor(() => expect(language.disabled).toBe(false));
+    fireEvent.change(language, { target: { value: 'sk' } });
+    expect(await screen.findByText('Jazyk sa neuložil. Skúste to znova.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Account', level: 2 })).toBeTruthy();
   });
 
   it('says it on the sign-in page when the session has ended', async () => {

@@ -11,6 +11,7 @@
   "login_session_expired": "Your session has expired. Sign in again.",
   "login_factor_unsure": "You were signed out while your second step was being changed, so the change may be done already. Sign in again and look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.",
   "login_password_unsure": "You were signed out while your new password was being saved, so it may work already. Sign in with the new password. If that fails, use the old one.",
+  "login_changes_unsure": "You were signed out while your password and your second step were being changed, so both changes may be done already. Sign in with the new password, or with the old one if that fails. Then look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.",
   "login_password_set": "Your password is set. Sign in with it now.",
   "factor_bar_text": "Add a second step to your sign-in",
   "factor_bar_hide": "Hide for a week",

@@ -214,6 +214,7 @@
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Changes_UnsureInputs */
 /** @typedef {{}} Login_Code_App_HintInputs */
 /** @typedef {{}} Login_Code_App_OffInputs */
 /** @typedef {{}} Login_Code_App_Off_SessionInputs */
@@ -1360,6 +1361,10 @@ export const locale_save_failed = /** @type {(inputs: Locale_Save_FailedInputs) 
 
 export const locale_sk = /** @type {(inputs: Locale_SkInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Slovenčina`)
+};
+
+export const login_changes_unsure = /** @type {(inputs: Login_Changes_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Během změny hesla a druhého kroku jste byli odhlášeni, takže obě změny už možná platí. Přihlaste se novým heslem, a pokud to nepůjde, starým. Potom se podívejte do nastavení v části Účet. Pokud tam máte druhý krok nastavený, vytvořte si nové záložní kódy, protože ty staré už nemusí fungovat.`)
 };
 
 export const login_code_app_hint = /** @type {(inputs: Login_Code_App_HintInputs) => LocalizedString} */ () => {

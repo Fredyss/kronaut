@@ -179,6 +179,7 @@ export function withPasskeyBrowser(): void {
     vi.mocked(startAuthentication).mockResolvedValue({ ...SIGNED, clientExtensionResults: {} });
   });
   afterEach(async () => {
+    vi.useRealTimers();
     onlineManager.setOnline(true);
     await endRequests();
     await clearPage();

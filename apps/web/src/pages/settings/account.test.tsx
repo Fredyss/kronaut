@@ -22,6 +22,7 @@ import { chooseTheme } from '../../records/theme/theme.tsx';
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   chooseTheme('system');
 });
 
