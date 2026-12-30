@@ -104,6 +104,7 @@ export const MISLABELLED = [
 export type TestAlgorithm = keyof typeof KINDS;
 
 export interface TestPasskey {
+  readonly privateKey: KeyObject;
   readonly credentialId: Buffer;
   readonly publicKey: Buffer;
   readonly algorithm: number;
@@ -126,6 +127,7 @@ export function makeTestPasskey(
   const digest = kind.digest === null ? null : (wanted ?? kind.digest);
   const cose = new Map([...kind.cose(jwk), [COSE.alg, algorithm] as const]);
   return {
+    privateKey,
     credentialId: randomBytes(32),
     publicKey: Buffer.from(isoCBOR.encode(cose)),
     ...{ algorithm, synced },

@@ -12,17 +12,20 @@ import {
 } from '../../base/http/request.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
-import { checkPassword, hashPassword, samePassword } from './password.ts';
-import { oneProofAtATime, type Proof, SessionCode, verifyProof, wrongProof } from './proof.ts';
 import {
-  actorOf,
-  LOCKED_OUT,
-  lockForSession,
-  markReauthenticated,
-  recordFailure,
-} from './reauth.ts';
+  checkPassword,
+  hashPassword,
+  type PasswordProblem,
+  samePassword,
+  verifyPassword,
+} from './password.ts';
+import { oneProofAtATime, PasskeyProof, type Proof, readProof, SessionCode } from './proof.ts';
+import { actorOf, lockForSession, markReauthenticated, refuseProof } from './reauth.ts';
 import { type RenewedSession, renewSession, setRenewedCookie } from './renew-session.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
+import { proofError, type Refusal } from './second-factor/proof-error.ts';
+
+const NewPassword = { newPassword: z.string().max(LOGIN_PASSWORD_MAX_LENGTH) };
 
 const passwordChangeRoute = defineRoute({
   id: 'auth.password_change',
@@ -30,17 +33,20 @@ const passwordChangeRoute = defineRoute({
   path: '/v1/auth/password/change',
   auth: 'session',
   action: SELF_ACTION,
-  body: z.object({
-    currentPassword: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
-    newPassword: z.string().max(LOGIN_PASSWORD_MAX_LENGTH),
-    code: SessionCode,
-  }),
+  body: z.union([
+    z.strictObject({
+      ...NewPassword,
+      currentPassword: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
+      code: SessionCode,
+    }),
+    z.strictObject({ ...NewPassword, ...PasskeyProof }),
+  ]),
   response: z.undefined(),
   status: 204,
   idempotency: false,
   summary: 'Change my password',
   description:
-    'Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays, with a new cookie, and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). It waits in the same line as re-authentication and gets the same 429.',
+    'Sets a new password after checking the current one, or after `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`: then the current password is not needed. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays, with a new cookie, and counts as just re-authenticated. An account with a second factor needs `code` beside the current password, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. It waits in the same line as re-authentication and gets the same 429.',
   tags: ['auth'],
 });
 
@@ -51,18 +57,20 @@ interface Change {
 
 type Outcome =
   | { readonly kind: 'changed'; readonly renewed: RenewedSession }
-  | { readonly kind: 'revoked' }
-  | { readonly kind: 'incorrect'; readonly message: string };
+  | { readonly kind: 'refused'; readonly refusal: Refusal }
+  | { readonly kind: 'unchanged' };
 
-function unprocessable(path: string, code: string, message: string): HttpError {
-  return new HttpError('unprocessable', message, { details: [{ path, code }] });
+function refusedPassword(code: PasswordProblem): HttpError {
+  return new HttpError('unprocessable', 'The password does not meet the policy.', {
+    details: [{ path: 'body.newPassword', code }],
+  });
 }
 
 async function setPassword(
   trx: TenantDb,
   ctx: RequestContext,
   session: SessionInfo,
-  { stored, password }: { readonly stored: string; readonly password: string },
+  { stored, password }: { readonly stored: string | null; readonly password: string },
 ): Promise<void> {
   const updated = await trx
     .updateTable('users')
@@ -96,12 +104,12 @@ async function change(
   return await deps.db.withActor(actorOf(session), async (trx) => {
     const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
-    const failure = await verifyProof(trx, ctx, deps, { account, proof });
+    const wanted = { account, session, proof, wrongPassword: 'password_change' } as const;
+    const refusal = await refuseProof(trx, ctx, deps, wanted);
+    if (refusal !== null) return { kind: 'refused', refusal };
     const stored = account.passwordHash;
-    if (failure !== null || stored === null) {
-      const reason = failure === 'code' ? 'invalid_code' : 'password_change';
-      if (await recordFailure(trx, ctx, session, reason)) return { kind: 'revoked' };
-      return { kind: 'incorrect', message: wrongProof(account) };
+    if (proof.kind === 'passkey' && (await verifyPassword(stored, newPassword))) {
+      return { kind: 'unchanged' };
     }
     await setPassword(trx, ctx, session, { stored, password: newPassword });
     return { kind: 'changed', renewed: await renewSession(trx, deps.keys.session, session) };
@@ -111,22 +119,21 @@ async function change(
 export function passwordChangeRoutes(deps: AuthDeps): BoundRoute[] {
   return [
     bindRoute(passwordChangeRoute, async ({ body }, ctx) => {
-      const problem = samePassword(body.newPassword, body.currentPassword)
-        ? 'unchanged'
-        : checkPassword(body.newPassword);
-      if (problem !== null) {
-        throw unprocessable('body.newPassword', problem, 'The password does not meet the policy.');
-      }
-      const { currentPassword: password, newPassword, code } = body;
+      const { newPassword } = body;
+      const typed = 'currentPassword' in body;
+      const problem =
+        typed && samePassword(newPassword, body.currentPassword)
+          ? 'unchanged'
+          : checkPassword(newPassword);
+      if (problem !== null) throw refusedPassword(problem);
       const session = requireSession(ctx);
-      const wanted = { proof: { password, code }, newPassword };
+      const sent = typed ? { password: body.currentPassword, code: body.code } : body;
+      const proof = await readProof(deps, ctx, session, sent);
       const outcome = await oneProofAtATime(session.userId, () =>
-        change(deps, ctx, session, wanted),
+        change(deps, ctx, session, { proof, newPassword }),
       );
-      if (outcome.kind === 'revoked') throw new HttpError('unauthenticated', LOCKED_OUT);
-      if (outcome.kind === 'incorrect') {
-        throw unprocessable('body.currentPassword', 'incorrect', outcome.message);
-      }
+      if (outcome.kind === 'unchanged') throw refusedPassword('unchanged');
+      if (outcome.kind === 'refused') throw proofError(outcome.refusal, 'body.currentPassword');
       setRenewedCookie(ctx, outcome.renewed);
       return { body: undefined };
     }),

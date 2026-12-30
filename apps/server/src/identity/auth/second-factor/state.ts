@@ -7,7 +7,9 @@ import { readSetupRight } from '../session.ts';
 import { readAppState, secondFactorOf } from './account.ts';
 
 export const SecondFactorSchema = z.object({
+  state: z.enum(['working', 'stuck', 'none']),
   totp: z.enum(['on', 'off', 'none']),
+  passkeys: z.object({ counting: z.int(), stale: z.int() }),
   recoveryCodesLeft: z.int(),
   needed: z.boolean(),
   setupUntil: z.iso.datetime().nullable(),
@@ -45,15 +47,18 @@ export async function readFactorState(
   { now, rpId }: { readonly now: Temporal.Instant; readonly rpId: string },
 ): Promise<FactorState> {
   const totp = await readAppState(trx, userId);
-  const hasFactor = secondFactorOf(totp, await countPasskeys(trx, userId, rpId)) !== 'none';
+  const passkeys = await countPasskeys(trx, userId, rpId);
+  const state = secondFactorOf(totp, passkeys);
+  const hasFactor = state !== 'none';
   const until = await setupRightUntil(trx, sessionId, { hasFactor, now });
   const setupUntil = until?.toISOString() ?? null;
-  if (!hasFactor) return { totp, recoveryCodesLeft: 0, setupUntil };
+  const factors = { state, totp, passkeys, setupUntil };
+  if (!hasFactor) return { ...factors, recoveryCodesLeft: 0 };
   const { left } = await trx
     .selectFrom('user_recovery_codes')
     .select((eb) => eb.fn.countAll<string>().as('left'))
     .where('user_id', '=', userId)
     .where('used_at', 'is', null)
     .executeTakeFirstOrThrow();
-  return { totp, recoveryCodesLeft: Number(left), setupUntil };
+  return { ...factors, recoveryCodesLeft: Number(left) };
 }

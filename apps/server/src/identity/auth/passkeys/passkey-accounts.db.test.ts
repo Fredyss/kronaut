@@ -122,7 +122,8 @@ describe.each(HOSTS)('an account with only a passkey, $state (AUTH-07)', ({ stat
     expect(response.status).toBe(200);
     const cookie = cookieOf(response);
     expect(await me(rig, cookie)).toEqual({
-      ...{ totp: 'none', recoveryCodesLeft: 0, needed: false },
+      ...{ state, totp: 'none', recoveryCodesLeft: 0, needed: false },
+      passkeys: state === 'working' ? { counting: 1, stale: 0 } : { counting: 0, stale: 1 },
       setupUntil: expect.any(String),
     });
     expect(await finish(rig, cookie, await begin(rig, cookie))).toHaveLength(10);

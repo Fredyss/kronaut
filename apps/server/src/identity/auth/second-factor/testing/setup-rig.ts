@@ -128,7 +128,9 @@ export async function me(rig: SetupRig, cookie: string) {
   if (response.status !== 200) return null;
   const body = (await response.json()) as {
     secondFactor: {
+      state: string;
       totp: string;
+      passkeys: { counting: number; stale: number };
       recoveryCodesLeft: number;
       needed: boolean;
       setupUntil: string | null;

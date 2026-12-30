@@ -40,6 +40,7 @@ import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
 import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
 import { connectedAgentRoutes } from './identity/auth/oauth/connected/connected-routes.ts';
 import { consentRoutes } from './identity/auth/oauth/consent/consent-routes.ts';
+import { passkeyProofRoutes } from './identity/auth/passkeys/prove-passkey.ts';
 import { passkeySignInRoutes } from './identity/auth/passkeys/sign-in-routes.ts';
 import { passwordChangeRoutes } from './identity/auth/password-change.ts';
 import { profileRoutes } from './identity/auth/profile-routes.ts';
@@ -124,6 +125,7 @@ function accountRoutes(deps: AuthDeps) {
     ...authRoutes(deps),
     ...signInRoutes(deps),
     ...passkeySignInRoutes(deps),
+    ...passkeyProofRoutes(deps),
     ...reauthRoutes(deps),
     ...profileRoutes(deps),
     ...passwordChangeRoutes(deps),

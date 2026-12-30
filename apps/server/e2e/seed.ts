@@ -11,6 +11,7 @@ import { purposeKey } from '../src/base/crypto/crypto.ts';
 import { saveCredential } from '../src/infrastructure/credentials/credential-store.ts';
 import { type CodedSecrets, seedCodedPerson } from './coded-person.ts';
 import { CHANNEL, NEWCOMER, OWNER, TIME_ZONE } from './env.ts';
+import { type KeyedSecrets, seedKeyedPerson } from './keyed-person.ts';
 
 export interface SeedInput {
   readonly test: TestDatabase;
@@ -30,6 +31,7 @@ export interface Seeded {
   readonly setupLink: string;
   readonly newcomerLink: string;
   readonly coded: CodedSecrets;
+  readonly keyed: KeyedSecrets;
 }
 
 async function seedChannel(
@@ -72,8 +74,9 @@ export async function seed({ test, secret, publicUrl, env, logger }: SeedInput):
     const providerAppId = await registerMetadataApp(deps, 'bluesky', publicUrl);
     await seedChannel(db, deps.keyring, { ...owner, providerAppId });
     const coded = await seedCodedPerson(users, test.ownerUrl, env);
+    const keyed = await seedKeyedPerson(users, test.ownerUrl, env);
     const newcomer = await createOwner(users, { ...NEWCOMER, timezone: TIME_ZONE });
-    return { setupLink: owner.link, newcomerLink: newcomer.link, coded };
+    return { setupLink: owner.link, newcomerLink: newcomer.link, coded, keyed };
   } finally {
     await operator.destroy();
     await db.destroy();

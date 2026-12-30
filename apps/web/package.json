@@ -16,6 +16,7 @@
     "@kronaut/i18n": "workspace:*",
     "@kronaut/sdk": "workspace:*",
     "@kronaut/ui": "workspace:*",
+    "@simplewebauthn/browser": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tiptap/core": "catalog:",

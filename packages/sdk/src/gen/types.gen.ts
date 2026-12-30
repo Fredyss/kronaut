@@ -446,6 +446,43 @@ export type AuthLogoutResponses = {
 
 export type AuthLogoutResponse = AuthLogoutResponses[keyof AuthLogoutResponses];
 
+export type AuthPasskeyProofOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/passkey-proof/options';
+};
+
+export type AuthPasskeyProofOptionsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthPasskeyProofOptionsError = AuthPasskeyProofOptionsErrors[keyof AuthPasskeyProofOptionsErrors];
+
+export type AuthPasskeyProofOptionsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        options: {
+            allowCredentials: Array<{
+                id: string;
+                transports: Array<'ble' | 'cable' | 'hybrid' | 'internal' | 'nfc' | 'smart-card' | 'usb'>;
+                type: 'public-key';
+            }>;
+            challenge: string;
+            rpId: string;
+            timeout: number;
+            userVerification: 'required';
+        };
+    };
+};
+
+export type AuthPasskeyProofOptionsResponse = AuthPasskeyProofOptionsResponses[keyof AuthPasskeyProofOptionsResponses];
+
 export type AuthPasswordResetData = {
     body: {
         password: string;
@@ -481,6 +518,19 @@ export type AuthPasswordChangeData = {
         code?: string;
         currentPassword: string;
         newPassword: string;
+    } | {
+        newPassword: string;
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -509,6 +559,18 @@ export type AuthReauthenticateData = {
     body: {
         code?: string;
         password: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -537,8 +599,20 @@ export type AuthReauthenticateResponse = AuthReauthenticateResponses[keyof AuthR
 
 export type AuthRecoveryCodesData = {
     body: {
-        code: string;
+        code?: string;
         password: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -652,8 +726,20 @@ export type AuthTotpConfirmResponse = AuthTotpConfirmResponses[keyof AuthTotpCon
 
 export type AuthTotpRemoveData = {
     body: {
-        code: string;
+        code?: string;
         password: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -682,6 +768,18 @@ export type AuthTotpStartData = {
     body: {
         code?: string;
         password?: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -736,8 +834,13 @@ export type AuthMeResponses = {
         instanceAdminsConfigured: boolean;
         secondFactor: {
             needed: boolean;
+            passkeys: {
+                counting: number;
+                stale: number;
+            };
             recoveryCodesLeft: number;
             setupUntil: string | null;
+            state: 'working' | 'stuck' | 'none';
             totp: 'on' | 'off' | 'none';
         };
         sourceUrl: string;
