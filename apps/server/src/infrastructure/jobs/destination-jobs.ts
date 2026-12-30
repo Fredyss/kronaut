@@ -79,7 +79,8 @@ export function ensureVerifyJob(
   return addVerifyJob(trx, destination, runAt, 'preserve_run_at');
 }
 
-const SHORT_LINK_ATTEMPTS = 3;
+// Each link has a limit of its own. The job's tries outlast a broker that is away for up to half an hour.
+const SHORT_LINK_ATTEMPTS = 8;
 
 function shortLinksJobKey(destinationId: string): string {
   return `short-links:${destinationId}`;

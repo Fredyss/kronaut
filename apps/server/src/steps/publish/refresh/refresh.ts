@@ -26,7 +26,7 @@ export type RefreshMode = 'wait' | 'skip';
 
 export type RefreshOutcome =
   | { readonly kind: 'refreshed'; readonly version: number }
-  | { readonly kind: 'skipped' }
+  | { readonly kind: 'skipped'; readonly disconnected?: true }
   | { readonly kind: 'rejected'; readonly lost: boolean; readonly fromVersion: number }
   | { readonly kind: 'app'; readonly code: string }
   | { readonly kind: 'transient' };
@@ -88,10 +88,11 @@ export async function refreshCredential(
   const hold = { target, owner, provider: acquired.provider, logger };
   const saved = await persist(deps, hold, issued);
   if (saved !== 'disconnected') return saved;
+  await release(deps, target, owner, logger);
   await runtime.revoke?.(ctx, { ...input, credentials: issued.credentials }).catch(() => {
     logger.warn('a token renewed during a disconnect could not be revoked');
   });
-  return { kind: 'skipped' };
+  return { kind: 'skipped', disconnected: true };
 }
 
 function within(at: Date | null, now: Temporal.Instant, leadMs: number): boolean {

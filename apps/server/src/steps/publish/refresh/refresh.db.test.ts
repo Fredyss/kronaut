@@ -451,16 +451,16 @@ describe('credential refresh', () => {
 });
 
 describe('a refresh beside something else', () => {
-  function dueAccount(): Promise<string> {
-    fixture.fake.configureAuth({ refresh: 'reusable', warnLeadMs: 0 });
+  function dueAccount(refresh: 'reusable' | 'self_refresh' = 'reusable'): Promise<string> {
+    fixture.fake.configureAuth({ refresh, warnLeadMs: 7 * 24 * 60 * MINUTE_MS });
     return fixture.connectAccount(fixture.appId, {
       value: { token: 'old' },
       accessExpiresAt: inMinutes(5),
     });
   }
 
-  it('gives a new token back when the channel is disconnected meanwhile', async () => {
-    const accountId = await dueAccount();
+  it('gives a new token back when the channel is disconnected meanwhile, and warns nobody', async () => {
+    const accountId = await dueAccount('self_refresh');
     const { fake } = fixture;
     const revoked: unknown[] = [];
     const runtime: ProviderRuntime = {
@@ -483,12 +483,23 @@ describe('a refresh beside something else', () => {
     const other = startTestBroker(test.brokerUrl, { keyring: fixture.keyring, providers });
     try {
       const counts = await refreshExpiring({ ...fixture.deps, broker: other.client });
-      expect(JSON.parse(counts)).toMatchObject({ due: 1, refreshed: 0, skipped: 1, failed: 0 });
+      expect(JSON.parse(counts)).toMatchObject({
+        due: 1,
+        refreshed: 0,
+        skipped: 1,
+        expiring: 0,
+        failed: 0,
+      });
     } finally {
       await other.stop();
     }
     expect(revoked).toEqual([{ token: 'new' }]);
-    expect(await credential(accountId)).toMatchObject({ version: 1, value: { token: 'old' } });
+    expect(await credential(accountId)).toMatchObject({
+      version: 1,
+      value: { token: 'old' },
+      refresh_lease_until: null,
+      refresh_lease_owner: null,
+    });
   });
 
   it.each([

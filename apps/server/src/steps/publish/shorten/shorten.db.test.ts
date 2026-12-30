@@ -134,8 +134,8 @@ function destination(post: PostDto) {
 
 async function shortJob(id: string) {
   const result = await owner.withActor(CLI, (trx) =>
-    sql<{ payload: unknown; queue_name: string | null }>`
-      select j.payload, q.queue_name from graphile_worker._private_jobs j
+    sql<{ payload: unknown; queue_name: string | null; max_attempts: number }>`
+      select j.payload, j.max_attempts, q.queue_name from graphile_worker._private_jobs j
         left join graphile_worker._private_job_queues q on q.id = j.job_queue_id
        where j.key = ${`short-links:${id}`}
     `.execute(trx),
@@ -210,6 +210,7 @@ describe('freezing', () => {
     expect(await shortJob(on.id)).toEqual({
       payload: { workspaceId, id: on.id },
       queue_name: 'short-links',
+      max_attempts: 8,
     });
     expect(server.calls).toEqual([]);
   });
@@ -280,6 +281,31 @@ describe('the short links job', () => {
     expect(await links(id)).toMatchObject([
       { state: 'failed', error_code: 'unavailable', attempts: 3 },
     ]);
+  });
+
+  it.each([
+    ['address', { ...dubLink('leak', TARGET_A), shortLink: `https://dub.sh/${KEY}` }],
+    ['id', { ...dubLink('leak', TARGET_A), id: `link_${KEY}` }],
+  ])('keeps no link whose %s repeats the key (SEC-08)', async (_what, body) => {
+    await connectDub();
+    const { id } = await destination(await scheduled(await draftWith(`See ${LINK_A}`)));
+    server.reply({ body });
+    await runJob(id);
+    expect(await links(id)).toMatchObject([
+      { state: 'failed', error_code: 'invalid_response', short_url: null, link_id: null },
+    ]);
+  });
+
+  it('keeps every try of a link while the broker is down, and the job outlasts it', async () => {
+    await connectDub();
+    const { id } = await destination(await scheduled(await draftWith(`See ${LINK_A}`)));
+    const down = shortLinksTask({ broker: { call: async () => ({ kind: 'not_started' }) } });
+    await expect(down({ workspaceId, id }, {} as JobHelpers)).rejects.toThrow('does not answer');
+    expect(await links(id)).toEqual([]);
+    expect(await shortJob(id)).toMatchObject({ max_attempts: 8 });
+    server.reply({ body: dubLink('aaa', TARGET_A) });
+    await runJob(id);
+    expect(await links(id)).toMatchObject([{ state: 'ready', attempts: 1 }]);
   });
 
   it('ends a run at its time limit and finishes the other links in the next one', async () => {

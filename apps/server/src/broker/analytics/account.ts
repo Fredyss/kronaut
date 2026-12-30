@@ -6,6 +6,7 @@ import {
 } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
+import { withoutSecrets } from '../../base/broker/secrets.ts';
 import { profileText } from '../../base/providers/profile-text.ts';
 import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
 import { flagAccount } from '../../steps/publish/incidents.ts';
@@ -14,7 +15,9 @@ import { type Channel, metricValue, READ_MS, type Source, sourceOf } from './sou
 
 type Answer = BrokerAnswer<'analytics.account'>;
 
-async function saveProfile(trx: TenantDb, channel: Channel, profile: AccountProfile) {
+// The app reads these columns, and the network could repeat a secret in them.
+async function saveProfile(trx: TenantDb, channel: Channel, found: AccountProfile) {
+  const profile = withoutSecrets(found);
   const next = {
     display_name: profileText(profile.displayName),
     handle: profile.handle === undefined ? null : profileText(profile.handle),
