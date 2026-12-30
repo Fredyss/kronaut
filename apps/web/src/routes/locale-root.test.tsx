@@ -23,7 +23,12 @@ async function open(path: string, locale = 'en') {
   const page = openPage(path, {
     factor: APP,
     me: () => meIn(theirs, APP),
-    replies: { '/v1/me': () => meIn('cs', APP) },
+    replies: {
+      '/v1/me': () => {
+        theirs = 'cs';
+        return meIn(theirs, APP);
+      },
+    },
   });
   const fromAnotherTab = async (next: string) => {
     theirs = next;
@@ -104,6 +109,8 @@ it('turns to it on the start page also after a page that does not exist', async 
 });
 
 it('comes with a page that does not exist too', async () => {
+  const { loadLocale } = await import('../base/locale/i18n.ts');
+  await loadLocale('cs');
   const { history, fromAnotherTab } = await open('/settings/account');
   await screen.findByRole('button', { name: 'Change password' }, COLD);
   await fromAnotherTab('cs');

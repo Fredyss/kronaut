@@ -1,10 +1,18 @@
 import { authMeUpdate, type Client } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type Mutation,
+  type QueryClient,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 import { type Locale, m } from '../locale/i18n.ts';
 import { browserLanguages, pickLocale } from '../locale/pick-locale.ts';
 import { isUnauthenticated } from './errors.ts';
+import { withinLimit } from './lost-answer.ts';
 import { type Me, meQuery } from './me.ts';
 
 interface LocaleChoice {
@@ -12,40 +20,48 @@ interface LocaleChoice {
   choose(locale: Locale): void;
 }
 
-interface Change {
+interface Save {
   readonly locale: Locale;
-  readonly previous: string;
+  readonly userId: string;
+}
+
+const SAVES = { mutationKey: ['locale'], status: 'pending' } as const;
+const localeOf = (save: Mutation<unknown, Error, unknown>) => (save.state.variables as Save).locale;
+
+// The language of the account, or the last one picked while it is being saved.
+export function accountLocale(queryClient: QueryClient, me: Me): Locale {
+  const saves = queryClient.getMutationCache().findAll(SAVES).map(localeOf);
+  return pickLocale(saves.at(-1) ?? me.user.locale, browserLanguages());
 }
 
 export function useLocaleChoice(client: Client): LocaleChoice {
   const queryClient = useQueryClient();
   const { queryKey } = meQuery(client);
   const me = useQuery({ ...meQuery(client), enabled: false }).data;
+  const saving = useMutationState({ filters: SAVES, select: localeOf }).at(-1);
   const [chosen, setChosen] = useState<Locale | null>(null);
-  const setUserLocale = (locale: string) =>
-    queryClient.setQueryData(queryKey, (old: Me | undefined) =>
-      old === undefined ? old : { ...old, user: { ...old.user, locale } },
-    );
   const save = useMutation({
-    mutationFn: ({ locale }: Change) => authMeUpdate({ client, body: { locale } }),
-    onError: (error, { locale, previous }) => {
+    mutationKey: SAVES.mutationKey,
+    // One after another, so that the last pick is the one that stays.
+    scope: { id: 'locale' },
+    mutationFn: ({ locale }: Save) => withinLimit(authMeUpdate({ client, body: { locale } })),
+    onSuccess: async (_answer, { locale, userId }) => {
+      // What was asked before can still bring the old one.
+      await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, (old: Me | undefined) =>
-        old?.user.locale === locale ? { ...old, user: { ...old.user, locale: previous } } : old,
+        old?.user.id === userId ? { ...old, user: { ...old.user, locale } } : old,
       );
+    },
+    onError: (error) => {
       if (!isUnauthenticated(error)) toast(m.locale_save_failed(), 'destructive');
     },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey }),
   });
   return {
-    wanted: chosen ?? pickLocale(me?.user.locale, browserLanguages()),
+    wanted: chosen ?? saving ?? pickLocale(me?.user.locale, browserLanguages()),
     choose: (locale) => {
-      if (me === undefined) {
-        setChosen(locale);
-        return;
-      }
-      void queryClient.cancelQueries({ queryKey });
-      setUserLocale(locale);
-      setChosen(null);
-      save.mutate({ locale, previous: me.user.locale });
+      setChosen(me === undefined ? locale : null);
+      if (me !== undefined) save.mutate({ locale, userId: me.user.id });
     },
   };
 }

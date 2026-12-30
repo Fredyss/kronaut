@@ -23,7 +23,7 @@ export function DisplayNameForm({ stored, ...ids }: DisplayNameFormProps) {
       (await authMeUpdate({ client, body: { displayName } })).data.user,
     onSuccess: (user) => {
       queryClient.setQueryData(meQuery(client).queryKey, (old: Me | undefined) =>
-        old === undefined ? old : { ...old, user },
+        old === undefined ? old : { ...old, user: { ...old.user, displayName: user.displayName } },
       );
       setValue(user.displayName ?? '');
       toast(accountText.account_name_saved());
