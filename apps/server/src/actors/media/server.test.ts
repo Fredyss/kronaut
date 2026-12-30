@@ -132,10 +132,10 @@ describe('createMediaServer', () => {
       'attachment; filename="Leto _50 __ (1).mp4"; filename*=UTF-8\'\'Leto%20%2250%20%25%22%20%281%29.mp4',
     );
     expect(new Uint8Array(await whole.arrayBuffer())).toEqual(mp4);
-    const part = await app.request(link('žltý.mp4'), { headers: { range: 'bytes=0-3' } });
+    const part = await app.request(link('žltý\\[A]~.mp4'), { headers: { range: 'bytes=0-3' } });
     expect(part.status).toBe(206);
     expect(part.headers.get('content-disposition')).toBe(
-      'attachment; filename="_lt_.mp4"; filename*=UTF-8\'\'%C5%BElt%C3%BD.mp4',
+      'attachment; filename="_lt__[A]~.mp4"; filename*=UTF-8\'\'%C5%BElt%C3%BD%5C%5BA%5D~.mp4',
     );
     expect(new Uint8Array(await part.arrayBuffer())).toEqual(mp4.slice(0, 4));
   });

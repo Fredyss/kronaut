@@ -123,7 +123,7 @@ interface ServeRequest {
 }
 
 function attachment(name: string): string {
-  const plain = name.replace(/[^ !#-$&-[\]-~]/gu, '_');
+  const plain = name.replace(/[^ -~]|["%\\]/gu, '_');
   const encoded = encodeURIComponent(name).replace(
     /['()*]/g,
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
