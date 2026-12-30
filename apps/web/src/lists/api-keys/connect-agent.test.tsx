@@ -2,7 +2,7 @@
 import { Toaster } from '@kronaut/ui';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { agentConfig } from './agent-config.ts';
+import { agentConfig, claudeConnectorLink } from './agent-config.ts';
 import { McpAddress } from './mcp-address.tsx';
 
 const CLIPBOARD = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
@@ -105,7 +105,7 @@ describe('Connect an agent', () => {
   });
 
   it.each([
-    ['Claude app', /^On claude\.ai\/customize\/connectors/],
+    ['Claude app', /^Add to Claude opens Claude/],
     ['ChatGPT', /^On chatgpt\.com\/plugins/],
     ['Gemini app', /^On gemini\.google\.com/],
     ['Grok app', /^On grok\.com\/connectors/],
@@ -121,6 +121,33 @@ describe('Connect an agent', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByText(/^Replace <your API key>/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Copy address' })).toBeTruthy();
+  });
+
+  it('opens the connector window in Claude with the name and address filled in', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Claude app' }));
+    const link = screen.getByRole('link', { name: 'Add to Claude' });
+    expect(link.getAttribute('href')).toBe(claudeConnectorLink(address));
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('says what Cloudflare Access blocks before it offers the button', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Claude app' }));
+    const note = screen.getByText(/ACCESS_EXEMPT_AGENT_AUTH/);
+    const link = screen.getByRole('link', { name: 'Add to Claude' });
+    expect(note.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('offers the Claude button for no other app', () => {
+    mount();
+    const group = screen.getByRole('group', { name: 'Agent client' });
+    for (const button of within(group).getAllByRole('button')) {
+      if (button.textContent === 'Claude app') continue;
+      fireEvent.click(button);
+      expect(screen.queryByRole('link', { name: 'Add to Claude' })).toBeNull();
+    }
   });
 
   it('keeps a key route for Claude Desktop, with the Cloudflare headers', () => {

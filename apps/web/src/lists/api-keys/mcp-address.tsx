@@ -5,6 +5,7 @@ import {
   AGENT_CLIENTS,
   type AgentClient,
   agentConfig,
+  claudeConnectorLink,
   isSignInClient,
   type KeyClient,
 } from './agent-config.ts';
@@ -112,12 +113,29 @@ function KeySetup({
   );
 }
 
-function SignInSetup({ client }: { readonly client: AgentClient }): ReactNode {
+function AddToClaude({ address }: { readonly address: string }): ReactNode {
+  return (
+    <Button asChild size="sm" className="self-start">
+      <a href={claudeConnectorLink(address)} target="_blank" rel="noopener noreferrer">
+        {integrationsText.integrations_agent_add_to_claude()}
+      </a>
+    </Button>
+  );
+}
+
+function SignInSetup({
+  client,
+  address,
+}: {
+  readonly client: AgentClient;
+  readonly address: string;
+}): ReactNode {
   return (
     <>
+      <p className={NOTE}>{integrationsText.integrations_agent_sign_in_cloudflare()}</p>
+      {client === 'claude_app' ? <AddToClaude address={address} /> : null}
       <p className={NOTE}>{CLIENT_HINT[client]()}</p>
       <p className={NOTE}>{integrationsText.integrations_agent_sign_in()}</p>
-      <p className={NOTE}>{integrationsText.integrations_agent_sign_in_cloudflare()}</p>
     </>
   );
 }
@@ -141,7 +159,7 @@ export function McpAddress({ workspaceId }: { readonly workspaceId: string }) {
         </Button>
         <ClientPicker client={client} onChange={setClient} />
         {isSignInClient(client) ? (
-          <SignInSetup client={client} />
+          <SignInSetup client={client} address={address} />
         ) : (
           <KeySetup client={client} address={address} />
         )}
