@@ -46,6 +46,7 @@
   "error_not_editable": "It can't be changed anymore.",
   "error_destination_live": "It's already published or being published, so it can't be changed.",
   "error_in_use": "It's still in use, so it can't be removed.",
+  "error_media_cleared": "The file was deleted after publishing. Upload it again to use it.",
   "error_limit_reached": "You've reached the limit. Remove one before you add another.",
   "error_try_again": "That didn't go through. Try again.",
   "error_too_large": "That's too large.",
@@ -209,6 +210,7 @@
   "issue_post_type_unavailable": "This kind of post isn't available for the channel.",
   "issue_provider_unavailable": "This network isn't available on this server right now.",
   "issue_not_ready": "An image is still being processed. Try again in a moment.",
+  "issue_media_cleared": "The video was deleted after publishing. Add it again to publish this post.",
   "issue_unknown_post_type": "The network doesn't know this kind of post.",
   "issue_too_large": "The post is too large.",
   "issue_generic": "Something went wrong. The technical details say more.",
@@ -237,6 +239,9 @@
   "destination_state_canceled": "Canceled",
   "post_scheduled_at": "Due {when}",
   "post_view": "View post",
+  "post_view_on": "View on {network}",
+  "video_cleared": "Video deleted after publishing",
+  "media_download": "Download",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -462,6 +467,7 @@
       }
     }
   ],
+  "evergreen_media_cleared": "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.",
   "evergreen_copies": "Recent copies",
   "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Analytics",

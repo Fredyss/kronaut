@@ -8,12 +8,14 @@
 - **Signed URLs:** `?exp=&sig=` HMAC.
   - **Signed at attempt time**, with TTL ~1 h for images and ~6 h for video; re-signed on each retry.
   - IG/Threads containers live 24 h.
+  - **A download link** is `?exp=&name=&sig=`, valid for 1 h, and makes the browser save the file under that name. Its signature covers the name and starts with a word of its own, so neither kind of link can be turned into the other.
   - Meta/TikTok fetch windows are measured in Phase 0.
 - **TikTok:**
   - `PULL_FROM_URL` from a **verified domain** (required for photo posts). `FILE_UPLOAD` is not used from servers.
   - The `init` call is the public step. SELF_ONLY posts never return a post id (`verify.mode=none`).
 - **Video** (ADR-0054): chunked upload in 8 MiB parts, at most 300 MB; a background job converts each video with ffmpeg into one H.264/AAC MP4 master that every network publishes unchanged. Range requests are served for video.
 - **Upload** (ADR-0054): images are one JSON request. A server process takes in at most 2 images per workspace and 4 in all at once; the next upload gets 503 `unavailable` and can be sent again; the web app does that by itself after the server's `Retry-After` (5 s without one) and waits at most 20 s in all per save. It does the same for a brand's logo and for making a brand image, unless the answer says `took_too_long`; leaving the dialog or the page ends that wait. A video goes through `POST …/media/uploads`, one raw `PUT …/media/:mediaId/parts/:n` per 8 MiB part and `POST …/media/:mediaId/complete`, which queues the conversion. Parts are staged as files under `<data>/media/.staging/<key>/`, and an unfinished upload expires after 24 h.
+- **The same file again** (ADR-0123): the SHA-256 of an upload is compared with the stored files before anything is converted, because "Download" hands out the converted file and converting it once more gives other bytes. For the same reason a stored image is never larger than an upload may be: one that converting makes larger than 8 MiB is converted anew with a lower quality, or a PNG with tighter packing, and refused with 413 `payload_too_large` if even that doesn't fit. A converted video over 300 MB is rejected. A match is stored as it is and stands for the asset that is there; a deleted one is revived and a cleared one has its file back. A file that lies under its key with other bytes is replaced: the store takes the SHA-256 a file must have and refuses any other.
 - **Import from a link:** `POST …/media/imports` with an `https` URL answers 202 at once, and `GET …/media/imports/:importId` reports `pending`, `fetching`, `done` or `failed` plus the asset.
   - A job downloads the file through `packages/egress` (any public host, port 443, 5 redirects, 300 MB, 10 minutes in all) and reads the type from the bytes, never from the file name or `Content-Type`.
   - An image goes through the same re-encode and 8 MiB limit as an upload. A video is staged in 8 MiB parts and queued for the same conversion, so `done` can show an asset that is still `processing`.
@@ -39,6 +41,7 @@
   - originals 30 d after their last reference
   - renditions 7 d after last use
   - unfinished uploads 24 h after they started, staged parts included
+  - temporary files of the store 24 h after they were last written
   - videos still `processing` an hour after they were queued with no job left: rejected, staged parts included
   - imports 7 d after they ended
   - Thumbnails at 256/768 px AVIF/WebP are kept for the library.
@@ -46,7 +49,9 @@
 - **Library** (Phase 1.1):
   - Lists the workspace's assets with `in_library`, not deleted and not `uploading`, newest first (keyset on the uuidv7 `id`), filterable by `kind`.
   - Editing sets the asset's default `alt_text`. Alt text already copied into a post's `item_media` doesn't change.
-  - Usage lists the posts whose items or destinations reference the asset. A deleted post doesn't count, here or for deleting the asset.
+  - Usage lists the posts whose items or destinations reference the asset, each with its links on the networks for the channels whose text had it. A deleted post doesn't count, here or for deleting the asset.
+  - `original` says whether the file is there: `stored`, `cleared`, or null until an upload is converted. `records/original-availability` alone decides it, and `tools/lint/original-availability.ts` holds that. A cleared asset keeps its thumbnail and data. A post that has it can be saved and copied; it can't be added to another one or scheduled (`media_cleared`).
+  - `GET …/media/:mediaId/download` gives a download link, 409 `media_cleared` for a cleared asset.
   - Delete is soft (`deleted_at = now()`) and refused with 409 `media_in_use` while a post that isn't deleted uses the asset. The GC purges it 30 days later, and not before the last deleted post that used it is erased.
   - The AI label can be cleared only by a member in a session, never by an API key or agent. A grant setting or confirming the label (upload, mark, or a duplicate of the asset) sets `media_assets.ai_locked`, and a locked label can't be cleared: agent-generated media stay labelled.
   - Usage shows post text, so it needs `posts:read` as well as `media:read`.

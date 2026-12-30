@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -163,6 +163,10 @@ export async function startExports(urls: {
   return started;
 }
 
+export async function putFile({ store }: ExportsDb, key: string, data: Buffer): Promise<void> {
+  await store.put(key, data, createHash('sha256').update(data).digest());
+}
+
 export async function addMediaFile(
   exports: ExportsDb,
   workspaceId: string,
@@ -170,11 +174,11 @@ export async function addMediaFile(
   mime = 'image/png',
 ): Promise<string> {
   const key = storageKey(workspaceId, randomBytes(32));
-  if (data !== null) await exports.store.put(key, data);
+  if (data !== null) await putFile(exports, key, data);
   const id = randomUUID();
   await exports.query(sql`
     insert into media_assets (workspace_id, id, kind, state, storage_key, sha256, mime, bytes)
-    values (${workspaceId}, ${id}, 'image', 'ready', ${key}, ${randomBytes(32)}, ${mime},
+    values (${workspaceId}, ${id}, ${mime.split('/')[0]}, 'ready', ${key}, ${randomBytes(32)}, ${mime},
             ${data?.length ?? 1})`);
   return id;
 }

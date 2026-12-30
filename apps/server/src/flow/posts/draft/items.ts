@@ -11,6 +11,10 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import type { PostRef } from '../../../access/post-access/locks.ts';
+import {
+  holdOriginals,
+  type OriginalState,
+} from '../../../records/original-availability/original.ts';
 import type { Resolving } from '../deps.ts';
 
 const DOC_MAX_BYTES = 65536;
@@ -76,35 +80,30 @@ async function resolveDoc(
   return doc;
 }
 
+// A post keeps a cleared video it has, so its text can still be saved, but no post gets a new one.
+function mediaIssue(original: OriginalState | null | undefined, has: boolean): string | null {
+  if (original === undefined) return 'not_found';
+  if (original === null) return 'not_ready';
+  return original === 'cleared' && !has ? 'media_cleared' : null;
+}
+
 async function resolveMedia(
-  { trx, workspaceId, details }: Resolving,
+  { trx, workspaceId, details, had }: Resolving,
   item: ItemBody,
   path: string,
 ): Promise<ResolvedItem['media']> {
   const refs = item.media ?? [];
   const ids = refs.map((ref) => decodePublicId('media', ref.mediaId));
   const known = ids.filter((id) => id !== null);
-  const rows =
-    known.length === 0
-      ? []
-      : await trx
-          .selectFrom('media_assets')
-          .select(['id', 'state'])
-          .where('workspace_id', '=', workspaceId)
-          .where('id', 'in', known)
-          .where('deleted_at', 'is', null)
-          // Waits out a concurrent library delete, which holds FOR UPDATE until it commits.
-          .forKeyShare()
-          .execute();
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  const originals = await holdOriginals(trx, workspaceId, known);
   const media: { assetId: string; altText: string | null }[] = [];
   for (const [index, ref] of refs.entries()) {
-    const id = ids[index];
-    const row = id === null || id === undefined ? undefined : byId.get(id);
-    const at = `${path}.media.${index}.mediaId`;
-    if (row === undefined) details.push({ path: at, code: 'not_found' });
-    else if (row.state !== 'ready') details.push({ path: at, code: 'not_ready' });
-    else media.push({ assetId: row.id, altText: ref.altText?.normalize('NFC') ?? null });
+    const id = ids[index] ?? null;
+    const original = id === null ? undefined : originals.get(id);
+    const code = mediaIssue(original, id !== null && had?.has(id) === true);
+    if (code !== null) details.push({ path: `${path}.media.${index}.mediaId`, code });
+    else if (id !== null)
+      media.push({ assetId: id, altText: ref.altText?.normalize('NFC') ?? null });
   }
   return media;
 }

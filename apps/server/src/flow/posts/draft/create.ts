@@ -52,6 +52,7 @@ export interface DraftSpec {
   readonly body: CreateBody;
   readonly columns: PostColumns;
   readonly ignoreGroupPicks: boolean;
+  readonly copiedMedia?: ReadonlySet<string>;
   authorize(units: readonly ScopeUnit[]): void;
 }
 
@@ -72,7 +73,8 @@ export async function insertDraft(
 ): Promise<string> {
   const { workspaceId, body } = spec;
   const details: IssueDetail[] = [];
-  const resolving = { trx, workspaceId, details };
+  const had = spec.copiedMedia ?? new Set<string>();
+  const resolving = { trx, workspaceId, details, had };
   const listed = body.destinations ?? [];
   const { destinations, units } = await resolveDestinations(resolving, providers, listed, {
     ignore: spec.ignoreGroupPicks,

@@ -1,8 +1,9 @@
+import { randomBytes } from 'node:crypto';
 import { crc32 } from 'node:zlib';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { ReencodeError, reencodeImage } from './reencode.ts';
-import { MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';
+import { MEDIA_IMAGE_MAX_PIXELS, type ReencodeFormat } from './reencode-protocol.ts';
 import { MAX_CONCURRENT_IMAGE_WORKERS } from './worker-run.ts';
 
 const EXIF_SECRET = 'GPS owner Jane Doe';
@@ -194,6 +195,63 @@ describe('reencodeImage', () => {
     const error = await rejection(reencodeImage(input, 'webp'));
     expect(error).toMatchObject({ kind: 'too_many_pixels' });
   }, 60_000);
+
+  describe('an image that a new encoding would make larger than it may be', () => {
+    const SIDE = 160;
+
+    function noise(): Sharp {
+      const raw = { width: SIDE, height: SIDE, channels: 3 } as const;
+      return sharp(randomBytes(SIDE * SIDE * 3), { raw });
+    }
+
+    async function squeezed(input: Uint8Array, format: ReencodeFormat) {
+      const plain = await reencodeImage(input, format);
+      expect(plain.bytes.byteLength).toBeGreaterThan(input.byteLength);
+      const out = await reencodeImage(input, format, input.byteLength);
+      expect(out.bytes.byteLength).toBeLessThanOrEqual(input.byteLength);
+      expect(out).toMatchObject({ width: plain.width, height: plain.height });
+      return out.bytes;
+    }
+
+    it.each(['jpeg', 'webp'] as const)('gets a lower quality as a %s', async (format) => {
+      const input = await noise().toFormat(format, { quality: 80 }).toBuffer();
+      const out = await squeezed(input, format);
+      expect((await sharp(out).metadata()).format).toBe(format);
+    });
+
+    it('keeps the frames of an animated WebP', async () => {
+      const raw = { width: SIDE, height: SIDE * 3, channels: 3, pageHeight: SIDE } as const;
+      const input = await sharp(randomBytes(SIDE * SIDE * 9), { raw })
+        .webp({ quality: 80 })
+        .toBuffer();
+      const out = await squeezed(input, 'webp');
+      expect((await sharp(out, { animated: true }).metadata()).pages).toBe(3);
+    });
+
+    it('keeps every pixel of a PNG with a palette', async () => {
+      const drawn = await noise().png({ palette: true, colours: 64 }).toBuffer();
+      const input = await sharp(drawn).png({ palette: true, quality: 100, dither: 0 }).toBuffer();
+      const out = await squeezed(input, 'png');
+      const pixels = (png: Uint8Array) => sharp(png).toColourspace('srgb').raw().toBuffer();
+      expect(await pixels(out)).toEqual(await pixels(input));
+    });
+
+    it('keeps every pixel of a photo as a PNG', async () => {
+      const input = await noise().blur(3).png({ adaptiveFiltering: true }).toBuffer();
+      const out = await squeezed(input, 'png');
+      expect(await sharp(out).raw().toBuffer()).toEqual(await sharp(input).raw().toBuffer());
+    });
+
+    it.each(['jpeg', 'png', 'webp'] as const)(
+      'is refused as a %s that never fits',
+      async (format) => {
+        const input = await noise().toFormat(format).toBuffer();
+        const error = await rejection(reencodeImage(input, format, 100));
+        expect(error).toBeInstanceOf(ReencodeError);
+        expect(error).toMatchObject({ kind: 'too_large' });
+      },
+    );
+  });
 
   it('refuses bytes that do not decode', async () => {
     const png = await solid(4, 4).png().toBuffer();

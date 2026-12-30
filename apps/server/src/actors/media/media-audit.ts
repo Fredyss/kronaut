@@ -6,6 +6,7 @@ import {
   auditActor,
   workerActor,
 } from '../../access/audit/write.ts';
+import { type OriginalRow, originalOf } from '../../records/original-availability/original.ts';
 
 export interface AssetTarget {
   readonly workspaceId: string;
@@ -63,6 +64,10 @@ export async function auditMedia(
   await recordMedia(trx, await recorderOf(trx, target.workspaceId, source), target, action);
 }
 
+interface Availability extends OriginalRow {
+  readonly deleted_at: Date | null;
+}
+
 interface AssetFlags {
   readonly ai_generated: boolean;
   readonly ai_locked: boolean;
@@ -98,10 +103,11 @@ export async function recordReupload(
   trx: TenantDb,
   recorders: ReuploadRecorders,
   target: AssetTarget,
-  { before, after }: { before: AssetFlags & { deleted_at: Date | null }; after: AssetFlags },
+  { before, after }: { before: AssetFlags & Availability; after: AssetFlags },
 ): Promise<void> {
-  if (before.deleted_at !== null)
+  if (before.deleted_at !== null || originalOf(before) === 'cleared') {
     await recordMedia(trx, recorders.restore, target, 'media.restored');
+  }
   if (after.ai_generated !== before.ai_generated || after.ai_locked !== before.ai_locked) {
     await recordMedia(trx, recorders.mark, target, 'media.ai_marked');
   }

@@ -3,6 +3,7 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
+import { ORIGINAL_COLUMNS } from '../../../records/original-availability/original.ts';
 import { lockStorageKeys } from '../key-lock.ts';
 import {
   lastMarkedBy,
@@ -76,7 +77,7 @@ async function keepDuplicate(
 ): Promise<boolean> {
   const existing = await trx
     .selectFrom('media_assets')
-    .select(['id', 'ai_generated', 'ai_locked', 'deleted_at'])
+    .select(['id', 'ai_generated', 'ai_locked', 'deleted_at', ...ORIGINAL_COLUMNS])
     .where('workspace_id', '=', job.workspaceId)
     .where('storage_key', '=', key)
     .where('id', '<>', job.id)
@@ -159,23 +160,47 @@ export class StoredObjectMissing extends Error {
   }
 }
 
-export function finishMedia(
-  db: Database,
-  store: MediaStore,
+interface Finishing {
+  readonly db: Database;
+  readonly store: MediaStore;
+}
+
+function withStored<T>(
+  { db, store }: Finishing,
   job: MediaJob,
-  video: ProcessedVideo,
-): Promise<'ready' | 'duplicate' | 'skipped'> {
+  keys: readonly string[],
+  finish: (trx: TenantDb, row: Processing) => Promise<T>,
+): Promise<T | 'skipped'> {
   return db.withTenant(job.workspaceId, SYSTEM, async (trx) => {
     // The media GC removes an object only under this lock, so a present object stays until commit.
-    const keys = [video.key, video.poster.key];
     await lockStorageKeys(trx, keys);
     for (const key of keys) if (!(await store.has(key))) throw new StoredObjectMissing();
     const row = await lockProcessing(trx, job);
     if (row === undefined || row.deleted_at !== null) return 'skipped';
+    return await finish(trx, row);
+  });
+}
+
+export function finishMedia(
+  deps: Finishing,
+  job: MediaJob,
+  video: ProcessedVideo,
+): Promise<'ready' | 'duplicate' | 'skipped'> {
+  return withStored(deps, job, [video.key, video.poster.key], async (trx, row) => {
     if (await keepDuplicate(trx, job, video.key, row)) return 'duplicate';
     await markReady(trx, job, video);
     return 'ready';
   });
+}
+
+export function finishPutBack(
+  deps: Finishing,
+  job: MediaJob,
+  key: string,
+): Promise<'duplicate' | 'unknown' | 'skipped'> {
+  return withStored(deps, job, [key], async (trx, row) =>
+    (await keepDuplicate(trx, job, key, row)) ? 'duplicate' : 'unknown',
+  );
 }
 
 export async function rejectMedia(

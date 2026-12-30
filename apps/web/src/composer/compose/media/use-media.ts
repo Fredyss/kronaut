@@ -3,7 +3,7 @@ import { useLocale } from '../../../base/locale/context.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import { MAX_VIDEO_BYTES, VIDEO_TYPES } from './media.ts';
 import type { ImagesState } from './use-images.ts';
-import type { VideoEntry, VideosState } from './use-video.ts';
+import { replaceable, type VideoEntry, type VideosState } from './use-video.ts';
 import { formatMegabytes } from './video-text.ts';
 
 export interface VideoSlot {
@@ -22,6 +22,7 @@ interface MediaTarget {
   readonly videoAlt: string;
   readonly videos: VideosState;
   readonly setVideo: (id: string | null) => void;
+  readonly replaceVideo: (id: string, by: string) => void;
   readonly setVideoAlt: (altText: string) => void;
 }
 
@@ -48,20 +49,25 @@ function slotFor({
 }
 
 export function useMedia(target: MediaTarget) {
-  const { images, video, videos, setVideo } = target;
+  const { images, video, videos, setVideo, replaceVideo } = target;
   const { locale } = useLocale();
   const [problems, setProblems] = useState<readonly string[]>([]);
   const maxVideoSize = formatMegabytes(MAX_VIDEO_BYTES, locale);
 
+  const current = video === null ? undefined : videos.entries.get(video);
+  const replaces = current === undefined ? null : replaceable(current);
+
   const pickVideo = (file: File, withImages: boolean): string | null => {
     if (withImages || images.images.length > 0) return composeText.compose_media_exclusive();
-    if (video !== null) return composeText.compose_video_limit();
+    if (video !== null && replaces === null) return composeText.compose_video_limit();
     if (!VIDEO_TYPES.includes(file.type))
       return composeText.compose_video_bad_type({ name: file.name });
     if (file.size > MAX_VIDEO_BYTES) {
       return composeText.compose_video_too_big({ name: file.name, max: maxVideoSize });
     }
-    setVideo(videos.add(file));
+    const added = videos.add(file, current);
+    if (video === null) setVideo(added);
+    else replaceVideo(video, added);
     return null;
   };
   const pick = (files: readonly File[]) => {

@@ -1,6 +1,7 @@
 import { cn } from '@kronaut/ui';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as postText } from '../../../i18n/post.ts';
+import { DownloadButton } from '../../../records/media/download-button.tsx';
 import type { MediaAsset } from '../../../records/posts/post-media.ts';
 import type { Assets, Item } from './versions.ts';
 import { PlainVideo } from './video.tsx';
@@ -60,6 +61,10 @@ interface MediaProps {
   readonly loading: boolean;
 }
 
+interface MediaFactsProps extends MediaProps {
+  readonly workspaceId: string;
+}
+
 export function Pieces({ item, assets, loading }: MediaProps) {
   const { media } = item;
   if (media.length === 0) return null;
@@ -93,7 +98,7 @@ function countLine(kinds: readonly (string | undefined)[]): string[] {
   ];
 }
 
-export function MediaFacts({ item, assets, loading }: MediaProps) {
+export function MediaFacts({ workspaceId, item, assets, loading }: MediaFactsProps) {
   if (item.media.length === 0 || loading) return null;
   const counts = countLine(item.media.map(({ mediaId }) => assets.get(mediaId)?.kind));
   return (
@@ -110,12 +115,21 @@ export function MediaFacts({ item, assets, loading }: MediaProps) {
       <ul className="flex flex-col gap-0.5">
         {item.media.map((piece, index) => {
           const text = altOf(piece);
+          const asset = assets.get(piece.mediaId);
+          const name = item.media.length === 1 ? null : mediaLabel(asset, index + 1);
           return (
             <li key={`${piece.mediaId}-${piece.position}`} className="break-words">
-              {item.media.length === 1
-                ? null
-                : `${mediaLabel(assets.get(piece.mediaId), index + 1)} · `}
+              {name === null ? null : `${name} · `}
               {text === null ? postText.media_no_alt() : postText.media_alt({ text })}
+              {asset === undefined ? null : (
+                <DownloadButton
+                  workspaceId={workspaceId}
+                  asset={asset}
+                  label={name === null ? undefined : postText.media_download_named({ name })}
+                  variant="link"
+                  className="ml-2 h-auto p-0 text-[13px]"
+                />
+              )}
             </li>
           );
         })}
