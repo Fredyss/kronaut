@@ -23,8 +23,16 @@ interface Access {
 
 const EDITING_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'editor']);
 
-export function needsSecondFactor(access: readonly Access[], instanceAdmin: boolean): boolean {
-  return instanceAdmin || access.some((at) => EDITING_ROLES.has(at.role) || at.can_approve);
+interface Standing {
+  readonly workspaces: readonly Access[];
+  readonly closed: readonly unknown[];
+  readonly instanceAdmin: boolean;
+}
+
+// An owner can open a closed workspace again, so it counts like an open one.
+export function needsSecondFactor({ workspaces, closed, instanceAdmin }: Standing): boolean {
+  if (instanceAdmin || closed.length > 0) return true;
+  return workspaces.some((at) => EDITING_ROLES.has(at.role) || at.can_approve);
 }
 
 // A session that a recovery code opened may only replace an app; one that a setup link opened may only add one.

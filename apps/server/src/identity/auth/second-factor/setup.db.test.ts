@@ -346,7 +346,8 @@ describe('removing the authenticator app (AUTH-06)', () => {
     rig.tick({ seconds: 60 });
     const later = { password: PASSWORD, code: codeFor(rig, who.secret) };
     expect((await post(rig, 'totp/remove', later, who.cookie)).status, 'closed').toBe(422);
-    expect(await me(rig, who.cookie)).toMatchObject({ totp: 'on', recoveryCodesLeft: 10 });
+    const kept = { totp: 'on', recoveryCodesLeft: 10, needed: true };
+    expect(await me(rig, who.cookie)).toMatchObject(kept);
   });
 
   it('is refused for an instance admin without a workspace', async () => {

@@ -191,7 +191,10 @@ function bindMe(deps: AuthDeps) {
     return {
       body: {
         user,
-        secondFactor: { ...factor, needed: needsSecondFactor(workspaces, instanceAdmin) },
+        secondFactor: {
+          ...factor,
+          needed: needsSecondFactor({ workspaces, closed, instanceAdmin }),
+        },
         accessReviewDue: reviewDue,
         instanceAdmin,
         instanceAdminsConfigured: (deps.instanceAdmins ?? []).length > 0,

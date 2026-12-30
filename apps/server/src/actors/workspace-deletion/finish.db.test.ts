@@ -2,11 +2,13 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { finish } from '../../flow/workspace-deletion/finish.ts';
 import { readLog } from '../../infrastructure/deletion-log/read.ts';
+import { lockWaiters, whileHeld } from '../../testing/lock-wait.ts';
 import { createStaging, type Staging } from '../media/staging.ts';
 import { runExport } from '../workspace-export/run.ts';
 import { fillTenantTables } from '../workspace-export/testing/fill.ts';
@@ -17,7 +19,7 @@ import {
   type Tenant,
 } from '../workspace-export/testing/setup.ts';
 import { finishDeletions } from './tasks.ts';
-import { deletionDepsOf, requestedHoursAgo, workspacePath } from './testing.ts';
+import { deletionDepsOf, requestedHoursAgo, undoPath, workspacePath } from './testing.ts';
 
 let test: TestDatabase;
 let exports: ExportsDb;
@@ -390,6 +392,27 @@ describe('ending the channels', () => {
     };
     expect(await finish({ ...deps, broker }, tenant.workspaceId)).toBe('not_due');
     expect(await statusOf(id)).toMatchObject([{ status: 'active' }]);
+  });
+});
+
+describe('an undo while the workspace is deleted', () => {
+  it('finds nothing to open, and stops nothing', async () => {
+    await close();
+    const deps = deletionDepsOf(exports);
+    const answers: Promise<Response>[] = [];
+    const ask = async () => {
+      answers.push(exports.call(tenant.auth, 'POST', undoPath(tenant)));
+      await vi.waitFor(async () => expect(await lockWaiters(exports.owner)).toBe(2), 10_000);
+    };
+    const holdRow = (trx: TenantDb) =>
+      sql`select from workspaces where id = ${tenant.workspaceId} for update`.execute(trx);
+    const log: typeof deps.log = {
+      ...deps.log,
+      logged: (action) => whileHeld(exports.owner, holdRow, () => deps.log.logged(action), ask),
+    };
+    expect(await finish({ ...deps, log }, tenant.workspaceId)).toBe('deleted');
+    expect((await answers[0])?.status).toBe(404);
+    expect(await exists()).toBe(false);
   });
 });
 

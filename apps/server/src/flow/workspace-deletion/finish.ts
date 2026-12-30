@@ -123,6 +123,17 @@ async function purgeAudit({ db }: FinishDeps, workspaceId: string): Promise<void
   }
 }
 
+// Deleting takes the memberships after the workspace row, and an undo comes the other way.
+async function holdMembers(trx: TenantDb, workspaceId: string): Promise<void> {
+  await trx
+    .selectFrom('memberships')
+    .select('user_id')
+    .where('workspace_id', '=', workspaceId)
+    .orderBy('user_id')
+    .forUpdate()
+    .execute();
+}
+
 // Every step can run again: a run that died starts at the first one and finds less to do.
 export async function finish(deps: FinishDeps, workspaceId: string): Promise<FinishOutcome> {
   const { db, log } = deps;
@@ -136,6 +147,7 @@ export async function finish(deps: FinishDeps, workspaceId: string): Promise<Fin
   await purgeAudit(deps, workspaceId);
   await log.logged((record) =>
     db.withTenant(workspaceId, SYSTEM, async (trx) => {
+      await holdMembers(trx, workspaceId);
       await sql`select delete_workspace(${workspaceId}::uuid)`.execute(trx);
       await record({ kind: 'workspace.deleted', workspaceId });
     }),

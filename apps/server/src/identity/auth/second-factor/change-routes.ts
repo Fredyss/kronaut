@@ -99,12 +99,13 @@ async function proven<T>(
   return result.done;
 }
 
-// An owner can open a closed workspace again, so it counts like an open one.
 async function mustKeepIt(trx: TenantDb, deps: AuthDeps, userId: string): Promise<boolean> {
   const user = await readUser(trx, userId);
-  const admin = isInstanceAdmin(deps.instanceAdmins, user?.email ?? null);
-  if (needsSecondFactor(await readUserWorkspaces(trx, userId), admin)) return true;
-  return (await readClosedWorkspaces(trx, userId)).length > 0;
+  return needsSecondFactor({
+    workspaces: await readUserWorkspaces(trx, userId),
+    closed: await readClosedWorkspaces(trx, userId),
+    instanceAdmin: isInstanceAdmin(deps.instanceAdmins, user?.email ?? null),
+  });
 }
 
 function bindRemove(deps: AuthDeps) {

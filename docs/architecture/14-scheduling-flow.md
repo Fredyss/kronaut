@@ -58,7 +58,7 @@ Every time and approval decision keeps going through `scheduleLocked` or `openAp
 
 ## What stays
 
-- **Lock order:** the workspace row, where a run or the deletion takes it, comes before everything. Then the post comes first, then its destinations or approval request. Moving a function doesn't change the order it locks in.
+- **Lock order:** the workspace row, where a run or the deletion takes it, comes before everything except a person's session and the memberships. Then the post comes first, then its destinations or approval request. Moving a function doesn't change the order it locks in.
 - **`transition` stays in `publish`.** It writes notifications, and `notifications` reads through `post-access`, so moving it down would rebuild the loop.
 - **`schedulerPrincipal` stays in `publish/principal.ts`,** and `bindingColumns` in `approvals/binding.ts`. The claim binds the scheduler and passes it to the scheduling permission, which re-checks the approval.
 - **`posts` stays one folder with sub-domains.** It reached 30 source files during the moves, over the 25-file limit in [Code structure](13-code-structure.md), so it was split by sub-domain: `draft/`, `read/`, `schedule/` (time, freeze, approval request, series start) and `owner/` (the seam for series and evergreen), with `routes.ts`, `deps.ts` and `testing.ts` left in the root.

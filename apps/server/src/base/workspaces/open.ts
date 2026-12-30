@@ -23,7 +23,7 @@ export interface WorkspaceRow {
   readonly deletionRequestedAt: Date | null;
 }
 
-// The first lock of whatever closes, opens or empties a workspace.
+// The first lock of whatever closes, opens or empties a workspace, after the session and the memberships.
 export async function lockToChange(
   trx: TenantDb,
   workspaceId: string,
