@@ -122,6 +122,7 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
           video={video}
           name={name}
           disabled={pending}
+          onAdd={() => document.getElementById(fileId)?.click()}
           onRemove={() => removed(video.remove)}
         />
       )}

@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { decodePublicId, encodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId, type PostTypeSpec } from '@kronaut/core';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
@@ -69,7 +69,18 @@ const GRANT_TOKEN = `kro_${'a'.repeat(16)}_${'b'.repeat(32)}`;
 export const TZ = 'Europe/Bratislava';
 export const MANUAL_PROVIDER = 'fake_manual';
 export const NO_REPEAT_PROVIDER = 'fake_no_repeat';
+export const VIDEO_PROVIDER = 'fake_video';
 const PRESET_PROVIDERS: ReadonlySet<string> = new Set(['pinterest', 'youtube']);
+
+function withVideo(postType: PostTypeSpec): PostTypeSpec {
+  const video = {
+    mimes: ['video/mp4'],
+    maxBytes: 1_000_000,
+    minDurationMs: 0,
+    maxDurationMs: 60_000,
+  };
+  return { ...postType, media: { ...postType.media, video } };
+}
 
 export let keyring: Keyring;
 export let fake: FakeProvider;
@@ -203,12 +214,14 @@ export async function startPosts(
       fake.manifest,
       { ...fakeManifest, id: MANUAL_PROVIDER, manualOnly: true },
       { ...fakeManifest, id: NO_REPEAT_PROVIDER, noRepeats: true, warnDuplicateText: true },
+      { ...fakeManifest, id: VIDEO_PROVIDER, postTypes: fakeManifest.postTypes.map(withVideo) },
       ...manifests.filter(({ id }) => PRESET_PROVIDERS.has(id)),
     ],
     [
       fake.runtime,
       { ...fake.runtime, id: MANUAL_PROVIDER },
       { ...fake.runtime, id: NO_REPEAT_PROVIDER },
+      { ...fake.runtime, id: VIDEO_PROVIDER },
       ...runtimes.filter(({ id }) => PRESET_PROVIDERS.has(id)),
     ],
     () => ({}) as HttpClient,

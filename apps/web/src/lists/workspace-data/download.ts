@@ -2,19 +2,11 @@ import { toast } from '@kronaut/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { saveFile } from '../../base/ui/save-file.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { workspaceExportsQuery } from './exports.ts';
 
 const FILE_ROUTE = '/v1/workspaces/{workspaceId}/exports/{exportId}/file';
-
-function follow(url: string): void {
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = '';
-  document.body.append(link);
-  link.click();
-  link.remove();
-}
 
 // The browser would save a refusal as if it were the file, so the list is asked first.
 export function useDownload(workspaceId: string): (exportId: string) => Promise<void> {
@@ -25,7 +17,7 @@ export function useDownload(workspaceId: string): (exportId: string) => Promise<
       const query = { ...workspaceExportsQuery(client, workspaceId), staleTime: 0 };
       const items = await queryClient.fetchQuery(query);
       if (items.some(({ id, state }) => id === exportId && state === 'ready')) {
-        follow(client.buildUrl({ url: FILE_ROUTE, path: { workspaceId, exportId } }));
+        saveFile(client.buildUrl({ url: FILE_ROUTE, path: { workspaceId, exportId } }));
       } else {
         toast(workspaceText.workspace_data_gone(), 'destructive');
       }

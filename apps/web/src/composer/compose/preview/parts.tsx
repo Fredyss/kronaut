@@ -102,18 +102,22 @@ export function Video({
   poster = null,
   className,
 }: Pick<CardProps, 'video' | 'poster'> & { readonly className: string }) {
-  if (video === null && poster === null) return null;
-  return (
-    <video
-      src={video ?? undefined}
-      poster={poster ?? undefined}
-      muted
-      playsInline
-      controls
-      aria-label={m.compose_video_preview_card()}
-      className={cn('w-full bg-black', className)}
-    />
-  );
+  const label = m.compose_video_preview_card();
+  const look = cn('w-full bg-black object-contain', className);
+  if (video !== null) {
+    return (
+      <video
+        src={video}
+        poster={poster ?? undefined}
+        muted
+        playsInline
+        controls
+        aria-label={label}
+        className={look}
+      />
+    );
+  }
+  return poster === null ? null : <img src={poster} alt={label} className={look} />;
 }
 
 export function More({ count }: { readonly count: number }) {

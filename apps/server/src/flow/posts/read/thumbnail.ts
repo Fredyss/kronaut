@@ -34,8 +34,8 @@ export async function loadThumbnails(
     covers.flatMap(({ postId, mediaId }) => {
       const asset = found.get(mediaId);
       if (asset === undefined || asset.previewUrl === null) return [];
-      const { kind, previewUrl: url, durationMs } = asset;
-      return [[postId, { kind, url, durationMs }] as const];
+      const { kind, previewUrl: url, durationMs, original } = asset;
+      return [[postId, { kind, url, durationMs, original }] as const];
     }),
   );
 }

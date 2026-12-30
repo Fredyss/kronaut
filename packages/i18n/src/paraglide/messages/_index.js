@@ -8,7 +8,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
-/** @typedef {{ day: NonNullable<unknown> }} Analytics_Watch_UntilInputs */
+/** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -152,6 +152,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Error_Invalid_RequestInputs */
 /** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
+/** @typedef {{}} Error_Media_ClearedInputs */
 /** @typedef {{}} Error_Not_EditableInputs */
 /** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
@@ -163,6 +164,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
+/** @typedef {{}} Evergreen_Media_ClearedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -193,6 +195,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_In_PastInputs */
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
+/** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -246,6 +249,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_SubmittingInputs */
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
+/** @typedef {{}} Media_DownloadInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -322,6 +326,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Summary_ScheduledInputs */
 /** @typedef {{}} Post_TitleInputs */
 /** @typedef {{}} Post_ViewInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Post_View_OnInputs */
 /** @typedef {{}} Provider_BlueskyInputs */
 /** @typedef {{}} Provider_DiscordInputs */
 /** @typedef {{}} Provider_Discord_BotInputs */
@@ -454,6 +459,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Tiktok_UnreachableInputs */
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
+/** @typedef {{}} Video_ClearedInputs */
 /** @typedef {{}} Warning_DirectionInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
@@ -595,17 +601,17 @@ export const analytics_title = /** @type {((inputs?: Analytics_TitleInputs, opti
 /**
 * | output |
 * | --- |
-* | "YouTube reports watch time 2 to 3 days late. It counts views up to about {day}." |
+* | "YouTube reports watch time 2 to 3 days late, so it can leave out the newest views." |
 *
-* @param {Analytics_Watch_UntilInputs} inputs
+* @param {Analytics_Watch_LateInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const analytics_watch_until = /** @type {((inputs: Analytics_Watch_UntilInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Analytics_Watch_UntilInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+export const analytics_watch_late = /** @type {((inputs?: Analytics_Watch_LateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Analytics_Watch_LateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.analytics_watch_until(inputs)
-	if (locale === "cs") return __cs.analytics_watch_until(inputs)
-	return __en.analytics_watch_until(inputs)
+	if (locale === "sk") return __sk.analytics_watch_late(inputs)
+	if (locale === "cs") return __cs.analytics_watch_late(inputs)
+	return __en.analytics_watch_late(inputs)
 });
 /**
 * | output |
@@ -2762,6 +2768,21 @@ export const error_logout_failed = /** @type {((inputs?: Error_Logout_FailedInpu
 /**
 * | output |
 * | --- |
+* | "The file was deleted after publishing. Upload it again to use it." |
+*
+* @param {Error_Media_ClearedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_media_cleared = /** @type {((inputs?: Error_Media_ClearedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Media_ClearedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_media_cleared(inputs)
+	if (locale === "cs") return __cs.error_media_cleared(inputs)
+	return __en.error_media_cleared(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "It can't be changed anymore." |
 *
 * @param {Error_Not_EditableInputs} inputs
@@ -2923,6 +2944,21 @@ export const evergreen_label = /** @type {((inputs?: Evergreen_LabelInputs, opti
 	if (locale === "sk") return __sk.evergreen_label(inputs)
 	if (locale === "cs") return __cs.evergreen_label(inputs)
 	return __en.evergreen_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too." |
+*
+* @param {Evergreen_Media_ClearedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const evergreen_media_cleared = /** @type {((inputs?: Evergreen_Media_ClearedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_Media_ClearedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.evergreen_media_cleared(inputs)
+	if (locale === "cs") return __cs.evergreen_media_cleared(inputs)
+	return __en.evergreen_media_cleared(inputs)
 });
 /**
 * | reason | output |
@@ -3375,6 +3411,21 @@ export const issue_invalid_time_zone = /** @type {((inputs?: Issue_Invalid_Time_
 	if (locale === "sk") return __sk.issue_invalid_time_zone(inputs)
 	if (locale === "cs") return __cs.issue_invalid_time_zone(inputs)
 	return __en.issue_invalid_time_zone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video was deleted after publishing. Add it again to publish this post." |
+*
+* @param {Issue_Media_ClearedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_cleared = /** @type {((inputs?: Issue_Media_ClearedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_ClearedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_cleared(inputs)
+	if (locale === "cs") return __cs.issue_media_cleared(inputs)
+	return __en.issue_media_cleared(inputs)
 });
 /**
 * | output |
@@ -4170,6 +4221,21 @@ export const login_title = /** @type {((inputs?: Login_TitleInputs, options?: { 
 	if (locale === "sk") return __sk.login_title(inputs)
 	if (locale === "cs") return __cs.login_title(inputs)
 	return __en.login_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Download" |
+*
+* @param {Media_DownloadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_download = /** @type {((inputs?: Media_DownloadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_DownloadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_download(inputs)
+	if (locale === "cs") return __cs.media_download(inputs)
+	return __en.media_download(inputs)
 });
 /**
 * | output |
@@ -5323,6 +5389,21 @@ export const post_view = /** @type {((inputs?: Post_ViewInputs, options?: { loca
 	if (locale === "sk") return __sk.post_view(inputs)
 	if (locale === "cs") return __cs.post_view(inputs)
 	return __en.post_view(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "View on {network}" |
+*
+* @param {Post_View_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_view_on = /** @type {((inputs: Post_View_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_View_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_view_on(inputs)
+	if (locale === "cs") return __cs.post_view_on(inputs)
+	return __en.post_view_on(inputs)
 });
 /**
 * | output |
@@ -7316,6 +7397,21 @@ export const tiktok_your_brand_hint = /** @type {((inputs?: Tiktok_Your_Brand_Hi
 	if (locale === "sk") return __sk.tiktok_your_brand_hint(inputs)
 	if (locale === "cs") return __cs.tiktok_your_brand_hint(inputs)
 	return __en.tiktok_your_brand_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Video deleted after publishing" |
+*
+* @param {Video_ClearedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_cleared = /** @type {((inputs?: Video_ClearedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_ClearedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_cleared(inputs)
+	if (locale === "cs") return __cs.video_cleared(inputs)
+	return __en.video_cleared(inputs)
 });
 /**
 * | output |

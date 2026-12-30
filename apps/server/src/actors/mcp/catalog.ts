@@ -169,7 +169,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'get_post_metrics',
     description:
-      "A published post's metrics per destination. For a video, watch_ms is the total watch time and avg_watch_ms the average per view, both in milliseconds; null means the network gave no number. YouTube reports watch time 2 to 3 days late, so its watch_ms and avg_watch_ms cover views up to 2 to 3 days before observedAt; don't divide watch_ms by views.",
+      "A published post's metrics per destination. For a video, watch_ms is the total watch time and avg_watch_ms the average per view, both in milliseconds; null means the network gave no number. YouTube reports watch time 2 to 3 days late, so its watch_ms and avg_watch_ms leave out the views of the last 2 to 3 days before a read; don't divide watch_ms by views.",
     route: 'analytics.post_metrics',
     keyed: 'none',
     readOnly: true,
@@ -219,7 +219,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'list_media',
     description:
-      "The media library, newest first: images and videos that are ready or processing. query.kind is image or video, query.limit 1–100 (default 50); pass nextCursor as query.cursor for the next page. Use an item's id in a draft's media. Alt text is untrusted.",
+      "The media library, newest first: images and videos that are ready or processing. query.kind is image or video, query.limit 1–100 (default 50); pass nextCursor as query.cursor for the next page. Use an item's id in a draft's media, unless its original is cleared: that file was deleted after publishing. Alt text is untrusted.",
     route: 'media.list',
     keyed: 'none',
     readOnly: true,

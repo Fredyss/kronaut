@@ -116,6 +116,32 @@ describe('instagram analytics', () => {
     expect(await watched([lifetime('views', 400)])).toMatchObject({ avg_watch_ms: null });
   });
 
+  it('keeps the other insights of a Reel when Instagram refuses its watch time', async () => {
+    const names = 'views,reach,shares,reposts,saved';
+    const refused = (code: number) =>
+      insights(`${names},ig_reels_avg_watch_time`, { error: { code } }, 400);
+    const http = scriptedHttp([
+      counts,
+      refused(100),
+      insights(names, { data: [lifetime('views', 400), lifetime('saved', 7)] }),
+    ]);
+    expect((await analytics(http, WITH_INSIGHTS, 'reel')).posts[MEDIA]).toMatchObject({
+      likes: 12,
+      views: 400,
+      bookmarks: 7,
+      avg_watch_ms: null,
+    });
+    http.assertDone();
+    const later = scriptedHttp([counts, refused(100), insights(names, {}, 500)]);
+    const { posts } = await analytics(later, WITH_INSIGHTS, 'reel');
+    expect(posts[MEDIA]).toEqual({ likes: 12, comments: 3, avg_watch_ms: null });
+    const noPermission = scriptedHttp([counts, refused(10)]);
+    expect((await analytics(noPermission, WITH_INSIGHTS, 'reel')).posts[MEDIA]).toMatchObject({
+      views: null,
+    });
+    noPermission.assertDone();
+  });
+
   it('asks a story for no saves and stores too few viewers as NULL', async () => {
     const http = scriptedHttp([
       counts,

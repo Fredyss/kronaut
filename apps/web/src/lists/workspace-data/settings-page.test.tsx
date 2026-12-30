@@ -95,7 +95,7 @@ function show(items: WorkspaceExport[], role = 'owner'): Server {
   };
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ApiClientContext.Provider value={createApiClient({ baseUrl: 'http://kronaut.test', fetch })}>
+      <ApiClientContext.Provider value={createApiClient({ baseUrl: location.origin, fetch })}>
         <LocaleContext.Provider value={{ locale: 'en', choose: () => undefined }}>
           <WorkspaceDataSettingsPage />
         </LocaleContext.Provider>
@@ -207,7 +207,7 @@ describe('an export in the list', () => {
     await press('Download');
     expect(urls).toEqual([]);
     await givePassword();
-    await vi.waitFor(() => expect(urls).toEqual([`http://kronaut.test${EXPORTS}/wexp_1/file`]));
+    await vi.waitFor(() => expect(urls).toEqual([`${location.origin}${EXPORTS}/wexp_1/file`]));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

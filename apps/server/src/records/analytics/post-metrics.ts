@@ -32,7 +32,7 @@ const postMetricsRoute = defineRoute({
   params: PostParams,
   response: PostMetricsSchema,
   summary: "Read a post's metrics",
-  description: `Per published destination that has metrics: the latest value of each metric with when it was read, and its snapshots oldest first (at most ${SNAPSHOT_CAP}). A snapshot is stored only when a value changes. A null value means the network did not report it; a metric the network never reports is absent. watch_ms (total watch time) and avg_watch_ms (average watch time per view) are milliseconds. YouTube reports watch time 2 to 3 days late, so its watch_ms and avg_watch_ms cover views up to 2 to 3 days before observedAt; don't divide watch_ms by views.`,
+  description: `Per published destination that has metrics: the latest value of each metric with when it was read, and its snapshots oldest first (at most ${SNAPSHOT_CAP}). A snapshot is stored only when a value changes. A null value means the network did not report it; a metric the network never reports is absent. watch_ms (total watch time) and avg_watch_ms (average watch time per view) are milliseconds. YouTube reports watch time 2 to 3 days late, so its watch_ms and avg_watch_ms leave out the views of the last 2 to 3 days before a read; don't divide watch_ms by views.`,
   tags: ['analytics'],
 });
 

@@ -15,6 +15,7 @@ import { fillTenantTables } from '../workspace-export/testing/fill.ts';
 import {
   addMediaFile,
   type ExportsDb,
+  putFile,
   startExports,
   type Tenant,
 } from '../workspace-export/testing/setup.ts';
@@ -137,10 +138,10 @@ async function putFiles({ workspaceId: id }: Tenant): Promise<StoredFiles> {
   const rendition = `${randomBytes(32).toString('hex')}.jpg`;
   await exports.query(sql`
     update media_renditions set storage_key = ${rendition} where workspace_id = ${id}`);
-  await exports.store.put(rendition, Buffer.from('a poster'));
+  await putFile(exports, rendition, Buffer.from('a poster'));
   const logo = `${randomBytes(32).toString('hex')}.png`;
   await exports.query(sql`update brand_logos set storage_key = ${logo} where workspace_id = ${id}`);
-  await exports.store.put(logo, Buffer.from('a logo'));
+  await putFile(exports, logo, Buffer.from('a logo'));
   const upload = randomBytes(32).toString('hex');
   await exports.query(sql`
     insert into media_assets (workspace_id, kind, state, storage_key, mime, bytes)

@@ -282,6 +282,17 @@ describe('the photo on a card', () => {
     mount('week', { ranged: [pictured({ kind: 'video', url, durationMs: 65_000 })] });
     expect(within(await card()).getByText('01:05')).toBeDefined();
   });
+
+  it.each(['week', 'month'])('says in the %s that a video was deleted', async (view) => {
+    const url = 'http://media.test/poster.jpg';
+    const gone = { kind: 'video', url, durationMs: 65_000, original: 'cleared' };
+    mount(view, { ranged: [pictured(gone)] });
+    const shown = await card();
+    expect(shown.getAttribute('aria-label')).toContain('Video deleted after publishing');
+    expect(within(shown).getByTitle('Video deleted after publishing')).toBeDefined();
+    expect(shown.querySelector('img')?.getAttribute('src')).toBe(url);
+    expect(within(shown).queryByText('01:05')).toBeNull();
+  });
 });
 
 describe('the mark in the month', () => {

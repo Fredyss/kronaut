@@ -8,6 +8,7 @@ import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
 import { workerRecorder } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
+import { hasConverted } from '../same-file.ts';
 import { detectImageFormat } from '../sniff/sniff.ts';
 import { isMp4, isWebm, MP4_MIME, WEBM_MIME } from '../sniff/sniff-mp4.ts';
 import type { Staging } from '../staging.ts';
@@ -50,10 +51,15 @@ async function importImage(
   claim: ClaimedImport,
   bytes: Uint8Array,
 ): Promise<void> {
-  const prepared = await prepareImage({ bytes });
-  await deps.db.withTenant(job.workspaceId, claim.actor, async (trx) => {
-    const recorder = await workerRecorder(trx, job.workspaceId, claim.actor);
-    const target = { workspaceId: job.workspaceId, aiGenerated: claim.aiGenerated, recorder };
+  const { workspaceId } = job;
+  const prepared = await prepareImage({ bytes }, (sha256) =>
+    deps.db.withTenant(workspaceId, claim.actor, (trx) =>
+      hasConverted(trx, { workspaceId, kind: 'image' }, sha256),
+    ),
+  );
+  await deps.db.withTenant(workspaceId, claim.actor, async (trx) => {
+    const recorder = await workerRecorder(trx, workspaceId, claim.actor);
+    const target = { workspaceId, aiGenerated: claim.aiGenerated, recorder };
     const asset = await ingestImage(trx, deps.store, target, prepared);
     await markImportDone(trx, job, internalId('media', asset.id));
   });
