@@ -31,8 +31,9 @@ import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/co
 import { inboxSearch } from './lists/inbox/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
 import { channelsSearch } from './pages/channels-page/search.ts';
+import { type LoginReason, loginSearch } from './records/auth/login-search.ts';
+import { isNewHere } from './records/auth/sign-up/sign-up-offer.ts';
 import { LocaleRoot } from './routes/locale-root.tsx';
-import { isNewHere, LoginPage, type LoginReason, loginSearch } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
 import { AppShell } from './routes/shell.tsx';
 import { settingsRoutes } from './settings-routes.tsx';
@@ -67,7 +68,7 @@ const loginRoute = createRoute({
     if (reason !== undefined || !(await isNewHere(queryClient, client))) return;
     throw redirect({ to: '/sign-up', search: next === undefined ? {} : { next }, replace: true });
   },
-  component: LoginPage,
+  component: lazyRouteComponent(() => import('./routes/login.tsx'), 'LoginPage'),
 });
 
 const resetPasswordRoute = createRoute({
