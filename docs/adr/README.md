@@ -62,7 +62,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0007](0007-eleven-destination-states.md) | Eleven destination states |
 | [0008](0008-write-ahead-public-send-marker.md) | Write-ahead public send marker; amended by 0095 (the credential broker); amended by 0129 (setting a cover on a live video may be tried again) |
 | [0009](0009-token-refresh-lease.md) | Token refresh lease; amended by 0095 (the credential broker) |
-| [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing; amended by 0107 (deletion and erasure); amended by 0111 (restore pause) and 0115 (webhooks); amended by 0116 (a copy under a new id); amended by 0123 (clearing videos waits) |
+| [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing; amended by 0107 (deletion and erasure); amended by 0111 (restore pause) and 0115 (webhooks); amended by 0116 (a copy under a new id); amended by 0123 (clearing videos waits); amended by 0129 (no cover is set after a restore) |
 | [0022](0022-provider-rate-buckets-in-postgres.md) | Provider rate buckets in Postgres |
 | [0031](0031-outgoing-webhooks.md) | Outgoing webhooks; extended by 0069; amended by 0095 (the credential broker) |
 | [0032](0032-providererror-contract.md) | ProviderError contract |
@@ -70,7 +70,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0058](0058-short-links-swapped-in-at-the-first-claim.md) | Short links swapped in at the first claim; amended by 0095 (the credential broker) and 0096 (passkey sign-offs) |
 | [0069](0069-outgoing-webhook-delivery.md) | Outgoing webhook delivery: claim lease, retries, auto-disable, session-only management (extends 0031; supersedes in part 0056 and 0040); amended by 0115 (webhooks wait after a restore) |
 | [0104](0104-replies-and-comments-can-wait.md) | A reply or first comment can wait up to 24 hours after the part before it; the delay is approved with the text, and what stops a scheduled post stops a waiting part (amends 0011, 0055, 0085, 0096) |
-| [0129](0129-a-video-can-have-a-cover.md) | A video can have a cover, a moment of it or an image, approved with the text; where the network takes it only after the video, a cover that fails leaves the post published, is tried again for 24 hours and then reported (amends 0008, 0010, 0054, 0090, 0095, 0096) |
+| [0129](0129-a-video-can-have-a-cover.md) | A video can have a cover, a moment of it or an image, approved with the text; where the network takes it only after the video, a cover that fails leaves the post published, is tried again for 24 hours and then reported (amends 0008, 0010, 0020, 0054, 0090, 0095, 0096) |
 
 ## Identity, agents & security
 
