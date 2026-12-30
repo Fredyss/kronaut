@@ -25,9 +25,12 @@ export const POST_METRICS = [
 ] as const;
 export type PostMetric = (typeof POST_METRICS)[number];
 
-// An average says nothing when it is added up over posts.
+type WatchMetric = 'watch_ms' | 'avg_watch_ms';
+
+// An average can't be added up, and YouTube forbids adding up its watch time over channel owners.
 export const SUMMED_METRICS = POST_METRICS.filter(
-  (metric): metric is Exclude<PostMetric, 'avg_watch_ms'> => metric !== 'avg_watch_ms',
+  (metric): metric is Exclude<PostMetric, WatchMetric> =>
+    metric !== 'watch_ms' && metric !== 'avg_watch_ms',
 );
 
 export type PostMetrics = Readonly<Partial<Record<PostMetric, number | null>>>;

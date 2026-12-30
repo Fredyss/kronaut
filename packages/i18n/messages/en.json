@@ -486,6 +486,7 @@
   "analytics_missing": "—",
   "analytics_not_reported": "not reported",
   "analytics_as_of": "As of {when}",
+  "analytics_watch_until": "YouTube reports watch time 2 to 3 days late. It counts views up to about {day}.",
   "approval_void_post_deleted": "The post was deleted.",
   "close": "Close",
   "post_action_stats": "Stats",

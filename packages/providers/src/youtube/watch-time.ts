@@ -43,13 +43,10 @@ function watchTimes(
   return new Map(
     ids.map((id) => {
       const row = byId.get(id);
-      return [
-        id,
-        {
-          watch_ms: wholeOf(row?.[total], MINUTE_MS),
-          avg_watch_ms: wholeOf(row?.[average], SECOND_MS),
-        },
-      ];
+      const watched = wholeOf(row?.[total], MINUTE_MS);
+      const mean = wholeOf(row?.[average], SECOND_MS);
+      const underAMinute = watched === 0 && mean !== null && mean > 0;
+      return [id, { watch_ms: underAMinute ? null : watched, avg_watch_ms: mean }];
     }),
   );
 }

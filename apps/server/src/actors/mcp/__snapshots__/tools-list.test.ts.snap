@@ -3594,7 +3594,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
       "annotations": {
         "readOnlyHint": true,
       },
-      "description": "A published post's metrics per destination. For a video, watch_ms is the total watch time and avg_watch_ms the average per view, both in milliseconds; null means the network gave no number.",
+      "description": "A published post's metrics per destination. For a video, watch_ms is the total watch time and avg_watch_ms the average per view, both in milliseconds; null means the network gave no number. YouTube reports watch time 2 to 3 days late, so its watch_ms and avg_watch_ms cover views up to 2 to 3 days before observedAt; don't divide watch_ms by views.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,

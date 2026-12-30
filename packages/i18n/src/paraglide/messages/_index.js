@@ -8,6 +8,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
+/** @typedef {{ day: NonNullable<unknown> }} Analytics_Watch_UntilInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -585,6 +586,21 @@ export const analytics_title = /** @type {((inputs?: Analytics_TitleInputs, opti
 	if (locale === "sk") return __sk.analytics_title(inputs)
 	if (locale === "cs") return __cs.analytics_title(inputs)
 	return __en.analytics_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "YouTube reports watch time 2 to 3 days late. It counts views up to about {day}." |
+*
+* @param {Analytics_Watch_UntilInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const analytics_watch_until = /** @type {((inputs: Analytics_Watch_UntilInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Analytics_Watch_UntilInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.analytics_watch_until(inputs)
+	if (locale === "cs") return __cs.analytics_watch_until(inputs)
+	return __en.analytics_watch_until(inputs)
 });
 /**
 * | output |

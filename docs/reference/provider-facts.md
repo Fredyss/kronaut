@@ -435,6 +435,7 @@ YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, 
   - III.C.3: nothing the user typed may be truncated, appended to or otherwise changed without explicit consent. The app may suggest values.
   - III.I.2: no uploads without the user's prior, specific and express consent.
   - III.E.4 (re-verified 2026-11-16): statistics may be kept if authorization is re-checked every 30 days (III.E.4.b); other stored Authorized Data is refreshed or deleted within 30 days (III.E.4.c). Delete a user's data within 7 days of a request (III.E.4.g).
+  - III.E.2 (checked 2026-12-30): API data may be aggregated only over channels of the same content owner, and only that owner may see the result. III.E.4.h: API data must not be used to make new or derived metrics; section L allows some for audited developers who applied for it. So Kronaut shows YouTube watch time per video and never adds it up.
   - III.D.2.3 (re-verified 2026-11-16): revoke the token at once on in-app revocation, and delete the Authorized Data within 7 days (within 30 when access is revoked from Google's security settings).
   - Kronaut's mapping (ADR-0060): the manifest's `dataRetention{disconnectedDays: 7, lapsedDays: 30}`. A channel disconnected for 7 days, or `needs_reauth` for 30, loses its credentials, name, handle, profile URL and metrics in the daily `credential_retention` task; the daily follower read of an active channel is the 30-day re-check and refreshes the profile. Video ids and permalinks stay as the user's publish record.
 

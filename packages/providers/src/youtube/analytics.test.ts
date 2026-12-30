@@ -120,12 +120,23 @@ describe('youtube analytics', () => {
     const { result } = await analytics(
       [
         { url: `${STATS}a1,b2`, json: { items: [{ id: 'a1' }, { id: 'b2' }] } },
-        watched(['a1', 0, 12.6]),
+        watched(['a1', 3, 12.6]),
       ],
       ['a1', 'b2'],
     );
-    expect(result.posts.a1).toMatchObject({ watch_ms: 0, avg_watch_ms: 12_600 });
+    expect(result.posts.a1).toMatchObject({ watch_ms: 180_000, avg_watch_ms: 12_600 });
     expect(result.posts.b2).toMatchObject({ watch_ms: null, avg_watch_ms: null });
+  });
+
+  it.each([
+    ['unknown when the average shows that somebody watched', 9, null, 9000],
+    ['0 when nobody watched', 0, 0, 0],
+  ])('takes a total of 0 minutes as %s', async (_case, seconds, watch_ms, avg_watch_ms) => {
+    const { result } = await analytics(
+      [{ url: `${STATS}a1`, json: { items: [{ id: 'a1' }] } }, watched(['a1', 0, seconds])],
+      ['a1'],
+    );
+    expect(result.posts.a1).toMatchObject({ watch_ms, avg_watch_ms });
   });
 
   it.each([

@@ -7,20 +7,24 @@ import { destinationOf, docOf, openPage, WS, waitingPost } from '../testing.tsx'
 afterEach(cleanup);
 
 const OBSERVED = '2026-12-23T11:00:00.000Z';
+const LATE =
+  'YouTube reports watch time 2 to 3 days late. It counts views up to about Dec 20, 2026.';
 const LIVE = { state: 'published', publishedAt: '2026-12-20T10:00:00.000Z' };
 
-function mount(values: Readonly<Record<string, number | null>>) {
+function mount(values: Readonly<Record<string, number | null>>, provider = 'youtube') {
   const post = waitingPost('post_1', 'Main text', {
     publishSummary: 'completed',
     approval: null,
-    destinations: [destinationOf('dest_1', 'youtube', LIVE)],
+    destinations: [destinationOf('dest_1', provider, LIVE)],
     items: [{ position: 0, role: 'main', doc: docOf('Main text'), media: [], delayMinutes: null }],
   });
   const latest = Object.fromEntries(
     Object.entries(values).map(([metric, value]) => [metric, { value, observedAt: OBSERVED }]),
   );
   const metrics = {
-    destinations: [{ destinationId: 'dest_1', channelId: 'acct_youtube', latest, snapshots: [] }],
+    destinations: [
+      { destinationId: 'dest_1', channelId: `acct_${provider}`, latest, snapshots: [] },
+    ],
   };
   return openPage('/posts/post_1', () => ({
     '/v1/me': {
@@ -56,5 +60,17 @@ describe('the watch time of a published video', () => {
     mount({ avg_watch_ms: null });
     expect(await shown('Average watch time')).toBe('—not reported');
     expect(screen.queryByText('Watch time')).toBeNull();
+    expect(screen.queryByText(LATE)).toBeNull();
+  });
+
+  it('says up to which day the watch time of YouTube counts', async () => {
+    mount({ views: 3, watch_ms: null, avg_watch_ms: 9000 });
+    expect(await screen.findByText(LATE)).toBeDefined();
+  });
+
+  it('says nothing of the kind for a network that reports watch time at once', async () => {
+    mount({ avg_watch_ms: 8432 }, 'instagram');
+    await shown('Average watch time');
+    expect(screen.queryByText(/2 to 3 days late/)).toBeNull();
   });
 });
