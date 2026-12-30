@@ -20,7 +20,11 @@ const wait = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 async function open(path: string, locale = 'en') {
   const { APP, meIn, openPage } = await import('../lists/second-factor/testing.tsx');
   let theirs = locale;
-  const page = openPage(path, { factor: APP, me: () => meIn(theirs, APP) });
+  const page = openPage(path, {
+    factor: APP,
+    me: () => meIn(theirs, APP),
+    replies: { '/v1/me': () => meIn('cs', APP) },
+  });
   const fromAnotherTab = async (next: string) => {
     theirs = next;
     await act(page.askAgain);
@@ -49,6 +53,39 @@ it('stays as it is when a language is picked that is not loaded', async () => {
   expect(await screen.findByRole('button', { name: 'Change password' })).toBeDefined();
   expect(language()).toBe('en');
 });
+
+it.each([
+  ['are late', () => new Promise<void>(() => undefined)],
+  ['do not come', () => Promise.reject(new Error('offline'))],
+])(
+  'saves a pick also while the texts of another page %s, and shows it on the next page',
+  async (...given) => {
+    const [, first] = given;
+    const { registerRouteCatalogs } = await import('../base/locale/i18n.ts');
+    const { history, sent } = await open('/settings/account');
+    const list = await screen.findByLabelText<HTMLSelectElement>('Language', {}, COLD);
+    await waitFor(() => expect(list.options[2]?.disabled).toBe(false));
+    // What pointing at a link in the menu does: the page of the link loads, with texts of its own.
+    const loaded = new Set(['en']);
+    let load = first;
+    await registerRouteCatalogs({
+      has: (locale) => loaded.has(locale),
+      load: async (locale) => {
+        if (loaded.has(locale)) return;
+        await load();
+        loaded.add(locale);
+      },
+      apply: () => undefined,
+    });
+    fireEvent.change(list, { target: { value: 'cs' } });
+    await waitFor(() => expect(sent).toEqual([{ path: '/v1/me', body: { locale: 'cs' } }]));
+    expect(list.value).toBe('cs');
+    expect(language()).toBe('en');
+    load = async () => undefined;
+    await act(async () => history.push('/settings/approvals'));
+    await waitFor(() => expect(language()).toBe('cs'), COLD);
+  },
+);
 
 it('loads the language of the account before the next page', async () => {
   const { history, fromAnotherTab } = await open('/second-factor');

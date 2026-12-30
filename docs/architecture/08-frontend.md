@@ -187,7 +187,7 @@
 - **Locales:**
   - `en` (source), `sk`, `cs`.
   - Stored per user (`users.locale`); the first visit falls back to `Accept-Language`.
-  - A new language builds the page again. Only one that the person picks on the page does that. One saved in another tab comes with the next page (a change of the route; the next post of the approval queue is the same page), and so does the old one when the picked one can't be saved, so neither takes away what is open.
+  - A new language builds the page again. Only one that the person picks on the page does that. One saved in another tab comes with the next page (a change of the route; the next post of the approval queue is the same page), and so does the old one when the picked one can't be saved, so neither takes away what is open. A pick whose texts aren't all there, because a page that the pointer passed is loading its own, is saved and comes with the next page too.
   - No locale in URLs (the app is behind login). The review page starts in the language the link's creator picked, else the browser's, and the reviewer can switch.
 - **Bundles:** only the active locale ships. Paraglide compiles one module per locale, so sk/cs add 0 KB to an English session, until a page with the language list is opened: it loads all three, so that a picked one shows at once, and the pages opened after it load theirs in the background. CI fails on a missing key in any locale.
 - **Route catalogs:** the strings of a lazy route ship with that route, not with the shell.
