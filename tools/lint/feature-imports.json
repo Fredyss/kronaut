@@ -164,6 +164,7 @@
   "server/flow/posts -> access/post-access/reads.ts",
   "server/flow/posts -> access/post-access/units.ts",
   "server/flow/posts -> identity/webhooks/events.ts",
+  "server/flow/posts -> infrastructure/jobs/cron-tasks.ts",
   "server/flow/posts -> infrastructure/jobs/destination-jobs.ts",
   "server/flow/posts -> infrastructure/jobs/workspace-sweep.ts",
   "server/flow/posts -> infrastructure/review-link/usable.ts",

@@ -8,6 +8,7 @@ import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { expectError } from '../../../base/http/testing.ts';
+import { eraseDeletedPosts } from '../../../flow/posts/draft/erase-deleted.ts';
 import type { ResolvedItem } from '../../../flow/posts/draft/items.ts';
 import { insertVariant } from '../../../flow/posts/draft/variants.ts';
 import { collectMedia } from '../gc.ts';
@@ -99,6 +100,17 @@ async function postUsing(asset: { id: string }): Promise<string> {
   });
 }
 
+async function deletePost(postId: string, daysAgo: number): Promise<void> {
+  const { numUpdatedRows } = await tenant((trx) =>
+    trx
+      .updateTable('posts')
+      .set({ deleted_at: sql<Date>`now() - make_interval(days => ${daysAgo})` })
+      .where('id', '=', postId)
+      .executeTakeFirstOrThrow(),
+  );
+  expect(numUpdatedRows).toBe(1n);
+}
+
 async function setColumn(asset: { id: string }, column: string, value: unknown) {
   await tenant((trx) =>
     sql`update media_assets set ${sql.ref(column)} = ${value} where id = ${uuidOf(asset)}`.execute(
@@ -169,6 +181,32 @@ describe('media library', () => {
     expect(ids).not.toContain(unused.id);
     expect(ids).toContain(used.id);
     expect(await auditActions(unused)).toEqual(['media.deleted']);
+  });
+
+  it('deletes an asset once every post that uses it is deleted, and its file once they are erased', async () => {
+    const asset = await fx.ingest(a, pngFixture({ width: 15, height: 15 }));
+    const [first, second] = [await postUsing(asset), await postUsing(asset)];
+    await deletePost(first, 31);
+    await expectError(await remove(asset), 409, 'media_in_use');
+    const usedBy = mediaUsageRoute.response.parse(await (await usage(asset)).json());
+    expect(usedBy.items.map((item) => item.postId)).toEqual([encodePublicId('post', second)]);
+    const listed = mediaListRoute.response.parse(await (await list('kind=image')).json());
+    expect(listed.items.find((item) => item.id === asset.id)?.usageCount).toBe(1);
+
+    await deletePost(second, 29);
+    expect((await remove(asset)).status).toBe(204);
+
+    const key = await keyOf(asset);
+    const logger = pino({ level: 'silent' });
+    const deps = { staging: createStaging(join(fx.root, '.staging')), store: fx.store, logger };
+    await setColumn(asset, 'deleted_at', sql`now() - interval '31 days'`);
+    await collectMedia(fx.db, deps);
+    expect(await fx.store.has(key)).toBe(true);
+
+    await deletePost(second, 31);
+    await eraseDeletedPosts({ db: fx.db, logger });
+    await collectMedia(fx.db, deps);
+    expect(await fx.store.has(key)).toBe(false);
   });
 
   it('clears the AI label of a member upload but never one a grant uploaded or marked', async () => {

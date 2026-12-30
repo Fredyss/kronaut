@@ -15,7 +15,7 @@
 - Schedules a post to act on, then opens its menu.
 - Previews it and closes the preview.
 - Duplicates it, closes the composer dialog of the copy and sees two entries with the text.
-- Deletes one after confirming and sees one entry left.
+- Chooses Delete and reads that the post can't be brought back, then confirms and sees one entry left.
 
 ## Gotchas
 
