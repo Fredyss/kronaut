@@ -1,12 +1,14 @@
-import type { Database } from '@kronaut/db';
+import type { Database, TenantDb } from '@kronaut/db';
+import { locales } from '@kronaut/i18n/runtime';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../identity/auth/email.ts';
-import { issueResetToken } from '../../identity/auth/one-time-tokens/reset-token.ts';
+import { issueResetToken, resetLink } from '../../identity/auth/one-time-tokens/reset-token.ts';
 import { restoreMark } from '../../identity/auth/one-time-tokens/restore-mark.ts';
 import { revokeAllSessions } from '../../identity/auth/revoke-sessions.ts';
 import { insertOwner, NAME_MAX_LENGTH, slugify } from '../../identity/auth/sign-up/new-owner.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { CommandError, UsageError } from './errors.ts';
 
@@ -24,6 +26,7 @@ export interface CreateOwnerInput {
   readonly workspace: string;
   readonly timezone: string;
   readonly slug?: string | undefined;
+  readonly locale?: string | undefined;
 }
 
 export interface IssuedLink {
@@ -35,6 +38,10 @@ export interface CreatedOwner extends IssuedLink {
   readonly workspaceId: string;
 }
 
+export interface IssuedReset extends IssuedLink {
+  readonly mailQueued: boolean;
+}
+
 interface LoginRow {
   readonly user_id: string;
   readonly password_hash: string | null;
@@ -44,12 +51,6 @@ interface LoginRow {
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const IANA_TZ = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/;
 const EMAIL = /^[^\s@]+@[^\s@]+$/;
-
-function resetLink(publicUrl: URL, token: string): string {
-  const url = new URL('/reset-password', publicUrl);
-  url.hash = `token=${token}`;
-  return url.href;
-}
 
 function text(label: string, value: string): string {
   const cleaned = value.trim().normalize('NFC');
@@ -88,10 +89,25 @@ function slug(value: string | undefined, workspace: string): string {
   return chosen;
 }
 
+function locale(value = 'en'): string {
+  if (locales.some((known) => known === value)) return value;
+  throw new UsageError((m) =>
+    m.locale_invalid({ option: '--locale', locales: locales.join(', ') }),
+  );
+}
+
 function uniqueViolation(err: unknown, constraint: string): boolean {
   if (typeof err !== 'object' || err === null) return false;
   const pgError = err as { code?: unknown; constraint?: unknown };
   return pgError.code === '23505' && pgError.constraint === constraint;
+}
+
+async function mailFirstPassword(
+  trx: TenantDb,
+  { now }: UserCommandDeps,
+  userId: string,
+): Promise<void> {
+  await enqueueSecurityNotice(trx, { userId, notice: 'first_password', queuedAt: now.toString() });
 }
 
 interface CreatedOwnerRow {
@@ -108,6 +124,7 @@ export async function createOwner(
   const name = text('--name', input.name);
   const workspace = text('--workspace', input.workspace);
   const zone = timezone(input.timezone);
+  const language = locale(input.locale);
   const workspaceSlug = slug(input.slug, workspace);
 
   let created: CreatedOwnerRow;
@@ -115,7 +132,7 @@ export async function createOwner(
     created = await deps.db.withActor({ kind: 'system' }, async (trx) => {
       const { userId, workspaceId } = await insertOwner(trx, {
         ...{ email: address, name, workspace, slug: workspaceSlug, timezone: zone },
-        locale: 'en',
+        locale: language,
       });
       await trx
         .insertInto('security_events')
@@ -125,6 +142,7 @@ export async function createOwner(
           detail: JSON.stringify({ workspace_id: workspaceId }),
         })
         .execute();
+      await mailFirstPassword(trx, deps, userId);
       return { userId, workspaceId, restored: await restoreMark(trx) };
     });
   } catch (err) {
@@ -162,11 +180,12 @@ export async function findAccount(
   });
 }
 
-export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {
+export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedReset> {
   const account = await findAccount(deps.db, rawEmail, rpIdOf(deps.publicUrl));
   if (account === undefined) throw new CommandError((m) => m.user_not_found({}));
 
   const userId = account.user_id;
+  const mailQueued = account.password_hash === null;
   const { revoked, restored } = await deps.db.withActor(
     { kind: 'user', id: userId },
     async (trx) => {
@@ -175,6 +194,7 @@ export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Pr
         .insertInto('security_events')
         .values({ kind: 'cli.password_reset_issued', user_id: userId, detail: '{}' })
         .execute();
+      if (mailQueued) await mailFirstPassword(trx, deps, userId);
       return { revoked: count, restored: await restoreMark(trx) };
     },
   );
@@ -186,5 +206,5 @@ export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Pr
     restored,
     now: deps.now,
   });
-  return { userId, link: resetLink(deps.publicUrl, token) };
+  return { userId, mailQueued, link: resetLink(deps.publicUrl, token) };
 }

@@ -104,7 +104,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0089](0089-a-workspace-wide-read-must-apply-its-scope.md) | A workspace-wide read reaches a handler only as a read scope it must use (filter, refuse or a listed entry gate); an unused one fails the request. |
 | [0095](0095-credential-broker.md) | A credential broker in its own container is the only runtime holder of the KEK, and every use of a stored secret, publishing included, runs there; the app calls it over a Unix socket, and whatever steers which secret is used, where it goes or what a public step sends is signed or broker-written; a public listener on its own host serves ADR-0096's pages (amends 0008, 0009, 0021, 0031, 0049, 0056, 0058, 0061, 0094); amended by 0096 (passkey sign-offs); amended by 0098 (sign-in passkeys are separate); amended by 0124 (the broker gets the media key) |
 | [0097](0097-localhost-is-a-loopback-redirect.md) | An `http://localhost` redirect URI is a loopback redirect like `127.0.0.1` and `[::1]`, port ignored, loopback warning at consent (amends 0088) |
-| [0098](0098-second-factor-sign-in.md) | People sign in with a passkey, or a password plus a second factor; mandatory for whoever can publish, approve or change settings; sign-in passkeys are separate from sign-off passkeys; recent authentication for changes that give lasting access (amends 0028, 0056, 0084, 0090, 0095, 0096); amended by 0106 (team invites) |
+| [0098](0098-second-factor-sign-in.md) | People sign in with a passkey, or a password plus a second factor; mandatory for whoever can publish, approve or change settings; sign-in passkeys are separate from sign-off passkeys; recent authentication for changes that give lasting access (amends 0028, 0056, 0084, 0090, 0095, 0096); amended by 0106 (team invites); amended by 0126 (a new account's mailed link); amended by 0127 (sign-up behind Access) |
 | [0099](0099-built-in-assistant-drafts-only.md) | ~~A built-in assistant that only proposes drafts~~ Superseded by 0118 |
 | [0118](0118-people-bring-their-own-agent.md) | No built-in assistant: AI writing comes from a person's own agent, at their own cost; the server calls no language model (supersedes 0099) |
 | [0103](0103-the-audit-log-records-what-went-through.md) | The audit log records changes; a refused action writes no row and a read needs none (amends 0029) |
@@ -119,6 +119,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0119](0119-refused-api-keys-are-limited-per-address.md) | Refused API keys and agent access tokens are limited per client address, 600 a minute, counted in memory (amends 0070) |
 | [0124](0124-stored-media-files-are-encrypted.md) | Stored media files are encrypted with a key of their own, and videos are converted in a container without secrets, database or network (amends 0054, 0056, 0095) |
 | [0125](0125-a-program-copies-published-posts-to-the-customers-disk.md) | A program on the customer's computer copies published posts to their disk, with a key that can only list them and confirm copies (amends 0027, 0070, 0078, 0088, 0111) |
+| [0126](0126-a-new-account-gets-its-password-link-by-mail.md) | A new account's first password link is also mailed, works once and for 72 hours; accounts with a password keep ADR-0098's rule (amends 0098); amended by 0127 (people behind Access make their own account) |
+| [0127](0127-people-let-in-by-access-make-their-own-account.md) | With `ACCESS_SIGN_UP=true`, a person whom Cloudflare Access let in makes their own account and empty workspace; the address comes only from Access's signed assertion (amends 0098, 0126) |
 
 ## Providers & product
 
@@ -163,7 +165,6 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0081](0081-fresh-session-review-and-public-route-snapshot.md) | Every PR is reviewed in a fresh session; public routes are a committed snapshot |
 | [0083](0083-goal-driven-planning.md) | Goal-driven planning: the goal is a file, a maintainer's `goal` issue is the intake, the committed spec is the contract (amends the planning flow of 0071); its line on merging into `main` to be amended by 0102 (proposed) |
 | [0102](0102-what-claude-may-merge-into-main.md) | What Claude may merge into `main`: a short list of open paths, five conditions that a script checks, everything else the maintainer's; in effect only once Claude has its own GitHub identity and GitHub enforces the list (amends 0071, 0083); proposed |
-| [0127](0127-people-let-in-by-access-make-their-own-account.md) | With `ACCESS_SIGN_UP=true`, a person whom Cloudflare Access let in makes their own account and empty workspace; the address comes only from Access's signed assertion (amends 0098) |
 
 ## Defaults
 

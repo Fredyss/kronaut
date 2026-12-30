@@ -55,7 +55,7 @@ function usage(m: CliMessages): string {
   return [
     m.usage_title({}),
     '  kronaut migrate',
-    '  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]',
+    '  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>] [--locale <en|sk|cs>]',
     '  kronaut user reset-password <email>',
     '  kronaut user clear-second-factor <email>',
     '  kronaut user second-factor-link <email>',

@@ -4,6 +4,7 @@ import type { Temporal } from 'temporal-polyfill';
 import { JOBS } from './jobs.ts';
 
 export const SECURITY_NOTICES = [
+  'first_password',
   'password_changed',
   'wrong_codes',
   'codes_switched_off',

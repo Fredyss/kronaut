@@ -27,6 +27,7 @@
       }
     }
   ],
+  "locale_invalid": "{option} musí být jedna z hodnot {locales}",
   "timezone_invalid": "{option} musí být časové pásmo IANA",
   "expected_one_email": "zadejte právě jeden e-mail",
   "email_invalid": "--email musí být e-mailová adresa",
@@ -132,6 +133,7 @@
   "media_copy_failed": "databáze je obnovená a v karanténě (epocha obnovy {epoch}), ale kopírování médií selhalo: {reason}",
   "factor_cleared": "druhý faktor je zrušený a všechny relace této osoby jsou ukončené; k přihlášení jí teď stačí heslo",
   "factor_guessed": "někdo hádal kódy této osoby, takže zná její heslo; nic se nezměnilo. Spusťte `kronaut user reset-password <email>`, počkejte, až si osoba nastaví nové heslo, a potom spusťte tento příkaz znovu",
+  "first_password_mail": "pokud tento server umí posílat e-maily, tato osoba dostane i vlastní odkaz e-mailem, platný 3 dny; pokud ne, nebo pokud je její adresa v KRONAUT_INSTANCE_ADMINS, pošlete jí tento, funguje jednou a platí 15 minut",
   "factor_mail_failed": "e-mail se nepodařilo zařadit k odeslání; řekněte této osobě sami, že její druhý faktor byl zrušen",
   "admin_without_account": "účet neexistuje: {email}",
   "release_marked_copy": "tato databáze patřila jiné instalaci, proto se teď považuje za obnovenou a zatím se nic neuvolnilo",

@@ -4,7 +4,7 @@
 - **Date:** 2026-12-30
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
-- **Amends:** [ADR-0098](0098-second-factor-sign-in.md): an account's first password may come from a person whom Access let in, not only from a one-time link.
+- **Amends:** [ADR-0098](0098-second-factor-sign-in.md): an account's first password may come from a person whom Access let in, not only from a one-time link. And [ADR-0126](0126-a-new-account-gets-its-password-link-by-mail.md): the operator no longer has to make the account first, and the mailed link stays for accounts they do make.
 - **Enforced by:** `apps/server/src/identity/auth/sign-up/sign-up.db.test.ts` (AUTH-09), and the tests of the Access check and the settings
 
 ## Decision
