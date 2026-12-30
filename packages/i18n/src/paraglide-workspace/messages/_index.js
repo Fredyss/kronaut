@@ -33,6 +33,20 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Workspace_Data_TitleInputs */
 /** @typedef {{}} Workspace_Data_Too_ManyInputs */
 /** @typedef {{ size: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_UntilInputs */
+/** @typedef {{}} Workspace_Deletion_DaysInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Workspace_Deletion_DialogInputs */
+/** @typedef {{ name: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Deletion_DoneInputs */
+/** @typedef {{}} Workspace_Deletion_ExportInputs */
+/** @typedef {{}} Workspace_Deletion_ExportingInputs */
+/** @typedef {{}} Workspace_Deletion_GoneInputs */
+/** @typedef {{}} Workspace_Deletion_IntroInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Workspace_Deletion_NameInputs */
+/** @typedef {{}} Workspace_Deletion_NowInputs */
+/** @typedef {{}} Workspace_Deletion_OpenInputs */
+/** @typedef {{}} Workspace_Deletion_PasswordInputs */
+/** @typedef {{}} Workspace_Deletion_PostsInputs */
+/** @typedef {{}} Workspace_Deletion_TitleInputs */
+/** @typedef {{}} Workspace_Deletion_Wrong_NameInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
@@ -309,7 +323,7 @@ export const workspace_data_gone = /** @type {((inputs?: Workspace_Data_GoneInpu
 /**
 * | output |
 * | --- |
-* | "Take a copy of everything in this workspace." |
+* | "Take a copy of everything in this workspace, or delete it." |
 *
 * @param {Workspace_Data_IntroInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -515,4 +529,214 @@ export const workspace_data_until = /** @type {((inputs: Workspace_Data_UntilInp
 	if (locale === "sk") return __sk.workspace_data_until(inputs)
 	if (locale === "cs") return __cs.workspace_data_until(inputs)
 	return __en.workspace_data_until(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "For 7 days any owner can undo this in their account settings. Every owner gets an email, if this server can send email." |
+*
+* @param {Workspace_Deletion_DaysInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_days = /** @type {((inputs?: Workspace_Deletion_DaysInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_DaysInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_days(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_days(inputs)
+	return __en.workspace_deletion_days(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delete {name}?" |
+*
+* @param {Workspace_Deletion_DialogInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_dialog = /** @type {((inputs: Workspace_Deletion_DialogInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_DialogInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_dialog(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_dialog(inputs)
+	return __en.workspace_deletion_dialog(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{name} is closed. It will be deleted after {when}." |
+*
+* @param {Workspace_Deletion_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_done = /** @type {((inputs: Workspace_Deletion_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_done(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_done(inputs)
+	return __en.workspace_deletion_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Want to keep a copy? Make an export first." |
+*
+* @param {Workspace_Deletion_ExportInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_export = /** @type {((inputs?: Workspace_Deletion_ExportInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_ExportInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_export(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_export(inputs)
+	return __en.workspace_deletion_export(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An export is still being made. Wait until it is ready, then delete the workspace." |
+*
+* @param {Workspace_Deletion_ExportingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_exporting = /** @type {((inputs?: Workspace_Deletion_ExportingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_ExportingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_exporting(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_exporting(inputs)
+	return __en.workspace_deletion_exporting(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "After that, posts, media, statistics, channels and the audit log are deleted for good. Backups of the server keep them until they rotate out." |
+*
+* @param {Workspace_Deletion_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_gone = /** @type {((inputs?: Workspace_Deletion_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_gone(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_gone(inputs)
+	return __en.workspace_deletion_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nobody can open the workspace any more, and nothing more is published from it. You have 7 days to undo this." |
+*
+* @param {Workspace_Deletion_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_intro = /** @type {((inputs?: Workspace_Deletion_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_intro(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_intro(inputs)
+	return __en.workspace_deletion_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Type the name of the workspace, {name}, to confirm" |
+*
+* @param {Workspace_Deletion_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_name = /** @type {((inputs: Workspace_Deletion_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_name(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_name(inputs)
+	return __en.workspace_deletion_name(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nobody gets in any more: no members, API keys, agents or review links." |
+*
+* @param {Workspace_Deletion_NowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_now = /** @type {((inputs?: Workspace_Deletion_NowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_NowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_now(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_now(inputs)
+	return __en.workspace_deletion_now(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delete workspace" |
+*
+* @param {Workspace_Deletion_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_open = /** @type {((inputs?: Workspace_Deletion_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_open(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_open(inputs)
+	return __en.workspace_deletion_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Deleting a workspace needs your password." |
+*
+* @param {Workspace_Deletion_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_password = /** @type {((inputs?: Workspace_Deletion_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_password(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_password(inputs)
+	return __en.workspace_deletion_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Scheduled posts are canceled. A post that is being sent right now may still go out. Posts already on the networks stay there." |
+*
+* @param {Workspace_Deletion_PostsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_posts = /** @type {((inputs?: Workspace_Deletion_PostsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_PostsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_posts(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_posts(inputs)
+	return __en.workspace_deletion_posts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delete this workspace" |
+*
+* @param {Workspace_Deletion_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_title = /** @type {((inputs?: Workspace_Deletion_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_title(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_title(inputs)
+	return __en.workspace_deletion_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That is not the name of this workspace." |
+*
+* @param {Workspace_Deletion_Wrong_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_deletion_wrong_name = /** @type {((inputs?: Workspace_Deletion_Wrong_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Deletion_Wrong_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_deletion_wrong_name(inputs)
+	if (locale === "cs") return __cs.workspace_deletion_wrong_name(inputs)
+	return __en.workspace_deletion_wrong_name(inputs)
 });

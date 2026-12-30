@@ -22,6 +22,7 @@ import { finishConnect } from './broker/channels/connect-finish.ts';
 import { startConnect } from './broker/channels/connect-start.ts';
 import { disconnect } from './broker/channels/disconnect.ts';
 import { dropData } from './broker/channels/drop-data.ts';
+import { endChannel } from './broker/channels/end-channel.ts';
 import { liveOptions } from './broker/channels/live-options.ts';
 import { candidates, discard, pick } from './broker/channels/offers.ts';
 import { credentialRefresher } from './broker/channels/refresh.ts';
@@ -74,6 +75,7 @@ function channelHandlers(deps: NetworkDeps): ChannelHandlers {
     'channel.connect_pick': (input) => pick(deps, input),
     'channel.connect_discard': (input) => discard(deps, input),
     'channel.disconnect': (input) => disconnect(deps, input),
+    'channel.end': (input) => endChannel(deps, input),
     'channel.revoke': (input, signal) => revoke(deps, input, signal),
     'channel.drop_data': (input) => dropData(deps, input),
     'channel.live_options': (input, signal) => liveOptions(deps, input, signal),

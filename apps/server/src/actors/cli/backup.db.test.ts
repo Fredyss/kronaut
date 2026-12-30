@@ -18,6 +18,7 @@ import {
   saveCredential,
   sealAppSecret,
 } from '../../infrastructure/credentials/credential-store.ts';
+import { deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { type ExportResult, exportArchive } from './backup/export.ts';
 import { type ImportDeps, importArchive } from './backup/import.ts';
 import { type PgTools, spawnPgTools } from './backup/pg-tools.ts';
@@ -119,6 +120,7 @@ function importDeps(dbname: string, overrides: Partial<ImportDeps> = {}): Import
     keyring,
     pg,
     logger,
+    deletionLog: deletionLogIn(join(work, `data-${dbname}`), logger),
     ...overrides,
   };
 }
@@ -274,7 +276,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 85,
+      schema_version: 86,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });

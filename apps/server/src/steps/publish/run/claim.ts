@@ -11,11 +11,13 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { type LockedPost, lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
+import { isOpen } from '../../../base/workspaces/open.ts';
 import {
   type DestinationJob,
   enqueuePublish,
 } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { firstPullHours } from '../../../records/analytics/seed.ts';
+import { cancelClosed } from '../cancel.ts';
 import { currentInput, hasLateLimit, selectItems } from '../chain.ts';
 import { publishInput } from '../input.ts';
 import type { PublishDeps } from '../task.ts';
@@ -259,6 +261,15 @@ async function claimAttempt(
   };
 }
 
+async function settleClosed(
+  trx: TenantDb,
+  { workspaceId, id }: DestinationJob,
+  postId: string,
+): Promise<ClaimResult> {
+  await cancelClosed(trx, { workspaceId, postId }, id);
+  return { kind: 'settled', state: 'canceled' };
+}
+
 async function claimIn(
   deps: PublishDeps,
   trx: TenantDb,
@@ -279,10 +290,12 @@ async function claimIn(
     await holdAfterRestore(trx, ref);
     return { kind: 'settled', state: 'blocked' };
   }
+  if (!(await isOpen(trx, job.workspaceId))) return await settleClosed(trx, job, post.id);
   const scope: ClaimScope = { ...claimable, deps, trx, job, ref };
   const access = await checkAccess(scope);
   if (access.kind !== 'access') return access;
   const inputs = await checkContent(scope, access.account);
+  if (inputs.kind === 'closed') return await settleClosed(trx, job, post.id);
   if (inputs.kind !== 'inputs') return inputs;
   return await claimAttempt(scope, access.account, inputs);
 }

@@ -1,13 +1,11 @@
-import type { Server } from 'node:http';
 import { join } from 'node:path';
 import { keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient } from '@kronaut/egress';
-import type { Mailer } from '@kronaut/egress/smtp';
 import { createLocalStore, deriveMediaSigningKey, type MediaStore } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
-import { type Runner, run, type Task, type TaskList } from 'graphile-worker';
+import { run, type Task, type TaskList } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke-job.ts';
@@ -18,6 +16,7 @@ import { type Staging, stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
 import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
+import { stopPostsTask } from './actors/workspace-deletion/tasks.ts';
 import { exportFilesIn } from './actors/workspace-export/files.ts';
 import { workspaceExportTask } from './actors/workspace-export/run.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
@@ -26,20 +25,23 @@ import { overSocket } from './base/broker/socket-exchange.ts';
 import type { ServerConfig, ServerRole } from './base/config/config.ts';
 import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
-import { type AccessVerifier, bootAccess } from './base/http/caller/access.ts';
+import { bootAccess } from './base/http/caller/access.ts';
 import { drain, listen, type StartedServer, started } from './base/http/listen.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeline/kernel.ts';
 import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
-import { cronItems, cronTaskList, cronTasks } from './cron.ts';
+import { cronTaskList } from './cron.ts';
 import { securityNoticeTask } from './identity/auth/security-notice.ts';
+import { type DeletionLog, deletionLogIn } from './infrastructure/deletion-log/log.ts';
+import { registerDeletionLog } from './infrastructure/deletion-log/register.ts';
+import { cronItems, cronTasks } from './infrastructure/jobs/cron-items.ts';
 import { CRON_TASKS } from './infrastructure/jobs/cron-tasks.ts';
-import { type Heartbeat, startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
+import { startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
 import { fence } from './infrastructure/jobs/instance-fence.ts';
-import { type LockSweep, openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
+import { openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
-import { stopRunner } from './infrastructure/jobs/stop-runner.ts';
+import { notRunning, type Running, stopAll } from './infrastructure/jobs/running.ts';
 import { type EmailDeps, emailDeps, mailerFor } from './records/notifications/email.ts';
 import { workspaceNoticeTask } from './records/notifications/workspace-notice.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
@@ -70,19 +72,6 @@ async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedSe
   return started(http, () => drain(http));
 }
 
-interface Running {
-  heartbeat: Heartbeat | null;
-  lockSweep: LockSweep | null;
-  runner: Runner | null;
-  runnerStopped: boolean;
-  poolDraining: boolean;
-  stopping: boolean;
-  http: Server | null;
-  access: AccessVerifier | null;
-  mailer: Mailer | null;
-  apiMailer: Mailer | null;
-}
-
 interface Boot {
   readonly config: ServerConfig;
   readonly databaseUrl: string;
@@ -91,31 +80,9 @@ interface Boot {
   readonly clock: Clock;
   readonly providers: ReturnType<typeof createProviderRegistry>;
   readonly keyring: ReturnType<typeof keyringFromEnv>;
+  readonly deletionLog: DeletionLog;
   readonly broker: BrokerClient;
   readonly state: Running;
-}
-
-async function stopAll(db: Database, state: Running): Promise<void> {
-  state.stopping = true;
-  state.access?.stop();
-  try {
-    const { heartbeat, http, lockSweep, runner } = state;
-    const steps = await Promise.allSettled([
-      lockSweep?.stop(),
-      http === null ? undefined : drain(http),
-      runner === null ? undefined : stopRunner(state, runner),
-    ]);
-    // a draining worker still holds its locks, so its heartbeat has to outlive the runner
-    const expired = await Promise.allSettled([heartbeat?.stop()]);
-    const failed = [...steps, ...expired].find(
-      (step): step is PromiseRejectedResult => step.status === 'rejected',
-    );
-    if (failed !== undefined) throw failed.reason;
-  } finally {
-    state.mailer?.close();
-    state.apiMailer?.close();
-    await db.destroy();
-  }
 }
 
 interface WorkerParts {
@@ -130,7 +97,14 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
   const { logger } = options;
   const http = createHttpClient(MEDIA_IMPORT_EGRESS);
   const files = exportFilesIn(config.dataDir);
-  const sweeps = { ...publishing, staging, store, exportFiles: files, broker: boot.broker };
+  const sweeps = {
+    ...publishing,
+    staging,
+    store,
+    exportFiles: files,
+    deletionLog: boot.deletionLog,
+    broker: boot.broker,
+  };
   return {
     ...cronTaskList(db, logger, sweeps, email),
     [JOBS.publish]: publishTask(publishing),
@@ -143,6 +117,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
     [JOBS.securityNotice]: securityNoticeTask({ db, mailer: email?.mailer ?? null, logger }),
     [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),
+    [JOBS.workspaceStopPosts]: stopPostsTask({ db, logger }),
     [JOBS.workspaceNotice]: workspaceNoticeTask({ db, email, logger }),
   } satisfies Record<WorkerJob, Task>;
 }
@@ -241,6 +216,7 @@ async function startApi(boot: Boot): Promise<void> {
     signer,
     staging,
     exportFiles: exportFilesIn(config.dataDir),
+    deletionLog: boot.deletionLog,
     keyring,
     providers,
     cronTasks: cronTasks(config.smtp !== null),
@@ -267,18 +243,7 @@ export async function startServer(
     applicationName: `kronaut-${config.role}`,
     onPoolError: (err) => logger.error({ err }, 'database pool error'),
   });
-  const state: Running = {
-    heartbeat: null,
-    lockSweep: null,
-    runner: null,
-    runnerStopped: false,
-    poolDraining: false,
-    stopping: false,
-    http: null,
-    access: null,
-    mailer: null,
-    apiMailer: null,
-  };
+  const state = notRunning();
   const stop = (): Promise<void> => stopAll(db, state);
 
   try {
@@ -294,9 +259,11 @@ export async function startServer(
 
     const providers = createProviderRegistry(manifests, runtimes);
     const keyring = keyringFromEnv(options.env ?? process.env);
+    const deletionLog = deletionLogIn(config.dataDir, logger);
+    await registerDeletionLog(db, deletionLog, logger);
     const broker = createBrokerClient(overSocket(config.brokerSocket));
     const base = { config, databaseUrl, options, db, clock };
-    const boot: Boot = { ...base, providers, keyring, broker, state };
+    const boot: Boot = { ...base, providers, keyring, deletionLog, broker, state };
 
     if (serves('worker')) await startWorker(boot);
     if (serves('api')) await startApi(boot);

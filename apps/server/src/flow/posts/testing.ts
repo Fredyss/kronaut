@@ -23,8 +23,8 @@ import {
   requestAs,
 } from '../../base/http/testing.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
-import { cronTasks } from '../../cron.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
+import { cronTasks } from '../../infrastructure/jobs/cron-items.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import {
   parseSnapshot,

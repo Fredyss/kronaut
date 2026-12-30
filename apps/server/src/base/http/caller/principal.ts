@@ -11,6 +11,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import type { GrantTokenRecord } from '../../../identity/auth/grant.ts';
 import type { ReviewSessionRecord } from '../../../identity/auth/review-session.ts';
+import { isOpen } from '../../workspaces/open.ts';
 import type { SessionInfo } from '../request.ts';
 import { joinWrites } from './write-lock.ts';
 
@@ -52,6 +53,7 @@ export async function bindUserIn(
   userId: string,
   authenticatedAt: Temporal.Instant,
 ): Promise<Bound<UserPrincipal> | null> {
+  if (!(await isOpen(trx, workspaceId))) return null;
   const membership = await trx
     .selectFrom('memberships')
     .select(['role', 'can_approve', 'resource_scope'])
@@ -91,12 +93,11 @@ export async function sessionOpen(
 }
 
 // The row lock keeps a role change or removal waiting until the caller's write commits.
-export async function bindUserForWrite(
+export async function holdMembership(
   trx: TenantDb,
   workspaceId: string,
-  session: Pick<SessionInfo, 'userId' | 'reauthenticatedAt'>,
-): Promise<Bound<UserPrincipal> | null> {
-  const { userId, reauthenticatedAt } = session;
+  userId: string,
+): Promise<void> {
   await trx
     .selectFrom('memberships')
     .select('user_id')
@@ -104,6 +105,15 @@ export async function bindUserForWrite(
     .where('user_id', '=', userId)
     .forShare()
     .execute();
+}
+
+export async function bindUserForWrite(
+  trx: TenantDb,
+  workspaceId: string,
+  session: Pick<SessionInfo, 'userId' | 'reauthenticatedAt'>,
+): Promise<Bound<UserPrincipal> | null> {
+  const { userId, reauthenticatedAt } = session;
+  await holdMembership(trx, workspaceId, userId);
   return await bindUserIn(trx, workspaceId, userId, reauthenticatedAt);
 }
 
@@ -121,6 +131,7 @@ export async function bindGrantIn(
   trx: TenantDb,
   grant: GrantTokenRecord,
 ): Promise<Bound<GrantPrincipal> | null> {
+  if (!(await isOpen(trx, grant.workspaceId))) return null;
   const row = await trx
     .selectFrom('access_grants')
     .select('resource_scope')
@@ -166,6 +177,7 @@ export async function bindReviewer(
 ): Promise<ReviewerPrincipal | null> {
   const { workspaceId, linkId } = record;
   return await db.withTenant(workspaceId, { kind: 'reviewer', id: linkId }, async (trx) => {
+    if (!(await isOpen(trx, workspaceId))) return null;
     const link = await trx
       .selectFrom('review_links as l')
       .innerJoin('review_sessions as s', (join) =>

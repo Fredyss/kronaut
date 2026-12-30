@@ -585,5 +585,40 @@
   "factor_copy_failed": "Kopírovanie zlyhalo. Označte kódy a skopírujte ich ručne.",
   "factor_codes_saved": "Mám ich uložené",
   "factor_done": "Hotovo",
-  "settings_workspace_data_nav": "Údaje pracovného priestoru"
+  "settings_workspace_data_nav": "Údaje pracovného priestoru",
+  "settings_closed_title": "Zatvorené pracovné priestory",
+  "settings_closed_until": "Odstráni sa po {when}",
+  "settings_closed_undo": "Zrušiť odstránenie",
+  "settings_closed_undo_title": "Znova otvoriť {name}?",
+  "settings_closed_undo_body": "Členovia, API kľúče a odkazy na posúdenie budú opäť fungovať. Príspevky, ktoré boli naplánované, zostanú zrušené a zdroje RSS pozastavené, kým ich neobnovíte.",
+  "settings_closed_undo_confirm": "Znova otvoriť",
+  "settings_closed_password": "Na opätovné otvorenie priestoru treba zadať heslo.",
+  "settings_closed_undone": "Priestor {name} je znova otvorený.",
+  "settings_closed_canceled": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Zrušil sa {count} príspevok. Môžete ho vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=few": "Zrušili sa {count} príspevky. Môžete ich vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=many": "Zrušilo sa {count} príspevku. Môžete ich vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=*": "Zrušilo sa {count} príspevkov. Môžete ich vrátiť medzi koncepty a znova naplánovať."
+      }
+    }
+  ],
+  "settings_closed_evergreen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Z toho {count} je nadčasový. Na danom kanáli sa nezopakuje, kým nebude späť medzi konceptmi.",
+        "countPlural=few": "Z toho {count} sú nadčasové. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.",
+        "countPlural=many": "Z toho {count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.",
+        "countPlural=*": "Z toho {count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi."
+      }
+    }
+  ],
+  "settings_closed_too_late": "Uplynulo 7 dní, tento priestor sa už nedá znova otvoriť.",
+  "settings_closed_not_found": "Tento priestor sa odtiaľto nedá znova otvoriť.",
+  "settings_closed_keep": "Nechať zatvorený"
 }

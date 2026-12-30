@@ -16,6 +16,7 @@ export interface CapabilitiesDeps {
 }
 
 const CAPABILITIES_MAX_AGE = Temporal.Duration.from({ hours: 24 });
+const WALK = { task: CRON_TASKS.accountCapabilitiesRefresh, closed: 'visit' } as const;
 const SYSTEM: Actor = { kind: 'system' };
 
 function fetchedBefore(capabilities: unknown, cutoff: Temporal.Instant): boolean {
@@ -59,18 +60,13 @@ export async function refreshCapabilities(deps: CapabilitiesDeps): Promise<strin
     .map((entry) => entry.manifest.id);
   const counts = { accounts: 0, updated: 0, unreachable: 0, failed: 0 };
   if (providers.length === 0) return JSON.stringify(counts);
-  return await sweepCron(
-    deps,
-    CRON_TASKS.accountCapabilitiesRefresh,
-    counts,
-    async (workspaceId) => {
-      for (const accountId of await staleAccounts(deps, workspaceId, providers)) {
-        const channel = { workspaceId, accountId };
-        const { result } = await askBroker(deps.broker, 'channel.capabilities', channel);
-        counts.accounts++;
-        if (result === 'updated') counts.updated++;
-        if (result === 'unreachable') counts.unreachable++;
-      }
-    },
-  );
+  return await sweepCron(deps, WALK, counts, async (workspaceId) => {
+    for (const accountId of await staleAccounts(deps, workspaceId, providers)) {
+      const channel = { workspaceId, accountId };
+      const { result } = await askBroker(deps.broker, 'channel.capabilities', channel);
+      counts.accounts++;
+      if (result === 'updated') counts.updated++;
+      if (result === 'unreachable') counts.unreachable++;
+    }
+  });
 }

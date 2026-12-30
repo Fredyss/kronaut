@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import { CRON_TASKS } from './cron-tasks.ts';
 import { sweepCron } from './workspace-sweep.ts';
 
+const WALK = { task: CRON_TASKS.idempotencyRetention, closed: 'visit' } as const;
 const DELETE_BATCH = 10_000;
 const SYSTEM: Actor = { kind: 'system' };
 
@@ -39,7 +40,7 @@ export async function purgeIdempotencyKeys(
   batch: number = DELETE_BATCH,
 ): Promise<string> {
   const counts = { workspaces: 0, keys: 0, failed: 0 };
-  return await sweepCron(deps, CRON_TASKS.idempotencyRetention, counts, async (workspaceId) => {
+  return await sweepCron(deps, WALK, counts, async (workspaceId) => {
     counts.workspaces++;
     counts.keys += await purgeWorkspace(deps.db, workspaceId, batch);
   });

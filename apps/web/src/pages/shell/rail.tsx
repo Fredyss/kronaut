@@ -45,12 +45,35 @@ function RailLink({ to, label, icon, badge, className }: RailLinkProps) {
   );
 }
 
-interface RailProps {
-  readonly workspaceId: string | undefined;
-  readonly role: string | undefined;
+interface WorkspaceLinksProps {
+  readonly workspaceId: string;
+  readonly role: string;
 }
 
-export function Rail({ workspaceId, role }: RailProps) {
+function WorkspaceLinks({ workspaceId, role }: WorkspaceLinksProps) {
+  return (
+    <>
+      <RailLink to="/" label={m.calendar_title()} icon={<CalendarIcon />} />
+      <RailLink
+        to="/inbox"
+        label={m.nav_inbox()}
+        icon={<InboxIcon />}
+        badge={<InboxBadge workspaceId={workspaceId} />}
+      />
+      <RailLink to="/media" label={m.nav_media()} icon={<MediaIcon />} />
+      {ANALYTICS_ROLES.has(role) ? (
+        <RailLink to="/analytics" label={m.analytics_title()} icon={<AnalyticsIcon />} />
+      ) : null}
+      <RailLink to="/channels" label={m.nav_channels()} icon={<ChannelsIcon />} />
+    </>
+  );
+}
+
+interface RailProps {
+  readonly workspace: { readonly id: string; readonly role: string } | undefined;
+}
+
+export function Rail({ workspace }: RailProps) {
   return (
     <nav
       aria-label={m.nav_label()}
@@ -60,18 +83,9 @@ export function Rail({ workspaceId, role }: RailProps) {
         <Logo />
         <span className="sr-only">{m.app_name()}</span>
       </span>
-      <RailLink to="/" label={m.calendar_title()} icon={<CalendarIcon />} />
-      <RailLink
-        to="/inbox"
-        label={m.nav_inbox()}
-        icon={<InboxIcon />}
-        badge={workspaceId === undefined ? null : <InboxBadge workspaceId={workspaceId} />}
-      />
-      <RailLink to="/media" label={m.nav_media()} icon={<MediaIcon />} />
-      {role !== undefined && ANALYTICS_ROLES.has(role) ? (
-        <RailLink to="/analytics" label={m.analytics_title()} icon={<AnalyticsIcon />} />
-      ) : null}
-      <RailLink to="/channels" label={m.nav_channels()} icon={<ChannelsIcon />} />
+      {workspace === undefined ? null : (
+        <WorkspaceLinks workspaceId={workspace.id} role={workspace.role} />
+      )}
       <RailLink
         to="/settings"
         label={m.settings_title()}

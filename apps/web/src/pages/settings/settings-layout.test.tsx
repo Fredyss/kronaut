@@ -30,6 +30,7 @@ function me(role: string, flags: Flags) {
     user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
     ...flags,
     workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
+    closedWorkspaces: [],
   };
 }
 

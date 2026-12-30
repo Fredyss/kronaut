@@ -830,6 +830,11 @@ export type AuthMeResponses = {
      */
     200: {
         accessReviewDue: boolean;
+        closedWorkspaces: Array<{
+            deleteAfter: string;
+            id: string;
+            name: string;
+        }>;
         instanceAdmin: boolean;
         instanceAdminsConfigured: boolean;
         secondFactor: {
@@ -959,6 +964,36 @@ export type AuthAccessReviewConfirmResponses = {
 };
 
 export type AuthAccessReviewConfirmResponse = AuthAccessReviewConfirmResponses[keyof AuthAccessReviewConfirmResponses];
+
+export type WorkspacesUndoDeletionData = {
+    body?: never;
+    path: {
+        closedWorkspaceId: string;
+    };
+    query?: never;
+    url: '/v1/me/closed-workspaces/{closedWorkspaceId}/undo-deletion';
+};
+
+export type WorkspacesUndoDeletionErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WorkspacesUndoDeletionError = WorkspacesUndoDeletionErrors[keyof WorkspacesUndoDeletionErrors];
+
+export type WorkspacesUndoDeletionResponses = {
+    /**
+     * OK
+     */
+    200: {
+        canceledPosts: number;
+        evergreenPosts: number;
+    };
+};
+
+export type WorkspacesUndoDeletionResponse = WorkspacesUndoDeletionResponses[keyof WorkspacesUndoDeletionResponses];
 
 export type MetaDeletionStatusData = {
     body?: never;
@@ -3316,6 +3351,37 @@ export type ChannelsSetShortenLinksResponses = {
 };
 
 export type ChannelsSetShortenLinksResponse = ChannelsSetShortenLinksResponses[keyof ChannelsSetShortenLinksResponses];
+
+export type WorkspacesDeleteData = {
+    body: {
+        name: string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/deletion';
+};
+
+export type WorkspacesDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WorkspacesDeleteError = WorkspacesDeleteErrors[keyof WorkspacesDeleteErrors];
+
+export type WorkspacesDeleteResponses = {
+    /**
+     * OK
+     */
+    200: {
+        deleteAfter: string;
+    };
+};
+
+export type WorkspacesDeleteResponse = WorkspacesDeleteResponses[keyof WorkspacesDeleteResponses];
 
 export type WorkspaceExportsListData = {
     body?: never;

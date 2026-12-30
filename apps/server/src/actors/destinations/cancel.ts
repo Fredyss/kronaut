@@ -6,7 +6,7 @@ import { HttpError } from '../../base/http/errors.ts';
 import { ExpectedVersion } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
-import { cancelLocked, IN_FLIGHT, requestStop } from '../../flow/posts/schedule/cancel-locked.ts';
+import { cancelLocked, IN_FLIGHT, requestStop } from '../../steps/publish/cancel.ts';
 import { onlyPersonCancels } from '../../steps/publish/maybe-live.ts';
 import {
   DestinationParams,

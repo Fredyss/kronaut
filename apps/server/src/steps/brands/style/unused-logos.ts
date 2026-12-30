@@ -36,7 +36,8 @@ export interface UnusedLogoDeps {
 
 export async function removeUnusedLogos({ db, store, logger }: UnusedLogoDeps): Promise<string> {
   const counts = { logos: 0, orphaned: 0, failed: 0 };
-  return await sweepCron({ db, logger }, 'unused_logos', counts, async (workspaceId) => {
+  const walk = { task: 'unused_logos', closed: 'skip' } as const;
+  return await sweepCron({ db, logger }, walk, counts, async (workspaceId) => {
     const keys = await db.withTenant(workspaceId, SYSTEM, (trx) => dropOldUnused(trx, workspaceId));
     counts.logos += keys.length;
     for (const key of keys) {

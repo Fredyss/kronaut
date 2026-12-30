@@ -79,6 +79,40 @@ function run(attempts = 1, email: { mailer: Mailer; publicBaseUrl: string } | nu
   return Promise.resolve(task({ workspaceId, userId, notice: 'export_ready', exportId }, helpers));
 }
 
+describe('the notice about a deletion', () => {
+  const notice = () =>
+    Promise.resolve(
+      workspaceNoticeTask({ db, email: { mailer, publicBaseUrl: PUBLIC }, logger })(
+        { workspaceId, userId, notice: 'deletion_requested' },
+        { job: { attempts: 1, max_attempts: 10 } } as unknown as JobHelpers,
+      ),
+    );
+
+  it.each([
+    ['en', en, 'January 9, 2027 at 12:30 AM'],
+    ['sk', sk, '9. januára 2027 o 0:30'],
+    ['cs', cs, '9. ledna 2027 v 0:30'],
+  ] as const)('says until when it can be undone (%s)', async (locale, text, date) => {
+    await query(sql`update users set ui_locale = ${locale} where id = ${userId}`);
+    await owner.withActor({ kind: 'cli' }, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update workspaces set deletion_requested_at = '2027-01-01T23:30:00Z'
+                 where id = ${workspaceId}`.execute(trx);
+    });
+    await notice();
+    const workspace = `notice-${count}`;
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.subject).toBe(text.deletion_requested_subject({ workspace }));
+    expect(sent[0]?.text).toContain(date);
+    expect(sent[0]?.text).toContain(`${PUBLIC}/settings/account`);
+  });
+
+  it('is not sent once the deletion is undone', async () => {
+    await notice();
+    expect(sent).toEqual([]);
+  });
+});
+
 describe('the notice about a ready export', () => {
   it.each([
     ['en', en],
