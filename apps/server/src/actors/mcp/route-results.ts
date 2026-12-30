@@ -4,12 +4,16 @@ import { UntrustedText } from './untrusted.ts';
 export type ResultSchema = z.ZodObject;
 export type ResultOf = (response: z.ZodType) => ResultSchema;
 
-function itemsElement(response: z.ZodType): z.ZodObject {
+function listElement(response: z.ZodType, name: string): z.ZodObject {
   if (response instanceof z.ZodObject) {
-    const items: unknown = response.shape.items;
-    if (items instanceof z.ZodArray && items.element instanceof z.ZodObject) return items.element;
+    const list: unknown = response.shape[name];
+    if (list instanceof z.ZodArray && list.element instanceof z.ZodObject) return list.element;
   }
-  throw new Error('mcp: the route does not answer an items list of objects');
+  throw new Error(`mcp: the route does not answer a list of objects as ${name}`);
+}
+
+function itemsElement(response: z.ZodType): z.ZodObject {
+  return listElement(response, 'items');
 }
 
 const Text = z.string();
@@ -41,6 +45,11 @@ export function postListResult(response: z.ZodType): ResultSchema {
 export function mediaListResult(response: z.ZodType): ResultSchema {
   const item = itemsElement(response).extend({ altText: UntrustedText.nullable() });
   return routeResult(response).extend({ items: z.array(item) });
+}
+
+export function summaryResult(response: z.ZodType): ResultSchema {
+  const post = listElement(response, 'topPosts').extend({ excerpt: UntrustedText.nullable() });
+  return routeResult(response).extend({ topPosts: z.array(post) });
 }
 
 export function routeResult(response: z.ZodType): ResultSchema {

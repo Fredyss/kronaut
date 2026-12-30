@@ -139,9 +139,10 @@ const ORDER = [
   'list_media',
   'get_channel_metrics',
   'make_brand_image',
+  'get_analytics_summary',
 ];
 
-const QUERY_TOOLS = ['list_posts', 'list_media', 'get_channel_metrics'];
+const QUERY_TOOLS = ['list_posts', 'list_media', 'get_channel_metrics', 'get_analytics_summary'];
 
 const forbidden: RouteReply = {
   status: 403,
@@ -191,7 +192,7 @@ describe('mcp tools/list', () => {
   it('lists list_media and get_channel_metrics together, read-only, with their query keys', async () => {
     const client = await connected(() => forbidden);
     const { tools: listed } = await client.listTools();
-    expect(listed.map((tool) => tool.name).slice(-3, -1)).toEqual(QUERY_TOOLS.slice(1));
+    expect(listed.map((tool) => tool.name).slice(-4, -2)).toEqual(QUERY_TOOLS.slice(1, 3));
     const text = { type: 'string' };
     for (const [name, description, ids, queryProperties] of [
       [
@@ -214,12 +215,32 @@ describe('mcp tools/list', () => {
     }
   });
 
+  it('lists get_analytics_summary last, read-only, with the summary filters as strings', async () => {
+    const client = await connected(() => forbidden);
+    const { tools: listed } = await client.listTools();
+    const tool = listed.at(-1);
+    expect(tool?.name).toBe('get_analytics_summary');
+    expect(tool?.annotations).toEqual({ readOnlyHint: true });
+    const properties = tool?.inputSchema.properties as Record<string, Record<string, unknown>>;
+    expect(Object.keys(properties)).toEqual(['query']);
+    expect(tool?.inputSchema.required ?? []).toEqual([]);
+    const text = { type: 'string' };
+    expect(properties.query?.properties).toEqual({
+      from: text,
+      to: text,
+      channel: text,
+      brand: text,
+      group: text,
+      publishType: text,
+    });
+  });
+
   it('marks the read, destructive and idempotent tools', async () => {
     const client = await connected(() => forbidden);
     const { tools: listed } = await client.listTools();
     const hinted = (hint: 'readOnlyHint' | 'destructiveHint' | 'idempotentHint') =>
       listed.filter((tool) => tool.annotations?.[hint] === true).map((tool) => tool.name);
-    expect(hinted('readOnlyHint')).toHaveLength(11);
+    expect(hinted('readOnlyHint')).toHaveLength(12);
     expect(hinted('readOnlyHint')).toContain('get_channel_queue');
     expect(hinted('destructiveHint')).toEqual(['cancel_scheduled_post']);
     expect(hinted('idempotentHint')).toEqual([
