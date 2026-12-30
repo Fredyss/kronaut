@@ -90,7 +90,7 @@ PRD-019 later moves Instagram to another login. Its permission list already has 
 | Mark as done, or take that back | whoever may draft an answer; session only | nothing |
 | Draft or change an answer (`answers:draft`) | owner, admin, editor, contributor; an agent with the scope | reaching the channel |
 | Send an answer (`answers:send`) | owner, admin, editor, and only as [ADR-0130's table](../adr/0130-people-answer-comments-from-the-networks.md#decision) says; session only | a sign-in or confirmation within 12 hours, as for approving |
-| Settle an `unconfirmed` answer | the same as sending | the same |
+| Say "It is there" of an `unconfirmed` answer, or discard it | owner, admin, editor; session only | reaching the channel. It sends nothing, so no approval is owed, as when a post is marked published. "Send again" is a send and needs all of the row above |
 | Remove a comment from Kronaut | owner, admin, editor; session only | nothing, because it only takes data away |
 
 - **The post beside a comment** follows the rules for reading posts: its id, line and thumbnail are left out for whoever doesn't reach every channel of the post, and for a grant without `posts:read`. Tests: a post on two channels with access to one, and a key without `posts:read`.
@@ -240,6 +240,7 @@ The broker action `answer.send` follows the write-ahead of [PRD-010](PRD-010-cre
 | A person says "It is there" | `sent`, without an id |
 | A person says "It isn't there, send again" | asks once more that it may appear twice; then a new `send_id` that names the one it follows, and one more send, on the terms of [ADR-0108](../adr/0108-send-again-until-signed-publishing.md) that ADR-0130 takes over. The broker refuses it while the earlier send still runs, or when that send is from before a restore |
 | A person discards it | `discarded`, and nothing is sent again |
+| Nobody may send any more: the policy now asks for two approvals, or signed publishing is enforced | stays `unconfirmed`; "It is there" and discarding still work, "send again" doesn't |
 | The comment is emptied or removed meanwhile | stays `unconfirmed`; "It is there" and discarding still work, "send again" doesn't |
 | The post is deleted meanwhile | stays `unconfirmed` and goes when the post is erased |
 | A restore | every `sending` answer becomes `unconfirmed` with the next clean-up; every `draft` and `failed` one waits until a complete read has covered its target with every reply under it |
@@ -303,7 +304,7 @@ One migration each in slices 1, 2 and 3, numbered when their turn comes.
 - **Before or after a restore:** each restore raises `restore_epoch` in `instance_state`. A draft may be sent when the epoch on its target is the current one. A partial read doesn't set it, nor does a complete one that cut off the replies under that comment, because the channel's own answer may be among those that didn't come; a test for each. A send is from before the restore when its epoch, on the answer and in `answer_sends`, is older. Times can't tell, because a comment in the backup may have been seen an hour ago.
 - **Export:** `audience_comments`, `audience_reads` and `answer_sends` are left out: "borrowed from a network for a few days", and internal state. `answers` goes in.
 - **Erasing a member** (PRD-012 slice 3) keeps `writer` and `sender` as the bare id. **Erasing a post** takes all four along; `erase-leftovers.db.test.ts` checks it.
-- **Audit log:** `answer.sent`, `answer.unconfirmed_settled` and `audience_comment.removed`, with Kronaut's ids and never a network's, the sender, the writer's kind and the policy version, never a text. Reading, drafting and "done" write none; the `AUD-01` table says why.
+- **Audit log:** `answer.sent`, `answer.unconfirmed`, `answer.failed`, `answer.resent` for a confirmed "send again", `answer.unconfirmed_settled` (found by a read, confirmed or discarded) and `audience_comment.removed`, with Kronaut's ids and never a network's, the sender, the writer's kind and the policy version, never a text. A row the clean-up writes names the person who pressed "Send". So the log still says who sent an answer after its post is erased. A send that never started leaves none. Reading, drafting and "done" write none; the `AUD-01` table says why.
 
 ## Modules
 
