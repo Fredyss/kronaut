@@ -14,13 +14,15 @@ Kronaut reads the comments under posts it published, and a person answers them t
 **Only a person sends an answer.**
 
 - **One answer, one decision.** A signed-in person sends each answer after seeing the comment and the exact text. No API key, agent, job or rule sends one, a standing approval never covers one, and there is no way to send several at once.
-- **The approval rules of the channel hold.** The sender always needs a role that may schedule posts there. Beyond that:
+- **The approval rules of the channel hold.** The sender always needs a role that may schedule posts there. Beyond that, every row that fits has to hold, not only one:
 
   | Who wrote or last changed the text | Policy `none` | Policy `required` |
   |---|---|---|
   | The person who sends it | nothing more | must be allowed to approve, if the policy allows approving one's own work |
   | Another person | nothing more | must be allowed to approve |
   | An agent, at any time | must be allowed to approve; the agent's sponsor only if the policy allows approving one's own work | the same |
+
+  So whoever rewrites an agent's draft and sends it fits two rows: under `required` they also need a policy that allows approving one's own work.
 
   Sending counts as one approval and needs the same recent sign-in. Where the policy asks for more than one, answers can't be sent from Kronaut, and the page links to the network instead.
 - **It is never sent twice by itself.** After an unclear reply from the network an answer is `unconfirmed`. A person looks at the network and decides. Kronaut may find out by itself that it is live, never that it isn't.
@@ -29,9 +31,9 @@ Kronaut reads the comments under posts it published, and a person answers them t
 
 **Comments are borrowed, not kept.**
 
-- **Only while the network shows them.** Kronaut empties a comment as soon as a full read no longer shows it, and in any case 48 hours after it was last seen, or sooner where the network's rules say so. Emptying removes the text, the name and the network id of its author.
+- **Only while the network shows them.** Kronaut empties a comment as soon as a read that covers its place no longer shows it, and in any case 48 hours after it was last seen, or sooner where the network's rules say so. Emptying removes the text, the name and the network id of its author, and the network's id of the comment, which on some networks names the author. What remains is a keyed hash of that id, so that Kronaut knows the comment if it comes back.
 - **Only for recent posts.** Comments are read for 30 days after a post went live. So the last ones are gone about 32 days after it.
-- **At once** when the channel is disconnected or its data has to go, when the post is erased, and when a member removes a comment. A removed one doesn't come back with the next read.
+- **At once** when the channel is disconnected or its data has to go, when a member deletes the post in Kronaut, and when a member removes a comment. A removed one doesn't come back with the next read.
 - **Only what the page needs:** text, the author's public name and network id, the time, and which comment it answers. No picture, no profile, nothing that joins one person's comments across channels, and no search by person.
 - **They don't travel.** Comment text isn't in emails, webhooks, the audit log, logs or a workspace export. A backup holds what was there that night, for as long as backups are kept.
 - **An answer stays with its post,** because it is what the workspace published. It holds no copy of the comment.
@@ -57,7 +59,8 @@ Several networks limit how long such data may be kept, and they differ. One rule
 
 - A comment on a post older than 30 days isn't seen in Kronaut.
 - A network that can't be read for 48 hours empties the list. It fills again with the next read.
-- What an author changes or deletes on the network reaches Kronaut with the next read, which can be a day later.
+- What an author changes or deletes on the network reaches Kronaut with the next read, which can be 12 hours later, or 48 when reads fail.
+- On a post with more comments than Kronaut reads, a deleted older comment is gone after 48 hours, not with the next read.
 - An answer may name the person it answers. It stays until its post is deleted.
 
 ## Revisit when
