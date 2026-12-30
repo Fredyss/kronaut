@@ -1,49 +1,4 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{}} Factor_AppInputs */
-/** @typedef {{}} Factor_App_NoneInputs */
-/** @typedef {{}} Factor_App_OffInputs */
-/** @typedef {{}} Factor_App_OnInputs */
-/** @typedef {{}} Factor_Card_TitleInputs */
-/** @typedef {{}} Factor_CodesInputs */
-/** @typedef {{}} Factor_Codes_BodyInputs */
-/** @typedef {{}} Factor_Codes_CopiedInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Factor_Codes_LeftInputs */
-/** @typedef {{}} Factor_Codes_SavedInputs */
-/** @typedef {{}} Factor_Codes_TitleInputs */
-/** @typedef {{}} Factor_ContinueInputs */
-/** @typedef {{}} Factor_CopyInputs */
-/** @typedef {{}} Factor_Copy_FailedInputs */
-/** @typedef {{}} Factor_DoneInputs */
-/** @typedef {{}} Factor_DownloadInputs */
-/** @typedef {{}} Factor_IntroInputs */
-/** @typedef {{}} Factor_LaterInputs */
-/** @typedef {{}} Factor_Link_Open_BodyInputs */
-/** @typedef {{}} Factor_Link_SendInputs */
-/** @typedef {{}} Factor_Link_SentInputs */
-/** @typedef {{}} Factor_Link_UnsentInputs */
-/** @typedef {{}} Factor_Link_WaitInputs */
-/** @typedef {{}} Factor_Link_WhyInputs */
-/** @typedef {{}} Factor_Link_Wrong_PasswordInputs */
-/** @typedef {{}} Factor_NeededInputs */
-/** @typedef {{}} Factor_Open_AppInputs */
-/** @typedef {{}} Factor_Qr_LabelInputs */
-/** @typedef {{}} Factor_RemoveInputs */
-/** @typedef {{}} Factor_Remove_BodyInputs */
-/** @typedef {{}} Factor_Remove_LabelInputs */
-/** @typedef {{}} Factor_RemovedInputs */
-/** @typedef {{}} Factor_RenewInputs */
-/** @typedef {{}} Factor_Renew_BodyInputs */
-/** @typedef {{}} Factor_ReplaceInputs */
-/** @typedef {{}} Factor_Replace_BodyInputs */
-/** @typedef {{}} Factor_Replace_RightInputs */
-/** @typedef {{}} Factor_Replace_TitleInputs */
-/** @typedef {{}} Factor_Right_OverInputs */
-/** @typedef {{}} Factor_ScanInputs */
-/** @typedef {{}} Factor_Secret_LabelInputs */
-/** @typedef {{}} Factor_Set_UpInputs */
-/** @typedef {{}} Factor_Setup_ExpiredInputs */
-/** @typedef {{}} Factor_TitleInputs */
-/** @typedef {{}} Factor_Turn_OnInputs */
 /** @typedef {{}} Settings_Account_TitleInputs */
 /** @typedef {{}} Settings_Allow_ReviewersInputs */
 /** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
@@ -79,22 +34,8 @@
 /** @typedef {{}} Settings_Brand_Uses_WorkspaceInputs */
 /** @typedef {{}} Settings_Brands_EmptyInputs */
 /** @typedef {{}} Settings_Brands_TitleInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_CanceledInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_EvergreenInputs */
-/** @typedef {{}} Settings_Closed_KeepInputs */
-/** @typedef {{}} Settings_Closed_Not_FoundInputs */
-/** @typedef {{}} Settings_Closed_PasswordInputs */
-/** @typedef {{}} Settings_Closed_TitleInputs */
-/** @typedef {{}} Settings_Closed_Too_LateInputs */
-/** @typedef {{}} Settings_Closed_UndoInputs */
-/** @typedef {{}} Settings_Closed_Undo_BodyInputs */
-/** @typedef {{}} Settings_Closed_Undo_ConfirmInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_Undo_TitleInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_UndoneInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Settings_Closed_UntilInputs */
 /** @typedef {{}} Settings_ConflictInputs */
 /** @typedef {{}} Settings_DefaultsInputs */
-/** @typedef {{}} Settings_Display_NameInputs */
 /** @typedef {{}} Settings_Email_ApprovalsInputs */
 /** @typedef {{}} Settings_Email_Approvals_HintInputs */
 /** @typedef {{}} Settings_Email_ChannelsInputs */
@@ -201,23 +142,10 @@
 /** @typedef {{}} Settings_Groups_IntroInputs */
 /** @typedef {{}} Settings_Groups_TitleInputs */
 /** @typedef {{}} Settings_In_App_NoteInputs */
-/** @typedef {{}} Settings_Name_FailedInputs */
-/** @typedef {{}} Settings_Name_SavedInputs */
 /** @typedef {{}} Settings_Nav_LabelInputs */
 /** @typedef {{}} Settings_Networks_NavInputs */
 /** @typedef {{}} Settings_Not_RequiredInputs */
-/** @typedef {{}} Settings_Not_SetInputs */
-/** @typedef {{}} Settings_Password_ChangeInputs */
-/** @typedef {{}} Settings_Password_ChangedInputs */
-/** @typedef {{}} Settings_Password_CurrentInputs */
-/** @typedef {{}} Settings_Password_FailedInputs */
-/** @typedef {{}} Settings_Password_IncorrectInputs */
-/** @typedef {{}} Settings_Password_Or_Code_IncorrectInputs */
-/** @typedef {{}} Settings_Password_RepeatInputs */
-/** @typedef {{}} Settings_Password_Save_PasskeyInputs */
 /** @typedef {{}} Settings_Policy_TitleInputs */
-/** @typedef {{}} Settings_Preferences_TitleInputs */
-/** @typedef {{}} Settings_Profile_TitleInputs */
 /** @typedef {{}} Settings_Provider_Guides_HintInputs */
 /** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
@@ -406,7 +334,6 @@
 /** @typedef {{}} Settings_Tags_EmptyInputs */
 /** @typedef {{}} Settings_Tags_IntroInputs */
 /** @typedef {{}} Settings_Tags_TitleInputs */
-/** @typedef {{}} Settings_ThemeInputs */
 /** @typedef {{}} Settings_ToleranceInputs */
 /** @typedef {{}} Settings_Webhooks_NavInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Active_NoteInputs */
@@ -458,193 +385,8 @@
 /** @typedef {{}} Settings_Workspace_Apps_Status_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_TitleInputs */
 /** @typedef {{}} Settings_Workspace_Data_NavInputs */
-/** @typedef {{}} Theme_Option_DarkInputs */
-/** @typedef {{}} Theme_Option_LightInputs */
-/** @typedef {{}} Theme_Option_SystemInputs */
 import * as __paraglideRegistry from "../registry.js"
 
-
-export const factor_app = /** @type {(inputs: Factor_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Authenticator app`)
-};
-
-export const factor_app_none = /** @type {(inputs: Factor_App_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your password alone opens your account. Add an authenticator app, so a stolen password isn't enough.`)
-};
-
-export const factor_app_off = /** @type {(inputs: Factor_App_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Switched off after too many wrong codes. Signing in with a recovery code switches it back on.`)
-};
-
-export const factor_app_on = /** @type {(inputs: Factor_App_OnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`On. Signing in needs a code from your app.`)
-};
-
-export const factor_card_title = /** @type {(inputs: Factor_Card_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Second step of signing in`)
-};
-
-export const factor_codes = /** @type {(inputs: Factor_CodesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Recovery codes`)
-};
-
-export const factor_codes_body = /** @type {(inputs: Factor_Codes_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`If you lose your phone, one of these codes gets you in. Each works once. You won't see them again, so keep them somewhere safe, away from your phone.`)
-};
-
-export const factor_codes_copied = /** @type {(inputs: Factor_Codes_CopiedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Recovery codes copied`)
-};
-
-export const factor_codes_left = /** @type {(inputs: Factor_Codes_LeftInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} code left`);
-	return /** @type {LocalizedString} */ (`${i?.count} codes left`)
-};
-
-export const factor_codes_saved = /** @type {(inputs: Factor_Codes_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`I saved them`)
-};
-
-export const factor_codes_title = /** @type {(inputs: Factor_Codes_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Save your recovery codes`)
-};
-
-export const factor_continue = /** @type {(inputs: Factor_ContinueInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Continue`)
-};
-
-export const factor_copy = /** @type {(inputs: Factor_CopyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Copy`)
-};
-
-export const factor_copy_failed = /** @type {(inputs: Factor_Copy_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Copying failed. Select the codes and copy them yourself.`)
-};
-
-export const factor_done = /** @type {(inputs: Factor_DoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Done`)
-};
-
-export const factor_download = /** @type {(inputs: Factor_DownloadInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Download`)
-};
-
-export const factor_intro = /** @type {(inputs: Factor_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut will ask for a code from an app on your phone when you sign in. Have an authenticator app ready. It takes about two minutes.`)
-};
-
-export const factor_later = /** @type {(inputs: Factor_LaterInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Not now`)
-};
-
-export const factor_link_open_body = /** @type {(inputs: Factor_Link_Open_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Enter your Kronaut password to go on.`)
-};
-
-export const factor_link_send = /** @type {(inputs: Factor_Link_SendInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Email me the link`)
-};
-
-export const factor_link_sent = /** @type {(inputs: Factor_Link_SentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`We sent it. Open the link within 15 minutes and enter your password.`)
-};
-
-export const factor_link_unsent = /** @type {(inputs: Factor_Link_UnsentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The email wasn't sent. Try again in a minute, or ask the person who runs this Kronaut for a setup link.`)
-};
-
-export const factor_link_wait = /** @type {(inputs: Factor_Link_WaitInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A link was just sent. You can ask for another one in a minute.`)
-};
-
-export const factor_link_why = /** @type {(inputs: Factor_Link_WhyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`To make sure it's you, the setup starts from a link in your email.`)
-};
-
-export const factor_link_wrong_password = /** @type {(inputs: Factor_Link_Wrong_PasswordInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The password is incorrect.`)
-};
-
-export const factor_needed = /** @type {(inputs: Factor_NeededInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your role needs the second step, so you can replace the app but not remove it.`)
-};
-
-export const factor_open_app = /** @type {(inputs: Factor_Open_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Open in an app on this phone`)
-};
-
-export const factor_qr_label = /** @type {(inputs: Factor_Qr_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`QR code for your authenticator app`)
-};
-
-export const factor_remove = /** @type {(inputs: Factor_RemoveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Remove the app`)
-};
-
-export const factor_remove_body = /** @type {(inputs: Factor_Remove_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your password alone will open your account again. Your recovery codes are deleted, and other devices are signed out.`)
-};
-
-export const factor_remove_label = /** @type {(inputs: Factor_Remove_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Go back to the password alone`)
-};
-
-export const factor_removed = /** @type {(inputs: Factor_RemovedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Authenticator app removed. Other devices were signed out.`)
-};
-
-export const factor_renew = /** @type {(inputs: Factor_RenewInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Make new codes`)
-};
-
-export const factor_renew_body = /** @type {(inputs: Factor_Renew_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You get ten new recovery codes. The old ones stop working.`)
-};
-
-export const factor_replace = /** @type {(inputs: Factor_ReplaceInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Replace`)
-};
-
-export const factor_replace_body = /** @type {(inputs: Factor_Replace_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Enter your password and a code from the app you use now. Your old app and your old recovery codes work until you finish.`)
-};
-
-export const factor_replace_right = /** @type {(inputs: Factor_Replace_RightInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You signed in with a recovery code, so you can set up a new app now. The old one stops working when you finish.`)
-};
-
-export const factor_replace_title = /** @type {(inputs: Factor_Replace_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Replace your authenticator app`)
-};
-
-export const factor_right_over = /** @type {(inputs: Factor_Right_OverInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The time to set it up is over. Ask for a new link.`)
-};
-
-export const factor_scan = /** @type {(inputs: Factor_ScanInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Scan this with your authenticator app, then enter the code it shows.`)
-};
-
-export const factor_secret_label = /** @type {(inputs: Factor_Secret_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Can't scan it? Enter this key in the app:`)
-};
-
-export const factor_set_up = /** @type {(inputs: Factor_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Set up`)
-};
-
-export const factor_setup_expired = /** @type {(inputs: Factor_Setup_ExpiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The setup has expired. Start again.`)
-};
-
-export const factor_title = /** @type {(inputs: Factor_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Add a second step`)
-};
-
-export const factor_turn_on = /** @type {(inputs: Factor_Turn_OnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Turn on`)
-};
 
 export const settings_account_title = /** @type {(inputs: Settings_Account_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Account`)
@@ -790,72 +532,12 @@ export const settings_brands_title = /** @type {(inputs: Settings_Brands_TitleIn
 	return /** @type {LocalizedString} */ (`Brand overrides`)
 };
 
-export const settings_closed_canceled = /** @type {(inputs: Settings_Closed_CanceledInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post was canceled. You can move it back to draft and schedule it again.`);
-	return /** @type {LocalizedString} */ (`${i?.count} posts were canceled. You can move them back to draft and schedule them again.`)
-};
-
-export const settings_closed_evergreen = /** @type {(inputs: Settings_Closed_EvergreenInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft.`);
-	return /** @type {LocalizedString} */ (`${i?.count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft.`)
-};
-
-export const settings_closed_keep = /** @type {(inputs: Settings_Closed_KeepInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Leave it closed`)
-};
-
-export const settings_closed_not_found = /** @type {(inputs: Settings_Closed_Not_FoundInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This workspace can't be opened again from here.`)
-};
-
-export const settings_closed_password = /** @type {(inputs: Settings_Closed_PasswordInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Opening a workspace again needs your password.`)
-};
-
-export const settings_closed_title = /** @type {(inputs: Settings_Closed_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Closed workspaces`)
-};
-
-export const settings_closed_too_late = /** @type {(inputs: Settings_Closed_Too_LateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The 7 days are over, so this workspace can't be opened again.`)
-};
-
-export const settings_closed_undo = /** @type {(inputs: Settings_Closed_UndoInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Undo deletion`)
-};
-
-export const settings_closed_undo_body = /** @type {(inputs: Settings_Closed_Undo_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them.`)
-};
-
-export const settings_closed_undo_confirm = /** @type {(inputs: Settings_Closed_Undo_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Open again`)
-};
-
-export const settings_closed_undo_title = /** @type {(inputs: Settings_Closed_Undo_TitleInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Open ${i?.name} again?`)
-};
-
-export const settings_closed_undone = /** @type {(inputs: Settings_Closed_UndoneInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.name} is open again.`)
-};
-
-export const settings_closed_until = /** @type {(inputs: Settings_Closed_UntilInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Will be deleted after ${i?.when}`)
-};
-
 export const settings_conflict = /** @type {(inputs: Settings_ConflictInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Someone else changed these settings. The latest version is shown.`)
 };
 
 export const settings_defaults = /** @type {(inputs: Settings_DefaultsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nothing saved yet: these are the defaults.`)
-};
-
-export const settings_display_name = /** @type {(inputs: Settings_Display_NameInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Name`)
 };
 
 export const settings_email_approvals = /** @type {(inputs: Settings_Email_ApprovalsInputs) => LocalizedString} */ () => {
@@ -1292,14 +974,6 @@ export const settings_in_app_note = /** @type {(inputs: Settings_In_App_NoteInpu
 	return /** @type {LocalizedString} */ (`In-app notifications always show in the bell.`)
 };
 
-export const settings_name_failed = /** @type {(inputs: Settings_Name_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your name wasn't saved. Try again.`)
-};
-
-export const settings_name_saved = /** @type {(inputs: Settings_Name_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Name saved.`)
-};
-
 export const settings_nav_label = /** @type {(inputs: Settings_Nav_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Settings sections`)
 };
@@ -1312,52 +986,8 @@ export const settings_not_required = /** @type {(inputs: Settings_Not_RequiredIn
 	return /** @type {LocalizedString} */ (`No approval required`)
 };
 
-export const settings_not_set = /** @type {(inputs: Settings_Not_SetInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Not set`)
-};
-
-export const settings_password_change = /** @type {(inputs: Settings_Password_ChangeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Change password`)
-};
-
-export const settings_password_changed = /** @type {(inputs: Settings_Password_ChangedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Password changed. Other devices were signed out.`)
-};
-
-export const settings_password_current = /** @type {(inputs: Settings_Password_CurrentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Current password`)
-};
-
-export const settings_password_failed = /** @type {(inputs: Settings_Password_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your password wasn't changed. Try again.`)
-};
-
-export const settings_password_incorrect = /** @type {(inputs: Settings_Password_IncorrectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The current password is incorrect.`)
-};
-
-export const settings_password_or_code_incorrect = /** @type {(inputs: Settings_Password_Or_Code_IncorrectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The current password or the code is incorrect.`)
-};
-
-export const settings_password_repeat = /** @type {(inputs: Settings_Password_RepeatInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Repeat new password`)
-};
-
-export const settings_password_save_passkey = /** @type {(inputs: Settings_Password_Save_PasskeyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Save with a passkey`)
-};
-
 export const settings_policy_title = /** @type {(inputs: Settings_Policy_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Approval rules`)
-};
-
-export const settings_preferences_title = /** @type {(inputs: Settings_Preferences_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Preferences`)
-};
-
-export const settings_profile_title = /** @type {(inputs: Settings_Profile_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Profile`)
 };
 
 export const settings_provider_guides_hint = /** @type {(inputs: Settings_Provider_Guides_HintInputs) => LocalizedString} */ () => {
@@ -2130,10 +1760,6 @@ export const settings_tags_title = /** @type {(inputs: Settings_Tags_TitleInputs
 	return /** @type {LocalizedString} */ (`Tags`)
 };
 
-export const settings_theme = /** @type {(inputs: Settings_ThemeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Theme`)
-};
-
 export const settings_tolerance = /** @type {(inputs: Settings_ToleranceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Allowed shift after approval (minutes)`)
 };
@@ -2336,16 +1962,4 @@ export const settings_workspace_apps_title = /** @type {(inputs: Settings_Worksp
 
 export const settings_workspace_data_nav = /** @type {(inputs: Settings_Workspace_Data_NavInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Workspace data`)
-};
-
-export const theme_option_dark = /** @type {(inputs: Theme_Option_DarkInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Dark`)
-};
-
-export const theme_option_light = /** @type {(inputs: Theme_Option_LightInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Light`)
-};
-
-export const theme_option_system = /** @type {(inputs: Theme_Option_SystemInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`System`)
 };

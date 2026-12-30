@@ -7,6 +7,8 @@ import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { CodeField } from './code-field.tsx';
+import { PasskeySignIn } from './passkey-sign-in.tsx';
+import { passkeysWorkHere } from './passkey-support.ts';
 
 export type CodeRequest = Extract<AuthLoginResponse, { status: 'code_required' }>;
 type Method = Exclude<CodeRequest['methods'][number], 'passkey'>;
@@ -53,9 +55,9 @@ function useCodeStep({ request, onSignedIn, onExpired }: CodeStepProps) {
     setCode('');
     send.reset();
   };
-  const mayLackApp = request.methods.includes('passkey') && !request.methods.includes('totp');
-  const appOff = !mayLackApp && !methods.includes('totp');
-  return { methods, method, appOff, code, setCode, send, pick };
+  const appOff = request.appOff || (request.methods.includes('totp') && !methods.includes('totp'));
+  const passkey = request.methods.includes('passkey') && passkeysWorkHere();
+  return { methods, method, passkey, appOff, code, setCode, send, pick };
 }
 
 function hintFor(method: Method, appOff: boolean): string {
@@ -64,7 +66,7 @@ function hintFor(method: Method, appOff: boolean): string {
 }
 
 export function CodeStep(props: CodeStepProps) {
-  const { methods, method, appOff, code, setCode, send, pick } = useCodeStep(props);
+  const { methods, method, passkey, appOff, code, setCode, send, pick } = useCodeStep(props);
   const input = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => input.current?.focus(), [method, send.error]);
   const back = (
@@ -76,8 +78,9 @@ export function CodeStep(props: CodeStepProps) {
     return (
       <div className="flex flex-col gap-5">
         <p role="alert" className="text-sm">
-          {m.login_code_none()}
+          {passkey ? m.login_code_passkey_only() : m.login_code_none()}
         </p>
+        {passkey ? <PasskeySignIn onSignedIn={props.onSignedIn} /> : null}
         {back}
       </div>
     );
@@ -87,7 +90,7 @@ export function CodeStep(props: CodeStepProps) {
     if (code.trim() !== '' && !send.isPending) send.mutate({ method, code });
   };
   const other = methods.find((kind) => kind !== method);
-  return (
+  const form = (
     <form className="flex flex-col gap-5" onSubmit={submit}>
       <p className="text-muted-foreground text-sm">{hintFor(method, appOff)}</p>
       <CodeField
@@ -108,5 +111,13 @@ export function CodeStep(props: CodeStepProps) {
       )}
       {back}
     </form>
+  );
+  if (!passkey) return form;
+  return (
+    <div className="flex flex-col gap-5">
+      <PasskeySignIn onSignedIn={props.onSignedIn} />
+      <p className="text-center text-muted-foreground text-sm">{m.login_or()}</p>
+      {form}
+    </div>
   );
 }

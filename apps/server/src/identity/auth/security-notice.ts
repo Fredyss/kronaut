@@ -96,6 +96,14 @@ const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>>
       messages.factor_removed_notice_unexpected({}),
     ],
   }),
+  first_passkey_added: (messages) => ({
+    subject: messages.passkey_added_notice_subject({}),
+    paragraphs: [
+      messages.first_passkey_notice_body({}),
+      messages.first_passkey_notice_expected({}),
+      messages.first_passkey_notice_unexpected({}),
+    ],
+  }),
   passkey_added: (messages) => ({
     subject: messages.passkey_added_notice_subject({}),
     paragraphs: [
@@ -110,6 +118,30 @@ const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>>
       messages.passkey_removed_notice_body({}),
       messages.passkey_removed_notice_expected({}),
       messages.passkey_removed_notice_unexpected({}),
+    ],
+  }),
+  last_passkey_removed: (messages) => ({
+    subject: messages.last_passkey_removed_notice_subject({}),
+    paragraphs: [
+      messages.last_passkey_removed_notice_body({}),
+      messages.last_passkey_removed_notice_expected({}),
+      messages.last_passkey_removed_notice_unexpected({}),
+    ],
+  }),
+  app_added: (messages) => ({
+    subject: messages.app_added_notice_subject({}),
+    paragraphs: [
+      messages.app_added_notice_body({}),
+      messages.app_added_notice_expected({}),
+      messages.app_added_notice_unexpected({}),
+    ],
+  }),
+  app_removed: (messages) => ({
+    subject: messages.app_removed_notice_subject({}),
+    paragraphs: [
+      messages.app_removed_notice_body({}),
+      messages.app_removed_notice_expected({}),
+      messages.app_removed_notice_unexpected({}),
     ],
   }),
   recovery_codes_renewed: (messages) => ({

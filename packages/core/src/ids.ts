@@ -25,6 +25,7 @@ export const ID_PREFIXES = {
   reviewLink: 'rvl',
   comment: 'cmt',
   workspaceExport: 'wexp',
+  passkey: 'pky',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

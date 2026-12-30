@@ -195,6 +195,7 @@ describe('signing in with a second factor (AUTH-06)', () => {
       status: 'code_required',
       challenge: expect.stringMatching(/^kro_chl_/),
       methods: ['totp', 'recovery_code'],
+      appOff: false,
     });
     expect(await sessionsOf(who.id)).toEqual([]);
     expect(await eventsOf(who.id)).toEqual([]);
@@ -374,7 +375,9 @@ describe('wrong codes at sign-in (AUTH-06)', () => {
     await setWrongCodes(root, who.id, 'recovery_code', 99);
     await expectIncorrect(await sendWrong(who, 'totp'));
     await expectIncorrect(await sendWrong(who, 'recovery_code'));
-    expect(await challengeOf(who)).toMatchObject({ status: 'code_required', methods: [] });
+    expect(await challengeOf(who)).toMatchObject({
+      ...{ status: 'code_required', methods: [], appOff: true },
+    });
   });
 });
 

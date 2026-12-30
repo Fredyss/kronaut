@@ -47,6 +47,10 @@
       "exports": ["m"]
     },
     {
+      "file": "apps/web/src/i18n/account.ts",
+      "exports": ["m"]
+    },
+    {
       "file": "apps/web/src/i18n/analytics.ts",
       "exports": ["m"]
     },
