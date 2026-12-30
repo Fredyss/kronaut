@@ -1,5 +1,5 @@
 -- Workspace provider apps (ADR-0067): the app role reads and writes only the current workspace's rows, never moves a row
--- between workspaces, and still changes only the health of instance rows. Runs as a superuser in one
+-- between workspaces, and still changes only the health of instance rows. The broker's role is held to the same. Runs as a superuser in one
 -- transaction that is rolled back; any failure raises.
 \set ON_ERROR_STOP 1
 \o /dev/null
@@ -40,7 +40,11 @@ INSERT INTO organizations (id, name) VALUES (:ORG, 'Org');
 INSERT INTO workspaces (id, organization_id, name, slug, timezone) VALUES
   (:WA, :ORG, 'A', 'wa', 'Europe/Bratislava'), (:WB, :ORG, 'B', 'wb', 'Europe/Prague');
 INSERT INTO provider_apps (id, provider, client_id, workspace_id) VALUES (:APPB, 'x_com', 'client-b', :WB);
-INSERT INTO provider_apps (id, provider, client_id) VALUES (:APPI, 'x_com', 'client-instance');
+INSERT INTO provider_apps (id, provider, client_id, client_secret_ciphertext, client_secret_nonce,
+  client_secret_wrapped_dek, kek_version) VALUES (:APPI, 'x_com', 'client-instance', '\x01', '\x02', '\x03', 1);
+SELECT pg_temp.must('the flags follow the sealed columns',
+  (SELECT has_client_secret AND NOT has_bot_token FROM provider_apps WHERE id = :APPI)
+  AND (SELECT NOT has_client_secret AND NOT has_bot_token FROM provider_apps WHERE id = :APPB));
 
 SELECT pg_temp.must_fail('a workspace row has no instance host',
   $$INSERT INTO provider_apps (provider, instance_host, client_id, workspace_id)
@@ -116,6 +120,28 @@ SELECT pg_temp.must('without a tenant, instance health still updates and no work
     WHERE id = '00000000-0000-7000-8000-0000000001c1'$$) = 1
   AND pg_temp.touched($$UPDATE provider_apps SET status = 'misconfigured'
     WHERE workspace_id IS NOT NULL$$) = 0);
+RESET ROLE;
+
+SET ROLE kronaut_broker;
+SELECT set_config('app.workspace_id', :WA, false);
+SELECT pg_temp.must('the broker reports the health of an instance app that has a secret',
+  pg_temp.touched($$UPDATE provider_apps SET status = 'misconfigured'
+    WHERE id = '00000000-0000-7000-8000-0000000001c1'$$) = 1
+  AND pg_temp.touched($$UPDATE provider_apps SET status = 'active'
+    WHERE id = '00000000-0000-7000-8000-0000000001c1'$$) = 1);
+SELECT pg_temp.must_fail('the broker cannot change an instance app''s secret',
+  $$UPDATE provider_apps SET client_secret_ciphertext = '\x09'
+    WHERE id = '00000000-0000-7000-8000-0000000001c1'$$, '42501');
+SELECT pg_temp.must_fail('the broker cannot empty an instance app''s secret',
+  $$UPDATE provider_apps SET client_secret_ciphertext = NULL, client_secret_nonce = NULL,
+    client_secret_wrapped_dek = NULL, kek_version = NULL
+    WHERE id = '00000000-0000-7000-8000-0000000001c1'$$, '42501');
+SELECT pg_temp.must_fail('the broker cannot disable an instance app',
+  $$UPDATE provider_apps SET status = 'disabled' WHERE id = '00000000-0000-7000-8000-0000000001c1'$$, '42501');
+SELECT pg_temp.must('the broker cannot change B''s app under A',
+  pg_temp.touched($$UPDATE provider_apps SET kek_version = 9
+    WHERE id = '00000000-0000-7000-8000-0000000001b1'$$) = 0);
+SELECT set_config('app.workspace_id', '', false);
 RESET ROLE;
 
 SET ROLE kronaut_operator;

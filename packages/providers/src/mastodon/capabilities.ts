@@ -11,7 +11,14 @@ const count = z
   .refine(Number.isSafeInteger)
   .optional()
   .catch(undefined);
-const mimeList = z.array(z.string().regex(/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/)).max(200);
+const mimeList = z
+  .array(
+    z
+      .string()
+      .max(100)
+      .regex(/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/),
+  )
+  .max(200);
 
 const instanceConfiguration = z.looseObject({
   configuration: z

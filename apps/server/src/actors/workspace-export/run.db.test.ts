@@ -2,12 +2,13 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { dirname } from 'node:path';
+import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wipeProfile } from '../../access/channels/disconnect.ts';
+import { wipeProfile } from '../../broker-steps/wipe/wipe.ts';
 import { cleanUpExports } from './clean-up.ts';
 import { type ExportDeps, runExport, workspaceExportTask } from './run.ts';
 import type { ExportRef } from './store.ts';
@@ -20,6 +21,7 @@ const FILE = Buffer.from('one picture');
 
 let test: TestDatabase;
 let exports: ExportsDb;
+let brokerDb: Database;
 let tenant: Tenant;
 let mediaId: string;
 let count = 0;
@@ -27,9 +29,11 @@ let count = 0;
 beforeAll(async () => {
   test = await startTestDatabase();
   exports = await startExports(test);
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
 });
 
 afterAll(async () => {
+  await brokerDb?.destroy();
   await exports?.stop();
   await test?.stop();
 });
@@ -335,7 +339,7 @@ describe('an export that is not the only one', () => {
 describe('an export of a workspace whose channel data is wiped', () => {
   async function wipe(): Promise<void> {
     const { workspaceId } = tenant;
-    await exports.db.withTenant(workspaceId, { kind: 'system' }, (trx) =>
+    await brokerDb.withTenant(workspaceId, { kind: 'system' }, (trx) =>
       wipeProfile(trx, { workspaceId, accountId: randomUUID() }),
     );
   }

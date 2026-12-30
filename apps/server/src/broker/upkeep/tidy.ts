@@ -19,9 +19,23 @@ async function dropExpiredSecrets(db: Database, workspaceId: string): Promise<nu
   });
 }
 
+async function dropExpiredConnects(db: Database, workspaceId: string): Promise<number> {
+  return await db.withTenant(workspaceId, { kind: 'system' }, async (trx) => {
+    const { numDeletedRows } = await trx
+      .deleteFrom('channel_connects')
+      .where('workspace_id', '=', workspaceId)
+      .where('expires_at', '<=', sql<Date>`now()`)
+      .executeTakeFirstOrThrow();
+    return Number(numDeletedRows);
+  });
+}
+
 export async function tidyWorkspace(
   { db }: { readonly db: Database },
   { workspaceId }: BrokerInput<'workspace.tidy'>,
 ): Promise<BrokerAnswer<'workspace.tidy'>> {
-  return { webhookSecrets: await dropExpiredSecrets(db, workspaceId) };
+  return {
+    webhookSecrets: await dropExpiredSecrets(db, workspaceId),
+    connects: await dropExpiredConnects(db, workspaceId),
+  };
 }

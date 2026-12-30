@@ -25,6 +25,7 @@ import {
   owner,
   ownerId,
   registerApp,
+  root,
   SYSTEM,
   startConnect,
   stopConnect,
@@ -159,10 +160,16 @@ describe('connect selection', () => {
         { id: '20', displayName: '#chan-20', handle: 'Ada Lounge' },
       ],
     });
-    const stored = await db.withActor(SYSTEM, (trx) =>
-      trx.selectFrom('ephemeral_kv').select('value').where('key', 'like', 'oauth:pick:%').execute(),
+    const stored = await root.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('channel_connects as c')
+        .select(sql<string>`c::text || encode(c.ciphertext, 'escape')`.as('row'))
+        .where('step', '=', 'choice')
+        .execute(),
     );
+    expect(stored.length).toBeGreaterThan(0);
     expect(JSON.stringify(stored)).not.toContain('chan-10');
+    expect(JSON.stringify(stored)).not.toContain(selectionId);
   });
 
   it('offers nothing without an open session at the save', async () => {
@@ -249,11 +256,10 @@ describe('connect selection', () => {
 
   it('expires after its time to live', async () => {
     const selectionId = await offer(['70']);
-    await db.withActor(SYSTEM, (trx) =>
+    await root.withActor(SYSTEM, (trx) =>
       trx
-        .updateTable('ephemeral_kv')
+        .updateTable('channel_connects')
         .set({ expires_at: sql<Date>`now() - interval '1 second'` })
-        .where('key', 'like', 'oauth:pick:%')
         .execute(),
     );
     await expectError(await read(selectionId), 404, 'not_found');

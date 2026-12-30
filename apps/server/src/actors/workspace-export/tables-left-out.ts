@@ -1,6 +1,7 @@
 export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
   'a secret': [
     'account_credentials',
+    'channel_connects',
     'grant_tokens',
     'oauth_codes',
     'provider_app_keys',

@@ -6,21 +6,27 @@ import {
 } from '@kronaut/core';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import { openTransactions, requestAs, type TestRequest } from '../../../base/http/testing.ts';
 import { loadProviderApp } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
 import { whileDemoted } from '../../../testing/lock-wait.ts';
 import {
   admin,
+  adminId,
   app,
   asOwner,
   BASE,
+  broker,
   db,
   editor,
   keyring,
   lines,
   owner,
+  ownerId,
+  permitted,
+  setAdminRole,
   startConnect,
   stopConnect,
   workspaceId,
@@ -40,6 +46,7 @@ const BOTS: Readonly<Record<string, { id: string; username: string }>> = {
 let test: TestDatabase;
 let root: Database;
 const openDuringCall: number[] = [];
+let whileAsking: () => Promise<void> = async () => undefined;
 
 const manifest: ProviderManifest = {
   ...fakeManifest,
@@ -55,6 +62,7 @@ const runtime: ChatRuntime = {
   publish: () => Promise.reject(new Error('not used')),
   async identifyBot(_ctx, token) {
     openDuringCall.push(await openTransactions(db));
+    await whileAsking();
     const bot = BOTS[token];
     if (bot === undefined)
       throw new ProviderFailure({ kind: 'app_config', code: 'bot_token_invalid' });
@@ -117,6 +125,52 @@ afterAll(async () => {
 });
 
 describe('saving a bot token', () => {
+  it('saves nothing for a person who lost the right during the call', async () => {
+    const saved = () =>
+      asOwner(async (trx) => ({
+        apps: await trx.selectFrom('provider_apps').selectAll().orderBy('id').execute(),
+        audits: await trx.selectFrom('audit_events').select('id').orderBy('id').execute(),
+      }));
+    const before = await saved();
+    whileAsking = () => setAdminRole('viewer');
+    try {
+      expect((await saveToken(ROTATED, admin)).status).toBe(403);
+    } finally {
+      whileAsking = async () => undefined;
+      await setAdminRole('admin');
+    }
+    expect(await saved()).toEqual(before);
+  });
+
+  it('saves only what the network was asked about, for the same person, a minute long', async () => {
+    const input = {
+      workspaceId,
+      provider: TELEGRAM,
+      botToken: TOKEN,
+      who: { userId: ownerId, requestId: 'r' },
+    };
+    const save = (other: Partial<typeof input> = {}) =>
+      askForPerson(permitted, broker, 'app.save_bot_token', { ...input, ...other });
+    const refused = { kind: 'not_checked' };
+    expect(await askForPerson(permitted, broker, 'app.check_bot_token', input)).toEqual({
+      result: 'checked',
+    });
+    expect(await save({ botToken: OTHER_BOT })).toEqual(refused);
+    expect(await save({ who: { userId: adminId, requestId: 'r' } })).toEqual(refused);
+    expect(await save({ workspaceId: crypto.randomUUID() })).toEqual(refused);
+    const later = performance.now() + 60_000;
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(later);
+    try {
+      expect(await save()).toEqual(refused);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(await askForPerson(permitted, broker, 'app.check_bot_token', input)).toEqual({
+      result: 'checked',
+    });
+    expect((await save()).kind).not.toBe('not_checked');
+  });
+
   it('asks the network before its transaction opens', async () => {
     openDuringCall.length = 0;
     expect((await saveToken(TOKEN)).status).toBe(200);

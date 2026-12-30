@@ -263,12 +263,13 @@ export function cronTaskList(
       await recordCronRun(db, CRON_TASKS.credentialRefresh, () => refreshExpiring(sweeps));
     },
     [CRON_TASKS.credentialRetention]: async () => {
-      await recordCronRun(db, CRON_TASKS.credentialRetention, async () =>
-        JSON.stringify({
-          ...JSON.parse(await purgeDisconnectedCredentials(db, sweeps.providers)),
-          shortLinks: await purgeShortLinks(db),
-        }),
-      );
+      await recordCronRun(db, CRON_TASKS.credentialRetention, async () => {
+        const shortLinks = await purgeShortLinks(db);
+        return JSON.stringify({
+          ...JSON.parse(await purgeDisconnectedCredentials(sweeps)),
+          shortLinks,
+        });
+      });
     },
     [CRON_TASKS.evergreenFill]: recorded(db, CRON_TASKS.evergreenFill, () => fillEvergreen(sweeps)),
     [CRON_TASKS.idempotencyRetention]: async () => {

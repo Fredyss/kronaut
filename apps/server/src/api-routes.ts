@@ -202,14 +202,14 @@ export function apiRoutes({
     ...channelRoutes({
       db: http.db,
       keys: http.keys,
-      keyring,
+      broker,
       providers,
       publicBaseUrl: http.publicBaseUrl,
       clock: http.clock,
     }),
     ...metaRoutes({
       db: http.db,
-      keyring,
+      broker,
       subjectKey: http.keys.metaSubject,
       publicBaseUrl: http.publicBaseUrl,
     }),

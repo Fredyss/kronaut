@@ -73,7 +73,7 @@ export function channelRoutes(deps: ChannelRouteDeps): BoundRoute[] {
     bindPublicDocument(deps),
     bindList(deps),
     bindConnectable(deps),
-    bindDisconnect(deps.providers),
+    bindDisconnect(deps),
     bindLiveOptions(deps),
     bindSignature(),
     bindShortenLinks(),

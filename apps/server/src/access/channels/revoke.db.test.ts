@@ -1,15 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import type { ProviderError, RevokeInput } from '@kronaut/core';
 import { ProviderFailure } from '@kronaut/core';
 import type { Actor } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { HttpClient } from '@kronaut/egress';
+import type { JobHelpers } from 'graphile-worker';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import type { RevokeJob } from '../../infrastructure/jobs/jobs.ts';
-import { flagAccount } from '../../steps/publish/incidents.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
+import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
 import { auditsAbout } from '../audit/testing.ts';
-import { type RevokeDeps, runRevoke } from './revoke.ts';
+import { type RevokeDeps, revokeTask, runRevoke } from './revoke-job.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 
@@ -17,6 +19,7 @@ let test: TestDatabase;
 let fixture: PublishFixture;
 const revoked: RevokeInput<unknown>[] = [];
 let failure: ProviderError | null = null;
+const brokers: TestBroker[] = [];
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -27,7 +30,8 @@ beforeAll(async () => {
   };
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await Promise.all(brokers.splice(0).map((broker) => broker.stop()));
   revoked.length = 0;
   failure = null;
 });
@@ -38,20 +42,28 @@ afterAll(async () => {
 });
 
 function deps(providers = fixture.deps.providers): RevokeDeps {
-  return { ...fixture.deps, providers, flagAccount };
+  const { keyring, db, deps } = fixture;
+  const broker = startTestBroker(test.brokerUrl, { keyring, providers });
+  brokers.push(broker);
+  return { db, broker: broker.client, logger: deps.logger };
 }
 
 async function disconnected(status = 'disconnected', accountId?: string): Promise<RevokeJob> {
-  accountId ??= await fixture.connectAccount(fixture.appId);
-  return await fixture.owner.withActor(SYSTEM, async (trx) => {
-    await trx.updateTable('social_accounts').set({ status }).where('id', '=', accountId).execute();
-    const credential = await trx
+  const id = accountId ?? (await fixture.connectAccount(fixture.appId));
+  await fixture.owner.withActor(SYSTEM, (trx) =>
+    trx.updateTable('social_accounts').set({ status }).where('id', '=', id).execute(),
+  );
+  return { workspaceId: fixture.workspaceId, accountId: id };
+}
+
+async function credentialOf(accountId: string) {
+  return await fixture.owner.withActor(SYSTEM, (trx) =>
+    trx
       .selectFrom('account_credentials')
       .select(['id', 'version'])
       .where('social_account_id', '=', accountId)
-      .executeTakeFirstOrThrow();
-    return { workspaceId: fixture.workspaceId, id: credential.id, version: credential.version };
-  });
+      .executeTakeFirstOrThrow(),
+  );
 }
 
 describe('credential revoke job', () => {
@@ -63,18 +75,34 @@ describe('credential revoke job', () => {
     expect(revoked[0]?.credentials).toBeTruthy();
   });
 
-  it('skips a channel that was connected again or whose token changed', async () => {
+  it('skips a channel that was connected again or holds no credential', async () => {
     const reconnected = await disconnected('active');
     expect(await runRevoke(deps(), reconnected)).toBe('skipped');
-    const replaced = await disconnected();
-    expect(await runRevoke(deps(), { ...replaced, version: replaced.version + 1 })).toBe('skipped');
+    const emptied = await disconnected();
+    await fixture.owner.withActor(SYSTEM, (trx) =>
+      trx
+        .deleteFrom('account_credentials')
+        .where('social_account_id', '=', emptied.accountId)
+        .execute(),
+    );
+    expect(await runRevoke(deps(), emptied)).toBe('skipped');
     expect(revoked).toEqual([]);
+  });
+
+  it('runs a job queued before the upgrade, which names the credential and its version', async () => {
+    const { workspaceId, accountId } = await disconnected();
+    const task = revokeTask(deps());
+    await task({ workspaceId, ...(await credentialOf(accountId)) }, {} as JobHelpers);
+    expect(revoked).toHaveLength(1);
+    await task({ workspaceId, id: randomUUID(), version: 1 }, {} as JobHelpers);
+    await task({ workspaceId }, {} as JobHelpers);
+    expect(revoked).toHaveLength(1);
   });
 
   it('retries an outage and gives up on a refusal', async () => {
     const job = await disconnected();
     failure = { kind: 'transient', detail: 'http_503' };
-    await expect(runRevoke(deps(), job)).rejects.toThrow('transient');
+    await expect(runRevoke(deps(), job)).rejects.toThrow('could not revoke the token now');
     failure = { kind: 'permanent', code: 'unauthorized_client' };
     expect(await runRevoke(deps(), job)).toBe('refused');
   });

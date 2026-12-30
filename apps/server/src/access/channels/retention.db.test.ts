@@ -6,12 +6,16 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { idleCronDeps } from '../../actors/media/testing/db.ts';
-import { createProviderRegistry } from '../../base/providers/providers.ts';
+import { askBroker } from '../../base/broker/ask.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
+import { createProviderRegistry, type ProviderRegistry } from '../../base/providers/providers.ts';
 import { cronTaskList } from '../../cron.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
+import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
-import { DISCONNECTED_CREDENTIAL_DAYS, purgeDisconnectedCredentials } from './retention.ts';
+import { purgeDisconnectedCredentials } from './retention.ts';
+import { DISCONNECTED_CREDENTIAL_DAYS } from './retention-rules.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const RETAINED = 'retained';
@@ -19,14 +23,29 @@ const RETAINED = 'retained';
 let test: TestDatabase;
 let fixture: PublishFixture;
 let retainedApp: string;
+let broker: TestBroker;
+let providers: ProviderRegistry;
 
 beforeAll(async () => {
   test = await startTestDatabase();
   fixture = await startPublishFixture(test, 'ws-credential-retention');
   retainedApp = await fixture.createApp('retained-client', RETAINED);
+  const { fake, keyring } = fixture;
+  const retained = {
+    ...fake.manifest,
+    id: RETAINED,
+    dataRetention: { disconnectedDays: 7, lapsedDays: 30 },
+  };
+  providers = createProviderRegistry(
+    [fake.manifest, retained],
+    [fake.runtime, { ...fake.runtime, id: RETAINED }],
+    () => ({}) as HttpClient,
+  );
+  broker = startTestBroker(test.brokerUrl, { keyring, providers });
 });
 
 afterAll(async () => {
+  await broker?.stop();
   await fixture?.stop();
   await test?.stop();
 });
@@ -62,20 +81,10 @@ async function withCredentials(): Promise<string[]> {
 }
 
 async function runRetention(): Promise<unknown> {
-  const { fake } = fixture;
-  const retained = {
-    ...fake.manifest,
-    id: RETAINED,
-    dataRetention: { disconnectedDays: 7, lapsedDays: 30 },
-  };
-  const providers = createProviderRegistry(
-    [fake.manifest, retained],
-    [fake.runtime, { ...fake.runtime, id: RETAINED }],
-    () => ({}) as HttpClient,
-  );
   const tasks = cronTaskList(fixture.db, pino({ level: 'silent' }), {
     ...fixture.deps,
     ...idleCronDeps(),
+    broker: broker.client,
     providers,
   });
   await tasks[CRON_TASKS.credentialRetention]?.({}, {} as JobHelpers);
@@ -218,8 +227,8 @@ describe('credential retention', () => {
       await account('disconnected', drop),
       await account('disconnected', drop),
     ].sort();
-    const providers = createProviderRegistry([], [], () => ({}) as HttpClient);
-    const counts = JSON.parse(await purgeDisconnectedCredentials(fixture.db, providers, 2));
+    const run = { ...fixture.deps, broker: broker.client, providers };
+    const counts = JSON.parse(await purgeDisconnectedCredentials(run, 2));
     expect(counts).toMatchObject({ credentials: 3 });
     expect(await deletionsOf(expired)).toEqual(expired.map(deletedFor));
   });
@@ -257,6 +266,21 @@ describe('credential retention beside another change of the channel', () => {
     expect(counts).toMatchObject({ credentials: 0 });
     expect(await withCredentials()).toContain(id);
     expect(await deletionsOf([id])).toEqual([]);
+  });
+});
+
+describe('a channel the app names too early', () => {
+  it.each([
+    ['credentials', 'disconnected', DISCONNECTED_CREDENTIAL_DAYS - 1],
+    ['credentials', 'active', DISCONNECTED_CREDENTIAL_DAYS + 1],
+    ['all', 'active', DISCONNECTED_CREDENTIAL_DAYS + 1],
+  ] as const)('keeps its data when %s is asked for while it is %s', async (what, status, age) => {
+    const accountId = await account(status, age);
+    const { workspaceId } = fixture;
+    const input = { workspaceId, accountId, what, correlationId: crypto.randomUUID() };
+    const nothing = { due: false, credentials: 0 };
+    expect(await askBroker(broker.client, 'channel.drop_data', input)).toEqual(nothing);
+    expect(await withCredentials()).toContain(accountId);
   });
 });
 
@@ -308,5 +332,15 @@ describe('provider data retention', () => {
     expect(credentials).toEqual(
       expect.arrayContaining([cases.recentDisconnect, cases.recentLapse, cases.otherProvider]),
     );
+  });
+  it('deletes nothing while the broker is down, and everything on the next run', async () => {
+    const id = await account('needs_reauth', 31, RETAINED);
+    const destination = await withData(id, RETAINED);
+    const down: BrokerClient = { call: async () => ({ kind: 'not_started' }) };
+    const run = { ...fixture.deps, broker: down, providers };
+    await purgeDisconnectedCredentials(run).catch(() => undefined);
+    expect(await stateOf(id, destination)).toMatchObject({ data: [1, 1, 1], audits: 0 });
+    expect(await runRetention()).toMatchObject({ purgedAccounts: 1 });
+    expect(await stateOf(id, destination)).toMatchObject({ data: [0, 0, 0], audits: 1 });
   });
 });

@@ -70,6 +70,12 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     text_font: 'inter',
   },
   brands: { slug: 'brand', website_url: 'https://brand.example.test' },
+  channel_connects: {
+    step: 'callback',
+    provider: 'mastodon',
+    token_hash: () => randomBytes(32),
+    session_hash: () => randomBytes(32),
+  },
   comments: {
     author_grant_id: null,
     review_link_id: null,

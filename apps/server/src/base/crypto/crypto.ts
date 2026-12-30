@@ -6,7 +6,6 @@ export type KeyPurpose =
   | 'review-token/v1'
   | 'reset-token/v1'
   | 'oauth-state/v1'
-  | 'oauth-pending/v1'
   | 'meta-subject/v1'
   | 'rate-ip/v1'
   | 'login-attempt/v1'

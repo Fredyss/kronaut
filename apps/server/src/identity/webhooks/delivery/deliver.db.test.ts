@@ -5,7 +5,10 @@ import { EgressError, type EgressResponse, type HttpClient } from '@kronaut/egre
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { BrokerClient } from '../../../base/broker/client.ts';
+import type { BrokerInput } from '../../../base/broker/actions.ts';
+import { type BrokerClient, createBrokerClient, inProcess } from '../../../base/broker/client.ts';
+import { createDispatch } from '../../../base/broker/dispatch.ts';
+import { deliverWebhook } from '../../../broker/webhooks/deliver.ts';
 import { signatureOf } from '../../../broker/webhooks/sign.ts';
 import { channelExpiringEvent } from '../channel-events.ts';
 import { writeWebhookEvent } from '../events.ts';
@@ -68,6 +71,17 @@ beforeEach(() => {
   seen.length = 0;
   replies.clear();
 });
+
+function brokerThatCannotRead(): BrokerClient {
+  const { keyring, logger } = fixture;
+  const withTenant = () => Promise.reject(new Error('the database is gone'));
+  const sending = { db: { ...fixture.db, withTenant }, keyring, logger, http, now: () => NOW };
+  const handlers = {
+    'webhook.deliver': (input: BrokerInput<'webhook.deliver'>, signal: AbortSignal) =>
+      deliverWebhook(sending, input, signal),
+  };
+  return createBrokerClient(inProcess(createDispatch(handlers, logger)));
+}
 
 function reply(target: { readonly url: string }, ...answers: (number | Error)[]): void {
   replies.set(target.url, [...(replies.get(target.url) ?? []), ...answers]);
@@ -290,8 +304,13 @@ describe('delivery', () => {
     expect(await delivery(eventId)).toMatchObject({ state: 'delivered', attempt_count: 1 });
   });
 
-  it('gives an attempt back and stops when the broker goes away during a run', async () => {
-    const target = await endpoint('broker-stops');
+  it.each<[string, () => BrokerClient]>([
+    ['goes away', () => ({ call: async () => ({ kind: 'not_started' }) })],
+    ['refuses', () => ({ call: async () => ({ kind: 'refused', reason: 'invalid_request' }) })],
+    ['cannot read its database', brokerThatCannotRead],
+  ])('gives an attempt back and stops when the broker %s during a run', async (what, failing) => {
+    const target = await endpoint(`broker-stops-${what.replaceAll(' ', '-')}`);
+    const failingBroker = failing();
     const events: string[] = [];
     for (let n = 0; n < 10; n++) events.push(await testEvent(target));
     const [last = ''] = events;
@@ -308,7 +327,7 @@ describe('delivery', () => {
       call: async (name, input) => {
         if (name === 'ping') return await fixture.broker.call(name, input);
         asked++;
-        return { kind: 'not_started' };
+        return await failingBroker.call(name, input);
       },
     };
     await deliverWebhooks({ ...deps, broker });

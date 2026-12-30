@@ -267,6 +267,14 @@ describe('mastodon connect', () => {
     expect(old.capabilities).toEqual({ instance: {}, fetchedAt: TEST_NOW.toString() });
   });
 
+  it('leaves out file types too long to be real, so a server cannot fill the memory', async () => {
+    const supported_mime_types = ['image/jpeg', `image/${'x'.repeat(100)}`];
+    const json = { configuration: { media_attachments: { supported_mime_types } } };
+    const http = scriptedHttp([token(), me(null), { url: `${ORIGIN}/api/v2/instance`, json }]);
+    const account = await finish(http, { code: 'CODE-1' });
+    expect(account.capabilities).toEqual({ instance: {}, fetchedAt: TEST_NOW.toString() });
+  });
+
   it('maps invalid_client to app_config, other refusals to permanent and 5xx to transient', async () => {
     for (const status of [400, 401]) {
       const http = scriptedHttp([token(status, { error: 'invalid_client' })]);

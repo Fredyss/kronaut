@@ -12,10 +12,12 @@ import { accessExempt, createHttpApp, deriveHttpKeys } from '../../base/http/pip
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
+import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
 import { registerSecretApp } from '../cli/provider-apps.ts';
 import { runMetaLifecycle } from './lifecycle.ts';
 import { META_BODY_LIMITS, metaRoutes } from './routes.ts';
 import { requestHash } from './signed-request.ts';
+import { reconnectAccount, seedAccount } from './testing.ts';
 
 const BASE = 'https://kronaut.example.test';
 const SYSTEM: Actor = { kind: 'system' };
@@ -31,7 +33,9 @@ let db: Database;
 let root: Database;
 let operator: Database;
 let app: Hono;
-let freshApp: () => Hono;
+let broker: TestBroker;
+const brokers: TestBroker[] = [];
+let freshApp: () => Promise<Hono>;
 let igApp: string;
 const lines: string[] = [];
 const signedRequests: string[] = [];
@@ -119,49 +123,6 @@ async function provisionWorkspaces(): Promise<void> {
   }
 }
 
-interface Fixture {
-  readonly label: string;
-  readonly workspace: number;
-  readonly provider: string;
-  readonly appId: string;
-  readonly accountId: string;
-  readonly subjectId: string | null;
-}
-
-async function seedAccount(fixture: Fixture): Promise<void> {
-  const workspaceId = workspaces[fixture.workspace] ?? '';
-  await root.withActor(CLI, async (trx) => {
-    const { id } = await trx
-      .insertInto('social_accounts')
-      .values({
-        workspace_id: workspaceId,
-        provider: fixture.provider,
-        provider_app_id: fixture.appId,
-        provider_account_id: fixture.accountId,
-        provider_subject_id: fixture.subjectId,
-        account_kind: 'page',
-        handle: `${fixture.label}-handle`,
-        display_name: `${fixture.label} name`,
-        profile_url: `https://www.example.test/${fixture.label}`,
-      })
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    accounts[fixture.label] = id;
-    await trx
-      .insertInto('account_credentials')
-      .values({
-        workspace_id: workspaceId,
-        social_account_id: id,
-        kind: 'page_token',
-        ciphertext: Buffer.from('x'),
-        nonce: Buffer.from('x'),
-        wrapped_dek: Buffer.from('x'),
-        kek_version: 1,
-      })
-      .execute();
-  });
-}
-
 beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
@@ -183,10 +144,13 @@ beforeAll(async () => {
       .execute(),
   );
   const keys = deriveHttpKeys(randomBytes(32));
-  const deps = { db, keyring, subjectKey: keys.metaSubject, publicBaseUrl: BASE };
+  const deps = { db, subjectKey: keys.metaSubject, publicBaseUrl: BASE };
+  const url = test.brokerUrl;
   const http = { db, keys, logger, clock: () => Temporal.Now.instant(), publicBaseUrl: BASE };
-  freshApp = () =>
-    createHttpApp(
+  freshApp = async () => {
+    broker = startTestBroker(url, { keyring, logger });
+    brokers.push(broker);
+    return createHttpApp(
       {
         ...http,
         readiness: async () => true,
@@ -194,9 +158,10 @@ beforeAll(async () => {
         authenticate,
         guardSession,
       },
-      metaRoutes(deps),
+      metaRoutes({ ...deps, broker: broker.client }),
     );
-  app = freshApp();
+  };
+  app = await freshApp();
   await provisionWorkspaces();
   const facebook = { provider: 'facebook', appId: fb };
   const byAccount = { accountId: USER_ID, subjectId: null };
@@ -207,7 +172,8 @@ beforeAll(async () => {
     { ...byAccount, label: 'ig', workspace: 0, provider: 'instagram', appId: ig },
     { ...byAccount, label: 'th', workspace: 1, provider: 'threads', appId: th },
   ]) {
-    await seedAccount(fixture);
+    const { workspace, ...channel } = fixture;
+    accounts[fixture.label] = await seedAccount(root, workspaces[workspace] ?? '', channel);
   }
 });
 
@@ -219,6 +185,7 @@ afterEach(() => {
 });
 
 afterAll(async () => {
+  await Promise.all(brokers.map((one) => one.stop()));
   await Promise.all([db?.destroy(), root?.destroy(), operator?.destroy()]);
   await test?.stop();
 });
@@ -278,6 +245,18 @@ describe('meta data deletion', () => {
     expect(huge.status).toBe(413);
   });
 
+  it('returns the same code when the signature is only written differently (HOOK-01)', async () => {
+    const signed = sign(payload({ issued_at: 1_798_000_009 }), FB_SECRET);
+    const [signature = '', body] = signed.split('.');
+    const last = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const other = last[last.indexOf(signature.at(-1) ?? '') + 1];
+    const variants = [`${signature}=.${body}`, `${signature.slice(0, -1)}${other}.${body}`];
+    signedRequests.push(...variants);
+    const code = await requestDeletion(signed);
+    expect(code).toHaveLength(20);
+    for (const variant of variants) expect(await requestDeletion(variant)).toBe(code);
+  });
+
   it('returns the same code for a replayed request (HOOK-01)', async () => {
     const signed = sign(payload(), FB_SECRET);
     const code = await requestDeletion(signed);
@@ -294,8 +273,8 @@ describe('meta data deletion', () => {
     const code = await requestDeletion(signed);
     expect(await status(code)).toBe('Kronaut received your request and is deleting your data.');
     const { id } = await requestRow('facebook', 'deletion', signed);
-    expect(await runMetaLifecycle(db, id)).toBe(2);
-    expect(await runMetaLifecycle(db, id)).toBeNull();
+    expect(await runMetaLifecycle({ db, broker: broker.client }, id)).toBe(2);
+    expect(await runMetaLifecycle({ db, broker: broker.client }, id)).toBeNull();
     for (const label of ['fbA', 'fbB']) {
       expect(await account(label)).toEqual({
         status: 'disconnected',
@@ -320,6 +299,7 @@ describe('meta data deletion', () => {
       [accounts.fbA, accounts.fbB].sort(),
     );
     expect(await status(code)).toBe('Done. Kronaut deleted the data of 2 channels.');
+    await reconnectAccount(root, accounts.fbA ?? '', USER_ID);
     await root.withActor(CLI, (trx) =>
       trx
         .updateTable('meta_lifecycle_requests')
@@ -327,7 +307,11 @@ describe('meta data deletion', () => {
         .where('id', '=', id)
         .execute(),
     );
-    expect(await runMetaLifecycle(db, id)).toBe(2);
+    expect(await runMetaLifecycle({ db, broker: broker.client }, id)).toBe(2);
+    expect(await account('fbA'), 'connected again meanwhile').toMatchObject({
+      status: 'active',
+      credentials: 1,
+    });
     expect(await requestRow('facebook', 'deletion', signed)).toMatchObject({ matched: 2 });
     expect(await status(code, 'de-AT, sk;q=0.8, cs;q=0.5')).toBe(
       'Hotovo. Kronaut vymazal údaje z 2 kanálov.',
@@ -342,7 +326,7 @@ describe('meta data deletion', () => {
     const response = await callback('instagram/deauthorize', signed);
     expect(response.status).toBe(204);
     const { id } = await requestRow('instagram', 'deauthorize', signed);
-    expect(await runMetaLifecycle(db, id)).toBe(1);
+    expect(await runMetaLifecycle({ db, broker: broker.client }, id)).toBe(1);
     expect(await account('ig')).toMatchObject({
       status: 'needs_reauth',
       status_reason: 'auth_revoked',
@@ -372,7 +356,8 @@ describe('meta data deletion', () => {
   it('records the credentials it deletes of a channel that is no longer active, once', async () => {
     const accountId = '555';
     const at = { workspace: 0, provider: 'instagram', appId: igApp };
-    await seedAccount({ ...at, label: 'left', accountId, subjectId: null });
+    const { workspace, ...left } = { ...at, label: 'left', accountId, subjectId: null };
+    accounts.left = await seedAccount(root, workspaces[workspace] ?? '', left);
     const { numUpdatedRows } = await root.withActor(CLI, (trx) =>
       trx
         .updateTable('social_accounts')
@@ -385,7 +370,7 @@ describe('meta data deletion', () => {
       const signed = sign(payload({ user_id: accountId, issued_at }), IG_SECRET);
       expect((await callback('instagram/deauthorize', signed)).status).toBe(204);
       const { id } = await requestRow('instagram', 'deauthorize', signed);
-      expect(await runMetaLifecycle(db, id)).toBe(0);
+      expect(await runMetaLifecycle({ db, broker: broker.client }, id)).toBe(0);
       expect(await account('left')).toMatchObject({ status: 'disconnected', credentials: 0 });
     }
     expect(await audited('channel.credentials_deleted', ['left'])).toEqual([accounts.left]);
@@ -399,7 +384,7 @@ describe('meta data deletion', () => {
     const response = await callback('threads/deletion', signed);
     expect(response.status).toBe(200);
     const { id } = await requestRow('threads', 'deletion', signed);
-    expect(await runMetaLifecycle(db, id)).toBe(1);
+    expect(await runMetaLifecycle({ db, broker: broker.client }, id)).toBe(1);
     expect(await account('th')).toMatchObject({
       status: 'disconnected',
       status_reason: 'data_deletion_requested',
@@ -409,7 +394,7 @@ describe('meta data deletion', () => {
 
   it('refuses a network without exactly one usable app', async () => {
     const refused = async (provider: string, secret: string) => {
-      const response = await freshApp().request(`${BASE}/v1/meta/${provider}/deletion`, {
+      const response = await (await freshApp()).request(`${BASE}/v1/meta/${provider}/deletion`, {
         method: 'POST',
         headers: FORM,
         body: new URLSearchParams({ signed_request: sign(payload(), secret) }).toString(),
@@ -454,7 +439,7 @@ describe('meta data deletion', () => {
         ])
         .execute(),
     );
-    const response = await freshApp().request(`${BASE}/v1/meta/instagram/deauthorize`, {
+    const response = await (await freshApp()).request(`${BASE}/v1/meta/instagram/deauthorize`, {
       method: 'POST',
       headers: FORM,
       body: new URLSearchParams({ signed_request: sign(payload(), IG_SECRET) }).toString(),
@@ -466,7 +451,7 @@ describe('meta data deletion', () => {
     const signed = sign(payload({ user_id: '404' }), IG_SECRET);
     expect((await callback('instagram/deauthorize', signed)).status).toBe(204);
     const { id } = await requestRow('instagram', 'deauthorize', signed);
-    expect(await runMetaLifecycle(db, id)).toBe(0);
+    expect(await runMetaLifecycle({ db, broker: broker.client }, id)).toBe(0);
     expect((await requestRow('instagram', 'deauthorize', signed)).completed_at).not.toBeNull();
     const key = `meta:${id}`;
     await root.withActor(CLI, (trx) => sql`select graphile_worker.remove_job(${key})`.execute(trx));

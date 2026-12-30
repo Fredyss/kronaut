@@ -120,6 +120,8 @@ export function createTestInstance({
           : brokerHandlers({
               db: brokerDb,
               keyring,
+              providers,
+              publicBaseUrl: BASE,
               logger,
               now: brokerClock,
               webhookHttp,
