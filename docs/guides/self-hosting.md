@@ -104,6 +104,8 @@ These are the dashboard names as of 2026-10-24. Sources:
    | `kronaut` | `example.com` | `http://app:3000` |
    | `media` | `example.com` | `http://media:3000` |
 
+5. Let nothing in front of `media.example.com` add `X-Frame-Options` or a `frame-ancestors` policy to its answers. "Download" fetches a file in a hidden frame, and Safari's engine refuses it with such a header. In Cloudflare, leave **Add security headers** off under **Rules > Settings > Managed Transforms**, because it adds that header ([Cloudflare's page](https://developers.cloudflare.com/rules/transform/managed-transforms/reference/), checked 2026-12-30).
+
 ### Direct media
 
 Cloudflare's Free, Pro and Business plans don't allow video through their network without one of its paid services ([Cloudflare's page](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/), checked 2026-12-27). If you publish video, let `media.example.com` reach your server directly. The app stays behind the tunnel and Access. The cost: anyone can look up your server's address, and ports 80 and 443 are open, so nothing else on the server may use them.
@@ -117,6 +119,7 @@ The `media-tls` container (Caddy) gets a certificate from Let's Encrypt or ZeroS
 
 - **Limits:** at most 128 downloads run at the same time and the rest wait, so a burst of requests can't use up the server's memory. A download is cut off after 15 minutes, waiting included, so the largest video (300 MB) needs about 3 Mbit/s of upload speed for each network that fetches it at the same time. A flood, or many slow downloads at once, can still slow down or stop media while it lasts; the app is behind the tunnel and isn't on this address.
 - **Your own `compose.override.yaml`:** Docker stops reading it by itself once `COMPOSE_FILE` is set. Add `:compose.override.yaml` at the end if you use one.
+- **A proxy of your own in front:** the rule about frame headers in [Tunnel](#tunnel) holds for it too.
 - **Turn it off:** take `compose.media.yaml` out of `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`, delete the `A` record, add the `media` route from [Tunnel](#tunnel) back and close ports 80 and 443.
 
 ### Access
@@ -470,6 +473,7 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
   - Run `docker compose logs cloudflared`. "Provided Tunnel token is not valid" means the token file is wrong: rewrite it as in step 3, rerun `init-secrets.sh`, then run `docker compose restart cloudflared`.
   - Check that the route Service URLs are exactly `http://app:3000` and `http://media:3000`. With [direct media](#direct-media) there is no `media` route.
   - `cloudflared` waits for `app` to be healthy, so check `docker compose ps` first.
+- **"Download" always says that the file couldn't be downloaded:** check that your browser reaches `https://media.example.com/m/x`, which answers 404. If it fails only in Safari, something in front of that address adds a frame header; see [Tunnel](#tunnel).
 - **`migrate` fails:** run `docker compose logs migrate`.
   - `password authentication failed`: the secrets were regenerated after the database volume was created. The init script in `postgres-init/` creates the login roles only on the volume's first start. Restore the old `secrets/`, or, on a stack with no data yet, run `docker compose down -v` and start again.
   - A checksum error is a real migration problem. Don't edit the schema by hand.
