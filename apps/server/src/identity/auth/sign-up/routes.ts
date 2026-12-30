@@ -11,12 +11,14 @@ import { EMAIL_MAX_LENGTH, normalizeEmail } from '../email.ts';
 import { recordEvent } from '../events.ts';
 import { isInstanceAdmin } from '../instance-admins.ts';
 import { setSessionCookie } from '../open-session.ts';
-import { replacePassword } from '../replace-password.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
 import { lockAccount } from '../second-factor/account.ts';
 import { lookupLogin } from '../store.ts';
-import { actAs, insertOwner, NAME_MAX_LENGTH, slugify } from './new-owner.ts';
+import { actAs, IANA_TZ, insertOwner, NAME_MAX_LENGTH, slugify } from './new-owner.ts';
+import { replacePassword } from './replace-password.ts';
 
+const NAME_SENT_MAX_LENGTH = 500;
+const CONTROL = /\p{Cc}/u;
 const SLUG_NAME_LENGTH = 40;
 const SLUG_SUFFIX_BYTES = 6;
 const EMAIL = z.email().max(EMAIL_MAX_LENGTH);
@@ -45,15 +47,15 @@ const signUpRoute = defineRoute({
   action: null,
   body: z.object({
     password: z.string().max(LOGIN_PASSWORD_MAX_LENGTH),
-    workspace: z.string().trim().min(1).max(NAME_MAX_LENGTH).optional(),
-    timezone: z.string().max(64).refine(isTimeZone),
+    workspace: z.string().max(NAME_SENT_MAX_LENGTH).optional(),
+    timezone: z.string().max(64),
     locale: z.enum(locales),
   }),
   response: z.undefined(),
   status: 204,
   summary: 'Make my own account and workspace',
   description:
-    'Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has none. 403 when people can not sign up by themselves here.',
+    'Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has no valid name for it. A `timezone` that the server does not know becomes UTC. 403 when people can not sign up by themselves here.',
   tags: ['auth'],
 });
 
@@ -63,14 +65,23 @@ function hasAccount(): HttpError {
   return new HttpError('conflict', 'This address already has an account: sign in.');
 }
 
-function isTimeZone(value: string): boolean {
-  if (!/^[A-Za-z]/.test(value)) return false;
+// The browser names the zone and the person never chose it, so one that the database doesn't take isn't their mistake.
+function timeZoneFrom(value: string): string {
+  if (!IANA_TZ.test(value)) return 'UTC';
   try {
-    Temporal.Now.zonedDateTimeISO(value);
-    return true;
+    return Temporal.Now.zonedDateTimeISO(value).timeZoneId;
   } catch {
-    return false;
+    return 'UTC';
   }
+}
+
+function workspaceName(value: string | undefined): string {
+  const name = value?.normalize('NFC').trim() ?? '';
+  const isValid = name !== '' && [...name].length <= NAME_MAX_LENGTH && !CONTROL.test(name);
+  if (isValid) return name;
+  throw new HttpError('unprocessable', `A name of 1 to ${NAME_MAX_LENGTH} characters is needed.`, {
+    details: [{ path: 'workspace', code: 'name_invalid' }],
+  });
 }
 
 function vouchedFor(deps: AuthDeps, ctx: RequestContext): string | null {
@@ -94,16 +105,12 @@ async function newAccount(
   ctx: RequestContext,
   { email, workspace, timezone, locale }: Person,
 ): Promise<string> {
-  if (workspace === undefined) {
-    throw new HttpError('unprocessable', 'A new account needs a workspace name.', {
-      details: [{ path: 'workspace', code: 'required' }],
-    });
-  }
+  const name = workspaceName(workspace);
   const { userId, workspaceId } = await insertOwner(trx, {
-    ...{ email, timezone: Temporal.Now.zonedDateTimeISO(timezone).timeZoneId, locale },
+    ...{ email, timezone: timeZoneFrom(timezone), locale },
     name: nameFrom(email),
-    workspace: workspace.normalize('NFC'),
-    slug: slugFor(workspace),
+    workspace: name,
+    slug: slugFor(name),
   });
   const detail = { workspace_id: workspaceId };
   await recordEvent(trx, ctx, { kind: 'user.signed_up', userId, detail });

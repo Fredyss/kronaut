@@ -1,6 +1,6 @@
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { errorCode } from '../../../base/api/errors.ts';
@@ -11,6 +11,8 @@ import { AuthLayout } from '../auth-layout.tsx';
 import { rememberAccountHere } from './has-account.ts';
 import { PasswordStep, WorkspaceStep } from './sign-up-form.tsx';
 import { signUpOffer } from './sign-up-offer.ts';
+
+const route = getRouteApi('/sign-up');
 
 interface ScreenProps {
   readonly title: string;
@@ -37,10 +39,12 @@ function Screen({ title, step, text, children }: ScreenProps) {
 }
 
 function ToSignIn() {
+  const { next } = route.useSearch();
   return (
     <p className="text-center text-muted-foreground text-sm">
       <Link
         to="/login"
+        search={{ reason: 'has_account', ...(next === undefined ? {} : { next }) }}
         onClick={rememberAccountHere}
         className="text-foreground underline underline-offset-4"
       >

@@ -154,6 +154,18 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
     for (const secret of [email, PASSWORD]) expect(lines.join('')).not.toContain(secret);
   });
 
+  it.each(['EST5EDT', 'Etc/Unknown', '+02:00', ''])(
+    'starts in UTC when the browser names the time zone "%s"',
+    async (timezone) => {
+      const email = newAddress();
+      expect((await signUp(email, { body: { ...BODY, timezone } })).status).toBe(204);
+      const zones = await asOwner(sql`
+      select w.timezone from memberships m join workspaces w on w.id = m.workspace_id
+        join users u on u.id = m.user_id where u.email_normalized = ${email}`);
+      expect(zones).toEqual([{ timezone: 'UTC' }]);
+    },
+  );
+
   it('ignores an address in the request', async () => {
     const [email, other] = [newAddress(), newAddress()];
     const response = await signUp(email, { body: { ...BODY, email: other } });
@@ -210,6 +222,9 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
   it.each([
     ['a short password', { ...BODY, password: 'short' }],
     ['no workspace name', { ...BODY, workspace: undefined }],
+    ['an empty workspace name', { ...BODY, workspace: '   ' }],
+    ['a control character in the name', { ...BODY, workspace: 'a\u0000b' }],
+    ['a name that is too long once normalized', { ...BODY, workspace: '\u0958'.repeat(120) }],
   ])('makes nothing with %s', async (_what, body) => {
     const email = newAddress();
     const response = await signUp(email, { body });
@@ -253,15 +268,9 @@ describe('who can not sign up (AUTH-09)', () => {
     await refused(newAddress(), { origin: 'https://evil.example' });
   });
 
-  it.each([
-    ['workspace', { ...BODY, workspace: '   ' }],
-    ['timezone', { ...BODY, timezone: '+02:00' }],
-    ['timezone', { ...BODY, timezone: 'Mars/Base' }],
-    ['locale', { ...BODY, locale: 'de' }],
-  ])('needs a valid %s', async (_field, body) => {
+  it('needs a known language', async () => {
     const email = newAddress();
-    const { status } = await signUp(email, { body });
-    expect([400, 422]).toContain(status);
+    expect((await signUp(email, { body: { ...BODY, locale: 'de' } })).status).toBe(400);
     expect(await accounts(email)).toEqual([]);
   });
 });

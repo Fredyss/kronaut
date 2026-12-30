@@ -369,7 +369,7 @@ export const authSignUpOffer = <ThrowOnError extends boolean = true>(options?: O
 /**
  * Make my own account and workspace
  *
- * Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has none. 403 when people can not sign up by themselves here.
+ * Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has no valid name for it. A `timezone` that the server does not know becomes UTC. 403 when people can not sign up by themselves here.
  */
 export const authSignUp = <ThrowOnError extends boolean = true>(options: Options<AuthSignUpData, ThrowOnError>): RequestResult<AuthSignUpResponses, AuthSignUpErrors, ThrowOnError> => (options.client ?? client).post<AuthSignUpResponses, AuthSignUpErrors, ThrowOnError>({
     url: '/v1/auth/sign-up',

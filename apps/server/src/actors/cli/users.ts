@@ -7,7 +7,12 @@ import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../identity/auth/email.ts';
 import { issueResetToken, resetLink } from '../../identity/auth/one-time-tokens/reset-token.ts';
 import { restoreMark } from '../../identity/auth/one-time-tokens/restore-mark.ts';
 import { revokeAllSessions } from '../../identity/auth/revoke-sessions.ts';
-import { insertOwner, NAME_MAX_LENGTH, slugify } from '../../identity/auth/sign-up/new-owner.ts';
+import {
+  IANA_TZ,
+  insertOwner,
+  NAME_MAX_LENGTH,
+  slugify,
+} from '../../identity/auth/sign-up/new-owner.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { CommandError, UsageError } from './errors.ts';
@@ -49,7 +54,6 @@ interface LoginRow {
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const IANA_TZ = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/;
 const EMAIL = /^[^\s@]+@[^\s@]+$/;
 
 function text(label: string, value: string): string {

@@ -1,12 +1,13 @@
 import { createApiClient } from '@kronaut/sdk';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+import { onlineManager } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import type { Me } from '../../base/api/me.ts';
-import { COLD, warmUp } from '../../composer/compose/testing.tsx';
+import { ME_KEY, type Me } from '../../base/api/me.ts';
+import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
 type Factor = Me['secondFactor'];
 
@@ -44,6 +45,7 @@ interface Mounted {
   readonly items?: readonly object[];
   readonly host?: string | null;
   readonly replies?: Replies;
+  readonly me?: () => Response | Promise<Response> | undefined;
   readonly list?: () => Response | Promise<Response>;
   readonly strict?: boolean;
 }
@@ -62,9 +64,14 @@ export function openPage(
   path: string,
   { factor, items = [], host = 'k.example.test', ...rest }: Mounted,
 ) {
-  const { replies, strict = false, list = () => Response.json({ host, items }) } = rest;
+  const {
+    replies,
+    me = () => undefined,
+    strict = false,
+    list = () => Response.json({ host, items }),
+  } = rest;
   const sent: { readonly path: string; readonly body: unknown }[] = [];
-  let current = factor;
+  let current: Factor | null = factor;
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
@@ -77,22 +84,28 @@ export function openPage(
       }
       if (url === 'passkeys') return await list();
       if (url !== '/v1/me') return failure(404, 'not_found');
-      return Response.json({
-        user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
-        secondFactor: current,
-        workspaces: [],
-        closedWorkspaces: [],
-      });
+      const instead = me();
+      if (instead !== undefined) return await instead;
+      if (current === null) return failure(401, 'unauthenticated');
+      return meIn('en', current);
     },
   });
   const history = createMemoryHistory({ initialEntries: [path] });
   const { router, queryClient } = createApp(client, history);
   const app = <App router={router} queryClient={queryClient} client={client} />;
   render(strict ? <StrictMode>{app}</StrictMode> : app);
-  const become = (next: Factor) => {
+  const become = (next: Factor | null) => {
     current = next;
   };
-  return { history, sent, become };
+  // As the window does when it gets the focus back after a while.
+  const askAgain = () => queryClient.refetchQueries({ queryKey: ME_KEY });
+  return { history, sent, become, askAgain };
+}
+
+// The same person after a change of the language in another tab.
+export function meIn(locale: string, secondFactor: Factor): Response {
+  const user = { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale };
+  return Response.json({ user, secondFactor, workspaces: [], closedWorkspaces: [] });
 }
 
 export async function click(name: string | RegExp): Promise<void> {
@@ -101,7 +114,52 @@ export async function click(name: string | RegExp): Promise<void> {
   fireEvent.click(button);
 }
 
+export async function changePassword(): Promise<HTMLElement> {
+  await click('Change password');
+  const card = screen.getByRole('region', { name: 'Password' });
+  for (const [label, value] of [
+    ['Current password', 'old password'],
+    ['New password', 'a much longer secret'],
+    ['Repeat new password', 'a much longer secret'],
+  ] as const) {
+    // With a passkey nobody is asked for the current one.
+    const field = within(card).queryByLabelText(label);
+    if (field !== null) fireEvent.change(field, { target: { value } });
+  }
+  fireEvent.click(within(card).getByRole('button', { name: /^Save/ }));
+  return card;
+}
+
+export async function proveByHand(): Promise<void> {
+  const password = await screen.findByLabelText('Password', { selector: 'input' });
+  fireEvent.change(password, { target: { value: 'secret' } });
+  fireEvent.change(screen.getByLabelText('Authenticator code'), { target: { value: '123456' } });
+}
+
+export async function removePhone(): Promise<void> {
+  await click('Remove Phone');
+  await click('Remove');
+}
+
 export const alertText = async () => (await screen.findByRole('alert')).textContent;
+
+// The hold of a change lives outside the page, so a request that never ended would hold the page of the next test.
+const open: (() => void)[] = [];
+export const never = () =>
+  new Promise<Response>((resolve) => open.push(() => resolve(failure(502, 'internal'))));
+
+export async function endRequests(): Promise<void> {
+  for (const end of open.splice(0)) end();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+export async function clearPage(): Promise<void> {
+  cleanup();
+  clearToasts();
+  // A change that the test pressed last is only now on its way.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  sessionStorage.clear();
+}
 
 // The test file mocks '@simplewebauthn/browser' itself: vi.mock works only there.
 export function withPasskeyBrowser(): void {
@@ -120,8 +178,11 @@ export function withPasskeyBrowser(): void {
     });
     vi.mocked(startAuthentication).mockResolvedValue({ ...SIGNED, clientExtensionResults: {} });
   });
-  afterEach(() => {
-    cleanup();
+  afterEach(async () => {
+    vi.useRealTimers();
+    onlineManager.setOnline(true);
+    await endRequests();
+    await clearPage();
     vi.unstubAllGlobals();
     vi.resetAllMocks();
   });

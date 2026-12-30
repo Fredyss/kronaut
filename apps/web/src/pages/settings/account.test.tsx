@@ -22,6 +22,7 @@ import { chooseTheme } from '../../records/theme/theme.tsx';
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   chooseTheme('system');
 });
 
@@ -264,6 +265,15 @@ describe('password', () => {
     ]);
     expect(within(card).queryByLabelText('Current password')).toBeNull();
     expect(within(card).getByRole('button', { name: 'Change password' })).toBeDefined();
+  });
+
+  it('says that the new password may work already when the answer got lost', async () => {
+    mount('/settings/account', () => failure(502, 'internal'));
+    const card = await openPasswordForm();
+    fill(card, 'old password', 'a much longer secret');
+    expect((await within(card).findByRole('alert')).textContent).toMatch(
+      /^Kronaut couldn't confirm the change/,
+    );
   });
 
   it('shows a wrong current password on its field', async () => {

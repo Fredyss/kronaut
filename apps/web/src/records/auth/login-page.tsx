@@ -19,24 +19,23 @@ import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { AuthLayout } from './auth-layout.tsx';
 import type { CodeRequest } from './code-step.tsx';
+import type { LoginReason } from './login-search.ts';
 import { safeNext } from './next.ts';
 import { PasskeySignIn } from './passkey-sign-in.tsx';
 import { passkeysWorkHere } from './passkey-support.ts';
 import { rememberAccountHere } from './sign-up/has-account.ts';
 import { signUpOffer } from './sign-up/sign-up-offer.ts';
 
-export interface LoginSearch {
-  readonly next?: string;
-  readonly reason?: 'expired' | 'password_set';
-}
-
 const route = getRouteApi('/login');
 const CodeStep = lazy(() =>
   import('./code-step.tsx').then((module) => ({ default: module.CodeStep })),
 );
 
-function notice(reason: LoginSearch['reason']): string | null {
+function notice(reason: LoginReason | undefined): string | null {
   if (reason === 'expired') return m.login_session_expired();
+  if (reason === 'factor_unsure') return m.login_factor_unsure();
+  if (reason === 'password_unsure') return m.login_password_unsure();
+  if (reason === 'changes_unsure') return m.login_changes_unsure();
   if (reason === 'password_set') return m.login_password_set();
   return null;
 }
@@ -152,7 +151,11 @@ export function LoginPage() {
               />
               {maySignUp ? (
                 <p className="text-center text-sm">
-                  <Link to="/sign-up" className="underline underline-offset-4">
+                  <Link
+                    to="/sign-up"
+                    search={next === undefined ? {} : { next }}
+                    className="underline underline-offset-4"
+                  >
                     {m.login_new_here()}
                   </Link>
                 </p>

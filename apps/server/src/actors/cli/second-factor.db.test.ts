@@ -309,7 +309,9 @@ describe('kronaut user second-factor-missing (AUTH-06)', () => {
       return id;
     };
     const leaving = await workspaceNamed('leaving');
-    await member('list-leaving', 'owner', true, leaving);
+    await member('list-leaving', 'owner', false, leaving);
+    await member('list-leaving-admin', 'admin', true, leaving);
+    await member('list-leaving-editor', 'editor', false, leaving);
     await rows(sql`update workspaces set deletion_requested_at = now() where id = ${leaving}`);
     for (const role of ['owner', 'admin', 'editor', 'contributor', 'viewer', 'client']) {
       await member(`list-${role}`, role);
@@ -332,9 +334,10 @@ describe('kronaut user second-factor-missing (AUTH-06)', () => {
     const instanceAdmins = [...admins, 'ghost'].map((label) => `list-${label}@example.test`);
     const found = await missingSecondFactor({ db, operator }, { rpId, instanceAdmins });
     expect(found).toEqual({
-      emails: ['admin', 'approver', 'editor', 'moved', 'off', 'owner', 'loner', 'moved-admin'].map(
-        (label) => `list-${label}@example.test`,
-      ),
+      emails: [
+        ...['admin', 'approver', 'editor', 'leaving', 'moved', 'off', 'owner'],
+        ...['loner', 'moved-admin'],
+      ].map((label) => `list-${label}@example.test`),
       withoutAccount: ['list-ghost@example.test'],
     });
   });

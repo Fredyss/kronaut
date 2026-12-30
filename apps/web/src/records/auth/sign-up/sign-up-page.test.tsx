@@ -2,14 +2,24 @@
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../../app.tsx';
 
 const EMAIL = 'ada@example.test';
 const PASSWORD = 'correct horse battery';
+const me = {
+  user: { id: 'usr_1', email: EMAIL, displayName: 'ada', locale: 'en', timezone: null },
+  secondFactor: {
+    ...{ state: 'none', totp: 'none', recoveryCodesLeft: 0, needed: true },
+    ...{ setupUntil: '2099-01-01T00:00:00Z', passkeys: { counting: 0, stale: 0 } },
+  },
+  ...{ accessReviewDue: false, instanceAdmin: false, instanceAdminsConfigured: false },
+  ...{ sourceUrl: 'https://example.test', workspaces: [], closedWorkspaces: [] },
+};
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -19,13 +29,14 @@ interface Server {
   readonly state?: State;
   readonly answer?: () => Response;
   readonly after?: State;
+  readonly offer?: Promise<void>;
 }
 
 function refusal(code: string, status: number, details?: readonly object[]): () => Response {
   return () => Response.json({ error: { code, message: '', details } }, { status });
 }
 
-function open(path: string, { state = 'new', answer, after = state }: Server = {}) {
+function open(path: string, { state = 'new', answer, after = state, offer }: Server = {}) {
   const sent: unknown[] = [];
   let now = state;
   const client = createApiClient({
@@ -33,9 +44,11 @@ function open(path: string, { state = 'new', answer, after = state }: Server = {
     fetch: async (input) => {
       const request = input as Request;
       if (new URL(request.url).pathname !== '/v1/auth/sign-up') {
+        if (sent.length > 0 && answer === undefined) return Response.json(me);
         return refusal('unauthenticated', 401)();
       }
       if (request.method === 'GET') {
+        await offer;
         return Response.json(now === 'closed' ? { state: now } : { state: now, email: EMAIL });
       }
       sent.push(await request.json());
@@ -92,6 +105,37 @@ describe('opening Kronaut', () => {
     await screen.findByRole('heading', { name: 'Welcome to Kronaut' });
   });
 
+  it('takes the page that was opened along to the sign-in form, also without storage', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const { router } = open('/channels?connected=abc');
+    fireEvent.click(await screen.findByRole('link', { name: 'I already have an account' }));
+    await screen.findByLabelText('Email');
+    expect(router.state.location.search).toMatchObject({ next: '/channels?connected=abc' });
+  });
+
+  it('shows the sign-in form when the server is slow, and fills the email in later', async () => {
+    let answerNow = () => {};
+    const offer = new Promise<void>((resolve) => {
+      answerNow = resolve;
+    });
+    open('/', { state: 'ready', offer });
+    const email = await screen.findByLabelText('Email', {}, { timeout: 4000 });
+    expect(email).toHaveProperty('value', '');
+    answerNow();
+    await waitFor(() => expect(email).toHaveProperty('value', EMAIL));
+  });
+
+  it.each([
+    ['who signed in here before', '/', '1'],
+    ['whose session ended', '/login?reason=expired', '0'],
+  ])('does not make someone wait %s', async (_who, path, flag) => {
+    localStorage.setItem('kronaut:has-account', flag);
+    open(path, { offer: new Promise(() => {}) });
+    await screen.findByLabelText('Email', {}, { timeout: 1500 });
+  });
+
   it('keeps someone whose session ended on the sign-in form', async () => {
     open('/login?reason=expired');
     await screen.findByLabelText('Email');
@@ -100,10 +144,12 @@ describe('opening Kronaut', () => {
 
 describe('making an account', () => {
   it('asks for the workspace, then the password, and goes on signed in', async () => {
-    const { sent } = open('/sign-up');
+    const { sent, router } = open('/sign-up');
     await nameWorkspace('  Ada Studio ');
     await choosePassword();
-    await waitFor(() => expect(localStorage.getItem('kronaut:has-account')).toBe('1'));
+    await screen.findByRole('heading', { name: 'Add a second step' });
+    expect(router.state.location.pathname).toBe('/second-factor');
+    expect(localStorage.getItem('kronaut:has-account')).toBe('1');
     expect(sent).toEqual([
       {
         workspace: 'Ada Studio',

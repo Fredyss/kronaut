@@ -25,6 +25,7 @@
 /** @typedef {{}} Account_Password_Or_Code_IncorrectInputs */
 /** @typedef {{}} Account_Password_RepeatInputs */
 /** @typedef {{}} Account_Password_Save_PasskeyInputs */
+/** @typedef {{}} Account_Password_UnsureInputs */
 /** @typedef {{}} Account_Preferences_TitleInputs */
 /** @typedef {{}} Account_Profile_TitleInputs */
 /** @typedef {{}} Account_SavingInputs */
@@ -40,9 +41,11 @@
 /** @typedef {{}} Factor_App_OnInputs */
 /** @typedef {{}} Factor_App_TitleInputs */
 /** @typedef {{}} Factor_Card_TitleInputs */
+/** @typedef {{}} Factor_Change_UnsureInputs */
 /** @typedef {{}} Factor_CodesInputs */
 /** @typedef {{}} Factor_Codes_BodyInputs */
 /** @typedef {{}} Factor_Codes_CopiedInputs */
+/** @typedef {{}} Factor_Codes_FirstInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Factor_Codes_LeftInputs */
 /** @typedef {{}} Factor_Codes_SavedInputs */
 /** @typedef {{}} Factor_Codes_TitleInputs */
@@ -64,6 +67,7 @@
 /** @typedef {{}} Factor_Lost_BodyInputs */
 /** @typedef {{}} Factor_Lost_GoInputs */
 /** @typedef {{}} Factor_Lost_TitleInputs */
+/** @typedef {{}} Factor_Maybe_OnInputs */
 /** @typedef {{}} Factor_NeededInputs */
 /** @typedef {{}} Factor_No_BrowserInputs */
 /** @typedef {{}} Factor_No_HostInputs */
@@ -257,6 +261,10 @@ export const account_password_save_passkey = /** @type {(inputs: Account_Passwor
 	return /** @type {LocalizedString} */ (`Uložiť s prístupovým kľúčom`)
 };
 
+export const account_password_unsure = /** @type {(inputs: Account_Password_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zmenu nevieme potvrdiť, takže nové heslo už možno platí. Ak sa ho nepodarí uložiť ani znova, odhláste sa a prihláste sa novým heslom.`)
+};
+
 export const account_preferences_title = /** @type {(inputs: Account_Preferences_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Predvoľby`)
 };
@@ -317,6 +325,10 @@ export const factor_card_title = /** @type {(inputs: Factor_Card_TitleInputs) =>
 	return /** @type {LocalizedString} */ (`Spôsoby prihlásenia`)
 };
 
+export const factor_change_unsure = /** @type {(inputs: Factor_Change_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Túto zmenu nevieme potvrdiť, takže už možno platí. Záložné kódy, ktoré máte uložené, už nemusia fungovať. Ak máte druhý krok stále nastavený, vytvorte si nové.`)
+};
+
 export const factor_codes = /** @type {(inputs: Factor_CodesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Záložné kódy`)
 };
@@ -327,6 +339,10 @@ export const factor_codes_body = /** @type {(inputs: Factor_Codes_BodyInputs) =>
 
 export const factor_codes_copied = /** @type {(inputs: Factor_Codes_CopiedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Záložné kódy sú skopírované`)
+};
+
+export const factor_codes_first = /** @type {(inputs: Factor_Codes_FirstInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Najprv si tieto kódy uložte a zaškrtnite políčko nižšie. Znova ich už neuvidíte.`)
 };
 
 export const factor_codes_left = /** @type {(inputs: Factor_Codes_LeftInputs) => LocalizedString} */ (i) => {
@@ -415,6 +431,10 @@ export const factor_lost_go = /** @type {(inputs: Factor_Lost_GoInputs) => Local
 
 export const factor_lost_title = /** @type {(inputs: Factor_Lost_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Prišli ste o zariadenie?`)
+};
+
+export const factor_maybe_on = /** @type {(inputs: Factor_Maybe_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nevieme potvrdiť, či sa aplikácia zapla, takže už možno funguje. Skôr než začnete znova, pozrite sa do nastavení v časti Účet. Ak je tam aplikácia zapnutá, vytvorte si nové záložné kódy.`)
 };
 
 export const factor_needed = /** @type {(inputs: Factor_NeededInputs) => LocalizedString} */ () => {

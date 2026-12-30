@@ -6,31 +6,29 @@ import {
   authTotpRemove,
   authTotpStart,
 } from '@kronaut/sdk';
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
-import { ME_KEY } from '../../base/api/me.ts';
+import { LostAnswer } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as shell } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/account.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
-
-// Null when nothing about the recovery codes changed.
-export type Codes = readonly string[] | null;
-
-export const PASSKEYS_KEY = ['passkeys'] as const;
-
-// What stores a new factor, and may answer with recovery codes that are shown only once.
-export const STORES_FACTOR = ['stores-factor'] as const;
-
-export function useIsStoring(): boolean {
-  return useIsMutating({ mutationKey: STORES_FACTOR }) > 0;
-}
+import {
+  ASK,
+  type Codes,
+  type OnChanged,
+  useFactorChange,
+  useRefresh,
+  whenLost,
+} from './factor-change.ts';
 
 export type StartedSetup = AuthTotpStartResponse;
 
 export function proofProblem(error: unknown): string | null {
-  if (error === null || isUnauthenticated(error)) return null;
+  if (error === null || error instanceof LostAnswer) return null;
+  // Seen only when the session works after all: otherwise the sign-in page follows.
+  if (isUnauthenticated(error)) return shell.error_try_again();
   const codes = detailCodes(error);
   // The page then asks for the proof, or says why none works, so there is nothing to add.
   if (codes.includes('proof_needed')) return null;
@@ -41,66 +39,57 @@ export function proofProblem(error: unknown): string | null {
   return apiErrorMessage(errorCode(error));
 }
 
-export function useRefresh() {
-  const queryClient = useQueryClient();
-  return () =>
-    Promise.all(
-      [ME_KEY, PASSKEYS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-    );
-}
-
 export function useSetupLink() {
   const client = useApiClient();
   return useMutation({
-    gcTime: 0,
+    ...ASK,
     mutationFn: async () => (await authSetupLink({ client })).data.mailed,
   });
 }
 
-export function useStart(onStarted: (started: StartedSetup) => void) {
+export function useStart() {
   const client = useApiClient();
   const refresh = useRefresh();
   return useMutation({
-    gcTime: 0,
+    ...ASK,
     mutationFn: async (proof: Proof | null) =>
       (await authTotpStart({ client, body: proof ?? {} })).data,
-    onSuccess: onStarted,
     onError: refresh,
   });
 }
 
-export function useConfirm(onCodes: (codes: Codes) => void) {
+interface OnConfirmed {
+  onCodes(codes: Codes): void;
+  onRestart(reason: string): void;
+}
+
+export function useConfirm({ onCodes, onRestart }: OnConfirmed) {
   const client = useApiClient();
-  const refresh = useRefresh();
-  return useMutation({
-    gcTime: 0,
-    mutationKey: STORES_FACTOR,
-    mutationFn: async (body: { readonly setup: string; readonly code: string }) =>
+  return useFactorChange({
+    send: async (body: { readonly setup: string; readonly code: string }) =>
       (await authTotpConfirm({ client, body })).data.recoveryCodes,
-    onSuccess: onCodes,
-    onSettled: refresh,
+    onCodes,
+    onFailed: (error) => {
+      if (error instanceof LostAnswer) onRestart(m.factor_maybe_on());
+      else if (detailCodes(error).includes('setup_expired')) onRestart(m.factor_setup_expired());
+    },
   });
 }
 
-export function useRenewCodes(onCodes: (codes: readonly string[]) => void) {
+export function useRenewCodes({ onCodes, onLost }: OnChanged<readonly string[]>) {
   const client = useApiClient();
-  const refresh = useRefresh();
-  return useMutation({
-    gcTime: 0,
-    mutationFn: async (body: Proof) =>
-      (await authRecoveryCodes({ client, body })).data.recoveryCodes,
-    onSuccess: onCodes,
-    onSettled: refresh,
+  return useFactorChange({
+    send: async (body: Proof) => (await authRecoveryCodes({ client, body })).data.recoveryCodes,
+    onCodes,
+    onFailed: whenLost(onLost),
   });
 }
 
-export function useRemoveApp(onRemoved: (codes: Codes) => void) {
+export function useRemoveApp({ onCodes, onLost }: OnChanged<Codes>) {
   const client = useApiClient();
-  const refresh = useRefresh();
-  return useMutation({
-    gcTime: 0,
-    mutationFn: async (body: Proof) => (await authTotpRemove({ client, body })).data.recoveryCodes,
-    onSuccess: onRemoved,
-    onSettled: refresh,
+  return useFactorChange({
+    send: async (body: Proof) => (await authTotpRemove({ client, body })).data.recoveryCodes,
+    onCodes,
+    onFailed: whenLost(onLost),
   });
 }

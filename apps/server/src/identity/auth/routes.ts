@@ -22,11 +22,11 @@ import { restoreMark } from './one-time-tokens/restore-mark.ts';
 import type { VerifiedToken } from './one-time-tokens/signed-token.ts';
 import { setSessionCookie } from './open-session.ts';
 import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
-import { replacePassword } from './replace-password.ts';
 import { revokeSession } from './revoke-sessions.ts';
 import { lockAccount } from './second-factor/account.ts';
 import { needsSecondFactor, readFactorState, SecondFactorSchema } from './second-factor/state.ts';
 import { SESSION_COOKIE } from './session.ts';
+import { replacePassword } from './sign-up/replace-password.ts';
 import { readClosedWorkspaces, readUserWorkspaces } from './store.ts';
 
 export const LOGIN_PASSWORD_MAX_LENGTH = 1024;

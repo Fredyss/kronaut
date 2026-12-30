@@ -1,14 +1,14 @@
 import type { TenantDb } from '@kronaut/db';
-import { HttpError } from '../../base/http/errors.ts';
-import type { RequestContext } from '../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
-import { recordEvent, underLock } from './events.ts';
-import { openSession } from './open-session.ts';
-import { hashPassword, replacementProblem } from './password.ts';
-import { revokeAllSessions } from './revoke-sessions.ts';
-import type { AuthDeps } from './routes.ts';
-import type { LockedAccount } from './second-factor/account.ts';
-import { replacePasswordHash } from './store.ts';
+import { HttpError } from '../../../base/http/errors.ts';
+import type { RequestContext } from '../../../base/http/request.ts';
+import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-notice-jobs.ts';
+import { recordEvent, underLock } from '../events.ts';
+import { openSession } from '../open-session.ts';
+import { hashPassword, replacementProblem } from '../password.ts';
+import { revokeAllSessions } from '../revoke-sessions.ts';
+import type { AuthDeps } from '../routes.ts';
+import type { LockedAccount } from '../second-factor/account.ts';
+import { replacePasswordHash } from '../store.ts';
 
 type Replaced =
   { readonly kind: 'replaced'; readonly firstSession: string | null } | { readonly kind: 'lost' };

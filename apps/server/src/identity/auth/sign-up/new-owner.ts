@@ -3,6 +3,8 @@ import { sql } from 'kysely';
 import { normalizeEmail } from '../email.ts';
 
 export const NAME_MAX_LENGTH = 120;
+// As the iana_tz domain in the database.
+export const IANA_TZ = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/;
 const SLUG_MAX_LENGTH = 63;
 
 export interface NewOwner {
