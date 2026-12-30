@@ -9,7 +9,7 @@
 
 ## Decision
 
-For **cold storage**, a small program runs on the customer's computer. Every few days it fetches the published posts it doesn't have yet and saves them to a folder the customer chose, such as an external disk.
+For **cold storage**, a small program runs on the customer's computer. Every few days it fetches the published posts it doesn't have yet, each once it is out on all its channels or the rest were canceled, and saves them to a folder the customer chose, such as an external disk.
 
 - **The program asks, the server answers.** Kronaut never opens a connection to the customer and stores no password for their storage.
 - **Its key can do two things:** list published posts with their files, and confirm a copy. That is the new scope `media:copy`. Only an API key can have it, with no other scope and for the whole workspace. The sign-in of an agent neither offers nor accepts it. It can't read drafts, post, or change anything else. It is made, paused after a restore and revoked like any API key (ADR-0070, [ADR-0111](0111-agents-wait-after-a-restore.md)). It works only while its owner is an owner or admin of the workspace. After a restore, the copies it confirmed before count again only once a person says so, and whoever confirms the key has to answer that.
