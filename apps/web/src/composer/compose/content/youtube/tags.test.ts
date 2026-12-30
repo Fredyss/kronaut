@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { invalidTags, parseTags, tagsLength } from './tags.ts';
+import { finishedTags, invalidTags, parseTags, tagsLength } from './tags.ts';
 
 describe('YouTube tags', () => {
   it('reads tags between commas, without blanks and repeats', () => {
@@ -21,6 +21,15 @@ describe('YouTube tags', () => {
 
   it('refuses what YouTube drops or what the server refuses', () => {
     expect(invalidTags(['海'])).toBe(false);
-    for (const tag of ['é', 'a'.repeat(101), '<surf>']) expect(invalidTags([tag])).toBe(true);
+    for (const tag of ['é', 'a'.repeat(101), `${'a'.repeat(99)}🌊`, '<surf>']) {
+      expect(invalidTags([tag])).toBe(true);
+    }
+    expect(invalidTags([`${'a'.repeat(98)}🌊`])).toBe(false);
+  });
+
+  it('leaves out a last tag that has only its first letter so far', () => {
+    expect(finishedTags('surf, c')).toEqual(['surf']);
+    expect(finishedTags('surf, c,')).toEqual(['surf', 'c']);
+    expect(finishedTags('c, su')).toEqual(['c', 'su']);
   });
 });

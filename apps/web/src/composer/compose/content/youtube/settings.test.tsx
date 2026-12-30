@@ -162,9 +162,21 @@ describe('YouTube settings', () => {
     fireEvent.change(screen.getByLabelText('YouTube tags'), { target: { value: 'surf, x' } });
     expect(screen.getByText(/only one character, such as “x”/)).toBeDefined();
     fireEvent.click(screen.getByRole('radio', { name: 'Keep as draft' }));
-    const save = screen.getByRole('button', { name: 'Save draft' }) as HTMLButtonElement;
-    fireEvent.click(save);
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText(/^Check the content for/)).toBeDefined();
     expect(mutations().some((call) => call.path.startsWith(POSTS))).toBe(false);
+  });
+
+  it('does not call a tag too short while its first letter is typed', async () => {
+    await youtubeTab();
+    const tags = screen.getByLabelText('YouTube tags') as HTMLInputElement;
+    fireEvent.focus(tags);
+    fireEvent.change(tags, { target: { value: 'surf, c' } });
+    expect(screen.queryByText(/only one character/)).toBeNull();
+    expect(tags.getAttribute('aria-invalid')).toBe('false');
+    fireEvent.blur(tags);
+    expect(screen.getByText(/only one character, such as “c”/)).toBeDefined();
+    expect(tags.getAttribute('aria-invalid')).toBe('true');
   });
 
   it('restores the stored title, visibility and tags when editing', async () => {

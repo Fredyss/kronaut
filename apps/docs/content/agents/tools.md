@@ -52,4 +52,6 @@ The names of brands and groups and the handles of channels come without the mark
 
 ## What has no tool
 
-Tags, uploading a file from disk and the history of approval requests are in the [API](/api) only. Approving, connecting channels and changing settings are for people only, so no key can reach them.
+The tags that sort posts in Kronaut, uploading a file from disk and the history of approval requests are in the [API](/api) only. Approving, connecting channels and changing settings are for people only, so no key can reach them.
+
+Tags that go out with a YouTube video are something else: `draft_campaign` and `update_draft` take them in the `settings` of the YouTube destination.

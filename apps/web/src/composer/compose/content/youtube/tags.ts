@@ -13,6 +13,11 @@ export function parseTags(text: string): readonly string[] {
   return [...new Set(tags.filter((tag) => tag !== ''))];
 }
 
+export function finishedTags(text: string): readonly string[] {
+  const last = parseTags(text.slice(text.lastIndexOf(',') + 1))[0];
+  return parseTags(text).filter((tag) => tag !== last || !tooShort(tag));
+}
+
 // YouTube counts a separator between two tags, and a tag with a space as if it stood in quotation marks.
 export function tagsLength(tags: readonly string[]): number {
   const quoted = tags.map((tag) => tag.length + (tag.includes(' ') ? 2 : 0));

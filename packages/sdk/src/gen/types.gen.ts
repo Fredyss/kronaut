@@ -5302,7 +5302,7 @@ export type PostsImportData = {
                 deliveryMode?: 'auto' | 'reminder';
                 publishType: string;
                 /**
-                 * The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.
+                 * The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.
                  */
                 settings?: {
                     [key: string]: unknown;
@@ -5375,7 +5375,7 @@ export type PostsImportCheckData = {
                 deliveryMode?: 'auto' | 'reminder';
                 publishType: string;
                 /**
-                 * The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.
+                 * The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.
                  */
                 settings?: {
                     [key: string]: unknown;
@@ -5531,7 +5531,7 @@ export type PostsCreateData = {
             deliveryMode?: 'auto' | 'reminder';
             publishType: string;
             /**
-             * The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.
+             * The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.
              */
             settings?: {
                 [key: string]: unknown;
@@ -5852,7 +5852,7 @@ export type PostsUpdateData = {
             deliveryMode?: 'auto' | 'reminder';
             publishType: string;
             /**
-             * The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.
+             * The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.
              */
             settings?: {
                 [key: string]: unknown;

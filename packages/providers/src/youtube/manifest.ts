@@ -25,7 +25,7 @@ const tag = z
   .pipe(
     z
       .string()
-      .max(TAG_MAX)
+      .refine((value) => value.length <= TAG_MAX)
       .refine((value) => !TAG_FORBIDDEN.test(value) && !isDropped(value)),
   );
 

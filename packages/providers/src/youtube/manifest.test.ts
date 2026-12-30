@@ -28,8 +28,13 @@ describe('youtube tags', () => {
     expect(parse([...tags, `e ${'e'.repeat(93)}`]).success).toBe(false);
   });
 
+  it('counts an emoji as two, as the composer does', () => {
+    expect(parse([`${'a'.repeat(98)}🌊`]).success).toBe(true);
+  });
+
   it.each([
     ['one over 100 characters', ['a'.repeat(101)]],
+    ['one over 100 with an emoji, which counts as two', [`${'a'.repeat(99)}🌊`]],
     ['a single Latin character', ['é']],
     ['an empty one', ['  ']],
     ['the same one twice', ['surf', ' surf']],

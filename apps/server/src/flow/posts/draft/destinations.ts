@@ -20,7 +20,7 @@ const DestinationInput = z.object({
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      "The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.",
+      "The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.",
     ),
   deliveryMode: z.enum(['auto', 'reminder']).optional(),
   variant: z.number().int().min(0).nullable().optional(),

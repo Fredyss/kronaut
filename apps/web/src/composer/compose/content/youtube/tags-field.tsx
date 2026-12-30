@@ -2,7 +2,15 @@ import { Input, Label } from '@kronaut/ui';
 import { useId, useState } from 'react';
 import { useLocale } from '../../../../base/locale/context.ts';
 import { m as composeText } from '../../../../i18n/compose.ts';
-import { invalidTags, parseTags, TAG_MAX, TAGS_MAX, tagsLength, tagsProblems } from './tags.ts';
+import {
+  finishedTags,
+  invalidTags,
+  parseTags,
+  TAG_MAX,
+  TAGS_MAX,
+  tagsLength,
+  tagsProblems,
+} from './tags.ts';
 
 const SEPARATOR = ', ';
 
@@ -39,9 +47,11 @@ export function TagsField({ value, pending, onChange }: TagsFieldProps) {
   const { locale } = useLocale();
   const format = (count: number) => new Intl.NumberFormat(locale).format(count);
   const [typed, setTyped] = useState('');
+  const [focused, setFocused] = useState(false);
   const stored = value.join(SEPARATOR);
   const shown = parseTags(typed).join(SEPARATOR) === stored ? typed : stored;
   const length = tagsLength(value);
+  const judged = focused ? finishedTags(shown) : value;
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{composeText.compose_youtube_tags()}</Label>
@@ -49,8 +59,10 @@ export function TagsField({ value, pending, onChange }: TagsFieldProps) {
         id={id}
         value={shown}
         disabled={pending}
-        aria-invalid={invalidTags(value)}
+        aria-invalid={invalidTags(judged)}
         aria-describedby={`${hintId} ${countId} ${errorsId}`}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onChange={(event) => {
           setTyped(event.currentTarget.value);
           onChange(parseTags(event.currentTarget.value));
@@ -74,7 +86,7 @@ export function TagsField({ value, pending, onChange }: TagsFieldProps) {
           })}
         </span>
       </div>
-      <TagsErrors tags={value} id={errorsId} />
+      <TagsErrors tags={judged} id={errorsId} />
     </div>
   );
 }
