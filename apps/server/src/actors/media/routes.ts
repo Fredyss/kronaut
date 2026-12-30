@@ -99,7 +99,7 @@ async function storeUpload(
     ...(body.filename === undefined ? {} : { filename: body.filename }),
   };
   const prepared = await prepareImage(input, (sha256) =>
-    ctx.tenant((trx) => hasConverted(trx, { workspaceId, kind: 'image' }, sha256)),
+    ctx.tenant((trx) => hasConverted(trx, { workspaceId, kind: 'image' }, sha256), 'read'),
   );
   const aiGenerated = body.aiGenerated ?? false;
   return await ctx.tenant(async (trx) => {

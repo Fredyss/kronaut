@@ -106,11 +106,13 @@ describe('a cleared video', () => {
            where id = ${video.uuid}`.execute(trx),
     );
     const { staging, store } = fx;
+    await store.putUnchecked(video.poster, Buffer.from('the first frame'));
     await collectMedia(fx.db, { staging, store, logger: pino({ level: 'silent' }) });
     const left = await tenant((trx) =>
       trx.selectFrom('media_assets').select('id').where('id', '=', video.uuid).execute(),
     );
     expect(left).toEqual([]);
+    expect(await store.has(video.poster)).toBe(false);
   });
 });
 

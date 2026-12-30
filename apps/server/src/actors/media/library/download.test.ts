@@ -11,7 +11,8 @@ describe('the name of a downloaded file', () => {
     ['Verzia 2.5', 'video/mp4', 'Verzia 2.5.mp4'],
     ['a/b\\c:d*e?"f<g>h|i.jpg', 'image/jpeg', 'a_b_c_d_e__f_g_h_i.jpg'],
     ['..hidden..jpg', 'image/jpeg', 'hidden.jpg'],
-    ['photo\u202egpj.exe', 'image/jpeg', 'photogpj.jpg'],
+    ['photo\u202egpj.exe', 'image/jpeg', 'photogpj.exe.jpg'],
+    ['Rozhovor s J.Novak', 'video/mp4', 'Rozhovor s J.Novak.mp4'],
     ['\ud800broken.png', 'image/png', '\ufffdbroken.png'],
   ])('turns %j into a safe name with the ending of its type', (original, mime, expected) => {
     expect(downloadName(original, mime, ID)).toBe(expected);

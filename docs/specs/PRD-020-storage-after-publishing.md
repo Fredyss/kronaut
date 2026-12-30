@@ -179,7 +179,7 @@ The [check of a file](#damaged-files) is a transaction of its own and runs befor
 | Copying a post, saving a draft that already has it | Works. The composer shows the thumbnail and asks for the video again. It puts whatever the upload gives in that place, the same video or a new one |
 | Adding it to a post that doesn't have it | Not offered in the picker; over the API 422 `media_cleared` |
 | Scheduling, asking for approval, marking evergreen, starting a series | 422 `preflight_failed` with `media_cleared` at that medium |
-| Workspace export | The thumbnail goes in, and the manifest lists the video under `cleared`, not under `missing` |
+| Workspace export | The thumbnail goes in, and the manifest lists the video under `cleared`, not under `missing`, also when the thumbnail can't be found |
 | API and MCP | A media asset gains `original`: `stored`, `cleared` or `damaged`, and `clearsOn`, a date or null |
 
 ### What people see

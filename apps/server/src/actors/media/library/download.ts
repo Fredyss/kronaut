@@ -12,6 +12,7 @@ import { ASSET_PARAMS, ASSET_PATH, assetTarget, readable } from './asset-params.
 
 const DOWNLOAD_TTL_SECONDS = 3600;
 const STEM_MAX = 200;
+const ENDING = /\.(?:jpe?g|png|webp|mp4|m4v|mov|qt|webm)$/i;
 
 export const mediaDownloadRoute = defineRoute({
   id: 'media.download',
@@ -35,7 +36,7 @@ export function downloadName(
   mediaId: string,
 ): string {
   const visible = (originalName ?? '').toWellFormed().replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '');
-  const stem = visible.replace(/\.[a-z][a-z0-9]{1,4}$/i, '').replace(/[\\/:*?"<>|]/g, '_');
+  const stem = visible.replace(ENDING, '').replace(/[\\/:*?"<>|]/g, '_');
   const short = [...stem].slice(0, STEM_MAX).join('');
   const name = short.replace(/^[.\s]+|[.\s]+$/g, '');
   return `${name === '' ? mediaId : name}${fileExtension(mime)}`;

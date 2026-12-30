@@ -481,6 +481,7 @@
       }
     }
   ],
+  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.",
   "evergreen_copies": "Poslední kopie",
   "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Statistiky",

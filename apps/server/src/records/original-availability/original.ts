@@ -25,8 +25,9 @@ export function originalOf(row: OriginalRow): OriginalState | null {
   return row.original_purged_at === null ? 'stored' : 'cleared';
 }
 
-// Waits out a concurrent library delete, which holds FOR UPDATE until it commits, and keeps
-// what it returns from changing before this transaction ends. A deleted medium is left out.
+// Waits out whoever holds a row FOR UPDATE, as a library delete does until it commits, and keeps the
+// next one waiting until this transaction ends. So an update that takes the original away has to lock
+// the row FOR UPDATE first; a plain one would pass. A deleted medium is left out.
 export async function holdOriginals(
   trx: TenantDb,
   workspaceId: string,

@@ -147,6 +147,13 @@ describe('making an export', () => {
     expect(zip.manifest().missing).not.toContain(video);
     expect(zip.bytes(`thumbnails/${video}.webp`)).toEqual(picture);
     expect(zip.names).not.toContain(`media/${video}.mp4`);
+
+    await exports.store.delete(poster);
+    const again = await exports.request(tenant);
+    expect(await runExport(exports.deps, again, FIRST)).toBe('ready');
+    const without = (await readZip(exports.zipPath(again))).manifest();
+    expect(without).toMatchObject({ cleared: [video] });
+    expect(without.missing).not.toContain(video);
   });
 
   it('writes every row of a table that is longer than one fetch', async () => {

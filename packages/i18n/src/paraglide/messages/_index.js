@@ -158,6 +158,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
+/** @typedef {{}} Evergreen_Media_ClearedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -2842,6 +2843,21 @@ export const evergreen_label = /** @type {((inputs?: Evergreen_LabelInputs, opti
 	if (locale === "sk") return __sk.evergreen_label(inputs)
 	if (locale === "cs") return __cs.evergreen_label(inputs)
 	return __en.evergreen_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too." |
+*
+* @param {Evergreen_Media_ClearedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const evergreen_media_cleared = /** @type {((inputs?: Evergreen_Media_ClearedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_Media_ClearedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.evergreen_media_cleared(inputs)
+	if (locale === "cs") return __cs.evergreen_media_cleared(inputs)
+	return __en.evergreen_media_cleared(inputs)
 });
 /**
 * | reason | output |

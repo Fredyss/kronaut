@@ -111,6 +111,7 @@ function fileName({ folder, id, mime }: StoredFile): string {
   return `${folder}/${id}${fileExtension(mime)}`;
 }
 
+// A cleared video is listed as such, so its thumbnail doesn't make it a missing one as well.
 async function addFiles(
   store: MediaStore,
   files: readonly StoredFile[],
@@ -120,7 +121,7 @@ async function addFiles(
   for (const file of files) {
     const opened = await store.open(file.storage_key);
     if (opened === null) {
-      missing.push(file.id);
+      if (file.folder !== 'thumbnails') missing.push(file.id);
       continue;
     }
     const options = { compress: false, size: opened.size };

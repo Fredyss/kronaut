@@ -2317,7 +2317,7 @@ export const evergreenGet = <ThrowOnError extends boolean = true>(options: Optio
 /**
  * Add a post to the evergreen pool
  *
- * Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing.
+ * Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing. 422 `preflight_failed` with `media_cleared` when the file of its video was deleted after publishing.
  */
 export const evergreenMark = <ThrowOnError extends boolean = true>(options: Options<EvergreenMarkData, ThrowOnError>): RequestResult<EvergreenMarkResponses, EvergreenMarkErrors, ThrowOnError> => (options.client ?? client).put<EvergreenMarkResponses, EvergreenMarkErrors, ThrowOnError>({
     security: [{

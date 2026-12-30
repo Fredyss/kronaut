@@ -1605,6 +1605,9 @@ export type ReviewPostsResponses = {
                 }>;
                 network: string;
                 publishType: string;
+                /**
+                 * The published post on its network, in place of a video whose file was deleted after publishing; null otherwise.
+                 */
                 remoteUrl: string | null;
                 scheduledAt: string | null;
                 state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';

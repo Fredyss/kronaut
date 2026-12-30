@@ -248,8 +248,13 @@ describe('the posts that use a video', () => {
   });
 });
 
-describe('a video that is cleared while its post is scheduled', () => {
-  it('is seen, because the schedule waits for the clearing', async () => {
+describe('a video that is cleared at the same time', () => {
+  const uses: readonly [string, (post: PostDto) => Promise<Response>][] = [
+    ['scheduling', (post) => scheduleCall(post, inTwoHours())],
+    ['marking evergreen', (post) => call('PUT', `posts/${post.id}/evergreen`, ownerAuth, {})],
+  ];
+
+  it.each(uses)('is seen, because %s waits for the clearing', async (_, use) => {
     const video = await insertVideo();
     const post = await create(ownerAuth, { items: using(video), destinations: [IN_A] });
     const id = decodePublicId('media', video) ?? '';
@@ -259,7 +264,7 @@ describe('a video that is cleared while its post is scheduled', () => {
         await sql`select id from media_assets where id = ${id} for update`.execute(trx);
         await sql`update media_assets set original_purged_at = now() where id = ${id}`.execute(trx);
       },
-      () => scheduleCall(post, inTwoHours()),
+      () => use(post),
     );
     expect(await refusal(response)).toMatchObject({ details: AT_FIRST });
   });

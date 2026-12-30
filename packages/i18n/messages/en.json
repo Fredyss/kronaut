@@ -462,6 +462,7 @@
       }
     }
   ],
+  "evergreen_media_cleared": "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.",
   "evergreen_copies": "Recent copies",
   "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Analytics",
