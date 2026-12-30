@@ -63,7 +63,7 @@ const routes: BoundRoute[] = [
   ...apiRoutes({
     http: deps,
     store: createLocalStore('/nonexistent'),
-    signer: { sign: () => 'http://localhost/' },
+    signer: { sign: () => 'http://localhost/', signDownload: () => 'http://localhost/' },
     cronTasks: [],
     staging: createStaging('/nonexistent'),
     exportFiles: exportFilesIn('/nonexistent'),

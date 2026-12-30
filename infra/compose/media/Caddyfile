@@ -6,6 +6,7 @@
 	log default {
 		format filter {
 			request>uri query {
+				replace name REDACTED
 				replace sig REDACTED
 			}
 			request>headers delete

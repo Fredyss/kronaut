@@ -50,7 +50,7 @@ function PostView({ workspace, post, channels, queue, decisions }: PostViewProps
   return (
     <>
       <div className="min-w-0 bg-card lg:col-start-1 lg:row-start-2 lg:overflow-y-auto xl:col-start-(--stage) xl:row-start-1">
-        <Stage versions={versions} assets={assets} loading={loading} />
+        <Stage workspaceId={workspace.id} versions={versions} assets={assets} loading={loading} />
       </div>
       <aside
         aria-label={m.post_title()}
