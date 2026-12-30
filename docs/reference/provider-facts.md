@@ -279,6 +279,7 @@ Mastodon connect facts re-verified 2026-10-26 (MA4, MA5, MA6, MA2).
   - Returns `client_id`, `client_secret` and, from 4.4, `client_secret_expires_at`. From 4.3 apps are no longer removed automatically.
   - A missing or malformed parameter is 422 with `{"error": "Validation failed: …"}`.
 - **Authorize** (MA4). `GET /oauth/authorize` with `response_type=code`, `client_id`, `redirect_uri`, `scope`, `state`. PKCE takes `code_challenge` + `code_challenge_method=S256` from 4.3; S256 is the only method.
+  - The page names neither an `iss` parameter in the callback nor `authorization_response_iss_parameter_supported` in the server metadata (RFC 9207), so a callback doesn't say which server sent it (ADR-0114). Checked 2026-12-24 (MA4).
 - **Token** (MA4). `POST /oauth/token` with `grant_type=authorization_code`, `code`, `client_id`, `client_secret`, `redirect_uri`, plus `code_verifier` when PKCE was used.
   - Returns `access_token`, `token_type`, `scope`, `created_at`: no expiry and no refresh token.
   - `POST /oauth/revoke` takes `client_id`, `client_secret`, `token` as form data and needs no user token. 200 with `{}` when the app owns the token; 403 `unauthorized_client` for a token it doesn't own or a missing one. Repeating it still returns 200. Re-verified 2026-10-27 (MA4).

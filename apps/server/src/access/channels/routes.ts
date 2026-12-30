@@ -4,7 +4,7 @@ import { grantLacks, hidesGroups } from '../../base/http/grant-scopes.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { bindBrand } from './brand.ts';
 import { bindConnectChat } from './chat/connect-chat.ts';
-import { bindConnectCallback } from './connect-callback.ts';
+import { connectCallbackRoutes } from './connect-callback.ts';
 import { bindConnectStart } from './connect-start.ts';
 import { type ChannelRouteDeps, SYSTEM } from './deps.ts';
 import { bindDisconnect } from './disconnect-routes.ts';
@@ -68,7 +68,7 @@ function bindConnectable(deps: ChannelRouteDeps) {
 export function channelRoutes(deps: ChannelRouteDeps): BoundRoute[] {
   return [
     bindConnectStart(deps),
-    bindConnectCallback(deps),
+    ...connectCallbackRoutes(deps),
     bindConnectChat(deps),
     bindPublicDocument(deps),
     bindList(deps),

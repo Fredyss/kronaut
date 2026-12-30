@@ -4,7 +4,7 @@ import * as z from 'zod';
 import type { BrokerInput } from '../../base/broker/actions.ts';
 import { askForPerson } from '../../base/broker/ask.ts';
 import { type Bound, bindUserForWrite, sessionOpen } from '../../base/http/caller/principal.ts';
-import { bindRoute, type RequestContext } from '../../base/http/request.ts';
+import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import {
   findSession,
   SESSION_COOKIE,
@@ -27,6 +27,14 @@ const connectCallbackRoute = defineRoute({
   status: 303,
   summary: 'Finish connecting a channel after the provider redirects back',
   tags: ['channels'],
+});
+
+const connectServerCallbackRoute = defineRoute({
+  ...connectCallbackRoute,
+  id: 'channels.connect_server_callback',
+  path: '/v1/oauth/:provider/callback/:instance',
+  params: z.object({ provider: z.string(), instance: z.string().max(253) }),
+  summary: 'Finish connecting a channel of a network with many servers',
 });
 
 function stringParams(query: Readonly<Record<string, unknown>>): Record<string, string> | null {
@@ -114,9 +122,14 @@ async function connectAll(
   return picked.accountIds;
 }
 
+interface Address {
+  readonly provider: string;
+  readonly instanceHost: string | null;
+}
+
 async function finish(
   deps: ChannelRouteDeps,
-  provider: string,
+  { provider, instanceHost }: Address,
   query: Readonly<Record<string, unknown>>,
   ctx: RequestContext,
 ): Promise<Finished> {
@@ -134,6 +147,7 @@ async function finish(
   const finished = await askForPerson(person, deps.broker, 'channel.connect_finish', {
     workspaceId,
     provider,
+    instanceHost,
     params,
     sessionHash: sha256Hex(sessionId),
     who,
@@ -147,24 +161,38 @@ async function finish(
   return { kind: 'connected', ids: await connectAll(deps, person, { workspaceId, offerId, who }) };
 }
 
-export function bindConnectCallback(deps: ChannelRouteDeps) {
-  return bindRoute(connectCallbackRoute, async ({ params, query }, ctx) => {
-    let location: string;
-    try {
-      const finished = await finish(deps, params.provider, query, ctx);
-      location =
-        finished.kind === 'pick'
-          ? channelsUrl(deps, 'pick', finished.offerId)
-          : channelsUrl(deps, 'connected', finished.ids.map(publicAccountId).join(','));
-    } catch (err) {
-      const code = err instanceof ConnectFailure ? err.code : 'server_error';
-      if (!(err instanceof ConnectFailure)) {
-        ctx.logger.error({ err }, 'channel connect failed unexpectedly');
-      }
-      const reason = err instanceof ConnectFailure ? err.reason : {};
-      ctx.logger.warn({ ...reason, code }, 'channel connect failed');
-      location = channelsUrl(deps, 'error', code);
+async function locationAfter(
+  deps: ChannelRouteDeps,
+  address: Address,
+  query: Readonly<Record<string, unknown>>,
+  ctx: RequestContext,
+): Promise<string> {
+  try {
+    const finished = await finish(deps, address, query, ctx);
+    return finished.kind === 'pick'
+      ? channelsUrl(deps, 'pick', finished.offerId)
+      : channelsUrl(deps, 'connected', finished.ids.map(publicAccountId).join(','));
+  } catch (err) {
+    const code = err instanceof ConnectFailure ? err.code : 'server_error';
+    if (!(err instanceof ConnectFailure)) {
+      ctx.logger.error({ err }, 'channel connect failed unexpectedly');
     }
-    return { body: undefined, headers: { location } };
-  });
+    const reason = err instanceof ConnectFailure ? err.reason : {};
+    ctx.logger.warn({ ...reason, code }, 'channel connect failed');
+    return channelsUrl(deps, 'error', code);
+  }
+}
+
+export function connectCallbackRoutes(deps: ChannelRouteDeps): BoundRoute[] {
+  return [
+    bindRoute(connectCallbackRoute, async ({ params: { provider }, query }, ctx) => {
+      const location = await locationAfter(deps, { provider, instanceHost: null }, query, ctx);
+      return { body: undefined, headers: { location } };
+    }),
+    bindRoute(connectServerCallbackRoute, async ({ params, query }, ctx) => {
+      const address = { provider: params.provider, instanceHost: params.instance };
+      const location = await locationAfter(deps, address, query, ctx);
+      return { body: undefined, headers: { location } };
+    }),
+  ];
 }

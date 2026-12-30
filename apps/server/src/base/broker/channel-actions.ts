@@ -70,6 +70,7 @@ export const CHANNEL_ACTIONS = {
     input: z.strictObject({
       workspaceId: Id,
       provider: Provider,
+      instanceHost: z.string().max(253).nullable(),
       params: z.record(z.string().max(256), z.string()).refine((params) => {
         return Object.keys(params).length <= PARAMS_MAX;
       }),

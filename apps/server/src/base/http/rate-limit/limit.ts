@@ -35,6 +35,7 @@ const ROUTE_FAMILIES: Readonly<Record<string, string>> = {
   'auth.password_reset': 'auth',
   'auth.setup_link_open': 'auth',
   'channels.connect_callback': 'oauth',
+  'channels.connect_server_callback': 'oauth',
   'oauth.public_document': 'oauth',
   'meta.deletion': 'meta',
   'meta.deauthorize': 'meta',

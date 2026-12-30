@@ -93,7 +93,7 @@ async function needsRegistration(
   { provider, instanceHost }: Start,
 ): Promise<boolean> {
   if (instanceHost === null) return false;
-  const app = { provider, instanceHost, redirectUri: redirectUri(deps, provider) };
+  const app = { provider, instanceHost, redirectUri: redirectUri(deps, provider, instanceHost) };
   return (await ctx.tenant((trx) => selectInstanceAppId(trx, app))) === null;
 }
 

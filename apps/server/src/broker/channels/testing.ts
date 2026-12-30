@@ -181,7 +181,7 @@ const ANSWERS: Readonly<Record<string, Answers>> = {
 
 export const SCRIPTED_PROVIDERS = Object.keys(ANSWERS).sort();
 
-function respond(url: string, answer: unknown): EgressResponse {
+export function respond(url: string, answer: unknown): EgressResponse {
   const text = JSON.stringify(answer ?? { error: 'not_found' });
   return {
     status: answer === undefined ? 404 : 200,
