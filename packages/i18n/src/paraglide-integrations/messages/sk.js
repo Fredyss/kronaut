@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Integrations_Agent_Add_To_ClaudeInputs */
 /** @typedef {{}} Integrations_Agent_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
@@ -272,6 +273,10 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
+export const integrations_agent_add_to_claude = /** @type {(inputs: Integrations_Agent_Add_To_ClaudeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridať do Claude`)
+};
+
 export const integrations_agent_chatgpt = /** @type {(inputs: Integrations_Agent_ChatgptInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`ChatGPT`)
 };
@@ -341,7 +346,7 @@ export const integrations_agent_hint_chatgpt = /** @type {(inputs: Integrations_
 };
 
 export const integrations_agent_hint_claude_app = /** @type {(inputs: Integrations_Agent_Hint_Claude_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na claude.ai/customize/connectors vyberte + Add, potom Add custom connector a vložte túto adresu. Ako spôsob prihlásenia zvoľte OAuth a vyberte Add. Claude vás potom pošle sem, aby ste zvolili, čo smie robiť. Pri pláne Team alebo Enterprise musí konektor najprv pridať vlastník v Organization settings → Connectors.`)
+	return /** @type {LocalizedString} */ (`Pridať do Claude otvorí Claude s vyplneným názvom a touto adresou. Skontrolujte ich a konektor pridajte. Ak sa Claude opýta na spôsob prihlásenia, zvoľte Sign in now. Claude vás potom pošle sem, aby ste zvolili, čo smie robiť. Ak sa okno neotvorí, na claude.ai/customize/connectors vyberte Add custom connector a vložte túto adresu. Pri pláne Team alebo Enterprise musí konektor s touto adresou najprv pridať vlastník v Organization settings → Connectors.`)
 };
 
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {

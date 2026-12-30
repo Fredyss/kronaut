@@ -1,6 +1,7 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Integrations_Agent_Add_To_ClaudeInputs */
 /** @typedef {{}} Integrations_Agent_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
@@ -277,6 +278,21 @@ import * as __cs from "./cs.js"
 /**
 * | output |
 * | --- |
+* | "Add to Claude" |
+*
+* @param {Integrations_Agent_Add_To_ClaudeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_add_to_claude = /** @type {((inputs?: Integrations_Agent_Add_To_ClaudeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Add_To_ClaudeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_add_to_claude(inputs)
+	if (locale === "cs") return __cs.integrations_agent_add_to_claude(inputs)
+	return __en.integrations_agent_add_to_claude(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "ChatGPT" |
 *
 * @param {Integrations_Agent_ChatgptInputs} inputs
@@ -532,7 +548,7 @@ export const integrations_agent_hint_chatgpt = /** @type {((inputs?: Integration
 /**
 * | output |
 * | --- |
-* | "On claude.ai/customize/connectors, select + Add, then Add custom connector, and paste this address. Choose OAuth as the sign-in method and select Add. Claude..." |
+* | "Add to Claude opens Claude with the name and this address filled in. Check them and add the connector. If Claude asks how to sign in, choose Sign in now. Cla..." |
 *
 * @param {Integrations_Agent_Hint_Claude_AppInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

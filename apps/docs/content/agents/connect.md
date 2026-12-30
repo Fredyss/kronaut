@@ -46,7 +46,11 @@ Use the public address of your Kronaut. A local address or `localhost` is refuse
 
 ### Claude
 
-On claude.ai/customize/connectors, select **Add**, then **Add custom connector**, and paste the address. Choose OAuth as the sign-in method. On a Team or Enterprise plan, an owner first adds the connector under **Organization settings → Connectors**.
+Under **Connect an agent**, choose **Claude app** and select **Add to Claude**. Claude opens with the name and the address filled in; check them and add the connector. If Claude asks how to sign in, choose **Sign in now**.
+
+If the window doesn't open, select **Add custom connector** on claude.ai/customize/connectors and paste the address. On a Team or Enterprise plan, an owner first adds the connector with this address under **Organization settings → Connectors**.
+
+If Cloudflare Access protects your Kronaut, Claude can sign in only after [the operator opens the sign-in paths](/self-hosting/cloudflare#chat-apps-oauth-sign-in).
 
 ### ChatGPT
 

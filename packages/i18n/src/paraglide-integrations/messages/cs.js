@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Integrations_Agent_Add_To_ClaudeInputs */
 /** @typedef {{}} Integrations_Agent_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
@@ -272,6 +273,10 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
+export const integrations_agent_add_to_claude = /** @type {(inputs: Integrations_Agent_Add_To_ClaudeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidat do Claude`)
+};
+
 export const integrations_agent_chatgpt = /** @type {(inputs: Integrations_Agent_ChatgptInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`ChatGPT`)
 };
@@ -341,7 +346,7 @@ export const integrations_agent_hint_chatgpt = /** @type {(inputs: Integrations_
 };
 
 export const integrations_agent_hint_claude_app = /** @type {(inputs: Integrations_Agent_Hint_Claude_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na claude.ai/customize/connectors vyberte + Add, pak Add custom connector a vložte tuto adresu. Jako způsob přihlášení zvolte OAuth a vyberte Add. Claude vás pak pošle sem, abyste zvolili, co smí dělat. U plánu Team nebo Enterprise musí konektor nejdřív přidat vlastník v Organization settings → Connectors.`)
+	return /** @type {LocalizedString} */ (`Přidat do Claude otevře Claude s vyplněným názvem a touto adresou. Zkontrolujte je a konektor přidejte. Pokud se Claude zeptá na způsob přihlášení, zvolte Sign in now. Claude vás pak pošle sem, abyste zvolili, co smí dělat. Pokud se okno neotevře, na claude.ai/customize/connectors vyberte Add custom connector a vložte tuto adresu. U plánu Team nebo Enterprise musí konektor s touto adresou nejdřív přidat vlastník v Organization settings → Connectors.`)
 };
 
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {

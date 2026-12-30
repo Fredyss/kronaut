@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Integrations_Agent_Add_To_ClaudeInputs */
 /** @typedef {{}} Integrations_Agent_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
@@ -272,6 +273,10 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
+export const integrations_agent_add_to_claude = /** @type {(inputs: Integrations_Agent_Add_To_ClaudeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add to Claude`)
+};
+
 export const integrations_agent_chatgpt = /** @type {(inputs: Integrations_Agent_ChatgptInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`ChatGPT`)
 };
@@ -341,7 +346,7 @@ export const integrations_agent_hint_chatgpt = /** @type {(inputs: Integrations_
 };
 
 export const integrations_agent_hint_claude_app = /** @type {(inputs: Integrations_Agent_Hint_Claude_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`On claude.ai/customize/connectors, select + Add, then Add custom connector, and paste this address. Choose OAuth as the sign-in method and select Add. Claude then sends you here to choose what it may do. On a Team or Enterprise plan, an owner adds the connector under Organization settings → Connectors first.`)
+	return /** @type {LocalizedString} */ (`Add to Claude opens Claude with the name and this address filled in. Check them and add the connector. If Claude asks how to sign in, choose Sign in now. Claude then sends you here to choose what it may do. If the window doesn't open, select Add custom connector on claude.ai/customize/connectors and paste this address. On a Team or Enterprise plan, an owner first adds the connector with this address under Organization settings → Connectors.`)
 };
 
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {
