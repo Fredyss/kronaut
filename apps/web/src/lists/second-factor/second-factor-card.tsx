@@ -8,6 +8,7 @@ import { PasskeyRows } from './passkey-rows.tsx';
 import { ProofForm } from './proof-form.tsx';
 import { RecoveryCodes } from './recovery-codes.tsx';
 import { type Codes, proofProblem, useRemoveApp, useRenewCodes } from './requests.ts';
+import { AfterRemoval, whatIsLeft } from './what-is-left.tsx';
 
 type Factor = Me['secondFactor'];
 
@@ -27,12 +28,12 @@ function RenewForm({ onCodes, onClose }: { onCodes(codes: Codes): void; onClose(
 }
 
 interface RemoveFormProps {
-  readonly isLast: boolean;
+  readonly left: Factor['state'];
   onRemoved(codes: Codes): void;
   onClose(): void;
 }
 
-function RemoveForm({ isLast, onRemoved, onClose }: RemoveFormProps) {
+function RemoveForm({ left, onRemoved, onClose }: RemoveFormProps) {
   const remove = useRemoveApp((codes) => {
     toast(m.factor_removed());
     onClose();
@@ -47,7 +48,7 @@ function RemoveForm({ isLast, onRemoved, onClose }: RemoveFormProps) {
       onSubmit={(proof) => remove.mutate(proof)}
       onCancel={onClose}
     >
-      <p className="text-sm">{isLast ? m.factor_remove_body() : m.factor_remove_beside()}</p>
+      <AfterRemoval left={left} none={m.factor_remove_body()} other={m.factor_remove_beside()} />
     </ProofForm>
   );
 }
@@ -78,24 +79,23 @@ interface RowsProps {
 
 function RemoveRow({ factor, onCodes }: RowsProps) {
   const [open, setOpen] = useState(false);
-  const { counting, stale } = factor.passkeys;
-  if (factor.needed && counting === 0) {
+  if (factor.needed && factor.passkeys.counting === 0) {
     return (
       <Panel>
         <p className="text-muted-foreground text-sm">{m.factor_needed()}</p>
       </Panel>
     );
   }
-  const isLast = counting + stale === 0;
+  const left = whatIsLeft('none', factor.passkeys);
   if (open) {
     return (
       <Panel>
-        <RemoveForm isLast={isLast} onRemoved={onCodes} onClose={() => setOpen(false)} />
+        <RemoveForm left={left} onRemoved={onCodes} onClose={() => setOpen(false)} />
       </Panel>
     );
   }
   return (
-    <SettingsRow label={isLast ? m.factor_remove_label() : m.factor_remove_beside_label()}>
+    <SettingsRow label={left === 'none' ? m.factor_remove_label() : m.factor_remove_beside_label()}>
       <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
         {m.factor_remove()}
       </Button>

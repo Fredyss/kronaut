@@ -20,6 +20,7 @@
 /** @typedef {{}} Factor_DownloadInputs */
 /** @typedef {{}} Factor_IntroInputs */
 /** @typedef {{}} Factor_LaterInputs */
+/** @typedef {{}} Factor_Left_CodesInputs */
 /** @typedef {{}} Factor_Link_Open_BodyInputs */
 /** @typedef {{}} Factor_Link_SendInputs */
 /** @typedef {{}} Factor_Link_SentInputs */
@@ -116,7 +117,7 @@ export const factor_app_off = /** @type {(inputs: Factor_App_OffInputs) => Local
 };
 
 export const factor_app_on = /** @type {(inputs: Factor_App_OnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`On. Signing in needs a code from your app.`)
+	return /** @type {LocalizedString} */ (`On. A code from this app signs you in, together with your password.`)
 };
 
 export const factor_app_title = /** @type {(inputs: Factor_App_TitleInputs) => LocalizedString} */ () => {
@@ -179,6 +180,10 @@ export const factor_intro = /** @type {(inputs: Factor_IntroInputs) => Localized
 
 export const factor_later = /** @type {(inputs: Factor_LaterInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Not now`)
+};
+
+export const factor_left_codes = /** @type {(inputs: Factor_Left_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`After this, you get in only with your password and a recovery code. When you do, set up a new passkey or an authenticator app right away.`)
 };
 
 export const factor_link_open_body = /** @type {(inputs: Factor_Link_Open_BodyInputs) => LocalizedString} */ () => {
@@ -274,7 +279,7 @@ export const factor_remove = /** @type {(inputs: Factor_RemoveInputs) => Localiz
 };
 
 export const factor_remove_beside = /** @type {(inputs: Factor_Remove_BesideInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You get ten new recovery codes, the old ones stop working, and other devices are signed out. Your passkeys keep working.`)
+	return /** @type {LocalizedString} */ (`You get ten new recovery codes, the old ones stop working, and other devices are signed out.`)
 };
 
 export const factor_remove_beside_label = /** @type {(inputs: Factor_Remove_Beside_LabelInputs) => LocalizedString} */ () => {

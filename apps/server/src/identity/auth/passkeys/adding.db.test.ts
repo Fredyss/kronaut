@@ -138,7 +138,7 @@ describe('adding the first passkey (AUTH-07)', () => {
       ...{ state: 'working', totp: 'none', recoveryCodesLeft: 10, setupUntil: null },
       passkeys: { counting: 1, stale: 0 },
     });
-    expect(await noticesOf(rig, who.id)).toEqual(['passkey_added']);
+    expect(await noticesOf(rig, who.id)).toEqual(['first_passkey_added']);
     expect(await details(who.id)).toEqual([{ detail: { factor: 'passkey' } }]);
     expect(await codeCounts(rig.root, who.id)).toMatchObject({ recovery_failures: 0 });
 

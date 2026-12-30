@@ -69,6 +69,7 @@ describe.each(HOSTS)('an account with only a passkey, $state (AUTH-07)', ({ stat
       status: 'code_required',
       challenge: expect.stringMatching(/^kro_chl_/),
       methods: state === 'working' ? ['passkey', 'recovery_code'] : ['recovery_code'],
+      appOff: false,
     });
     expect(response.headers.getSetCookie()).toEqual([]);
     expect(await sessionCount(id)).toBe(0);
@@ -182,6 +183,16 @@ describe('an account with a passkey and an app (AUTH-07)', () => {
     });
     const code = codeFor(rig, who.secret);
     expect((await signIn(rig, 'both', { method: 'totp', code })).status).toBe(200);
+  });
+
+  it('says when the app is switched off beside a passkey', async () => {
+    const who = await withFactor(rig, 'app-off');
+    await addTestPasskey(rig.root, who.id);
+    await setWrongCodes(rig.root, who.id, 'totp', 100);
+    await rig.rows(sql`update users set totp_off_at = now() where id = ${who.id}`);
+    expect(await (await login('app-off')).json()).toMatchObject({
+      ...{ methods: ['passkey', 'recovery_code'], appOff: true },
+    });
   });
 
   it('is asked for a second factor when all that is left of it is switched off', async () => {

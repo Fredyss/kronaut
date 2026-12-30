@@ -170,7 +170,9 @@ describe('confirming with a passkey in the app (AUTH-07)', () => {
   it('goes back to the passkey when wrong codes switched the app off meanwhile', async () => {
     mount(keyed('on'));
     fireEvent.click(button('Use password and code'));
-    act(() => queryClient.setQueryData(ME_KEY, { secondFactor: keyed('off') }));
+    act(() => {
+      queryClient.setQueryData(ME_KEY, { secondFactor: keyed('off') });
+    });
     await screen.findByRole('button', { name: 'Confirm with a passkey' });
     expect(screen.queryByText(/made for another address/)).toBeNull();
   });

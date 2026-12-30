@@ -12,6 +12,7 @@ export const SECURITY_NOTICES = [
   'second_factor_removed',
   'second_factor_cleared',
   'recovery_codes_renewed',
+  'first_passkey_added',
   'passkey_added',
   'passkey_removed',
   'last_passkey_removed',

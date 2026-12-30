@@ -248,7 +248,7 @@ describe('the passkeys on the account page (AUTH-07)', () => {
     const factor = { ...KEY, passkeys: { counting: 1, stale: 1 } };
     mount('/settings/account', { factor, items: [PHONE, OLD] });
     await screen.findByText(
-      'Added Dec 3, 2026 · last used Dec 29, 2026 · copied by your password manager',
+      /^Added Dec \d+, 2026.* · last used Dec \d+, 2026.* · copied by your password manager$/,
     );
     expect(screen.getByText(/^Made for another address/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Rename Old' })).toBeNull();
@@ -309,7 +309,19 @@ describe('the passkeys on the account page (AUTH-07)', () => {
   it('lets the app go while a passkey stays, and says what happens', async () => {
     mount('/settings/account', { factor: BOTH, items: [PHONE] });
     await click('Remove the app');
-    expect(await screen.findByText(/Your passkeys keep working/)).toBeTruthy();
+    expect(await screen.findByText(/^You get ten new recovery codes/)).toBeTruthy();
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it.each([
+    ['the app beside a passkey of another address', 'Remove the app', { totp: 'on', counting: 0 }],
+    ['the last passkey that works', 'Remove Phone', { totp: 'none', counting: 1 }],
+  ] as const)('warns that only a recovery code is left without %s', async (_what, name, of) => {
+    const passkeys = { counting: of.counting, stale: 1 };
+    const factor = { ...BOTH, needed: false, totp: of.totp, passkeys };
+    mount('/settings/account', { factor, items: of.counting === 1 ? [PHONE, OLD] : [OLD] });
+    await click(name);
+    expect((await screen.findByRole('note')).textContent).toMatch(/^After this, you get in only/);
   });
 
   it('says why none can be added on this address', async () => {

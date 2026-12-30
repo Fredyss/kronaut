@@ -270,7 +270,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 - `passkey` joins the id prefixes as `pky`.
 - Options ask for a discoverable passkey (`residentKey: 'required'`), `userVerification: 'required'` and `attestation: 'none'`. Adding sends as `excludeCredentials` the person's passkeys for this host whose algorithm is still offered, so a device can replace one that is being retired. Signing in sends no list, so the request says nothing about any account.
 - Where `KRONAUT_PUBLIC_URL` is an IP address, or `http` on anything but `localhost`, the options routes answer 409 and Settings says why.
-- `SecurityNoticeJob.notice` gains `passkey_added` and `passkey_removed`, already in slice 1: an older worker drops a notice it doesn't know. Slice 3 adds `app_added` and `app_removed`, for an app beside a passkey, and `last_passkey_removed`, because after these the usual mails would say something wrong about the password. `passkey_removed` now says that new recovery codes were made.
+- `SecurityNoticeJob.notice` gains `passkey_added` and `passkey_removed`, already in slice 1: an older worker drops a notice it doesn't know. Slice 3 adds `app_added` and `app_removed`, for an app beside a passkey, `first_passkey_added` and `last_passkey_removed`, because after these the usual mails would say something wrong about the password. `passkey_removed` now says that new recovery codes were made.
 
 ## Permissions and security
 

@@ -316,12 +316,16 @@ describe('what a notice about codes says (AUTH-06)', () => {
         app_removed: messages.app_removed_notice_body({}),
         last_passkey_removed: messages.last_passkey_removed_notice_body({}),
         app_added: messages.app_added_notice_body({}),
+        first_passkey_added: messages.first_passkey_notice_body({}),
+        passkey_added: messages.passkey_added_notice_body({}),
       } as const;
       for (const kind of [
         'second_factor_removed',
         'app_removed',
         'last_passkey_removed',
         'app_added',
+        'first_passkey_added',
+        'passkey_added',
       ] as const) {
         sent = [];
         await enqueue({ ...notice(who), notice: kind });

@@ -1,7 +1,7 @@
 import { Button, Input, Label, SettingsRow, toast } from '@kronaut/ui';
 import { useId, useState } from 'react';
 import type { Me } from '../../base/api/me.ts';
-import { useDateFormat } from '../../base/locale/format.ts';
+import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/account.ts';
 import { useWhyNoPasskey } from './choose-step.tsx';
 import { Panel, SetUpLinkTo } from './panel.tsx';
@@ -14,6 +14,7 @@ import {
 import { PASSKEY_NAME_MAX } from './passkey-step.tsx';
 import { ProofForm } from './proof-form.tsx';
 import { type Codes, proofProblem } from './requests.ts';
+import { AfterRemoval, whatIsLeft } from './what-is-left.tsx';
 
 type Factor = Me['secondFactor'];
 
@@ -57,11 +58,11 @@ function RenameForm({ passkey, onClose }: FormProps) {
 }
 
 interface RemoveFormProps extends FormProps {
-  readonly isLast: boolean;
+  readonly left: Factor['state'];
   onRemoved(codes: Codes): void;
 }
 
-function RemoveForm({ passkey, isLast, onRemoved, onClose }: RemoveFormProps) {
+function RemoveForm({ passkey, left, onRemoved, onClose }: RemoveFormProps) {
   const remove = useRemovePasskey(passkey.id, (codes) => {
     toast(m.passkey_removed());
     onClose();
@@ -77,18 +78,17 @@ function RemoveForm({ passkey, isLast, onRemoved, onClose }: RemoveFormProps) {
       onCancel={onClose}
     >
       <p className="font-medium text-sm">{passkey.name}</p>
-      <p className="text-sm">{isLast ? m.passkey_remove_last() : m.passkey_remove_other()}</p>
+      <AfterRemoval left={left} none={m.passkey_remove_last()} other={m.passkey_remove_other()} />
     </ProofForm>
   );
 }
 
 function useDescription({ state, createdAt, lastUsedAt, synced }: Passkey): string {
-  const format = useDateFormat();
-  const day = (iso: string) => format(iso.slice(0, 10));
+  const format = useFormat(null);
   if (state === 'other_host') return m.passkey_stale();
   return [
-    m.passkey_made({ date: day(createdAt) }),
-    ...(lastUsedAt === null ? [] : [m.passkey_used({ date: day(lastUsedAt) })]),
+    m.passkey_made({ date: format(createdAt) }),
+    ...(lastUsedAt === null ? [] : [m.passkey_used({ date: format(lastUsedAt) })]),
     synced ? m.passkey_synced() : m.passkey_one_device(),
   ].join(' · ');
 }
@@ -104,9 +104,11 @@ function PasskeyRow({ passkey, factor, onRemoved }: RowProps) {
   const description = useDescription(passkey);
   const close = () => setOpen(null);
   const { counting, stale } = factor.passkeys;
-  const others = counting - (passkey.state === 'counts' ? 1 : 0);
-  const mustStay = factor.needed && factor.totp !== 'on' && others === 0;
-  const isLast = factor.totp === 'none' && counting + stale === 1;
+  const left = whatIsLeft(
+    factor.totp,
+    passkey.state === 'counts' ? { counting: counting - 1, stale } : { counting, stale: stale - 1 },
+  );
+  const mustStay = factor.needed && left !== 'working';
   if (open === 'rename') {
     return (
       <Panel>
@@ -125,7 +127,7 @@ function PasskeyRow({ passkey, factor, onRemoved }: RowProps) {
             </Button>
           </div>
         ) : (
-          <RemoveForm passkey={passkey} isLast={isLast} onRemoved={onRemoved} onClose={close} />
+          <RemoveForm passkey={passkey} left={left} onRemoved={onRemoved} onClose={close} />
         )}
       </Panel>
     );

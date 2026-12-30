@@ -25,9 +25,11 @@ const ADDED = {
 
 type Change = keyof typeof ADDED;
 
+// For the first factor the mail says that the password alone opens nothing any more, and to keep the codes.
 function addedNotice(change: Change, further: boolean): SecurityNotice {
   if (change === 'app_replaced') return 'second_factor_replaced';
-  return change === 'app_added' && !further ? 'second_factor_added' : change;
+  if (further) return change;
+  return change === 'app_added' ? 'second_factor_added' : 'first_passkey_added';
 }
 
 // The mail says whether the password alone opens the account now.

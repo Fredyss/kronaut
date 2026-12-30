@@ -22,6 +22,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_DownloadInputs */
 /** @typedef {{}} Factor_IntroInputs */
 /** @typedef {{}} Factor_LaterInputs */
+/** @typedef {{}} Factor_Left_CodesInputs */
 /** @typedef {{}} Factor_Link_Open_BodyInputs */
 /** @typedef {{}} Factor_Link_SendInputs */
 /** @typedef {{}} Factor_Link_SentInputs */
@@ -175,7 +176,7 @@ export const factor_app_off = /** @type {((inputs?: Factor_App_OffInputs, option
 /**
 * | output |
 * | --- |
-* | "On. Signing in needs a code from your app." |
+* | "On. A code from this app signs you in, together with your password." |
 *
 * @param {Factor_App_OnInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -412,6 +413,21 @@ export const factor_later = /** @type {((inputs?: Factor_LaterInputs, options?: 
 	if (locale === "sk") return __sk.factor_later(inputs)
 	if (locale === "cs") return __cs.factor_later(inputs)
 	return __en.factor_later(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "After this, you get in only with your password and a recovery code. When you do, set up a new passkey or an authenticator app right away." |
+*
+* @param {Factor_Left_CodesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_left_codes = /** @type {((inputs?: Factor_Left_CodesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Left_CodesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_left_codes(inputs)
+	if (locale === "cs") return __cs.factor_left_codes(inputs)
+	return __en.factor_left_codes(inputs)
 });
 /**
 * | output |
@@ -761,7 +777,7 @@ export const factor_remove = /** @type {((inputs?: Factor_RemoveInputs, options?
 /**
 * | output |
 * | --- |
-* | "You get ten new recovery codes, the old ones stop working, and other devices are signed out. Your passkeys keep working." |
+* | "You get ten new recovery codes, the old ones stop working, and other devices are signed out." |
 *
 * @param {Factor_Remove_BesideInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

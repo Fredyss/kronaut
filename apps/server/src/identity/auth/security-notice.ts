@@ -96,6 +96,14 @@ const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>>
       messages.factor_removed_notice_unexpected({}),
     ],
   }),
+  first_passkey_added: (messages) => ({
+    subject: messages.passkey_added_notice_subject({}),
+    paragraphs: [
+      messages.first_passkey_notice_body({}),
+      messages.first_passkey_notice_expected({}),
+      messages.first_passkey_notice_unexpected({}),
+    ],
+  }),
   passkey_added: (messages) => ({
     subject: messages.passkey_added_notice_subject({}),
     paragraphs: [

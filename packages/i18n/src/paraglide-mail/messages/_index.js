@@ -45,6 +45,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
 /** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
 /** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_BodyInputs */
+/** @typedef {{}} First_Passkey_Notice_ExpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_UnexpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
@@ -87,7 +90,7 @@ import * as __cs from "./cs.js"
 /**
 * | output |
 * | --- |
-* | "You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your passkeys and recovery codes still work." |
+* | "You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes still work." |
 *
 * @param {App_Added_Notice_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -312,7 +315,7 @@ export const codes_renewed_notice_subject = /** @type {((inputs?: Codes_Renewed_
 /**
 * | output |
 * | --- |
-* | "If it wasn't you, someone knows your password and has your authenticator app. Change your password right away and tell the person who runs this Kronaut." |
+* | "If it wasn't you, someone else can get into your account. Change your password right away and tell the person who runs this Kronaut." |
 *
 * @param {Codes_Renewed_Notice_UnexpectedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -567,7 +570,7 @@ export const factor_added_notice_unexpected = /** @type {((inputs?: Factor_Added
 /**
 * | output |
 * | --- |
-* | "The person who runs this Kronaut removed your authenticator app and your recovery codes and signed you out on every device. Your password alone now opens you..." |
+* | "The person who runs this Kronaut removed every second step of your account (passkeys, authenticator app and recovery codes) and signed you out on every devic..." |
 *
 * @param {Factor_Cleared_Notice_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -743,6 +746,51 @@ export const factor_replaced_notice_unexpected = /** @type {((inputs?: Factor_Re
 	if (locale === "sk") return __sk.factor_replaced_notice_unexpected(inputs)
 	if (locale === "cs") return __cs.factor_replaced_notice_unexpected(inputs)
 	return __en.factor_replaced_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your Kronaut account now has a passkey. It signs you in without your password, and your password alone no longer opens the account. Your other sessions were ..." |
+*
+* @param {First_Passkey_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_passkey_notice_body = /** @type {((inputs?: First_Passkey_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Passkey_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_passkey_notice_body(inputs)
+	if (locale === "cs") return __cs.first_passkey_notice_body(inputs)
+	return __en.first_passkey_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, keep your recovery codes in a safe place. You need one if you lose the device with your passkey." |
+*
+* @param {First_Passkey_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_passkey_notice_expected = /** @type {((inputs?: First_Passkey_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Passkey_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_passkey_notice_expected(inputs)
+	if (locale === "cs") return __cs.first_passkey_notice_expected(inputs)
+	return __en.first_passkey_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away." |
+*
+* @param {First_Passkey_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_passkey_notice_unexpected = /** @type {((inputs?: First_Passkey_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Passkey_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_passkey_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.first_passkey_notice_unexpected(inputs)
+	return __en.first_passkey_notice_unexpected(inputs)
 });
 /**
 * | output |
@@ -1153,7 +1201,7 @@ export const review_invite_subject = /** @type {((inputs: Review_Invite_SubjectI
 /**
 * | output |
 * | --- |
-* | "You asked to add an authenticator app to your Kronaut account." |
+* | "You asked to add a second step to your Kronaut account: a passkey or an authenticator app." |
 *
 * @param {Setup_Link_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

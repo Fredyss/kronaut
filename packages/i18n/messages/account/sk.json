@@ -3,7 +3,7 @@
   "factor_card_title": "Spôsoby prihlásenia",
   "factor_app": "Overovacia aplikácia",
   "factor_app_none": "Účet teraz otvorí samotné heslo. Pridajte prístupový kľúč alebo overovaciu aplikáciu, aby ukradnuté heslo nestačilo.",
-  "factor_app_on": "Zapnutá. Pri prihlásení zadávate kód z aplikácie.",
+  "factor_app_on": "Zapnutá. Prihlásite sa heslom a kódom z tejto aplikácie.",
   "factor_app_off": "Vypnutá po mnohých chybných kódoch. Znova ju zapnete prihlásením s prístupovým kľúčom alebo so záložným kódom.",
   "factor_set_up": "Nastaviť",
   "factor_replace": "Vymeniť",
@@ -100,7 +100,8 @@
   "factor_lost_title": "Prišli ste o zariadenie?",
   "factor_lost_body": "Nový spôsob prihlásenia už funguje. Ak ste stratili starý telefón alebo kľúč, odstráňte ho v nastaveniach. Až tým sa odhlásia zariadenia, ktoré sú ešte prihlásené.",
   "factor_lost_go": "Prejsť do nastavení",
-  "factor_remove_beside": "Dostanete desať nových záložných kódov, staré prestanú platiť a ostatné zariadenia sa odhlásia. Prístupové kľúče fungujú ďalej.",
+  "factor_remove_beside": "Dostanete desať nových záložných kódov, staré prestanú platiť a ostatné zariadenia sa odhlásia.",
+  "factor_left_codes": "Potom sa prihlásite už len heslom a záložným kódom. Hneď po prihlásení si nastavte nový prístupový kľúč alebo overovaciu aplikáciu.",
   "factor_remove_beside_label": "Odstrániť overovaciu aplikáciu",
   "factor_app_absent": "Nie je nastavená. Hodí sa ako druhá cesta, ak stratíte zariadenie s prístupovým kľúčom.",
   "factor_proof_incorrect": "Heslo alebo kód nie sú správne."

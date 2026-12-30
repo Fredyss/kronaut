@@ -20,6 +20,7 @@
 /** @typedef {{}} Factor_DownloadInputs */
 /** @typedef {{}} Factor_IntroInputs */
 /** @typedef {{}} Factor_LaterInputs */
+/** @typedef {{}} Factor_Left_CodesInputs */
 /** @typedef {{}} Factor_Link_Open_BodyInputs */
 /** @typedef {{}} Factor_Link_SendInputs */
 /** @typedef {{}} Factor_Link_SentInputs */
@@ -116,7 +117,7 @@ export const factor_app_off = /** @type {(inputs: Factor_App_OffInputs) => Local
 };
 
 export const factor_app_on = /** @type {(inputs: Factor_App_OnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zapnutá. Pri prihlásení zadávate kód z aplikácie.`)
+	return /** @type {LocalizedString} */ (`Zapnutá. Prihlásite sa heslom a kódom z tejto aplikácie.`)
 };
 
 export const factor_app_title = /** @type {(inputs: Factor_App_TitleInputs) => LocalizedString} */ () => {
@@ -181,6 +182,10 @@ export const factor_intro = /** @type {(inputs: Factor_IntroInputs) => Localized
 
 export const factor_later = /** @type {(inputs: Factor_LaterInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Teraz nie`)
+};
+
+export const factor_left_codes = /** @type {(inputs: Factor_Left_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potom sa prihlásite už len heslom a záložným kódom. Hneď po prihlásení si nastavte nový prístupový kľúč alebo overovaciu aplikáciu.`)
 };
 
 export const factor_link_open_body = /** @type {(inputs: Factor_Link_Open_BodyInputs) => LocalizedString} */ () => {
@@ -276,7 +281,7 @@ export const factor_remove = /** @type {(inputs: Factor_RemoveInputs) => Localiz
 };
 
 export const factor_remove_beside = /** @type {(inputs: Factor_Remove_BesideInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Dostanete desať nových záložných kódov, staré prestanú platiť a ostatné zariadenia sa odhlásia. Prístupové kľúče fungujú ďalej.`)
+	return /** @type {LocalizedString} */ (`Dostanete desať nových záložných kódov, staré prestanú platiť a ostatné zariadenia sa odhlásia.`)
 };
 
 export const factor_remove_beside_label = /** @type {(inputs: Factor_Remove_Beside_LabelInputs) => LocalizedString} */ () => {

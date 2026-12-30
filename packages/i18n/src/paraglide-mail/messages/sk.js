@@ -43,6 +43,9 @@
 /** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
 /** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
 /** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_BodyInputs */
+/** @typedef {{}} First_Passkey_Notice_ExpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_UnexpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
@@ -83,7 +86,7 @@ import * as __paraglideRegistry from "../registry.js"
 
 
 export const app_added_notice_body = /** @type {(inputs: App_Added_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Do účtu Kronaut sa odteraz môžete prihlásiť aj heslom a kódom z overovacej aplikácie. Prístupové kľúče a záložné kódy fungujú ďalej.`)
+	return /** @type {LocalizedString} */ (`Do účtu Kronaut sa odteraz môžete prihlásiť aj heslom a kódom z overovacej aplikácie. Záložné kódy fungujú ďalej.`)
 };
 
 export const app_added_notice_expected = /** @type {(inputs: App_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {
@@ -143,7 +146,7 @@ export const codes_renewed_notice_subject = /** @type {(inputs: Codes_Renewed_No
 };
 
 export const codes_renewed_notice_unexpected = /** @type {(inputs: Codes_Renewed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, niekto pozná vaše heslo a má vašu overovaciu aplikáciu. Hneď si zmeňte heslo a ozvite sa správcovi tohto Kronautu.`)
+	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, do vášho účtu sa vie dostať niekto iný. Hneď si zmeňte heslo a ozvite sa správcovi tohto Kronautu.`)
 };
 
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
@@ -211,7 +214,7 @@ export const factor_added_notice_unexpected = /** @type {(inputs: Factor_Added_N
 };
 
 export const factor_cleared_notice_body = /** @type {(inputs: Factor_Cleared_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Správca tohto Kronautu zrušil vašu overovaciu aplikáciu aj záložné kódy a odhlásil vás zo všetkých zariadení. Na prihlásenie do účtu teraz stačí heslo.`)
+	return /** @type {LocalizedString} */ (`Správca tohto Kronautu zrušil všetky druhé kroky vášho prihlásenia (prístupové kľúče, overovaciu aplikáciu aj záložné kódy) a odhlásil vás zo všetkých zariadení. Na prihlásenie do účtu teraz stačí heslo.`)
 };
 
 export const factor_cleared_notice_expected = /** @type {(inputs: Factor_Cleared_Notice_ExpectedInputs) => LocalizedString} */ () => {
@@ -255,6 +258,18 @@ export const factor_replaced_notice_subject = /** @type {(inputs: Factor_Replace
 };
 
 export const factor_replaced_notice_unexpected = /** @type {(inputs: Factor_Replaced_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, vaše prihlásenie má v rukách niekto iný. Hneď sa ozvite správcovi tohto Kronautu.`)
+};
+
+export const first_passkey_notice_body = /** @type {(inputs: First_Passkey_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Váš účet Kronaut má odteraz prístupový kľúč. Prihlásite sa ním bez hesla a samotné heslo už účet neotvorí. Na ostatných zariadeniach sme vás odhlásili.`)
+};
+
+export const first_passkey_notice_expected = /** @type {(inputs: First_Passkey_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to boli vy, odložte si záložné kódy na bezpečné miesto. Budete ich potrebovať, ak stratíte zariadenie s kľúčom.`)
+};
+
+export const first_passkey_notice_unexpected = /** @type {(inputs: First_Passkey_Notice_UnexpectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, vaše prihlásenie má v rukách niekto iný. Hneď sa ozvite správcovi tohto Kronautu.`)
 };
 
@@ -371,7 +386,7 @@ export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectIn
 };
 
 export const setup_link_body = /** @type {(inputs: Setup_Link_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Požiadali ste o pridanie overovacej aplikácie k svojmu účtu Kronaut.`)
+	return /** @type {LocalizedString} */ (`Požiadali ste o pridanie druhého kroku prihlásenia k svojmu účtu Kronaut: prístupového kľúča alebo overovacej aplikácie.`)
 };
 
 export const setup_link_expiry = /** @type {(inputs: Setup_Link_ExpiryInputs) => LocalizedString} */ () => {

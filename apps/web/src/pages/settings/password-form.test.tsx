@@ -131,7 +131,9 @@ describe('changing the password with a passkey (AUTH-07)', () => {
   it('goes back to the passkey when wrong codes switched the app off meanwhile', async () => {
     mount(keyed('on'));
     fireEvent.click(button('Use password and code'));
-    act(() => queryClient.setQueryData(ME_KEY, { secondFactor: keyed('off') }));
+    act(() => {
+      queryClient.setQueryData(ME_KEY, { secondFactor: keyed('off') });
+    });
     await screen.findByRole('button', { name: 'Save with a passkey' });
     expect(screen.queryByLabelText('Current password')).toBeNull();
   });

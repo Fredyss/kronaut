@@ -43,6 +43,9 @@
 /** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
 /** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
 /** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_BodyInputs */
+/** @typedef {{}} First_Passkey_Notice_ExpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_UnexpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
@@ -83,7 +86,7 @@ import * as __paraglideRegistry from "../registry.js"
 
 
 export const app_added_notice_body = /** @type {(inputs: App_Added_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your passkeys and recovery codes still work.`)
+	return /** @type {LocalizedString} */ (`You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes still work.`)
 };
 
 export const app_added_notice_expected = /** @type {(inputs: App_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {
@@ -143,7 +146,7 @@ export const codes_renewed_notice_subject = /** @type {(inputs: Codes_Renewed_No
 };
 
 export const codes_renewed_notice_unexpected = /** @type {(inputs: Codes_Renewed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`If it wasn't you, someone knows your password and has your authenticator app. Change your password right away and tell the person who runs this Kronaut.`)
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone else can get into your account. Change your password right away and tell the person who runs this Kronaut.`)
 };
 
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
@@ -211,7 +214,7 @@ export const factor_added_notice_unexpected = /** @type {(inputs: Factor_Added_N
 };
 
 export const factor_cleared_notice_body = /** @type {(inputs: Factor_Cleared_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The person who runs this Kronaut removed your authenticator app and your recovery codes and signed you out on every device. Your password alone now opens your account.`)
+	return /** @type {LocalizedString} */ (`The person who runs this Kronaut removed every second step of your account (passkeys, authenticator app and recovery codes) and signed you out on every device. Your password alone now opens your account.`)
 };
 
 export const factor_cleared_notice_expected = /** @type {(inputs: Factor_Cleared_Notice_ExpectedInputs) => LocalizedString} */ () => {
@@ -255,6 +258,18 @@ export const factor_replaced_notice_subject = /** @type {(inputs: Factor_Replace
 };
 
 export const factor_replaced_notice_unexpected = /** @type {(inputs: Factor_Replaced_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away.`)
+};
+
+export const first_passkey_notice_body = /** @type {(inputs: First_Passkey_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your Kronaut account now has a passkey. It signs you in without your password, and your password alone no longer opens the account. Your other sessions were signed out.`)
+};
+
+export const first_passkey_notice_expected = /** @type {(inputs: First_Passkey_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, keep your recovery codes in a safe place. You need one if you lose the device with your passkey.`)
+};
+
+export const first_passkey_notice_unexpected = /** @type {(inputs: First_Passkey_Notice_UnexpectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away.`)
 };
 
@@ -369,7 +384,7 @@ export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectIn
 };
 
 export const setup_link_body = /** @type {(inputs: Setup_Link_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You asked to add an authenticator app to your Kronaut account.`)
+	return /** @type {LocalizedString} */ (`You asked to add a second step to your Kronaut account: a passkey or an authenticator app.`)
 };
 
 export const setup_link_expiry = /** @type {(inputs: Setup_Link_ExpiryInputs) => LocalizedString} */ () => {
