@@ -20,7 +20,12 @@ export function useAssetActions(workspaceId: string, mediaId: string, onDeleted:
   const altKey = useWriteKey('replace');
   const clearKey = useWriteKey('replace');
   const removeKey = useWriteKey('delete');
-  const refresh = () => queryClient.invalidateQueries({ queryKey: libraryKey(workspaceId) });
+  const refresh = async () => {
+    const queryKey = libraryKey(workspaceId);
+    // A first read that began before the change is not begun again by the invalidation, and would bring the old state.
+    await queryClient.cancelQueries({ queryKey });
+    await queryClient.invalidateQueries({ queryKey });
+  };
   const onError = (error: unknown) => {
     const text = failure(error);
     if (text !== null) toast(text, 'destructive');

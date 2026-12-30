@@ -8,6 +8,7 @@ import { m as mediaText } from '../../i18n/media.ts';
 import { AssetPanel } from './panel.tsx';
 import { type LibraryKind, libraryQuery } from './queries.ts';
 import { MediaTile } from './tile.tsx';
+import { useOpenAsset } from './use-open-asset.ts';
 
 const MakeDialog = lazy(async () => ({
   default: (await import('./brand-image/make-dialog.tsx')).MakeDialog,
@@ -60,11 +61,10 @@ interface MediaLibraryProps {
 export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
   const client = useApiClient();
   const [kind, setKind] = useState<LibraryKind | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
   const [making, setMaking] = useState<{ readonly basedOn: string | null } | null>(null);
   const library = useInfiniteQuery(libraryQuery(client, workspaceId, kind));
   const items = library.data?.pages.flatMap((page) => page.items);
-  const open = items?.find((item) => item.id === openId) ?? null;
+  const { open, setOpened } = useOpenAsset(workspaceId, items);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -85,7 +85,7 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((asset) => (
-            <MediaTile key={asset.id} asset={asset} onOpen={() => setOpenId(asset.id)} />
+            <MediaTile key={asset.id} asset={asset} onOpen={() => setOpened(asset)} />
           ))}
         </ul>
       )}
@@ -104,11 +104,11 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
           workspaceId={workspaceId}
           asset={open}
           canDraft={canMake}
-          onClose={() => setOpenId(null)}
+          onClose={() => setOpened(null)}
           onMakeAgain={
             canMake && open.brandImage
               ? () => {
-                  setOpenId(null);
+                  setOpened(null);
                   setMaking({ basedOn: open.id });
                 }
               : null
@@ -123,7 +123,7 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
             onMade={(mediaId) => {
               setMaking(null);
               if (kind === 'video') setKind(null);
-              setOpenId(mediaId);
+              setOpened({ id: mediaId, brandImage: true });
             }}
             onClose={() => setMaking(null)}
           />

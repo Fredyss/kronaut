@@ -4,6 +4,7 @@ import {
   type MediaUsageResponse,
   mediaClearAi,
   mediaDelete,
+  mediaGet,
   mediaList,
   mediaUpdate,
   mediaUsage,
@@ -32,6 +33,14 @@ export function libraryQuery(client: Client, workspaceId: string, kind: LibraryK
         })
       ).data,
   );
+}
+
+export function assetQuery(client: Client, workspaceId: string, mediaId: string) {
+  return queryOptions({
+    queryKey: [...libraryKey(workspaceId), 'asset', mediaId],
+    queryFn: async () => (await mediaGet({ client, path: { workspaceId, mediaId } })).data,
+    gcTime: 0,
+  });
 }
 
 export function usageQuery(client: Client, workspaceId: string, mediaId: string) {
