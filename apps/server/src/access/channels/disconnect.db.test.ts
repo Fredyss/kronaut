@@ -10,10 +10,12 @@ import {
   asOwner,
   BASE,
   begin,
+  broker,
   CREDENTIALS,
   callback,
   connectedId,
   editor,
+  instanceWith,
   owner,
   startConnect,
   stopConnect,
@@ -22,6 +24,7 @@ import {
 } from './testing.ts';
 
 let test: TestDatabase;
+let remoteId = '';
 
 const runtime: ProviderRuntime = {
   id: FAKE_PROVIDER,
@@ -33,7 +36,7 @@ const runtime: ProviderRuntime = {
   },
   connectFinish: async () => [
     {
-      providerAccountId: 'remote-disconnect',
+      providerAccountId: remoteId,
       accountKind: 'profile',
       displayName: 'Fake',
       credentials: CREDENTIALS,
@@ -55,12 +58,15 @@ afterAll(async () => {
   await test?.stop();
 });
 
-async function disconnect(cookie: string, channelId: string): Promise<Response> {
+async function disconnect(cookie: string, channelId: string, server = app): Promise<Response> {
   const workspace = encodePublicId('workspace', workspaceId);
-  return await app.request(`${BASE}/v1/workspaces/${workspace}/channels/${channelId}/disconnect`, {
-    method: 'POST',
-    headers: { origin: BASE, cookie },
-  });
+  return await server.request(
+    `${BASE}/v1/workspaces/${workspace}/channels/${channelId}/disconnect`,
+    {
+      method: 'POST',
+      headers: { origin: BASE, cookie },
+    },
+  );
 }
 
 function account(id: string) {
@@ -94,6 +100,7 @@ function revokeJobs(id: string) {
 
 describe('channel disconnect', () => {
   it('lets an owner or admin disconnect, idempotently, and audits it once', async () => {
+    remoteId = 'remote-confirmed';
     const id = connectedId(await callback(await begin()));
     const channelId = encodePublicId('socialAccount', id);
 
@@ -107,7 +114,7 @@ describe('channel disconnect', () => {
     expect(await revokeJobs(id)).toEqual([
       { payload: { workspaceId, accountId: id }, seconds: expect.any(Number) },
     ]);
-    expect((await revokeJobs(id))[0]?.seconds, 'after the disconnect').toBeGreaterThan(30);
+    expect((await revokeJobs(id))[0]?.seconds, 'due at once').toBeLessThanOrEqual(0);
     expect(await account(id)).toEqual({
       status: 'disconnected',
       status_reason: 'user',
@@ -124,6 +131,23 @@ describe('channel disconnect', () => {
 
     await callback(await begin());
     expect((await account(id)).status).toBe('active');
+  });
+
+  it('keeps the revoke for a minute later when the answer of the broker is lost', async () => {
+    remoteId = 'remote-lost';
+    const id = connectedId(await callback(await begin()));
+    const lost = instanceWith({
+      async call(name, input) {
+        await broker.call(name, input);
+        return { kind: 'unknown' };
+      },
+    });
+
+    const response = await disconnect(owner, encodePublicId('socialAccount', id), lost);
+
+    expect(response.status).toBe(503);
+    expect((await account(id)).status).toBe('disconnected');
+    expect((await revokeJobs(id))[0]?.seconds).toBeGreaterThan(30);
   });
 
   it('returns 404 for an unknown channel', async () => {

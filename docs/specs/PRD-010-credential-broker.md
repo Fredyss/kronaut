@@ -369,7 +369,7 @@ The first matching line counts for each part. An attempt without an `item_positi
 
 **What this can't stop:** while the app is compromised, it decides who is told to open which link, so a channel connected in that time may end up in another workspace. The guide says to reconnect or revoke such channels. #355 decides whether a connect gets bound to a signed statement or to a page the broker serves.
 
-**Disconnecting:** the app queues the revoke job first, to run a minute later, then calls `disconnect`. `revoke` names the channel, not a version of its credential: it uses whatever credential the channel holds when it runs. It does nothing for a channel that isn't disconnected, and keeps today's rule for a grant that other channels share. If the call fails, the job finds an active channel and ends. A person who connects the same account again within that minute can, in the worst case, have the new grant ended with the old one, and connects once more.
+**Disconnecting:** the app queues the revoke job first, to run a minute later, then calls `disconnect`. Once the broker confirms, the app makes that job due at once; the minute is only for a lost answer. `revoke` names the channel, not a version of its credential: it uses whatever credential the channel holds when it runs. It does nothing for a channel that isn't disconnected, and keeps today's rule for a grant that other channels share. If the call fails, the job finds an active channel and ends. After a lost answer, a person who connects again within that minute can, in the worst case, keep the old token alive at the network (the same channel) or have the new grant ended with the old one (another channel of the same grant), and then connects once more.
 
 ## Refreshing tokens
 
@@ -550,7 +550,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 - **Upgrading to slice 1:** run `init-secrets.sh` again, then the usual upgrade. Without the new secrets, compose stops and names the missing file; the guide's troubleshooting says to run the script.
 - **Upgrading to slices 4, 5 and 6:** stop the app first with `docker compose stop app`, then upgrade as usual. The guide says why: nothing may be sending while the records are copied. Posts due in those minutes go out afterwards, within the late limit.
 - **Skipping releases** is fine: the migrations run in order with the app stopped.
-- **Going back:** before slice 4, by starting the older image. It can't read the revoke jobs of slice 3, so a channel disconnected in the last minute before that keeps its access at the network until the person removes it there. From slice 4 on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.
+- **Going back:** before slice 4, by starting the older image. It can't read the revoke jobs of slice 3, so a channel whose job hasn't run by then keeps its access at the network until the person removes it there. From slice 4 on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.
 
 ## Testing
 

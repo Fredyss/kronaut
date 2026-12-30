@@ -28,14 +28,17 @@ export interface FeedJob {
 }
 
 const REVOKE_ATTEMPTS = 8;
-const REVOKE_DELAY_SECONDS = 60;
 const META_LIFECYCLE_ATTEMPTS = 8;
 
-export async function enqueueRevoke(trx: TenantDb, channel: RevokeJob): Promise<void> {
+export async function enqueueRevoke(
+  trx: TenantDb,
+  channel: RevokeJob,
+  delaySeconds: number,
+): Promise<void> {
   const payload = JSON.stringify(channel);
   await sql`
     select graphile_worker.add_job(${JOBS.revokeCredential}, ${payload}::json,
-      run_at := now() + make_interval(secs => ${REVOKE_DELAY_SECONDS}),
+      run_at := now() + make_interval(secs => ${delaySeconds}),
       max_attempts := ${REVOKE_ATTEMPTS},
       job_key := ${`revoke:${channel.accountId}`},
       job_key_mode := 'replace')

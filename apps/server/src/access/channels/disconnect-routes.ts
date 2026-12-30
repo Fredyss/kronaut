@@ -29,13 +29,15 @@ interface Channel {
   readonly accountId: string;
 }
 
+const LOST_ANSWER_SECONDS = 60;
+
 // Queued before the disconnect, so a lost answer can't leave the network's grant in place. The job does nothing for a
-// channel that is still connected when it runs.
+// channel that is still connected when it runs. True when a job was queued.
 async function queueRevoke(
   trx: TenantDb,
   { providers }: ChannelRouteDeps,
   { workspaceId, accountId }: Channel,
-): Promise<void> {
+): Promise<boolean> {
   const account = await trx
     .selectFrom('social_accounts')
     .select(['provider', 'status'])
@@ -43,9 +45,10 @@ async function queueRevoke(
     .where('id', '=', accountId)
     .executeTakeFirst();
   if (account === undefined) throw new HttpError('not_found', 'Not found.');
-  if (account.status === 'disconnected') return;
-  if (providers.get(account.provider)?.runtime.revoke === undefined) return;
-  await enqueueRevoke(trx, { workspaceId, accountId });
+  if (account.status === 'disconnected') return false;
+  if (providers.get(account.provider)?.runtime.revoke === undefined) return false;
+  await enqueueRevoke(trx, { workspaceId, accountId }, LOST_ANSWER_SECONDS);
+  return true;
 }
 
 export function bindDisconnect(deps: ChannelRouteDeps) {
@@ -58,12 +61,17 @@ export function bindDisconnect(deps: ChannelRouteDeps) {
     if (accountId === null) throw new HttpError('not_found', 'Not found.');
     const channel = { workspaceId, accountId };
     const who = { userId: ctx.session.userId, requestId: ctx.requestId };
-    await ctx.tenant((trx) => queueRevoke(trx, deps, channel));
+    const queued = await ctx.tenant((trx) => queueRevoke(trx, deps, channel));
     const { result } = await askForPerson(ctx, deps.broker, 'channel.disconnect', {
       ...channel,
       who,
     });
     if (result === 'not_found') throw new HttpError('not_found', 'Not found.');
+    // Now, not in a minute: a reconnect in between would keep the old token alive or lose the new one with it.
+    // 'read', because the channel is disconnected already, whatever happened to the person's rights since.
+    if (queued && result === 'disconnected') {
+      await ctx.tenant((trx) => enqueueRevoke(trx, channel, 0), 'read');
+    }
     return { body: undefined };
   });
 }
