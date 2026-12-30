@@ -6,6 +6,7 @@
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
+/** @typedef {{ day: NonNullable<unknown> }} Analytics_Watch_UntilInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -495,6 +496,8 @@ export const analytics_metric = /** @type {(inputs: Analytics_MetricInputs) => L
 	if (i?.metric === "reach") return /** @type {LocalizedString} */ (`Reach`);
 	if (i?.metric === "saves") return /** @type {LocalizedString} */ (`Saves`);
 	if (i?.metric === "link_clicks") return /** @type {LocalizedString} */ (`Link clicks`);
+	if (i?.metric === "watch_ms") return /** @type {LocalizedString} */ (`Watch time`);
+	if (i?.metric === "avg_watch_ms") return /** @type {LocalizedString} */ (`Average watch time`);
 	return /** @type {LocalizedString} */ (`Metric`)
 };
 
@@ -508,6 +511,10 @@ export const analytics_not_reported = /** @type {(inputs: Analytics_Not_Reported
 
 export const analytics_title = /** @type {(inputs: Analytics_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Analytics`)
+};
+
+export const analytics_watch_until = /** @type {(inputs: Analytics_Watch_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`YouTube reports watch time 2 to 3 days late. It counts views up to about ${i?.day}.`)
 };
 
 export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} */ () => {

@@ -161,7 +161,7 @@ describe('analytics pulls', () => {
     replies.set(later.remoteId, { likes: 4 });
     await pullAt(hoursAfter(later, 720));
     const file = new URL(
-      '../../../../../packages/db/migrations/0090_week_read.sql',
+      '../../../../../packages/db/migrations/0091_week_read.sql',
       import.meta.url,
     );
     const [, backfill = ''] = (await readFile(file, 'utf8')).split(';');

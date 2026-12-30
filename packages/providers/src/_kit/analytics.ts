@@ -15,6 +15,11 @@ export function countOf(value: unknown): number | null {
   return count.safeParse(value).data ?? null;
 }
 
+// A duration may come as a fraction of the network's unit; only whole milliseconds are stored.
+export function wholeOf(value: unknown, factor = 1): number | null {
+  return typeof value === 'number' ? countOf(Math.round(value * factor)) : null;
+}
+
 export const NOT_FOUND: ProviderError = { kind: 'permanent', code: 'not_found' };
 
 // A failed request says nothing about any one post: a permanent error here would end every post's pulls, and a 404 would wipe their metrics.

@@ -7277,7 +7277,7 @@ export type AnalyticsPostMetricsResponses = {
                 };
             };
             snapshots: Array<{
-                metric: 'likes' | 'reposts' | 'replies' | 'quotes' | 'comments' | 'shares' | 'reactions' | 'bookmarks' | 'views' | 'reach' | 'saves' | 'link_clicks';
+                metric: 'likes' | 'reposts' | 'replies' | 'quotes' | 'comments' | 'shares' | 'reactions' | 'bookmarks' | 'views' | 'reach' | 'saves' | 'link_clicks' | 'watch_ms' | 'avg_watch_ms';
                 observedAt: string;
                 value: number | null;
             }>;

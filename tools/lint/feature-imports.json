@@ -8,6 +8,7 @@
   "server/actors/cli -> access/audit/write.ts",
   "server/actors/cli -> flow/workspace-deletion/deletion.ts",
   "server/actors/cli -> identity/auth/email.ts",
+  "server/actors/cli -> identity/auth/instance-admins.ts",
   "server/actors/cli -> identity/auth/one-time-tokens/reset-token.ts",
   "server/actors/cli -> identity/auth/one-time-tokens/restore-mark.ts",
   "server/actors/cli -> identity/auth/revoke-sessions.ts",

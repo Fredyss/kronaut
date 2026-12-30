@@ -534,6 +534,8 @@
         "metric=reach": "Dosah",
         "metric=saves": "Uloženia",
         "metric=link_clicks": "Kliknutia na odkaz",
+        "metric=watch_ms": "Čas pozerania",
+        "metric=avg_watch_ms": "Priemerný čas pozerania",
         "metric=*": "Metrika"
       }
     }
@@ -541,6 +543,7 @@
   "analytics_missing": "—",
   "analytics_not_reported": "neuvedené",
   "analytics_as_of": "Stav k {when}",
+  "analytics_watch_until": "YouTube udáva čas pozerania s oneskorením 2 až 3 dní. Zahŕňa zobrazenia približne do {day}.",
   "approval_void_post_deleted": "Príspevok bol odstránený.",
   "close": "Zavrieť",
   "post_action_stats": "Štatistiky",

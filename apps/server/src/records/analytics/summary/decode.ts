@@ -1,6 +1,6 @@
 import { POST_METRICS } from '@kronaut/core';
 import type { AggregateRow } from './aggregate.ts';
-import type { SumsDto } from './schema.ts';
+import type { TotalsDto, ValuesDto } from './schema.ts';
 
 export interface ChannelTotal {
   readonly destinations: number;
@@ -24,17 +24,17 @@ export interface TopDestination {
   readonly remoteUrl: string | null;
   readonly engagements: number | null;
   readonly views: number | null;
-  readonly metrics: SumsDto;
+  readonly metrics: ValuesDto;
 }
 
 export interface SummaryAggregate {
   readonly channelTotals: Map<string, ChannelTotal>;
-  readonly channelSums: Map<string, SumsDto>;
+  readonly channelSums: Map<string, TotalsDto['metrics']>;
   readonly days: DayTotal[];
   readonly top: TopDestination[];
 }
 
-function inMetricOrder(metrics: Readonly<Record<string, number | null>>): SumsDto {
+function inMetricOrder(metrics: Readonly<Record<string, number | null>>): ValuesDto {
   return Object.fromEntries(
     POST_METRICS.flatMap((metric) =>
       Object.hasOwn(metrics, metric) ? [[metric, metrics[metric] ?? null]] : [],

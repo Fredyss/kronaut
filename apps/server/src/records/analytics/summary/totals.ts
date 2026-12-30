@@ -1,13 +1,13 @@
-import { POST_METRICS, type PostMetric } from '@kronaut/core';
+import { SUMMED_METRICS } from '@kronaut/core';
 import type { ChannelTotal } from './decode.ts';
-import type { SumsDto, TotalsDto } from './schema.ts';
+import type { TotalsDto } from './schema.ts';
 
 function plus(sum: number | null, value: number | null): number | null {
   return value === null ? sum : (sum ?? 0) + value;
 }
 
 export function sumTotals(parts: readonly TotalsDto[]): TotalsDto {
-  const metrics: Partial<Record<PostMetric, number | null>> = {};
+  const metrics: TotalsDto['metrics'] = {};
   const viewedParts = parts.flatMap((part) => (part.viewed === null ? [] : [part.viewed]));
   const viewed =
     viewedParts.length === 0
@@ -21,7 +21,7 @@ export function sumTotals(parts: readonly TotalsDto[]): TotalsDto {
   for (const part of parts) {
     destinations += part.destinations;
     engagements = plus(engagements, part.engagements);
-    for (const metric of POST_METRICS) {
+    for (const metric of SUMMED_METRICS) {
       const value = part.metrics[metric];
       if (value !== undefined) metrics[metric] = plus(metrics[metric] ?? null, value);
     }
@@ -29,7 +29,7 @@ export function sumTotals(parts: readonly TotalsDto[]): TotalsDto {
   return { destinations, metrics, engagements, viewed };
 }
 
-export function totalsOf(row: ChannelTotal | undefined, metrics: SumsDto): TotalsDto {
+export function totalsOf(row: ChannelTotal | undefined, metrics: TotalsDto['metrics']): TotalsDto {
   const engagements = row?.viewedEngagements ?? null;
   const views = row?.viewedViews ?? null;
   return {

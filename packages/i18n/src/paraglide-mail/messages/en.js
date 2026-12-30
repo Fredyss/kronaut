@@ -51,6 +51,12 @@
 /** @typedef {{}} First_Passkey_Notice_BodyInputs */
 /** @typedef {{}} First_Passkey_Notice_ExpectedInputs */
 /** @typedef {{}} First_Passkey_Notice_UnexpectedInputs */
+/** @typedef {{}} First_Password_AgainInputs */
+/** @typedef {{}} First_Password_BodyInputs */
+/** @typedef {{}} First_Password_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} First_Password_OpenInputs */
+/** @typedef {{}} First_Password_PrivateInputs */
+/** @typedef {{}} First_Password_SubjectInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
@@ -296,6 +302,30 @@ export const first_passkey_notice_expected = /** @type {(inputs: First_Passkey_N
 
 export const first_passkey_notice_unexpected = /** @type {(inputs: First_Passkey_Notice_UnexpectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away.`)
+};
+
+export const first_password_again = /** @type {(inputs: First_Password_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If a page asks you to sign in or enter a code before you see Kronaut, do that first, then open the link from this email again.`)
+};
+
+export const first_password_body = /** @type {(inputs: First_Password_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`An account was made for you in Kronaut, where you plan and publish social media posts.`)
+};
+
+export const first_password_expiry = /** @type {(inputs: First_Password_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The link works once, for 3 days. If it no longer works, ask the person who runs this Kronaut for a new one.`)
+};
+
+export const first_password_open = /** @type {(inputs: First_Password_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Open this link and choose your password: ${i?.url}`)
+};
+
+export const first_password_private = /** @type {(inputs: First_Password_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Don't forward this email: anyone with the link can choose the password. If you didn't expect it, ignore it.`)
+};
+
+export const first_password_subject = /** @type {(inputs: First_Password_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Set your password for Kronaut`)
 };
 
 export const last_passkey_removed_notice_body = /** @type {(inputs: Last_Passkey_Removed_Notice_BodyInputs) => LocalizedString} */ () => {

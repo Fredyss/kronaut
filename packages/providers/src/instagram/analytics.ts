@@ -25,6 +25,9 @@ const STORY_INSIGHTS: InsightNames = {
 };
 const POST_INSIGHTS: InsightNames = { ...STORY_INSIGHTS, saved: 'bookmarks' };
 
+// Instagram's reference names no unit; the values are milliseconds (provider facts, "Instagram insights").
+const REEL_INSIGHTS: InsightNames = { ...POST_INSIGHTS, ig_reels_avg_watch_time: 'avg_watch_ms' };
+
 const media = z.looseObject({ like_count: z.unknown(), comments_count: z.unknown() });
 const account = z.looseObject({ followers_count: z.unknown() });
 
@@ -40,7 +43,8 @@ function readUrl(
 }
 
 function insightNames(postType: string | undefined): InsightNames {
-  return postType === 'story' ? STORY_INSIGHTS : POST_INSIGHTS;
+  if (postType === 'story') return STORY_INSIGHTS;
+  return postType === 'reel' ? REEL_INSIGHTS : POST_INSIGHTS;
 }
 
 async function readMedia(

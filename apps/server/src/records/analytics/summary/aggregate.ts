@@ -1,4 +1,4 @@
-import { ENGAGEMENT_METRICS } from '@kronaut/core';
+import { ENGAGEMENT_METRICS, SUMMED_METRICS } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { SummaryScope } from './channels.ts';
@@ -58,6 +58,7 @@ function withChannelMetrics(trx: TenantDb, scope: SummaryScope) {
         qb
           .selectFrom('latest')
           .select((eb) => ['social_account_id', 'metric', eb.fn.sum('value').as('v')])
+          .where('metric', 'in', SUMMED_METRICS)
           .groupBy(['social_account_id', 'metric'])
           .as('x'),
       )

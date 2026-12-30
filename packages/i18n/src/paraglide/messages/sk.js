@@ -6,6 +6,7 @@
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
+/** @typedef {{ day: NonNullable<unknown> }} Analytics_Watch_UntilInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -495,6 +496,8 @@ export const analytics_metric = /** @type {(inputs: Analytics_MetricInputs) => L
 	if (i?.metric === "reach") return /** @type {LocalizedString} */ (`Dosah`);
 	if (i?.metric === "saves") return /** @type {LocalizedString} */ (`Uloženia`);
 	if (i?.metric === "link_clicks") return /** @type {LocalizedString} */ (`Kliknutia na odkaz`);
+	if (i?.metric === "watch_ms") return /** @type {LocalizedString} */ (`Čas pozerania`);
+	if (i?.metric === "avg_watch_ms") return /** @type {LocalizedString} */ (`Priemerný čas pozerania`);
 	return /** @type {LocalizedString} */ (`Metrika`)
 };
 
@@ -508,6 +511,10 @@ export const analytics_not_reported = /** @type {(inputs: Analytics_Not_Reported
 
 export const analytics_title = /** @type {(inputs: Analytics_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Štatistiky`)
+};
+
+export const analytics_watch_until = /** @type {(inputs: Analytics_Watch_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`YouTube udáva čas pozerania s oneskorením 2 až 3 dní. Zahŕňa zobrazenia približne do ${i?.day}.`)
 };
 
 export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} */ () => {

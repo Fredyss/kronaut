@@ -27,6 +27,7 @@ it('re-exports the public runtime names of every module', () => {
     'SELF_ACTION',
     'SETUP_CAVEAT_KINDS',
     'STATE_REASONS',
+    'SUMMED_METRICS',
     'TOO_MANY_ACCOUNTS',
     'WEEKDAYS',
     'analyticsScheduleOf',

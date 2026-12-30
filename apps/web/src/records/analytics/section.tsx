@@ -2,8 +2,11 @@ import { type AnalyticsPostMetricsResponse, analyticsPostMetrics, type Client } 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { useNumberFormat } from '../../base/locale/format.ts';
+import { useLocale } from '../../base/locale/context.ts';
+import { useDateFormat, useNumberFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { watchText } from '../../base/locale/minutes.ts';
+import { providerUi } from '../../base/providers/ui.ts';
 import type { Channel } from '../channels/queries.ts';
 import type { Post } from '../posts/queries.ts';
 
@@ -25,7 +28,11 @@ const ORDER: readonly Metric[] = [
   'views',
   'reach',
   'link_clicks',
+  'watch_ms',
+  'avg_watch_ms',
 ];
+
+const DURATIONS: ReadonlySet<Metric> = new Set(['watch_ms', 'avg_watch_ms']);
 
 interface Scope {
   readonly workspaceId: string;
@@ -51,11 +58,32 @@ function Missing() {
 interface RowProps {
   readonly row: Metrics;
   readonly channel: Channel | undefined;
+  readonly provider: string | undefined;
   readonly format: (iso: string) => string;
 }
 
-function MetricsRow({ row, channel, format }: RowProps) {
+const DAY_MS = 86_400_000;
+
+function WatchTimeUntil({ row, provider }: Pick<RowProps, 'row' | 'provider'>) {
+  const date = useDateFormat();
+  const late = provider === undefined ? undefined : providerUi(provider).watchTimeDaysLate;
+  const readAt = [row.latest.watch_ms, row.latest.avg_watch_ms].flatMap((latest) =>
+    latest === undefined || latest.value === null ? [] : [Date.parse(latest.observedAt)],
+  );
+  if (late === undefined || readAt.length === 0) return null;
+  const until = new Date(Math.max(...readAt) - late * DAY_MS);
+  return (
+    <span className="text-muted-foreground text-xs">
+      {m.analytics_watch_until({ day: date(until.toISOString().slice(0, 10)) })}
+    </span>
+  );
+}
+
+function MetricsRow({ row, channel, provider, format }: RowProps) {
   const number = useNumberFormat();
+  const { locale } = useLocale();
+  const text = (metric: Metric, value: number) =>
+    DURATIONS.has(metric) ? watchText(locale, value) : number(value);
   const entries = ORDER.flatMap((metric) => {
     const latest = row.latest[metric];
     return latest === undefined ? [] : [{ metric, ...latest }];
@@ -74,7 +102,7 @@ function MetricsRow({ row, channel, format }: RowProps) {
               {m.analytics_metric({ metric: entry.metric })}
             </dt>
             <dd className="tabular-nums">
-              {entry.value === null ? <Missing /> : number(entry.value)}
+              {entry.value === null ? <Missing /> : text(entry.metric, entry.value)}
             </dd>
           </div>
         ))}
@@ -84,6 +112,7 @@ function MetricsRow({ row, channel, format }: RowProps) {
           {m.analytics_as_of({ when: format(asOf) })}
         </span>
       )}
+      <WatchTimeUntil row={row} provider={provider} />
     </li>
   );
 }
@@ -127,6 +156,7 @@ export function AnalyticsSection({ workspaceId, post, channels, format, readable
             key={row.destinationId}
             row={row}
             channel={channels.get(row.channelId)}
+            provider={post.destinations.find(({ id }) => id === row.destinationId)?.provider}
             format={format}
           />
         ))}

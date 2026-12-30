@@ -383,9 +383,9 @@ LinkedIn video facts checked 2026-10-27 and re-checked 2026-10-28 (L3, L6, L22).
 - The post may reference a video that is still processing: `lifecycleState` can come back `PUBLISH_REQUESTED`, which is "published asynchronously once the processing has successfully completed", or `PUBLISH_FAILED` (L3, L22). `content.media.altText` covers "image or video" (L22); `title` is optional.
 - Kronaut publishes one master MP4 as the `video` post type: init, 4 MiB parts, finalize, then a status read while it is `PROCESSING` (polled every 30 s for up to 30 min). If the status read is refused (401 or 403), it posts anyway and relies on `PUBLISH_REQUESTED`. Upload URLs are never stored; a crash before finalize starts a new upload. Captions, thumbnail and title aren't sent. The 75 KB minimum file size isn't checked.
 
-**YouTube** (Data API v3)
+**YouTube** (Data API v3, Analytics API v2)
 
-YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, Y13, Y14 and G4 on 2026-11-16; Y15 on 2026-12-30).
+YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, Y13, Y14 and G4 on 2026-11-16; Y20 on 2026-12-30).
 - **Quota** (Y1, Y3).
   - `videos.insert` costs 1 call from its **own bucket of 100 calls/day per Cloud project**, shared by the whole install, so the bucket key is `app:`. Its cost fell from about 1,600 to about 100 units on 2025-12-04, and it got its own bucket on 2026-06-01.
   - Every other method shares the 10,000-unit bucket: `videos.list` and `channels.list` 1, `videos.update` and `videos.delete` 50. Everything resets at midnight Pacific.
@@ -414,6 +414,11 @@ YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, 
 - **Statistics** (Y4, Y9, Y3). `videos.list part=statistics` gives `viewCount`, `likeCount` and `commentCount`; `dislikeCount` goes only to the owner.
   - **`videos.batchGetStats`** (Y14, re-verified 2026-11-16; added 2026-06-03): `GET https://www.googleapis.com/youtube/v3/videos:batchGetStats?part=statistics&id=<comma list>` costs 1 unit from its **own 10,000-unit daily bucket**. Auth is optional for public videos and required for non-public ones; `youtube.readonly` is accepted. The response has `items[]` of `{id, statistics: {viewCount, likeCount, commentCount}}`, the counts as **strings** of digits, and `summary.failedVideoIds[]`. No maximum number of ids is documented.
   - Kronaut sends 50 ids a request with the channel's bearer token and maps `viewCount` → `views`, `likeCount` → `likes`, `commentCount` → `comments`; a count that isn't a digit string or is too large is NULL. An id in `failedVideoIds` or missing from `items` is `transient` (the attempt cap ends it). `quotaExceeded` stops the channel until midnight Pacific, like every other method.
+  - **Watch time** (Y16–Y19, checked 2026-12-30): `GET https://youtubeanalytics.googleapis.com/v2/reports` of the **YouTube Analytics API**, a separate API that the Google Cloud project must enable. Its discovery document (revision 20261221) lists `youtube.readonly` among the scopes `reports.query` accepts, and the reference says the method requires that scope, so the scopes Kronaut has are enough: no reconnect and no new review of scopes.
+    - `ids=channel==MINE`, `startDate` and `endDate` (`YYYY-MM-DD`, both required) and `metrics` are required. `filters=video==<comma list>` takes up to 500 ids, and with `dimensions=video` the answer has a row per video. The top-videos report wants a `sort` and `maxResults` of at most 200.
+    - `estimatedMinutesWatched` is in minutes, `averageViewDuration` in seconds. The answer is `columnHeaders[]` (`name`) and `rows[]`.
+    - Data comes with a delay of 48 to 72 hours, and the answer stops at the last day for which every metric asked for is ready.
+    - Kronaut asks for the videos `batchGetStats` answered, 50 at most, and maps minutes → `watch_ms` and seconds → `avg_watch_ms`. The date range starts on 2005-02-14, so it covers a video's whole life. Not tried against the live API yet.
 - **OAuth** (G1, G2).
   - Authorize at `https://accounts.google.com/o/oauth2/v2/auth`, token at `https://oauth2.googleapis.com/token`, revoke with a POST to `https://oauth2.googleapis.com/revoke`.
   - A refresh token comes back only with `access_type=offline`, and again on later grants only with `prompt=consent`. It is reused, not rotated.
@@ -430,7 +435,8 @@ YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, 
   - III.C.3: nothing the user typed may be truncated, appended to or otherwise changed without explicit consent. The app may suggest values.
   - III.I.2: no uploads without the user's prior, specific and express consent.
   - III.E.4 (re-verified 2026-11-16): statistics may be kept if authorization is re-checked every 30 days (III.E.4.b); other stored Authorized Data is refreshed or deleted within 30 days (III.E.4.c). Delete a user's data within 7 days of a request (III.E.4.g).
-  - III.E.4.h and section L (Y8, Y15, checked 2026-12-30): API data must not be used to make new or derived metrics. Section L and Y15 allow some for an audited developer with an analytics use case who has accepted the amendment, clearly set apart from YouTube's own numbers. Kronaut doesn't rely on that permission, so the manifest sets `analytics.noDerivedMetrics` and YouTube channels get no best times to post.
+  - III.E.2 (checked 2026-12-30): API data may be aggregated only over channels of the same content owner, and only that owner may see the result. So Kronaut shows YouTube watch time per video and never adds it up.
+  - III.E.4.h and section L (Y8, Y20, checked 2026-12-30): API data must not be used to make new or derived metrics. Section L and Y20 allow some for an audited developer with an analytics use case who has accepted the amendment, clearly set apart from YouTube's own numbers. Kronaut doesn't rely on that permission, so the manifest sets `analytics.noDerivedMetrics` and YouTube channels get no best times to post.
   - III.D.2.3 (re-verified 2026-11-16): revoke the token at once on in-app revocation, and delete the Authorized Data within 7 days (within 30 when access is revoked from Google's security settings).
   - Kronaut's mapping (ADR-0060): the manifest's `dataRetention{disconnectedDays: 7, lapsedDays: 30}`. A channel disconnected for 7 days, or `needs_reauth` for 30, loses its credentials, name, handle, profile URL and metrics in the daily `credential_retention` task; the daily follower read of an active channel is the 30-day re-check and refreshes the profile. Video ids and permalinks stay as the user's publish record.
 
@@ -667,10 +673,30 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
   - Story metrics live 24 h, and values under 5 return error 10.
   - Accounts outside the app's roles need Advanced Access.
   - Sources: https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights, https://developers.facebook.com/docs/graph-api/changelog/version22.0/
+  - Checked 2026-12-30: `ig_reels_avg_watch_time` ("The average amount of time spent playing the reel.") exists for Reels only and needs the same insights permission. The reference names no unit. Two sources outside Meta describe the value as milliseconds (https://docs.nekt.com/sources/instagram, https://dev.to/keyframes/two-of-my-reels-same-format-four-days-apart-13494983-views-and-244-1479), so Kronaut stores it as such; compare it with the Instagram app on the first live reel. `ig_reels_video_view_total_time` is marked "in development" and isn't read. Source: https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media/insights
   - Checked 2026-10-29: with Instagram Login, `GET /{ig-media-id}?fields=like_count,comments_count` needs only `instagram_business_basic`; `like_count` is left out when the owner hides like counts. `media_product_type` (`AD`, `FEED`, `STORY`, `REELS`) is "Available for Instagram API with Facebook Login only", and `media_type` is only `CAROUSEL_ALBUM`, `IMAGE` or `VIDEO`, so the media object can't tell a story from a feed post. `views`, `reach`, `shares` and `reposts` cover feed, Reels and stories; `saved` only feed and Reels. The period is always `lifetime`; missing data is an empty `data` array, not 0; the story error reads `(#10) Not enough viewers for the media to show insights`. The error for a missing insights permission is undocumented. Sources: https://developers.facebook.com/docs/instagram-platform/reference/instagram-media, https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights
 - **Threads.** `GET /{media-id}/insights?metric=views,likes,replies,reposts,quotes,shares` and `/{user-id}/threads_insights` (`followers_count`) need `threads_manage_insights`, which goes through App Review. `views` and `shares` are in development. Source: https://developers.facebook.com/docs/threads/insights
   - Checked 2026-10-29: `followers_count` is a Total Value metric (`data[].total_value.value`) and takes no `since`/`until`; the 100-follower minimum applies only to demographics. The code exchange returns `{access_token, token_type, user_id}` and no scopes; `GET https://graph.threads.com/v1.0/debug_token?input_token=…&access_token=TH|{app-id}|{app-secret}` returns `data.is_valid` and `data.scopes` (the granted permissions). No error code for a missing insights permission is documented. Sources: https://developers.facebook.com/docs/threads/insights, https://developers.facebook.com/docs/threads/get-started/get-access-tokens-and-permissions, https://developers.facebook.com/documentation/threads/troubleshooting/debug-access-token.md
 - **LinkedIn.** Member post statistics (`memberCreatorPostAnalytics`) need `r_member_postAnalytics`, which comes only with the Community Management API for registered legal organizations. `w_member_social` gives no stats. Source: https://learn.microsoft.com/en-us/linkedin/marketing/community-management/members/post-statistics?view=li-lms-2026-10
+
+**Audience comments** (checked 2026-12-30 against the official docs linked below; some pages came from a copy of the docs fetched since October 2026. The source of [PRD-021](../specs/PRD-021-answering-comments.md); check a network again before building it)
+
+- **Instagram.** `GET /{ig-media-id}/comments` returns at most 50 top-level comments a request, newest first, and can't filter by time; replies need the field expansion `replies` (M66). Fields: `id`, `text`, `timestamp`, `username`, `from` (`id`, `username`), `parent_id`, `hidden`, `replies` (M68). `username` needs `instagram_business_manage_comments` with Instagram Login and `instagram_manage_comments` with Unified Login.
+  - Ads: the docs disagree. For a post boosted as an ad, the response has the comments of the post and of the ad media (M70); comments on ads are "not supported" there and need the Marketing API (M66). Not tested.
+  - Not returned: comments of restricted accounts until they are approved, and comments on age-gated media (M68).
+  - Answer: `POST /{ig-comment-id}/replies` with `message`, returning `{id}`. Only top-level comments can be answered: an answer to a reply lands under the top-level comment. Hidden comments and live video can't be answered. No length limit is given (M69).
+  - Access: Standard Access for accounts the operator owns or manages and added to the app, Advanced Access for others (M70). Advanced Access needs App Review and Business Verification (M21). Whether Standard Access returns comments of people without a role in the app isn't documented; M21 says some features may not work until Advanced Access.
+  - Rate limit: 4,800 calls times the account's impressions in 24 hours, per app and account (M21). Meta recommends webhooks (`comments`) over polling (M70).
+- **Meta Platform Terms** (M71), Facebook, Instagram and Threads alike: delete data once it isn't needed for the purpose, or when the person or Meta asks; no profiles of people without their consent; sharing with a third party only when the user expressly directs it, or with a service provider.
+- **Facebook Page.** `GET /{object-id}/comments` needs what reading the object needs; user content on a Page is `pages_read_user_content`, which Kronaut doesn't request. `filter=stream` returns replies too (M67, M46). Answering uses the same edge on a comment with `pages_manage_engagement`; `can_comment` says whether it takes one.
+- **Threads.** `GET /{media-id}/replies` (top level) and `/conversation` (all depths), with `username` and `is_reply_owned_by_me` (T11). Reading needs `threads_read_replies`, answering `threads_manage_replies`; people without a role in the app can grant a permission only after App Review (T5).
+- **Bluesky.** `app.bsky.feed.getPostThread` needs no auth; `depth` 0 to 1000, default 6; parts can be `notFoundPost` or `blockedPost` (B20). An answer is a post with `reply: {root, parent}`.
+- **Mastodon.** `GET /api/v1/statuses/:id/context`: 60 descendants and depth 20 without a token, 4,096 with `read:statuses` (MA1).
+- **YouTube.** `commentThreads.list` and `comments.list` cost 1 unit, `comments.insert` 50, from the shared 10,000 a day (Y1). `comments.insert` needs `youtube.force-ssl` (Y15), which Kronaut doesn't request. API data that isn't statistics is refreshed or deleted within 30 days, and the user has the final say over what is posted (Y8).
+- **X.** Reading a post costs $0.005; the account's own mentions $0.001 where the reader owns the app (X1). Since 2026-02-23 self-serve apps may reply through the API only when the post's author mentioned or quoted the replying account (X24). Whether a reply under the account's own post counts as a mention isn't stated.
+- **LinkedIn.** Reading needs `r_organization_social_feed`, or the closed `r_member_social_feed` (L26); the Community Management API is for registered legal organizations only (L7). Members' comments may be stored for 48 hours and their profile data for 24 (L27).
+- **TikTok.** The Content Posting API has no comments. TikTok API for Business documents "Get comments on an owned video"; its access rules weren't readable (K16).
+- **Pinterest.** No comment endpoint was found in the v5 reference; Pin analytics give a count only.
 
 **Network app setup** (checked 2026-11-30 against the official docs linked below; the source of the setup guides, ADR-0073 and ADR-0074). Console labels are quoted as the docs spell them; a label the docs don't show is marked "not confirmed" and the guides avoid it.
 
@@ -681,7 +707,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - **Threads.** Create the app with the Threads use case; **Use cases** → the Threads API use case → **Add** per permission (`threads_basic` is required). **Settings** holds "Client OAuth Settings" (redirect URIs), "Deauthorize callback URL" and "Data Deletion Requests URL", plus the **Threads app ID** and **Threads app secret**. Testers: Settings → "Add or Remove Threads Test Users" → App roles → **Add People** → Threads Tester; the invitee accepts under Account Settings → Website permissions. Caveat: `app_review` (users without a role need each permission approved and the app published). Business Verification isn't mentioned for Threads, so it isn't declared. Sources: https://developers.facebook.com/docs/threads/get-started, https://developers.facebook.com/docs/development/create-an-app/threads-use-case
 - **LinkedIn.** Create the app at linkedin.com/developers/apps/new. **Products**: add "Sign In with LinkedIn using OpenID Connect" and "Share on LinkedIn". **Auth**: add the redirect URL; Client ID and Client Secret are shown there. `openid`, `profile` and `w_member_social` are open permissions. `legal_entity` applies only to the Community Management API, which Kronaut doesn't use, so no setup caveat applies. Creating the app needs a LinkedIn Page: "API Products available to individual developers must have a default page associated with them and you must select that default page to proceed", so an owner without one creates a Page first (the form field's exact label is not confirmed). This is a step, not a caveat. Sources: https://www.linkedin.com/help/linkedin/answer/a548360, https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin, https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow, https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access
 - **Pinterest.** See App registration and Access tiers above (P2, P9). Caveat: `trial_access` (ADR-0074).
-- **YouTube.** Create a Google Cloud project and enable YouTube Data API v3. **Google Auth platform** → **Branding** → **Get Started**: app information, **Audience** (External), contact information, **Create**; scopes under **Data Access** → "Add or Remove Scopes". **Clients** → **Create Client** → **Web application** → authorized redirect URI → **Create**; the client ID and secret belong to that client. **Publish app** under Audience moves it to production. Caveats: `test_mode_token_expiry` (External in Testing gives refresh tokens that expire after 7 days, and at most 100 test users) and `app_review` (an unverified app is capped at 100 new users). The quota is free, so `paid_usage` doesn't apply. Sources: https://developers.google.com/youtube/v3/getting-started, https://developers.google.com/workspace/guides/configure-oauth-consent, https://support.google.com/cloud/answer/15549945, https://support.google.com/cloud/answer/7454865, https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
+- **YouTube.** Create a Google Cloud project and enable YouTube Data API v3 and YouTube Analytics API (the second only for watch time). **Google Auth platform** → **Branding** → **Get Started**: app information, **Audience** (External), contact information, **Create**; scopes under **Data Access** → "Add or Remove Scopes". **Clients** → **Create Client** → **Web application** → authorized redirect URI → **Create**; the client ID and secret belong to that client. **Publish app** under Audience moves it to production. Caveats: `test_mode_token_expiry` (External in Testing gives refresh tokens that expire after 7 days, and at most 100 test users) and `app_review` (an unverified app is capped at 100 new users). The quota is free, so `paid_usage` doesn't apply. Sources: https://developers.google.com/youtube/v3/getting-started, https://developers.google.com/workspace/guides/configure-oauth-consent, https://support.google.com/cloud/answer/15549945, https://support.google.com/cloud/answer/7454865, https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 - **Developer sites** the guides link to (checked 2026-12-29; each is linked from the source named here): Meta https://developers.facebook.com/apps (https://developers.facebook.com/documentation/development/create-an-app/app-dashboard.md), Discord https://discord.com/developers/applications (https://docs.discord.com/developers/quick-start/getting-started), X https://console.x.com (https://docs.x.com/x-api/getting-started/getting-access), LinkedIn https://www.linkedin.com/developers/apps (https://learn.microsoft.com/en-us/linkedin/consumer/integrations/verified-on-linkedin/guides/quickstart), Pinterest https://developers.pinterest.com/apps/ (https://developers.pinterest.com/docs/getting-started/connect-app/), TikTok https://developers.tiktok.com/apps (https://developers.tiktok.com/docs/en/getting-started-create-an-app), Google https://console.cloud.google.com/ (https://developers.google.com/youtube/registering_an_application).
 
 ## Sources
@@ -754,6 +780,10 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - M65 https://developers.facebook.com/docs/graph-api/reference/video/
 - M66 https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-media/comments
 - M67 https://developers.facebook.com/docs/graph-api/reference/object/comments
+- M68 https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment
+- M69 https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment/replies
+- M70 https://developers.facebook.com/documentation/instagram-platform/comment-moderation
+- M71 https://developers.facebook.com/terms/dfc_platform_terms/
 - T1 https://developers.facebook.com/docs/threads/posts
 - T2 https://developers.facebook.com/docs/threads/overview
 - T3 https://developers.facebook.com/docs/threads/get-started/get-access-tokens-and-permissions
@@ -764,6 +794,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - T8 https://developers.facebook.com/docs/threads/threads-media
 - T9 https://developers.facebook.com/docs/threads/reference/publishing
 - T10 https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/create-replies
+- T11 https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/replies-and-conversations
 - B1 https://bsky.network/docs/rate-limits (docs.bsky.app now 308-redirects to bsky.network)
 - B2 https://atproto.com/specs/oauth
 - B3 https://github.com/bluesky-social/bsky/tree/main/lexicons (canonical for `app.bsky.*`: app/bsky/feed/post, embed/images, embed/gallery, embed/external, embed/video, richtext/facet, video/getUploadLimits, authCreatePosts)
@@ -783,6 +814,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - B17 Live checks on 2026-10-23: a Bluesky-hosted PDS's `/.well-known/oauth-protected-resource`, its unauthenticated `getRecord` miss, and `use_dpop_nonce` responses from bsky.social `/oauth/par`, `/oauth/token` and the PDS
 - B18 https://github.com/bluesky-social/bsky-docs/blob/main/docs/tutorials/video.mdx
 - B19 Live check on 2026-10-27: unauthenticated `GET https://video.bsky.app/xrpc/app.bsky.video.getUploadLimits` returned 401
+- B20 https://github.com/bluesky-social/atproto/blob/main/lexicons/app/bsky/feed/getPostThread.json
 - MA1 https://docs.joinmastodon.org/methods/statuses/
 - MA2 https://docs.joinmastodon.org/api/rate-limits/
 - MA3 https://docs.joinmastodon.org/methods/media/
@@ -817,6 +849,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - L24 https://learn.microsoft.com/en-us/linkedin/shared/api-guide/concepts/rate-limits
 - L25 https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/migration-faq (last updated 2023)
 - L26 https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/comments-api
+- L27 https://learn.microsoft.com/en-us/linkedin/marketing/data-storage-requirements
 - Y1 https://developers.google.com/youtube/v3/determine_quota_cost
 - Y2 https://developers.google.com/youtube/v3/docs/videos/insert
 - Y3 https://developers.google.com/youtube/v3/revision_history
@@ -831,7 +864,12 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - Y12 https://support.google.com/youtube/answer/15424877
 - Y13 https://developers.google.com/youtube/v3/docs/channels
 - Y14 https://developers.google.com/youtube/v3/docs/videos/batchGetStats
-- Y15 https://developers.google.com/youtube/terms/derived-metrics-policy
+- Y15 https://developers.google.com/youtube/v3/docs/comments/insert
+- Y16 https://developers.google.com/youtube/analytics/reference/reports/query
+- Y17 https://youtubeanalytics.googleapis.com/$discovery/rest?version=v2
+- Y18 https://developers.google.com/youtube/analytics/metrics and https://developers.google.com/youtube/analytics/channel_reports
+- Y19 https://developers.google.com/youtube/analytics/revision_history
+- Y20 https://developers.google.com/youtube/terms/derived-metrics-policy
 - G1 https://developers.google.com/identity/protocols/oauth2
 - G2 https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 - G3 https://developers.google.com/identity/protocols/oauth2/web-server
@@ -862,6 +900,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - K13 https://developers.tiktok.com/doc/tiktok-api-v2-get-user-info
 - K14 https://developers.tiktok.com/doc/getting-started-create-an-app
 - K15 https://developers.tiktok.com/doc/content-posting-api-get-started
+- K16 https://business-api.tiktok.com/portal/docs/get-comments-on-an-owned-video/v1.3
 - X1 https://docs.x.com/x-api/getting-started/pricing
 - X2 https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code
 - X3 https://docs.x.com/x-api/fundamentals/rate-limits
@@ -885,6 +924,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - X21 https://docs.x.com/x-api/posts/get-posts-by-ids (checked 2026-11-26)
 - X22 https://docs.x.com/x-api/fundamentals/metrics (checked 2026-11-26)
 - X23 https://docs.x.com/developer-terms/policy (checked 2026-11-26)
+- X24 https://docs.x.com/changelog
 - P1 https://developers.pinterest.com/docs/getting-started/set-up-authentication-and-authorization/
 - P2 https://developers.pinterest.com/docs/key-concepts/access-tiers/
 - P3 https://developers.pinterest.com/docs/reference/rate-limits/
