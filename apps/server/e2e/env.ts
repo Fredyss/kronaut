@@ -24,6 +24,12 @@ export const NEWCOMER = {
   workspace: 'Newcomer Studio',
 } as const;
 
+export const PASSKEY_NEWCOMER = {
+  email: 'passkey@kronaut.test',
+  name: 'Pat Passkey',
+  workspace: 'Passkey Studio',
+} as const;
+
 export const CHANNEL = {
   handle: 'smoke.bsky.social',
   displayName: 'Smoke Bluesky',
@@ -37,6 +43,7 @@ type EnvName =
   | 'E2E_BASE_URL'
   | 'E2E_SETUP_LINK'
   | 'E2E_NEWCOMER_LINK'
+  | 'E2E_PASSKEY_NEWCOMER_LINK'
   | 'E2E_CODED_PASSWORD'
   | 'E2E_CODED_TOTP_SEED'
   | 'E2E_KEYED_SECRETS';

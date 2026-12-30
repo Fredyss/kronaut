@@ -9,7 +9,7 @@ const password = randomBytes(18).toString('base64url');
 async function signIn(page: Page, secret: string): Promise<void> {
   await page.getByLabel(en.login_email({}), { exact: true }).fill(OWNER.email);
   await page.getByLabel(en.login_password({}), { exact: true }).fill(secret);
-  await page.getByRole('button', { name: en.login_submit({}) }).click();
+  await page.getByRole('button', { name: en.login_submit({}), exact: true }).click();
 }
 
 async function expectSignedIn(page: Page): Promise<void> {

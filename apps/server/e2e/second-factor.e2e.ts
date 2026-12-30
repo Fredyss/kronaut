@@ -43,6 +43,7 @@ test('goes from the first link to an authenticator app, and replaces it, then ch
   await page.getByLabel(en.reset_password({}), { exact: true }).fill(password);
   await page.getByLabel(en.reset_confirm({}), { exact: true }).fill(password);
   await page.getByRole('button', { name: en.reset_submit({}) }).click();
+  await page.getByRole('button', { name: accountEn.factor_app({}) }).click();
   await page.getByRole('button', { name: accountEn.factor_continue({}) }).click();
   const codes = await scan(page);
   expect(codes).toHaveLength(10);
@@ -51,10 +52,10 @@ test('goes from the first link to an authenticator app, and replaces it, then ch
   await page.getByRole('button', { name: en.account_logout({}) }).click();
   await enter(page, en.login_email({}), NEWCOMER.email);
   await page.getByLabel(en.login_password({}), { exact: true }).fill(password);
-  await page.getByRole('button', { name: en.login_submit({}) }).click();
+  await page.getByRole('button', { name: en.login_submit({}), exact: true }).click();
   await page.getByRole('button', { name: en.login_code_use_recovery({}) }).click();
   await enter(page, en.login_code_recovery_label({}), codes[0] ?? '');
-  await page.getByRole('button', { name: en.login_submit({}) }).click();
+  await page.getByRole('button', { name: en.login_submit({}), exact: true }).click();
   await expect(page.getByRole('button', { name: NEWCOMER.name })).toBeVisible();
 
   await page.goto(appUrl('/settings/account'));

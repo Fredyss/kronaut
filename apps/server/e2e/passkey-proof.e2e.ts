@@ -5,34 +5,18 @@ import { expect, type Page, test } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import { stepAt, totpCode } from '../src/identity/auth/second-factor/totp.ts';
 import { appUrl, fromEnv, KEYED_PERSON } from './env.ts';
-import type { KeyedSecrets, VirtualPasskey } from './keyed-person.ts';
+import type { KeyedSecrets } from './keyed-person.ts';
+import { addAuthenticator } from './virtual-authenticator.ts';
 
 const NEXT_PASSWORD = 'a brand new passphrase';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-async function holdPasskey(page: Page, passkey: VirtualPasskey) {
-  const devtools = await page.context().newCDPSession(page);
-  await devtools.send('WebAuthn.enable');
-  const { authenticatorId } = await devtools.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      ...{ protocol: 'ctap2', transport: 'internal' },
-      ...{ hasResidentKey: true, hasUserVerification: true, isUserVerified: true },
-    },
-  });
-  await devtools.send('WebAuthn.addCredential', {
-    authenticatorId,
-    credential: { ...passkey, isResidentCredential: true, signCount: 1 },
-  });
-  return (isUserVerified: boolean) =>
-    devtools.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified });
-}
-
 async function signIn(page: Page, { password, totpSeed }: KeyedSecrets): Promise<void> {
   await page.goto(appUrl('/login'));
   await page.getByLabel(en.login_email({}), { exact: true }).fill(KEYED_PERSON.email);
   await page.getByLabel(en.login_password({}), { exact: true }).fill(password);
-  await page.getByRole('button', { name: en.login_submit({}) }).click();
+  await page.getByRole('button', { name: en.login_submit({}), exact: true }).click();
   const seed = Buffer.from(totpSeed, 'base64');
   const code = page.getByLabel(en.login_code_label({}), { exact: true });
   await code.fill(totpCode(seed, stepAt(Temporal.Now.instant())));
@@ -57,7 +41,7 @@ test('confirms with a passkey, and sets a new password without the old one (AUTH
   page,
 }) => {
   const secrets = JSON.parse(fromEnv('E2E_KEYED_SECRETS')) as KeyedSecrets;
-  const verifies = await holdPasskey(page, secrets.passkey);
+  const device = await addAuthenticator(page, secrets.passkey);
   await signIn(page, secrets);
 
   await showFinishedExport(page);
@@ -66,13 +50,13 @@ test('confirms with a passkey, and sets a new password without the old one (AUTH
   const dialog = page.getByRole('dialog');
   const confirm = dialog.getByRole('button', { name: en.reauth_passkey_confirm({}) });
   await expect(confirm).toBeFocused();
-  await verifies(false);
+  await device.verifies(false);
   await confirm.click();
   await expect(dialog.getByRole('alert')).toHaveText(en.reauth_passkey_failed({}));
   await dialog.getByRole('button', { name: en.reauth_use_password({}) }).click();
   await expect(dialog.getByLabel(en.login_password({}), { exact: true })).toBeFocused();
   await dialog.getByRole('button', { name: en.reauth_use_passkey({}) }).click();
-  await verifies(true);
+  await device.verifies(true);
   await confirm.click();
   await expect(dialog).toHaveCount(0);
 
