@@ -19,7 +19,7 @@ const MANAGE_PATH = '/settings/notifications';
 
 export type EmailItem = Pick<
   NotificationDto,
-  'kind' | 'provider' | 'reason' | 'accountLabel' | 'postId' | 'excerpt'
+  'kind' | 'provider' | 'reason' | 'accountLabel' | 'postId' | 'excerpt' | 'videoUrl'
 >;
 
 export interface EmailInput {
@@ -64,6 +64,7 @@ export function buildNotificationEmail(input: EmailInput): EmailContent {
     ...(item.excerpt === null || item.excerpt === ''
       ? []
       : [mail.email_post({ excerpt: item.excerpt })]),
+    ...(item.videoUrl === null ? [] : [mail.email_video({ url: item.videoUrl })]),
     mail.email_open({ url }),
     [
       '-- ',

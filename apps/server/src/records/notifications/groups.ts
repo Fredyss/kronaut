@@ -7,6 +7,8 @@ const GROUP_OF: ReadonlyMap<string, EmailGroup> = new Map([
   ['destination.unconfirmed', 'failures'],
   ['destination.blocked', 'failures'],
   ['destination.awaiting_manual', 'failures'],
+  ['cover.not_set', 'failures'],
+  ['cover.unclear', 'failures'],
   ['post.approval_requested', 'approvals'],
   ['post.approved', 'approvals'],
   ['post.rejected', 'approvals'],

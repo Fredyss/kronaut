@@ -13,6 +13,8 @@
 /** @typedef {{}} Calendar_Copy_CancelInputs */
 /** @typedef {{}} Calendar_Copy_HintInputs */
 /** @typedef {{}} Calendar_Copy_TitleInputs */
+/** @typedef {{}} Calendar_Cover_Not_SetInputs */
+/** @typedef {{}} Calendar_Cover_UnclearInputs */
 /** @typedef {{}} Calendar_Create_PostInputs */
 /** @typedef {{}} Calendar_CustomizedInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Calendar_Customized_ForInputs */
@@ -223,6 +225,14 @@ export const calendar_copy_hint = /** @type {(inputs: Calendar_Copy_HintInputs) 
 
 export const calendar_copy_title = /** @type {(inputs: Calendar_Copy_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Duplicate this post?`)
+};
+
+export const calendar_cover_not_set = /** @type {(inputs: Calendar_Cover_Not_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cover not set`)
+};
+
+export const calendar_cover_unclear = /** @type {(inputs: Calendar_Cover_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Check the cover`)
 };
 
 export const calendar_create_post = /** @type {(inputs: Calendar_Create_PostInputs) => LocalizedString} */ () => {

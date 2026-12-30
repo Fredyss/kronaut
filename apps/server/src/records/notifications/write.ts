@@ -21,6 +21,7 @@ interface NotificationPayload {
   readonly socialAccountId: string;
   readonly state?: string;
   readonly reason: string | null;
+  readonly url?: string;
 }
 
 export interface Notification {

@@ -35,6 +35,7 @@ import { pullClicks } from './records/short-links/click-sweep.ts';
 import { removeUnusedLogos } from './steps/brands/style/unused-logos.ts';
 import { refreshExpiring } from './steps/publish/refresh-sweep.ts';
 import { reapLeases, reconcile, type SweepDeps, sweepDue } from './steps/publish/sweeps.ts';
+import { watchCovers } from './steps/publish/video-cover/watch.ts';
 
 export type CronDeps = SweepDeps &
   MediaGcDeps &
@@ -70,16 +71,17 @@ async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
 }
 
 function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
-  const webhooks = { db, logger, broker: sweeps.broker, now: sweeps.now };
+  const calls = { db, logger, broker: sweeps.broker, now: sweeps.now };
   return {
     [CRON_TASKS.shortLinkClicks]: recorded(db, CRON_TASKS.shortLinkClicks, () =>
       pullClicks(sweeps),
     ),
+    [CRON_TASKS.videoCovers]: recorded(db, CRON_TASKS.videoCovers, () => watchCovers(calls)),
     [CRON_TASKS.webhookDelivery]: recorded(db, CRON_TASKS.webhookDelivery, () =>
-      deliverWebhooks(webhooks),
+      deliverWebhooks(calls),
     ),
     [CRON_TASKS.webhookRetention]: recorded(db, CRON_TASKS.webhookRetention, () =>
-      purgeWebhookEvents(webhooks),
+      purgeWebhookEvents(calls),
     ),
   };
 }

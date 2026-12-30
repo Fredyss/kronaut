@@ -11,6 +11,7 @@ import {
   enqueueStopPosts,
   enqueueWorkspaceNotice,
 } from '../../infrastructure/jobs/workspace-jobs.ts';
+import { endCoversOf } from '../../records/video-covers/covers.ts';
 import { pauseFeeds, stopBatch } from './stop.ts';
 
 export interface DeletionDeps {
@@ -147,6 +148,7 @@ export async function close(
       await recordChange(trx, by, workspaceId, 'workspace.deletion_requested');
       await pauseAll(trx, by, workspaceId);
       await enqueueStopPosts(trx, workspaceId);
+      await endCoversOf(trx, workspaceId, 'workspace_closed');
       await tellOwners(trx, workspaceId);
       await record({ kind: 'workspace.deletion_requested', workspaceId });
       return deleteAfter(requested);

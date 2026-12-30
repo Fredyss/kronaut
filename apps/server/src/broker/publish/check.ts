@@ -21,6 +21,7 @@ import { sameChannel, sameContent } from '../../records/sends/standing.ts';
 import { jsonb, stepsFor } from '../../steps/publish/chain.ts';
 import { sentBefore } from './begin.ts';
 import { StepRefused } from './context.ts';
+import { coverBorn } from './cover/born.ts';
 import type { PublishRunDeps } from './deps.ts';
 import { channelState, type LockedPart, lockDestination, lockParts } from './lock.ts';
 import { confirmed } from './record.ts';
@@ -214,6 +215,7 @@ function settle(
     if (!sameChannel(part, dest)) return { kind: 'other_channel' };
     if (!sameContent(part, dest)) return { kind: 'other_content' };
     await openPart(trx, input, asked.sendId).set(confirmed(result)).execute();
+    await coverBorn(trx, input, asked.postType);
     return SETTLED;
   });
 }

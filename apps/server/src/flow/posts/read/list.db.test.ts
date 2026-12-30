@@ -152,6 +152,7 @@ describe('posts.list', () => {
     );
     expect(Object.keys(item?.destinations[0] ?? {}).sort()).toEqual([
       'accountId',
+      'coverResult',
       'customized',
       'id',
       'lastErrorCode',

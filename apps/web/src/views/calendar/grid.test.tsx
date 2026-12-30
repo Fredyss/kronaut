@@ -42,6 +42,7 @@ function destination(id: string, scheduledAt: string): PostSummary['destinations
     scheduledAt,
     publishedAt: null,
     nextPartAt: null,
+    coverResult: null,
     remoteUrl: null,
     lastErrorCode: null,
     customized: false,

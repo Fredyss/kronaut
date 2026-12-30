@@ -22,6 +22,7 @@ function on(
     customized: false,
     standingApprovalId: null,
     nextPartAt: null,
+    coverResult: null,
   };
 }
 

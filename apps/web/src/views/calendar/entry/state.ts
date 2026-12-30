@@ -33,6 +33,12 @@ const BY_URGENCY: readonly State[] = [
   'canceled',
 ];
 
+// Only what a person has to look at: a cover they stopped themselves has no mark.
+const COVER_MARKS: Readonly<Record<string, (() => string) | undefined>> = {
+  not_set: calendarText.calendar_cover_not_set,
+  unclear: calendarText.calendar_cover_unclear,
+};
+
 function toneOf(state: State): Tone {
   if (state === 'failed' || state === 'blocked') return 'failed';
   if (NEEDS_PERSON.has(state)) return 'waiting';
@@ -60,6 +66,8 @@ function stateOf(
     const open = post.approvalRequest.state === 'open';
     return { ...said('waiting', label), word: open ? calendarText.calendar_waiting() : label };
   }
+  const coverMark = COVER_MARKS[destination.coverResult?.state ?? ''];
+  if (state === 'published' && coverMark !== undefined) return said('waiting', coverMark());
   const channel = state === 'scheduled' ? channels.get(accountId) : undefined;
   if (channel !== undefined && channel.status !== 'active') {
     return said('waiting', statusLabel(channel.status));

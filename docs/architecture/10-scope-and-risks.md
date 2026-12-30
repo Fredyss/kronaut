@@ -9,7 +9,7 @@
 - web3/Solana billing
 - "plugs" auto-engagement
 - server AI with side-effecting tools
-- auto-retrying an ambiguous public send
+- auto-retrying an ambiguous public send (setting the cover of a live video isn't one, [ADR-0129](../adr/0129-a-video-can-have-a-cover.md))
 - Elasticsearch / Redis / Temporal
 - phone-home telemetry or license keys in self-host
 

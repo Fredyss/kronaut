@@ -34,6 +34,7 @@ const MISSING = 'fake_none';
 const KEY_PENDING = 'fake_key_pending';
 
 const ANY_SHAPE = { aspect: null, cover: null };
+const ANY_VIDEO = { ...ANY_SHAPE, maxFrameRate: null, maxPixels: null };
 
 let test: TestDatabase;
 let db: Database;
@@ -410,9 +411,8 @@ describe('channel listing', () => {
               maxBytes: 256_000_000_000,
               minDurationMs: 3_000,
               maxDurationMs: 900_000,
-              ...ANY_SHAPE,
-              maxFrameRate: null,
-              maxPixels: null,
+              ...ANY_VIDEO,
+              cover: expect.objectContaining({ maxBytes: 52_428_800 }),
             },
             thread: null,
             comment: null,

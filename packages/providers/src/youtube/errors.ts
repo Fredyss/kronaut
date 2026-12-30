@@ -47,7 +47,7 @@ const envelope = z.looseObject({
   }),
 });
 
-function nextPacificMidnight(now: Temporal.Instant): Temporal.Instant {
+export function nextPacificMidnight(now: Temporal.Instant): Temporal.Instant {
   return now
     .toZonedDateTimeISO(PACIFIC)
     .toPlainDate()
@@ -60,7 +60,7 @@ function snakeCase(reason: string): string {
   return reason.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 
-function reasonOf(text: string): string | undefined {
+export function reasonOf(text: string): string | undefined {
   let body: unknown;
   try {
     body = JSON.parse(text);

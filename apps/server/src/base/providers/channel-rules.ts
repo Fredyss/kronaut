@@ -72,6 +72,12 @@ export const PostTypeRulesSchema = z.object({
             .describe(
               'The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.',
             ),
+          showsTall: z
+            .array(RatioSchema)
+            .nullable()
+            .describe(
+              "The same for a video that isn't wider than high; null when the network makes no difference.",
+            ),
         })
         .nullable()
         .describe(
@@ -108,8 +114,13 @@ function mediaRules(media: MediaLimits) {
 
 function coverRules(cover: CoverLimits | undefined) {
   if (cover === undefined) return null;
-  const { mimes, maxBytes, shows } = cover;
-  return { mimes: [...mimes], maxBytes, shows: shows.map((part) => ({ ...part })) };
+  const { mimes, maxBytes, shows, showsTall } = cover;
+  return {
+    mimes: [...mimes],
+    maxBytes,
+    shows: shows.map((part) => ({ ...part })),
+    showsTall: showsTall?.map((part) => ({ ...part })) ?? null,
+  };
 }
 
 interface CoverTarget {
@@ -118,13 +129,26 @@ interface CoverTarget {
   readonly capabilities: unknown;
 }
 
-export function coverUse(entry: ProviderEntry | undefined, target: CoverTarget): CoverUse {
+interface VideoShape {
+  readonly width: number | null;
+  readonly height: number | null;
+}
+
+const isTall = ({ width, height }: VideoShape): boolean =>
+  width !== null && height !== null && width <= height;
+
+export function coverUse(
+  entry: ProviderEntry | undefined,
+  target: CoverTarget,
+): (video: VideoShape) => CoverUse {
   const postType =
     entry && accountPostType(entry.manifest, target.publishType, target.capabilities);
   const rules = coverRules(postType?.media.video?.cover);
-  const shows = rules?.shows ?? [];
-  if (target.deliveryMode === 'reminder') return { setBy: 'person', shows };
-  return { setBy: rules === null ? 'nobody' : 'kronaut', shows };
+  const setBy = rules === null ? 'nobody' : 'kronaut';
+  return (video) => ({
+    setBy: target.deliveryMode === 'reminder' ? 'person' : setBy,
+    shows: (isTall(video) ? rules?.showsTall : null) ?? rules?.shows ?? [],
+  });
 }
 
 function videoRules(video: VideoLimits | undefined) {

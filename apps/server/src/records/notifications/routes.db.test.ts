@@ -146,6 +146,7 @@ describe('notifications.list', () => {
       accountLabel: 'Account A',
       accountHandle: null,
       excerpt: 'Ahoj',
+      videoUrl: null,
     });
     expect(body.items[0]?.excerpt).toBeNull();
   });

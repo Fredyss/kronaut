@@ -12,12 +12,32 @@ export interface VideoCoverUse {
 }
 
 interface CoverRules {
-  readonly video: { readonly cover: { readonly shows: readonly Ratio[] } | null } | null;
+  readonly video: {
+    readonly cover: {
+      readonly shows: readonly Ratio[];
+      readonly showsTall: readonly Ratio[] | null;
+    } | null;
+  } | null;
 }
 
-export function videoCoverUse(postType: CoverRules | undefined, byHand: boolean): VideoCoverUse {
+interface VideoShape {
+  readonly width: number | null;
+  readonly height: number | null;
+}
+
+const isTall = (video: VideoShape | undefined): boolean =>
+  video !== undefined &&
+  video.width !== null &&
+  video.height !== null &&
+  video.width <= video.height;
+
+export function videoCoverUse(
+  postType: CoverRules | undefined,
+  byHand: boolean,
+  video: VideoShape | undefined,
+): VideoCoverUse {
   const rules = postType?.video?.cover ?? null;
-  const shows = rules?.shows ?? [];
+  const shows = (isTall(video) ? rules?.showsTall : null) ?? rules?.shows ?? [];
   if (byHand) return { setBy: 'person', shows };
   return { setBy: rules === null ? 'nobody' : 'kronaut', shows };
 }

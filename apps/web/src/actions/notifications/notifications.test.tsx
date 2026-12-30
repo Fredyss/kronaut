@@ -30,6 +30,7 @@ function note(id: string, kind: string, extra: object = {}) {
     accountLabel: 'Ada',
     accountHandle: 'ada.bsky.social',
     excerpt: `Hello ${id}`,
+    videoUrl: null,
     ...extra,
   };
 }
@@ -118,6 +119,24 @@ describe('notifications bell', () => {
     await waitFor(() => expect(lists.count).toBe(1));
     const button = await bell('Notifications');
     expect(button.querySelector('span[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('leads from a cover that is not set to the post and to the live video', async () => {
+    const videoUrl = 'https://v.example.test/vid-1';
+    const told = (id: string, extra: object) =>
+      note(id, 'cover.not_set', { provider: 'youtube', ...extra });
+    const items = [
+      told('ntf_2', { reason: 'cover_not_allowed', videoUrl }),
+      told('ntf_1', { reason: 'cover_video_gone' }),
+    ];
+    mount({ items, unread: 2 });
+    const panel = await openPanel();
+    const [first, video, second, ...rest] = within(panel).getAllByRole('link');
+    expect(first?.textContent).toContain('The cover of the video on Ada');
+    expect(first?.textContent).toContain('verified phone number');
+    expect(video?.getAttribute('href')).toBe(videoUrl);
+    expect(second?.textContent).toContain('no longer on the network');
+    expect(rest).toEqual([]);
   });
 
   it('renders each kind with its text and link, and marks nothing on open', async () => {

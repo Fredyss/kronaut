@@ -11,6 +11,7 @@ import {
 } from '../../../access/post-access/locks.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
+import { endCoversOf } from '../../../records/video-covers/covers.ts';
 import { type CoverCause, endDestinationCover } from '../../../steps/publish/standing-cover.ts';
 import { discardPublishProgress } from '../draft/progress.ts';
 
@@ -97,6 +98,31 @@ async function scopedIds(trx: TenantDb, workspaceId: string, scope: CoverScope) 
   return new Set(found.map((row) => row.id));
 }
 
+// Videos that are out, whose picture may still wait for its turn (ADR-0129).
+async function liveUnder(
+  trx: TenantDb,
+  workspaceId: string,
+  ids: ReadonlySet<string>,
+  scope: CoverScope,
+): Promise<string[]> {
+  const rows = await trx
+    .selectFrom('post_destinations as d')
+    .innerJoin('destination_covers as c', (join) =>
+      join.onRef('c.workspace_id', '=', 'd.workspace_id').onRef('c.destination_id', '=', 'd.id'),
+    )
+    .select('d.id')
+    .where('d.workspace_id', '=', workspaceId)
+    .where('c.state', '=', 'waiting')
+    .where((eb) =>
+      eb.or([
+        ...(ids.size === 0 ? [] : [eb('d.standing_approval_id', 'in', [...ids])]),
+        ...(scope.kind === 'grant' ? [eb('d.scheduled_by_grant_id', '=', scope.grantId)] : []),
+      ]),
+    )
+    .execute();
+  return rows.map((row) => row.id);
+}
+
 export async function endCover(
   trx: TenantDb,
   by: CoverEnder,
@@ -108,6 +134,7 @@ export async function endCover(
     trx,
   );
   const ids = await scopedIds(trx, workspaceId, scope);
+  await endCoversOf(trx, workspaceId, 'right_ended', await liveUnder(trx, workspaceId, ids, scope));
   for (const postId of await coveredPosts(trx, workspaceId, ids)) {
     await lockCurrent(trx, workspaceId, postId);
     const rows = await lockDestinations(trx, workspaceId, postId);

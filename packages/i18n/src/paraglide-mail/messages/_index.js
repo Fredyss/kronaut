@@ -26,6 +26,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Email_VideoInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_BodyInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_SubjectInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Export_Gone_UnexpectedInputs */
@@ -466,6 +467,21 @@ export const email_post = /** @type {((inputs: Email_PostInputs, options?: { loc
 	if (locale === "sk") return __sk.email_post(inputs)
 	if (locale === "cs") return __cs.email_post(inputs)
 	return __en.email_post(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Look at the video. If its cover is missing, you can set it there by hand: {url}" |
+*
+* @param {Email_VideoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const email_video = /** @type {((inputs: Email_VideoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Email_VideoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.email_video(inputs)
+	if (locale === "cs") return __cs.email_video(inputs)
+	return __en.email_video(inputs)
 });
 /**
 * | output |

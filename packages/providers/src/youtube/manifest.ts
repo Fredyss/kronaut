@@ -92,6 +92,13 @@ export const youtubeManifest: ProviderManifest<YoutubeSettings> = {
           maxBytes: 256_000_000_000,
           minDurationMs: 3_000,
           maxDurationMs: 900_000,
+          cover: {
+            mimes: ['image/jpeg', 'image/png'],
+            maxBytes: 50 * 1024 * 1024,
+            shows: [{ width: 16, height: 9 }],
+            showsTall: [{ width: 9, height: 16 }],
+            afterwards: true,
+          },
         },
         mixed: false,
         altText: { supported: false, required: false, maxLength: 0 },

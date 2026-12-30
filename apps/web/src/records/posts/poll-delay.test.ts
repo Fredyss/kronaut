@@ -16,6 +16,7 @@ function waiting(minutes: number | null, state = 'retry_wait') {
         state,
         scheduledAt: inMinutes(-30),
         nextPartAt: minutes === null ? null : inMinutes(minutes),
+        coverResult: null as { readonly state: string } | null,
       },
     ],
   };
@@ -30,6 +31,19 @@ describe('pollDelay', () => {
 
   it('looks at the open part, not the planned time, once a person rescheduled the rest', () => {
     expect(pollDelay(waiting(40, 'scheduled'), NOW)).toBe(30 * MINUTE);
+  });
+
+  it('looks once a minute while the cover of a live video waits, and stops with it', () => {
+    const live = (state: string, minutes: number | null) => {
+      const post = waiting(minutes, minutes === null ? 'published' : 'retry_wait');
+      const [first] = post.destinations;
+      const destinations = first === undefined ? [] : [{ ...first, coverResult: { state } }];
+      return { publishSummary: minutes === null ? 'published' : 'in_progress', destinations };
+    };
+    expect(pollDelay(live('waiting', null), NOW)).toBe(MINUTE);
+    expect(pollDelay(live('waiting', 40), NOW)).toBe(MINUTE);
+    expect(pollDelay(live('waiting', 5), NOW)).toBe(5000);
+    expect(pollDelay(live('not_set', null), NOW)).toBe(false);
   });
 
   it('keeps asking while a post without a live part retries', () => {

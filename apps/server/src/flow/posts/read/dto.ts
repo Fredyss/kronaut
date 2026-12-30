@@ -6,6 +6,7 @@ import { iso, plainLocal } from '../../../base/http/time.ts';
 import { loadPostTags, PostTagSchema, tagFields } from '../../../steps/tags/read.ts';
 import { loadApproval, PostApprovalSchema } from './approval-read.ts';
 import { PostAskSchema } from './asked.ts';
+import { CoverResultSchema } from './cover-result.ts';
 import { loadDestinations } from './destinations-read.ts';
 
 const JsonObject = z.record(z.string(), z.unknown());
@@ -60,6 +61,7 @@ const PostDestinationSchema = z.object({
   nextPartAt: Instant.nullable().describe(
     'When the next open part of a live destination is due; null when no part is waiting to be sent.',
   ),
+  coverResult: CoverResultSchema,
   frozenAt: Instant.nullable().describe(
     'When the last schedule call froze this destination for publishing; null while it is a draft.',
   ),
@@ -136,6 +138,7 @@ export const PostSummarySchema = PostSchema.pick({
       scheduledAt: true,
       publishedAt: true,
       nextPartAt: true,
+      coverResult: true,
       remoteUrl: true,
       lastErrorCode: true,
       standingApprovalId: true,

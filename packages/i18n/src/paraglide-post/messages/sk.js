@@ -34,6 +34,24 @@
 /** @typedef {{ parts: NonNullable<unknown> }} Content_BelowInputs */
 /** @typedef {{}} Content_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
+/** @typedef {{}} Cover_Result_Not_SetInputs */
+/** @typedef {{}} Cover_Result_SetInputs */
+/** @typedef {{}} Cover_Result_StopInputs */
+/** @typedef {{}} Cover_Result_Stop_BodyInputs */
+/** @typedef {{}} Cover_Result_Stop_KeepInputs */
+/** @typedef {{}} Cover_Result_Stop_TitleInputs */
+/** @typedef {{}} Cover_Result_StoppedInputs */
+/** @typedef {{}} Cover_Result_Stopped_UnclearInputs */
+/** @typedef {{}} Cover_Result_StoppingInputs */
+/** @typedef {{}} Cover_Result_TitleInputs */
+/** @typedef {{}} Cover_Result_UnclearInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Cover_Result_WaitingInputs */
+/** @typedef {{}} Cover_Result_Waits_AppInputs */
+/** @typedef {{}} Cover_Result_Waits_ChannelInputs */
+/** @typedef {{}} Cover_Result_Waits_NetworkInputs */
+/** @typedef {{}} Cover_Result_Waits_ProcessingInputs */
+/** @typedef {{}} Cover_Result_Waits_QuotaInputs */
+/** @typedef {{}} Cover_Result_Waits_UnclearInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Decided_MoreInputs */
@@ -245,6 +263,78 @@ export const content_empty = /** @type {(inputs: Content_EmptyInputs) => Localiz
 
 export const content_label = /** @type {(inputs: Content_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Čo sa uverejní na kanáli ${i?.channel}`)
+};
+
+export const cover_result_not_set = /** @type {(inputs: Cover_Result_Not_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok nie je nastavený.`)
+};
+
+export const cover_result_set = /** @type {(inputs: Cover_Result_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok je nastavený.`)
+};
+
+export const cover_result_stop = /** @type {(inputs: Cover_Result_StopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prestať nastavovať titulný obrázok`)
+};
+
+export const cover_result_stop_body = /** @type {(inputs: Cover_Result_Stop_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Urobte to, keď ste obrázok v sieti nastavili sami, aby ho Kronaut neprepísal. Video zostane zverejnené. Znova sa to spustiť nedá.`)
+};
+
+export const cover_result_stop_keep = /** @type {(inputs: Cover_Result_Stop_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skúšať ďalej`)
+};
+
+export const cover_result_stop_title = /** @type {(inputs: Cover_Result_Stop_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prestať nastavovať titulný obrázok?`)
+};
+
+export const cover_result_stopped = /** @type {(inputs: Cover_Result_StoppedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut už titulný obrázok nenastavuje.`)
+};
+
+export const cover_result_stopped_unclear = /** @type {(inputs: Cover_Result_Stopped_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut už titulný obrázok nenastavuje. Jedna odpoveď bola nejasná, takže už môže byť nastavený.`)
+};
+
+export const cover_result_stopping = /** @type {(inputs: Cover_Result_StoppingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut skončí po pokuse, ktorý práve prebieha.`)
+};
+
+export const cover_result_title = /** @type {(inputs: Cover_Result_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok`)
+};
+
+export const cover_result_unclear = /** @type {(inputs: Cover_Result_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok možno chýba. Pozrite sa na video.`)
+};
+
+export const cover_result_waiting = /** @type {(inputs: Cover_Result_WaitingInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut nastaví titulný obrázok, keď bude video pripravené. Skúša to do ${i?.when}.`)
+};
+
+export const cover_result_waits_app = /** @type {(inputs: Cover_Result_Waits_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: aplikácia siete nefunguje. Môže ju skontrolovať správca.`)
+};
+
+export const cover_result_waits_channel = /** @type {(inputs: Cover_Result_Waits_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: kanál treba znova pripojiť.`)
+};
+
+export const cover_result_waits_network = /** @type {(inputs: Cover_Result_Waits_NetworkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: sieť obrázok neprevzala.`)
+};
+
+export const cover_result_waits_processing = /** @type {(inputs: Cover_Result_Waits_ProcessingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: sieť video ešte spracúva.`)
+};
+
+export const cover_result_waits_quota = /** @type {(inputs: Cover_Result_Waits_QuotaInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: limit siete je vyčerpaný.`)
+};
+
+export const cover_result_waits_unclear = /** @type {(inputs: Cover_Result_Waits_UnclearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledný pokus: odpoveď bola nejasná, preto Kronaut pošle ten istý obrázok znova.`)
 };
 
 export const decided_approve = /** @type {(inputs: Decided_ApproveInputs) => LocalizedString} */ (i) => {

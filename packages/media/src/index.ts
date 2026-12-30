@@ -14,7 +14,7 @@ export type {
 export { drawBrandImage, LogoError, prepareLogo } from './brand-image/render.ts';
 export { BrandImageError } from './brand-image/reply.ts';
 export type { ByteRange, MediaStore } from './local-store.ts';
-export { createLocalStore, MediaSizeError, readObject } from './local-store.ts';
+export { createLocalStore, MediaMissingError, MediaSizeError, readObject } from './local-store.ts';
 export { ReencodeError, reencodeImage } from './reencode.ts';
 export type { ReencodedImage, ReencodeErrorKind, ReencodeFormat } from './reencode-protocol.ts';
 export { MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';

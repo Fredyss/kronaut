@@ -108,6 +108,9 @@ INSERT INTO expected_broker VALUES
   ('channel_connects', 'DELETE,INSERT,SELECT'),
   ('channel_incidents', 'INSERT,SELECT,UPDATE(last_seen_at),UPDATE(notified_at),UPDATE(occurrences),'
                        'UPDATE(resolved_at)'),
+  ('destination_covers', 'INSERT,SELECT,UPDATE(doubt),UPDATE(ends_as),UPDATE(next_at),UPDATE(reason),UPDATE(send_id),'
+                        'UPDATE(sent_at),UPDATE(settled_at),UPDATE(state),UPDATE(told_at),UPDATE(tries),UPDATE(try_at),'
+                        'UPDATE(try_id),UPDATE(waits_for)'),
   ('destination_items', 'SELECT,UPDATE(send_started_at),UPDATE(state)'),
   ('destination_resends', 'DELETE,INSERT,SELECT,UPDATE(provider_state),UPDATE(run_id)'),
   ('destination_sends', 'DELETE,INSERT,SELECT,UPDATE(anchor),UPDATE(attempt_id),UPDATE(basis),UPDATE(content_hash),'
@@ -173,6 +176,12 @@ SELECT pg_temp.must('TEN-04 the app reads the send record except its working sta
   AND (SELECT string_agg(attname, ',') FROM pg_attribute
         WHERE attrelid = 'destination_sends'::regclass AND attnum > 0 AND NOT attisdropped
           AND NOT has_column_privilege('kronaut_app', attrelid, attnum, 'SELECT')) = 'provider_state');
+SELECT pg_temp.must('TEN-04 the app ends a cover but can''t count its tries or say how one went',
+  (SELECT string_agg(attname, ',' ORDER BY attname) FROM pg_attribute
+    WHERE attrelid = 'destination_covers'::regclass AND attnum > 0 AND NOT attisdropped
+      AND has_column_privilege('kronaut_app', attrelid, attnum, 'UPDATE'))
+  = 'ends_as,reason,settled_at,state,told_at,try_at,try_id'
+  AND NOT has_table_privilege('kronaut_app', 'destination_covers', 'DELETE'));
 SELECT pg_temp.must('TEN-04 the app can''t say that a send started',
   (SELECT string_agg(attname, ',') FROM pg_attribute
     WHERE attrelid = 'publish_attempts'::regclass AND attnum > 0 AND NOT attisdropped AND attname <> 'created_at'
@@ -389,6 +398,7 @@ INSERT INTO expected_definer VALUES
   ('restore_end_review_links()', false, false),
   ('restore_pause_access()', false, false),
   ('restore_end_resends()', false, false),
+  ('restore_end_covers()', false, false),
   ('restore_hold_posts()', false, false),
   ('restore_hold_feeds()', false, false),
   ('restore_pause_webhooks()', false, false),
@@ -403,6 +413,7 @@ INSERT INTO expected_definer VALUES
   ('sweep_quarantine_destinations(integer)', true, false),
   ('sweep_expiring_credentials(interval,integer)', true, false),
   ('sweep_due_webhook_deliveries(integer)', true, false),
+  ('sweep_open_covers(integer)', true, false),
   ('sweep_media_gc(integer)', true, false),
   ('sweep_media_imports(integer)', true, false),
   ('sweep_workspaces(uuid,integer)', true, false),
@@ -620,6 +631,7 @@ SELECT pg_temp.must('AR-03 verifying sweep empty while paused', NOT EXISTS (SELE
 SELECT pg_temp.must('AR-03 credential sweep empty while paused',
   NOT EXISTS (SELECT 1 FROM sweep_expiring_credentials(interval '7 days', 10)));
 SELECT pg_temp.must('AR-03 webhook sweep empty while paused', NOT EXISTS (SELECT 1 FROM sweep_due_webhook_deliveries(10)));
+SELECT pg_temp.must('AR-03 cover sweep empty while paused', NOT EXISTS (SELECT 1 FROM sweep_open_covers(10)));
 SELECT pg_temp.must('AR-03 media GC empty while paused', NOT EXISTS (SELECT 1 FROM sweep_media_gc(10)));
 SELECT pg_temp.must('AR-03 media import sweep empty while paused', NOT EXISTS (SELECT 1 FROM sweep_media_imports(10)));
 SELECT pg_temp.must('AR-03 DB-local workspace sweep still runs', EXISTS (SELECT 1 FROM sweep_workspaces(NULL, 10)));

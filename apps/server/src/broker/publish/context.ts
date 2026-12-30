@@ -2,6 +2,7 @@ import type { CoverRef, MediaRef, PublishContext, StepEffect } from '@kronaut/co
 import { holdLinks, secretFreeLogger } from '../../base/broker/secrets.ts';
 import { createBaseContext } from '../../base/providers/providers.ts';
 import { inWorkspace } from '../../broker-steps/network/deps.ts';
+import { setsCoverLater } from '../../records/video-covers/covers.ts';
 import { stepsFor } from '../../steps/publish/chain.ts';
 import type { Begun, RunInput } from './begin.ts';
 import type { PublishRunDeps } from './deps.ts';
@@ -130,6 +131,9 @@ export function runContext(
 
   const steps = stepsFor(content.postType, item.role);
   const media = mediaFor(deps, begun, input.media, controller.signal);
+  const laterCover = item.media.flatMap(({ cover }) =>
+    cover !== undefined && setsCoverLater(content.postType) ? [cover] : [],
+  );
   const logger = deps.logger.child({
     destinationId: part.destinationId,
     attemptId: begun.attemptId,
@@ -143,8 +147,11 @@ export function runContext(
       const spec = steps.find((step) => step.id === stepId);
       if (spec === undefined) throw new Error(`unknown step ${stepId}`);
       if (sendId === null) controller.signal.throwIfAborted();
-      if (spec.effect === 'public') await openSend();
-      else if (sendId === null) effect = spec.effect;
+      if (spec.effect === 'public') {
+        // A damaged cover stops the post while nothing is public.
+        if (sendId === null) for (const { id } of laterCover) await media.access.read(id);
+        await openSend();
+      } else if (sendId === null) effect = spec.effect;
     },
     async checkpoint(state) {
       holdLinks(state);

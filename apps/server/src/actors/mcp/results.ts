@@ -15,6 +15,16 @@ const DestinationStatus = z.object({
   scheduledAt: Maybe,
   publishedAt: Maybe,
   nextPartAt: Maybe,
+  coverResult: z
+    .object({
+      state: Text,
+      reason: Maybe,
+      waitsFor: Maybe,
+      maybeSet: z.boolean(),
+      stopping: z.boolean(),
+      until: Text,
+    })
+    .nullable(),
   remoteUrl: Maybe,
   lastErrorCode: Maybe,
 });

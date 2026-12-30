@@ -269,10 +269,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notification_Approval_RequestedInputs */
 /** @typedef {{}} Notification_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Awaiting_ManualInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Cover_Not_SetInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Cover_UnclearInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_ExpiringInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_FailedInputs */
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
+/** @typedef {{}} Notification_Open_VideoInputs */
 /** @typedef {{}} Notification_RejectedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
@@ -355,6 +358,18 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reason_App_Credentials_InvalidInputs */
 /** @typedef {{}} Reason_Async_Give_UpInputs */
 /** @typedef {{}} Reason_Attempts_ExhaustedInputs */
+/** @typedef {{}} Reason_Cover_File_ChangedInputs */
+/** @typedef {{}} Reason_Cover_Not_AllowedInputs */
+/** @typedef {{}} Reason_Cover_Picture_RefusedInputs */
+/** @typedef {{}} Reason_Cover_RestoredInputs */
+/** @typedef {{}} Reason_Cover_Right_EndedInputs */
+/** @typedef {{}} Reason_Cover_Time_UpInputs */
+/** @typedef {{}} Reason_Cover_Tries_UsedInputs */
+/** @typedef {{}} Reason_Cover_Video_FailedInputs */
+/** @typedef {{}} Reason_Cover_Video_GoneInputs */
+/** @typedef {{}} Reason_Cover_Video_RejectedInputs */
+/** @typedef {{}} Reason_Cover_Video_UnknownInputs */
+/** @typedef {{}} Reason_Cover_Workspace_ClosedInputs */
 /** @typedef {{}} Reason_Entitlement_ExceededInputs */
 /** @typedef {{}} Reason_GenericInputs */
 /** @typedef {{}} Reason_Interrupted_After_SendInputs */
@@ -4525,6 +4540,36 @@ export const notification_awaiting_manual = /** @type {((inputs: Notification_Aw
 /**
 * | output |
 * | --- |
+* | "The cover of the video on {account} isn't set" |
+*
+* @param {Notification_Cover_Not_SetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_cover_not_set = /** @type {((inputs: Notification_Cover_Not_SetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Cover_Not_SetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_cover_not_set(inputs)
+	if (locale === "cs") return __cs.notification_cover_not_set(inputs)
+	return __en.notification_cover_not_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Please check the cover of the video on {account}" |
+*
+* @param {Notification_Cover_UnclearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_cover_unclear = /** @type {((inputs: Notification_Cover_UnclearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Cover_UnclearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_cover_unclear(inputs)
+	if (locale === "cs") return __cs.notification_cover_unclear(inputs)
+	return __en.notification_cover_unclear(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "{account} needs reconnecting soon" |
 *
 * @param {Notification_ExpiringInputs} inputs
@@ -4581,6 +4626,21 @@ export const notification_needs_reauth = /** @type {((inputs: Notification_Needs
 	if (locale === "sk") return __sk.notification_needs_reauth(inputs)
 	if (locale === "cs") return __cs.notification_needs_reauth(inputs)
 	return __en.notification_needs_reauth(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open the video" |
+*
+* @param {Notification_Open_VideoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_open_video = /** @type {((inputs?: Notification_Open_VideoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Open_VideoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_open_video(inputs)
+	if (locale === "cs") return __cs.notification_open_video(inputs)
+	return __en.notification_open_video(inputs)
 });
 /**
 * | output |
@@ -5824,6 +5884,186 @@ export const reason_attempts_exhausted = /** @type {((inputs?: Reason_Attempts_E
 	if (locale === "sk") return __sk.reason_attempts_exhausted(inputs)
 	if (locale === "cs") return __cs.reason_attempts_exhausted(inputs)
 	return __en.reason_attempts_exhausted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The file of the cover is missing or damaged." |
+*
+* @param {Reason_Cover_File_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_file_changed = /** @type {((inputs?: Reason_Cover_File_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_File_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_file_changed(inputs)
+	if (locale === "cs") return __cs.reason_cover_file_changed(inputs)
+	return __en.reason_cover_file_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network doesn't let this channel set covers. On YouTube, the channel needs a verified phone number for that." |
+*
+* @param {Reason_Cover_Not_AllowedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_not_allowed = /** @type {((inputs?: Reason_Cover_Not_AllowedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Not_AllowedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_not_allowed(inputs)
+	if (locale === "cs") return __cs.reason_cover_not_allowed(inputs)
+	return __en.reason_cover_not_allowed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network refused the picture." |
+*
+* @param {Reason_Cover_Picture_RefusedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_picture_refused = /** @type {((inputs?: Reason_Cover_Picture_RefusedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Picture_RefusedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_picture_refused(inputs)
+	if (locale === "cs") return __cs.reason_cover_picture_refused(inputs)
+	return __en.reason_cover_picture_refused(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut was restored from a backup, and the backup doesn't know what became of the cover." |
+*
+* @param {Reason_Cover_RestoredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_restored = /** @type {((inputs?: Reason_Cover_RestoredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_RestoredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_restored(inputs)
+	if (locale === "cs") return __cs.reason_cover_restored(inputs)
+	return __en.reason_cover_restored(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The permission or the approval for this post ended before the cover was set." |
+*
+* @param {Reason_Cover_Right_EndedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_right_ended = /** @type {((inputs?: Reason_Cover_Right_EndedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Right_EndedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_right_ended(inputs)
+	if (locale === "cs") return __cs.reason_cover_right_ended(inputs)
+	return __en.reason_cover_right_ended(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut tried to set the cover for 24 hours and stopped." |
+*
+* @param {Reason_Cover_Time_UpInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_time_up = /** @type {((inputs?: Reason_Cover_Time_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Time_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_time_up(inputs)
+	if (locale === "cs") return __cs.reason_cover_time_up(inputs)
+	return __en.reason_cover_time_up(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut tried to set the cover 10 times and stopped." |
+*
+* @param {Reason_Cover_Tries_UsedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_tries_used = /** @type {((inputs?: Reason_Cover_Tries_UsedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Tries_UsedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_tries_used(inputs)
+	if (locale === "cs") return __cs.reason_cover_tries_used(inputs)
+	return __en.reason_cover_tries_used(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network couldn't process the video, so nobody can watch it." |
+*
+* @param {Reason_Cover_Video_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_video_failed = /** @type {((inputs?: Reason_Cover_Video_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Video_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_video_failed(inputs)
+	if (locale === "cs") return __cs.reason_cover_video_failed(inputs)
+	return __en.reason_cover_video_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video is no longer on the network." |
+*
+* @param {Reason_Cover_Video_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_video_gone = /** @type {((inputs?: Reason_Cover_Video_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Video_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_video_gone(inputs)
+	if (locale === "cs") return __cs.reason_cover_video_gone(inputs)
+	return __en.reason_cover_video_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network rejected the video, so nobody can watch it." |
+*
+* @param {Reason_Cover_Video_RejectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_video_rejected = /** @type {((inputs?: Reason_Cover_Video_RejectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Video_RejectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_video_rejected(inputs)
+	if (locale === "cs") return __cs.reason_cover_video_rejected(inputs)
+	return __en.reason_cover_video_rejected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut never found the video, so it couldn't set the cover." |
+*
+* @param {Reason_Cover_Video_UnknownInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_video_unknown = /** @type {((inputs?: Reason_Cover_Video_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Video_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_video_unknown(inputs)
+	if (locale === "cs") return __cs.reason_cover_video_unknown(inputs)
+	return __en.reason_cover_video_unknown(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The workspace was closed before the cover was set." |
+*
+* @param {Reason_Cover_Workspace_ClosedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_cover_workspace_closed = /** @type {((inputs?: Reason_Cover_Workspace_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Cover_Workspace_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_cover_workspace_closed(inputs)
+	if (locale === "cs") return __cs.reason_cover_workspace_closed(inputs)
+	return __en.reason_cover_workspace_closed(inputs)
 });
 /**
 * | output |

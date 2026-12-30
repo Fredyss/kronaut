@@ -1,4 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
@@ -94,15 +95,27 @@ function brandWrite(params: z.output<typeof BrandParams>, action: string) {
   };
 }
 
-function save(ctx: RequestContext, write: PolicyWrite, body: PolicyInput) {
+// In the transaction of the change, for what stops when the rules get stricter.
+export interface PolicyRouteDeps {
+  readonly onChanged: (trx: TenantDb, workspaceId: string) => Promise<void>;
+}
+
+function save(
+  { onChanged }: PolicyRouteDeps,
+  ctx: RequestContext,
+  write: PolicyWrite,
+  body: PolicyInput,
+) {
   return ctx.tenant(async (trx) => {
     ctx.authorize('policy:write', { workspaceId: write.workspaceId });
     if (write.brandId !== null) await requireBrand(trx, write.workspaceId, write.brandId);
-    return await savePolicy(trx, ctx, write, body);
+    const saved = await savePolicy(trx, ctx, write, body);
+    await onChanged(trx, write.workspaceId);
+    return saved;
   });
 }
 
-export function policyRoutes(): BoundRoute[] {
+export function policyRoutes(deps: PolicyRouteDeps): BoundRoute[] {
   return [
     bindRoute(policyRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
@@ -116,10 +129,10 @@ export function policyRoutes(): BoundRoute[] {
     bindRoute(policyUpdateRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       const write = { workspaceId, brandId: null, action: policyUpdateRoute.id };
-      return { body: await save(ctx, write, body) };
+      return { body: await save(deps, ctx, write, body) };
     }),
     bindRoute(brandPolicyUpdateRoute, async ({ params, body }, ctx) => {
-      return { body: await save(ctx, brandWrite(params, brandPolicyUpdateRoute.id), body) };
+      return { body: await save(deps, ctx, brandWrite(params, brandPolicyUpdateRoute.id), body) };
     }),
     bindRoute(brandPolicyDeleteRoute, async ({ params }, ctx) => {
       const write = brandWrite(params, brandPolicyDeleteRoute.id);
@@ -127,6 +140,7 @@ export function policyRoutes(): BoundRoute[] {
         ctx.authorize('policy:write', { workspaceId: write.workspaceId });
         await requireBrand(trx, write.workspaceId, write.brandId);
         await deletePolicy(trx, ctx, write);
+        await deps.onChanged(trx, write.workspaceId);
       });
       return { body: undefined };
     }),

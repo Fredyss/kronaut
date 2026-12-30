@@ -8,6 +8,7 @@ import { inWorkspace, type NetworkDeps } from '../../broker-steps/network/deps.t
 import { flagAccount, flagApp } from '../../broker-steps/refresh/incidents.ts';
 import { jsonb } from '../../steps/publish/chain.ts';
 import type { Begun, PartRef } from './begin.ts';
+import { coverBorn } from './cover/born.ts';
 import { NOT_SENT_YET, partRow, swapInResend } from './write-ahead.ts';
 
 type Db = Pick<NetworkDeps, 'db'>;
@@ -85,9 +86,10 @@ export async function saveLive(
     if (!(await swapInResend(trx, begun))) throw new Error('the re-send was withdrawn');
     const row = partRow(trx, part).where('send_id', '=', begun.resends);
     changedOne(await row.set(confirmed(live)).executeTakeFirst());
-    return;
+  } else {
+    changedOne(await ownRow(trx, part, sendId).set(confirmed(live)).executeTakeFirst());
   }
-  changedOne(await ownRow(trx, part, sendId).set(confirmed(live)).executeTakeFirst());
+  await coverBorn(trx, part, begun.content.postType);
 }
 
 type Verdict = 'refused' | 'doubt' | 'unknown';

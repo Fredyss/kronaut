@@ -37,6 +37,7 @@ import { applyRequest } from './broker/meta/apply.ts';
 import { signedRequestVerifier } from './broker/meta/verify.ts';
 import { createAlive } from './broker/publish/alive.ts';
 import { checkSend } from './broker/publish/check.ts';
+import { setCoverOnce } from './broker/publish/cover/set-cover.ts';
 import type { PublishRunDeps } from './broker/publish/deps.ts';
 import { createMediaRoom, type MediaFiles } from './broker/publish/media.ts';
 import { runPublish } from './broker/publish/run.ts';
@@ -113,11 +114,12 @@ function channelHandlers(deps: NetworkDeps): ChannelHandlers {
 
 function publishHandlers(
   deps: Omit<PublishRunDeps, 'alive' | 'workerId'>,
-): Pick<BrokerHandlers, 'publish.run' | 'publish.check'> {
+): Pick<BrokerHandlers, `publish.${string}` & keyof BrokerHandlers> {
   const publishing = { ...deps, alive: createAlive(), workerId: `broker:${randomUUID()}` };
   return {
     'publish.run': (input, signal) => runPublish(publishing, input, signal),
     'publish.check': (input, signal) => checkSend(publishing, input, signal),
+    'publish.cover': (input, signal) => setCoverOnce(publishing, input, signal),
   };
 }
 

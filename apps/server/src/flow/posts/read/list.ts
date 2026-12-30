@@ -18,6 +18,7 @@ import { iso, plainLocal } from '../../../base/http/time.ts';
 import { loadPostTags, type PostTagRow, tagFields } from '../../../steps/tags/read.ts';
 import type { MediaPreviews } from '../deps.ts';
 import { loadAsks } from './asked.ts';
+import { type CoverResult, loadCoverResults } from './cover-result.ts';
 import { nextPartAt } from './destinations-read.ts';
 import { type PostSummaryDto, PostSummarySchema } from './dto.ts';
 import { LIST_DEFAULT_LIMIT, type ListFilter, ListQuery, listFilter } from './list-filter.ts';
@@ -81,6 +82,7 @@ type DestinationRow = Awaited<ReturnType<typeof loadDestinations>>[number];
 interface SummaryParts {
   readonly main: MainRow | undefined;
   readonly destinations: readonly DestinationRow[];
+  readonly covers: ReadonlyMap<string, CoverResult>;
   readonly tags: readonly PostTagRow[];
   readonly thumbnail: Thumbnail | null;
   readonly ask: PostSummaryDto['approvalRequest'];
@@ -88,7 +90,7 @@ interface SummaryParts {
 
 function summaryOf(
   post: PostRow,
-  { main, destinations, tags, thumbnail, ask }: SummaryParts,
+  { main, destinations, covers, tags, thumbnail, ask }: SummaryParts,
 ): PostSummaryDto {
   return PostSummarySchema.parse({
     id: encodePublicId('post', post.id),
@@ -113,6 +115,7 @@ function summaryOf(
       scheduledAt: iso(d.scheduled_at),
       publishedAt: iso(d.published_at),
       nextPartAt: iso(nextPartAt(d)),
+      coverResult: covers.get(d.id) ?? null,
       remoteUrl: d.remote_url,
       lastErrorCode: d.last_error_code,
       customized: Boolean(d.customized),
@@ -151,6 +154,8 @@ async function listPosts(
 
   const items = await loadMains(trx, workspaceId, ids);
   const destinations = await loadDestinations(trx, workspaceId, ids);
+  const destinationIds = destinations.map((d) => d.id);
+  const covers = await loadCoverResults(trx, workspaceId, destinationIds);
   const tagsOf = await loadPostTags(trx, workspaceId, ids);
   const askOf = await loadAsks(trx, workspaceId, ids);
   const thumbnailOf =
@@ -166,6 +171,7 @@ async function listPosts(
       summaryOf(post, {
         main: mainOf.get(post.id),
         destinations: destinationsOf.get(post.id) ?? [],
+        covers,
         tags: tagsOf.get(post.id) ?? [],
         thumbnail: thumbnailOf.get(post.id) ?? null,
         ask: askOf.get(post.id) ?? null,

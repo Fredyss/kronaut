@@ -27,11 +27,12 @@ interface MainCoverProps {
 }
 
 function MainCover({ version, assets }: MainCoverProps) {
-  const cover = version.items[0]?.media.find((media) => media.cover)?.cover;
-  if (!cover) return null;
-  const url = assets.get(cover.mediaId)?.previewUrl ?? null;
+  const video = version.items[0]?.media.find((media) => media.cover);
+  if (!video?.cover) return null;
+  const url = assets.get(video.cover.mediaId)?.previewUrl ?? null;
   const network = version.provider === null ? null : providerUi(version.provider).name();
-  return <VideoCover picture={{ kind: 'image', url }} use={version.cover} network={network} />;
+  const use = version.coverUse(assets.get(video.mediaId));
+  return <VideoCover picture={{ kind: 'image', url }} use={use} network={network} />;
 }
 
 interface StageProps {

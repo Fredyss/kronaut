@@ -215,6 +215,8 @@ export function createLocalStore(root: string): MediaStore {
 
 export class MediaSizeError extends Error {}
 
+export class MediaMissingError extends Error {}
+
 const changed = () => new Error('media object changed while reading');
 
 export async function readObject(
@@ -223,7 +225,7 @@ export async function readObject(
   expectedBytes?: number,
 ): Promise<Uint8Array> {
   const opened = await store.open(key);
-  if (opened === null) throw new Error('media object is missing');
+  if (opened === null) throw new MediaMissingError('media object is missing');
   if (expectedBytes !== undefined && opened.size !== expectedBytes) {
     if (opened.stream instanceof Readable) opened.stream.destroy();
     throw new MediaSizeError();

@@ -36,6 +36,24 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ parts: NonNullable<unknown> }} Content_BelowInputs */
 /** @typedef {{}} Content_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
+/** @typedef {{}} Cover_Result_Not_SetInputs */
+/** @typedef {{}} Cover_Result_SetInputs */
+/** @typedef {{}} Cover_Result_StopInputs */
+/** @typedef {{}} Cover_Result_Stop_BodyInputs */
+/** @typedef {{}} Cover_Result_Stop_KeepInputs */
+/** @typedef {{}} Cover_Result_Stop_TitleInputs */
+/** @typedef {{}} Cover_Result_StoppedInputs */
+/** @typedef {{}} Cover_Result_Stopped_UnclearInputs */
+/** @typedef {{}} Cover_Result_StoppingInputs */
+/** @typedef {{}} Cover_Result_TitleInputs */
+/** @typedef {{}} Cover_Result_UnclearInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Cover_Result_WaitingInputs */
+/** @typedef {{}} Cover_Result_Waits_AppInputs */
+/** @typedef {{}} Cover_Result_Waits_ChannelInputs */
+/** @typedef {{}} Cover_Result_Waits_NetworkInputs */
+/** @typedef {{}} Cover_Result_Waits_ProcessingInputs */
+/** @typedef {{}} Cover_Result_Waits_QuotaInputs */
+/** @typedef {{}} Cover_Result_Waits_UnclearInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Decided_MoreInputs */
@@ -633,6 +651,276 @@ export const content_label = /** @type {((inputs: Content_LabelInputs, options?:
 	if (locale === "sk") return __sk.content_label(inputs)
 	if (locale === "cs") return __cs.content_label(inputs)
 	return __en.content_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover isn't set." |
+*
+* @param {Cover_Result_Not_SetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_not_set = /** @type {((inputs?: Cover_Result_Not_SetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Not_SetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_not_set(inputs)
+	if (locale === "cs") return __cs.cover_result_not_set(inputs)
+	return __en.cover_result_not_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover is set." |
+*
+* @param {Cover_Result_SetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_set = /** @type {((inputs?: Cover_Result_SetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_SetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_set(inputs)
+	if (locale === "cs") return __cs.cover_result_set(inputs)
+	return __en.cover_result_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Stop setting the cover" |
+*
+* @param {Cover_Result_StopInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_stop = /** @type {((inputs?: Cover_Result_StopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_StopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_stop(inputs)
+	if (locale === "cs") return __cs.cover_result_stop(inputs)
+	return __en.cover_result_stop(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Do this when you have set a picture on the network yourself, so that Kronaut doesn't replace it. The video stays live. You can't start it again." |
+*
+* @param {Cover_Result_Stop_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_stop_body = /** @type {((inputs?: Cover_Result_Stop_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Stop_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_stop_body(inputs)
+	if (locale === "cs") return __cs.cover_result_stop_body(inputs)
+	return __en.cover_result_stop_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep trying" |
+*
+* @param {Cover_Result_Stop_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_stop_keep = /** @type {((inputs?: Cover_Result_Stop_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Stop_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_stop_keep(inputs)
+	if (locale === "cs") return __cs.cover_result_stop_keep(inputs)
+	return __en.cover_result_stop_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Stop setting the cover?" |
+*
+* @param {Cover_Result_Stop_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_stop_title = /** @type {((inputs?: Cover_Result_Stop_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Stop_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_stop_title(inputs)
+	if (locale === "cs") return __cs.cover_result_stop_title(inputs)
+	return __en.cover_result_stop_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut no longer sets the cover." |
+*
+* @param {Cover_Result_StoppedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_stopped = /** @type {((inputs?: Cover_Result_StoppedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_StoppedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_stopped(inputs)
+	if (locale === "cs") return __cs.cover_result_stopped(inputs)
+	return __en.cover_result_stopped(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut no longer sets the cover. One answer was unclear, so it may be set already." |
+*
+* @param {Cover_Result_Stopped_UnclearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_stopped_unclear = /** @type {((inputs?: Cover_Result_Stopped_UnclearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Stopped_UnclearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_stopped_unclear(inputs)
+	if (locale === "cs") return __cs.cover_result_stopped_unclear(inputs)
+	return __en.cover_result_stopped_unclear(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut stops after the try that is under way." |
+*
+* @param {Cover_Result_StoppingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_stopping = /** @type {((inputs?: Cover_Result_StoppingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_StoppingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_stopping(inputs)
+	if (locale === "cs") return __cs.cover_result_stopping(inputs)
+	return __en.cover_result_stopping(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cover" |
+*
+* @param {Cover_Result_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_title = /** @type {((inputs?: Cover_Result_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_title(inputs)
+	if (locale === "cs") return __cs.cover_result_title(inputs)
+	return __en.cover_result_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The cover may be missing. Please look at the video." |
+*
+* @param {Cover_Result_UnclearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_unclear = /** @type {((inputs?: Cover_Result_UnclearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_UnclearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_unclear(inputs)
+	if (locale === "cs") return __cs.cover_result_unclear(inputs)
+	return __en.cover_result_unclear(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut sets the cover once the video is ready. It tries until {when}." |
+*
+* @param {Cover_Result_WaitingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_waiting = /** @type {((inputs: Cover_Result_WaitingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_WaitingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_waiting(inputs)
+	if (locale === "cs") return __cs.cover_result_waiting(inputs)
+	return __en.cover_result_waiting(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Last try: the network app isn't working. An administrator can check it." |
+*
+* @param {Cover_Result_Waits_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_waits_app = /** @type {((inputs?: Cover_Result_Waits_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Waits_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_waits_app(inputs)
+	if (locale === "cs") return __cs.cover_result_waits_app(inputs)
+	return __en.cover_result_waits_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Last try: the channel needs to be connected again." |
+*
+* @param {Cover_Result_Waits_ChannelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_waits_channel = /** @type {((inputs?: Cover_Result_Waits_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Waits_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_waits_channel(inputs)
+	if (locale === "cs") return __cs.cover_result_waits_channel(inputs)
+	return __en.cover_result_waits_channel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Last try: the network couldn't take the picture." |
+*
+* @param {Cover_Result_Waits_NetworkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_waits_network = /** @type {((inputs?: Cover_Result_Waits_NetworkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Waits_NetworkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_waits_network(inputs)
+	if (locale === "cs") return __cs.cover_result_waits_network(inputs)
+	return __en.cover_result_waits_network(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Last try: the network is still processing the video." |
+*
+* @param {Cover_Result_Waits_ProcessingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_waits_processing = /** @type {((inputs?: Cover_Result_Waits_ProcessingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Waits_ProcessingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_waits_processing(inputs)
+	if (locale === "cs") return __cs.cover_result_waits_processing(inputs)
+	return __en.cover_result_waits_processing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Last try: the network's limit was used up." |
+*
+* @param {Cover_Result_Waits_QuotaInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_waits_quota = /** @type {((inputs?: Cover_Result_Waits_QuotaInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Waits_QuotaInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_waits_quota(inputs)
+	if (locale === "cs") return __cs.cover_result_waits_quota(inputs)
+	return __en.cover_result_waits_quota(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Last try: the answer was unclear, so Kronaut sends the same picture again." |
+*
+* @param {Cover_Result_Waits_UnclearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const cover_result_waits_unclear = /** @type {((inputs?: Cover_Result_Waits_UnclearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cover_Result_Waits_UnclearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.cover_result_waits_unclear(inputs)
+	if (locale === "cs") return __cs.cover_result_waits_unclear(inputs)
+	return __en.cover_result_waits_unclear(inputs)
 });
 /**
 * | output |

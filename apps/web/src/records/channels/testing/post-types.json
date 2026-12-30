@@ -279,7 +279,8 @@
               "width": 1,
               "height": 1
             }
-          ]
+          ],
+          "showsTall": null
         }
       },
       "thread": null,
@@ -726,7 +727,22 @@
         "aspect": null,
         "maxFrameRate": null,
         "maxPixels": null,
-        "cover": null
+        "cover": {
+          "mimes": ["image/jpeg", "image/png"],
+          "maxBytes": 52428800,
+          "shows": [
+            {
+              "width": 16,
+              "height": 9
+            }
+          ],
+          "showsTall": [
+            {
+              "width": 9,
+              "height": 16
+            }
+          ]
+        }
       },
       "thread": null,
       "comment": null

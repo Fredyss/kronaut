@@ -105,6 +105,27 @@ warmUp(async () => {
   await card(/Already out/);
 });
 
+describe('a live video without its cover', () => {
+  const video = (state: string) =>
+    post('post_1', 'Already out', '2026-09-29T07:30:00.000Z', {
+      state: 'published',
+      coverResult: { state },
+    });
+
+  it.each([
+    ['not_set', 'Cover not set'],
+    ['unclear', 'Check the cover'],
+  ])('is marked when it is %s', async (state, mark) => {
+    mount([video(state)]);
+    expect((await card(/Already out/)).textContent).toContain(mark);
+  });
+
+  it.each(['waiting', 'set', 'stopped'])('is not marked when it is %s', async (state) => {
+    mount([video(state)]);
+    expect((await card(/Already out/)).textContent).not.toMatch(/cover/i);
+  });
+});
+
 describe('notes on a card', () => {
   const NEAR = [
     post('post_1', 'First one', '2026-10-02T07:30:00.000Z'),

@@ -125,7 +125,7 @@
 | `permanent` | `failed` with a localised message ([Frontend](08-frontend.md)) |
 | `duplicate` | `published` if a remoteId is known, otherwise `verifying` |
 | `ambiguous` before the part is sent | `retry_wait/interrupted_safe` |
-| `ambiguous` after it | `verifying` → the manifest's `verify.mode` decides `published` or `unconfirmed`. Verifiers: Mastodon reads the account's recent statuses (`list_recent_match`, read-only; matched on the uploaded media ids, else the plain text; a list longer than the 40 asked for, or a text to compare with more than 100 combining marks in a row, is inconclusive), Bluesky deterministic rkey, IG/Threads container status (`status_by_ref`), YouTube the resumable upload session's status (`status_by_ref`: completed is found, incomplete is absent and the retry resumes the session, 404 is inconclusive), Pinterest the board's Pins (`list_recent_match`: exactly one Pin created after the send with the same title, description and link is found, anything else is inconclusive), X the account's 10 newest posts (`list_recent_match`: exactly one post created at or after the send second whose text, with each `t.co` link put back as its `expanded_url` and the media link dropped, equals the sent text, and which replies to the chain's previous post for a reply, is found; anything else is inconclusive). Every Mastodon send carries an `Idempotency-Key` derived from the destination and item position (kept 1 h by the server), so a re-send within the hour returns the original status instead of a duplicate |
+| `ambiguous` after it (not for a [cover](#covers-of-live-videos)) | `verifying` → the manifest's `verify.mode` decides `published` or `unconfirmed`. Verifiers: Mastodon reads the account's recent statuses (`list_recent_match`, read-only; matched on the uploaded media ids, else the plain text; a list longer than the 40 asked for, or a text to compare with more than 100 combining marks in a row, is inconclusive), Bluesky deterministic rkey, IG/Threads container status (`status_by_ref`), YouTube the resumable upload session's status (`status_by_ref`: completed is found, incomplete is absent and the retry resumes the session, 404 is inconclusive), Pinterest the board's Pins (`list_recent_match`: exactly one Pin created after the send with the same title, description and link is found, anything else is inconclusive), X the account's 10 newest posts (`list_recent_match`: exactly one post created at or after the send second whose text, with each `t.co` link put back as its `expanded_url` and the media link dropped, equals the sent text, and which replies to the chain's previous post for a reply, is found; anything else is inconclusive). Every Mastodon send carries an `Idempotency-Key` derived from the destination and item position (kept 1 h by the server), so a re-send within the hour returns the original status instead of a duplicate |
 | A read fails after a successful send | Never reaches `plan()`: the provider wraps the read in `afterSend()`, so the destination still ends `published`, at worst without the permalink |
 
 A retry after a send needs a proof that the next try is safe, which only `steps/publish/plan.ts` mints, and only from a witnessed input: a refusal or an absence that the send record holds. An `unproven` refusal is good for the same schedule only ([Send record](#send-record)). A provider returns `transient` or `rate_limited` after its public step only for an answer that the call's refusal list names, with its basis; any other answer is `ambiguous` ([Provider contract](03-provider-contract.md)). A first comment on Instagram or Facebook has no list, so it is never resent after the send: a throttled or ambiguous comment goes to `verifying`, and since neither network can look a comment up, it ends `unconfirmed`. A Mastodon rate-limit reset on the public status call is capped at 50 minutes, so the first resend after a 429 stays inside the hour its `Idempotency-Key` is kept. That step therefore fails with `rate_limit_beyond_deadline` only when the deadline is under 50 minutes away; a reset hours away otherwise ends in `attempts_exhausted` (`thread_incomplete` for a later chain item) or `late_window_exceeded`. Mastodon media uploads and analytics keep the real reset. A value is witnessed where it enters the pipeline, with a function of its own from `steps/publish/evidence.ts`: what the broker answered before a send (`witnessBrokerAnswer`) and what it wrote down about one (`witnessSendRecord`), both in `next-state.ts`, and the second one also in `verify/verify-decision.ts`. Each freezes the value and records its source, and minting the proof refuses any value that was not witnessed or is of the wrong source or kind ([`plan.test.ts`](../../apps/server/src/steps/publish/plan.test.ts)). Outside tests, only these two files and `plan.ts` may reach `evidence.ts`; [`tools/lint/witnesses.ts`](../../tools/lint/witnesses.ts) holds that as a text check against careless edits, not deliberate bypasses, and its test lists the cases.
@@ -269,6 +269,37 @@ When an item is confirmed and another is left:
 - **Send again on a live destination:** when a person calls it, `scheduled_*` and the post's own schedule keep the main post's time; only `run_at` and `deadline_at` move. A person's approval covers the rest for 7 days after `published_at`, whatever the approved slot; later it is 422 `preflight_failed` with `rest_too_late`. A key's call keeps the approved slot, and the 7 days as well. The first open part goes out at the chosen time without its own delay; later parts keep theirs. `trg_dest_rest_approval` holds the 7 days in the database.
 - **Reminders:** a destination published by hand can't wait, so a delay on a part its network takes fails preflight with `delay_needs_automatic`.
 
+## Covers of live videos
+
+YouTube takes a cover only once the video is live. The video then decides whether the destination is published, and the cover has a result of its own in `destination_covers` ([ADR-0129](../adr/0129-a-video-can-have-a-cover.md)). It never changes the destination's state, its events or its other parts.
+
+**Start.** The broker reads the cover's file right before the public step, so a damaged one stops the post while nothing is public. The transaction that records the video as live, after a send or a check, also inserts the row with the state `waiting`. `sent_at` is the `opened_at` of the video's [send record](#send-record), so a video that is found late gets no extra time.
+
+**Each minute** the `video_covers` cron task looks at every open cover, not only the due ones, and does nothing while publishing is paused. Under the post's lock it first ends a cover that may no longer be set. For a due one it calls the broker's `publish.cover`, at most 4 at a time.
+
+**One try** in the broker:
+
+1. **Claim:** the checks before a public step (not paused, workspace open, post not deleted, channel and network app active), and the broker's own record: the video is `confirmed`, and was sent less than 24 hours ago and after the last restore. A cancel isn't checked. `try_id` keeps a second try away for 5 minutes, longer than one can take.
+2. **Ask** the network whether the video is ready. While it is being processed, the next look comes after a quarter of the video's age, between 1 and 30 minutes. This doesn't count as a try.
+3. **Begin:** the same checks again. Then `tries` goes up and `doubt` is set, before the picture leaves.
+4. **Send** the picture and save the answer.
+
+| Answer | The cover | `doubt` |
+|---|---|---|
+| set | `set` | cleared |
+| refused for good, or the video failed, was rejected or is gone | `not_set` | kept, but it doesn't count: the network has answered |
+| a refusal that may pass (busy, quota, sign-in, network app) | waits | as before the try |
+| unclear, or the broker died | waits | set |
+
+- **Waits after a sent picture:** 5, 10, 20, 40, 80 and 160 minutes, then 4 hours each, and never less than a rate limit asks for. At most 10 pictures and 24 hours.
+- **This is the only public step that is tried again after an unclear answer.** It adds nothing new: the same picture replaces itself. Nothing here uploads the video again.
+- **How it ends otherwise:** with `doubt`, an end is `unclear` instead of `not_set`. A person's stop and a deleted post give `stopped`.
+- **What ends it at once:** closing the workspace, a revoke of the key or standing approval it was scheduled with, and stricter approval rules, each in its own transaction and for good. A scheduler who lost the right is found by the next look.
+- **A stop during a try** is kept in `ends_as`. The answer still counts, so the cover can end as `set`.
+- **After a restore** every waiting cover is `unclear`, and so is that of a video sent before the restore and found after it.
+- **Marked as published by hand:** if Kronaut sent the video and never found it, the row starts as `not_set` with the reason `video_unknown`.
+- **Who hears about it:** the people who hear about a failed post, once, with `cover.not_set` or `cover.unclear`, and a link to the video where it is known and can be watched. Nobody hears about `stopped`. There is no webhook event; the post's `coverResult` has the result.
+
 ## Partial success
 
 A post's destinations settle independently; there is no "partially published" destination state. `posts.publish_summary` is derived by `trg_publish_summary` whenever a destination is inserted, deleted or changes state, or an approval request opens or closes. App writes to it are ignored. Over the non-canceled destinations, the first match wins:
@@ -353,7 +384,8 @@ The approval events are written in the transaction that opens or decides the req
 ## Restore quarantine (ADR-0020)
 
 - After a restore (`restore_epoch` bump), or when the DB and config `instance_id` differ, publishing pauses. A different id counts as a restore ([ADR-0116](../adr/0116-a-copy-under-a-new-id-is-a-restore.md)): it also ends and pauses what a restore does, once per change of id, and replaces the reason of an operator's pause, since a copy may have been made during one. A release under a new id that isn't marked yet marks it and releases nothing.
-- Every sweep that leads to an external side effect (due, lease reaper, verifier, token refresh, webhooks, media GC) returns nothing while paused.
+- Every sweep that leads to an external side effect (due, lease reaper, verifier, token refresh, webhooks, media GC, covers of live videos) returns nothing while paused.
+- A restore ends every cover that waits as `unclear` ([Covers of live videos](#covers-of-live-videos)).
 - `sweep_quarantine_destinations` lists past-due `scheduled` and `retry_wait` rows → `blocked/restore_quarantine`. The backup can't say whether they went out later, so each may be live: a person sends it again with the duplicate acknowledgement, or cancels it. A grant can do neither.
 - `publishing` and `verifying` rows are left as they are while publishing is paused. The backup knows only what had been sent when it was made; the original server may have gone on. So `instance_release` marks every destination in flight, every past-due one, every one the sweep has blocked, and every one due within a day that `tz_recompute` hasn't checked yet against new zone rules (see [Time](#time)) with `restore_held`, and nothing more of a marked one goes out without a person. It does so after a restore and whenever it adopts a new `instance_id`. The release of an operator's own pause under the same id marks nothing.
 
@@ -388,6 +420,7 @@ The approval events are written in the transaction that opens or decides the req
 | reconciliation: re-adds a missing `verify:<id>` job for every `verifying` row (no lower time bound); the verify job itself promotes outcomes a fenced-out finalize recorded (see [Verifier](#verifier)) | 10 min |
 | async poll (IG/Threads containers, LinkedIn `PUBLISH_REQUESTED`, TikTok status) | per the manifest |
 | analytics pull (`analytics_pull`, see [Analytics](#analytics)) | 15 min |
+| covers of live videos (`video_covers`, see [Covers of live videos](#covers-of-live-videos)) | 1 min |
 | short link clicks (`short_link_clicks`, see [Short links](#short-links)) | 15 min |
 | account capabilities refresh (`account_capabilities_refresh`: Mastodon `/api/v2/instance`, once per host, for accounts whose limits are over 24 h old; a failing server keeps the old values) | daily |
 | media GC | hourly |

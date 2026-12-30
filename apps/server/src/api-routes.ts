@@ -68,6 +68,7 @@ import { approvalRoutes } from './steps/approvals/routes.ts';
 import { brandRoutes } from './steps/brands/routes.ts';
 import { BRAND_BODY_LIMITS, styleRoutes } from './steps/brands/style/routes.ts';
 import { groupRoutes } from './steps/groups/routes.ts';
+import { endLostCovers } from './steps/publish/video-cover/rights.ts';
 import { queueRoutes } from './steps/queue/routes.ts';
 import { savedTextRoutes } from './steps/saved-texts/routes.ts';
 import { tagRoutes } from './steps/tags/routes.ts';
@@ -188,7 +189,9 @@ export function apiRoutes({
     ...postImportRoutes({ providers }),
     ...destinationRoutes({ providers }),
     ...approvalRoutes({ providers }),
-    ...policyRoutes(),
+    ...policyRoutes({
+      onChanged: (trx, workspaceId) => endLostCovers(trx, workspaceId, http.clock()),
+    }),
     ...queueRoutes(),
     ...seriesRoutes(),
     ...evergreenRoutes(),

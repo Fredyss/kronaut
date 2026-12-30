@@ -267,10 +267,13 @@
 /** @typedef {{}} Notification_Approval_RequestedInputs */
 /** @typedef {{}} Notification_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Awaiting_ManualInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Cover_Not_SetInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Cover_UnclearInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_ExpiringInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_FailedInputs */
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
+/** @typedef {{}} Notification_Open_VideoInputs */
 /** @typedef {{}} Notification_RejectedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
@@ -353,6 +356,18 @@
 /** @typedef {{}} Reason_App_Credentials_InvalidInputs */
 /** @typedef {{}} Reason_Async_Give_UpInputs */
 /** @typedef {{}} Reason_Attempts_ExhaustedInputs */
+/** @typedef {{}} Reason_Cover_File_ChangedInputs */
+/** @typedef {{}} Reason_Cover_Not_AllowedInputs */
+/** @typedef {{}} Reason_Cover_Picture_RefusedInputs */
+/** @typedef {{}} Reason_Cover_RestoredInputs */
+/** @typedef {{}} Reason_Cover_Right_EndedInputs */
+/** @typedef {{}} Reason_Cover_Time_UpInputs */
+/** @typedef {{}} Reason_Cover_Tries_UsedInputs */
+/** @typedef {{}} Reason_Cover_Video_FailedInputs */
+/** @typedef {{}} Reason_Cover_Video_GoneInputs */
+/** @typedef {{}} Reason_Cover_Video_RejectedInputs */
+/** @typedef {{}} Reason_Cover_Video_UnknownInputs */
+/** @typedef {{}} Reason_Cover_Workspace_ClosedInputs */
 /** @typedef {{}} Reason_Entitlement_ExceededInputs */
 /** @typedef {{}} Reason_GenericInputs */
 /** @typedef {{}} Reason_Interrupted_After_SendInputs */
@@ -1587,6 +1602,14 @@ export const notification_awaiting_manual = /** @type {(inputs: Notification_Awa
 	return /** @type {LocalizedString} */ (`Příspěvek čeká, až ho zveřejníte v kanálu ${i?.account}`)
 };
 
+export const notification_cover_not_set = /** @type {(inputs: Notification_Cover_Not_SetInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Video na kanálu ${i?.account} nemá nastavený úvodní obrázek`)
+};
+
+export const notification_cover_unclear = /** @type {(inputs: Notification_Cover_UnclearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Podívejte se na úvodní obrázek videa na kanálu ${i?.account}`)
+};
+
 export const notification_expiring = /** @type {(inputs: Notification_ExpiringInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Kanál ${i?.account} bude brzy potřeba znovu připojit`)
 };
@@ -1601,6 +1624,10 @@ export const notification_generic = /** @type {(inputs: Notification_GenericInpu
 
 export const notification_needs_reauth = /** @type {(inputs: Notification_Needs_ReauthInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Kanál ${i?.account} je potřeba znovu připojit`)
+};
+
+export const notification_open_video = /** @type {(inputs: Notification_Open_VideoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otevřít video`)
 };
 
 export const notification_rejected = /** @type {(inputs: Notification_RejectedInputs) => LocalizedString} */ () => {
@@ -1957,6 +1984,54 @@ export const reason_async_give_up = /** @type {(inputs: Reason_Async_Give_UpInpu
 
 export const reason_attempts_exhausted = /** @type {(inputs: Reason_Attempts_ExhaustedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nepovedlo se to ani po několika pokusech.`)
+};
+
+export const reason_cover_file_changed = /** @type {(inputs: Reason_Cover_File_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor úvodního obrázku chybí nebo je poškozený.`)
+};
+
+export const reason_cover_not_allowed = /** @type {(inputs: Reason_Cover_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť tomuto kanálu nedovolí nastavit úvodní obrázek. Na YouTube k tomu kanál potřebuje ověřené telefonní číslo.`)
+};
+
+export const reason_cover_picture_refused = /** @type {(inputs: Reason_Cover_Picture_RefusedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť obrázek odmítla.`)
+};
+
+export const reason_cover_restored = /** @type {(inputs: Reason_Cover_RestoredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut byl obnoven ze zálohy a ta neví, co se s úvodním obrázkem stalo.`)
+};
+
+export const reason_cover_right_ended = /** @type {(inputs: Reason_Cover_Right_EndedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Oprávnění nebo schválení tohoto příspěvku skončilo dřív, než se úvodní obrázek nastavil.`)
+};
+
+export const reason_cover_time_up = /** @type {(inputs: Reason_Cover_Time_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut zkoušel nastavit úvodní obrázek 24 hodin a pak přestal.`)
+};
+
+export const reason_cover_tries_used = /** @type {(inputs: Reason_Cover_Tries_UsedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut zkusil nastavit úvodní obrázek desetkrát a pak přestal.`)
+};
+
+export const reason_cover_video_failed = /** @type {(inputs: Reason_Cover_Video_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť video nedokázala zpracovat, takže si ho nikdo nepustí.`)
+};
+
+export const reason_cover_video_gone = /** @type {(inputs: Reason_Cover_Video_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video už v síti není.`)
+};
+
+export const reason_cover_video_rejected = /** @type {(inputs: Reason_Cover_Video_RejectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť video zamítla, takže si ho nikdo nepustí.`)
+};
+
+export const reason_cover_video_unknown = /** @type {(inputs: Reason_Cover_Video_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut video nenašel, a proto úvodní obrázek nastavit nemohl.`)
+};
+
+export const reason_cover_workspace_closed = /** @type {(inputs: Reason_Cover_Workspace_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pracovní prostor byl uzavřen dřív, než se úvodní obrázek nastavil.`)
 };
 
 export const reason_entitlement_exceeded = /** @type {(inputs: Reason_Entitlement_ExceededInputs) => LocalizedString} */ () => {

@@ -15,6 +15,7 @@ import { Parts } from '../stage/parts.tsx';
 import { type Assets, type Item, ownItems } from '../stage/versions.ts';
 import { CancelRest, stopOf } from './cancel-rest.tsx';
 import { CopyLink } from './copy-link.tsx';
+import { CoverLine, StopCover } from './cover-result.tsx';
 import { Facts } from './facts.tsx';
 
 function signatureText(
@@ -126,6 +127,9 @@ function DestinationRow(props: RowProps) {
         )}
       </div>
       <Times destination={destination} shared={shared} />
+      {destination.coverResult == null ? null : (
+        <CoverLine result={destination.coverResult} format={shared.format} />
+      )}
       {cancelRest}
       {destination.lastErrorCode === null ? null : <Problem code={destination.lastErrorCode} />}
       <Facts destination={destination} channel={channel} />
@@ -150,9 +154,21 @@ interface StoppableProps {
 
 function Stoppable({ workspaceId, post, destination }: StoppableProps) {
   const stop = stopOf(post, destination);
-  if (stop === null) return null;
+  const cover = destination.coverResult;
   return (
-    <CancelRest workspaceId={workspaceId} postId={post.id} destination={destination} stop={stop} />
+    <>
+      {cover?.state === 'waiting' && !cover.stopping ? (
+        <StopCover workspaceId={workspaceId} postId={post.id} destinationId={destination.id} />
+      ) : null}
+      {stop === null ? null : (
+        <CancelRest
+          workspaceId={workspaceId}
+          postId={post.id}
+          destination={destination}
+          stop={stop}
+        />
+      )}
+    </>
   );
 }
 

@@ -11,13 +11,14 @@ import { maybeUntrusted, untrusted } from './untrusted.ts';
 
 const Destination = PostStatusResult.shape.destinations.element;
 
-// A replayed reply stored before approval or nextPartAt existed has no such key; treat it as none.
+// A replayed reply stored before approval, nextPartAt or coverResult existed has no such key; treat it as none.
 const PostStatus = PostStatusResult.extend({
   title: z.string().nullable(),
   approval: PostStatusResult.shape.approval.optional().transform((value) => value ?? null),
   destinations: z.array(
     Destination.extend({
       nextPartAt: Destination.shape.nextPartAt.optional().transform((value) => value ?? null),
+      coverResult: Destination.shape.coverResult.optional().transform((value) => value ?? null),
     }),
   ),
 });

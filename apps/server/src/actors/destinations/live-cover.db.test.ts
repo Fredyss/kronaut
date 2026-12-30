@@ -1,0 +1,263 @@
+import { encodePublicId } from '@kronaut/core';
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
+import { Temporal } from 'temporal-polyfill';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { image, insertFile } from '../../flow/posts/draft/testing.ts';
+import type { PostDto } from '../../flow/posts/read/dto.ts';
+import {
+  type Auth,
+  accountA,
+  call,
+  create,
+  doc,
+  errorOf,
+  grantAuth,
+  insertAccount,
+  insertGrant,
+  owner,
+  ownerAuth,
+  SYSTEM,
+  startPosts,
+  stopPosts,
+  viewerAuth,
+  workspaceId,
+} from '../../flow/posts/testing.ts';
+import { insertSend } from '../../records/sends/testing.ts';
+import { setPolicy } from '../../steps/approvals/testing.ts';
+import { act, auditsOf, destinationRow, type InState, ok, postIn } from './testing.ts';
+
+let test: TestDatabase;
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  await startPosts(test);
+});
+
+afterAll(async () => {
+  await stopPosts();
+  await test?.stop();
+});
+
+beforeEach(async () => {
+  await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: true });
+});
+
+const run = (query: ReturnType<typeof sql>) => owner.withActor(SYSTEM, (trx) => query.execute(trx));
+
+// As the broker leaves it once the video is live.
+async function waiting(
+  { destinationId }: InState,
+  extra: { tryId?: string; doubt?: boolean } = {},
+) {
+  await owner.withActor(SYSTEM, async (trx) => {
+    const sendId = await insertSend(trx, destinationId, { state: 'confirmed' });
+    await sql`insert into destination_covers (workspace_id, destination_id, send_id, sent_at, state, waits_for,
+                try_id, try_at, doubt)
+              values (${workspaceId}, ${destinationId}, ${sendId}, now(), 'waiting', 'quota', ${extra.tryId ?? null},
+                ${extra.tryId === undefined ? null : sql`now()`}, ${extra.doubt === true})`.execute(
+      trx,
+    );
+  });
+}
+
+async function live(extra: Parameters<typeof waiting>[1] = {}): Promise<InState> {
+  const target = await postIn('published');
+  await waiting(target, extra);
+  return target;
+}
+
+const stop = (target: InState, auth: Auth = ownerAuth) =>
+  call('POST', `posts/${target.post.id}/destinations/${target.publicId}/stop-cover`, auth);
+
+async function read({ post }: InState): Promise<PostDto> {
+  return await ok(await call('GET', `posts/${post.id}`, ownerAuth));
+}
+
+const resultOf = async (target: InState) => (await read(target)).destinations[0]?.coverResult;
+
+describe('destinations.stop_cover', () => {
+  it('stops a waiting cover once, and records who did', async () => {
+    const target = await live();
+    expect(await resultOf(target)).toMatchObject({
+      state: 'waiting',
+      reason: null,
+      waitsFor: 'quota',
+      maybeSet: false,
+      stopping: false,
+    });
+    const post = await ok(await stop(target));
+    expect(post.destinations[0]).toMatchObject({
+      state: 'published',
+      coverResult: { state: 'stopped', reason: 'person' },
+    });
+    expect(post.version).toBeGreaterThan(target.post.version);
+    expect(await auditsOf(target.destinationId)).toContainEqual(
+      expect.objectContaining({
+        action: 'destination.cover_stopped',
+        actor_kind: 'user',
+        outcome: 'ok',
+      }),
+    );
+    expect(await errorOf(await stop(target))).toMatchObject({ code: 'conflict' });
+  });
+
+  it('lets the try under way finish', async () => {
+    const target = await live({ tryId: '00000000-0000-4000-8000-000000000001', doubt: true });
+    const post = await ok(await stop(target));
+    expect(post.destinations[0]?.coverResult).toMatchObject({ state: 'waiting', stopping: true });
+  });
+
+  it('is only for a person who may schedule the post', async () => {
+    const target = await live();
+    expect((await stop(target, grantAuth)).status).toBe(401);
+    expect((await stop(target, viewerAuth)).status).toBe(403);
+    expect(await resultOf(target)).toMatchObject({ state: 'waiting' });
+  });
+
+  it('answers 409 for a post without a waiting cover', async () => {
+    const response = await stop(await postIn('published'));
+    expect(response.status).toBe(409);
+  });
+});
+
+describe('the list of posts', () => {
+  it('holds the result of the cover', async () => {
+    const target = await live();
+    const { scheduled_at: at } = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('post_destinations')
+        .select('scheduled_at')
+        .where('id', '=', target.destinationId)
+        .executeTakeFirstOrThrow(),
+    );
+    const day = Temporal.Instant.fromEpochMilliseconds(at?.getTime() ?? 0);
+    const range = `from=${day.subtract({ hours: 1 })}&to=${day.add({ hours: 1 })}`;
+    const response = await call('GET', `posts?${range}`, ownerAuth);
+    const { items } = (await response.json()) as { items: PostDto[] };
+    const listed = items.find(({ id }) => id === target.post.id);
+    expect(listed?.destinations[0]?.coverResult).toMatchObject({ state: 'waiting' });
+  });
+});
+
+describe('a video that Kronaut never found', () => {
+  async function marked(provider: string, cover: object | null) {
+    const accountId = await insertAccount(
+      `On ${provider} ${cover === null}`,
+      workspaceId,
+      provider,
+    );
+    const video = { mediaId: await insertFile({ kind: 'video', mime: 'video/mp4' }) };
+    const media = [cover === null ? video : { ...video, cover }];
+    const post = await create(ownerAuth, {
+      items: [{ doc: doc('Harbour'), media }],
+      destinations: [{ accountId, publishType: provider === 'youtube' ? 'video' : 'reel' }],
+    });
+    const target = await postIn('unconfirmed');
+    const frozen = cover === null ? [{}] : [{ cover }];
+    await owner.withActor(SYSTEM, async (trx) => {
+      await insertSend(trx, target.destinationId, { state: 'open' });
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update destination_sends set media = ${JSON.stringify(frozen)}::jsonb
+                 where destination_id = ${target.destinationId}`.execute(trx);
+      await sql`update post_destinations set provider = ${provider},
+                       publish_type = ${post.destinations[0]?.publishType}
+                 where id = ${target.destinationId}`.execute(trx);
+    });
+    const done = await ok(await act(target, 'mark-published'));
+    return done.destinations[0]?.coverResult;
+  }
+
+  it('says that the cover is not set once a person marked it as published', async () => {
+    const cover = { mediaId: await image() };
+    expect(await marked('youtube', cover)).toMatchObject({
+      state: 'not_set',
+      reason: 'video_unknown',
+      maybeSet: false,
+    });
+  });
+
+  it('says nothing without a cover, or where the network takes it with the post', async () => {
+    expect(await marked('youtube', null)).toBeNull();
+    expect(await marked('instagram', { mediaId: await image() })).toBeNull();
+  });
+});
+
+describe('a right that ends', () => {
+  it('ends the cover at once when the approval rules get stricter', async () => {
+    const target = await live();
+    const put = (mode: string) =>
+      call('PUT', 'approval-policy', ownerAuth, {
+        mode,
+        requiredApprovals: 1,
+        allowSelfApproval: true,
+        allowReviewerLinks: true,
+        rescheduleToleranceMin: 30,
+      });
+    expect((await put('none')).status).toBe(200);
+    expect(await resultOf(target)).toMatchObject({ state: 'waiting' });
+    expect((await put('required')).status).toBe(200);
+    expect((await put('none')).status).toBe(200);
+    expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
+  });
+
+  it.each(['key', 'standing approval'])(
+    'ends the cover at once when the %s is revoked',
+    async (what) => {
+      await insertGrant({ scopes: ['posts:read', 'posts:draft', 'posts:schedule'] });
+      const row = await owner.withActor(SYSTEM, (trx) =>
+        trx
+          .selectFrom('access_grants')
+          .select('id')
+          .orderBy('created_at', 'desc')
+          .orderBy('id', 'desc')
+          .executeTakeFirstOrThrow(),
+      );
+      const grantId = encodePublicId('grant', row.id);
+      const granted = await call('POST', 'standing-approvals', ownerAuth, {
+        grantId,
+        channelIds: [accountA],
+        windowEnd: Temporal.Now.instant().add({ hours: 72 }).toString(),
+      });
+      expect(granted.status).toBe(201);
+      const { items: standings } = (await granted.json()) as { items: { id: string }[] };
+      const target = await live();
+      await owner.withActor(SYSTEM, async (trx) => {
+        await sql`set local session_replication_role = replica`.execute(trx);
+        await sql`update post_destinations d
+        set scheduled_by_user_id = null, scheduled_by_grant_id = s.grant_id, standing_approval_id = s.id
+       from standing_approvals s
+      where d.id = ${target.destinationId} and s.workspace_id = d.workspace_id and s.grant_id = ${row.id}`.execute(
+          trx,
+        );
+      });
+      const path = what === 'key' ? `grants/${grantId}` : `standing-approvals/${standings[0]?.id}`;
+      expect((await call('POST', `${path}/revoke`, ownerAuth)).status).toBe(204);
+      expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
+      expect((await destinationRow(target.destinationId)).state).toBe('published');
+    },
+  );
+});
+
+describe('closing the workspace', () => {
+  it('ends the covers that wait', async () => {
+    const target = await live({ doubt: true });
+    const { name } = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('workspaces')
+        .select('name')
+        .where('id', '=', workspaceId)
+        .executeTakeFirstOrThrow(),
+    );
+    expect((await call('POST', 'deletion', ownerAuth, { name })).status).toBe(200);
+    const row = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('destination_covers')
+        .select(['state', 'reason'])
+        .where('destination_id', '=', target.destinationId)
+        .executeTakeFirstOrThrow(),
+    );
+    expect(row).toEqual({ state: 'unclear', reason: 'workspace_closed' });
+    await run(sql`update workspaces set deletion_requested_at = null where id = ${workspaceId}`);
+  });
+});

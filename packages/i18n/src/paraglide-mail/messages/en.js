@@ -24,6 +24,7 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Email_VideoInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_BodyInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_SubjectInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Export_Gone_UnexpectedInputs */
@@ -188,6 +189,10 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Post: ${i?.excerpt}`)
+};
+
+export const email_video = /** @type {(inputs: Email_VideoInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Look at the video. If its cover is missing, you can set it there by hand: ${i?.url}`)
 };
 
 export const export_gone_body = /** @type {(inputs: Export_Gone_BodyInputs) => LocalizedString} */ (i) => {

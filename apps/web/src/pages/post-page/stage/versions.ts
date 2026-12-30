@@ -20,7 +20,7 @@ export interface Version {
   readonly items: readonly Item[];
   readonly destination: Destination | null;
   readonly preview: Channel['preview'];
-  readonly cover: VideoCoverUse;
+  readonly coverUse: (video: MediaAsset | undefined) => VideoCoverUse;
 }
 
 export function ownItems(post: Post, { variant }: Destination): readonly Item[] | undefined {
@@ -37,9 +37,9 @@ function signed(items: readonly Item[], destination: Destination, channel: Chann
   );
 }
 
-function coverOn(destination: Destination, channel: Channel | undefined): VideoCoverUse {
+function coverOn(destination: Destination, channel: Channel | undefined): Version['coverUse'] {
   const postType = channel?.postTypes.find(({ id }) => id === destination.publishType);
-  return videoCoverUse(postType, destination.deliveryMode === 'reminder');
+  return (video) => videoCoverUse(postType, destination.deliveryMode === 'reminder', video);
 }
 
 export function versionsOf(post: Post, channels: ReadonlyMap<string, Channel>): readonly Version[] {
@@ -52,7 +52,7 @@ export function versionsOf(post: Post, channels: ReadonlyMap<string, Channel>): 
         id: post.id,
         items,
         preview: 'short-feed',
-        cover: videoCoverUse(undefined, false),
+        coverUse: (video) => videoCoverUse(undefined, false, video),
       },
     ];
   }
@@ -69,7 +69,7 @@ export function versionsOf(post: Post, channels: ReadonlyMap<string, Channel>): 
       items: signed(own ?? post.items, destination, channel),
       destination,
       preview: channel?.preview ?? 'short-feed',
-      cover: coverOn(destination, channel),
+      coverUse: coverOn(destination, channel),
     };
   });
 }
