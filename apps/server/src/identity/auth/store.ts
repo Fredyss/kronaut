@@ -2,7 +2,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { storedSpellings } from '../../base/config/email-address.ts';
 
-export interface LoginRow {
+interface LoginRow {
   user_id: string;
   password_hash: string | null;
   second_factor: 'working' | 'stuck' | 'none';

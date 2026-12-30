@@ -173,7 +173,11 @@ export async function createOwner(
   return { ...ids, mailQueued, link: resetLink(deps.publicUrl, token) };
 }
 
-export async function findAccount(db: Database, rawEmail: string, rpId: string) {
+export async function findAccount(
+  db: Database,
+  rawEmail: string,
+  rpId: string,
+): ReturnType<typeof lookupLogin> {
   return await db.withActor({ kind: 'system' }, (trx) =>
     lookupLogin(trx, normalizeEmail(rawEmail), rpId),
   );
