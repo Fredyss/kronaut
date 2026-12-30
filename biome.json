@@ -28,6 +28,7 @@
       "!packages/i18n/src/paraglide-post",
       "!packages/i18n/src/paraglide-channels",
       "!packages/i18n/src/paraglide-workspace",
+      "!packages/i18n/src/paraglide-sharing",
       "!packages/i18n/src/paraglide-account"
     ]
   },

@@ -27,6 +27,7 @@ const CATALOG_LIMITS = [
   ['post', '8 KB'],
   ['channels', '8 KB'],
   ['workspace', '8 KB'],
+  ['sharing', '8 KB'],
   ['account', '8 KB'],
 ] as const;
 
@@ -67,7 +68,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'brand style route JS': [['settings-brand-style', 'style-page'], '40 KB'],
   'group settings route JS': ['settings-groups', '40 KB'],
   'saved text settings route JS': ['settings-saved-texts', '40 KB'],
-  'review link settings route JS': ['settings-review-links', '40 KB'],
+  'review link settings route JS': ['sharing-review-links', '40 KB'],
   'feed settings route JS': ['settings-feeds', '40 KB'],
   'short link settings route JS': ['settings-short-links', '40 KB'],
   'workspace data settings route JS': ['workspace-data', '40 KB'],
@@ -105,6 +106,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
     ['standing', 'reauthenticate', 'password-dialog', 'confirmed', 'stale-passkeys'],
     '6 KB',
   ],
+  'paged list JS': ['useInfiniteQuery', '1 KB'],
   'passkey prompt JS': [['passkey-browser', 'passkey-prompt'], '3 KB'],
   'sign-in code JS': [['code-step', 'code-field'], '3 KB'],
   'content warnings and delay JS': [['content-warnings', 'minutes'], '1 KB'],

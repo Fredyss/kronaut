@@ -3,7 +3,12 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { deleteAfter, isOpen } from '../../base/workspaces/open.ts';
 import type { LogHead } from '../../infrastructure/deletion-log/log.ts';
-import type { LoggedDeletion, ReadLogs } from '../../infrastructure/deletion-log/read.ts';
+import type {
+  LoggedDeletion,
+  LoggedErasure,
+  ReadLogs,
+} from '../../infrastructure/deletion-log/read.ts';
+import { isErasedAddress } from '../../infrastructure/review-link/erased.ts';
 
 export interface Receipt {
   readonly kind: string;
@@ -25,10 +30,19 @@ export interface BackAgain {
   readonly confirmed: boolean;
 }
 
+export interface ReviewerBack {
+  readonly workspaceId: string;
+  readonly address: string;
+  readonly closed: boolean;
+  readonly at: Temporal.Instant;
+  readonly confirmed: boolean;
+}
+
 export interface DeletionsReview {
   readonly receipts: readonly Receipt[];
   readonly closed: readonly ClosedWorkspace[];
   readonly back: readonly BackAgain[];
+  readonly reviewers: readonly ReviewerBack[];
   readonly logIncomplete: boolean;
 }
 
@@ -102,13 +116,48 @@ async function stillOpen(db: Database, workspaceId: string): Promise<boolean> {
   return await db.withTenant(workspaceId, { kind: 'cli' }, (trx) => isOpen(trx, workspaceId));
 }
 
+// The log holds no address, so the links that came back say which reviewer it was.
+async function reviewersBack(db: Database, erasure: LoggedErasure): Promise<ReviewerBack[]> {
+  const { workspaceId, reviewLinkIds, at, confirmed } = erasure;
+  const rows = await db.withTenant(workspaceId, { kind: 'cli' }, (trx) =>
+    trx
+      .selectFrom('review_links')
+      .select('invitee_email_normalized as address')
+      .distinct()
+      .where('workspace_id', '=', workspaceId)
+      .where('id', 'in', reviewLinkIds)
+      .orderBy('address')
+      .execute(),
+  );
+  const closed = !(await stillOpen(db, workspaceId));
+  return rows.flatMap(({ address }) =>
+    address === null || isErasedAddress(address)
+      ? []
+      : [{ workspaceId, address, closed, at: Temporal.Instant.from(at), confirmed }],
+  );
+}
+
+// Someone erased, invited and erased again since the backup is one person to erase.
+function oncePerReviewer(found: readonly ReviewerBack[]): ReviewerBack[] {
+  const groups = Map.groupBy(found, ({ workspaceId, address }) => `${workspaceId} ${address}`);
+  return [...groups.values()].flatMap(
+    (same) => same.findLast(({ confirmed }) => confirmed) ?? same.slice(-1),
+  );
+}
+
 export async function reviewDeletions(
   { operator, app }: ReviewDeps,
   logs: ReadLogs & { readonly live: LogHead | null },
   since: Temporal.Instant | null,
 ): Promise<DeletionsReview> {
   const { receipts, pending, logId } = await fromOperator(operator, since);
-  const byWorkspace = Map.groupBy(logs.entries, ({ workspaceId }) => workspaceId);
+  const deletions: LoggedDeletion[] = [];
+  const reviewers: ReviewerBack[] = [];
+  for (const entry of logs.entries) {
+    if (entry.kind === 'reviewer.erased') reviewers.push(...(await reviewersBack(app, entry)));
+    else deletions.push(entry);
+  }
+  const byWorkspace = Map.groupBy(deletions, ({ workspaceId }) => workspaceId);
   const back: BackAgain[] = [];
   for (const [id, entries] of byWorkspace) {
     const gone = expectedGone(id, entries);
@@ -126,6 +175,7 @@ export async function reviewDeletions(
       undo: undoState(byWorkspace.get(id) ?? []),
     })),
     back,
+    reviewers: oncePerReviewer(reviewers),
     logIncomplete: incomplete(logs.heads, logs.live, logId),
   };
 }

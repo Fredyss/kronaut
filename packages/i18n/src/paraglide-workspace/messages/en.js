@@ -156,7 +156,7 @@ export const workspace_data_retry = /** @type {(inputs: Workspace_Data_RetryInpu
 };
 
 export const workspace_data_rules = /** @type {(inputs: Workspace_Data_RulesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or when a newer export is ready.`)
+	return /** @type {LocalizedString} */ (`When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or earlier: when a newer export is ready, or when data in it has to be deleted.`)
 };
 
 export const workspace_data_started = /** @type {(inputs: Workspace_Data_StartedInputs) => LocalizedString} */ () => {

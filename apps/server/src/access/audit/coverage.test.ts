@@ -84,6 +84,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'actors/post-import/post-import.db.test.ts': {
     'posts.import': 'destination.scheduled',
   },
+  'actors/review-links/erase.db.test.ts': {
+    'review_links.erase_reviewer': 'reviewer.erased',
+  },
   'actors/review-links/review-links.db.test.ts': {
     'review_links.create': 'review_link.created',
     'review_links.revoke': 'review_link.revoked',

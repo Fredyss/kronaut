@@ -57,7 +57,7 @@ const exportCreateRoute = defineRoute({
   status: 202,
   idempotency: true,
   summary: 'Make an export of a workspace',
-  description: `Queues a zip with the data and media of the workspace. Every owner gets an email when it is ready, and the file is deleted ${KEEP_FILE_DAYS} days later, or once a newer export is ready. While one is being made, another is 409 conflict; more than ${EXPORTS_PER_DAY} in 24 hours is 429 rate_limited. ${REAUTH} Owners only.`,
+  description: `Queues a zip with the data and media of the workspace. Every owner gets an email when it is ready, and the file is deleted ${KEEP_FILE_DAYS} days later, or earlier: once a newer export is ready, or when data in it has to be deleted. While one is being made, another is 409 conflict; more than ${EXPORTS_PER_DAY} in 24 hours is 429 rate_limited. ${REAUTH} Owners only.`,
   tags: ['workspace'],
 });
 

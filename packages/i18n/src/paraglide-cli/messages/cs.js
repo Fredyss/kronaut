@@ -35,6 +35,9 @@
 /** @typedef {{}} Deletions_NoneInputs */
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
+/** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
+/** @typedef {{}} Deletions_Reviewer_ClosedInputs */
+/** @typedef {{}} Deletions_ReviewersInputs */
 /** @typedef {{}} Deletions_Since_InvalidInputs */
 /** @typedef {{}} Deletions_UnconfirmedInputs */
 /** @typedef {{}} Deletions_UndoneInputs */
@@ -275,6 +278,18 @@ export const deletions_receipts = /** @type {(inputs: Deletions_ReceiptsInputs) 
 
 export const deletions_repeat = /** @type {(inputs: Deletions_RepeatInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Po obnově je zopakujte těmito příkazy v tomto pořadí. Dokud nepřidáte --yes, každý jen řekne, co by udělal:`)
+};
+
+export const deletions_reviewer = /** @type {(inputs: Deletions_ReviewerInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.address} v ${i?.id}, vymazání ${i?.date}`)
+};
+
+export const deletions_reviewer_closed = /** @type {(inputs: Deletions_Reviewer_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`pracovní prostor je zavřený, takže jen pokud se znovu otevře`)
+};
+
+export const deletions_reviewers = /** @type {(inputs: Deletions_ReviewersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vymazaní recenzenti, kteří jsou zpět. Vlastník nebo správce prostoru je znovu vymaže v Nastavení → Odkazy k posouzení:`)
 };
 
 export const deletions_since_invalid = /** @type {(inputs: Deletions_Since_InvalidInputs) => LocalizedString} */ () => {

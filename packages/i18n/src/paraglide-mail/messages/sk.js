@@ -207,7 +207,7 @@ export const export_ready_body = /** @type {(inputs: Export_Ready_BodyInputs) =>
 };
 
 export const export_ready_expiry = /** @type {(inputs: Export_Ready_ExpiryInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut súbor odstráni 3 dni po jeho vytvorení alebo hneď, ako bude hotový novší export. Stiahnuť ho môžu len vlastníci priestoru.`)
+	return /** @type {LocalizedString} */ (`Kronaut súbor odstráni 3 dni po jeho vytvorení, prípadne skôr: keď bude hotový novší export alebo keď treba vymazať údaje, ktoré obsahuje. Stiahnuť ho môžu len vlastníci priestoru.`)
 };
 
 export const export_ready_open = /** @type {(inputs: Export_Ready_OpenInputs) => LocalizedString} */ (i) => {
