@@ -65,14 +65,21 @@ function postsUsing(workspaceId: RawBuilder<unknown>, mediaId: RawBuilder<unknow
   return sql<{ post_id: string }>`
     SELECT i.post_id FROM item_media im
       JOIN variant_items i ON i.workspace_id = im.workspace_id AND i.id = im.item_id
+      JOIN posts p ON p.workspace_id = i.workspace_id AND p.id = i.post_id AND p.deleted_at IS NULL
      WHERE im.workspace_id = ${workspaceId} AND im.media_asset_id = ${mediaId}
     UNION
     SELECT d.post_id FROM destination_media dm
       JOIN post_destinations d ON d.workspace_id = dm.workspace_id AND d.id = dm.destination_id
+      JOIN posts p ON p.workspace_id = d.workspace_id AND p.id = d.post_id AND p.deleted_at IS NULL
      WHERE dm.workspace_id = ${workspaceId} AND dm.media_asset_id = ${mediaId}`;
 }
 
-export function referenced(workspaceId: RawBuilder<unknown>, mediaId: RawBuilder<unknown>) {
+export function usedByPost(workspaceId: string, mediaId: string) {
+  return sql<boolean>`EXISTS (${postsUsing(sql.val(workspaceId), sql.val(mediaId))})`;
+}
+
+// Counts deleted posts too: until one is erased, its rows still point at the asset.
+export function referenced(workspaceId: string, mediaId: string) {
   return sql<boolean>`(
     EXISTS (SELECT 1 FROM item_media WHERE workspace_id = ${workspaceId} AND media_asset_id = ${mediaId})
     OR EXISTS (SELECT 1 FROM destination_media WHERE workspace_id = ${workspaceId} AND media_asset_id = ${mediaId}))`;

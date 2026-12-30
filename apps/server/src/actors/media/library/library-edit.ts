@@ -5,7 +5,7 @@ import type { RequestContext } from '../../../base/http/request.ts';
 import { ALT_TEXT_MAX } from '../dto.ts';
 import { MediaError } from '../errors.ts';
 import { type AssetTarget, auditMedia } from '../media-audit.ts';
-import { referenced } from './library.ts';
+import { usedByPost } from './library.ts';
 
 async function lockAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {
   const row = await trx
@@ -79,7 +79,7 @@ export async function softDelete(
 ): Promise<void> {
   await lockAsset(trx, target);
   const { used } = await trx
-    .selectNoFrom(referenced(sql.val(target.workspaceId), sql.val(target.mediaId)).as('used'))
+    .selectNoFrom(usedByPost(target.workspaceId, target.mediaId).as('used'))
     .executeTakeFirstOrThrow();
   if (used) throw new MediaError('media_in_use', 'posts still use this media asset');
   await setColumns(trx, target)
