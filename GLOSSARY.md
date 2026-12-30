@@ -46,6 +46,18 @@
 
 **Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days. Avoid: backup, which is a copy of the whole server.
 
+**Original:** the full-quality photo or video file Kronaut publishes from, made from what a member uploaded. Avoid: master (the code's word).
+
+**Cleared video:** a video whose original Kronaut deleted some days after everything that uses it was published. Its thumbnail, posts and links stay; publishing it again needs the video added again. Not a deleted one, which is gone from the media library too.
+
+**Kept video:** a video a person marked so that it is never cleared.
+
+**Cold storage:** a copy of published posts, with their files, texts and links, that the copy program saves on the customer's own disk. Avoid: backup, which is a copy of the whole server, and workspace export.
+
+**Copy program:** the small program on a customer's computer that fetches published posts for cold storage.
+
+**Media key:** the secret that opens the media files stored on the server. Without it they can't be read by anyone.
+
 **Closed workspace:** a workspace whose deletion an owner or the server's operator has requested. Nobody gets in and nothing goes out from it; only an owner sees it, on their account page. Avoid: archived, deleted (it can still be opened again).
 
 **Grace period:** the 7 days a closed workspace stays before it's deleted for good. An owner can undo the deletion until they end.
