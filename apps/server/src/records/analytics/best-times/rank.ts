@@ -1,9 +1,12 @@
 import { Temporal } from 'temporal-polyfill';
+import { chanceOf, median } from './chance.ts';
 
 export const POSTS_NEEDED = 20;
 const POSTS_AT_A_TIME = 5;
 const MAX_TIMES = 3;
 const BETTER_BY = 1.2;
+// At most 1 channel in 20 gets a time when the hour makes no difference, shared among all the times compared.
+const CHANCE = 0.05;
 
 export const DAY_KINDS = ['weekdays', 'weekend'] as const;
 type DayKind = (typeof DAY_KINDS)[number];
@@ -20,6 +23,7 @@ export interface MeasuredPost {
 export interface BestTime {
   readonly days: DayKind;
   readonly hour: number;
+  readonly minute: number;
   readonly posts: number;
   readonly ratio: number;
   readonly nextAt: Temporal.Instant;
@@ -42,13 +46,6 @@ interface Scored {
   readonly value: number;
 }
 
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  const upper = sorted[middle] ?? 0;
-  return sorted.length % 2 === 1 ? upper : ((sorted[middle - 1] ?? 0) + upper) / 2;
-}
-
 function measured(posts: readonly MeasuredPost[], measure: Measure): Scored[] {
   return posts.flatMap((post) => {
     const value = post[measure];
@@ -69,10 +66,16 @@ function dayKind(date: { readonly dayOfWeek: number }): DayKind {
   return date.dayOfWeek > 5 ? 'weekend' : 'weekdays';
 }
 
-function nextAt(days: DayKind, hour: number, { timezone, now }: Clock): Temporal.Instant {
+interface Slot {
+  readonly days: DayKind;
+  readonly hour: number;
+  readonly minute: number;
+}
+
+function nextAt({ days, hour, minute }: Slot, { timezone, now }: Clock): Temporal.Instant {
   let date = now.toZonedDateTimeISO(timezone).toPlainDate();
   for (;;) {
-    const at = date.toZonedDateTime({ timeZone: timezone, plainTime: { hour } });
+    const at = date.toZonedDateTime({ timeZone: timezone, plainTime: { hour, minute } });
     // A clock change can skip the hour on one day; the next fitting day has it.
     const fits = dayKind(date) === days && at.hour === hour;
     if (fits && Temporal.Instant.compare(at.toInstant(), now) > 0) return at.toInstant();
@@ -80,21 +83,51 @@ function nextAt(days: DayKind, hour: number, { timezone, now }: Clock): Temporal
   }
 }
 
-function ranked(posts: readonly Scored[], clock: Clock): BestTime[] {
-  const groups = Map.groupBy(againstUsual(posts), ({ at }) => {
-    const local = at.toZonedDateTimeISO(clock.timezone);
-    return `${dayKind(local)} ${local.hour}`;
+interface Group extends Slot {
+  readonly values: readonly number[];
+  readonly rest: readonly number[];
+}
+
+function groupsOf(posts: readonly Scored[], timezone: string): Group[] {
+  const placed = againstUsual(posts).map(({ at, value }) => {
+    const local = at.toZonedDateTimeISO(timezone);
+    const days = dayKind(local);
+    return { days, hour: local.hour, minute: local.minute, value, key: `${days} ${local.hour}` };
   });
-  return DAY_KINDS.flatMap((days) =>
-    Array.from({ length: 24 }, (_, hour) => {
-      const values = (groups.get(`${days} ${hour}`) ?? []).map((post) => post.value);
-      return { days, hour, posts: values.length, ratio: Math.round(median(values) * 10) / 10 };
-    }),
-  )
-    .filter((time) => time.posts >= POSTS_AT_A_TIME && time.ratio >= BETTER_BY)
-    .sort((a, b) => b.ratio - a.ratio || b.posts - a.posts)
+  return [...Map.groupBy(placed, ({ key }) => key)].flatMap(([key, group]) => {
+    const [first] = group;
+    if (first === undefined || group.length < POSTS_AT_A_TIME) return [];
+    // The minute most of its posts went out at, in steps of five: posts of 18:55 don't speak for 18:00.
+    const minute = Math.floor(median(group.map((post) => post.minute)) / 5) * 5;
+    const rest = placed.filter((post) => post.key !== key);
+    return [
+      {
+        days: first.days,
+        hour: first.hour,
+        minute,
+        values: group.map(({ value }) => value),
+        rest: rest.map(({ value }) => value),
+      },
+    ];
+  });
+}
+
+function ranked(posts: readonly Scored[], clock: Clock): BestTime[] {
+  const groups = groupsOf(posts, clock.timezone);
+  return groups
+    .filter(({ values, rest }) => chanceOf(values, rest) * groups.length <= CHANCE)
+    .map(({ days, hour, minute, values }) => ({
+      ...{ days, hour, minute, posts: values.length },
+      exact: median(values),
+    }))
+    .filter(({ exact }) => exact >= BETTER_BY)
+    .sort((a, b) => b.exact - a.exact || b.posts - a.posts)
     .slice(0, MAX_TIMES)
-    .map((time) => ({ ...time, nextAt: nextAt(time.days, time.hour, clock) }));
+    .map(({ exact, ...time }) => ({
+      ...time,
+      ratio: Math.round(exact * 10) / 10,
+      nextAt: nextAt(time, clock),
+    }));
 }
 
 export function rankTimes(posts: readonly MeasuredPost[], clock: Clock): Ranking {

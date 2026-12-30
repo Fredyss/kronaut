@@ -1,11 +1,13 @@
 import { defineRoute } from '@kronaut/contract';
+import { analyticsScheduleOf, type ProviderManifest } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { requireChannel } from '../../access/channels/channel-ref.ts';
 import { scopeUnit } from '../../access/post-access/units.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import { BestTimes, readBestTimes } from './best-times/read.ts';
+import { BestTimes, type BestTimesRequest, readBestTimes } from './best-times/read.ts';
 import { DayValue, DEFAULT_DAYS, dayRange, MAX_DAYS } from './day-range.ts';
 import { readFollowers } from './follower-series.ts';
 
@@ -25,9 +27,20 @@ const channelMetricsRoute = defineRoute({
   query: z.object({ from: z.string().optional(), to: z.string().optional() }),
   response: ChannelMetricsSchema,
   summary: "Read a channel's metrics",
-  description: `The daily follower counts in [from, to] (UTC dates, both included; default from ${DEFAULT_DAYS} days before today up to today; at most ${MAX_DAYS} days). A day is listed only when the count changed; a null value means the network did not report it. \`before\` is the last count before \`from\`, the value in effect at the start of the range. \`bestTimes\` names up to three times that did better than usual for this channel, whatever the range: it compares the posts of the last 90 days whose numbers are a week old by weekday or weekend and by hour in the workspace's time zone. \`ratio\` is the median of a time's posts against the channel's usual number (\`measure\`: views, or engagements where the network reports too few views), \`posts\` how many posts it rests on, \`nextAt\` the next such time. \`times\` stays empty below \`postsNeeded\` posts or when no time stands out. It is null for a network that reports no numbers, or whose rules forbid comparing them (YouTube). A restricted key counts only the posts it may read whole. Nothing is scheduled by it.`,
+  description: `The daily follower counts in [from, to] (UTC dates, both included; default from ${DEFAULT_DAYS} days before today up to today; at most ${MAX_DAYS} days). A day is listed only when the count changed; a null value means the network did not report it. \`before\` is the last count before \`from\`, the value in effect at the start of the range. \`bestTimes\` names up to three times that did better than usual for this channel, whatever the range: it compares the posts of the last 180 days whose numbers are a week old by weekday or weekend and by hour in the workspace's time zone. \`ratio\` is the median of a time's posts against the channel's usual number (\`measure\`: views, or engagements where the network reports too few views), \`posts\` how many posts it rests on, \`minute\` the middle of their minutes in steps of five, \`nextAt\` the next such time. A time is named only when its posts beat the others too clearly for chance. \`times\` stays empty below \`postsNeeded\` posts or when no time stands out. It is null for a network that reports no numbers, or whose rules forbid comparing them (YouTube). A restricted key counts only the posts it may read whole. Nothing is scheduled by it.`,
   tags: ['analytics'],
 });
+
+async function bestTimesOf(
+  trx: TenantDb,
+  request: Omit<BestTimesRequest, 'pullHours'>,
+  manifest: ProviderManifest | undefined,
+) {
+  if (manifest?.capabilities.analytics !== true) return null;
+  if (manifest.analytics?.noDerivedMetrics === true) return null;
+  const { pullHours } = analyticsScheduleOf(manifest);
+  return await readBestTimes(trx, { ...request, pullHours });
+}
 
 export function bindChannelMetrics(providers: ProviderRegistry): BoundRoute {
   return bindRoute(channelMetricsRoute, async ({ params, query }, ctx) => {
@@ -39,11 +52,9 @@ export function bindChannelMetrics(providers: ProviderRegistry): BoundRoute {
       const unit = scopeUnit(account.id, account.brand_id, account.location_id);
       ctx.authorize('analytics:read', { workspaceId, units: [unit] });
       const manifest = providers.get(account.provider)?.manifest;
-      const compares =
-        manifest?.capabilities.analytics === true && manifest.analytics?.noDerivedMetrics !== true;
       const scope = ctx.readScope('analytics:read', workspaceId).filter();
       const request = { workspaceId, accountId: account.id, scope, now: ctx.now };
-      const bestTimes = compares ? await readBestTimes(trx, request) : null;
+      const bestTimes = await bestTimesOf(trx, request, manifest);
       const followers = await readFollowers(trx, workspaceId, [account.id], range);
       return { ...(followers.get(account.id) ?? { followers: [], before: null }), bestTimes };
     });

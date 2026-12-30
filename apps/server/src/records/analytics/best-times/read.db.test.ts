@@ -36,7 +36,15 @@ function localTime(weeksBack: number, day: number, hour: number): Temporal.Insta
   return date.toZonedDateTime({ timeZone: TZ, plainTime: { hour, minute: 20 } }).toInstant();
 }
 
-async function measured(target: Published, at: Temporal.Instant, views: number): Promise<void> {
+type Counts = readonly (readonly [hours: number, views: number])[];
+
+const usual = (views: number): Counts => [
+  [1, 1],
+  [7 * 24, views],
+  [9 * 24, 1_000_000 - views],
+];
+
+async function counted(target: Published, at: Temporal.Instant, counts: Counts, step = 5) {
   const after = (hours: number) => new Date(at.add({ hours }).epochMilliseconds);
   const origin = { provider: REPORTS, api_version: 'v-test', metric: 'views' };
   const ids = { workspace_id: workspaceId, destination_id: target.destinationId };
@@ -48,14 +56,20 @@ async function measured(target: Published, at: Temporal.Instant, views: number):
       .execute();
     await trx
       .insertInto('post_metric_snapshots')
-      .values([
-        { ...ids, ...origin, observed_at: after(1), value: 1 },
-        { ...ids, ...origin, observed_at: after(7 * 24), value: views },
-        { ...ids, ...origin, observed_at: after(9 * 24), value: 1_000_000 - views },
-      ])
+      .values(
+        counts.map(([hours, value]) => ({ ...ids, ...origin, observed_at: after(hours), value })),
+      )
+      .execute();
+    await trx
+      .updateTable('destination_metric_pulls')
+      .set({ step })
+      .where('destination_id', '=', target.destinationId)
       .execute();
   });
 }
+
+const measured = (target: Published, at: Temporal.Instant, views: number) =>
+  counted(target, at, usual(views));
 
 async function bestTimes(id: string = channel, auth: Auth = ownerAuth) {
   const response = await call('GET', `channels/${id}/metrics`, auth);
@@ -116,11 +130,13 @@ describe('best times to post', () => {
       measure: 'views',
       posts: 20,
       postsNeeded: 20,
-      times: [{ days: 'weekdays', hour: 18, posts: 6, ratio: 3, nextAt: expect.any(String) }],
+      times: [
+        { days: 'weekdays', hour: 18, minute: 20, posts: 6, ratio: 3, nextAt: expect.any(String) },
+      ],
     });
     const next = Temporal.Instant.from(best?.times[0]?.nextAt ?? '');
     expect(Temporal.Instant.compare(next, Temporal.Now.instant())).toBe(1);
-    expect(next.toZonedDateTimeISO(TZ)).toMatchObject({ hour: 18, minute: 0 });
+    expect(next.toZonedDateTimeISO(TZ)).toMatchObject({ hour: 18, minute: 20 });
   });
 
   it('counts a post on two channels only for a key that may read both', async () => {
@@ -137,7 +153,7 @@ describe('best times to post', () => {
     await setDeleted(shared, null);
   });
 
-  it('leaves out a post whose first week is not over and one older than the last 90 days', async () => {
+  it('leaves out a post whose first week is not over and one older than the last 180 days', async () => {
     const [recent, old] = evenings;
     if (recent === undefined || old === undefined) throw new Error('no evening posts');
     const publishedAt = (target: Published, at: Temporal.Instant) =>
@@ -151,10 +167,29 @@ describe('best times to post', () => {
     const now = Temporal.Now.instant();
     await publishedAt(recent, now.subtract({ hours: 7 * 24 }));
     expect(await bestTimes()).toMatchObject({ posts: 19 });
-    await publishedAt(old, now.subtract({ hours: 99 * 24 }));
+    await publishedAt(old, now.subtract({ hours: 189 * 24 }));
     expect(await bestTimes()).toMatchObject({ posts: 18 });
     await publishedAt(recent, localTime(0, 0, 18));
     await publishedAt(old, localTime(1, 0, 18));
+  });
+
+  it('counts a post only when its first week was read in time', async () => {
+    const at = localTime(1, 3, 15);
+    const own = await insertAccount('age');
+    const extra = async (counts: Counts, step?: number) => {
+      await setProvider(own, 'fake');
+      await counted(await publishOne('age', own), at, counts, step);
+      await setProvider(own, REPORTS);
+      return (await bestTimes(own))?.posts;
+    };
+    const late: Counts = [
+      [1, 5],
+      [20 * 24, 100],
+    ];
+    expect(await extra(late)).toBe(0);
+    expect(await extra([[1, 5]], 4)).toBe(0);
+    expect(await extra([[1, 5]])).toBe(1);
+    expect(await extra([...late, [7 * 24, 90]])).toBe(2);
   });
 
   it('is null for YouTube, whose rules forbid new numbers made from its own', async () => {

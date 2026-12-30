@@ -1195,7 +1195,7 @@ export const best_times_engagements = /** @type {((inputs: Best_Times_Engagement
 /**
 * | output |
 * | --- |
-* | "Posts counted so far: {posts} of {needed} needed. A post counts for 90 days once it has a week of numbers." |
+* | "Posts counted so far: {posts} of {needed} needed. A post counts for 180 days once it has a week of numbers." |
 *
 * @param {Best_Times_MissingInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1210,8 +1210,8 @@ export const best_times_missing = /** @type {((inputs: Best_Times_MissingInputs,
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "No time stands out yet in {count} measured post." |
-* | * | "No time stands out yet in {count} measured posts." |
+* | "one" | "No time stands out yet in {count} measured post. The differences so far could be chance." |
+* | * | "No time stands out yet in {count} measured posts. The differences so far could be chance." |
 *
 * @param {Best_Times_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

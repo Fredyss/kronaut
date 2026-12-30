@@ -160,14 +160,14 @@
       }
     }
   ],
-  "best_times_missing": "Posts counted so far: {posts} of {needed} needed. A post counts for 90 days once it has a week of numbers.",
+  "best_times_missing": "Posts counted so far: {posts} of {needed} needed. A post counts for 180 days once it has a week of numbers.",
   "best_times_none": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "No time stands out yet in {count} measured post.",
-        "countPlural=*": "No time stands out yet in {count} measured posts."
+        "countPlural=one": "No time stands out yet in {count} measured post. The differences so far could be chance.",
+        "countPlural=*": "No time stands out yet in {count} measured posts. The differences so far could be chance."
       }
     }
   ],

@@ -11200,7 +11200,7 @@
     },
     "/v1/workspaces/{workspaceId}/channels/{channelId}/metrics": {
       "get": {
-        "description": "The daily follower counts in [from, to] (UTC dates, both included; default from 30 days before today up to today; at most 366 days). A day is listed only when the count changed; a null value means the network did not report it. `before` is the last count before `from`, the value in effect at the start of the range. `bestTimes` names up to three times that did better than usual for this channel, whatever the range: it compares the posts of the last 90 days whose numbers are a week old by weekday or weekend and by hour in the workspace's time zone. `ratio` is the median of a time's posts against the channel's usual number (`measure`: views, or engagements where the network reports too few views), `posts` how many posts it rests on, `nextAt` the next such time. `times` stays empty below `postsNeeded` posts or when no time stands out. It is null for a network that reports no numbers, or whose rules forbid comparing them (YouTube). A restricted key counts only the posts it may read whole. Nothing is scheduled by it.",
+        "description": "The daily follower counts in [from, to] (UTC dates, both included; default from 30 days before today up to today; at most 366 days). A day is listed only when the count changed; a null value means the network did not report it. `before` is the last count before `from`, the value in effect at the start of the range. `bestTimes` names up to three times that did better than usual for this channel, whatever the range: it compares the posts of the last 180 days whose numbers are a week old by weekday or weekend and by hour in the workspace's time zone. `ratio` is the median of a time's posts against the channel's usual number (`measure`: views, or engagements where the network reports too few views), `posts` how many posts it rests on, `minute` the middle of their minutes in steps of five, `nextAt` the next such time. A time is named only when its posts beat the others too clearly for chance. `times` stays empty below `postsNeeded` posts or when no time stands out. It is null for a network that reports no numbers, or whose rules forbid comparing them (YouTube). A restricted key counts only the posts it may read whole. Nothing is scheduled by it.",
         "operationId": "analytics.channel_metrics",
         "parameters": [
           {
@@ -11315,6 +11315,11 @@
                                     "minimum": 0,
                                     "type": "integer"
                                   },
+                                  "minute": {
+                                    "maximum": 59,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
                                   "nextAt": {
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -11333,6 +11338,7 @@
                                 "required": [
                                   "days",
                                   "hour",
+                                  "minute",
                                   "posts",
                                   "ratio",
                                   "nextAt"

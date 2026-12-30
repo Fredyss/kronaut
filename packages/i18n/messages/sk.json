@@ -166,16 +166,16 @@
       }
     }
   ],
-  "best_times_missing": "Započítané príspevky: {posts} z {needed} potrebných. Príspevok sa počíta 90 dní, keď už má čísla za prvý týždeň.",
+  "best_times_missing": "Započítané príspevky: {posts} z {needed} potrebných. Príspevok sa počíta 180 dní, keď už má čísla za prvý týždeň.",
   "best_times_none": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "V {count} zmeranom príspevku zatiaľ žiadny čas nevyniká.",
-        "countPlural=few": "V {count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká.",
-        "countPlural=many": "V {count} zmeraného príspevku zatiaľ žiadny čas nevyniká.",
-        "countPlural=*": "V {count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká."
+        "countPlural=one": "V {count} zmeranom príspevku zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.",
+        "countPlural=few": "V {count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.",
+        "countPlural=many": "V {count} zmeraného príspevku zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.",
+        "countPlural=*": "V {count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda."
       }
     }
   ],

@@ -10,16 +10,24 @@ const MONDAY = Temporal.PlainDate.from('2026-10-05');
 interface Batch {
   readonly count: number;
   readonly hour: number;
+  readonly minute?: number;
   readonly weekend?: boolean;
   readonly type?: string;
   readonly views?: number | null;
   readonly engagements?: number | null;
 }
 
-function batch({ count, hour, weekend = false, type = 'post', ...values }: Batch): MeasuredPost[] {
+function batch({
+  count,
+  hour,
+  minute = 0,
+  weekend = false,
+  type = 'post',
+  ...values
+}: Batch): MeasuredPost[] {
   return Array.from({ length: count }, (_, week) => ({
     publishedAt: MONDAY.add({ days: 7 * week + (weekend ? 5 : week % 5) })
-      .toZonedDateTime({ timeZone: TZ, plainTime: { hour, minute: 20 } })
+      .toZonedDateTime({ timeZone: TZ, plainTime: { hour, minute } })
       .toInstant(),
     publishType: type,
     views: values.views ?? null,
@@ -40,6 +48,7 @@ describe('rankTimes', () => {
       {
         days: 'weekdays',
         hour: 18,
+        minute: 0,
         posts: 8,
         ratio: 2.1,
         nextAt: Temporal.Instant.from('2026-12-30T17:00:00Z'),
@@ -65,7 +74,22 @@ describe('rankTimes', () => {
   it('suggests nothing when no time stands out', () => {
     const even = batch({ count: 13, hour: 9, views: 100 });
     expect(rank(even, batch({ count: 9, hour: 18, views: 110 })).times).toEqual([]);
+  });
+
+  it('compares the exact ratio with the limit of 1.2, not the rounded one', () => {
+    const even = batch({ count: 13, hour: 9, views: 100 });
+    expect(rank(even, batch({ count: 9, hour: 18, views: 115 })).times).toEqual([]);
     expect(rank(even, batch({ count: 9, hour: 18, views: 120 })).times).toHaveLength(1);
+  });
+
+  it('names the minute its posts went out at, in steps of five', () => {
+    const posts = [
+      batch({ count: 13, hour: 9, views: 100 }),
+      batch({ count: 9, hour: 18, minute: 57, views: 200 }),
+    ];
+    const [time] = rank(...posts).times;
+    expect(time).toMatchObject({ hour: 18, minute: 55 });
+    expect(time?.nextAt.toString()).toBe('2026-12-30T17:55:00Z');
   });
 
   it('is not misled by one post that took off', () => {
@@ -84,11 +108,13 @@ describe('rankTimes', () => {
   it('keeps weekdays and the weekend apart and gives at most three, best first', () => {
     const { times } = rank(
       batch({ count: 12, hour: 9, views: 100 }),
+      batch({ count: 12, hour: 10, views: 100 }),
+      batch({ count: 12, hour: 11, views: 100 }),
       batch({ count: 12, hour: 12, views: 100 }),
-      batch({ count: 5, hour: 7, views: 150 }),
-      batch({ count: 5, hour: 18, views: 200 }),
-      batch({ count: 5, hour: 18, weekend: true, views: 300 }),
-      batch({ count: 5, hour: 21, views: 130 }),
+      batch({ count: 8, hour: 7, views: 150 }),
+      batch({ count: 8, hour: 18, views: 200 }),
+      batch({ count: 8, hour: 18, weekend: true, views: 300 }),
+      batch({ count: 8, hour: 21, views: 130 }),
     );
     expect(times.map(({ days, hour, ratio }) => [days, hour, ratio])).toEqual([
       ['weekend', 18, 3],

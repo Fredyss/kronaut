@@ -677,13 +677,13 @@ export const best_times_engagements = /** @type {(inputs: Best_Times_Engagements
 };
 
 export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Posts counted so far: ${i?.posts} of ${i?.needed} needed. A post counts for 90 days once it has a week of numbers.`)
+	return /** @type {LocalizedString} */ (`Posts counted so far: ${i?.posts} of ${i?.needed} needed. A post counts for 180 days once it has a week of numbers.`)
 };
 
 export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`No time stands out yet in ${i?.count} measured post.`);
-	return /** @type {LocalizedString} */ (`No time stands out yet in ${i?.count} measured posts.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`No time stands out yet in ${i?.count} measured post. The differences so far could be chance.`);
+	return /** @type {LocalizedString} */ (`No time stands out yet in ${i?.count} measured posts. The differences so far could be chance.`)
 };
 
 export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {

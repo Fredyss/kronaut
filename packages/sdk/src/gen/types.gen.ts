@@ -3422,6 +3422,7 @@ export type AnalyticsChannelMetricsResponses = {
             times: Array<{
                 days: 'weekdays' | 'weekend';
                 hour: number;
+                minute: number;
                 nextAt: string;
                 posts: number;
                 ratio: number;

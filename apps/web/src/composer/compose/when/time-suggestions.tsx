@@ -59,15 +59,13 @@ function ChannelLine({
   when,
   pending,
 }: SuggestionProps & { readonly name: string; readonly best: BestTimes }) {
-  const times = best.times.filter((time) => Date.parse(time.nextAt) > Date.now());
   if (best.times.length === 0) {
     return <li>{m.compose_issue_on_channel({ channel: name, message: noTimesText(best) })}</li>;
   }
-  if (times.length === 0) return null;
   return (
     <li className="flex flex-wrap items-center gap-2">
       <span>{name}</span>
-      {times.map((time) => (
+      {best.times.map((time) => (
         <TimeButton key={time.nextAt} best={best} time={time} when={when} pending={pending} />
       ))}
     </li>
@@ -88,7 +86,10 @@ export function TimeSuggestions({ workspaceId, channels, when, pending }: TimeSu
   });
   const lines = active.flatMap((channel, index) => {
     const best = metrics[index]?.data?.bestTimes;
-    return best === undefined || best === null ? [] : [{ channel, best }];
+    if (best === undefined || best === null) return [];
+    const times = best.times.filter((time) => Date.parse(time.nextAt) > Date.now());
+    const passed = times.length === 0 && best.times.length > 0;
+    return passed ? [] : [{ channel, best: { ...best, times } }];
   });
   if (lines.length === 0) return null;
   return (

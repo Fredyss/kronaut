@@ -14,8 +14,15 @@ const BEST = {
   posts: 31,
   postsNeeded: 20,
   times: [
-    { days: 'weekdays', hour: 18, posts: 12, ratio: 2.1, nextAt: '2031-01-14T17:00:00Z' },
-    { days: 'weekend', hour: 9, posts: 5, ratio: 1.5, nextAt: '2031-01-18T08:00:00Z' },
+    {
+      days: 'weekdays',
+      hour: 18,
+      minute: 0,
+      posts: 12,
+      ratio: 2.1,
+      nextAt: '2031-01-14T17:00:00Z',
+    },
+    { days: 'weekend', hour: 9, minute: 0, posts: 5, ratio: 1.5, nextAt: '2031-01-18T08:00:00Z' },
   ],
 };
 
@@ -83,7 +90,9 @@ describe('best times on the Channels page', () => {
   it('says when no time stands out', async () => {
     mount({ ...BEST, posts: 20, times: [] });
     await heading();
-    expect(screen.getByText('No time stands out yet in 20 measured posts.')).toBeDefined();
+    expect(
+      screen.getByText(/^No time stands out yet in 20 measured posts\. The differences/),
+    ).toBeDefined();
   });
 
   it('shows nothing for a network that reports no numbers', async () => {

@@ -683,15 +683,15 @@ export const best_times_engagements = /** @type {(inputs: Best_Times_Engagements
 };
 
 export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Započítané príspevky: ${i?.posts} z ${i?.needed} potrebných. Príspevok sa počíta 90 dní, keď už má čísla za prvý týždeň.`)
+	return /** @type {LocalizedString} */ (`Započítané príspevky: ${i?.posts} z ${i?.needed} potrebných. Príspevok sa počíta 180 dní, keď už má čísla za prvý týždeň.`)
 };
 
 export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`V ${i?.count} zmeranom príspevku zatiaľ žiadny čas nevyniká.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraného príspevku zatiaľ žiadny čas nevyniká.`);
-	return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`V ${i?.count} zmeranom príspevku zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraného príspevku zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.`);
+	return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.`)
 };
 
 export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {

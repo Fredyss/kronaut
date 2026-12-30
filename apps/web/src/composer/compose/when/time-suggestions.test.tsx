@@ -20,6 +20,7 @@ const next = Temporal.Now.zonedDateTimeISO(zone)
 const EVENING = {
   days: 'weekdays',
   hour: 18,
+  minute: 0,
   posts: 12,
   ratio: 2.1,
   nextAt: next.toInstant().toString(),
@@ -78,7 +79,7 @@ describe('best times in the composer', () => {
     expect(within(list).queryByRole('button')).toBeNull();
     expect(list.textContent).toContain('Ada on Bluesky: Posts counted so far: 8 of 20 needed.');
     expect(list.textContent).toContain(
-      'Ada on LinkedIn: No time stands out yet in 25 measured posts.',
+      'Ada on LinkedIn: No time stands out yet in 25 measured posts. The differences so far could be chance.',
     );
   });
 
@@ -86,6 +87,15 @@ describe('best times in the composer', () => {
     const past = { ...EVENING, hour: 9, nextAt: '2026-01-05T08:00:00Z' };
     await schedule(metrics({ acct_bsky: { ...BEST, times: [past, EVENING] } }));
     expect(within(await suggestions()).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('hides a channel, and the heading, once all its times have passed', async () => {
+    const past = { ...EVENING, nextAt: '2026-01-05T08:00:00Z' };
+    const both = [/on Bluesky/, /on LinkedIn/];
+    await schedule(metrics({ acct_bsky: { ...BEST, times: [past] }, acct_li: BEST }), both);
+    expect(within(await suggestions()).getAllByRole('listitem')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('checkbox', { name: /on LinkedIn/ }));
+    expect(screen.queryByText('Best times to post')).toBeNull();
   });
 
   it('leaves out a channel whose network reports no numbers', async () => {
