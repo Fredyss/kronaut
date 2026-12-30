@@ -1,4 +1,5 @@
 import { CommandError } from './errors.ts';
+import { writeOperatorEvent } from './operator-events.ts';
 import { namedOrOnly, serverApps } from './provider-app-choice.ts';
 import {
   CLI,
@@ -22,6 +23,10 @@ export async function removeApp(
       throw foreignKeyViolation(err)
         ? new CommandError((m) => m.provider_app_in_use({ provider, clientId }))
         : err;
+    });
+    await writeOperatorEvent(trx, 'cli.provider_app_removed', appId, {
+      provider,
+      client_id: clientId,
     });
     return appId;
   });
