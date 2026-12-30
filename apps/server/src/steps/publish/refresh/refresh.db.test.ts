@@ -1,17 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { ProviderRuntime } from '@kronaut/core';
 import type { Actor } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import type { HttpClient } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { auditsAbout } from '../../../access/audit/testing.ts';
 import { activateKey, createKey } from '../../../actors/cli/provider-apps.ts';
+import { createProviderRegistry } from '../../../base/providers/providers.ts';
 import {
   loadCredential,
   sealWorkspaceAppSecret,
 } from '../../../infrastructure/credentials/credential-store.ts';
+import { startTestBroker, type TestBroker } from '../../../testing/broker.ts';
 import { runPublish } from '../task.ts';
 import {
   FAKE_PROVIDER,
@@ -19,17 +23,21 @@ import {
   type Seeded,
   startPublishFixture,
 } from '../testing.ts';
-import { refreshCredential, refreshExpiring } from './refresh.ts';
+import { refreshCredential } from './refresh.ts';
+import { refreshExpiring } from './sweep.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const MINUTE_MS = 60_000;
 
 let test: TestDatabase;
 let fixture: PublishFixture;
+let broker: TestBroker;
 
 beforeAll(async () => {
   test = await startTestDatabase();
   fixture = await startPublishFixture(test, 'ws-refresh');
+  const { keyring, providers } = fixture.deps;
+  broker = startTestBroker(test.brokerUrl, { keyring, providers });
 });
 
 beforeEach(async () => {
@@ -37,9 +45,14 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await broker?.stop();
   await fixture?.stop();
   await test?.stop();
 });
+
+function sweep(): Promise<string> {
+  return refreshExpiring({ ...fixture.deps, broker: broker.client });
+}
 
 function inMinutes(minutes: number): Temporal.Instant {
   return Temporal.Now.instant().add({ milliseconds: minutes * MINUTE_MS });
@@ -154,7 +167,7 @@ describe('credential refresh', () => {
     });
     const calls = fake.refreshes.length;
 
-    await refreshExpiring(fixture.deps);
+    await sweep();
 
     expect(await credential(accountId)).toMatchObject({
       version: 2,
@@ -196,7 +209,7 @@ describe('credential refresh', () => {
       issued: { credentials: { token: 'new' }, grantedScopes: [], accessExpiresAt: inMinutes(120) },
     });
 
-    await refreshExpiring(fixture.deps);
+    await sweep();
 
     expect(await credential(accountId)).toMatchObject({ version: 2, value: { token: 'new' } });
   });
@@ -252,7 +265,7 @@ describe('credential refresh', () => {
     );
     fake.scriptRefresh({ kind: 'fail', error: { kind: 'auth_revoked' } });
 
-    const summary = JSON.parse(await refreshExpiring(fixture.deps));
+    const summary = JSON.parse(await sweep());
 
     expect(summary).toMatchObject({ due: 1, rejected: 1 });
     const account = await fixture.owner.withActor(SYSTEM, (trx) =>
@@ -357,7 +370,7 @@ describe('credential refresh', () => {
       await setAppStatus(appId, status);
       const calls = fake.refreshes.length;
 
-      const summary = JSON.parse(await refreshExpiring(fixture.deps));
+      const summary = JSON.parse(await sweep());
       const direct = await refreshCredential(
         fixture.deps,
         target(await credential(accountId)),
@@ -431,8 +444,86 @@ describe('credential refresh', () => {
       },
     });
 
-    await refreshExpiring(fixture.deps);
+    await sweep();
 
     expect(await credential(accountId)).toMatchObject({ version: 2, value: { token: 'late' } });
+  });
+});
+
+describe('a refresh beside something else', () => {
+  function dueAccount(refresh: 'reusable' | 'self_refresh' = 'reusable'): Promise<string> {
+    fixture.fake.configureAuth({ refresh, warnLeadMs: 7 * 24 * 60 * MINUTE_MS });
+    return fixture.connectAccount(fixture.appId, {
+      value: { token: 'old' },
+      accessExpiresAt: inMinutes(5),
+    });
+  }
+
+  it('gives a new token back when the channel is disconnected meanwhile, and warns nobody', async () => {
+    const accountId = await dueAccount('self_refresh');
+    const { fake } = fixture;
+    const revoked: unknown[] = [];
+    const runtime: ProviderRuntime = {
+      ...fake.runtime,
+      refresh: async () => {
+        await fixture.owner.withActor(SYSTEM, (trx) =>
+          trx
+            .updateTable('social_accounts')
+            .set({ status: 'disconnected' })
+            .where('id', '=', accountId)
+            .execute(),
+        );
+        return { credentials: { token: 'new' }, grantedScopes: [], accessExpiresAt: inMinutes(60) };
+      },
+      revoke: async (_ctx, { credentials }) => {
+        revoked.push(credentials);
+      },
+    };
+    const providers = createProviderRegistry([fake.manifest], [runtime], () => ({}) as HttpClient);
+    const other = startTestBroker(test.brokerUrl, { keyring: fixture.keyring, providers });
+    try {
+      const counts = await refreshExpiring({ ...fixture.deps, broker: other.client });
+      expect(JSON.parse(counts)).toMatchObject({
+        due: 1,
+        refreshed: 0,
+        skipped: 1,
+        expiring: 0,
+        failed: 0,
+      });
+    } finally {
+      await other.stop();
+    }
+    expect(revoked).toEqual([{ token: 'new' }]);
+    expect(await credential(accountId)).toMatchObject({
+      version: 1,
+      value: { token: 'old' },
+      refresh_lease_until: null,
+      refresh_lease_owner: null,
+    });
+  });
+
+  it.each([
+    ['is down', { call: async () => ({ kind: 'not_started' as const }) }, { broker: 'down' }],
+    [
+      'goes away',
+      {
+        call: async (name: string) =>
+          name === 'ping'
+            ? { kind: 'answer' as const, answer: { version: 'test' } as never }
+            : { kind: 'unknown' as const },
+      },
+      { due: 0, failed: 1 },
+    ],
+  ])('leaves a due token for the next run while the broker %s', async (_name, client, counts) => {
+    const accountId = await dueAccount();
+    const detail = await refreshExpiring({ ...fixture.deps, broker: client });
+    expect(JSON.parse(detail)).toMatchObject(counts);
+    expect(await credential(accountId)).toMatchObject({ version: 1, refresh_lease_until: null });
+    fixture.fake.scriptRefresh({
+      kind: 'issue',
+      issued: { credentials: { token: 'new' }, grantedScopes: [], accessExpiresAt: inMinutes(60) },
+    });
+    expect(JSON.parse(await sweep())).toMatchObject({ refreshed: 1, failed: 0 });
+    expect(await credential(accountId)).toMatchObject({ version: 2, value: { token: 'new' } });
   });
 });

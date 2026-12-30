@@ -1,5 +1,5 @@
 import type { Keyring } from '@kronaut/credentials';
-import { createDatabase } from '@kronaut/db';
+import { createDatabase, type Database } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import { type Logger, pino } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
@@ -15,6 +15,7 @@ export interface TestBrokerOptions {
   readonly logger?: Logger;
   readonly now?: () => Temporal.Instant;
   readonly shortenerHttp?: HttpClient;
+  readonly linkBudgetMs?: number;
 }
 
 export interface TestBroker {
@@ -22,9 +23,7 @@ export interface TestBroker {
   stop(): Promise<void>;
 }
 
-// The real handlers over the broker's own login, so a missing grant fails the test.
-export function startTestBroker(url: string, options: TestBrokerOptions): TestBroker {
-  const db = createDatabase({ connectionString: url });
+export function testBrokerClient(db: Database, options: TestBrokerOptions): BrokerClient {
   const defaults = {
     providers: createProviderRegistry([], [], () => ({}) as HttpClient),
     publicBaseUrl: 'https://app.example.test',
@@ -32,5 +31,11 @@ export function startTestBroker(url: string, options: TestBrokerOptions): TestBr
   };
   const deps = { ...defaults, ...options };
   const dispatch = createDispatch(brokerHandlers({ ...deps, db }), deps.logger);
-  return { client: createBrokerClient(inProcess(dispatch)), stop: () => db.destroy() };
+  return createBrokerClient(inProcess(dispatch));
+}
+
+// The real handlers over the broker's own login, so a missing grant fails the test.
+export function startTestBroker(url: string, options: TestBrokerOptions): TestBroker {
+  const db = createDatabase({ connectionString: url });
+  return { client: testBrokerClient(db, options), stop: () => db.destroy() };
 }

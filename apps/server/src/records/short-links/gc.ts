@@ -4,10 +4,13 @@ import { sql } from 'kysely';
 const SHORT_LINK_RETENTION_DAYS = 90;
 const FINAL_STATES = ['published', 'failed', 'canceled'] as const;
 const DELETE_BATCH = 10_000;
-const WORKSPACE_PAGE = 1000;
 const SYSTEM: Actor = { kind: 'system' };
 
-async function purgeWorkspace(db: Database, workspaceId: string, batch: number): Promise<number> {
+export async function purgeShortLinks(
+  db: Database,
+  workspaceId: string,
+  batch: number = DELETE_BATCH,
+): Promise<number> {
   let total = 0;
   for (;;) {
     const deleted = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
@@ -42,16 +45,5 @@ async function purgeWorkspace(db: Database, workspaceId: string, batch: number):
     });
     total += deleted;
     if (deleted === 0) return total;
-  }
-}
-
-export async function purgeShortLinks(db: Database, batch: number = DELETE_BATCH): Promise<number> {
-  let total = 0;
-  let after: string | null = null;
-  for (;;) {
-    const page = await db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) total += await purgeWorkspace(db, workspaceId, batch);
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) return total;
   }
 }

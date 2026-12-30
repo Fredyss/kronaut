@@ -139,7 +139,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
     [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http, logger }),
     [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
-    [JOBS.shortLinks]: shortLinksTask(publishing),
+    [JOBS.shortLinks]: shortLinksTask(boot),
     [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
     [JOBS.securityNotice]: securityNoticeTask({ db, mailer: email?.mailer ?? null, logger }),
     [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),

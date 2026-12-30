@@ -3,10 +3,10 @@ import { revokeRetries, toProviderFailure } from '@kronaut/providers/failure';
 import { GRANT_REVOKED } from '../../access/channels/retention-rules.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
 import { loadCredentialById } from '../../infrastructure/credentials/credential-store.ts';
 import { openCredentialCall } from '../../infrastructure/credentials/provider-call.ts';
 import { flagAccount } from '../../steps/publish/incidents.ts';
-import { type ChannelDeps, inWorkspace, networkContext } from './deps.ts';
 
 type Input = BrokerInput<'channel.revoke'>;
 type Answer = BrokerAnswer<'channel.revoke'>;
@@ -31,7 +31,7 @@ function credentialOf(trx: TenantDb, { workspaceId, accountId }: Input, kind: st
 }
 
 // The credential is whatever the channel holds now, so a token that was refreshed after the disconnect is covered.
-function load(deps: ChannelDeps, input: Input): Promise<Revocable | null> {
+function load(deps: NetworkDeps, input: Input): Promise<Revocable | null> {
   const { workspaceId, accountId } = input;
   return inWorkspace(deps, workspaceId, async (trx) => {
     const account = await trx
@@ -77,7 +77,7 @@ interface Sibling {
 
 async function sameGrant(
   trx: TenantDb,
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   target: Revocable & { readonly workspaceId: string; readonly shares: SharesGrant },
   sibling: Sibling,
 ): Promise<boolean> {
@@ -108,7 +108,7 @@ function siblingsOf(trx: TenantDb, workspaceId: string, target: Revocable): Prom
 }
 
 async function flagSiblings(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   { workspaceId }: Input,
   target: Revocable,
 ): Promise<number> {
@@ -134,7 +134,7 @@ async function flagSiblings(
 }
 
 export async function revoke(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: Input,
   signal: AbortSignal,
 ): Promise<Answer> {

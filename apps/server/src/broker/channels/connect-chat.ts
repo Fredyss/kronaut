@@ -3,7 +3,8 @@ import { liveWorkspaceApp } from '../../access/channels/workspace-apps/store.ts'
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import { holdSecretsOf } from '../../base/broker/secrets.ts';
-import { activeApp, type ChannelDeps, inWorkspace, networkContext } from './deps.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
+import { activeApp } from './deps.ts';
 import { markAppMisconfigured } from './instance-apps.ts';
 import { offer } from './offers.ts';
 
@@ -17,7 +18,7 @@ const CHAT_CODES: ReadonlySet<string> = new Set<FailureCode>([
   'bot_not_admin',
 ]);
 
-function chatEntry(deps: ChannelDeps, provider: string) {
+function chatEntry(deps: NetworkDeps, provider: string) {
   const entry = deps.providers.get(provider);
   const runtime = entry?.runtime;
   if (entry?.manifest.auth.connect !== 'chat' || runtime === undefined || !isChatRuntime(runtime)) {
@@ -27,7 +28,7 @@ function chatEntry(deps: ChannelDeps, provider: string) {
 }
 
 async function failureOf(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   { workspaceId, who }: Input,
   { appId, err }: { readonly appId: string; readonly err: unknown },
 ): Promise<Answer> {
@@ -52,7 +53,7 @@ async function failureOf(
 }
 
 export async function connectChat(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: Input,
   signal: AbortSignal,
 ): Promise<Answer> {

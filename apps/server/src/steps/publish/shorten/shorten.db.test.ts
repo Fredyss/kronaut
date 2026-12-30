@@ -1,9 +1,11 @@
 import { contentHash } from '@kronaut/compose';
+import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { askBroker } from '../../../base/broker/ask.ts';
 import type { PostDto } from '../../../flow/posts/read/dto.ts';
 import {
   accountA,
@@ -33,8 +35,8 @@ import {
   publishItems,
   resolveDestination,
 } from '../../../records/frozen-content/snapshot.ts';
-import { purgeShortLinks } from '../../../records/short-links/gc.ts';
 import { dubLink, shortenerServer } from '../../../records/short-links/testing.ts';
+import { testBrokerClient } from '../../../testing/broker.ts';
 import {
   addMember,
   decided,
@@ -55,16 +57,19 @@ const TARGET_B = `${LINK_B}&${TAGS}`;
 const TEXT = `Read ${LINK_A} and ${LINK_B}.`;
 const server = shortenerServer();
 let test: TestDatabase;
+let brokerDb: Database;
 let approver: Member;
 
 beforeAll(async () => {
   test = await startTestDatabase();
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   await startPosts(test, pino({ level: 'silent' }), undefined, server);
   approver = await addMember('short-approver', true);
 });
 
 afterAll(async () => {
   await stopPosts();
+  await brokerDb?.destroy();
   await test?.stop();
 });
 
@@ -81,7 +86,7 @@ afterEach(async () => {
   });
 });
 
-function deps(budgetMs = 2000, jobBudgetMs = 2000) {
+function deps(budgetMs = 2000) {
   return publishDeps({
     db,
     providers,
@@ -90,7 +95,7 @@ function deps(budgetMs = 2000, jobBudgetMs = 2000) {
     logger: pino({ level: 'silent' }),
     workerId: 'short-links-test',
     publicBaseUrl: BASE,
-    shortLinks: { http: server, budgetMs, jobBudgetMs },
+    shortLinks: { http: server, budgetMs },
   });
 }
 
@@ -129,8 +134,8 @@ function destination(post: PostDto) {
 
 async function shortJob(id: string) {
   const result = await owner.withActor(CLI, (trx) =>
-    sql<{ payload: unknown; queue_name: string | null }>`
-      select j.payload, q.queue_name from graphile_worker._private_jobs j
+    sql<{ payload: unknown; queue_name: string | null; max_attempts: number }>`
+      select j.payload, j.max_attempts, q.queue_name from graphile_worker._private_jobs j
         left join graphile_worker._private_job_queues q on q.id = j.job_queue_id
        where j.key = ${`short-links:${id}`}
     `.execute(trx),
@@ -138,8 +143,12 @@ async function shortJob(id: string) {
   return result.rows[0];
 }
 
-function runJob(id: string, jobBudgetMs?: number) {
-  return shortLinksTask(deps(undefined, jobBudgetMs))({ workspaceId, id }, {} as JobHelpers);
+function runJob(id: string, linkBudgetMs = 2000) {
+  const options = { keyring, providers, shortenerHttp: server, linkBudgetMs };
+  return shortLinksTask({ broker: testBrokerClient(brokerDb, options) })(
+    { workspaceId, id },
+    {} as JobHelpers,
+  );
 }
 
 function links(id: string) {
@@ -201,6 +210,7 @@ describe('freezing', () => {
     expect(await shortJob(on.id)).toEqual({
       payload: { workspaceId, id: on.id },
       queue_name: 'short-links',
+      max_attempts: 8,
     });
     expect(server.calls).toEqual([]);
   });
@@ -271,6 +281,31 @@ describe('the short links job', () => {
     expect(await links(id)).toMatchObject([
       { state: 'failed', error_code: 'unavailable', attempts: 3 },
     ]);
+  });
+
+  it.each([
+    ['address', { ...dubLink('leak', TARGET_A), shortLink: `https://dub.sh/${KEY}` }],
+    ['id', { ...dubLink('leak', TARGET_A), id: `link_${KEY}` }],
+  ])('keeps no link whose %s repeats the key (SEC-08)', async (_what, body) => {
+    await connectDub();
+    const { id } = await destination(await scheduled(await draftWith(`See ${LINK_A}`)));
+    server.reply({ body });
+    await runJob(id);
+    expect(await links(id)).toMatchObject([
+      { state: 'failed', error_code: 'invalid_response', short_url: null, link_id: null },
+    ]);
+  });
+
+  it('keeps every try of a link while the broker is down, and the job outlasts it', async () => {
+    await connectDub();
+    const { id } = await destination(await scheduled(await draftWith(`See ${LINK_A}`)));
+    const down = shortLinksTask({ broker: { call: async () => ({ kind: 'not_started' }) } });
+    await expect(down({ workspaceId, id }, {} as JobHelpers)).rejects.toThrow('does not answer');
+    expect(await links(id)).toEqual([]);
+    expect(await shortJob(id)).toMatchObject({ max_attempts: 8 });
+    server.reply({ body: dubLink('aaa', TARGET_A) });
+    await runJob(id);
+    expect(await links(id)).toMatchObject([{ state: 'ready', attempts: 1 }]);
   });
 
   it('ends a run at its time limit and finishes the other links in the next one', async () => {
@@ -411,7 +446,10 @@ describe('GC', () => {
     await agedBy(recent, 10);
     await agedBy(waiting, 200);
 
-    expect(await purgeShortLinks(db)).toBe(1);
+    const broker = testBrokerClient(brokerDb, { keyring });
+    expect(await askBroker(broker, 'workspace.tidy', { workspaceId })).toMatchObject({
+      shortLinks: 1,
+    });
     expect(await links(old)).toEqual([]);
     expect(await links(recent)).toHaveLength(1);
     expect(await links(waiting)).toHaveLength(1);

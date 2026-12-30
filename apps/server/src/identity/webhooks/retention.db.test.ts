@@ -110,7 +110,7 @@ describe('webhook retention', () => {
     );
     const down: BrokerClient = { call: async () => ({ kind: 'not_started' }) };
     await expect(purgeWebhookEvents({ ...fixture, broker: down })).rejects.toThrow(
-      '"events":1,"failed":2',
+      '"events":1,"shortLinks":0,"failed":2',
     );
   });
 });

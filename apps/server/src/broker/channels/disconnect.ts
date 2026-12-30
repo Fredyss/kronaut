@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
+import type { NetworkDeps } from '../../broker-steps/network/deps.ts';
 import { markDisconnected } from '../../broker-steps/wipe/wipe.ts';
-import type { ChannelDeps } from './deps.ts';
 
 // The app queues the revoke before it calls, so a lost answer can't leave the network's grant in place.
 export async function disconnect(
-  { db }: ChannelDeps,
+  { db }: NetworkDeps,
   { workspaceId, accountId, who }: BrokerInput<'channel.disconnect'>,
 ): Promise<BrokerAnswer<'channel.disconnect'>> {
   return await db.withTenant(workspaceId, { kind: 'user', id: who.userId }, async (trx) => {

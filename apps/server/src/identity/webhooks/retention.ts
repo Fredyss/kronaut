@@ -44,10 +44,11 @@ export async function purgeWebhookEvents(
   deps: { readonly db: Database; readonly logger: Logger; readonly broker: BrokerClient },
   batch: number = DELETE_BATCH,
 ): Promise<string> {
-  const counts = { workspaces: 0, events: 0, failed: 0 };
+  const counts = { workspaces: 0, events: 0, shortLinks: 0, failed: 0 };
   return await sweepCron(deps, CRON_TASKS.webhookRetention, counts, async (workspaceId) => {
     counts.workspaces++;
     counts.events += await purgeWorkspace(deps.db, workspaceId, batch);
-    await askBroker(deps.broker, 'workspace.tidy', { workspaceId });
+    const tidied = await askBroker(deps.broker, 'workspace.tidy', { workspaceId });
+    counts.shortLinks += tidied.shortLinks;
   });
 }
