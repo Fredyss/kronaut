@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -225,9 +226,12 @@ describe('the mailed link for a first password (AUTH-08)', () => {
   it('still works after a newer one was mailed, and ends the newer one', async () => {
     const { email } = await newOwner();
     await work();
+    // A token counts whole seconds, so two of one second are the same token.
+    await setTimeout(1000);
     await resetPassword(commandDeps(), email);
     await work();
     const [older, newer] = sent.map((message) => mailedToken(message));
+    expect(older).not.toBe(newer);
     expect(await setPassword(older ?? '')).toBe(200);
     expect(await setPassword(newer ?? '', 'another fresh passphrase')).toBe(400);
   });
