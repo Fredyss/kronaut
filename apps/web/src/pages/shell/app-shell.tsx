@@ -7,6 +7,7 @@ import { NotificationsBell } from '../../actions/notifications/bell.tsx';
 import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
+import { forgetChanges, withinLimit } from '../../base/api/session-change.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
 import { startHold, useHeld } from '../../base/ui/use-stay.ts';
@@ -16,6 +17,7 @@ import { NoWorkspace } from './no-workspace.tsx';
 import { Rail } from './rail.tsx';
 
 const ACCOUNT_PATH = '/settings/account';
+const LOGOUT_LIMIT_MS = 15_000;
 const SecondFactorBar = lazy(() => import('./second-factor-bar.tsx'));
 
 function AccountMenu({ name, email }: { readonly name: string; readonly email: string | null }) {
@@ -25,6 +27,7 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
   const navigate = useNavigate();
   const held = useHeld();
   const leave = async () => {
+    forgetChanges();
     queryClient.clear();
     await navigate({ to: '/login', replace: true });
   };
@@ -35,7 +38,7 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
     networkMode: 'always',
     // No sign-in change starts now: its answer would find nobody.
     onMutate: () => startHold('leaving'),
-    mutationFn: () => authLogout({ client }),
+    mutationFn: () => withinLimit(authLogout({ client }), LOGOUT_LIMIT_MS),
     onSettled: (_answer, _error, _values, letGo) => letGo?.(),
     onSuccess: leave,
     onError: async (error) => {

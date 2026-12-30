@@ -215,14 +215,21 @@ describe('a second change in the same tab (AUTH-07)', () => {
     expect(await screen.findByText(CODES[9] ?? '')).toBeTruthy();
   });
 
-  it("can't start while the person is signing out", async () => {
+  it("can't start while the person is signing out, for a while at most", async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'], shouldAdvanceTime: true });
     openPage('/settings/account', {
       ...{ factor: BOTH, items: [PHONE], replies: { logout: never } },
     });
     await click('Remove Phone');
     await click('Ada');
     await click('Sign out');
-    await waitFor(() => expect(button('Remove').getAttribute('aria-disabled')).toBe('true'));
+    const remove = () => button('Remove').getAttribute('aria-disabled');
+    await waitFor(() => expect(remove()).toBe('true'));
+    expect(button('Cancel').disabled).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    vi.useRealTimers();
+    expect(await screen.findByText("Signing out didn't work. Try again.")).toBeTruthy();
+    expect(remove()).toBe('false');
   });
 
   it('keeps its form beside unsaved codes, so that its lost answer is said', async () => {
@@ -247,24 +254,41 @@ describe('a second change in the same tab (AUTH-07)', () => {
 });
 
 describe('a late answer (AUTH-07)', () => {
-  it("can't take new codes off the screen", async () => {
-    const start = Promise.withResolvers<Response>();
-    const { history, sent } = openPage('/second-factor', {
+  const confirmed = () => Response.json({ recoveryCodes: CODES });
+  const started = { setup: 'setup', secret: 'SECRET', uri: 'otpauth://totp/x' };
+  const start = () => Response.json(started);
+
+  it.each([
+    ['the start of an app', 'app', 'totp/start', () => start()],
+    [
+      'a refused passkey',
+      'passkey',
+      'passkeys/options',
+      () => failure(422, 'unprocessable', 'body', 'proof_needed'),
+    ],
+  ])("can't take new codes off the screen: %s", async (_what, first, path, answer) => {
+    const late = Promise.withResolvers<Response>();
+    const { history, sent } = openPage(`/second-factor?add=${first}`, {
       factor: { ...NONE, ...RIGHT },
       replies: {
-        'totp/start': () => start.promise,
-        passkeys: () => Response.json({ id: 'pky_1', recoveryCodes: CODES }),
+        'totp/start': start,
+        'totp/confirm': confirmed,
+        passkeys: confirmed,
+        [path]: () => late.promise,
       },
     });
-    await screen.findByRole('button', { name: /passkey/i });
-    act(() => history.push('/second-factor?add=app'));
-    await click('Continue');
-    await waitFor(() => expect(sent.at(-1)?.path).toBe('totp/start'));
-    act(() => history.push('/second-factor?add=passkey'));
-    await click('Create the passkey');
+    await click(first === 'app' ? 'Continue' : 'Create the passkey');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe(path));
+    act(() => history.push(`/second-factor?add=${first === 'app' ? 'passkey' : 'app'}`));
+    if (first === 'app') await click('Create the passkey');
+    else {
+      await click('Continue');
+      const code = await screen.findByLabelText('Authenticator code');
+      fireEvent.change(code, { target: { value: '123456' } });
+      await click('Turn on');
+    }
     await screen.findByText(CODES[9] ?? '');
-    const started = { setup: 'setup', secret: 'SECRET', uri: 'otpauth://totp/x' };
-    await act(async () => start.resolve(Response.json(started)));
+    await act(async () => late.resolve(answer()));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.getByText(CODES[9] ?? '')).toBeTruthy();
   });

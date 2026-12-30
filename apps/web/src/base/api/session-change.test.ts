@@ -1,25 +1,30 @@
 // @vitest-environment happy-dom
 import { toApiRequestError } from '@kronaut/sdk';
 import { onlineManager } from '@tanstack/react-query';
+import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   codesAre,
+  forgetChanges,
   LostAnswer,
-  recallChange,
+  recallChanges,
   sessionEnded,
   sessionWorks,
   trackChange,
-  wasInterrupted,
+  useInterrupted,
 } from './session-change.ts';
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   sessionStorage.clear();
-  recallChange();
+  recallChanges();
   onlineManager.setOnline(true);
   vi.useRealTimers();
 });
 
+const interrupted = (change: 'factor' | 'password') =>
+  renderHook(() => useInterrupted(change)).result.current;
 const answer = (status: number) => () => Promise.reject(toApiRequestError(null, status));
 const lose = () => trackChange('factor', answer(502)).catch((error: unknown) => error);
 
@@ -83,30 +88,78 @@ describe('a change whose answer is on its way or lost (AUTH-07)', () => {
 describe('a change that a reload interrupted (AUTH-07)', () => {
   it('is said once when the session still works, and never again after the sign-in page', async () => {
     await lose();
-    recallChange();
-    expect(wasInterrupted('factor')).toBe(false);
+    recallChanges();
+    expect(interrupted('factor')).toBe(false);
     sessionWorks();
-    expect([wasInterrupted('factor'), wasInterrupted('password')]).toEqual([true, false]);
+    expect([interrupted('factor'), interrupted('password')]).toEqual([true, false]);
     expect(sessionEnded()).toBeNull();
-    recallChange();
+    recallChanges();
     sessionWorks();
-    expect(wasInterrupted('factor')).toBe(false);
+    expect(interrupted('factor')).toBe(false);
     await lose();
-    recallChange();
+    recallChanges();
     expect(sessionEnded()).toBe('factor');
     sessionWorks();
-    expect(wasInterrupted('factor')).toBe(false);
+    expect(interrupted('factor')).toBe(false);
   });
 
   it('counts until its codes are saved', () => {
     codesAre('unsaved');
     sessionWorks();
-    recallChange();
+    recallChanges();
     sessionWorks();
-    expect(wasInterrupted('factor')).toBe(true);
+    expect(interrupted('factor')).toBe(true);
     codesAre('saved');
-    recallChange();
+    recallChanges();
     sessionWorks();
-    expect(wasInterrupted('factor')).toBe(false);
+    expect(interrupted('factor')).toBe(false);
+  });
+});
+
+describe('codes and a new password at once (AUTH-07)', () => {
+  it('leaves a lost password in memory when the codes are saved', async () => {
+    codesAre('unsaved');
+    await expect(trackChange('password', answer(502))).rejects.toBeInstanceOf(LostAnswer);
+    codesAre('saved');
+    expect(sessionEnded()).toBe('password');
+  });
+
+  it.each([
+    ['that is done', () => Promise.resolve(null)],
+    ['that is refused', answer(422)],
+  ])('leaves unsaved codes in memory after a password %s', async (_what, send) => {
+    codesAre('unsaved');
+    await trackChange('password', send).catch(() => undefined);
+    recallChanges();
+    sessionWorks();
+    expect(interrupted('factor')).toBe(true);
+  });
+});
+
+describe('what the next person at this browser sees (AUTH-07)', () => {
+  const interrupt = async () => {
+    await lose();
+    recallChanges();
+    sessionWorks();
+  };
+
+  it('is nothing after signing out', async () => {
+    await interrupt();
+    forgetChanges();
+    expect(interrupted('factor')).toBe(false);
+  });
+
+  it('is nothing after the session has ended', async () => {
+    await interrupt();
+    expect(sessionEnded()).toBeNull();
+    expect(interrupted('factor')).toBe(false);
+  });
+
+  it('is nothing after a reload of the sign-in page that said it', async () => {
+    await lose();
+    expect(sessionEnded()).toBe('factor');
+    recallChanges();
+    sessionWorks();
+    expect(interrupted('factor')).toBe(false);
   });
 });

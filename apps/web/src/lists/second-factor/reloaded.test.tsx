@@ -78,11 +78,43 @@ describe('a page loaded again in the middle of a sign-in change (AUTH-07)', () =
     await changePassword();
     await screen.findByText('Saving…');
     await reload();
-    openPage('/settings/account', { factor: { ...NONE, needed: false } });
+    openPage('/settings/account', {
+      factor: { ...NONE, needed: false },
+      replies: { 'password/change': () => new Response(null, { status: 204 }) },
+    });
     const card = await screen.findByRole('region', { name: 'Password' });
     expect(within(card).getByRole('alert').textContent).toMatch(/new password may work already/);
-    await click('Change password');
+    await changePassword();
     expect(within(card).queryByRole('alert')).toBeNull();
+    await click('Change password');
+    await click('Cancel');
+    expect(within(card).queryByRole('alert')).toBeNull();
+  });
+
+  it('says it once, not at every visit', async () => {
+    await removeUntil(never);
+    await reload();
+    const { history } = openPage('/settings/account', { factor: APP });
+    expect(await alertText()).toMatch(UNSURE);
+    await act(async () => history.push('/settings/workspace'));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await act(async () => history.push('/settings/account'));
+    await screen.findByRole('button', { name: 'Make new codes' });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says nothing to the next person after signing out', async () => {
+    await removeUntil(never);
+    await reload();
+    const { history } = openPage('/', {
+      ...{ factor: APP, replies: { logout: () => new Response(null, { status: 204 }) } },
+    });
+    await click('Ada');
+    await click('Sign out');
+    await screen.findByRole('heading', { name: 'Sign in' });
+    await act(async () => history.push('/settings/account'));
+    await screen.findByRole('button', { name: 'Make new codes' });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('says so while new codes were not saved, but not once they were', async () => {

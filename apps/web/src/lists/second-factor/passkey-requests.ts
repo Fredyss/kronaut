@@ -113,10 +113,7 @@ export function useMakePasskey({ onMade, onRestart }: MakePasskey) {
         (browser, asked) => browser.makePasskey(asked),
       ),
     }),
-    onError: (error) => {
-      onFailed(error);
-      refresh();
-    },
+    onError: refresh,
   });
   const add = useFactorChange({
     send: async (body: { readonly name: string; readonly passkey: MadePasskey }) =>
@@ -125,8 +122,9 @@ export function useMakePasskey({ onMade, onRestart }: MakePasskey) {
     onFailed,
   });
   return {
-    // On the call, so that nothing is sent for a person who has left.
-    make: (wanted: Wanted) => device.mutate(wanted, { onSuccess: (made) => add.mutate(made) }),
+    // On the call, so that nothing is sent for a person who has left, and a late refusal can't replace a later step.
+    make: (wanted: Wanted) =>
+      device.mutate(wanted, { onSuccess: (made) => add.mutate(made), onError: onFailed }),
     isPending: device.isPending || add.isPending,
     isAdding: add.isPending,
     error: device.error ?? add.error,

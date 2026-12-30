@@ -4,7 +4,7 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
-import { wasInterrupted } from '../../base/api/session-change.ts';
+import { useInterrupted } from '../../base/api/session-change.ts';
 import { useHold } from '../../base/ui/use-stay.ts';
 import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
@@ -67,8 +67,9 @@ function LostDevice({ onDone }: { onDone(): void }) {
 
 function useSteps(before: Me['secondFactor'], add: Kind | undefined) {
   const navigate = useNavigate();
+  const wasInterrupted = useInterrupted('factor');
   const [kept, setStep] = useState<Step>(() =>
-    wasInterrupted('factor') ? { name: 'start', reason: m.factor_change_unsure() } : START,
+    wasInterrupted ? { name: 'start', reason: m.factor_change_unsure() } : START,
   );
   const leave = () => {
     const to = before.state === 'none' ? '/' : '/settings/account';

@@ -171,6 +171,7 @@ describe('a failure while the account loads slowly (AUTH-07)', () => {
     expect(asked).toBe(1);
     await click('Create the passkey');
     await waitFor(() => expect(asked).toBe(2));
+    expect(await alertText()).toMatch(/^The setup has expired/);
   });
 
   it.each([

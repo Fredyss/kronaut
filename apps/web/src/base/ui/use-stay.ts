@@ -57,9 +57,14 @@ export function useHeld(): Hold | null {
   return useSyncExternalStore(subscribe, strongest);
 }
 
-// Whether no sign-in change may start now. Apart from useHeld, because unsaved codes hide a change there.
+// Whether no sign-in change may start now.
 export function isBusy(): boolean {
   return [...holds].some(({ hold }) => hold === 'change' || hold === 'leaving');
+}
+
+// Apart from useHeld, because unsaved codes hide a change there.
+export function useIsChanging(): boolean {
+  return useSyncExternalStore(subscribe, () => [...holds].some(({ hold }) => hold === 'change'));
 }
 
 export function useIsBusy(): boolean {

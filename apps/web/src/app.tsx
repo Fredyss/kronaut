@@ -23,7 +23,7 @@ import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
 import { resendCrossedRequests } from './base/api/resend.ts';
 import {
-  recallChange,
+  recallChanges,
   type SessionChange,
   sessionEnded,
   sessionWorks,
@@ -263,7 +263,7 @@ function retry(failures: number, error: unknown): boolean {
 }
 
 export function createApp(client: Client, history?: RouterHistory) {
-  recallChange();
+  recallChanges();
   let router: AppRouter | null = null;
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({
