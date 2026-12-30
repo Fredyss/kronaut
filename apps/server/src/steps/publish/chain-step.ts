@@ -4,7 +4,7 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import type { DestinationJob } from '../../infrastructure/jobs/destination-jobs.ts';
 import { chainBefore, currentItem, type ItemRow, isTimed, jsonb, selectItems } from './chain.ts';
-import { cancelItems, markDoubted } from './doubted-items.ts';
+import { cancelItems, failRefusedItem, markDoubted } from './doubted-items.ts';
 import type { Plan } from './plan.ts';
 
 export interface ChainStep {
@@ -88,28 +88,6 @@ export async function failLaterItem(
     .where('position', '=', later.position)
     .execute();
   await markDoubted(trx, job.workspaceId, [job.id], 'sending');
-}
-
-async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promise<void> {
-  await trx
-    .updateTable('destination_items')
-    .set({ state: 'failed' })
-    .where('workspace_id', '=', job.workspaceId)
-    .where('destination_id', '=', job.id)
-    .where('state', '=', 'sending')
-    .execute();
-}
-
-// A part whose send may have arrived stays in flight.
-export async function failRefusedItem(trx: TenantDb, job: DestinationJob): Promise<void> {
-  const open = await trx
-    .selectFrom('destination_sends')
-    .select('position')
-    .where('workspace_id', '=', job.workspaceId)
-    .where('destination_id', '=', job.id)
-    .where('state', '=', 'open')
-    .executeTakeFirst();
-  if (open === undefined) await failUnsentItem(trx, job);
 }
 
 export async function currentLaterItem(

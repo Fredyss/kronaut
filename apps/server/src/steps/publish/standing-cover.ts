@@ -7,7 +7,7 @@ import { postPolicy } from '../../policy/approval-policy/policy.ts';
 import { APPROVAL_UNBOUND } from '../../policy/approval-policy/scheduling-permission/bindings.ts';
 import { standingParties } from '../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../records/notifications/write.ts';
-import { failRefusedItem } from './chain-step.ts';
+import { failRefusedItem } from './doubted-items.ts';
 import { liveDestinations } from './live.ts';
 import {
   announceTransition,

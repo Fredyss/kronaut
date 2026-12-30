@@ -9,6 +9,7 @@ import {
   writeWebhookEvent,
 } from '../../identity/webhooks/events.ts';
 import { notifyFor, notifyRestStopped } from '../../records/notifications/write.ts';
+import { failRefusedItem } from './doubted-items.ts';
 
 export type DestinationUpdate = UpdateObject<DB, 'post_destinations'>;
 
@@ -197,5 +198,6 @@ export async function holdAfterRestore(
 ): Promise<void> {
   const held = { state: 'blocked', reason: 'restore_quarantine' } as const;
   await transition(trx, ref, { ...held, set: { lease_until: null, resend_send_id: null } });
+  await failRefusedItem(trx, ref);
   await auditTransition(trx, ref, held, attemptId);
 }
