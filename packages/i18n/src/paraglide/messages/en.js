@@ -1427,7 +1427,7 @@ export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs
 };
 
 export const login_new_here = /** @type {(inputs: Login_New_HereInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`New here? Create your account`)
+	return /** @type {LocalizedString} */ (`New here? Set up your account`)
 };
 
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {

@@ -1,6 +1,6 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, toast } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, useLocation, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, Navigate, useLocation, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
@@ -164,11 +164,14 @@ export function SecondFactorPage() {
   // What the account had when the page opened: finishing the setup changes it under the page.
   const [before, setBefore] = useState(factor);
   const { add } = route.useSearch();
-  const isFresh = useLocation({ select: ({ state }) => state.hasSignedUp === true });
+  const hasSignedUp = useLocation({ select: ({ state }) => state.hasSignedUp === true });
   if (before === undefined) {
     if (factor !== undefined) setBefore(factor);
     return null;
   }
+  // Going back in the browser can open this page again after the person has set up a way to sign in.
+  if (hasSignedUp && before.state !== 'none') return <Navigate to="/" replace />;
+  const isFresh = hasSignedUp && factor?.state === 'none';
   return (
     <AuthLayout>
       <Card>

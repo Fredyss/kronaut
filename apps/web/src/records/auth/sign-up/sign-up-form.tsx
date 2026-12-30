@@ -13,10 +13,15 @@ import { passwordHint, passwordProblem, policyMessage } from '../password-policy
 import { signUpOffer } from './sign-up-offer.ts';
 import { cleanName, isName, NAME_MAX_LENGTH } from './workspace-name.ts';
 
+interface Refusals {
+  onNameRefused?(): void;
+  // Null when the form is sent again.
+  onAddressRefused(email: string | null): void;
+}
+
 function refusal(error: unknown): string {
   const code = errorCode(error);
   const detail = errorDetails(error)[0]?.code ?? '';
-  if (detail === 'address_changed') return m.sign_up_address_changed();
   return (code === 'unprocessable' ? policyMessage(detail) : null) ?? apiErrorMessage(code);
 }
 
@@ -24,7 +29,11 @@ function refusesName(error: unknown): boolean {
   return errorDetails(error).some(({ path }) => path === 'workspace');
 }
 
-function useSignUp(onNameRefused: () => void) {
+function refusesAddress(error: unknown): boolean {
+  return errorDetails(error).some(({ code }) => code === 'address_changed');
+}
+
+function useSignUp({ onNameRefused, onAddressRefused }: Refusals) {
   const client = useApiClient();
   const { locale } = useLocale();
   const navigate = useNavigate();
@@ -37,8 +46,10 @@ function useSignUp(onNameRefused: () => void) {
     },
     meta: { authAttempt: true },
     // The answer changed since the page asked: the page then says so instead of this form.
-    onError: async (error) => {
-      if (refusesName(error)) return onNameRefused();
+    onMutate: () => onAddressRefused(null),
+    onError: async (error, { email }) => {
+      if (refusesName(error)) return onNameRefused?.();
+      if (refusesAddress(error)) onAddressRefused(email);
       if (!['conflict', 'forbidden'].includes(errorCode(error))) return;
       await queryClient.invalidateQueries({ queryKey: signUpOffer(client).queryKey });
     },
@@ -112,16 +123,15 @@ export function WorkspaceStep({ name, isRefused, onNamed }: WorkspaceStepProps) 
   );
 }
 
-interface PasswordStepProps {
+interface PasswordStepProps extends Refusals {
   readonly email: string;
   // Null when the account is there already and only needs its password.
   readonly workspace: string | null;
-  onNameRefused?(): void;
 }
 
-export function PasswordStep({ email, workspace, onNameRefused = () => {} }: PasswordStepProps) {
+export function PasswordStep({ email, workspace, ...refusals }: PasswordStepProps) {
   const [problem, setProblem] = useState<string | null>(null);
-  const signUp = useSignUp(onNameRefused);
+  const signUp = useSignUp(refusals);
   const label = workspace === null ? m.sign_up_set_password() : m.sign_up_submit();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -134,7 +144,9 @@ export function PasswordStep({ email, workspace, onNameRefused = () => {} }: Pas
     if (found === null)
       signUp.mutate({ email, password, ...(workspace === null ? {} : { workspace }) });
   };
-  const message = problem ?? (signUp.error === null ? null : refusal(signUp.error));
+  // The page itself says that the address changed, also when another form comes with the new one.
+  const isTold = refusesAddress(signUp.error) && signUp.variables?.email !== email;
+  const message = problem ?? (signUp.error === null || isTold ? null : refusal(signUp.error));
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
       {message === null ? null : (

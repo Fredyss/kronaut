@@ -130,7 +130,7 @@
 /** @typedef {{}} Passkey_TitleInputs */
 /** @typedef {{}} Passkey_UnsupportedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
-/** @typedef {{}} Sign_Up_Address_ChangedInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Address_ChangedInputs */
 /** @typedef {{}} Sign_Up_BackInputs */
 /** @typedef {{}} Sign_Up_ClosedInputs */
 /** @typedef {{}} Sign_Up_ConfirmInputs */
@@ -138,6 +138,7 @@
 /** @typedef {{}} Sign_Up_DoneInputs */
 /** @typedef {{}} Sign_Up_Done_BodyInputs */
 /** @typedef {{}} Sign_Up_Have_AccountInputs */
+/** @typedef {{}} Sign_Up_Other_AccountInputs */
 /** @typedef {{}} Sign_Up_PasswordInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Password_SubtitleInputs */
 /** @typedef {{}} Sign_Up_Password_TitleInputs */
@@ -147,7 +148,7 @@
 /** @typedef {{}} Sign_Up_SubmitInputs */
 /** @typedef {{}} Sign_Up_SubmittingInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Sign_Up_SubtitleInputs */
-/** @typedef {{}} Sign_Up_TakenInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_TakenInputs */
 /** @typedef {{}} Sign_Up_TitleInputs */
 /** @typedef {{}} Sign_Up_WorkspaceInputs */
 /** @typedef {{}} Sign_Up_Workspace_HintInputs */
@@ -685,8 +686,8 @@ export const passkey_used = /** @type {(inputs: Passkey_UsedInputs) => Localized
 	return /** @type {LocalizedString} */ (`last used ${i?.date}`)
 };
 
-export const sign_up_address_changed = /** @type {(inputs: Sign_Up_Address_ChangedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You have come in with another address since then, so nothing was saved. Check the address above, then try again.`)
+export const sign_up_address_changed = /** @type {(inputs: Sign_Up_Address_ChangedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`You are here as ${i?.email} now, so nothing was saved.`)
 };
 
 export const sign_up_back = /** @type {(inputs: Sign_Up_BackInputs) => LocalizedString} */ () => {
@@ -715,6 +716,10 @@ export const sign_up_done_body = /** @type {(inputs: Sign_Up_Done_BodyInputs) =>
 
 export const sign_up_have_account = /** @type {(inputs: Sign_Up_Have_AccountInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`I already have an account`)
+};
+
+export const sign_up_other_account = /** @type {(inputs: Sign_Up_Other_AccountInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sign in to another account`)
 };
 
 export const sign_up_password = /** @type {(inputs: Sign_Up_PasswordInputs) => LocalizedString} */ () => {
@@ -753,8 +758,8 @@ export const sign_up_subtitle = /** @type {(inputs: Sign_Up_SubtitleInputs) => L
 	return /** @type {LocalizedString} */ (`You came in as ${i?.email}. Set up your account in two short steps.`)
 };
 
-export const sign_up_taken = /** @type {(inputs: Sign_Up_TakenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This address already has an account. Sign in with your password.`)
+export const sign_up_taken = /** @type {(inputs: Sign_Up_TakenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.email} already has an account. Sign in with your password.`)
 };
 
 export const sign_up_title = /** @type {(inputs: Sign_Up_TitleInputs) => LocalizedString} */ () => {

@@ -7,6 +7,8 @@ import { App, createApp } from '../../../app.tsx';
 
 const EMAIL = 'ada@example.test';
 const PASSWORD = 'correct horse battery';
+const OTHER = 'eve@example.test';
+const NOW_OTHER = `You are here as ${OTHER} now, so nothing was saved.`;
 const NAME_PROBLEM = 'Use a name with 1 to 120 characters.';
 const me = {
   user: { id: 'usr_1', email: EMAIL, displayName: 'ada', locale: 'en', timezone: null },
@@ -119,7 +121,7 @@ describe('opening Kronaut', () => {
     expect(await screen.findByLabelText('Email')).toHaveProperty('value', '');
     cleanup();
     open('/');
-    fireEvent.click(await screen.findByRole('link', { name: 'New here? Create your account' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'New here? Set up your account' }));
     await screen.findByRole('heading', { name: 'Welcome to Kronaut' });
   });
 
@@ -183,6 +185,7 @@ describe('making an account', () => {
     await nameWorkspace('  Ada Studio ');
     await choosePassword();
     await screen.findByRole('heading', { name: 'Your account is ready' });
+    expect(screen.getByText(/^You can protect it better now/)).toBeDefined();
     expect(router.state.location.pathname).toBe('/second-factor');
     expect(localStorage.getItem('kronaut:has-account')).toBe('1');
     expect(sent).toEqual([
@@ -220,6 +223,18 @@ describe('making an account', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
+  it('does not offer protection again when going back after setting it up', async () => {
+    const secondFactor = { ...me.secondFactor, state: 'working' };
+    const client = createApiClient({
+      baseUrl: 'http://kronaut.test',
+      fetch: async () => Response.json({ ...me, secondFactor }),
+    });
+    const { router, queryClient } = createApp(client, createMemoryHistory());
+    render(<App router={router} queryClient={queryClient} client={client} />);
+    await router.navigate({ to: '/second-factor', state: { hasSignedUp: true } });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
+
   it('takes the tab out of a pasted name', async () => {
     const { sent } = open('/sign-up');
     await nameWorkspace('Ada\tStudio');
@@ -246,22 +261,34 @@ describe('making an account', () => {
     expect(screen.getByRole('alert').textContent).toBe(NAME_PROBLEM);
   });
 
-  it('says so when another address came in meanwhile, and shows that one', async () => {
-    const details = [{ path: 'email', code: 'address_changed' }];
-    const answer = refusal('conflict', 409, details);
-    const { sent } = open('/sign-up', { answer, emailAfter: 'eve@example.test' });
+  it.each([
+    ['new', 'Create my account', /sign in with eve@example\.test/],
+    ['no_password', 'Save and continue', /account for eve@example\.test is waiting/],
+  ] as const)('names another address that came in meanwhile: %s', async (after, button, text) => {
+    const answer = refusal('conflict', 409, [{ path: 'email', code: 'address_changed' }]);
+    const { sent } = open('/sign-up', { answer, after, emailAfter: OTHER });
     await nameWorkspace();
     await choosePassword();
-    await screen.findByText(/sign in with eve@example\.test/);
-    expect(screen.getByRole('alert').textContent).toMatch(/another address/);
-    await choosePassword();
+    await screen.findByText(text);
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([NOW_OTHER]);
+    await choosePassword(PASSWORD, PASSWORD, button);
     await waitFor(() => expect(sent).toHaveLength(2));
-    expect(sent).toMatchObject([{ email: EMAIL }, { email: 'eve@example.test' }]);
+    expect(sent).toMatchObject([{ email: EMAIL }, { email: OTHER }]);
+  });
+
+  it('names another address that came in meanwhile when it has an account', async () => {
+    const answer = refusal('conflict', 409, [{ path: 'email', code: 'address_changed' }]);
+    open('/sign-up', { answer, after: 'ready', emailAfter: OTHER });
+    await nameWorkspace();
+    await choosePassword();
+    await screen.findByText(`${OTHER} already has an account. Sign in with your password.`);
+    expect(screen.getByText(NOW_OTHER)).toBeDefined();
   });
 
   it('asks only for a password when the operator made the account', async () => {
     const { sent } = open('/sign-up', { state: 'no_password' });
     await screen.findByText(/Choose a password for it/);
+    expect(screen.getByRole('link', { name: 'Sign in to another account' })).toBeDefined();
     await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).not.toHaveProperty('workspace');
@@ -290,8 +317,8 @@ describe('making an account', () => {
     open('/sign-up', { answer: refusal('conflict', 409), after: 'ready' });
     await nameWorkspace();
     await choosePassword();
-    await screen.findByText('This address already has an account. Sign in with your password.');
-    expect(screen.getByRole('link', { name: 'I already have an account' })).toBeDefined();
+    await screen.findByText(`${EMAIL} already has an account. Sign in with your password.`);
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeDefined();
   });
 
   it('says so when sign-up was switched off meanwhile', async () => {

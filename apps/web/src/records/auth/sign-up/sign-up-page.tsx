@@ -1,3 +1,4 @@
+import type { AuthSignUpOfferResponse } from '@kronaut/sdk';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
@@ -45,7 +46,7 @@ function Screen({ title, step, text, children }: ScreenProps) {
   );
 }
 
-function ToSignIn() {
+function ToSignIn({ label }: { readonly label: string }) {
   const { next } = route.useSearch();
   return (
     <p className="text-center text-muted-foreground text-sm">
@@ -55,7 +56,7 @@ function ToSignIn() {
         onClick={rememberAccountHere}
         className="text-foreground underline underline-offset-4"
       >
-        {m.sign_up_have_account()}
+        {label}
       </Link>
     </p>
   );
@@ -79,7 +80,12 @@ function useSteps() {
   return { named, typed, isRefused, name, refuse, back: () => router.history.back() };
 }
 
-function NewPerson({ email }: { readonly email: string }) {
+interface NewPersonProps {
+  readonly email: string;
+  onAddressRefused(email: string | null): void;
+}
+
+function NewPerson({ email, onAddressRefused }: NewPersonProps) {
   const { named, typed, isRefused, name, refuse, back } = useSteps();
   const isNamed = named !== undefined;
   const page = useRef<HTMLDivElement>(null);
@@ -98,7 +104,12 @@ function NewPerson({ email }: { readonly email: string }) {
           step={step}
           text={m.sign_up_password_subtitle({ email })}
         >
-          <PasswordStep email={email} workspace={named} onNameRefused={refuse} />
+          <PasswordStep
+            email={email}
+            workspace={named}
+            onNameRefused={refuse}
+            onAddressRefused={onAddressRefused}
+          />
           <Button type="button" variant="ghost" onClick={back}>
             {m.sign_up_back()}
           </Button>
@@ -106,35 +117,58 @@ function NewPerson({ email }: { readonly email: string }) {
       ) : (
         <Screen title={m.sign_up_title()} step={step} text={m.sign_up_subtitle({ email })}>
           <WorkspaceStep name={typed} isRefused={isRefused} onNamed={name} />
-          <ToSignIn />
+          <ToSignIn label={m.sign_up_have_account()} />
         </Screen>
       )}
     </div>
   );
 }
 
-function Offer() {
-  const offer = useQuery(signUpOffer(useApiClient()));
-  if (offer.isPending) return <p className="text-muted-foreground text-sm">{shared.loading()}</p>;
-  if (offer.data?.state === 'new') return <NewPerson email={offer.data.email} />;
-  if (offer.data?.state === 'no_password') {
-    const { email } = offer.data;
+interface OfferedProps {
+  readonly offer: AuthSignUpOfferResponse | undefined;
+  readonly error: unknown;
+  onAddressRefused(email: string | null): void;
+}
+
+function Offered({ offer, error, onAddressRefused }: OfferedProps) {
+  if (offer?.state === 'new') {
+    return <NewPerson email={offer.email} onAddressRefused={onAddressRefused} />;
+  }
+  if (offer?.state === 'no_password') {
+    const { email } = offer;
     return (
       <Screen title={m.sign_up_title()} text={m.sign_up_ready_for({ email })}>
-        <PasswordStep email={email} workspace={null} />
-        <ToSignIn />
+        <PasswordStep email={email} workspace={null} onAddressRefused={onAddressRefused} />
+        <ToSignIn label={m.sign_up_other_account()} />
       </Screen>
     );
   }
-  const isReady = offer.data?.state === 'ready';
-  const problem = offer.isError ? apiErrorMessage(errorCode(offer.error)) : m.sign_up_closed();
+  const problem = error === null ? m.sign_up_closed() : apiErrorMessage(errorCode(error));
   return (
     <Screen title={m.sign_up_title()}>
       <p role="alert" className="text-sm">
-        {isReady ? m.sign_up_taken() : problem}
+        {offer?.state === 'ready' ? m.sign_up_taken({ email: offer.email }) : problem}
       </p>
-      <ToSignIn />
+      <ToSignIn label={shared.login_title()} />
     </Screen>
+  );
+}
+
+function Offer() {
+  const offer = useQuery(signUpOffer(useApiClient()));
+  const [refused, setRefused] = useState<string | null>(null);
+  if (offer.isPending) return <p className="text-muted-foreground text-sm">{shared.loading()}</p>;
+  const email = offer.data?.state === 'closed' ? undefined : offer.data?.email;
+  const hasChanged = refused !== null && email !== undefined && email !== refused;
+  return (
+    <>
+      {hasChanged ? (
+        <p role="alert" className="mb-4 break-words rounded-md border bg-card p-3 text-sm">
+          {m.sign_up_address_changed({ email })}
+        </p>
+      ) : null}
+      <Offered offer={offer.data} error={offer.error} onAddressRefused={setRefused} />
+    </>
   );
 }
 

@@ -130,7 +130,7 @@
 /** @typedef {{}} Passkey_TitleInputs */
 /** @typedef {{}} Passkey_UnsupportedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
-/** @typedef {{}} Sign_Up_Address_ChangedInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Address_ChangedInputs */
 /** @typedef {{}} Sign_Up_BackInputs */
 /** @typedef {{}} Sign_Up_ClosedInputs */
 /** @typedef {{}} Sign_Up_ConfirmInputs */
@@ -138,6 +138,7 @@
 /** @typedef {{}} Sign_Up_DoneInputs */
 /** @typedef {{}} Sign_Up_Done_BodyInputs */
 /** @typedef {{}} Sign_Up_Have_AccountInputs */
+/** @typedef {{}} Sign_Up_Other_AccountInputs */
 /** @typedef {{}} Sign_Up_PasswordInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Password_SubtitleInputs */
 /** @typedef {{}} Sign_Up_Password_TitleInputs */
@@ -147,7 +148,7 @@
 /** @typedef {{}} Sign_Up_SubmitInputs */
 /** @typedef {{}} Sign_Up_SubmittingInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Sign_Up_SubtitleInputs */
-/** @typedef {{}} Sign_Up_TakenInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_TakenInputs */
 /** @typedef {{}} Sign_Up_TitleInputs */
 /** @typedef {{}} Sign_Up_WorkspaceInputs */
 /** @typedef {{}} Sign_Up_Workspace_HintInputs */
@@ -691,8 +692,8 @@ export const passkey_used = /** @type {(inputs: Passkey_UsedInputs) => Localized
 	return /** @type {LocalizedString} */ (`naposledy použitý ${i?.date}`)
 };
 
-export const sign_up_address_changed = /** @type {(inputs: Sign_Up_Address_ChangedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Medzitým ste prišli s inou adresou, preto sa nič neuložilo. Skontrolujte adresu vyššie a skúste to znova.`)
+export const sign_up_address_changed = /** @type {(inputs: Sign_Up_Address_ChangedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Teraz ste tu s adresou ${i?.email}, preto sa nič neuložilo.`)
 };
 
 export const sign_up_back = /** @type {(inputs: Sign_Up_BackInputs) => LocalizedString} */ () => {
@@ -721,6 +722,10 @@ export const sign_up_done_body = /** @type {(inputs: Sign_Up_Done_BodyInputs) =>
 
 export const sign_up_have_account = /** @type {(inputs: Sign_Up_Have_AccountInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Účet už mám`)
+};
+
+export const sign_up_other_account = /** @type {(inputs: Sign_Up_Other_AccountInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prihlásiť sa do iného účtu`)
 };
 
 export const sign_up_password = /** @type {(inputs: Sign_Up_PasswordInputs) => LocalizedString} */ () => {
@@ -759,8 +764,8 @@ export const sign_up_subtitle = /** @type {(inputs: Sign_Up_SubtitleInputs) => L
 	return /** @type {LocalizedString} */ (`Prišli ste s adresou ${i?.email}. Účet si nastavíte v dvoch krátkych krokoch.`)
 };
 
-export const sign_up_taken = /** @type {(inputs: Sign_Up_TakenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Táto adresa už účet má. Prihláste sa svojím heslom.`)
+export const sign_up_taken = /** @type {(inputs: Sign_Up_TakenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Adresa ${i?.email} už účet má. Prihláste sa svojím heslom.`)
 };
 
 export const sign_up_title = /** @type {(inputs: Sign_Up_TitleInputs) => LocalizedString} */ () => {

@@ -132,7 +132,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Passkey_TitleInputs */
 /** @typedef {{}} Passkey_UnsupportedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
-/** @typedef {{}} Sign_Up_Address_ChangedInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Address_ChangedInputs */
 /** @typedef {{}} Sign_Up_BackInputs */
 /** @typedef {{}} Sign_Up_ClosedInputs */
 /** @typedef {{}} Sign_Up_ConfirmInputs */
@@ -140,6 +140,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Sign_Up_DoneInputs */
 /** @typedef {{}} Sign_Up_Done_BodyInputs */
 /** @typedef {{}} Sign_Up_Have_AccountInputs */
+/** @typedef {{}} Sign_Up_Other_AccountInputs */
 /** @typedef {{}} Sign_Up_PasswordInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Password_SubtitleInputs */
 /** @typedef {{}} Sign_Up_Password_TitleInputs */
@@ -149,7 +150,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Sign_Up_SubmitInputs */
 /** @typedef {{}} Sign_Up_SubmittingInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Sign_Up_SubtitleInputs */
-/** @typedef {{}} Sign_Up_TakenInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_TakenInputs */
 /** @typedef {{}} Sign_Up_TitleInputs */
 /** @typedef {{}} Sign_Up_WorkspaceInputs */
 /** @typedef {{}} Sign_Up_Workspace_HintInputs */
@@ -2128,13 +2129,13 @@ export const passkey_used = /** @type {((inputs: Passkey_UsedInputs, options?: {
 /**
 * | output |
 * | --- |
-* | "You have come in with another address since then, so nothing was saved. Check the address above, then try again." |
+* | "You are here as {email} now, so nothing was saved." |
 *
 * @param {Sign_Up_Address_ChangedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const sign_up_address_changed = /** @type {((inputs?: Sign_Up_Address_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Address_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+export const sign_up_address_changed = /** @type {((inputs: Sign_Up_Address_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Address_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "sk") return __sk.sign_up_address_changed(inputs)
 	if (locale === "cs") return __cs.sign_up_address_changed(inputs)
@@ -2244,6 +2245,21 @@ export const sign_up_have_account = /** @type {((inputs?: Sign_Up_Have_AccountIn
 	if (locale === "sk") return __sk.sign_up_have_account(inputs)
 	if (locale === "cs") return __cs.sign_up_have_account(inputs)
 	return __en.sign_up_have_account(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sign in to another account" |
+*
+* @param {Sign_Up_Other_AccountInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_other_account = /** @type {((inputs?: Sign_Up_Other_AccountInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Other_AccountInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_other_account(inputs)
+	if (locale === "cs") return __cs.sign_up_other_account(inputs)
+	return __en.sign_up_other_account(inputs)
 });
 /**
 * | output |
@@ -2383,13 +2399,13 @@ export const sign_up_subtitle = /** @type {((inputs: Sign_Up_SubtitleInputs, opt
 /**
 * | output |
 * | --- |
-* | "This address already has an account. Sign in with your password." |
+* | "{email} already has an account. Sign in with your password." |
 *
 * @param {Sign_Up_TakenInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const sign_up_taken = /** @type {((inputs?: Sign_Up_TakenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_TakenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+export const sign_up_taken = /** @type {((inputs: Sign_Up_TakenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_TakenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "sk") return __sk.sign_up_taken(inputs)
 	if (locale === "cs") return __cs.sign_up_taken(inputs)

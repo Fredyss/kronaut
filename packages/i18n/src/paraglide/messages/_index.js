@@ -3989,7 +3989,7 @@ export const login_factor_unsure = /** @type {((inputs?: Login_Factor_UnsureInpu
 /**
 * | output |
 * | --- |
-* | "New here? Create your account" |
+* | "New here? Set up your account" |
 *
 * @param {Login_New_HereInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
