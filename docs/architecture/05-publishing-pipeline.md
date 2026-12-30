@@ -307,7 +307,7 @@ The approval events are written in the transaction that opens or decides the req
   - **Request:** `POST` of the stored payload text with `content-type: application/json`, `webhook-id` (event id), `webhook-timestamp` (Unix seconds) and `webhook-signature` (`v1,` + base64 HMAC-SHA256 of `id.timestamp.body` keyed with the decoded secret). Through egress: no redirects, 15 s, 1 MiB cap, every resolved address public.
   - **Finish,** fenced by `state = 'delivering'` and the claimed attempt count: a 2xx is `delivered`; otherwise `last_http_status` and `last_error` (`http_status` or the egress code, never a message or the body) and `retry_wait` after 1 min, 5 min, 30 min, 2 h, 5 h, 10 h, 10 h, then `dead` after the 8th attempt.
   - **Endpoint health:** a success resets `consecutive_failures` and `failing_since`; a failure counts up and sets `failing_since` once. A failure while `failing_since` is over 5 days old disables the endpoint (`disabled_reason = 'failing'`, audit `webhook_endpoint.auto_disabled`). Enabling it again clears both.
-- **Retention:** `webhook_retention` deletes events older than 30 days each day, per workspace through `sweep_workspaces`, and their deliveries with them. Then it asks the broker (`workspace.tidy`) to empty previous secrets whose 24 h are over.
+- **Retention:** `webhook_retention` deletes events older than 30 days each day, per workspace through `sweep_workspaces`, and their deliveries with them. Then it asks the broker (`workspace.tidy`) to empty previous secrets whose 24 h are over and to delete expired `channel_connects`.
 
 ## Rate limits (ADR-0022)
 

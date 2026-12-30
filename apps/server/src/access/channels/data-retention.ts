@@ -116,7 +116,8 @@ async function deleteMetrics(
     .execute();
 }
 
-// The numbers go first: while the credential or the profile is still there, the next run finds the channel again.
+// The numbers go first, and only when the broker answers: while the credential or the profile is still there, the next
+// run finds the channel again.
 export async function purgeLapsedData(
   { db, broker }: PurgeDeps,
   purge: DataPurge,
@@ -125,6 +126,8 @@ export async function purgeLapsedData(
   let total = 0;
   let after: string | null = null;
   for (;;) {
+    const { kind } = await broker.call('ping', {});
+    if (kind !== 'answer') throw new Error('the broker does not answer');
     const accounts: string[] = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
       const lapsed = await lapsedAccounts(trx, purge, after);
       if (lapsed.length > 0) await deleteMetrics(trx, workspaceId, lapsed);
