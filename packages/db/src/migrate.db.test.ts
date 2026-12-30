@@ -95,6 +95,7 @@ const ALL = [
   '0087_comment_parent_index',
   '0088_comment_item_index',
   '0089_reviewer_erasure',
+  '0090_watch_time_metrics',
 ];
 
 let container: StartedPostgreSqlContainer;

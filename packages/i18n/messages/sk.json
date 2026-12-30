@@ -496,6 +496,8 @@
         "metric=reach": "Dosah",
         "metric=saves": "Uloženia",
         "metric=link_clicks": "Kliknutia na odkaz",
+        "metric=watch_ms": "Čas pozerania",
+        "metric=avg_watch_ms": "Priemerný čas pozerania",
         "metric=*": "Metrika"
       }
     }

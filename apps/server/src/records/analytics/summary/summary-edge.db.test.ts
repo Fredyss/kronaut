@@ -4,6 +4,7 @@ import {
   ENGAGEMENT_METRICS,
   encodePublicId,
   POST_METRICS,
+  SUMMED_METRICS,
 } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { type KyselyPlugin, sql } from 'kysely';
@@ -141,6 +142,20 @@ describe('ranking the top posts', () => {
   });
 });
 
+describe('watch time', () => {
+  it('sums the total but never the average, which only a post carries', async () => {
+    const long = { views: 10, watch_ms: 600_000, avg_watch_ms: 60_000 };
+    const a = await published('watch a', '2027-11-10T12:00:00Z', long);
+    const short = { views: 5, watch_ms: 40_000, avg_watch_ms: 8_000 };
+    await published('watch b', '2027-11-11T12:00:00Z', short, a.channel);
+    const body = await month('from=2027-11-01&to=2027-11-30');
+    const sums = { views: 15, watch_ms: 640_000 };
+    expect(body.totals.metrics).toEqual(sums);
+    expect(body.channels.find(({ channelId }) => channelId === a.channel)?.metrics).toEqual(sums);
+    expect(body.topPosts.map((post) => post.metrics)).toEqual([long, short]);
+  });
+});
+
 describe('a range with many destinations', () => {
   const MAY = { from: '2027-05-01', to: '2027-05-31' };
   let brandId: string;
@@ -244,7 +259,7 @@ describe('missing and null metrics', () => {
     const body = await month('from=2027-10-01&to=2027-10-31');
     expect(body.totals.engagements).toBe(9);
     expect(body.topPosts[0]?.views).toBe(100);
-    expect(Object.keys(body.channels[0]?.metrics ?? {})).toEqual([...POST_METRICS]);
+    expect(Object.keys(body.channels[0]?.metrics ?? {})).toEqual([...SUMMED_METRICS]);
   });
 });
 

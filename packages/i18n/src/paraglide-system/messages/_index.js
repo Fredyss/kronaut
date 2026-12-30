@@ -1455,7 +1455,7 @@ export const system_guide_x_com_step_3 = /** @type {((inputs?: System_Guide_X_Co
 /**
 * | output |
 * | --- |
-* | "In Google Cloud, create a project and enable the YouTube Data API v3." |
+* | "In Google Cloud, create a project and enable the YouTube Data API v3 and the YouTube Analytics API." |
 *
 * @param {System_Guide_Youtube_Step_1Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

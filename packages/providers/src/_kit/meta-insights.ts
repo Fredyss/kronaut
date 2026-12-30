@@ -1,6 +1,6 @@
 import type { PostMetric, PostMetrics, ProviderError } from '@kronaut/core';
 import * as z from 'zod';
-import { countOf } from './analytics.ts';
+import { countOf, wholeOf } from './analytics.ts';
 import { toProviderFailure } from './failure.ts';
 
 const entry = z.looseObject({
@@ -17,18 +17,25 @@ export type Insights = z.infer<typeof insights>;
 
 export type InsightNames = Readonly<Record<string, PostMetric>>;
 
-export function insightValue(body: Insights | undefined, name: string): number | null {
+export function insightValue(
+  body: Insights | undefined,
+  name: string,
+  parse: (value: unknown) => number | null = countOf,
+): number | null {
   for (const item of body?.data ?? []) {
     const parsed = entry.safeParse(item).data;
     if (parsed?.name !== name) continue;
-    return countOf(parsed.total_value?.value ?? parsed.values?.at(-1)?.value);
+    return parse(parsed.total_value?.value ?? parsed.values?.at(-1)?.value);
   }
   return null;
 }
 
 export function insightMetrics(body: Insights | undefined, names: InsightNames): PostMetrics {
   return Object.fromEntries(
-    Object.entries(names).map(([name, metric]) => [metric, insightValue(body, name)]),
+    Object.entries(names).map(([name, metric]) => [
+      metric,
+      insightValue(body, name, metric === 'avg_watch_ms' ? wholeOf : countOf),
+    ]),
   );
 }
 

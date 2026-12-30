@@ -490,6 +490,8 @@ export const analytics_metric = /** @type {(inputs: Analytics_MetricInputs) => L
 	if (i?.metric === "reach") return /** @type {LocalizedString} */ (`Reach`);
 	if (i?.metric === "saves") return /** @type {LocalizedString} */ (`Saves`);
 	if (i?.metric === "link_clicks") return /** @type {LocalizedString} */ (`Link clicks`);
+	if (i?.metric === "watch_ms") return /** @type {LocalizedString} */ (`Watch time`);
+	if (i?.metric === "avg_watch_ms") return /** @type {LocalizedString} */ (`Average watch time`);
 	return /** @type {LocalizedString} */ (`Metric`)
 };
 

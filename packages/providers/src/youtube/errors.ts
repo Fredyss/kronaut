@@ -5,7 +5,7 @@ import type { BodyFailure } from '../_kit/call.ts';
 import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
-const PACIFIC = 'America/Los_Angeles';
+export const PACIFIC = 'America/Los_Angeles';
 const REASON = /^[A-Za-z]{1,64}$/;
 const REJECTION_STATUSES: ReadonlySet<number> = new Set([400, 401, 403]);
 const PERMANENT_REASONS: ReadonlySet<string> = new Set([

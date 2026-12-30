@@ -20,8 +20,16 @@ export const POST_METRICS = [
   'reach',
   'saves',
   'link_clicks',
+  'watch_ms',
+  'avg_watch_ms',
 ] as const;
 export type PostMetric = (typeof POST_METRICS)[number];
+
+// An average says nothing when it is added up over posts.
+export const SUMMED_METRICS = POST_METRICS.filter(
+  (metric): metric is Exclude<PostMetric, 'avg_watch_ms'> => metric !== 'avg_watch_ms',
+);
+
 export type PostMetrics = Readonly<Partial<Record<PostMetric, number | null>>>;
 
 export const ENGAGEMENT_METRICS = [

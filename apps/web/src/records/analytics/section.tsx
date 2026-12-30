@@ -2,8 +2,10 @@ import { type AnalyticsPostMetricsResponse, analyticsPostMetrics, type Client } 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
+import { useLocale } from '../../base/locale/context.ts';
 import { useNumberFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { watchText } from '../../base/locale/minutes.ts';
 import type { Channel } from '../channels/queries.ts';
 import type { Post } from '../posts/queries.ts';
 
@@ -25,7 +27,11 @@ const ORDER: readonly Metric[] = [
   'views',
   'reach',
   'link_clicks',
+  'watch_ms',
+  'avg_watch_ms',
 ];
+
+const DURATIONS: ReadonlySet<Metric> = new Set(['watch_ms', 'avg_watch_ms']);
 
 interface Scope {
   readonly workspaceId: string;
@@ -56,6 +62,9 @@ interface RowProps {
 
 function MetricsRow({ row, channel, format }: RowProps) {
   const number = useNumberFormat();
+  const { locale } = useLocale();
+  const text = (metric: Metric, value: number) =>
+    DURATIONS.has(metric) ? watchText(locale, value) : number(value);
   const entries = ORDER.flatMap((metric) => {
     const latest = row.latest[metric];
     return latest === undefined ? [] : [{ metric, ...latest }];
@@ -74,7 +83,7 @@ function MetricsRow({ row, channel, format }: RowProps) {
               {m.analytics_metric({ metric: entry.metric })}
             </dt>
             <dd className="tabular-nums">
-              {entry.value === null ? <Missing /> : number(entry.value)}
+              {entry.value === null ? <Missing /> : text(entry.metric, entry.value)}
             </dd>
           </div>
         ))}

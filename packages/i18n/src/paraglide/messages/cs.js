@@ -490,6 +490,8 @@ export const analytics_metric = /** @type {(inputs: Analytics_MetricInputs) => L
 	if (i?.metric === "reach") return /** @type {LocalizedString} */ (`Dosah`);
 	if (i?.metric === "saves") return /** @type {LocalizedString} */ (`Uložení`);
 	if (i?.metric === "link_clicks") return /** @type {LocalizedString} */ (`Kliknutí na odkaz`);
+	if (i?.metric === "watch_ms") return /** @type {LocalizedString} */ (`Doba sledování`);
+	if (i?.metric === "avg_watch_ms") return /** @type {LocalizedString} */ (`Průměrná doba sledování`);
 	return /** @type {LocalizedString} */ (`Metrika`)
 };
 

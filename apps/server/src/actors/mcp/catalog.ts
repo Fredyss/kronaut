@@ -166,7 +166,8 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   },
   {
     name: 'get_post_metrics',
-    description: "A published post's metrics per destination.",
+    description:
+      "A published post's metrics per destination. For a video, watch_ms is the total watch time and avg_watch_ms the average per view, both in milliseconds; null means the network gave no number.",
     route: 'analytics.post_metrics',
     keyed: 'none',
     readOnly: true,

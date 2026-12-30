@@ -527,6 +527,8 @@ export const analytics_as_of = /** @type {((inputs: Analytics_As_OfInputs, optio
 * | "reach" | "Reach" |
 * | "saves" | "Saves" |
 * | "link_clicks" | "Link clicks" |
+* | "watch_ms" | "Watch time" |
+* | "avg_watch_ms" | "Average watch time" |
 * | * | "Metric" |
 *
 * @param {Analytics_MetricInputs} inputs

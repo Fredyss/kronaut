@@ -102,6 +102,20 @@ describe('instagram analytics', () => {
     http.assertDone();
   });
 
+  it('adds the average watch time of a Reel in whole milliseconds', async () => {
+    const names = 'views,reach,shares,reposts,saved,ig_reels_avg_watch_time';
+    const watched = async (data: readonly unknown[]) => {
+      const http = scriptedHttp([counts, insights(names, { data })]);
+      const { posts } = await analytics(http, WITH_INSIGHTS, 'reel');
+      http.assertDone();
+      return posts[MEDIA];
+    };
+    expect(
+      await watched([lifetime('views', 400), lifetime('ig_reels_avg_watch_time', 8432.4)]),
+    ).toMatchObject({ views: 400, avg_watch_ms: 8432 });
+    expect(await watched([lifetime('views', 400)])).toMatchObject({ avg_watch_ms: null });
+  });
+
   it('asks a story for no saves and stores too few viewers as NULL', async () => {
     const http = scriptedHttp([
       counts,
@@ -125,7 +139,7 @@ describe('instagram analytics', () => {
   it('maps empty insights to NULL, drops them on a 5xx, and keeps stops and failed media reads', async () => {
     const empty = scriptedHttp([
       counts,
-      insights('views,reach,shares,reposts,saved', { data: [] }),
+      insights('views,reach,shares,reposts,saved,ig_reels_avg_watch_time', { data: [] }),
     ]);
     expect((await analytics(empty, WITH_INSIGHTS, 'reel')).posts[MEDIA]).toEqual({
       likes: 12,
@@ -135,6 +149,7 @@ describe('instagram analytics', () => {
       shares: null,
       reposts: null,
       bookmarks: null,
+      avg_watch_ms: null,
     });
     const down = scriptedHttp([counts, insights('views,reach,shares,reposts,saved', {}, 500)]);
     expect((await analytics(down, WITH_INSIGHTS)).posts[MEDIA]).toEqual({ likes: 12, comments: 3 });
