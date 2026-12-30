@@ -8,14 +8,16 @@ const DATA_MAX_LENGTH = 4096;
 const SIGNATURE_MAX_LENGTH = 8192;
 const USER_HANDLE_MAX_LENGTH = 88;
 
-const Id = z.base64url().min(1).max(CREDENTIAL_ID_MAX_LENGTH);
+export const CredentialId = z.base64url().min(1).max(CREDENTIAL_ID_MAX_LENGTH);
+
+export const ClientData = z.base64url().min(1).max(DATA_MAX_LENGTH);
 
 export const PasskeyAnswerSchema = z.object({
-  id: Id,
-  rawId: Id,
+  id: CredentialId,
+  rawId: CredentialId,
   type: z.literal('public-key'),
   response: z.object({
-    clientDataJSON: z.base64url().min(1).max(DATA_MAX_LENGTH),
+    clientDataJSON: ClientData,
     authenticatorData: z.base64url().min(1).max(DATA_MAX_LENGTH),
     signature: z.base64url().min(1).max(SIGNATURE_MAX_LENGTH),
     userHandle: z.base64url().max(USER_HANDLE_MAX_LENGTH).optional(),

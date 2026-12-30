@@ -2,10 +2,13 @@
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const CODE_PATH = '/v1/auth/login/code';
 const APP = 'Authenticator code';
@@ -16,7 +19,11 @@ function failure(status: number, code: string, detail?: string): Response {
   return Response.json({ error: { code, message: '', details } }, { status });
 }
 
-function mount(methods: readonly string[], replies: Response[] = []) {
+function mount(
+  methods: readonly string[],
+  replies: Response[] = [],
+  { appOff = false }: { readonly appOff?: boolean } = {},
+) {
   const codes: unknown[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -24,7 +31,7 @@ function mount(methods: readonly string[], replies: Response[] = []) {
       const request = input as Request;
       const path = new URL(request.url).pathname;
       if (path === '/v1/auth/login') {
-        return Response.json({ status: 'code_required', challenge: 'kro_chl_1', methods });
+        return Response.json({ status: 'code_required', challenge: 'kro_chl_1', methods, appOff });
       }
       if (path === CODE_PATH) {
         codes.push(await request.json());
@@ -124,6 +131,28 @@ describe('the code step of signing in (AUTH-06)', () => {
         { challenge: 'kro_chl_1', method: 'recovery_code', code: 'k7qw-3mzx' },
       ]),
     );
+  });
+
+  it('says that the app is switched off, also on an account with a passkey', async () => {
+    mount(['passkey', 'recovery_code'], [], { appOff: true });
+    await enterPassword();
+    expect(screen.getByText(/switched off after too many wrong ones/)).toBeDefined();
+  });
+
+  it('offers the passkey first where the browser has them, and alone when no code works', async () => {
+    vi.stubGlobal('PublicKeyCredential', () => undefined);
+    mount(['passkey', 'totp']);
+    await enterPassword();
+    const offer = { name: 'Sign in with a passkey' };
+    const [first] = screen.getAllByRole('button');
+    expect(first).toBe(screen.getByRole('button', offer));
+    cleanup();
+    mount(['passkey']);
+    await enterPassword();
+    expect(screen.getByRole('alert').textContent).toBe(
+      "Codes don't work for this account right now. Use your passkey.",
+    );
+    expect(screen.getByRole('button', offer)).toBeDefined();
   });
 
   it('says who can help when no kind of code works', async () => {

@@ -222,6 +222,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_Code_IncorrectInputs */
 /** @typedef {{}} Login_Code_LabelInputs */
 /** @typedef {{}} Login_Code_NoneInputs */
+/** @typedef {{}} Login_Code_Passkey_OnlyInputs */
 /** @typedef {{}} Login_Code_Recovery_HintInputs */
 /** @typedef {{}} Login_Code_Recovery_IncorrectInputs */
 /** @typedef {{}} Login_Code_Recovery_LabelInputs */
@@ -229,6 +230,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_OrInputs */
+/** @typedef {{}} Login_PasskeyInputs */
+/** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
@@ -3799,6 +3803,21 @@ export const login_code_none = /** @type {((inputs?: Login_Code_NoneInputs, opti
 /**
 * | output |
 * | --- |
+* | "Codes don't work for this account right now. Use your passkey." |
+*
+* @param {Login_Code_Passkey_OnlyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_passkey_only = /** @type {((inputs?: Login_Code_Passkey_OnlyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_Passkey_OnlyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_passkey_only(inputs)
+	if (locale === "cs") return __cs.login_code_passkey_only(inputs)
+	return __en.login_code_passkey_only(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Enter one of the recovery codes you saved. Each works once." |
 *
 * @param {Login_Code_Recovery_HintInputs} inputs
@@ -3900,6 +3919,51 @@ export const login_email = /** @type {((inputs?: Login_EmailInputs, options?: { 
 	if (locale === "sk") return __sk.login_email(inputs)
 	if (locale === "cs") return __cs.login_email(inputs)
 	return __en.login_email(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "or" |
+*
+* @param {Login_OrInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_or = /** @type {((inputs?: Login_OrInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_OrInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_or(inputs)
+	if (locale === "cs") return __cs.login_or(inputs)
+	return __en.login_or(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sign in with a passkey" |
+*
+* @param {Login_PasskeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_passkey = /** @type {((inputs?: Login_PasskeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_PasskeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_passkey(inputs)
+	if (locale === "cs") return __cs.login_passkey(inputs)
+	return __en.login_passkey(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That passkey didn't work. Try again or use another way to sign in." |
+*
+* @param {Login_Passkey_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_passkey_failed = /** @type {((inputs?: Login_Passkey_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Passkey_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_passkey_failed(inputs)
+	if (locale === "cs") return __cs.login_passkey_failed(inputs)
+	return __en.login_passkey_failed(inputs)
 });
 /**
 * | output |

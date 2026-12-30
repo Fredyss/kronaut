@@ -20,20 +20,15 @@ import {
 } from '../../../infrastructure/passkeys/request.ts';
 import { passkeySite, rpIdOf } from '../../../infrastructure/passkeys/site.ts';
 import { requireSession } from '../events.ts';
-import {
-  type ChallengeOf,
-  challengeHolds,
-  issueChallenge,
-} from '../one-time-tokens/passkey-challenge.ts';
-import { bindingOf, uuidBytes } from '../one-time-tokens/signed-token.ts';
+import { challengeHolds, issueChallenge } from '../one-time-tokens/passkey-challenge.ts';
+import { uuidBytes } from '../one-time-tokens/signed-token.ts';
 import type { AuthDeps } from '../routes.ts';
-import { accountBinding, type LockedAccount } from '../second-factor/account.ts';
+import type { LockedAccount } from '../second-factor/account.ts';
+import { confirmChallenge, readHolder } from './account-challenge.ts';
 import { countingPasskeys, type FoundPasskey, readPasskey } from './passkey-store.ts';
 import { recordPasskeyUsed, usePasskey } from './use-passkey.ts';
 
 export type CheckedPasskey = ReadAnswer<FoundPasskey>;
-
-type Holder = Pick<LockedAccount, 'userId' | 'passwordHash'>;
 
 const optionsRoute = defineRoute({
   id: 'auth.passkey_proof_options',
@@ -48,24 +43,6 @@ const optionsRoute = defineRoute({
     'Answers the request that the browser shows to the person, good for 5 minutes and one confirmation in this session. A password or factor change ends it early. Send what the browser answers as `passkey` to the route that asks for proof. 409 when no passkey of the person works at this address.',
   tags: ['auth'],
 });
-
-async function confirmChallenge(
-  trx: TenantDb,
-  holder: Holder,
-  { sessionId, now }: { readonly sessionId: string } & Pick<RequestContext, 'now'>,
-): Promise<ChallengeOf> {
-  const state = (await accountBinding(trx, holder)).toString('hex');
-  return { purpose: 'confirm', binding: bindingOf([state, sessionId].join('|')), now };
-}
-
-async function readHolder(trx: TenantDb, userId: string): Promise<Holder> {
-  const row = await trx
-    .selectFrom('users')
-    .select('password_hash')
-    .where('id', '=', userId)
-    .executeTakeFirst();
-  return { userId, passwordHash: row?.password_hash ?? null };
-}
 
 // Before any lock, like at sign-in. A browser may leave the user handle out when the request listed the passkeys.
 export async function checkPasskey(

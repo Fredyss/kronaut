@@ -33,7 +33,7 @@ interface Sent {
   readonly body: unknown;
 }
 
-type Replies = Readonly<Record<string, (body: unknown) => Response>>;
+type Replies = Readonly<Record<string, (body: unknown) => Response | Promise<Response>>>;
 
 function failure(status: number, code: string, path?: string, detail?: string): Response {
   const details = detail === undefined ? undefined : [{ path, code: detail }];
@@ -61,7 +61,7 @@ function mount(path: string, factor: Factor | null, replies: Replies = {}) {
       const text = await request.text();
       const body: unknown = text === '' ? null : JSON.parse(text);
       sent.push({ path: url.replace('/v1/auth/', ''), body });
-      return replies[url.replace('/v1/auth/', '')]?.(body) ?? failure(500, 'internal');
+      return (await replies[url.replace('/v1/auth/', '')]?.(body)) ?? failure(500, 'internal');
     },
   });
   const history = createMemoryHistory({ initialEntries: [path] });
@@ -80,7 +80,7 @@ function type(label: string, value: string): void {
   fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), { target: { value } });
 }
 
-async function click(name: string): Promise<void> {
+async function click(name: string | RegExp): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name }));
 }
 
@@ -102,7 +102,7 @@ afterEach(cleanup);
 describe('the setup page (AUTH-06)', () => {
   it('goes from the QR code to the recovery codes, which must be saved first', async () => {
     const { sent, history, become } = mount(
-      '/second-factor',
+      '/second-factor?add=app',
       { ...NONE, ...RIGHT },
       {
         'totp/start': () => Response.json(STARTED),
@@ -129,10 +129,51 @@ describe('the setup page (AUTH-06)', () => {
     await waitFor(() => expect(history.location.pathname).toBe('/'));
   });
 
+  it('goes back from the QR code to the choice, and forward to the same one', async () => {
+    const { history } = mount(
+      '/second-factor',
+      { ...NONE, ...RIGHT },
+      { 'totp/start': () => Response.json(STARTED) },
+    );
+    await click(/^Authenticator app/);
+    await click('Continue');
+    await screen.findByText(SECRET);
+    act(() => history.back());
+    expect(await screen.findByRole('button', { name: /^Authenticator app/ })).toBeTruthy();
+    expect(screen.queryByText(SECRET)).toBeNull();
+    act(() => history.forward());
+    expect(await screen.findByText(SECRET)).toBeTruthy();
+  });
+
+  it('keeps the QR code while the app is being stored, and then shows the codes', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const { history, sent } = mount(
+      '/second-factor',
+      { ...NONE, ...RIGHT },
+      {
+        'totp/start': () => Response.json(STARTED),
+        'totp/confirm': () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      },
+    );
+    await click(/^Authenticator app/);
+    await click('Continue');
+    await screen.findByText(SECRET);
+    type('Authenticator code', '123456');
+    await click('Turn on');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('totp/confirm'));
+    await act(async () => history.back());
+    expect(screen.getByText(SECRET)).toBeTruthy();
+    answer(Response.json({ recoveryCodes: CODES }));
+    expect(await screen.findByText(CODES[9] ?? '')).toBeTruthy();
+  });
+
   it('keeps the setup after a wrong code and starts again after an expired one', async () => {
     const answers = ['incorrect', 'setup_expired'];
     mount(
-      '/second-factor',
+      '/second-factor?add=app',
       { ...NONE, ...RIGHT },
       {
         'totp/start': () => Response.json(STARTED),
@@ -161,7 +202,7 @@ describe('the setup page (AUTH-06)', () => {
   });
 
   it('asks for the password and a code before it replaces an app', async () => {
-    const { sent, history } = mount('/second-factor', ON, {
+    const { sent, history } = mount('/second-factor?add=app', ON, {
       'totp/start': () => failure(422, 'unprocessable', 'body.password', 'incorrect'),
     });
     await prove('Continue');
@@ -175,7 +216,7 @@ describe('the setup page (AUTH-06)', () => {
 
   it('needs no proof right after signing in with a recovery code', async () => {
     const { sent } = mount(
-      '/second-factor',
+      '/second-factor?add=app',
       { ...ON, ...RIGHT },
       {
         'totp/start': () => Response.json(STARTED),
@@ -191,7 +232,7 @@ describe('the setup page (AUTH-06)', () => {
 describe('a right that ended meanwhile (AUTH-06)', () => {
   it('leads to the form for the password and code, without calling them wrong', async () => {
     const { become } = mount(
-      '/second-factor',
+      '/second-factor?add=app',
       { ...ON, ...RIGHT },
       {
         'totp/start': () => {
@@ -203,6 +244,15 @@ describe('a right that ended meanwhile (AUTH-06)', () => {
     await click('Continue');
     await screen.findByLabelText('Password', { selector: 'input' });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('a person with only stale passkeys (AUTH-07)', () => {
+  it('is told how to get the right, not offered a link that is never sent', async () => {
+    const stale = { ...NONE, state: 'stuck' as const, passkeys: { counting: 0, stale: 1 } };
+    mount('/second-factor', stale);
+    expect(await screen.findByText(/were made for another address/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Email me the link' })).toBeNull();
   });
 });
 
@@ -286,7 +336,7 @@ describe('the account page (AUTH-06)', () => {
     const { sent, become } = mount('/settings/account', ON, {
       'totp/remove': () => {
         become({ ...NONE, needed: false });
-        return new Response(null, { status: 204 });
+        return Response.json({ recoveryCodes: null });
       },
     });
     await click('Remove the app');

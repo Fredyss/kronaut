@@ -29,6 +29,8 @@ export interface LockedAccount {
   readonly counts: Readonly<Record<CodeKind, CodeCount>>;
 }
 
+export type Factors = Pick<LockedAccount, 'app' | 'passkeys' | 'secondFactor'>;
+
 const FACTOR_EVENTS = [
   'user.second_factor_added',
   'user.second_factor_replaced',
@@ -38,7 +40,7 @@ const FACTOR_EVENTS = [
 
 // The one place that says whether an account has a second factor. A stuck one opens nothing by itself, but it still
 // keeps the password alone from doing so.
-function secondFactorOf(
+export function secondFactorOf(
   app: AppState,
   { counting, stale }: Passkeys,
 ): LockedAccount['secondFactor'] {
@@ -103,11 +105,7 @@ async function readAppState(trx: TenantDb, userId: string): Promise<AppState> {
   return user.totp_off_at === null ? 'on' : 'off';
 }
 
-export async function readFactors(
-  trx: TenantDb,
-  userId: string,
-  rpId: string,
-): Promise<Pick<LockedAccount, 'app' | 'passkeys' | 'secondFactor'>> {
+export async function readFactors(trx: TenantDb, userId: string, rpId: string): Promise<Factors> {
   const app = await readAppState(trx, userId);
   const passkeys = await countPasskeys(trx, userId, rpId);
   return { app, passkeys, secondFactor: secondFactorOf(app, passkeys) };

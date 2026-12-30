@@ -1,49 +1,4 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{}} Factor_AppInputs */
-/** @typedef {{}} Factor_App_NoneInputs */
-/** @typedef {{}} Factor_App_OffInputs */
-/** @typedef {{}} Factor_App_OnInputs */
-/** @typedef {{}} Factor_Card_TitleInputs */
-/** @typedef {{}} Factor_CodesInputs */
-/** @typedef {{}} Factor_Codes_BodyInputs */
-/** @typedef {{}} Factor_Codes_CopiedInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Factor_Codes_LeftInputs */
-/** @typedef {{}} Factor_Codes_SavedInputs */
-/** @typedef {{}} Factor_Codes_TitleInputs */
-/** @typedef {{}} Factor_ContinueInputs */
-/** @typedef {{}} Factor_CopyInputs */
-/** @typedef {{}} Factor_Copy_FailedInputs */
-/** @typedef {{}} Factor_DoneInputs */
-/** @typedef {{}} Factor_DownloadInputs */
-/** @typedef {{}} Factor_IntroInputs */
-/** @typedef {{}} Factor_LaterInputs */
-/** @typedef {{}} Factor_Link_Open_BodyInputs */
-/** @typedef {{}} Factor_Link_SendInputs */
-/** @typedef {{}} Factor_Link_SentInputs */
-/** @typedef {{}} Factor_Link_UnsentInputs */
-/** @typedef {{}} Factor_Link_WaitInputs */
-/** @typedef {{}} Factor_Link_WhyInputs */
-/** @typedef {{}} Factor_Link_Wrong_PasswordInputs */
-/** @typedef {{}} Factor_NeededInputs */
-/** @typedef {{}} Factor_Open_AppInputs */
-/** @typedef {{}} Factor_Qr_LabelInputs */
-/** @typedef {{}} Factor_RemoveInputs */
-/** @typedef {{}} Factor_Remove_BodyInputs */
-/** @typedef {{}} Factor_Remove_LabelInputs */
-/** @typedef {{}} Factor_RemovedInputs */
-/** @typedef {{}} Factor_RenewInputs */
-/** @typedef {{}} Factor_Renew_BodyInputs */
-/** @typedef {{}} Factor_ReplaceInputs */
-/** @typedef {{}} Factor_Replace_BodyInputs */
-/** @typedef {{}} Factor_Replace_RightInputs */
-/** @typedef {{}} Factor_Replace_TitleInputs */
-/** @typedef {{}} Factor_Right_OverInputs */
-/** @typedef {{}} Factor_ScanInputs */
-/** @typedef {{}} Factor_Secret_LabelInputs */
-/** @typedef {{}} Factor_Set_UpInputs */
-/** @typedef {{}} Factor_Setup_ExpiredInputs */
-/** @typedef {{}} Factor_TitleInputs */
-/** @typedef {{}} Factor_Turn_OnInputs */
 /** @typedef {{}} Settings_Account_TitleInputs */
 /** @typedef {{}} Settings_Allow_ReviewersInputs */
 /** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
@@ -79,22 +34,8 @@
 /** @typedef {{}} Settings_Brand_Uses_WorkspaceInputs */
 /** @typedef {{}} Settings_Brands_EmptyInputs */
 /** @typedef {{}} Settings_Brands_TitleInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_CanceledInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_EvergreenInputs */
-/** @typedef {{}} Settings_Closed_KeepInputs */
-/** @typedef {{}} Settings_Closed_Not_FoundInputs */
-/** @typedef {{}} Settings_Closed_PasswordInputs */
-/** @typedef {{}} Settings_Closed_TitleInputs */
-/** @typedef {{}} Settings_Closed_Too_LateInputs */
-/** @typedef {{}} Settings_Closed_UndoInputs */
-/** @typedef {{}} Settings_Closed_Undo_BodyInputs */
-/** @typedef {{}} Settings_Closed_Undo_ConfirmInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_Undo_TitleInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_UndoneInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Settings_Closed_UntilInputs */
 /** @typedef {{}} Settings_ConflictInputs */
 /** @typedef {{}} Settings_DefaultsInputs */
-/** @typedef {{}} Settings_Display_NameInputs */
 /** @typedef {{}} Settings_Email_ApprovalsInputs */
 /** @typedef {{}} Settings_Email_Approvals_HintInputs */
 /** @typedef {{}} Settings_Email_ChannelsInputs */
@@ -201,23 +142,10 @@
 /** @typedef {{}} Settings_Groups_IntroInputs */
 /** @typedef {{}} Settings_Groups_TitleInputs */
 /** @typedef {{}} Settings_In_App_NoteInputs */
-/** @typedef {{}} Settings_Name_FailedInputs */
-/** @typedef {{}} Settings_Name_SavedInputs */
 /** @typedef {{}} Settings_Nav_LabelInputs */
 /** @typedef {{}} Settings_Networks_NavInputs */
 /** @typedef {{}} Settings_Not_RequiredInputs */
-/** @typedef {{}} Settings_Not_SetInputs */
-/** @typedef {{}} Settings_Password_ChangeInputs */
-/** @typedef {{}} Settings_Password_ChangedInputs */
-/** @typedef {{}} Settings_Password_CurrentInputs */
-/** @typedef {{}} Settings_Password_FailedInputs */
-/** @typedef {{}} Settings_Password_IncorrectInputs */
-/** @typedef {{}} Settings_Password_Or_Code_IncorrectInputs */
-/** @typedef {{}} Settings_Password_RepeatInputs */
-/** @typedef {{}} Settings_Password_Save_PasskeyInputs */
 /** @typedef {{}} Settings_Policy_TitleInputs */
-/** @typedef {{}} Settings_Preferences_TitleInputs */
-/** @typedef {{}} Settings_Profile_TitleInputs */
 /** @typedef {{}} Settings_Provider_Guides_HintInputs */
 /** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
@@ -406,7 +334,6 @@
 /** @typedef {{}} Settings_Tags_EmptyInputs */
 /** @typedef {{}} Settings_Tags_IntroInputs */
 /** @typedef {{}} Settings_Tags_TitleInputs */
-/** @typedef {{}} Settings_ThemeInputs */
 /** @typedef {{}} Settings_ToleranceInputs */
 /** @typedef {{}} Settings_Webhooks_NavInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Active_NoteInputs */
@@ -458,195 +385,8 @@
 /** @typedef {{}} Settings_Workspace_Apps_Status_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_TitleInputs */
 /** @typedef {{}} Settings_Workspace_Data_NavInputs */
-/** @typedef {{}} Theme_Option_DarkInputs */
-/** @typedef {{}} Theme_Option_LightInputs */
-/** @typedef {{}} Theme_Option_SystemInputs */
 import * as __paraglideRegistry from "../registry.js"
 
-
-export const factor_app = /** @type {(inputs: Factor_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Overovacia aplikácia`)
-};
-
-export const factor_app_none = /** @type {(inputs: Factor_App_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na prihlásenie vám teraz stačí heslo. Pridajte overovaciu aplikáciu, aby ukradnuté heslo nestačilo.`)
-};
-
-export const factor_app_off = /** @type {(inputs: Factor_App_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vypnutá po mnohých chybných kódoch. Znova ju zapnete prihlásením so záložným kódom.`)
-};
-
-export const factor_app_on = /** @type {(inputs: Factor_App_OnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zapnutá. Pri prihlásení zadávate kód z aplikácie.`)
-};
-
-export const factor_card_title = /** @type {(inputs: Factor_Card_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Druhý krok prihlásenia`)
-};
-
-export const factor_codes = /** @type {(inputs: Factor_CodesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Záložné kódy`)
-};
-
-export const factor_codes_body = /** @type {(inputs: Factor_Codes_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ak stratíte telefón, prihlásite sa jedným z týchto kódov. Každý platí len raz. Znova ich už neuvidíte, preto si ich odložte na bezpečné miesto mimo telefónu.`)
-};
-
-export const factor_codes_copied = /** @type {(inputs: Factor_Codes_CopiedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Záložné kódy sú skopírované`)
-};
-
-export const factor_codes_left = /** @type {(inputs: Factor_Codes_LeftInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Zostáva ${i?.count} kód`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Zostávajú ${i?.count} kódy`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Zostáva ${i?.count} kódu`);
-	return /** @type {LocalizedString} */ (`Zostáva ${i?.count} kódov`)
-};
-
-export const factor_codes_saved = /** @type {(inputs: Factor_Codes_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Mám ich uložené`)
-};
-
-export const factor_codes_title = /** @type {(inputs: Factor_Codes_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložte si záložné kódy`)
-};
-
-export const factor_continue = /** @type {(inputs: Factor_ContinueInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pokračovať`)
-};
-
-export const factor_copy = /** @type {(inputs: Factor_CopyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kopírovať`)
-};
-
-export const factor_copy_failed = /** @type {(inputs: Factor_Copy_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kopírovanie zlyhalo. Označte kódy a skopírujte ich ručne.`)
-};
-
-export const factor_done = /** @type {(inputs: Factor_DoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Hotovo`)
-};
-
-export const factor_download = /** @type {(inputs: Factor_DownloadInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Stiahnuť`)
-};
-
-export const factor_intro = /** @type {(inputs: Factor_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut si pri prihlásení vyžiada aj kód z aplikácie vo vašom telefóne. Pripravte si overovaciu aplikáciu. Potrvá to asi dve minúty.`)
-};
-
-export const factor_later = /** @type {(inputs: Factor_LaterInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Teraz nie`)
-};
-
-export const factor_link_open_body = /** @type {(inputs: Factor_Link_Open_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pokračujte zadaním hesla do Kronautu.`)
-};
-
-export const factor_link_send = /** @type {(inputs: Factor_Link_SendInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Poslať odkaz e-mailom`)
-};
-
-export const factor_link_sent = /** @type {(inputs: Factor_Link_SentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkaz je odoslaný. Otvorte ho do 15 minút a zadajte svoje heslo.`)
-};
-
-export const factor_link_unsent = /** @type {(inputs: Factor_Link_UnsentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`E-mail sa nepodarilo odoslať. Skúste to o minútu znova alebo požiadajte o odkaz toho, kto tento Kronaut prevádzkuje.`)
-};
-
-export const factor_link_wait = /** @type {(inputs: Factor_Link_WaitInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkaz sme práve poslali. O ďalší môžete požiadať o minútu.`)
-};
-
-export const factor_link_why = /** @type {(inputs: Factor_Link_WhyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Aby sme vedeli, že ste to vy, nastavenie sa začína odkazom z vášho e-mailu.`)
-};
-
-export const factor_link_wrong_password = /** @type {(inputs: Factor_Link_Wrong_PasswordInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Heslo nie je správne.`)
-};
-
-export const factor_needed = /** @type {(inputs: Factor_NeededInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vaša rola druhý krok vyžaduje, preto aplikáciu môžete vymeniť, ale nie odstrániť.`)
-};
-
-export const factor_open_app = /** @type {(inputs: Factor_Open_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Otvoriť v aplikácii v tomto telefóne`)
-};
-
-export const factor_qr_label = /** @type {(inputs: Factor_Qr_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`QR kód pre overovaciu aplikáciu`)
-};
-
-export const factor_remove = /** @type {(inputs: Factor_RemoveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odstrániť aplikáciu`)
-};
-
-export const factor_remove_body = /** @type {(inputs: Factor_Remove_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na prihlásenie bude znova stačiť heslo. Záložné kódy zmažeme a ostatné zariadenia odhlásime.`)
-};
-
-export const factor_remove_label = /** @type {(inputs: Factor_Remove_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Prihlasovať sa len heslom`)
-};
-
-export const factor_removed = /** @type {(inputs: Factor_RemovedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Overovacia aplikácia je odstránená. Ostatné zariadenia sú odhlásené.`)
-};
-
-export const factor_renew = /** @type {(inputs: Factor_RenewInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vytvoriť nové kódy`)
-};
-
-export const factor_renew_body = /** @type {(inputs: Factor_Renew_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Dostanete desať nových záložných kódov. Staré prestanú platiť.`)
-};
-
-export const factor_replace = /** @type {(inputs: Factor_ReplaceInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vymeniť`)
-};
-
-export const factor_replace_body = /** @type {(inputs: Factor_Replace_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zadajte heslo a kód z aplikácie, ktorú používate teraz. Stará aplikácia aj staré záložné kódy fungujú, kým výmenu nedokončíte.`)
-};
-
-export const factor_replace_right = /** @type {(inputs: Factor_Replace_RightInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Prihlásili ste sa záložným kódom, preto si teraz môžete nastaviť novú aplikáciu. Stará prestane fungovať, keď výmenu dokončíte.`)
-};
-
-export const factor_replace_title = /** @type {(inputs: Factor_Replace_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Výmena overovacej aplikácie`)
-};
-
-export const factor_right_over = /** @type {(inputs: Factor_Right_OverInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Čas na nastavenie vypršal. Požiadajte o nový odkaz.`)
-};
-
-export const factor_scan = /** @type {(inputs: Factor_ScanInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Naskenujte tento kód v overovacej aplikácii a zadajte číslo, ktoré ukáže.`)
-};
-
-export const factor_secret_label = /** @type {(inputs: Factor_Secret_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nedá sa naskenovať? Zadajte do aplikácie tento kľúč:`)
-};
-
-export const factor_set_up = /** @type {(inputs: Factor_Set_UpInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nastaviť`)
-};
-
-export const factor_setup_expired = /** @type {(inputs: Factor_Setup_ExpiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nastavenie vypršalo. Začnite znova.`)
-};
-
-export const factor_title = /** @type {(inputs: Factor_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pridajte si druhý krok`)
-};
-
-export const factor_turn_on = /** @type {(inputs: Factor_Turn_OnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zapnúť`)
-};
 
 export const settings_account_title = /** @type {(inputs: Settings_Account_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Účet`)
@@ -796,76 +536,12 @@ export const settings_brands_title = /** @type {(inputs: Settings_Brands_TitleIn
 	return /** @type {LocalizedString} */ (`Výnimky pre značky`)
 };
 
-export const settings_closed_canceled = /** @type {(inputs: Settings_Closed_CanceledInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Zrušil sa ${i?.count} príspevok. Môžete ho vrátiť medzi koncepty a znova naplánovať.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Zrušili sa ${i?.count} príspevky. Môžete ich vrátiť medzi koncepty a znova naplánovať.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Zrušilo sa ${i?.count} príspevku. Môžete ich vrátiť medzi koncepty a znova naplánovať.`);
-	return /** @type {LocalizedString} */ (`Zrušilo sa ${i?.count} príspevkov. Môžete ich vrátiť medzi koncepty a znova naplánovať.`)
-};
-
-export const settings_closed_evergreen = /** @type {(inputs: Settings_Closed_EvergreenInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasový. Na danom kanáli sa nezopakuje, kým nebude späť medzi konceptmi.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Z toho ${i?.count} sú nadčasové. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.`);
-	return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.`)
-};
-
-export const settings_closed_keep = /** @type {(inputs: Settings_Closed_KeepInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nechať zatvorený`)
-};
-
-export const settings_closed_not_found = /** @type {(inputs: Settings_Closed_Not_FoundInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tento priestor sa odtiaľto nedá znova otvoriť.`)
-};
-
-export const settings_closed_password = /** @type {(inputs: Settings_Closed_PasswordInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na opätovné otvorenie priestoru treba zadať heslo.`)
-};
-
-export const settings_closed_title = /** @type {(inputs: Settings_Closed_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zatvorené pracovné priestory`)
-};
-
-export const settings_closed_too_late = /** @type {(inputs: Settings_Closed_Too_LateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uplynulo 7 dní, tento priestor sa už nedá znova otvoriť.`)
-};
-
-export const settings_closed_undo = /** @type {(inputs: Settings_Closed_UndoInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zrušiť odstránenie`)
-};
-
-export const settings_closed_undo_body = /** @type {(inputs: Settings_Closed_Undo_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Členovia, API kľúče a odkazy na posúdenie budú opäť fungovať. Príspevky, ktoré boli naplánované, zostanú zrušené a zdroje RSS pozastavené, kým ich neobnovíte.`)
-};
-
-export const settings_closed_undo_confirm = /** @type {(inputs: Settings_Closed_Undo_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Znova otvoriť`)
-};
-
-export const settings_closed_undo_title = /** @type {(inputs: Settings_Closed_Undo_TitleInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Znova otvoriť ${i?.name}?`)
-};
-
-export const settings_closed_undone = /** @type {(inputs: Settings_Closed_UndoneInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Priestor ${i?.name} je znova otvorený.`)
-};
-
-export const settings_closed_until = /** @type {(inputs: Settings_Closed_UntilInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Odstráni sa po ${i?.when}`)
-};
-
 export const settings_conflict = /** @type {(inputs: Settings_ConflictInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nastavenia medzitým zmenil niekto iný. Zobrazuje sa najnovšia verzia.`)
 };
 
 export const settings_defaults = /** @type {(inputs: Settings_DefaultsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zatiaľ nič nie je uložené: zobrazujú sa predvolené hodnoty.`)
-};
-
-export const settings_display_name = /** @type {(inputs: Settings_Display_NameInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Meno`)
 };
 
 export const settings_email_approvals = /** @type {(inputs: Settings_Email_ApprovalsInputs) => LocalizedString} */ () => {
@@ -1304,14 +980,6 @@ export const settings_in_app_note = /** @type {(inputs: Settings_In_App_NoteInpu
 	return /** @type {LocalizedString} */ (`Upozornenia v aplikácii sa vždy zobrazia pod zvončekom.`)
 };
 
-export const settings_name_failed = /** @type {(inputs: Settings_Name_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Meno sa neuložilo. Skúste to znova.`)
-};
-
-export const settings_name_saved = /** @type {(inputs: Settings_Name_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Meno je uložené.`)
-};
-
 export const settings_nav_label = /** @type {(inputs: Settings_Nav_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sekcie nastavení`)
 };
@@ -1324,52 +992,8 @@ export const settings_not_required = /** @type {(inputs: Settings_Not_RequiredIn
 	return /** @type {LocalizedString} */ (`Schválenie sa nevyžaduje`)
 };
 
-export const settings_not_set = /** @type {(inputs: Settings_Not_SetInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nenastavené`)
-};
-
-export const settings_password_change = /** @type {(inputs: Settings_Password_ChangeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zmeniť heslo`)
-};
-
-export const settings_password_changed = /** @type {(inputs: Settings_Password_ChangedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Heslo je zmenené. Ostatné zariadenia boli odhlásené.`)
-};
-
-export const settings_password_current = /** @type {(inputs: Settings_Password_CurrentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Súčasné heslo`)
-};
-
-export const settings_password_failed = /** @type {(inputs: Settings_Password_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Heslo sa nezmenilo. Skúste to znova.`)
-};
-
-export const settings_password_incorrect = /** @type {(inputs: Settings_Password_IncorrectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Súčasné heslo nie je správne.`)
-};
-
-export const settings_password_or_code_incorrect = /** @type {(inputs: Settings_Password_Or_Code_IncorrectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Súčasné heslo alebo kód nie je správny.`)
-};
-
-export const settings_password_repeat = /** @type {(inputs: Settings_Password_RepeatInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zopakujte nové heslo`)
-};
-
-export const settings_password_save_passkey = /** @type {(inputs: Settings_Password_Save_PasskeyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložiť s prístupovým kľúčom`)
-};
-
 export const settings_policy_title = /** @type {(inputs: Settings_Policy_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pravidlá schvaľovania`)
-};
-
-export const settings_preferences_title = /** @type {(inputs: Settings_Preferences_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Predvoľby`)
-};
-
-export const settings_profile_title = /** @type {(inputs: Settings_Profile_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Profil`)
 };
 
 export const settings_provider_guides_hint = /** @type {(inputs: Settings_Provider_Guides_HintInputs) => LocalizedString} */ () => {
@@ -2149,10 +1773,6 @@ export const settings_tags_title = /** @type {(inputs: Settings_Tags_TitleInputs
 	return /** @type {LocalizedString} */ (`Štítky`)
 };
 
-export const settings_theme = /** @type {(inputs: Settings_ThemeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vzhľad`)
-};
-
 export const settings_tolerance = /** @type {(inputs: Settings_ToleranceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Povolený posun po schválení (v minútach)`)
 };
@@ -2355,16 +1975,4 @@ export const settings_workspace_apps_title = /** @type {(inputs: Settings_Worksp
 
 export const settings_workspace_data_nav = /** @type {(inputs: Settings_Workspace_Data_NavInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Údaje pracovného priestoru`)
-};
-
-export const theme_option_dark = /** @type {(inputs: Theme_Option_DarkInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tmavý`)
-};
-
-export const theme_option_light = /** @type {(inputs: Theme_Option_LightInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Svetlý`)
-};
-
-export const theme_option_system = /** @type {(inputs: Theme_Option_SystemInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Podľa systému`)
 };

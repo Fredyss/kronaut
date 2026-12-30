@@ -10,15 +10,13 @@ import {
 } from '../one-time-tokens/signed-token.ts';
 import { accountBinding, type LockedAccount } from './account.ts';
 import { base32, RFC_4648 } from './base32.ts';
+import type { Ground } from './setup-ground.ts';
 
 const SETUP = { prefix: TOKEN_PREFIX.totpSetup, ttlSeconds: 10 * 60 } as const;
 const SEED_BYTES = 20;
 const SEED = /^[A-Za-z0-9_-]{27}$/;
 
 export const SETUP_MAX_LENGTH = SIGNED_TOKEN_MAX_LENGTH + 32;
-
-// What allowed the setup to start: password and code, or the 15-minute right of the session.
-export type Ground = 'proof' | 'right';
 
 export interface PendingOf {
   readonly account: LockedAccount;

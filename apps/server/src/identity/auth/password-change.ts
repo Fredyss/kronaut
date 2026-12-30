@@ -19,7 +19,8 @@ import {
   samePassword,
   verifyPassword,
 } from './password.ts';
-import { oneProofAtATime, PasskeyProof, type Proof, readProof, SessionCode } from './proof.ts';
+import { oneProofAtATime, type Proof, readProof } from './proof.ts';
+import { PasskeyProof, SessionCode } from './proof-body.ts';
 import { actorOf, lockForSession, markReauthenticated, refuseProof } from './reauth.ts';
 import { type RenewedSession, renewSession, setRenewedCookie } from './renew-session.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';

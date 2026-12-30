@@ -147,6 +147,12 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'identity/auth/oauth/connected/connected.db.test.ts': {
     'agent_auth.connected_revoke': 'grant.revoked',
   },
+  'identity/auth/passkeys/adding.db.test.ts': {
+    'auth.passkey_add': 'user.second_factor_added',
+  },
+  'identity/auth/passkeys/managing.db.test.ts': {
+    'auth.passkey_remove': 'user.second_factor_removed',
+  },
   'identity/auth/passkeys/sign-in.db.test.ts': {
     'auth.login_passkey': 'auth.login_succeeded',
   },
@@ -228,6 +234,8 @@ const NOT_RECORDED: Readonly<Record<string, string>> = {
   'agent_auth.consent': 'issues a short-lived code; agent_auth.token records the grant',
   'agent_auth.register': 'registers a client that can do nothing until a person connects it',
   'auth.login_passkey_options': 'stores nothing; auth.login_passkey records the sign-in',
+  'auth.passkey_options': 'stores nothing; auth.passkey_add records the new passkey',
+  'auth.passkey_rename': "changes only the name of the caller's own passkey",
   'auth.passkey_proof_options': 'stores nothing; the route that takes the proof records it',
   'auth.logout': "ends only the caller's own session",
   'auth.me_update': "changes only the caller's own name or language",

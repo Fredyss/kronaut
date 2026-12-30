@@ -101,7 +101,7 @@ export function AppShell() {
         {workspace !== undefined && isManager(workspace.role) ? (
           <RestorePauseNotice workspaceId={workspace.id} />
         ) : null}
-        {me.secondFactor?.needed && me.secondFactor.totp === 'none' ? (
+        {me.secondFactor?.needed && me.secondFactor.state !== 'working' ? (
           <Suspense>
             <SecondFactorBar userId={me.user.id} />
           </Suspense>

@@ -3,7 +3,7 @@ import { createApiClient } from '@kronaut/sdk';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
 import { ME_KEY } from '../../base/api/me.ts';
@@ -18,6 +18,8 @@ const ANSWER = {
 };
 const DONE = () => new Response(null, { status: 204 });
 
+let queryClient: QueryClient;
+
 afterEach(() => {
   cleanup();
   vi.mocked(startAuthentication).mockReset();
@@ -31,7 +33,7 @@ const refused = (path: string, code: string) => () =>
 
 function mount(factor: object, reply: () => Response = DONE): unknown[] {
   const changes: unknown[] = [];
-  const queryClient = new QueryClient();
+  queryClient = new QueryClient();
   queryClient.setQueryData(ME_KEY, { secondFactor: factor });
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -124,6 +126,16 @@ describe('changing the password with a passkey (AUTH-07)', () => {
         { currentPassword: 'old password', newPassword: NEXT, code: '123456' },
       ]),
     );
+  });
+
+  it('goes back to the passkey when wrong codes switched the app off meanwhile', async () => {
+    mount(keyed('on'));
+    fireEvent.click(button('Use password and code'));
+    act(() => {
+      queryClient.setQueryData(ME_KEY, { secondFactor: keyed('off') });
+    });
+    await screen.findByRole('button', { name: 'Save with a passkey' });
+    expect(screen.queryByLabelText('Current password')).toBeNull();
   });
 
   it('explains the way back when every passkey is for another address', () => {

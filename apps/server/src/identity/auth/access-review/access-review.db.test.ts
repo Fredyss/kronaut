@@ -208,7 +208,7 @@ describe('checking keys and agents after a sign-in change (AUTH-06)', () => {
     expect(await due(who.cookie)).toBe(false);
     rig.tick({ seconds: 60 });
     const removed = await post(rig, 'totp/remove', proof(replacement.secret), who.cookie);
-    expect(removed.status).toBe(204);
+    expect(removed.status).toBe(200);
     expect(await due(who.cookie)).toBe(true);
     expect(await confirmAll(who.cookie)).toBe(204);
     await rig.rows(sql`select second_factor_clear(${who.id})`);
@@ -260,6 +260,18 @@ describe('checking keys and agents after a sign-in change (AUTH-06)', () => {
     await madeMinutesLater(who.id, 1);
     expect(await due(who.cookie)).toBe(true);
     expect((await listed(who.cookie)).map(({ id }) => id)).toEqual([later]);
+  });
+
+  it('asks nothing after a second way to sign in, which ended no session', async () => {
+    const who = await owner('further');
+    await addKey(who.workspaceId, who.id);
+    const added = (detail: object) =>
+      rig.rows(sql`insert into security_events (user_id, kind, detail) values
+        (${who.id}, 'user.second_factor_added', ${JSON.stringify(detail)}::jsonb)`);
+    await added({ factor: 'passkey', further: true });
+    expect(await due(who.cookie)).toBe(false);
+    await added({ factor: 'passkey' });
+    expect(await due(who.cookie)).toBe(true);
   });
 
   it('asks nothing after a first password and a first key', async () => {
