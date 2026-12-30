@@ -1,0 +1,333 @@
+// @vitest-environment happy-dom
+import { createApiClient } from '@kronaut/sdk';
+import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App, createApp } from '../../app.tsx';
+import type { Me } from '../../base/api/me.ts';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
+import { hostWarning } from './passkey-step.tsx';
+
+vi.mock('@simplewebauthn/browser', () => ({
+  startAuthentication: vi.fn(),
+  startRegistration: vi.fn(),
+}));
+
+type Factor = Me['secondFactor'];
+
+const NONE: Factor = {
+  ...{ state: 'none', totp: 'none', recoveryCodesLeft: 0, needed: true, setupUntil: null },
+  passkeys: { counting: 0, stale: 0 },
+};
+const APP: Factor = { ...NONE, state: 'working', totp: 'on', recoveryCodesLeft: 10 };
+const KEY: Factor = { ...APP, totp: 'none', passkeys: { counting: 1, stale: 0 } };
+const BOTH: Factor = { ...KEY, totp: 'on' };
+const RIGHT = { setupUntil: '2099-01-01T00:00:00Z' };
+const CODES = Array.from({ length: 10 }, (_, n) => `ABCD-EFGH-JKMN-000${n}`);
+const MADE = {
+  ...{ id: 'new', rawId: 'new', type: 'public-key' as const },
+  response: { clientDataJSON: 'data', attestationObject: 'made', transports: ['internal'] },
+};
+const SIGNED = {
+  ...{ id: 'key', rawId: 'key', type: 'public-key' as const },
+  response: { clientDataJSON: 'data', authenticatorData: 'device', signature: 'signed' },
+};
+const PHONE = {
+  ...{ id: 'pky_1', name: 'Phone', createdAt: '2026-12-03T10:00:00Z' },
+  ...{ lastUsedAt: '2026-12-29T10:00:00Z', synced: true, state: 'counts' },
+};
+const OLD = { ...PHONE, id: 'pky_2', name: 'Old', lastUsedAt: null, state: 'other_host' };
+
+type Replies = Readonly<Record<string, () => Response>>;
+
+interface Mounted {
+  readonly factor: Factor;
+  readonly items?: readonly object[];
+  readonly host?: string | null;
+  readonly replies?: Replies;
+}
+
+function failure(status: number, code: string, path = '', detail = ''): Response {
+  const error = { code, message: '', details: [{ path, code: detail }] };
+  return Response.json({ error }, { status });
+}
+
+const ASKED: Replies = {
+  'passkeys/options': () => Response.json({ options: { challenge: 'new one' } }),
+  'passkey-proof/options': () => Response.json({ options: { challenge: 'proof' } }),
+};
+
+function mount(path: string, { factor, items = [], host = 'k.example.test', replies }: Mounted) {
+  const sent: { readonly path: string; readonly body: unknown }[] = [];
+  let current = factor;
+  const client = createApiClient({
+    baseUrl: 'http://kronaut.test',
+    fetch: async (input) => {
+      const request = input as Request;
+      const url = new URL(request.url).pathname.replace('/v1/auth/', '');
+      if (request.method !== 'GET') {
+        const text = await request.text();
+        sent.push({ path: url, body: text === '' ? null : JSON.parse(text) });
+        return { ...ASKED, ...replies }[url]?.() ?? failure(500, 'internal');
+      }
+      if (url === 'passkeys') return Response.json({ host, items });
+      if (url !== '/v1/me') return failure(404, 'not_found');
+      return Response.json({
+        user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
+        secondFactor: current,
+        workspaces: [],
+      });
+    },
+  });
+  const history = createMemoryHistory({ initialEntries: [path] });
+  const { router, queryClient } = createApp(client, history);
+  render(<App router={router} queryClient={queryClient} client={client} />);
+  const become = (next: Factor) => {
+    current = next;
+  };
+  return { history, sent, become };
+}
+
+async function click(name: string | RegExp): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name }));
+}
+
+const alertText = async () => (await screen.findByRole('alert')).textContent;
+
+warmUp(async () => {
+  mount('/settings/account', { factor: NONE });
+  await screen.findByRole('heading', { name: 'Account', level: 2 }, COLD);
+  cleanup();
+  mount('/second-factor', { factor: NONE });
+  await screen.findByRole('button', { name: 'Email me the link' }, COLD);
+});
+
+beforeEach(() => {
+  vi.stubGlobal('PublicKeyCredential', () => undefined);
+  vi.mocked(startRegistration).mockResolvedValue({ ...MADE, clientExtensionResults: {} } as never);
+  vi.mocked(startAuthentication).mockResolvedValue({ ...SIGNED, clientExtensionResults: {} });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+});
+
+describe('adding the first passkey (AUTH-07)', () => {
+  it('goes from the choice to the recovery codes', async () => {
+    const { sent, history, become } = mount('/second-factor', {
+      factor: { ...NONE, ...RIGHT },
+      replies: {
+        passkeys: () => {
+          become(KEY);
+          return Response.json({ id: 'pky_1', recoveryCodes: CODES });
+        },
+      },
+    });
+    await click(/^Passkey \(recommended\)/);
+    const name = (await screen.findByLabelText('Name of the passkey')) as HTMLInputElement;
+    expect(name.value).toBe('Passkey 1');
+    await click('Create the passkey');
+    await screen.findByText(CODES[9] ?? '');
+    expect(startRegistration).toHaveBeenCalledWith({ optionsJSON: { challenge: 'new one' } });
+    expect(sent).toEqual([
+      { path: 'passkeys/options', body: {} },
+      { path: 'passkeys', body: { name: 'Passkey 1', passkey: MADE } },
+    ]);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
+    await click('Done');
+    await waitFor(() => expect(history.location.pathname).toBe('/'));
+  });
+
+  it('asks for a new challenge after a closed window, and names a passkey that is there', async () => {
+    const { sent } = mount('/second-factor?add=passkey', { factor: { ...NONE, ...RIGHT } });
+    const exists = Object.assign(new Error('there'), { name: 'InvalidStateError' });
+    vi.mocked(startRegistration).mockRejectedValueOnce(new Error('closed'));
+    vi.mocked(startRegistration).mockRejectedValueOnce(exists);
+    await click('Create the passkey');
+    expect(await alertText()).toBe("The passkey wasn't created. Try again.");
+    await click('Create the passkey');
+    await screen.findByText('This device already has a passkey for your account.');
+    expect(sent.map(({ path }) => path)).toEqual(['passkeys/options', 'passkeys/options']);
+  });
+
+  it.each([
+    ['passkey_unsupported', /doesn't accept/],
+    ['passkey_refused', /can't be added/],
+  ])('explains %s', async (code, text) => {
+    const passkeys = () => failure(422, 'unprocessable', 'body.passkey', code);
+    const factor = { ...NONE, ...RIGHT };
+    mount('/second-factor?add=passkey', { factor, replies: { passkeys } });
+    await click('Create the passkey');
+    expect(await alertText()).toMatch(text);
+  });
+
+  it('starts again when the setup has expired', async () => {
+    const passkeys = () => failure(422, 'unprocessable', 'body.passkey', 'setup_expired');
+    const factor = { ...NONE, ...RIGHT };
+    mount('/second-factor?add=passkey', { factor, replies: { passkeys } });
+    await click('Create the passkey');
+    expect(await alertText()).toBe('The setup has expired. Start again.');
+  });
+
+  it.each([
+    ['the browser has none', 'k.example.test', false, /^Passkey.*This browser doesn't support/],
+    ['the address has no HTTPS or name', null, true, /^Passkey.*need a web address with HTTPS/],
+  ])('offers only the app when %s', async (_case, host, supported, name) => {
+    if (!supported) vi.unstubAllGlobals();
+    mount('/second-factor?add=passkey', { factor: { ...NONE, ...RIGHT }, host });
+    const offer = (await screen.findByRole('button', { name })) as HTMLButtonElement;
+    expect(offer.disabled).toBe(true);
+    await click(/^Authenticator app/);
+    expect(await screen.findByText(/^Kronaut will ask for a code from an app/)).toBeTruthy();
+  });
+
+  it.each([
+    ['example.com', /^This Kronaut runs right on example\.com.*app\.example\.com/],
+    ['app.example.com', /^Passkeys work only.*If app\.example\.com is your whole domain/],
+    ['a.b.example.com', null],
+    ['localhost', null],
+    [null, null],
+  ])('warns before the first one on %s', (host, text) => {
+    const warning = hostWarning(host);
+    if (text === null) expect(warning).toBeNull();
+    else expect(warning).toMatch(text);
+  });
+
+  it('shows that warning only while no passkey counts', async () => {
+    const factor = { ...NONE, ...RIGHT };
+    mount('/second-factor?add=passkey', { factor, host: 'example.com', items: [OLD] });
+    expect((await screen.findByRole('note')).textContent).toMatch(/example\.com/);
+    cleanup();
+    mount('/second-factor?add=passkey', { factor, host: 'example.com', items: [PHONE] });
+    expect(await screen.findByDisplayValue('Passkey 2')).toBeTruthy();
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+});
+
+describe('adding a passkey beside another second factor (AUTH-07)', () => {
+  it('asks for proof first and shows no codes', async () => {
+    const passkeys = () => Response.json({ id: 'pky_1', recoveryCodes: null });
+    const { sent, history } = mount('/second-factor?add=passkey', {
+      ...{ factor: APP, replies: { passkeys } },
+    });
+    fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.change(screen.getByLabelText('Authenticator code'), { target: { value: '123456' } });
+    await click('Continue');
+    await click('Create the passkey');
+    await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
+    expect(sent.map(({ path }) => path)).toEqual(['passkeys/options', 'passkeys']);
+    expect(sent[0]?.body).toEqual({ password: 'secret', code: '123456' });
+  });
+
+  it('takes a passkey as proof, and says when there are ten', async () => {
+    const options = () => failure(409, 'conflict');
+    const { sent } = mount('/second-factor?add=passkey', {
+      ...{ factor: KEY, items: [PHONE], replies: { 'passkeys/options': options } },
+    });
+    await click('Continue');
+    expect(await alertText()).toBe('You already have ten passkeys. Remove one first.');
+    expect(sent.at(-1)).toEqual({ path: 'passkeys/options', body: { passkey: SIGNED } });
+  });
+
+  it('points a person who came in with a recovery code to what they lost', async () => {
+    const passkeys = () => Response.json({ id: 'pky_1', recoveryCodes: null });
+    const { history } = mount('/second-factor?add=passkey', {
+      ...{ factor: { ...APP, ...RIGHT }, replies: { passkeys } },
+    });
+    await click('Create the passkey');
+    await screen.findByRole('heading', { name: 'Did you lose a device?' });
+    await click('Go to the settings');
+    await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
+  });
+});
+
+describe('the passkeys on the account page (AUTH-07)', () => {
+  it('lists them with their dates, and says which one works no more', async () => {
+    const factor = { ...KEY, passkeys: { counting: 1, stale: 1 } };
+    mount('/settings/account', { factor, items: [PHONE, OLD] });
+    await screen.findByText(
+      'Added Dec 3, 2026 · last used Dec 29, 2026 · copied by your password manager',
+    );
+    expect(screen.getByText(/^Made for another address/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Rename Old' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove Old' })).toBeTruthy();
+  });
+
+  it('renames one with a passkey as proof', async () => {
+    const rename = () => new Response(null, { status: 204 });
+    const { sent } = mount('/settings/account', {
+      ...{ factor: KEY, items: [PHONE], replies: { 'passkeys/pky_1': rename } },
+    });
+    await click('Rename Phone');
+    fireEvent.change(await screen.findByLabelText('Name of the passkey'), {
+      target: { value: 'Laptop' },
+    });
+    await click('Rename');
+    await screen.findByText('Passkey renamed');
+    expect(sent.at(-1)).toEqual({
+      path: 'passkeys/pky_1',
+      body: { passkey: SIGNED, name: 'Laptop' },
+    });
+  });
+
+  it('shows the new recovery codes when another one stays, also once the row is gone', async () => {
+    const items = [PHONE];
+    const { become } = mount('/settings/account', {
+      ...{ factor: BOTH, items },
+      replies: {
+        'passkeys/pky_1/remove': () => {
+          items.length = 0;
+          become(APP);
+          return Response.json({ recoveryCodes: CODES });
+        },
+      },
+    });
+    await click('Remove Phone');
+    expect(await screen.findByText(/^It will no longer sign you in/)).toBeTruthy();
+    await click('Remove');
+    await screen.findByText(CODES[0] ?? '');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
+    await click('Done');
+    expect(await screen.findByText(/^You have no passkey yet/)).toBeTruthy();
+  });
+
+  it('keeps the last one of a person whose role needs it', async () => {
+    mount('/settings/account', { factor: KEY, items: [PHONE] });
+    await click('Remove Phone');
+    expect(await screen.findByText(/^Your role needs a second step/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirm with a passkey' })).toBeNull();
+  });
+
+  it('says that the password alone opens the account after the last one', async () => {
+    mount('/settings/account', { factor: { ...KEY, needed: false }, items: [PHONE] });
+    await click('Remove Phone');
+    expect(await screen.findByText(/^Your password alone will open/)).toBeTruthy();
+  });
+
+  it('lets the app go while a passkey stays, and says what happens', async () => {
+    mount('/settings/account', { factor: BOTH, items: [PHONE] });
+    await click('Remove the app');
+    expect(await screen.findByText(/Your passkeys keep working/)).toBeTruthy();
+  });
+
+  it('says why none can be added on this address', async () => {
+    mount('/settings/account', { factor: APP, host: null });
+    expect(await screen.findByText(/^Passkeys need a web address with HTTPS/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Add a passkey' })).toBeNull();
+  });
+});
+
+describe('the bar above the app (AUTH-07)', () => {
+  it.each([
+    [KEY, false],
+    [{ ...NONE, state: 'stuck' as const, passkeys: { counting: 0, stale: 1 } }, true],
+  ])('asks only a person without a working second step', async (factor, shown) => {
+    mount('/settings/account', { factor });
+    await screen.findByRole('heading', { name: 'Ways to sign in' });
+    const bar = { name: 'Add a second step to your sign-in' };
+    if (shown) expect(await screen.findByRole('complementary', bar)).toBeTruthy();
+    else expect(screen.queryByRole('complementary', bar)).toBeNull();
+  });
+});

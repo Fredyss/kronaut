@@ -309,6 +309,7 @@ export type AuthLoginResponses = {
         status: 'signed_in';
         userId: string;
     } | {
+        appOff: boolean;
         challenge: string;
         methods: Array<'passkey' | 'totp' | 'recovery_code'>;
         status: 'code_required';

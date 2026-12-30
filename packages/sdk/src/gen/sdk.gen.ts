@@ -94,7 +94,7 @@ export const agentAuthToken = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Sign in with email and password
  *
- * Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names what works now; it is empty when only the operator can help. `passkey` means `POST /v1/auth/login/passkey`, which needs no challenge from here.
+ * Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names what works now; it is empty when only the operator can help. `appOff` says that the account has an authenticator app whose codes were switched off after too many wrong ones. `passkey` means `POST /v1/auth/login/passkey`, which needs no challenge from here.
  */
 export const authLogin = <ThrowOnError extends boolean = true>(options: Options<AuthLoginData, ThrowOnError>): RequestResult<AuthLoginResponses, AuthLoginErrors, ThrowOnError> => (options.client ?? client).post<AuthLoginResponses, AuthLoginErrors, ThrowOnError>({
     url: '/v1/auth/login',

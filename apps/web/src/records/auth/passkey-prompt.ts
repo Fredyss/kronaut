@@ -12,19 +12,9 @@ export function usePasskeyPrompt() {
   return useMutation({
     gcTime: 0,
     mutationFn: async (): Promise<PasskeyProof> => {
-      const { startAuthentication } = await import('./passkey-browser.ts');
+      const { askForPasskey } = await import('./passkey-browser.ts');
       const { data } = await authPasskeyProofOptions({ client });
-      const { id, rawId, type, response } = await startAuthentication({
-        optionsJSON: data.options,
-      });
-      const { clientDataJSON, authenticatorData, signature, userHandle } = response;
-      const signed = { clientDataJSON, authenticatorData, signature };
-      return {
-        passkey: {
-          ...{ id, rawId, type },
-          response: userHandle === undefined ? signed : { ...signed, userHandle },
-        },
-      };
+      return { passkey: await askForPasskey(data.options) };
     },
     onError: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
   });

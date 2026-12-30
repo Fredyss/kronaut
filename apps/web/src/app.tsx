@@ -137,6 +137,8 @@ const agentConsentRoute = createRoute({
 const secondFactorRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/second-factor',
+  validateSearch: ({ add }: Record<string, unknown>): { readonly add?: 'passkey' | 'app' } =>
+    add === 'passkey' || add === 'app' ? { add } : {},
   component: lazyRouteComponent(
     () => import('./routes/settings/settings-second-factor.tsx'),
     'SecondFactorPage',

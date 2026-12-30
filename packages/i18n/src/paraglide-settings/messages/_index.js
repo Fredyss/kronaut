@@ -2,9 +2,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Factor_AppInputs */
+/** @typedef {{}} Factor_App_AbsentInputs */
+/** @typedef {{}} Factor_App_AddedInputs */
 /** @typedef {{}} Factor_App_NoneInputs */
 /** @typedef {{}} Factor_App_OffInputs */
 /** @typedef {{}} Factor_App_OnInputs */
+/** @typedef {{}} Factor_App_TitleInputs */
 /** @typedef {{}} Factor_Card_TitleInputs */
 /** @typedef {{}} Factor_CodesInputs */
 /** @typedef {{}} Factor_Codes_BodyInputs */
@@ -26,10 +29,23 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Link_WaitInputs */
 /** @typedef {{}} Factor_Link_WhyInputs */
 /** @typedef {{}} Factor_Link_Wrong_PasswordInputs */
+/** @typedef {{}} Factor_Lost_BodyInputs */
+/** @typedef {{}} Factor_Lost_GoInputs */
+/** @typedef {{}} Factor_Lost_TitleInputs */
 /** @typedef {{}} Factor_NeededInputs */
+/** @typedef {{}} Factor_No_BrowserInputs */
+/** @typedef {{}} Factor_No_HostInputs */
 /** @typedef {{}} Factor_Open_AppInputs */
+/** @typedef {{}} Factor_PickInputs */
+/** @typedef {{}} Factor_Pick_App_HintInputs */
+/** @typedef {{}} Factor_Pick_PasskeyInputs */
+/** @typedef {{}} Factor_Pick_Passkey_HintInputs */
+/** @typedef {{}} Factor_Prove_AppInputs */
+/** @typedef {{}} Factor_Prove_PasskeyInputs */
 /** @typedef {{}} Factor_Qr_LabelInputs */
 /** @typedef {{}} Factor_RemoveInputs */
+/** @typedef {{}} Factor_Remove_BesideInputs */
+/** @typedef {{}} Factor_Remove_Beside_LabelInputs */
 /** @typedef {{}} Factor_Remove_BodyInputs */
 /** @typedef {{}} Factor_Remove_LabelInputs */
 /** @typedef {{}} Factor_RemovedInputs */
@@ -46,6 +62,37 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Setup_ExpiredInputs */
 /** @typedef {{}} Factor_TitleInputs */
 /** @typedef {{}} Factor_Turn_OnInputs */
+/** @typedef {{}} Passkey_AddInputs */
+/** @typedef {{}} Passkey_AddedInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Passkey_Default_NameInputs */
+/** @typedef {{}} Passkey_ExistsInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Passkey_Host_BareInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Passkey_Host_MaybeInputs */
+/** @typedef {{}} Passkey_IntroInputs */
+/** @typedef {{}} Passkey_KeepInputs */
+/** @typedef {{}} Passkey_LimitInputs */
+/** @typedef {{}} Passkey_ListInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Passkey_MadeInputs */
+/** @typedef {{}} Passkey_MakeInputs */
+/** @typedef {{}} Passkey_NameInputs */
+/** @typedef {{}} Passkey_NoneInputs */
+/** @typedef {{}} Passkey_Not_MadeInputs */
+/** @typedef {{}} Passkey_One_DeviceInputs */
+/** @typedef {{}} Passkey_RefusedInputs */
+/** @typedef {{}} Passkey_RemoveInputs */
+/** @typedef {{}} Passkey_Remove_LastInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Passkey_Remove_OneInputs */
+/** @typedef {{}} Passkey_Remove_OtherInputs */
+/** @typedef {{}} Passkey_RemovedInputs */
+/** @typedef {{}} Passkey_RenameInputs */
+/** @typedef {{}} Passkey_Rename_BodyInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Passkey_Rename_OneInputs */
+/** @typedef {{}} Passkey_RenamedInputs */
+/** @typedef {{}} Passkey_StaleInputs */
+/** @typedef {{}} Passkey_SyncedInputs */
+/** @typedef {{}} Passkey_TitleInputs */
+/** @typedef {{}} Passkey_UnsupportedInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
 /** @typedef {{}} Settings_Account_TitleInputs */
 /** @typedef {{}} Settings_Allow_ReviewersInputs */
 /** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
@@ -471,7 +518,37 @@ export const factor_app = /** @type {((inputs?: Factor_AppInputs, options?: { lo
 /**
 * | output |
 * | --- |
-* | "Your password alone opens your account. Add an authenticator app, so a stolen password isn't enough." |
+* | "Not set up. It's a good second way in, if you lose the device with your passkey." |
+*
+* @param {Factor_App_AbsentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_absent = /** @type {((inputs?: Factor_App_AbsentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_AbsentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_absent(inputs)
+	if (locale === "cs") return __cs.factor_app_absent(inputs)
+	return __en.factor_app_absent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Authenticator app added" |
+*
+* @param {Factor_App_AddedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_added = /** @type {((inputs?: Factor_App_AddedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_AddedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_added(inputs)
+	if (locale === "cs") return __cs.factor_app_added(inputs)
+	return __en.factor_app_added(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your password alone opens your account. Add a passkey or an authenticator app, so a stolen password isn't enough." |
 *
 * @param {Factor_App_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -486,7 +563,7 @@ export const factor_app_none = /** @type {((inputs?: Factor_App_NoneInputs, opti
 /**
 * | output |
 * | --- |
-* | "Switched off after too many wrong codes. Signing in with a recovery code switches it back on." |
+* | "Switched off after too many wrong codes. Signing in with a passkey or a recovery code switches it back on." |
 *
 * @param {Factor_App_OffInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -516,7 +593,22 @@ export const factor_app_on = /** @type {((inputs?: Factor_App_OnInputs, options?
 /**
 * | output |
 * | --- |
-* | "Second step of signing in" |
+* | "Add an authenticator app" |
+*
+* @param {Factor_App_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_title = /** @type {((inputs?: Factor_App_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_title(inputs)
+	if (locale === "cs") return __cs.factor_app_title(inputs)
+	return __en.factor_app_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Ways to sign in" |
 *
 * @param {Factor_Card_TitleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -546,7 +638,7 @@ export const factor_codes = /** @type {((inputs?: Factor_CodesInputs, options?: 
 /**
 * | output |
 * | --- |
-* | "If you lose your phone, one of these codes gets you in. Each works once. You won't see them again, so keep them somewhere safe, away from your phone." |
+* | "If you lose your phone or your passkey, one of these codes gets you in. Each works once. You won't see them again, so keep them somewhere safe, away from you..." |
 *
 * @param {Factor_Codes_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -832,6 +924,51 @@ export const factor_link_wrong_password = /** @type {((inputs?: Factor_Link_Wron
 /**
 * | output |
 * | --- |
+* | "The new way to sign in works now. If you lost the old phone or key, remove it in the settings. Only that signs out the devices that are still signed in." |
+*
+* @param {Factor_Lost_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_lost_body = /** @type {((inputs?: Factor_Lost_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Lost_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_lost_body(inputs)
+	if (locale === "cs") return __cs.factor_lost_body(inputs)
+	return __en.factor_lost_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Go to the settings" |
+*
+* @param {Factor_Lost_GoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_lost_go = /** @type {((inputs?: Factor_Lost_GoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Lost_GoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_lost_go(inputs)
+	if (locale === "cs") return __cs.factor_lost_go(inputs)
+	return __en.factor_lost_go(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Did you lose a device?" |
+*
+* @param {Factor_Lost_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_lost_title = /** @type {((inputs?: Factor_Lost_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Lost_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_lost_title(inputs)
+	if (locale === "cs") return __cs.factor_lost_title(inputs)
+	return __en.factor_lost_title(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Your role needs the second step, so you can replace the app but not remove it." |
 *
 * @param {Factor_NeededInputs} inputs
@@ -847,6 +984,36 @@ export const factor_needed = /** @type {((inputs?: Factor_NeededInputs, options?
 /**
 * | output |
 * | --- |
+* | "This browser doesn't support passkeys." |
+*
+* @param {Factor_No_BrowserInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_no_browser = /** @type {((inputs?: Factor_No_BrowserInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_No_BrowserInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_no_browser(inputs)
+	if (locale === "cs") return __cs.factor_no_browser(inputs)
+	return __en.factor_no_browser(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Passkeys need a web address with HTTPS, and this Kronaut has none. The person who runs it can change that." |
+*
+* @param {Factor_No_HostInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_no_host = /** @type {((inputs?: Factor_No_HostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_No_HostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_no_host(inputs)
+	if (locale === "cs") return __cs.factor_no_host(inputs)
+	return __en.factor_no_host(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Open in an app on this phone" |
 *
 * @param {Factor_Open_AppInputs} inputs
@@ -858,6 +1025,96 @@ export const factor_open_app = /** @type {((inputs?: Factor_Open_AppInputs, opti
 	if (locale === "sk") return __sk.factor_open_app(inputs)
 	if (locale === "cs") return __cs.factor_open_app(inputs)
 	return __en.factor_open_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose how you want to confirm that it's you when you sign in." |
+*
+* @param {Factor_PickInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_pick = /** @type {((inputs?: Factor_PickInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_PickInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_pick(inputs)
+	if (locale === "cs") return __cs.factor_pick(inputs)
+	return __en.factor_pick(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A six-digit code from an app on your phone, beside your password." |
+*
+* @param {Factor_Pick_App_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_pick_app_hint = /** @type {((inputs?: Factor_Pick_App_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Pick_App_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_pick_app_hint(inputs)
+	if (locale === "cs") return __cs.factor_pick_app_hint(inputs)
+	return __en.factor_pick_app_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Passkey (recommended)" |
+*
+* @param {Factor_Pick_PasskeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_pick_passkey = /** @type {((inputs?: Factor_Pick_PasskeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Pick_PasskeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_pick_passkey(inputs)
+	if (locale === "cs") return __cs.factor_pick_passkey(inputs)
+	return __en.factor_pick_passkey(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A fingerprint, a face or the PIN of your device. Nobody can trick it out of you on a fake page." |
+*
+* @param {Factor_Pick_Passkey_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_pick_passkey_hint = /** @type {((inputs?: Factor_Pick_Passkey_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Pick_Passkey_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_pick_passkey_hint(inputs)
+	if (locale === "cs") return __cs.factor_pick_passkey_hint(inputs)
+	return __en.factor_pick_passkey_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirm that it's you first. Then you can add an authenticator app." |
+*
+* @param {Factor_Prove_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_prove_app = /** @type {((inputs?: Factor_Prove_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Prove_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_prove_app(inputs)
+	if (locale === "cs") return __cs.factor_prove_app(inputs)
+	return __en.factor_prove_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirm that it's you first. Then you can add a passkey." |
+*
+* @param {Factor_Prove_PasskeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_prove_passkey = /** @type {((inputs?: Factor_Prove_PasskeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Prove_PasskeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_prove_passkey(inputs)
+	if (locale === "cs") return __cs.factor_prove_passkey(inputs)
+	return __en.factor_prove_passkey(inputs)
 });
 /**
 * | output |
@@ -888,6 +1145,36 @@ export const factor_remove = /** @type {((inputs?: Factor_RemoveInputs, options?
 	if (locale === "sk") return __sk.factor_remove(inputs)
 	if (locale === "cs") return __cs.factor_remove(inputs)
 	return __en.factor_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You get ten new recovery codes, the old ones stop working, and other devices are signed out. Your passkeys keep working." |
+*
+* @param {Factor_Remove_BesideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_remove_beside = /** @type {((inputs?: Factor_Remove_BesideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Remove_BesideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_remove_beside(inputs)
+	if (locale === "cs") return __cs.factor_remove_beside(inputs)
+	return __en.factor_remove_beside(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove the authenticator app" |
+*
+* @param {Factor_Remove_Beside_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_remove_beside_label = /** @type {((inputs?: Factor_Remove_Beside_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Remove_Beside_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_remove_beside_label(inputs)
+	if (locale === "cs") return __cs.factor_remove_beside_label(inputs)
+	return __en.factor_remove_beside_label(inputs)
 });
 /**
 * | output |
@@ -982,7 +1269,7 @@ export const factor_replace = /** @type {((inputs?: Factor_ReplaceInputs, option
 /**
 * | output |
 * | --- |
-* | "Enter your password and a code from the app you use now. Your old app and your old recovery codes work until you finish." |
+* | "Confirm that it's you first. Your old app and your old recovery codes work until you finish." |
 *
 * @param {Factor_Replace_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1128,6 +1415,471 @@ export const factor_turn_on = /** @type {((inputs?: Factor_Turn_OnInputs, option
 	if (locale === "sk") return __sk.factor_turn_on(inputs)
 	if (locale === "cs") return __cs.factor_turn_on(inputs)
 	return __en.factor_turn_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a passkey" |
+*
+* @param {Passkey_AddInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_add = /** @type {((inputs?: Passkey_AddInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_AddInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_add(inputs)
+	if (locale === "cs") return __cs.passkey_add(inputs)
+	return __en.passkey_add(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Passkey added" |
+*
+* @param {Passkey_AddedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_added = /** @type {((inputs?: Passkey_AddedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_AddedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_added(inputs)
+	if (locale === "cs") return __cs.passkey_added(inputs)
+	return __en.passkey_added(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Passkey {number}" |
+*
+* @param {Passkey_Default_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_default_name = /** @type {((inputs: Passkey_Default_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Default_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_default_name(inputs)
+	if (locale === "cs") return __cs.passkey_default_name(inputs)
+	return __en.passkey_default_name(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This device already has a passkey for your account." |
+*
+* @param {Passkey_ExistsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_exists = /** @type {((inputs?: Passkey_ExistsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_ExistsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_exists(inputs)
+	if (locale === "cs") return __cs.passkey_exists(inputs)
+	return __en.passkey_exists(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This Kronaut runs right on {host}. Passkeys work only on the address they were made for. A later version will need an address in front of it, such as app.{ho..." |
+*
+* @param {Passkey_Host_BareInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_host_bare = /** @type {((inputs: Passkey_Host_BareInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Host_BareInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_host_bare(inputs)
+	if (locale === "cs") return __cs.passkey_host_bare(inputs)
+	return __en.passkey_host_bare(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Passkeys work only on the address they were made for. If {host} is your whole domain, with nothing of yours in front of it, this Kronaut will have to move to..." |
+*
+* @param {Passkey_Host_MaybeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_host_maybe = /** @type {((inputs: Passkey_Host_MaybeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Host_MaybeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_host_maybe(inputs)
+	if (locale === "cs") return __cs.passkey_host_maybe(inputs)
+	return __en.passkey_host_maybe(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your browser asks where to keep it, then you unlock it. Next time it signs you in without your password." |
+*
+* @param {Passkey_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_intro = /** @type {((inputs?: Passkey_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_intro(inputs)
+	if (locale === "cs") return __cs.passkey_intro(inputs)
+	return __en.passkey_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your role needs a second step. Add another passkey or an authenticator app before you remove this one." |
+*
+* @param {Passkey_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_keep = /** @type {((inputs?: Passkey_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_keep(inputs)
+	if (locale === "cs") return __cs.passkey_keep(inputs)
+	return __en.passkey_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You already have ten passkeys. Remove one first." |
+*
+* @param {Passkey_LimitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_limit = /** @type {((inputs?: Passkey_LimitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_LimitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_limit(inputs)
+	if (locale === "cs") return __cs.passkey_limit(inputs)
+	return __en.passkey_limit(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Passkeys" |
+*
+* @param {Passkey_ListInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_list = /** @type {((inputs?: Passkey_ListInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_ListInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_list(inputs)
+	if (locale === "cs") return __cs.passkey_list(inputs)
+	return __en.passkey_list(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Added {date}" |
+*
+* @param {Passkey_MadeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_made = /** @type {((inputs: Passkey_MadeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_MadeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_made(inputs)
+	if (locale === "cs") return __cs.passkey_made(inputs)
+	return __en.passkey_made(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Create the passkey" |
+*
+* @param {Passkey_MakeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_make = /** @type {((inputs?: Passkey_MakeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_MakeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_make(inputs)
+	if (locale === "cs") return __cs.passkey_make(inputs)
+	return __en.passkey_make(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Name of the passkey" |
+*
+* @param {Passkey_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_name = /** @type {((inputs?: Passkey_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_name(inputs)
+	if (locale === "cs") return __cs.passkey_name(inputs)
+	return __en.passkey_name(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You have no passkey yet. With one you sign in without your password." |
+*
+* @param {Passkey_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_none = /** @type {((inputs?: Passkey_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_none(inputs)
+	if (locale === "cs") return __cs.passkey_none(inputs)
+	return __en.passkey_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The passkey wasn't created. Try again." |
+*
+* @param {Passkey_Not_MadeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_not_made = /** @type {((inputs?: Passkey_Not_MadeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Not_MadeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_not_made(inputs)
+	if (locale === "cs") return __cs.passkey_not_made(inputs)
+	return __en.passkey_not_made(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "only on one device" |
+*
+* @param {Passkey_One_DeviceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_one_device = /** @type {((inputs?: Passkey_One_DeviceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_One_DeviceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_one_device(inputs)
+	if (locale === "cs") return __cs.passkey_one_device(inputs)
+	return __en.passkey_one_device(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That passkey can't be added. Try another device." |
+*
+* @param {Passkey_RefusedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_refused = /** @type {((inputs?: Passkey_RefusedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_RefusedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_refused(inputs)
+	if (locale === "cs") return __cs.passkey_refused(inputs)
+	return __en.passkey_refused(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove" |
+*
+* @param {Passkey_RemoveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_remove = /** @type {((inputs?: Passkey_RemoveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_RemoveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_remove(inputs)
+	if (locale === "cs") return __cs.passkey_remove(inputs)
+	return __en.passkey_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your password alone will open your account again. Your recovery codes are deleted, and other devices are signed out." |
+*
+* @param {Passkey_Remove_LastInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_remove_last = /** @type {((inputs?: Passkey_Remove_LastInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Remove_LastInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_remove_last(inputs)
+	if (locale === "cs") return __cs.passkey_remove_last(inputs)
+	return __en.passkey_remove_last(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove {name}" |
+*
+* @param {Passkey_Remove_OneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_remove_one = /** @type {((inputs: Passkey_Remove_OneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Remove_OneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_remove_one(inputs)
+	if (locale === "cs") return __cs.passkey_remove_one(inputs)
+	return __en.passkey_remove_one(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It will no longer sign you in. You get ten new recovery codes, the old ones stop working, and other devices are signed out." |
+*
+* @param {Passkey_Remove_OtherInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_remove_other = /** @type {((inputs?: Passkey_Remove_OtherInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Remove_OtherInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_remove_other(inputs)
+	if (locale === "cs") return __cs.passkey_remove_other(inputs)
+	return __en.passkey_remove_other(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Passkey removed. Other devices were signed out." |
+*
+* @param {Passkey_RemovedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_removed = /** @type {((inputs?: Passkey_RemovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_RemovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_removed(inputs)
+	if (locale === "cs") return __cs.passkey_removed(inputs)
+	return __en.passkey_removed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Rename" |
+*
+* @param {Passkey_RenameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_rename = /** @type {((inputs?: Passkey_RenameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_RenameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_rename(inputs)
+	if (locale === "cs") return __cs.passkey_rename(inputs)
+	return __en.passkey_rename(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Give it a name that tells you which device it's on." |
+*
+* @param {Passkey_Rename_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_rename_body = /** @type {((inputs?: Passkey_Rename_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Rename_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_rename_body(inputs)
+	if (locale === "cs") return __cs.passkey_rename_body(inputs)
+	return __en.passkey_rename_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Rename {name}" |
+*
+* @param {Passkey_Rename_OneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_rename_one = /** @type {((inputs: Passkey_Rename_OneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Rename_OneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_rename_one(inputs)
+	if (locale === "cs") return __cs.passkey_rename_one(inputs)
+	return __en.passkey_rename_one(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Passkey renamed" |
+*
+* @param {Passkey_RenamedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_renamed = /** @type {((inputs?: Passkey_RenamedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_RenamedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_renamed(inputs)
+	if (locale === "cs") return __cs.passkey_renamed(inputs)
+	return __en.passkey_renamed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Made for another address, so it doesn't work here. You can remove it." |
+*
+* @param {Passkey_StaleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_stale = /** @type {((inputs?: Passkey_StaleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_StaleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_stale(inputs)
+	if (locale === "cs") return __cs.passkey_stale(inputs)
+	return __en.passkey_stale(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "copied by your password manager" |
+*
+* @param {Passkey_SyncedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_synced = /** @type {((inputs?: Passkey_SyncedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_SyncedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_synced(inputs)
+	if (locale === "cs") return __cs.passkey_synced(inputs)
+	return __en.passkey_synced(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a passkey" |
+*
+* @param {Passkey_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_title = /** @type {((inputs?: Passkey_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_title(inputs)
+	if (locale === "cs") return __cs.passkey_title(inputs)
+	return __en.passkey_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This device made a kind of passkey that Kronaut doesn't accept. Use another device or an authenticator app." |
+*
+* @param {Passkey_UnsupportedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_unsupported = /** @type {((inputs?: Passkey_UnsupportedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_UnsupportedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_unsupported(inputs)
+	if (locale === "cs") return __cs.passkey_unsupported(inputs)
+	return __en.passkey_unsupported(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "last used {date}" |
+*
+* @param {Passkey_UsedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_used = /** @type {((inputs: Passkey_UsedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_UsedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_used(inputs)
+	if (locale === "cs") return __cs.passkey_used(inputs)
+	return __en.passkey_used(inputs)
 });
 /**
 * | output |

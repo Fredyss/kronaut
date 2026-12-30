@@ -6,11 +6,11 @@ import { m as shell } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/settings.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
 import { QrCode } from './qr-code.tsx';
-import { type StartedSetup, useConfirm } from './requests.ts';
+import { type Codes, type StartedSetup, useConfirm } from './requests.ts';
 
 interface ScanStepProps {
   readonly started: StartedSetup;
-  onCodes(codes: readonly string[]): void;
+  onCodes(codes: Codes): void;
   onExpired(): void;
 }
 

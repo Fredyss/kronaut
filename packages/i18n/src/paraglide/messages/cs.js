@@ -220,6 +220,7 @@
 /** @typedef {{}} Login_Code_IncorrectInputs */
 /** @typedef {{}} Login_Code_LabelInputs */
 /** @typedef {{}} Login_Code_NoneInputs */
+/** @typedef {{}} Login_Code_Passkey_OnlyInputs */
 /** @typedef {{}} Login_Code_Recovery_HintInputs */
 /** @typedef {{}} Login_Code_Recovery_IncorrectInputs */
 /** @typedef {{}} Login_Code_Recovery_LabelInputs */
@@ -227,6 +228,9 @@
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_OrInputs */
+/** @typedef {{}} Login_PasskeyInputs */
+/** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
@@ -1375,6 +1379,10 @@ export const login_code_none = /** @type {(inputs: Login_Code_NoneInputs) => Loc
 	return /** @type {LocalizedString} */ (`Kódem se teď přihlásit nejde. Požádejte o pomoc toho, kdo tento Kronaut provozuje.`)
 };
 
+export const login_code_passkey_only = /** @type {(inputs: Login_Code_Passkey_OnlyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kódem se do tohoto účtu teď přihlásit nedá. Použijte přístupový klíč.`)
+};
+
 export const login_code_recovery_hint = /** @type {(inputs: Login_Code_Recovery_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zadejte jeden ze záložních kódů, které jste si uložili. Každý platí jen jednou.`)
 };
@@ -1401,6 +1409,18 @@ export const login_code_use_recovery = /** @type {(inputs: Login_Code_Use_Recove
 
 export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`E-mail`)
+};
+
+export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nebo`)
+};
+
+export const login_passkey = /** @type {(inputs: Login_PasskeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přihlásit se přístupovým klíčem`)
+};
+
+export const login_passkey_failed = /** @type {(inputs: Login_Passkey_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přístupový klíč nezabral. Zkuste to znovu nebo se přihlaste jinak.`)
 };
 
 export const login_password = /** @type {(inputs: Login_PasswordInputs) => LocalizedString} */ () => {

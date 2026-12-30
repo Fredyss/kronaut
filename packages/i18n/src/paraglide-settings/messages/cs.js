@@ -1,8 +1,11 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Factor_AppInputs */
+/** @typedef {{}} Factor_App_AbsentInputs */
+/** @typedef {{}} Factor_App_AddedInputs */
 /** @typedef {{}} Factor_App_NoneInputs */
 /** @typedef {{}} Factor_App_OffInputs */
 /** @typedef {{}} Factor_App_OnInputs */
+/** @typedef {{}} Factor_App_TitleInputs */
 /** @typedef {{}} Factor_Card_TitleInputs */
 /** @typedef {{}} Factor_CodesInputs */
 /** @typedef {{}} Factor_Codes_BodyInputs */
@@ -24,10 +27,23 @@
 /** @typedef {{}} Factor_Link_WaitInputs */
 /** @typedef {{}} Factor_Link_WhyInputs */
 /** @typedef {{}} Factor_Link_Wrong_PasswordInputs */
+/** @typedef {{}} Factor_Lost_BodyInputs */
+/** @typedef {{}} Factor_Lost_GoInputs */
+/** @typedef {{}} Factor_Lost_TitleInputs */
 /** @typedef {{}} Factor_NeededInputs */
+/** @typedef {{}} Factor_No_BrowserInputs */
+/** @typedef {{}} Factor_No_HostInputs */
 /** @typedef {{}} Factor_Open_AppInputs */
+/** @typedef {{}} Factor_PickInputs */
+/** @typedef {{}} Factor_Pick_App_HintInputs */
+/** @typedef {{}} Factor_Pick_PasskeyInputs */
+/** @typedef {{}} Factor_Pick_Passkey_HintInputs */
+/** @typedef {{}} Factor_Prove_AppInputs */
+/** @typedef {{}} Factor_Prove_PasskeyInputs */
 /** @typedef {{}} Factor_Qr_LabelInputs */
 /** @typedef {{}} Factor_RemoveInputs */
+/** @typedef {{}} Factor_Remove_BesideInputs */
+/** @typedef {{}} Factor_Remove_Beside_LabelInputs */
 /** @typedef {{}} Factor_Remove_BodyInputs */
 /** @typedef {{}} Factor_Remove_LabelInputs */
 /** @typedef {{}} Factor_RemovedInputs */
@@ -44,6 +60,37 @@
 /** @typedef {{}} Factor_Setup_ExpiredInputs */
 /** @typedef {{}} Factor_TitleInputs */
 /** @typedef {{}} Factor_Turn_OnInputs */
+/** @typedef {{}} Passkey_AddInputs */
+/** @typedef {{}} Passkey_AddedInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Passkey_Default_NameInputs */
+/** @typedef {{}} Passkey_ExistsInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Passkey_Host_BareInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Passkey_Host_MaybeInputs */
+/** @typedef {{}} Passkey_IntroInputs */
+/** @typedef {{}} Passkey_KeepInputs */
+/** @typedef {{}} Passkey_LimitInputs */
+/** @typedef {{}} Passkey_ListInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Passkey_MadeInputs */
+/** @typedef {{}} Passkey_MakeInputs */
+/** @typedef {{}} Passkey_NameInputs */
+/** @typedef {{}} Passkey_NoneInputs */
+/** @typedef {{}} Passkey_Not_MadeInputs */
+/** @typedef {{}} Passkey_One_DeviceInputs */
+/** @typedef {{}} Passkey_RefusedInputs */
+/** @typedef {{}} Passkey_RemoveInputs */
+/** @typedef {{}} Passkey_Remove_LastInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Passkey_Remove_OneInputs */
+/** @typedef {{}} Passkey_Remove_OtherInputs */
+/** @typedef {{}} Passkey_RemovedInputs */
+/** @typedef {{}} Passkey_RenameInputs */
+/** @typedef {{}} Passkey_Rename_BodyInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Passkey_Rename_OneInputs */
+/** @typedef {{}} Passkey_RenamedInputs */
+/** @typedef {{}} Passkey_StaleInputs */
+/** @typedef {{}} Passkey_SyncedInputs */
+/** @typedef {{}} Passkey_TitleInputs */
+/** @typedef {{}} Passkey_UnsupportedInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
 /** @typedef {{}} Settings_Account_TitleInputs */
 /** @typedef {{}} Settings_Allow_ReviewersInputs */
 /** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
@@ -455,20 +502,32 @@ export const factor_app = /** @type {(inputs: Factor_AppInputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Ověřovací aplikace`)
 };
 
+export const factor_app_absent = /** @type {(inputs: Factor_App_AbsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Není nastavená. Hodí se jako druhá cesta, když ztratíte zařízení s přístupovým klíčem.`)
+};
+
+export const factor_app_added = /** @type {(inputs: Factor_App_AddedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ověřovací aplikace je přidaná`)
+};
+
 export const factor_app_none = /** @type {(inputs: Factor_App_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`K přihlášení vám teď stačí heslo. Přidejte ověřovací aplikaci, aby ukradené heslo nestačilo.`)
+	return /** @type {LocalizedString} */ (`Účet teď otevře samotné heslo. Přidejte přístupový klíč nebo ověřovací aplikaci, aby ukradené heslo nestačilo.`)
 };
 
 export const factor_app_off = /** @type {(inputs: Factor_App_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vypnutá po mnoha chybných kódech. Znovu ji zapnete přihlášením se záložním kódem.`)
+	return /** @type {LocalizedString} */ (`Vypnutá po mnoha chybných kódech. Znovu ji zapnete přihlášením s přístupovým klíčem nebo se záložním kódem.`)
 };
 
 export const factor_app_on = /** @type {(inputs: Factor_App_OnInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zapnutá. Při přihlášení zadáváte kód z aplikace.`)
 };
 
+export const factor_app_title = /** @type {(inputs: Factor_App_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidat ověřovací aplikaci`)
+};
+
 export const factor_card_title = /** @type {(inputs: Factor_Card_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Druhý krok přihlášení`)
+	return /** @type {LocalizedString} */ (`Způsoby přihlášení`)
 };
 
 export const factor_codes = /** @type {(inputs: Factor_CodesInputs) => LocalizedString} */ () => {
@@ -476,7 +535,7 @@ export const factor_codes = /** @type {(inputs: Factor_CodesInputs) => Localized
 };
 
 export const factor_codes_body = /** @type {(inputs: Factor_Codes_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Když ztratíte telefon, přihlásíte se jedním z těchto kódů. Každý platí jen jednou. Znovu už je neuvidíte, proto si je uložte na bezpečné místo mimo telefon.`)
+	return /** @type {LocalizedString} */ (`Když ztratíte telefon nebo přístupový klíč, přihlásíte se jedním z těchto kódů. Každý platí jen jednou. Znovu už je neuvidíte, proto si je uložte na bezpečné místo mimo telefon.`)
 };
 
 export const factor_codes_copied = /** @type {(inputs: Factor_Codes_CopiedInputs) => LocalizedString} */ () => {
@@ -555,12 +614,56 @@ export const factor_link_wrong_password = /** @type {(inputs: Factor_Link_Wrong_
 	return /** @type {LocalizedString} */ (`Heslo není správné.`)
 };
 
+export const factor_lost_body = /** @type {(inputs: Factor_Lost_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nový způsob přihlášení už funguje. Pokud jste ztratili starý telefon nebo klíč, odeberte ho v nastavení. Teprve tím se odhlásí zařízení, která jsou ještě přihlášená.`)
+};
+
+export const factor_lost_go = /** @type {(inputs: Factor_Lost_GoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přejít do nastavení`)
+};
+
+export const factor_lost_title = /** @type {(inputs: Factor_Lost_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přišli jste o zařízení?`)
+};
+
 export const factor_needed = /** @type {(inputs: Factor_NeededInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vaše role druhý krok vyžaduje, proto aplikaci můžete vyměnit, ale ne odstranit.`)
 };
 
+export const factor_no_browser = /** @type {(inputs: Factor_No_BrowserInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento prohlížeč přístupové klíče nepodporuje.`)
+};
+
+export const factor_no_host = /** @type {(inputs: Factor_No_HostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přístupové klíče potřebují webovou adresu s HTTPS a tento Kronaut ji nemá. Změnit to může jeho správce.`)
+};
+
 export const factor_open_app = /** @type {(inputs: Factor_Open_AppInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Otevřít v aplikaci v tomto telefonu`)
+};
+
+export const factor_pick = /** @type {(inputs: Factor_PickInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte si, jak při přihlášení potvrdíte, že jste to vy.`)
+};
+
+export const factor_pick_app_hint = /** @type {(inputs: Factor_Pick_App_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Šestimístný kód z aplikace v telefonu, vedle hesla.`)
+};
+
+export const factor_pick_passkey = /** @type {(inputs: Factor_Pick_PasskeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přístupový klíč (doporučujeme)`)
+};
+
+export const factor_pick_passkey_hint = /** @type {(inputs: Factor_Pick_Passkey_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otisk prstu, obličej nebo PIN vašeho zařízení. Na falešné stránce ho z vás nikdo nevyláká.`)
+};
+
+export const factor_prove_app = /** @type {(inputs: Factor_Prove_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejdřív potvrďte, že jste to vy. Pak můžete přidat ověřovací aplikaci.`)
+};
+
+export const factor_prove_passkey = /** @type {(inputs: Factor_Prove_PasskeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejdřív potvrďte, že jste to vy. Pak můžete přidat přístupový klíč.`)
 };
 
 export const factor_qr_label = /** @type {(inputs: Factor_Qr_LabelInputs) => LocalizedString} */ () => {
@@ -569,6 +672,14 @@ export const factor_qr_label = /** @type {(inputs: Factor_Qr_LabelInputs) => Loc
 
 export const factor_remove = /** @type {(inputs: Factor_RemoveInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odstranit aplikaci`)
+};
+
+export const factor_remove_beside = /** @type {(inputs: Factor_Remove_BesideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dostanete deset nových záložních kódů, staré přestanou platit a ostatní zařízení se odhlásí. Přístupové klíče fungují dál.`)
+};
+
+export const factor_remove_beside_label = /** @type {(inputs: Factor_Remove_Beside_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odebrat ověřovací aplikaci`)
 };
 
 export const factor_remove_body = /** @type {(inputs: Factor_Remove_BodyInputs) => LocalizedString} */ () => {
@@ -596,7 +707,7 @@ export const factor_replace = /** @type {(inputs: Factor_ReplaceInputs) => Local
 };
 
 export const factor_replace_body = /** @type {(inputs: Factor_Replace_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zadejte heslo a kód z aplikace, kterou používáte teď. Stará aplikace i staré záložní kódy fungují, dokud výměnu nedokončíte.`)
+	return /** @type {LocalizedString} */ (`Nejdřív potvrďte, že jste to vy. Stará aplikace i staré záložní kódy fungují, dokud výměnu nedokončíte.`)
 };
 
 export const factor_replace_right = /** @type {(inputs: Factor_Replace_RightInputs) => LocalizedString} */ () => {
@@ -633,6 +744,130 @@ export const factor_title = /** @type {(inputs: Factor_TitleInputs) => Localized
 
 export const factor_turn_on = /** @type {(inputs: Factor_Turn_OnInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zapnout`)
+};
+
+export const passkey_add = /** @type {(inputs: Passkey_AddInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidat přístupový klíč`)
+};
+
+export const passkey_added = /** @type {(inputs: Passkey_AddedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přístupový klíč je přidaný`)
+};
+
+export const passkey_default_name = /** @type {(inputs: Passkey_Default_NameInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Přístupový klíč ${i?.number}`)
+};
+
+export const passkey_exists = /** @type {(inputs: Passkey_ExistsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tohle zařízení už přístupový klíč k vašemu účtu má.`)
+};
+
+export const passkey_host_bare = /** @type {(inputs: Passkey_Host_BareInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tenhle Kronaut běží přímo na ${i?.host}. Přístupový klíč funguje jen na adrese, pro kterou vznikl. Pozdější verze bude potřebovat adresu s něčím před doménou, například app.${i?.host}, a po takovém přesunu bude každý potřebovat nový přístupový klíč. Lepší je požádat správce, aby Kronaut přesunul už teď.`)
+};
+
+export const passkey_host_maybe = /** @type {(inputs: Passkey_Host_MaybeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Přístupový klíč funguje jen na adrese, pro kterou vznikl. Pokud je ${i?.host} celá vaše doména a nic vlastního před ní nemáte, Kronaut se později bude muset přesunout na adresu s něčím před ní a každý bude potřebovat nový přístupový klíč.`)
+};
+
+export const passkey_intro = /** @type {(inputs: Passkey_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prohlížeč se zeptá, kam ho uložit, a vy ho odemknete. Příště vás přihlásí bez hesla.`)
+};
+
+export const passkey_keep = /** @type {(inputs: Passkey_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše role potřebuje druhý krok. Než tento klíč odeberete, přidejte další nebo ověřovací aplikaci.`)
+};
+
+export const passkey_limit = /** @type {(inputs: Passkey_LimitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Máte už deset přístupových klíčů. Nejdřív některý odeberte.`)
+};
+
+export const passkey_list = /** @type {(inputs: Passkey_ListInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přístupové klíče`)
+};
+
+export const passkey_made = /** @type {(inputs: Passkey_MadeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Přidaný ${i?.date}`)
+};
+
+export const passkey_make = /** @type {(inputs: Passkey_MakeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvořit přístupový klíč`)
+};
+
+export const passkey_name = /** @type {(inputs: Passkey_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Název přístupového klíče`)
+};
+
+export const passkey_none = /** @type {(inputs: Passkey_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zatím žádný nemáte. S přístupovým klíčem se přihlásíte bez hesla.`)
+};
+
+export const passkey_not_made = /** @type {(inputs: Passkey_Not_MadeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přístupový klíč nevznikl. Zkuste to znovu.`)
+};
+
+export const passkey_one_device = /** @type {(inputs: Passkey_One_DeviceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`jen na jednom zařízení`)
+};
+
+export const passkey_refused = /** @type {(inputs: Passkey_RefusedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento přístupový klíč přidat nejde. Zkuste jiné zařízení.`)
+};
+
+export const passkey_remove = /** @type {(inputs: Passkey_RemoveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odebrat`)
+};
+
+export const passkey_remove_last = /** @type {(inputs: Passkey_Remove_LastInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Účet se znovu otevře samotným heslem. Záložní kódy se smažou a ostatní zařízení se odhlásí.`)
+};
+
+export const passkey_remove_one = /** @type {(inputs: Passkey_Remove_OneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odebrat ${i?.name}`)
+};
+
+export const passkey_remove_other = /** @type {(inputs: Passkey_Remove_OtherInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už vás nepřihlásí. Dostanete deset nových záložních kódů, staré přestanou platit a ostatní zařízení se odhlásí.`)
+};
+
+export const passkey_removed = /** @type {(inputs: Passkey_RemovedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přístupový klíč je odebraný. Ostatní zařízení jsme odhlásili.`)
+};
+
+export const passkey_rename = /** @type {(inputs: Passkey_RenameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přejmenovat`)
+};
+
+export const passkey_rename_body = /** @type {(inputs: Passkey_Rename_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pojmenujte ho tak, abyste věděli, na kterém zařízení je.`)
+};
+
+export const passkey_rename_one = /** @type {(inputs: Passkey_Rename_OneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Přejmenovat ${i?.name}`)
+};
+
+export const passkey_renamed = /** @type {(inputs: Passkey_RenamedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přístupový klíč je přejmenovaný`)
+};
+
+export const passkey_stale = /** @type {(inputs: Passkey_StaleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vznikl pro jinou adresu, proto tu nefunguje. Můžete ho odebrat.`)
+};
+
+export const passkey_synced = /** @type {(inputs: Passkey_SyncedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`kopíruje ho váš správce hesel`)
+};
+
+export const passkey_title = /** @type {(inputs: Passkey_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidat přístupový klíč`)
+};
+
+export const passkey_unsupported = /** @type {(inputs: Passkey_UnsupportedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tohle zařízení vytvořilo druh přístupového klíče, který Kronaut nepřijímá. Použijte jiné zařízení nebo ověřovací aplikaci.`)
+};
+
+export const passkey_used = /** @type {(inputs: Passkey_UsedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`naposledy použitý ${i?.date}`)
 };
 
 export const settings_account_title = /** @type {(inputs: Settings_Account_TitleInputs) => LocalizedString} */ () => {

@@ -5,7 +5,7 @@ const NEW_COOKIE_MS = 500;
 const PROOF_PATH = /^\/v1\/auth\/(?!(?:logout|passkey-proof\/options)$)/;
 
 function mayResend(request: Request): boolean {
-  if (PROOF_PATH.test(new URL(request.url).pathname)) return false;
+  if (request.method !== 'GET' && PROOF_PATH.test(new URL(request.url).pathname)) return false;
   const type = request.headers.get('Content-Type');
   return type === null || type.startsWith('application/json');
 }

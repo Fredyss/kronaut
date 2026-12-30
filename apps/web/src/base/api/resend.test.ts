@@ -27,7 +27,12 @@ function setup(statuses: readonly number[], signedInAs: () => string | undefined
     await vi.runAllTimersAsync();
     return await answer;
   };
-  return { sent, post };
+  const get = async (url: string) => {
+    const answer = client.get({ url }).then(() => 200);
+    await vi.runAllTimersAsync();
+    return await answer;
+  };
+  return { sent, post, get };
 }
 
 describe('a request that crosses a new session cookie', () => {
@@ -66,6 +71,12 @@ describe('a request that crosses a new session cookie', () => {
       expect(sent).toHaveLength(1);
     },
   );
+
+  it('is sent again when it only reads, also where proofs are sent', async () => {
+    const { sent, get } = setup([401, 200]);
+    expect(await get('/v1/auth/passkeys')).toBe(200);
+    expect(sent).toHaveLength(2);
+  });
 
   it('is not sent again when it uploads a file', async () => {
     const { sent, post } = setup([401, 200]);

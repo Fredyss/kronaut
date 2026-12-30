@@ -29,10 +29,6 @@ function useSecondFactor(): SecondFactor | undefined {
   return useQuery(meQuery(client)).data?.secondFactor;
 }
 
-export function useTotpState(): SecondFactor['totp'] {
-  return useSecondFactor()?.totp ?? 'none';
-}
-
 export function useProofWays(): ProofWays {
   const factor = useSecondFactor();
   const passkey = (factor?.passkeys?.counting ?? 0) > 0;

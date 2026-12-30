@@ -101,7 +101,7 @@ afterEach(cleanup);
 describe('the setup page (AUTH-06)', () => {
   it('goes from the QR code to the recovery codes, which must be saved first', async () => {
     const { sent, history, become } = mount(
-      '/second-factor',
+      '/second-factor?add=app',
       { ...NONE, ...RIGHT },
       {
         'totp/start': () => Response.json(STARTED),
@@ -131,7 +131,7 @@ describe('the setup page (AUTH-06)', () => {
   it('keeps the setup after a wrong code and starts again after an expired one', async () => {
     const answers = ['incorrect', 'setup_expired'];
     mount(
-      '/second-factor',
+      '/second-factor?add=app',
       { ...NONE, ...RIGHT },
       {
         'totp/start': () => Response.json(STARTED),
@@ -160,7 +160,7 @@ describe('the setup page (AUTH-06)', () => {
   });
 
   it('asks for the password and a code before it replaces an app', async () => {
-    const { sent, history } = mount('/second-factor', ON, {
+    const { sent, history } = mount('/second-factor?add=app', ON, {
       'totp/start': () => failure(422, 'unprocessable', 'body.password', 'incorrect'),
     });
     await prove('Continue');
@@ -174,7 +174,7 @@ describe('the setup page (AUTH-06)', () => {
 
   it('needs no proof right after signing in with a recovery code', async () => {
     const { sent } = mount(
-      '/second-factor',
+      '/second-factor?add=app',
       { ...ON, ...RIGHT },
       {
         'totp/start': () => Response.json(STARTED),
@@ -190,7 +190,7 @@ describe('the setup page (AUTH-06)', () => {
 describe('a right that ended meanwhile (AUTH-06)', () => {
   it('leads to the form for the password and code, without calling them wrong', async () => {
     const { become } = mount(
-      '/second-factor',
+      '/second-factor?add=app',
       { ...ON, ...RIGHT },
       {
         'totp/start': () => {
@@ -294,7 +294,7 @@ describe('the account page (AUTH-06)', () => {
     const { sent, become } = mount('/settings/account', ON, {
       'totp/remove': () => {
         become({ ...NONE, needed: false });
-        return new Response(null, { status: 204 });
+        return Response.json({ recoveryCodes: null });
       },
     });
     await click('Remove the app');
