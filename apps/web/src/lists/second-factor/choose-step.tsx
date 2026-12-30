@@ -49,6 +49,14 @@ function Option({ label, hint, disabled = false, onPick }: OptionProps) {
   );
 }
 
+export function LaterButton({ onLeave }: { onLeave(): void }) {
+  return (
+    <Button type="button" variant="ghost" onClick={onLeave}>
+      {m.factor_later()}
+    </Button>
+  );
+}
+
 export function ChooseStep({ onPick, onLeave }: { onPick(kind: Kind): void; onLeave(): void }) {
   const { why, isChecking } = usePasskeyPlace();
   return (
@@ -61,9 +69,7 @@ export function ChooseStep({ onPick, onLeave }: { onPick(kind: Kind): void; onLe
         onPick={() => onPick('passkey')}
       />
       <Option label={m.factor_app()} hint={m.factor_pick_app_hint()} onPick={() => onPick('app')} />
-      <Button type="button" variant="ghost" onClick={onLeave}>
-        {m.factor_later()}
-      </Button>
+      <LaterButton onLeave={onLeave} />
     </div>
   );
 }

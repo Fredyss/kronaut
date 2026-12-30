@@ -40,7 +40,7 @@ const optionsRoute = defineRoute({
   response: z.object({ options: PasskeyRequestSchema }),
   summary: 'Start signing in with a passkey',
   description:
-    'Answers the request that the browser shows to the person, good for 5 minutes and one sign-in. It names no account. 409 when this instance runs on an IP address, or without HTTPS on anything but localhost, where browsers offer no passkeys.',
+    'Answers the request that the browser shows to the person, good for 5 minutes and one sign-in. It names no account. 409 at `body` with `passkey_no_host` when this instance runs on an IP address, or without HTTPS on anything but localhost, where browsers offer no passkeys.',
   tags: ['auth'],
 });
 

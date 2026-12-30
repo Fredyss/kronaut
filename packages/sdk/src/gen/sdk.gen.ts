@@ -136,7 +136,7 @@ export const authLoginPasskey = <ThrowOnError extends boolean = true>(options: O
 /**
  * Start signing in with a passkey
  *
- * Answers the request that the browser shows to the person, good for 5 minutes and one sign-in. It names no account. 409 when this instance runs on an IP address, or without HTTPS on anything but localhost, where browsers offer no passkeys.
+ * Answers the request that the browser shows to the person, good for 5 minutes and one sign-in. It names no account. 409 at `body` with `passkey_no_host` when this instance runs on an IP address, or without HTTPS on anything but localhost, where browsers offer no passkeys.
  */
 export const authLoginPasskeyOptions = <ThrowOnError extends boolean = true>(options?: Options<AuthLoginPasskeyOptionsData, ThrowOnError>): RequestResult<AuthLoginPasskeyOptionsResponses, AuthLoginPasskeyOptionsErrors, ThrowOnError> => (options?.client ?? client).post<AuthLoginPasskeyOptionsResponses, AuthLoginPasskeyOptionsErrors, ThrowOnError>({ url: '/v1/auth/login/passkey/options', ...options });
 

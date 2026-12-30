@@ -268,8 +268,23 @@ describe('adding a passkey beside another second factor (AUTH-07)', () => {
     mount('/second-factor?add=passkey', { factor, list: () => held.promise });
     await screen.findByRole('heading', { name: 'Add a passkey' });
     expect(screen.queryByRole('button', { name: 'Create the passkey' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
     held.resolve(Response.json({ host: null, items: [] }));
     expect(await screen.findByRole('button', { name: /^Authenticator app/ })).toBeTruthy();
+  });
+
+  it('goes on after the first failure, while it asks for the list again', async () => {
+    const list = vi.fn(() => failure(500, 'internal'));
+    mount('/second-factor?add=passkey', { factor: { ...NONE, ...RIGHT }, list });
+    await screen.findByRole('button', { name: 'Create the passkey' });
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a stuck account the way back without waiting for the list', async () => {
+    const factor = { ...NONE, state: 'stuck' as const, passkeys: { counting: 0, stale: 1 } };
+    const never = new Promise<Response>(() => undefined);
+    mount('/second-factor?add=passkey', { factor, list: () => never });
+    expect(await screen.findByText(/made for another address/)).toBeTruthy();
   });
 
   it('gives no name twice', () => {

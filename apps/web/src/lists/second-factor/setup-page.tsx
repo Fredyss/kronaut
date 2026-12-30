@@ -7,7 +7,7 @@ import { type Me, meQuery } from '../../base/api/me.ts';
 import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { AppStart, PasskeyStart } from './add-start.tsx';
-import { ChooseStep, type Kind, nextStep, usePasskeyPlace } from './choose-step.tsx';
+import { ChooseStep, type Kind, LaterButton, nextStep, usePasskeyPlace } from './choose-step.tsx';
 import { MailLink } from './mail-link.tsx';
 import type { NewPasskeyOptions } from './passkey-requests.ts';
 import { PasskeyStep } from './passkey-step.tsx';
@@ -89,9 +89,9 @@ function Steps({ before }: { readonly before: Me['secondFactor'] }) {
   const start = () => {
     if (!hasRight && factor.state === 'none') return <NeedsLink onLeave={leave} />;
     const cantProve = !hasRight && factor.state === 'stuck';
-    const next = nextStep(add, place);
-    if (next === 'wait') return null;
-    if (!cantProve && next === 'choose') {
+    const next = cantProve ? add : nextStep(add, place);
+    if (next === 'wait') return <LaterButton onLeave={leave} />;
+    if (next === 'choose') {
       const pick = (kind: Kind) => void navigate({ to: '/second-factor', search: { add: kind } });
       return <ChooseStep onPick={pick} onLeave={leave} />;
     }
