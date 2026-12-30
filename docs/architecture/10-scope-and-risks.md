@@ -7,7 +7,7 @@
 - a Canva-style design editor
 - a cookie-reading browser extension
 - web3/Solana billing
-- "plugs" auto-engagement
+- "plugs" auto-engagement, automatic answers to comments included
 - server AI with side-effecting tools
 - auto-retrying an ambiguous public send
 - Elasticsearch / Redis / Temporal
@@ -15,7 +15,7 @@
 
 **Not in v1 (may come later):**
 
-- social inbox/replies
+- a social inbox: private messages, mentions, and comments under posts made elsewhere. Answering comments under posts published through Kronaut is planned ([ADR-0130](../adr/0130-people-answer-comments-from-the-networks.md), [PRD-021](../specs/PRD-021-answering-comments.md))
 - AI video generation/clipping (RunPod/HeyGen)
 - a built-in campaign compiler
 - multi-stage approval chains (the column exists, always 1 stage)
