@@ -7,7 +7,8 @@ const DELETED_POST_RETENTION_DAYS = 30;
 const WALK = { task: CRON_TASKS.postRetention, closed: 'visit' } as const;
 const PAGE = 500;
 const SYSTEM: Actor = { kind: 'system' };
-const EXPIRED = sql<boolean>`deleted_at < now() - make_interval(days => ${DELETED_POST_RETENTION_DAYS})`;
+// sweep_workspaces goes on during a pause, but a restore is still being checked then, so nothing is erased for good.
+const EXPIRED = sql<boolean>`deleted_at < now() - make_interval(days => ${DELETED_POST_RETENTION_DAYS}) and not instance_paused()`;
 
 interface Counts extends Record<string, number> {
   workspaces: number;

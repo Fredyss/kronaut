@@ -214,6 +214,38 @@ describe('erasing deleted posts', () => {
     }
   });
 
+  it('erases nothing while publishing is paused, also when the pause starts during a run', async () => {
+    const posts = [await create(ownerAuth, draft()), await create(ownerAuth, draft())];
+    for (const post of posts) await deletedDaysAgo(post, 31);
+    const [, second] = posts.map((post) => internal(post.id)).sort();
+    await owner.withActor(CLI, async (trx) => {
+      await sql`create function pause_now() returns trigger language plpgsql security definer as
+                $$ begin
+                  insert into public.instance_state (instance_id, publishing_paused, paused_reason)
+                  values (gen_random_uuid(), true, 'restore_quarantine')
+                  on conflict (singleton) do update set
+                    publishing_paused = true, paused_reason = 'restore_quarantine';
+                  return null;
+                end $$`.execute(trx);
+      await sql`create trigger trg_pause_now after delete on posts for each row
+                execute function pause_now()`.execute(trx);
+    });
+    try {
+      expect(await erase()).toEqual({ workspaces: 2, posts: 1, failed: 0 });
+      expect(await left()).toEqual([second]);
+      expect(await erase()).toEqual({ workspaces: 2, posts: 0, failed: 0 });
+      expect(await left()).toEqual([second]);
+    } finally {
+      await owner.withActor(CLI, async (trx) => {
+        await sql`drop function pause_now() cascade`.execute(trx);
+        await sql`update instance_state set publishing_paused = false, paused_reason = null`.execute(
+          trx,
+        );
+      });
+    }
+    expect(await erase()).toEqual({ workspaces: 2, posts: 1, failed: 0 });
+  });
+
   it('visits a closed workspace too', async () => {
     await db.withTenant(closed, { kind: 'user', id: ownerId }, (trx) =>
       trx

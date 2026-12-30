@@ -1655,7 +1655,7 @@ export const mediaVideoUpload = <ThrowOnError extends boolean = true>(options: O
 /**
  * Delete a media asset
  *
- * Refused with 409 media_in_use while any post uses the asset. The files are removed 30 days later.
+ * Refused with 409 media_in_use while a post that is not deleted uses the asset. The files are removed 30 days later.
  */
 export const mediaDelete = <ThrowOnError extends boolean = true>(options: Options<MediaDeleteData, ThrowOnError>): RequestResult<MediaDeleteResponses, MediaDeleteErrors, ThrowOnError> => (options.client ?? client).delete<MediaDeleteResponses, MediaDeleteErrors, ThrowOnError>({
     security: [{
