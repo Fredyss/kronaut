@@ -50,9 +50,10 @@ async function asOwner<T>(query: RawBuilder<T>): Promise<T[]> {
   return await root.withActor({ kind: 'cli' }, async (trx) => (await query.execute(trx)).rows);
 }
 
-function commandDeps(): UserCommandDeps {
+function commandDeps(instanceAdmins: readonly string[] = []): UserCommandDeps {
   const resetKey = instance.deps.keys.reset;
-  return { db, resetKey, publicUrl: new URL(BASE), now: Temporal.Now.instant(), logger };
+  const now = Temporal.Now.instant();
+  return { db, resetKey, publicUrl: new URL(BASE), instanceAdmins, now, logger };
 }
 
 async function newOwner(locale?: string) {
@@ -106,6 +107,24 @@ async function setPassword(token: string, password = PASSWORD): Promise<number> 
     body: JSON.stringify({ token, password }),
   });
   return response.status;
+}
+
+function runCreate(email: string, options: string[], env: Record<string, string> = {}) {
+  const account = ['--email', email, '--name', email, '--workspace', email, '--timezone', 'UTC'];
+  return promisify(execFile)(
+    process.execPath,
+    [CLI_PATH, 'user', 'create', '--owner', ...account, ...options],
+    {
+      env: {
+        PATH: process.env.PATH ?? '',
+        LANG: 'C',
+        KRONAUT_DATABASE_URL: test.appUrl,
+        KRONAUT_PUBLIC_URL: BASE,
+        KRONAUT_SECRET: SECRET.toString('base64'),
+        ...env,
+      },
+    },
+  );
 }
 
 function pause(paused: boolean): Promise<unknown> {
@@ -201,23 +220,8 @@ describe('the mailed link for a first password (AUTH-08)', () => {
 
   it('is in the language that the command line names', async () => {
     const email = 'command@example.test';
-    const options = ['--email', email, '--name', 'Command', '--workspace', 'Command space'];
-    await promisify(execFile)(
-      process.execPath,
-      [
-        ...[CLI_PATH, 'user', 'create', '--owner', ...options],
-        ...['--timezone', 'UTC', '--locale', 'sk'],
-      ],
-      {
-        env: {
-          PATH: process.env.PATH ?? '',
-          LANG: 'C',
-          KRONAUT_DATABASE_URL: test.appUrl,
-          KRONAUT_PUBLIC_URL: BASE,
-          KRONAUT_SECRET: SECRET.toString('base64'),
-        },
-      },
-    );
+    const { stderr } = await runCreate(email, ['--locale', 'sk']);
+    expect(stderr).toContain('KRONAUT_INSTANCE_ADMINS');
     await work();
     expect(sent).toMatchObject([{ to: email, subject: sk.first_password_subject({}) }]);
     expect(await setPassword(mailedToken())).toBe(200);
@@ -243,6 +247,19 @@ describe('the mailed link for a first password (AUTH-08)', () => {
     expect(sent).toEqual([]);
     expect(await jobs()).toEqual([]);
     expect(await setPassword(new URL(link).hash.slice('#token='.length))).toBe(200);
+  });
+
+  it('is never mailed to an address that joined the admins after the server started', async () => {
+    const email = 'later@example.test';
+    const admins = { KRONAUT_INSTANCE_ADMINS: `${ADMIN}, Later@Example.test` };
+    const { stdout, stderr } = await runCreate(email, [], admins);
+    expect(stdout).toContain('/reset-password#token=');
+    expect(stderr).not.toContain('KRONAUT_INSTANCE_ADMINS');
+    await work();
+    const reset = await resetPassword(commandDeps([email]), ` ${email.toUpperCase()} `);
+    expect(reset).toMatchObject({ mailQueued: false });
+    await work();
+    expect(sent).toEqual([]);
   });
 
   it('is mailed again by reset-password only while there is no password', async () => {

@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../identity/auth/email.ts';
+import { isInstanceAdmin } from '../../identity/auth/instance-admins.ts';
 import { issueResetToken, resetLink } from '../../identity/auth/one-time-tokens/reset-token.ts';
 import { restoreMark } from '../../identity/auth/one-time-tokens/restore-mark.ts';
 import { revokeAllSessions } from '../../identity/auth/revoke-sessions.ts';
@@ -21,6 +22,7 @@ export interface UserCommandDeps {
   readonly db: Database;
   readonly resetKey: Uint8Array;
   readonly publicUrl: URL;
+  readonly instanceAdmins: readonly string[];
   readonly now: Temporal.Instant;
   readonly logger: Logger;
 }
@@ -37,14 +39,11 @@ export interface CreateOwnerInput {
 export interface IssuedLink {
   readonly userId: string;
   readonly link: string;
+  readonly mailQueued: boolean;
 }
 
 export interface CreatedOwner extends IssuedLink {
   readonly workspaceId: string;
-}
-
-export interface IssuedReset extends IssuedLink {
-  readonly mailQueued: boolean;
 }
 
 interface LoginRow {
@@ -106,17 +105,25 @@ function uniqueViolation(err: unknown, constraint: string): boolean {
   return pgError.code === '23505' && pgError.constraint === constraint;
 }
 
+// The worker keeps the list it started with, so an address added since then is caught only here.
 async function mailFirstPassword(
   trx: TenantDb,
-  { now }: UserCommandDeps,
-  userId: string,
-): Promise<void> {
-  await enqueueSecurityNotice(trx, { userId, notice: 'first_password', queuedAt: now.toString() });
+  { now, instanceAdmins }: UserCommandDeps,
+  person: { readonly userId: string; readonly email: string },
+): Promise<boolean> {
+  if (isInstanceAdmin(instanceAdmins, person.email)) return false;
+  await enqueueSecurityNotice(trx, {
+    userId: person.userId,
+    notice: 'first_password',
+    queuedAt: now.toString(),
+  });
+  return true;
 }
 
 interface CreatedOwnerRow {
   readonly userId: string;
   readonly workspaceId: string;
+  readonly mailQueued: boolean;
   readonly restored: string;
 }
 
@@ -146,8 +153,8 @@ export async function createOwner(
           detail: JSON.stringify({ workspace_id: workspaceId }),
         })
         .execute();
-      await mailFirstPassword(trx, deps, userId);
-      return { userId, workspaceId, restored: await restoreMark(trx) };
+      const mailQueued = await mailFirstPassword(trx, deps, { userId, email: address });
+      return { userId, workspaceId, mailQueued, restored: await restoreMark(trx) };
     });
   } catch (err) {
     if (uniqueViolation(err, 'users_email_normalized_key')) {
@@ -159,7 +166,7 @@ export async function createOwner(
     throw err;
   }
 
-  const { restored, ...ids } = created;
+  const { restored, mailQueued, ...ids } = created;
   deps.logger.info(ids, 'owner created');
   const token = issueResetToken(deps.resetKey, {
     userId: ids.userId,
@@ -167,7 +174,7 @@ export async function createOwner(
     restored,
     now: deps.now,
   });
-  return { ...ids, link: resetLink(deps.publicUrl, token) };
+  return { ...ids, mailQueued, link: resetLink(deps.publicUrl, token) };
 }
 
 export async function findAccount(
@@ -184,13 +191,12 @@ export async function findAccount(
   });
 }
 
-export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedReset> {
+export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {
   const account = await findAccount(deps.db, rawEmail, rpIdOf(deps.publicUrl));
   if (account === undefined) throw new CommandError((m) => m.user_not_found({}));
 
   const userId = account.user_id;
-  const mailQueued = account.password_hash === null;
-  const { revoked, restored } = await deps.db.withActor(
+  const { revoked, restored, mailQueued } = await deps.db.withActor(
     { kind: 'user', id: userId },
     async (trx) => {
       const count = await revokeAllSessions(trx, userId);
@@ -198,8 +204,10 @@ export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Pr
         .insertInto('security_events')
         .values({ kind: 'cli.password_reset_issued', user_id: userId, detail: '{}' })
         .execute();
-      if (mailQueued) await mailFirstPassword(trx, deps, userId);
-      return { revoked: count, restored: await restoreMark(trx) };
+      const queued =
+        account.password_hash === null &&
+        (await mailFirstPassword(trx, deps, { userId, email: normalizeEmail(rawEmail) }));
+      return { revoked: count, restored: await restoreMark(trx), mailQueued: queued };
     },
   );
 
