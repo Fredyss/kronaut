@@ -14,12 +14,12 @@ import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import { holdSecret } from '../../base/broker/secrets.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
 import { clientIdValid } from '../../base/providers/registration.ts';
+import type { NetworkDeps } from '../../broker-steps/network/deps.ts';
 import {
   type SealedAppSecret,
   type SealedBotToken,
   sealWorkspaceAppSecret,
 } from '../../infrastructure/credentials/credential-store.ts';
-import type { ChannelDeps } from './deps.ts';
 
 const UNIQUE_VIOLATION = '23505';
 const ACTIVE_INDEX = 'ux_provider_apps_workspace_active';
@@ -33,7 +33,7 @@ interface NewApp {
 }
 
 export function checkedEntry(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   { provider }: Asked,
   shape: AppShape,
 ): ProviderEntry {
@@ -44,14 +44,14 @@ export function checkedEntry(
   return entry;
 }
 
-export function asPerson<T>({ db }: ChannelDeps, asked: Asked, run: (trx: TenantDb) => Promise<T>) {
+export function asPerson<T>({ db }: NetworkDeps, asked: Asked, run: (trx: TenantDb) => Promise<T>) {
   return db.withTenant(asked.workspaceId, { kind: 'user', id: asked.who.userId }, run);
 }
 
 // Only the network and the client id are recorded, never the secret.
 async function audit(
   trx: TenantDb,
-  { logger }: ChannelDeps,
+  { logger }: NetworkDeps,
   { workspaceId, who }: Asked,
   { action, app }: { readonly action: string; readonly app: WorkspaceAppRow },
 ): Promise<void> {
@@ -124,7 +124,7 @@ export async function replaceSealed(
 
 export async function recorded(
   trx: TenantDb,
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   asked: Asked,
   { action, id }: { readonly action: string; readonly id: string },
 ): Promise<{ readonly kind: 'saved'; readonly appId: string }> {
@@ -135,13 +135,13 @@ export async function recorded(
   return { kind: 'saved', appId: id };
 }
 
-export async function register(trx: TenantDb, deps: ChannelDeps, asked: Asked, app: NewApp) {
+export async function register(trx: TenantDb, deps: NetworkDeps, asked: Asked, app: NewApp) {
   const id = await storeApp(trx, asked, app);
   return await recorded(trx, deps, asked, { action: 'provider_app.registered', id });
 }
 
 export async function registerApp(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: BrokerInput<'app.register'>,
 ): Promise<BrokerAnswer<'app.register'>> {
   const { workspaceId, provider, clientId, clientSecret } = input;
@@ -163,7 +163,7 @@ export async function registerApp(
 }
 
 export async function replaceSecret(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: BrokerInput<'app.replace_secret'>,
 ): Promise<BrokerAnswer<'app.replace_secret'>> {
   const { workspaceId, provider, clientSecret } = input;
@@ -183,7 +183,7 @@ export async function replaceSecret(
 }
 
 export async function disableApp(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: BrokerInput<'app.disable'>,
 ): Promise<BrokerAnswer<'app.disable'>> {
   const { workspaceId, provider } = input;

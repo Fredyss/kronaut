@@ -5,7 +5,8 @@ import { connectAppId } from '../../access/channels/workspace-apps/store.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
-import { activeApp, type ChannelDeps, inWorkspace, networkContext } from './deps.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
+import { activeApp } from './deps.ts';
 import { registeredAppId, registerInstanceApp } from './instance-apps.ts';
 import { keepPending, newToken, tokenHash } from './pending.ts';
 
@@ -13,7 +14,7 @@ type Input = BrokerInput<'channel.connect_start'>;
 type Answer = BrokerAnswer<'channel.connect_start'>;
 type FailureCode = Extract<Answer, { readonly kind: 'failed' }>['code'];
 
-function checkedEntry(deps: ChannelDeps, { provider, instanceHost }: Input): ProviderEntry {
+function checkedEntry(deps: NetworkDeps, { provider, instanceHost }: Input): ProviderEntry {
   const entry = oauthEntry(deps.providers, provider);
   if (entry === undefined) throw new InvalidRequest('the network has no connect link');
   const scoped = entry.manifest.auth.instanceScoped === true;
@@ -24,7 +25,7 @@ function checkedEntry(deps: ChannelDeps, { provider, instanceHost }: Input): Pro
   return entry;
 }
 
-function failureCode(deps: ChannelDeps, err: unknown): FailureCode {
+function failureCode(deps: NetworkDeps, err: unknown): FailureCode {
   if (!isProviderFailure(err)) throw err;
   deps.logger.warn({ kind: err.error.kind }, 'channel connect start failed');
   const unreachable = (): FailureCode => 'unreachable';
@@ -45,7 +46,7 @@ type Chosen =
   | Exclude<Answer, { readonly kind: 'started' }>;
 
 async function appIdFor(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   entry: ProviderEntry,
   input: Input,
   signal: AbortSignal,
@@ -64,7 +65,7 @@ async function appIdFor(
 }
 
 async function chooseApp(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   entry: ProviderEntry,
   input: Input,
   signal: AbortSignal,
@@ -83,7 +84,7 @@ async function chooseApp(
 }
 
 export async function startConnect(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: Input,
   signal: AbortSignal,
 ): Promise<Answer> {

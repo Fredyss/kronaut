@@ -2,8 +2,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { CONNECT_TTL_SECONDS } from '../../base/broker/channel-actions.ts';
+import type { NetworkDeps } from '../../broker-steps/network/deps.ts';
 import { openValue, sealValue } from '../../infrastructure/credentials/credential-seal.ts';
-import type { ChannelDeps } from './deps.ts';
 
 const TOKEN_BYTES = 32;
 const TTL_SECONDS = { callback: CONNECT_TTL_SECONDS, choice: 900 } as const;
@@ -54,7 +54,7 @@ const COLUMNS = [
 // The token itself is never stored, so the table can't be used to finish someone's connect.
 export async function keepPending(
   trx: TenantDb,
-  { keyring }: Pick<ChannelDeps, 'keyring'>,
+  { keyring }: Pick<NetworkDeps, 'keyring'>,
   token: string,
   pending: PendingConnect,
 ): Promise<void> {
@@ -79,7 +79,7 @@ export async function keepPending(
 }
 
 function opened(
-  { keyring }: Pick<ChannelDeps, 'keyring'>,
+  { keyring }: Pick<NetworkDeps, 'keyring'>,
   row: Awaited<ReturnType<typeof readRow>>,
 ): PendingConnect | null {
   if (row === undefined) return null;
@@ -108,7 +108,7 @@ function readRow(trx: TenantDb, ref: PendingRef) {
 
 export async function readPending(
   trx: TenantDb,
-  deps: Pick<ChannelDeps, 'keyring'>,
+  deps: Pick<NetworkDeps, 'keyring'>,
   ref: PendingRef,
 ): Promise<PendingConnect | null> {
   return opened(deps, await readRow(trx, ref));
@@ -117,7 +117,7 @@ export async function readPending(
 // A row works once: of two calls at the same time, only one gets it.
 export async function takePending(
   trx: TenantDb,
-  deps: Pick<ChannelDeps, 'keyring'>,
+  deps: Pick<NetworkDeps, 'keyring'>,
   ref: PendingRef,
 ): Promise<PendingConnect | null> {
   const row = await trx

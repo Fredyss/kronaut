@@ -1,10 +1,8 @@
 import { MAX_CONNECT_ACCOUNTS } from '@kronaut/core';
 import * as z from 'zod';
-import { action, DEADLINE_MS, Id, NotFound, Who } from './spec.ts';
+import { action, DEADLINE_MS, Id, NETWORK_DEADLINE_MS, NotFound, Who } from './spec.ts';
 
 const CONNECT_DEADLINE_MS = 90_000;
-// One call to a network may take 30 s. The action has to outlast it, or a silent network looks like a silent broker.
-const NETWORK_DEADLINE_MS = 45_000;
 // How long a person has to come back from the network. A signing key a connect may still need is kept as long.
 export const CONNECT_TTL_SECONDS = 600;
 export const MAX_CONNECT_CANDIDATES = 500;
@@ -151,6 +149,19 @@ export const CHANNEL_ACTIONS = {
     answer: z.strictObject({
       result: z.enum(['revoked', 'refused', 'skipped', 'try_later']),
       flagged: z.int().nonnegative(),
+    }),
+    deadlineMs: CONNECT_DEADLINE_MS,
+  }),
+  // What comes back is only counted: the broker flags a channel or app that was refused and sends the warnings.
+  'credential.refresh': action({
+    input: z.strictObject({
+      workspaceId: Id,
+      credentialId: Id,
+      task: z.enum(['refresh', 'warn']),
+    }),
+    answer: z.strictObject({
+      result: z.enum(['refreshed', 'skipped', 'rejected', 'app', 'transient', 'not_due']),
+      warning: z.enum(['sent', 'already', 'none']),
     }),
     deadlineMs: CONNECT_DEADLINE_MS,
   }),

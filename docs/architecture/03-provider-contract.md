@@ -52,7 +52,7 @@ One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime
 
 **Runtime**
 
-Every call that connects a channel, asks for its live options or capabilities, or revokes its token runs in the credential broker ([Security](06-security.md)); publishing, refreshing and analytics still run in the app.
+Every call that connects a channel, asks for its live options or capabilities, reads its statistics, refreshes its token on schedule or revokes it runs in the credential broker ([Security](06-security.md)). Publishing still runs in the app, and so does a refresh in the middle of a publish run.
 
 - `connect`, `refresh`.
 - `registerApp?(ctx, {instanceHost, redirectUri, clientName, website?})` → `{clientId, clientSecret}`: required when `auth.instanceScoped`. The broker calls it, seals the secret and stores the `provider_apps` row with `instance_host`.

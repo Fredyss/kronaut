@@ -1,31 +1,20 @@
 import {
-  type AnalyticsResult,
   analyticsScheduleOf,
   encodePublicId,
-  isCreditsDepleted,
   POST_METRICS,
   type PostMetrics,
-  type ProviderError,
-  type ProviderRuntime,
-  stopsAnalytics,
+  type ProviderManifest,
   toDate,
 } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
-import { toProviderFailure } from '@kronaut/providers/failure';
 import { Temporal } from 'temporal-polyfill';
-import { createBaseContext, type ProviderEntry } from '../../base/providers/providers.ts';
+import type { BrokerAnswer } from '../../base/broker/actions.ts';
+import { MAX_POSTS_READ } from '../../base/broker/analytics-actions.ts';
+import { askBroker } from '../../base/broker/ask.ts';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
-import { type PullOutcome, pullFailure, resumeAt } from './failure-policy.ts';
 import { deferFollowerRead, pullFollowers } from './followers.ts';
+import { errorFields, inAnHour, type PullDeps, type Run } from './run.ts';
 import { pullPlanOf, stepInside } from './seed.ts';
-import {
-  errorFields,
-  metricValue,
-  type PullDeps,
-  type Run,
-  type Source,
-  sourceOf,
-} from './source.ts';
 import {
   type DueRow,
   deferPulls,
@@ -33,56 +22,30 @@ import {
   endPulls,
   insertSnapshots,
   latestSnapshots,
+  type PullOutcome,
   purgeSnapshots,
   type Snapshot,
   settlePull,
   snapshotKey,
 } from './store.ts';
 
-export type { PullDeps } from './source.ts';
-
 const TASK = 'analytics_pull';
-const LIMITS = { total: 100, perChannel: 25 };
+const LIMITS = { total: 100, perChannel: MAX_POSTS_READ };
 const SYSTEM: Actor = { kind: 'system' };
 
-type ReadAnalytics = NonNullable<ProviderRuntime['analytics']>;
+type Answer = BrokerAnswer<'analytics.post'>;
+type Read = Extract<Answer, { kind: 'read' }>;
+type PostRead = Read['posts'][number]['read'];
+type Paused = Extract<Answer, { kind: 'paused' }>;
 
 interface Channel {
   readonly workspaceId: string;
   readonly accountId: string;
-  readonly entry: ProviderEntry;
-  readonly read: ReadAnalytics;
+  readonly manifest: ProviderManifest;
   readonly rows: readonly DueRow[];
-  readonly source: Source;
 }
 
-type RowResult =
-  | { readonly kind: 'metrics'; readonly metrics: PostMetrics }
-  | { readonly kind: 'error'; readonly error: ProviderError }
-  | { readonly kind: 'request_error'; readonly error: ProviderError }
-  | { readonly kind: 'unread' };
-
-interface Fetched {
-  readonly results: ReadonlyMap<DueRow, RowResult>;
-  readonly apiVersion: string;
-  readonly observedAt: Date;
-}
-
-function outcomeOf(result: RowResult): PullOutcome | null {
-  if (result.kind === 'unread') return null;
-  if (result.kind === 'metrics') return 'advance';
-  return pullFailure(result.error);
-}
-
-// A provider may read only part of the batch to stay in its budget; the rest stays due.
-function rowResult(result: AnalyticsResult, remoteId: string): RowResult {
-  if (Object.hasOwn(result.posts, remoteId)) {
-    return { kind: 'metrics', metrics: result.posts[remoteId] ?? {} };
-  }
-  const failed = result.failed ?? {};
-  const error = Object.hasOwn(failed, remoteId) ? failed[remoteId] : undefined;
-  return error === undefined ? { kind: 'unread' } : { kind: 'error', error };
-}
+type Results = ReadonlyMap<DueRow, PostRead>;
 
 function changed(
   row: DueRow,
@@ -90,8 +53,8 @@ function changed(
   latest: ReadonlyMap<string, number | null>,
 ): Snapshot[] {
   return POST_METRICS.flatMap((metric) => {
-    if (!Object.hasOwn(metrics, metric)) return [];
-    const value = metricValue(metrics[metric]);
+    const value = metrics[metric];
+    if (value === undefined) return [];
     const key = snapshotKey(row.destinationId, metric);
     if (latest.has(key) && latest.get(key) === value) return [];
     return [{ destinationId: row.destinationId, metric, value }];
@@ -100,100 +63,106 @@ function changed(
 
 async function changedSnapshots(
   trx: TenantDb,
-  channel: Channel,
-  results: Fetched['results'],
+  { workspaceId, rows }: Channel,
+  results: Results,
 ): Promise<Snapshot[]> {
-  const ids = channel.rows.map((row) => row.destinationId);
-  const latest = await latestSnapshots(trx, channel.workspaceId, ids);
-  return [...results].flatMap(([row, result]) =>
-    result.kind === 'metrics' ? changed(row, result.metrics, latest) : [],
+  const ids = rows.map((row) => row.destinationId);
+  const latest = await latestSnapshots(trx, workspaceId, ids);
+  return [...results].flatMap(([row, read]) =>
+    read.kind === 'metrics' ? changed(row, read.metrics, latest) : [],
   );
 }
 
-// Only a post the network itself reported missing; a failed request must never wipe a whole channel's history.
-function purges(channel: Channel, result: RowResult): boolean {
-  if (result.kind !== 'error') return false;
-  const { error } = result;
-  const missing = error.kind === 'permanent' && error.code === 'not_found';
-  return missing && analyticsScheduleOf(channel.entry.manifest).purgeOnMissing;
+function outcomeOf(read: Exclude<PostRead, { kind: 'paused' }>): PullOutcome {
+  if (read.kind === 'metrics') return 'advance';
+  return read.kind === 'missing' ? 'done' : read.outcome;
 }
 
-async function settle(trx: TenantDb, run: Run, channel: Channel, fetched: Fetched) {
-  const scope = { workspaceId: channel.workspaceId, now: run.deps.now() };
-  for (const [row, result] of fetched.results) {
-    if (result.kind === 'error' && stopsAnalytics(result.error)) {
-      await deferPulls(trx, scope, [row], result.error);
+async function settle(trx: TenantDb, run: Run, channel: Channel, results: Results) {
+  const { workspaceId, manifest } = channel;
+  const scope = { workspaceId, now: run.deps.now() };
+  for (const [row, read] of results) {
+    if (read.kind === 'paused') {
+      await deferPulls(trx, workspaceId, [row], new Date(read.until));
       continue;
     }
-    const outcome = outcomeOf(result);
-    if (outcome === null) continue;
     run.counts.pulled++;
-    const settled = await settlePull(
-      trx,
-      { ...scope, plan: pullPlanOf(channel.entry.manifest, row.postType) },
-      row,
-      outcome,
-    );
-    if (purges(channel, result)) await purgeSnapshots(trx, channel.workspaceId, row.destinationId);
+    const plan = pullPlanOf(manifest, row.postType);
+    const settled = await settlePull(trx, { ...scope, plan }, row, outcomeOf(read));
+    // Only a post the network itself reported missing; a failed request must never wipe a whole channel's history.
+    if (read.kind === 'missing' && analyticsScheduleOf(manifest).purgeOnMissing) {
+      await purgeSnapshots(trx, workspaceId, row.destinationId);
+    }
     if (settled === 'done') run.counts.done++;
     if (settled === 'transient') run.counts.retried++;
   }
 }
 
-async function write(run: Run, channel: Channel, fetched: Fetched): Promise<void> {
+async function write(run: Run, channel: Channel, results: Results, apiVersion: string) {
   await run.deps.db.withTenant(channel.workspaceId, SYSTEM, async (trx) => {
-    const snapshots = await changedSnapshots(trx, channel, fetched.results);
+    const snapshots = await changedSnapshots(trx, channel, results);
     run.counts.snapshots += await insertSnapshots(trx, channel.workspaceId, snapshots, {
-      provider: channel.entry.manifest.id,
-      apiVersion: fetched.apiVersion,
-      observedAt: fetched.observedAt,
+      provider: channel.manifest.id,
+      apiVersion,
+      observedAt: toDate(run.deps.now()),
     });
-    await settle(trx, run, channel, fetched);
+    await settle(trx, run, channel, results);
   });
 }
 
-async function stop(run: Run, channel: Channel, error: ProviderError): Promise<void> {
+async function pause(run: Run, channel: Channel, { until, reason, wholeChannel }: Paused) {
+  const { workspaceId, accountId, rows } = channel;
   run.counts.stopped++;
   run.deps.logger.warn(
     {
       task: TASK,
-      channel: encodePublicId('socialAccount', channel.accountId),
-      reason: error.kind,
-      rows: channel.rows.length,
+      channel: encodePublicId('socialAccount', accountId),
+      reason,
+      rows: rows.length,
     },
     'analytics pulls for a channel stopped for this run',
   );
-  const scope = { workspaceId: channel.workspaceId, now: run.deps.now() };
-  await run.deps.db.withTenant(channel.workspaceId, SYSTEM, async (trx) => {
-    await deferPulls(trx, scope, channel.rows, error);
-    if (isCreditsDepleted(error)) await deferFollowerRead(trx, channel, resumeAt(scope.now, error));
+  await run.deps.db.withTenant(workspaceId, SYSTEM, async (trx) => {
+    await deferPulls(trx, workspaceId, rows, new Date(until));
+    if (wholeChannel) await deferFollowerRead(trx, channel, new Date(until));
   });
 }
 
-async function fetchResults(run: Run, channel: Channel): Promise<Fetched | ProviderError> {
-  const { deps } = run;
-  const ctx = createBaseContext(channel.entry, deps.logger, new AbortController().signal, deps.now);
-  const remoteIds = [...new Set(channel.rows.map((row) => row.remoteId))];
-  const postTypes = Object.fromEntries(channel.rows.map((row) => [row.remoteId, row.postType]));
-  try {
-    const result = await channel.read(ctx, { ...channel.source, remoteIds, postTypes });
-    const results = new Map(channel.rows.map((row) => [row, rowResult(result, row.remoteId)]));
-    const observedAt = toDate(deps.now());
-    return { results, apiVersion: result.apiVersion, observedAt };
-  } catch (err) {
-    const error = toProviderFailure(err, 'none').error;
-    if (stopsAnalytics(error)) return error;
-    const results = new Map(
-      channel.rows.map((row): [DueRow, RowResult] => [row, { kind: 'request_error', error }]),
-    );
-    return { results, apiVersion: '', observedAt: toDate(deps.now()) };
-  }
+async function skip(run: Run, channel: Channel, why: 'skipped' | 'unreadable'): Promise<void> {
+  run.counts[why]++;
+  await run.deps.db.withTenant(channel.workspaceId, SYSTEM, (trx) =>
+    deferPulls(trx, channel.workspaceId, channel.rows, inAnHour(run.deps.now())),
+  );
+}
+
+function resultsOf(rows: readonly DueRow[], { posts }: Read): Results {
+  const reads = new Map(posts.map(({ destinationId, read }) => [destinationId, read]));
+  return new Map(
+    rows.flatMap((row) => {
+      const read = reads.get(row.destinationId);
+      return read === undefined ? [] : [[row, read] as const];
+    }),
+  );
 }
 
 async function pullChannel(run: Run, channel: Channel): Promise<void> {
-  const fetched = await fetchResults(run, channel);
-  if ('kind' in fetched) await stop(run, channel, fetched);
-  else await write(run, channel, fetched);
+  const { workspaceId, accountId, manifest, rows } = channel;
+  if (!manifest.capabilities.analytics) return await skip(run, channel, 'skipped');
+  const destinationIds = rows.map((row) => row.destinationId);
+  const answer = await askBroker(run.deps.broker, 'analytics.post', {
+    workspaceId,
+    accountId,
+    destinationIds,
+  });
+  if (answer.kind === 'skipped' || answer.kind === 'unreadable') {
+    return await skip(run, channel, answer.kind);
+  }
+  run.counts.channels++;
+  if (answer.kind === 'paused') return await pause(run, channel, answer);
+  if (answer.kind === 'failed') {
+    return await write(run, channel, new Map(rows.map((row) => [row, answer])), '');
+  }
+  await write(run, channel, resultsOf(rows, answer), answer.apiVersion);
 }
 
 function groupByChannel(rows: readonly DueRow[]): Map<string, DueRow[]> {
@@ -206,33 +175,15 @@ function groupByChannel(rows: readonly DueRow[]): Map<string, DueRow[]> {
   return groups;
 }
 
-async function channelOf(
-  trx: TenantDb,
-  run: Run,
-  ref: { readonly workspaceId: string; readonly accountId: string },
-  rows: readonly DueRow[],
-): Promise<Channel | 'unreadable' | null> {
-  const entry = run.deps.providers.get(rows[0]?.provider ?? '');
-  const read = entry?.manifest.capabilities.analytics ? entry.runtime.analytics : undefined;
-  if (entry === undefined || read === undefined) return null;
-  const source = await sourceOf(trx, run.deps, { ...ref, entry });
-  return source === null || source === 'unreadable'
-    ? source
-    : { ...ref, entry, read, rows, source };
-}
-
 // A row can sit on a step its post type's window or its provider's schedule no longer covers (a manifest change); the network has nothing left to read for it.
 async function endExpired(
   trx: TenantDb,
   run: Run,
-  workspaceId: string,
-  rows: readonly DueRow[],
+  { workspaceId, manifest, rows }: Channel,
 ): Promise<DueRow[]> {
-  const entry = run.deps.providers.get(rows[0]?.provider ?? '');
-  if (entry === undefined) return [...rows];
   const now = run.deps.now();
   const expired = rows.filter((row) => {
-    const plan = pullPlanOf(entry.manifest, row.postType);
+    const plan = pullPlanOf(manifest, row.postType);
     if (!stepInside(row.step, plan)) return true;
     const { windowHours } = plan;
     if (windowHours === undefined) return false;
@@ -245,20 +196,18 @@ async function endExpired(
 
 async function loadChannels(run: Run, workspaceId: string): Promise<Channel[]> {
   return await run.deps.db.withTenant(workspaceId, SYSTEM, async (trx) => {
-    const rows = await dueRows(trx, workspaceId, run.observedAt, LIMITS);
-    const scope = { workspaceId, now: run.deps.now() };
+    const due = await dueRows(trx, workspaceId, run.observedAt, LIMITS);
     const channels: Channel[] = [];
-    for (const [accountId, due] of groupByChannel(rows)) {
-      const group = await endExpired(trx, run, workspaceId, due);
-      if (group.length === 0) continue;
-      const channel = await channelOf(trx, run, { workspaceId, accountId }, group);
-      if (typeof channel === 'object' && channel !== null) {
-        channels.push(channel);
+    for (const [accountId, all] of groupByChannel(due)) {
+      const manifest = run.deps.providers.get(all[0]?.provider ?? '')?.manifest;
+      if (manifest === undefined) {
+        run.counts.skipped++;
+        await deferPulls(trx, workspaceId, all, inAnHour(run.deps.now()));
         continue;
       }
-      if (channel === 'unreadable') run.counts.unreadable++;
-      else run.counts.skipped++;
-      await deferPulls(trx, scope, group, null);
+      const channel = { workspaceId, accountId, manifest, rows: all };
+      const rows = await endExpired(trx, run, channel);
+      if (rows.length > 0) channels.push({ ...channel, rows });
     }
     return channels;
   });
@@ -266,7 +215,6 @@ async function loadChannels(run: Run, workspaceId: string): Promise<Channel[]> {
 
 async function pullPosts(run: Run, workspaceId: string): Promise<void> {
   for (const channel of await loadChannels(run, workspaceId)) {
-    run.counts.channels++;
     try {
       await pullChannel(run, channel);
     } catch (err) {
@@ -289,6 +237,8 @@ async function pullWorkspace(run: Run, workspaceId: string): Promise<void> {
 }
 
 export async function pullAnalytics(deps: PullDeps): Promise<string> {
+  const { kind } = await deps.broker.call('ping', {});
+  if (kind !== 'answer') return JSON.stringify({ broker: 'down' });
   const counts: Run['counts'] = {
     channels: 0,
     pulled: 0,

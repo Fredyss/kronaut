@@ -1,5 +1,5 @@
 import type { Database } from '@kronaut/db';
-import { createHttpClient, type HttpClient } from '@kronaut/egress';
+import { createHttpClient } from '@kronaut/egress';
 import type { TaskList } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { refreshCapabilities } from './access/channels/capabilities-refresh.ts';
@@ -30,12 +30,10 @@ import { JOBS } from './infrastructure/jobs/jobs.ts';
 import { pullAnalytics } from './records/analytics/pull.ts';
 import { type EmailDeps, emailNotifications } from './records/notifications/email.ts';
 import { purgeNotifications } from './records/notifications/retention.ts';
-import { SHORTENER_EGRESS } from './records/short-links/api.ts';
-import { pullClicks } from './records/short-links/clicks.ts';
-import { purgeShortLinks } from './records/short-links/gc.ts';
+import { pullClicks } from './records/short-links/click-sweep.ts';
 import { removeUnusedLogos } from './steps/brands/style/unused-logos.ts';
-import { flagAccount } from './steps/publish/incidents.ts';
-import { type RefreshDeps, refreshExpiring } from './steps/publish/refresh/refresh.ts';
+import type { RefreshDeps } from './steps/publish/refresh/refresh.ts';
+import { refreshExpiring } from './steps/publish/refresh/sweep.ts';
 import { reapLeases, reconcile, type SweepDeps, sweepDue } from './steps/publish/sweeps.ts';
 
 export type CronDeps = SweepDeps &
@@ -44,7 +42,6 @@ export type CronDeps = SweepDeps &
   CleanUpDeps & {
     readonly deletionLog: DeletionLog;
     readonly broker: BrokerClient;
-    readonly shortLinks?: { readonly http: HttpClient } | undefined;
   };
 
 function deletionDeps(db: Database, sweeps: CronDeps): DeletionTaskDeps {
@@ -75,10 +72,9 @@ async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
 
 function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
   const webhooks = { db, logger, broker: sweeps.broker, now: sweeps.now };
-  const http = sweeps.shortLinks?.http ?? createHttpClient(SHORTENER_EGRESS);
   return {
     [CRON_TASKS.shortLinkClicks]: recorded(db, CRON_TASKS.shortLinkClicks, () =>
-      pullClicks({ ...sweeps, http }),
+      pullClicks(sweeps),
     ),
     [CRON_TASKS.webhookDelivery]: recorded(db, CRON_TASKS.webhookDelivery, () =>
       deliverWebhooks(webhooks),
@@ -103,9 +99,7 @@ export function cronTaskList(
       );
     },
     [CRON_TASKS.analyticsPull]: async () => {
-      await recordCronRun(db, CRON_TASKS.analyticsPull, () =>
-        pullAnalytics({ ...sweeps, flagAccount }),
-      );
+      await recordCronRun(db, CRON_TASKS.analyticsPull, () => pullAnalytics(sweeps));
     },
     [CRON_TASKS.apiVersionSunset]: async () => {
       await recordCronRun(db, CRON_TASKS.apiVersionSunset, async () =>
@@ -121,13 +115,9 @@ export function cronTaskList(
       await recordCronRun(db, CRON_TASKS.credentialRefresh, () => refreshExpiring(sweeps));
     },
     [CRON_TASKS.credentialRetention]: async () => {
-      await recordCronRun(db, CRON_TASKS.credentialRetention, async () => {
-        const shortLinks = await purgeShortLinks(sweeps);
-        return JSON.stringify({
-          ...JSON.parse(await purgeDisconnectedCredentials(sweeps)),
-          shortLinks,
-        });
-      });
+      await recordCronRun(db, CRON_TASKS.credentialRetention, () =>
+        purgeDisconnectedCredentials(sweeps),
+      );
     },
     [CRON_TASKS.evergreenFill]: recorded(db, CRON_TASKS.evergreenFill, () => fillEvergreen(sweeps)),
     [CRON_TASKS.idempotencyRetention]: async () => {

@@ -1,12 +1,12 @@
 import { auditChannel } from '../../access/channels/audit/system-audit.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { graceOver } from '../../base/workspaces/open.ts';
+import { inWorkspace, type NetworkDeps } from '../../broker-steps/network/deps.ts';
 import { markDisconnected } from '../../broker-steps/wipe/wipe.ts';
-import { type ChannelDeps, inWorkspace } from './deps.ts';
 
 // The app queues the revoke before it calls, as for a disconnect.
 export async function endChannel(
-  deps: Pick<ChannelDeps, 'db'>,
+  deps: Pick<NetworkDeps, 'db'>,
   { workspaceId, accountId, correlationId }: BrokerInput<'channel.end'>,
 ): Promise<BrokerAnswer<'channel.end'>> {
   return await inWorkspace(deps, workspaceId, async (trx) => {

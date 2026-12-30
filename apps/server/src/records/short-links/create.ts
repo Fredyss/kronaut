@@ -1,4 +1,5 @@
 import type { Actor, Database } from '@kronaut/db';
+import { withoutSecrets } from '../../base/broker/secrets.ts';
 import { classifyShortenerFailure, ShortenerFailed } from './failure.ts';
 import {
   type LinkOutcome,
@@ -48,7 +49,13 @@ async function shorten(
   const externalId =
     stored.provider === 'dub' ? dubExternalId(request.destinationId, link.url_sha256) : undefined;
   try {
-    return { kind: 'ready', link: await shortener.create(link.target, externalId) };
+    const made = await shortener.create(link.target, externalId);
+    // The app reads both columns, and the shortener could repeat its key in them.
+    const shown = withoutSecrets(made);
+    if (shown.shortUrl !== made.shortUrl || shown.linkId !== made.linkId) {
+      throw new ShortenerFailed('invalid_response');
+    }
+    return { kind: 'ready', link: made };
   } catch (error) {
     return { kind: 'failed', failure: classifyShortenerFailure(error, request.signal) };
   }

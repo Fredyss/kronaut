@@ -4,8 +4,8 @@ import { liveWorkspaceApp } from '../../access/channels/workspace-apps/store.ts'
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import { holdSecret, withoutSecrets } from '../../base/broker/secrets.ts';
+import { type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
 import { sealWorkspaceBotToken } from '../../infrastructure/credentials/credential-store.ts';
-import { type ChannelDeps, networkContext } from './deps.ts';
 import {
   asPerson,
   checkedEntry,
@@ -32,7 +32,7 @@ function keyOf({ workspaceId, provider, botToken, who }: Change): string {
   return createHash('sha256').update(parts, 'utf8').digest('hex');
 }
 
-function failureOf(deps: ChannelDeps, err: unknown): Check {
+function failureOf(deps: NetworkDeps, err: unknown): Check {
   if (!isProviderFailure(err)) throw err;
   deps.logger.warn({ kind: err.error.kind }, 'bot token check failed');
   const refused = (): Check => ({ result: 'refused' });
@@ -51,7 +51,7 @@ function failureOf(deps: ChannelDeps, err: unknown): Check {
 
 // A new token for the same bot keeps the row. Another bot is refused: the channels made the old one their admin.
 async function save(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: Change,
   bot: BotIdentity,
 ): Promise<BrokerAnswer<'app.save_bot_token'>> {
@@ -77,7 +77,7 @@ async function save(
 }
 
 // The broker remembers which bot the network named, so the app can't pair a token with another bot.
-export function botTokens(deps: ChannelDeps) {
+export function botTokens(deps: NetworkDeps) {
   const kept = new Map<string, Checked>();
 
   function forgetOld(now: number): void {

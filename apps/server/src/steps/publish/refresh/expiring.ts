@@ -21,6 +21,7 @@ export interface ExpiringAccount {
 
 function leadFor(auth: ProviderManifest['auth'], renewal: Renewal): number | null {
   if (renewal === 'unrefreshable') return auth.warnLeadMs;
+  if (renewal.kind === 'skipped' && renewal.disconnected) return null;
   const { kind } = renewal;
   return kind === 'transient' || kind === 'skipped' || kind === 'app' ? auth.warnLeadMs / 2 : null;
 }

@@ -1,14 +1,14 @@
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
-import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
+import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { type ClickScope, type DueLink, deferLink, dueLinks, saveClicks } from './click-store.ts';
 import { classifyShortenerFailure, type ShortenerError, ShortenerFailed } from './failure.ts';
 import { type OpenDeps, openShortener } from './open.ts';
 import type { Shortener } from './shortener.ts';
 import { loadShortener } from './store.ts';
 
-const TASK = 'short_link_clicks';
+const TASK = CRON_TASKS.shortLinkClicks;
 const LINKS_PER_RUN = 30;
 const WORKSPACE_BUDGET_MS = 30_000;
 const SYSTEM: Actor = { kind: 'system' };
@@ -17,10 +17,14 @@ export interface ClickDeps extends OpenDeps {
   readonly db: Database;
   readonly logger: Logger;
   readonly now: () => Temporal.Instant;
-  readonly budgetMs?: number;
+  readonly budgetMs?: number | undefined;
 }
 
-type Counts = Record<'read' | 'postponed' | 'stopped' | 'failed', number>;
+export interface ClickCounts {
+  read: number;
+  postponed: number;
+  stopped: number;
+}
 
 const POSTPONE_HOURS: Readonly<Record<ShortenerError, number>> = {
   unauthorized: 24,
@@ -35,7 +39,7 @@ const POSTPONE_HOURS: Readonly<Record<ShortenerError, number>> = {
 
 interface Visit {
   readonly deps: ClickDeps;
-  readonly counts: Counts;
+  readonly counts: ClickCounts;
   readonly workspaceId: string;
   readonly signal: AbortSignal;
 }
@@ -105,24 +109,19 @@ async function readLinks(
   }
 }
 
-async function visitWorkspace(deps: ClickDeps, counts: Counts, workspaceId: string) {
+export async function readClicks(deps: ClickDeps, workspaceId: string): Promise<ClickCounts> {
+  const counts: ClickCounts = { read: 0, postponed: 0, stopped: 0 };
   const loaded = await deps.db.withTenant(workspaceId, SYSTEM, async (trx) => {
     const stored = await loadShortener(trx, workspaceId);
     if (stored === null) return null;
     const links = await dueLinks(trx, { workspaceId, now: deps.now() }, LINKS_PER_RUN);
     return links.length === 0 ? null : { stored, links };
   });
-  if (loaded === null) return;
+  if (loaded === null) return counts;
   const signal = AbortSignal.timeout(deps.budgetMs ?? WORKSPACE_BUDGET_MS);
   const visit: Visit = { deps, counts, workspaceId, signal };
   const shortener = openShortener(deps, workspaceId, loaded.stored, signal);
   if (shortener === null) stop(visit, 'unauthorized');
   else await readLinks(visit, shortener, loaded.links);
-}
-
-export async function pullClicks(deps: ClickDeps): Promise<string> {
-  const counts: Counts = { read: 0, postponed: 0, stopped: 0, failed: 0 };
-  return await sweepCron(deps, { task: TASK, closed: 'skip' }, counts, (id) =>
-    visitWorkspace(deps, counts, id),
-  );
+  return counts;
 }

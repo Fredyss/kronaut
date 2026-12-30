@@ -6,8 +6,8 @@ import { loggable } from '../../access/channels/connect-failure.ts';
 import { selectInstanceAppId } from '../../access/channels/workspace-apps/store.ts';
 import { holdSecret } from '../../base/broker/secrets.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
 import { sealAppSecret } from '../../infrastructure/credentials/credential-store.ts';
-import { type ChannelDeps, inWorkspace, networkContext } from './deps.ts';
 
 const CLIENT_NAME = 'Kronaut';
 
@@ -25,7 +25,7 @@ interface NewInstanceApp extends InstanceTarget {
 
 async function insertInstanceApp(
   trx: TenantDb,
-  { keyring }: ChannelDeps,
+  { keyring }: NetworkDeps,
   app: NewInstanceApp,
 ): Promise<string> {
   const { rows } = await sql<{ id: string }>`select uuidv7() as id`.execute(trx);
@@ -47,7 +47,7 @@ async function insertInstanceApp(
 }
 
 export async function registeredAppId(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   { entry, workspaceId, host, redirectUri }: InstanceTarget,
 ): Promise<string | null> {
   const app = { provider: entry.manifest.id, instanceHost: host, redirectUri };
@@ -55,7 +55,7 @@ export async function registeredAppId(
 }
 
 export async function registerInstanceApp(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   target: InstanceTarget,
   signal: AbortSignal,
 ): Promise<string> {
@@ -79,7 +79,7 @@ export async function registerInstanceApp(
 
 // An instance app that serves every workspace is the operator's, so one workspace's connect doesn't switch it off.
 export async function markAppMisconfigured(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   target: {
     readonly appId: string;
     readonly workspaceId: string;
