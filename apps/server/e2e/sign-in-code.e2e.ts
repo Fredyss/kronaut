@@ -10,7 +10,7 @@ test('signs in with the password and an authenticator code (AUTH-06)', async ({ 
   await page.goto(appUrl('/login'));
   await page.getByLabel(en.login_email({}), { exact: true }).fill(CODED_PERSON.email);
   await page.getByLabel(en.login_password({}), { exact: true }).fill(fromEnv('E2E_CODED_PASSWORD'));
-  await page.getByRole('button', { name: en.login_submit({}) }).click();
+  await page.getByRole('button', { name: en.login_submit({}), exact: true }).click();
 
   await expect(page.getByRole('heading', { name: en.login_code_title({}) })).toBeVisible();
   expect(await page.context().cookies()).toEqual([]);

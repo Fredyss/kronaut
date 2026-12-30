@@ -1,6 +1,14 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} App_Added_Notice_BodyInputs */
+/** @typedef {{}} App_Added_Notice_ExpectedInputs */
+/** @typedef {{}} App_Added_Notice_SubjectInputs */
+/** @typedef {{}} App_Added_Notice_UnexpectedInputs */
+/** @typedef {{}} App_Removed_Notice_BodyInputs */
+/** @typedef {{}} App_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} App_Removed_Notice_SubjectInputs */
+/** @typedef {{}} App_Removed_Notice_UnexpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_BodyInputs */
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
@@ -42,6 +50,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
 /** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
 /** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_BodyInputs */
+/** @typedef {{}} First_Passkey_Notice_ExpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_UnexpectedInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -80,6 +95,126 @@ import * as __cs from "./cs.js"
 /**
 * | output |
 * | --- |
+* | "You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes stay the same." |
+*
+* @param {App_Added_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const app_added_notice_body = /** @type {((inputs?: App_Added_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<App_Added_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.app_added_notice_body(inputs)
+	if (locale === "cs") return __cs.app_added_notice_body(inputs)
+	return __en.app_added_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, you don't need to do anything." |
+*
+* @param {App_Added_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const app_added_notice_expected = /** @type {((inputs?: App_Added_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<App_Added_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.app_added_notice_expected(inputs)
+	if (locale === "cs") return __cs.app_added_notice_expected(inputs)
+	return __en.app_added_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An authenticator app was added to your Kronaut account" |
+*
+* @param {App_Added_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const app_added_notice_subject = /** @type {((inputs?: App_Added_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<App_Added_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.app_added_notice_subject(inputs)
+	if (locale === "cs") return __cs.app_added_notice_subject(inputs)
+	return __en.app_added_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone else can get into your account. Tell the person who runs this Kronaut right away." |
+*
+* @param {App_Added_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const app_added_notice_unexpected = /** @type {((inputs?: App_Added_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<App_Added_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.app_added_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.app_added_notice_unexpected(inputs)
+	return __en.app_added_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Codes from the authenticator app no longer sign in to your Kronaut account. Your old recovery codes no longer work: Kronaut showed new ones after the change...." |
+*
+* @param {App_Removed_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const app_removed_notice_body = /** @type {((inputs?: App_Removed_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<App_Removed_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.app_removed_notice_body(inputs)
+	if (locale === "cs") return __cs.app_removed_notice_body(inputs)
+	return __en.app_removed_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, keep the new recovery codes in a safe place." |
+*
+* @param {App_Removed_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const app_removed_notice_expected = /** @type {((inputs?: App_Removed_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<App_Removed_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.app_removed_notice_expected(inputs)
+	if (locale === "cs") return __cs.app_removed_notice_expected(inputs)
+	return __en.app_removed_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The authenticator app was removed from your Kronaut account" |
+*
+* @param {App_Removed_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const app_removed_notice_subject = /** @type {((inputs?: App_Removed_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<App_Removed_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.app_removed_notice_subject(inputs)
+	if (locale === "cs") return __cs.app_removed_notice_subject(inputs)
+	return __en.app_removed_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, change your password right away and tell the person who runs this Kronaut." |
+*
+* @param {App_Removed_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const app_removed_notice_unexpected = /** @type {((inputs?: App_Removed_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<App_Removed_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.app_removed_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.app_removed_notice_unexpected(inputs)
+	return __en.app_removed_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "After 100 wrong codes in a row, Kronaut switched off that kind of sign-in code for your account." |
 *
 * @param {Codes_Off_Notice_BodyInputs} inputs
@@ -95,7 +230,7 @@ export const codes_off_notice_body = /** @type {((inputs?: Codes_Off_Notice_Body
 /**
 * | output |
 * | --- |
-* | "To switch it back on, sign in with the other kind: a code from your authenticator app or a recovery code. If neither works, ask the person who runs this Kron..." |
+* | "To switch it back on, sign in another way: with a passkey, or with the other kind of code (from your authenticator app or a recovery code). If nothing works,..." |
 *
 * @param {Codes_Off_Notice_ExpectedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -125,7 +260,7 @@ export const codes_off_notice_subject = /** @type {((inputs?: Codes_Off_Notice_S
 /**
 * | output |
 * | --- |
-* | "If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't si..." |
+* | "If it wasn't you, someone knows your password. Sign in another way first, then change your password in your account settings. If you can't sign in, ask the p..." |
 *
 * @param {Codes_Off_Notice_UnexpectedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -185,7 +320,7 @@ export const codes_renewed_notice_subject = /** @type {((inputs?: Codes_Renewed_
 /**
 * | output |
 * | --- |
-* | "If it wasn't you, someone knows your password and has your authenticator app. Change your password right away and tell the person who runs this Kronaut." |
+* | "If it wasn't you, someone else can get into your account. Change your password right away and tell the person who runs this Kronaut." |
 *
 * @param {Codes_Renewed_Notice_UnexpectedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -515,7 +650,7 @@ export const factor_added_notice_unexpected = /** @type {((inputs?: Factor_Added
 /**
 * | output |
 * | --- |
-* | "The person who runs this Kronaut removed your authenticator app and your recovery codes and signed you out on every device. Your password alone now opens you..." |
+* | "The person who runs this Kronaut removed every second step of your account (passkeys, authenticator app and recovery codes) and signed you out on every devic..." |
 *
 * @param {Factor_Cleared_Notice_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -693,6 +828,111 @@ export const factor_replaced_notice_unexpected = /** @type {((inputs?: Factor_Re
 	return __en.factor_replaced_notice_unexpected(inputs)
 });
 /**
+* | output |
+* | --- |
+* | "Your Kronaut account now has a passkey. It signs you in without your password, and your password alone no longer opens the account. Your other sessions were ..." |
+*
+* @param {First_Passkey_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_passkey_notice_body = /** @type {((inputs?: First_Passkey_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Passkey_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_passkey_notice_body(inputs)
+	if (locale === "cs") return __cs.first_passkey_notice_body(inputs)
+	return __en.first_passkey_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, keep your recovery codes in a safe place. You need one if you lose the device with your passkey." |
+*
+* @param {First_Passkey_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_passkey_notice_expected = /** @type {((inputs?: First_Passkey_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Passkey_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_passkey_notice_expected(inputs)
+	if (locale === "cs") return __cs.first_passkey_notice_expected(inputs)
+	return __en.first_passkey_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away." |
+*
+* @param {First_Passkey_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_passkey_notice_unexpected = /** @type {((inputs?: First_Passkey_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Passkey_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_passkey_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.first_passkey_notice_unexpected(inputs)
+	return __en.first_passkey_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The last passkey and the recovery codes of your Kronaut account were removed. Your password alone now opens your account. Your other sessions were signed out." |
+*
+* @param {Last_Passkey_Removed_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const last_passkey_removed_notice_body = /** @type {((inputs?: Last_Passkey_Removed_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Last_Passkey_Removed_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.last_passkey_removed_notice_body(inputs)
+	if (locale === "cs") return __cs.last_passkey_removed_notice_body(inputs)
+	return __en.last_passkey_removed_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, delete the passkey in your password manager or on your security key too." |
+*
+* @param {Last_Passkey_Removed_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const last_passkey_removed_notice_expected = /** @type {((inputs?: Last_Passkey_Removed_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Last_Passkey_Removed_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.last_passkey_removed_notice_expected(inputs)
+	if (locale === "cs") return __cs.last_passkey_removed_notice_expected(inputs)
+	return __en.last_passkey_removed_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The last passkey was removed from your Kronaut account" |
+*
+* @param {Last_Passkey_Removed_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const last_passkey_removed_notice_subject = /** @type {((inputs?: Last_Passkey_Removed_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Last_Passkey_Removed_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.last_passkey_removed_notice_subject(inputs)
+	if (locale === "cs") return __cs.last_passkey_removed_notice_subject(inputs)
+	return __en.last_passkey_removed_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, change your password right away and tell the person who runs this Kronaut." |
+*
+* @param {Last_Passkey_Removed_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const last_passkey_removed_notice_unexpected = /** @type {((inputs?: Last_Passkey_Removed_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Last_Passkey_Removed_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.last_passkey_removed_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.last_passkey_removed_notice_unexpected(inputs)
+	return __en.last_passkey_removed_notice_unexpected(inputs)
+});
+/**
 * | countPlural | output |
 * | --- | --- |
 * | "one" | "Done. Kronaut deleted the data of {count} channel." |
@@ -816,7 +1056,7 @@ export const passkey_added_notice_unexpected = /** @type {((inputs?: Passkey_Add
 /**
 * | output |
 * | --- |
-* | "One of the passkeys of your Kronaut account no longer signs in to it. Your other sessions were signed out." |
+* | "One of the passkeys of your Kronaut account no longer signs in to it. Your old recovery codes no longer work either: Kronaut showed new ones after the change..." |
 *
 * @param {Passkey_Removed_Notice_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1041,7 +1281,7 @@ export const review_invite_subject = /** @type {((inputs: Review_Invite_SubjectI
 /**
 * | output |
 * | --- |
-* | "You asked to add an authenticator app to your Kronaut account." |
+* | "You asked to add a second step to your Kronaut account: a passkey or an authenticator app." |
 *
 * @param {Setup_Link_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

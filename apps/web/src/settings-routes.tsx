@@ -29,7 +29,7 @@ function accountPages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'account',
       component: lazyRouteComponent(
-        () => import('./routes/settings/settings-account.tsx'),
+        () => import('./routes/settings/account.tsx'),
         'AccountSettingsPage',
       ),
     }),

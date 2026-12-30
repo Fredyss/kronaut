@@ -20,7 +20,8 @@
     "#paraglide-post/*": "./src/paraglide-post/*",
     "#paraglide-channels/*": "./src/paraglide-channels/*",
     "#paraglide-workspace/*": "./src/paraglide-workspace/*",
-    "#paraglide-sharing/*": "./src/paraglide-sharing/*"
+    "#paraglide-sharing/*": "./src/paraglide-sharing/*",
+    "#paraglide-account/*": "./src/paraglide-account/*"
   },
   "exports": {
     "./runtime": "./src/paraglide/runtime.js",
@@ -64,11 +65,14 @@
     "./channels/messages/sk": "./src/paraglide-channels/messages/sk.js",
     "./channels/messages/cs": "./src/paraglide-channels/messages/cs.js",
     "./workspace/messages/en": "./src/paraglide-workspace/messages/en.js",
+    "./account/messages/en": "./src/paraglide-account/messages/en.js",
     "./workspace/messages/sk": "./src/paraglide-workspace/messages/sk.js",
+    "./account/messages/sk": "./src/paraglide-account/messages/sk.js",
     "./workspace/messages/cs": "./src/paraglide-workspace/messages/cs.js",
     "./sharing/messages/en": "./src/paraglide-sharing/messages/en.js",
     "./sharing/messages/sk": "./src/paraglide-sharing/messages/sk.js",
     "./sharing/messages/cs": "./src/paraglide-sharing/messages/cs.js",
+    "./account/messages/cs": "./src/paraglide-account/messages/cs.js",
     "./notifications": "./src/notifications.ts",
     "./cli": "./src/cli.ts",
     "./config": "./i18n.config.ts"

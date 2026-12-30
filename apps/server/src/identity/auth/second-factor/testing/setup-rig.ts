@@ -100,14 +100,23 @@ export function codeFor(rig: SetupRig, secret: string, steps = 0): string {
   return codeOfSecret(secret, rig.now(), steps);
 }
 
-export async function post(
+export function post(
   rig: SetupRig,
   path: string,
   body?: unknown,
   cookie?: string,
 ): Promise<Response> {
+  return send(rig, { method: 'POST', path }, body, cookie);
+}
+
+export async function send(
+  rig: SetupRig,
+  { method, path }: { readonly method: 'POST' | 'PATCH'; readonly path: string },
+  body?: unknown,
+  cookie?: string,
+): Promise<Response> {
   const response = await rig.instance.app.request(`${BASE}/v1/auth/${path}`, {
-    method: 'POST',
+    method,
     headers: {
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       ...(cookie === undefined ? {} : { cookie: rig.current(cookie), origin: BASE }),
@@ -121,6 +130,12 @@ export async function post(
 export function cookieOf(response: Response): string {
   const set = response.headers.getSetCookie().find((one) => one.startsWith(`${SESSION_COOKIE}=`));
   return set?.split(';')[0] ?? '';
+}
+
+export async function withRight(rig: SetupRig, label: string) {
+  const who = await newPerson(rig, label);
+  const cookie = cookieOf(await openLink(rig, await mailedLink(rig, who.cookie)));
+  return { ...who, first: who.cookie, cookie };
 }
 
 export async function me(rig: SetupRig, cookie: string) {

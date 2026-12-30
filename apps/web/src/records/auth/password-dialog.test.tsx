@@ -3,7 +3,7 @@ import { ApiRequestError, createApiClient } from '@kronaut/sdk';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
 import { ME_KEY } from '../../base/api/me.ts';
@@ -11,6 +11,8 @@ import { PasswordDialog } from './password-dialog.tsx';
 import type { Proof } from './second-factor.ts';
 
 vi.mock('@simplewebauthn/browser', () => ({ startAuthentication: vi.fn() }));
+
+let queryClient: QueryClient;
 
 afterEach(() => {
   cleanup();
@@ -34,7 +36,7 @@ function mount(
   later: object | null = null,
 ): Proof[] {
   const proofs: Proof[] = [];
-  const queryClient = new QueryClient();
+  queryClient = new QueryClient();
   const secondFactor = typeof factor === 'string' ? { totp: factor } : factor;
   queryClient.setQueryData(ME_KEY, { secondFactor });
   const client = createApiClient({
@@ -163,6 +165,16 @@ describe('confirming with a passkey in the app (AUTH-07)', () => {
     expect(proofs).toEqual([{ password: 'correct horse', code: '123456' }]);
     fireEvent.click(button('Use a passkey'));
     expect(screen.queryByLabelText('Password')).toBeNull();
+  });
+
+  it('goes back to the passkey when wrong codes switched the app off meanwhile', async () => {
+    mount(keyed('on'));
+    fireEvent.click(button('Use password and code'));
+    act(() => {
+      queryClient.setQueryData(ME_KEY, { secondFactor: keyed('off') });
+    });
+    await screen.findByRole('button', { name: 'Confirm with a passkey' });
+    expect(screen.queryByText(/made for another address/)).toBeNull();
   });
 
   it.each(['none', 'off'] as const)('offers no password where it is not enough: app %s', (totp) => {

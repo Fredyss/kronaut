@@ -39,6 +39,7 @@ function newest(trx: TenantDb, userId: string, kinds: readonly string[]) {
     .where('user_id', '=', userId)
     .where('kind', 'in', [...kinds])
     .where(sql<boolean>`detail->>'first' is distinct from 'true'`)
+    .where(sql<boolean>`detail->>'further' is distinct from 'true'`)
     .orderBy('id', 'desc')
     .limit(1)
     .executeTakeFirst();

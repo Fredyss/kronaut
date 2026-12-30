@@ -1,5 +1,5 @@
+import * as accountEn from '@kronaut/i18n/account/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
-import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect } from '@playwright/test';
 import { type Drive, url } from './support.ts';
 
@@ -11,16 +11,16 @@ export const secondFactor: Drive = {
         await page.goto(url(ctx, '/'));
         await page.getByRole('link', { name: en.factor_bar_text({}) }).click();
         await expect(
-          page.getByRole('region', { name: settingsEn.factor_card_title({}) }),
+          page.getByRole('region', { name: accountEn.factor_card_title({}) }),
         ).toBeVisible();
       },
     },
     {
       name: 'Ask for a setup link where no mail is set up',
       run: async (page) => {
-        const card = page.getByRole('region', { name: settingsEn.factor_card_title({}) });
-        await card.getByRole('button', { name: settingsEn.factor_link_send({}) }).click();
-        await expect(card.getByRole('status')).toHaveText(settingsEn.factor_link_unsent({}));
+        const card = page.getByRole('region', { name: accountEn.factor_card_title({}) });
+        await card.getByRole('button', { name: accountEn.factor_link_send({}) }).click();
+        await expect(card.getByRole('status')).toHaveText(accountEn.factor_link_unsent({}));
       },
     },
     {
@@ -31,7 +31,7 @@ export const secondFactor: Drive = {
         await expect(bar).toHaveCount(0);
         await page.reload();
         await expect(
-          page.getByRole('region', { name: settingsEn.factor_card_title({}) }),
+          page.getByRole('region', { name: accountEn.factor_card_title({}) }),
         ).toBeVisible();
         await expect(bar).toHaveCount(0);
       },
@@ -41,7 +41,7 @@ export const secondFactor: Drive = {
       run: async (page, ctx) => {
         await page.goto(url(ctx, `/setup-link#token=${ctx.run}`));
         await page.getByLabel(en.login_password({}), { exact: true }).fill(ctx.run);
-        await page.getByRole('button', { name: settingsEn.factor_continue({}) }).click();
+        await page.getByRole('button', { name: accountEn.factor_continue({}) }).click();
         await expect(page.getByRole('alert')).toHaveText(en.reset_invalid_link({}));
       },
     },

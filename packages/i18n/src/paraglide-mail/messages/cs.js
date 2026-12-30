@@ -1,4 +1,12 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} App_Added_Notice_BodyInputs */
+/** @typedef {{}} App_Added_Notice_ExpectedInputs */
+/** @typedef {{}} App_Added_Notice_SubjectInputs */
+/** @typedef {{}} App_Added_Notice_UnexpectedInputs */
+/** @typedef {{}} App_Removed_Notice_BodyInputs */
+/** @typedef {{}} App_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} App_Removed_Notice_SubjectInputs */
+/** @typedef {{}} App_Removed_Notice_UnexpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_BodyInputs */
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
@@ -40,6 +48,13 @@
 /** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
 /** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
 /** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_BodyInputs */
+/** @typedef {{}} First_Passkey_Notice_ExpectedInputs */
+/** @typedef {{}} First_Passkey_Notice_UnexpectedInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
+/** @typedef {{}} Last_Passkey_Removed_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -75,12 +90,44 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
+export const app_added_notice_body = /** @type {(inputs: App_Added_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Do účtu Kronaut se teď můžete přihlásit i heslem a kódem z ověřovací aplikace. Záložní kódy se nezměnily.`)
+};
+
+export const app_added_notice_expected = /** @type {(inputs: App_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, nemusíte dělat nic.`)
+};
+
+export const app_added_notice_subject = /** @type {(inputs: App_Added_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K vašemu účtu Kronaut přibyla ověřovací aplikace`)
+};
+
+export const app_added_notice_unexpected = /** @type {(inputs: App_Added_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, do vašeho účtu se umí dostat někdo jiný. Hned se ozvěte správci tohoto Kronautu.`)
+};
+
+export const app_removed_notice_body = /** @type {(inputs: App_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kódem z ověřovací aplikace se už do účtu Kronaut nepřihlásíte. Staré záložní kódy neplatí, nové vám Kronaut ukázal hned po změně. Na ostatních zařízeních jsme vás odhlásili.`)
+};
+
+export const app_removed_notice_expected = /** @type {(inputs: App_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, uložte si nové záložní kódy na bezpečné místo.`)
+};
+
+export const app_removed_notice_subject = /** @type {(inputs: App_Removed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Z vašeho účtu Kronaut zmizela ověřovací aplikace`)
+};
+
+export const app_removed_notice_unexpected = /** @type {(inputs: App_Removed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, hned si změňte heslo a ozvěte se správci tohoto Kronautu.`)
+};
+
 export const codes_off_notice_body = /** @type {(inputs: Codes_Off_Notice_BodyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Po 100 nesprávných kódech za sebou Kronaut tento druh přihlašovacího kódu pro váš účet vypnul.`)
 };
 
 export const codes_off_notice_expected = /** @type {(inputs: Codes_Off_Notice_ExpectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Znovu ho zapnete, když se přihlásíte druhým způsobem: kódem z ověřovací aplikace nebo záložním kódem. Pokud nefunguje ani jeden, obraťte se na správce tohoto Kronautu.`)
+	return /** @type {LocalizedString} */ (`Znovu ho zapnete, když se přihlásíte jinak: přístupovým klíčem nebo druhým druhem kódu (z ověřovací aplikace nebo záložním). Pokud nefunguje nic z toho, obraťte se na správce tohoto Kronautu.`)
 };
 
 export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_SubjectInputs) => LocalizedString} */ () => {
@@ -88,7 +135,7 @@ export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_Sub
 };
 
 export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_UnexpectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, někdo zná vaše heslo. Nejdřív se přihlaste druhým druhem kódu a pak si v nastavení účtu změňte heslo. Pokud se přihlásit nejde, hned požádejte o pomoc správce tohoto Kronautu.`)
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, někdo zná vaše heslo. Nejdřív se přihlaste jiným způsobem a pak si v nastavení účtu změňte heslo. Pokud se přihlásit nejde, hned požádejte o pomoc správce tohoto Kronautu.`)
 };
 
 export const codes_renewed_notice_body = /** @type {(inputs: Codes_Renewed_Notice_BodyInputs) => LocalizedString} */ () => {
@@ -104,7 +151,7 @@ export const codes_renewed_notice_subject = /** @type {(inputs: Codes_Renewed_No
 };
 
 export const codes_renewed_notice_unexpected = /** @type {(inputs: Codes_Renewed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, někdo zná vaše heslo a má vaši ověřovací aplikaci. Hned si změňte heslo a ozvěte se správci tohoto Kronautu.`)
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, do vašeho účtu se umí dostat někdo jiný. Hned si změňte heslo a ozvěte se správci tohoto Kronautu.`)
 };
 
 export const deletion_requested_body = /** @type {(inputs: Deletion_Requested_BodyInputs) => LocalizedString} */ (i) => {
@@ -192,7 +239,7 @@ export const factor_added_notice_unexpected = /** @type {(inputs: Factor_Added_N
 };
 
 export const factor_cleared_notice_body = /** @type {(inputs: Factor_Cleared_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Správce tohoto Kronautu zrušil vaši ověřovací aplikaci i záložní kódy a odhlásil vás ze všech zařízení. K přihlášení do účtu teď stačí heslo.`)
+	return /** @type {LocalizedString} */ (`Správce tohoto Kronautu zrušil všechny druhé kroky vašeho přihlášení (přístupové klíče, ověřovací aplikaci i záložní kódy) a odhlásil vás ze všech zařízení. K přihlášení do účtu teď stačí heslo.`)
 };
 
 export const factor_cleared_notice_expected = /** @type {(inputs: Factor_Cleared_Notice_ExpectedInputs) => LocalizedString} */ () => {
@@ -239,6 +286,34 @@ export const factor_replaced_notice_unexpected = /** @type {(inputs: Factor_Repl
 	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, má vaše přihlášení v rukou někdo jiný. Hned se ozvěte správci tohoto Kronautu.`)
 };
 
+export const first_passkey_notice_body = /** @type {(inputs: First_Passkey_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Váš účet Kronaut má teď přístupový klíč. Přihlásíte se jím bez hesla a samotné heslo už účet neotevře. Na ostatních zařízeních jsme vás odhlásili.`)
+};
+
+export const first_passkey_notice_expected = /** @type {(inputs: First_Passkey_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, uložte si záložní kódy na bezpečné místo. Budete je potřebovat, když ztratíte zařízení s klíčem.`)
+};
+
+export const first_passkey_notice_unexpected = /** @type {(inputs: First_Passkey_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, má vaše přihlášení v rukou někdo jiný. Hned se ozvěte správci tohoto Kronautu.`)
+};
+
+export const last_passkey_removed_notice_body = /** @type {(inputs: Last_Passkey_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poslední přístupový klíč a záložní kódy byly z vašeho účtu Kronaut odstraněny. K přihlášení teď stačí samotné heslo. Na ostatních zařízeních jsme vás odhlásili.`)
+};
+
+export const last_passkey_removed_notice_expected = /** @type {(inputs: Last_Passkey_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, smažte klíč i ve správci hesel nebo na bezpečnostním klíči.`)
+};
+
+export const last_passkey_removed_notice_subject = /** @type {(inputs: Last_Passkey_Removed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Z vašeho účtu Kronaut zmizel poslední přístupový klíč`)
+};
+
+export const last_passkey_removed_notice_unexpected = /** @type {(inputs: Last_Passkey_Removed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, hned si změňte heslo a ozvěte se správci tohoto Kronautu.`)
+};
+
 export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálu.`);
@@ -276,7 +351,7 @@ export const passkey_added_notice_unexpected = /** @type {(inputs: Passkey_Added
 };
 
 export const passkey_removed_notice_body = /** @type {(inputs: Passkey_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Jeden z přístupových klíčů vašeho účtu Kronaut už k přihlášení nefunguje. Na ostatních zařízeních jsme vás odhlásili.`)
+	return /** @type {LocalizedString} */ (`Jeden z přístupových klíčů vašeho účtu Kronaut už k přihlášení nefunguje. Neplatí ani staré záložní kódy, nové vám Kronaut ukázal hned po změně. Na ostatních zařízeních jsme vás odhlásili.`)
 };
 
 export const passkey_removed_notice_expected = /** @type {(inputs: Passkey_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
@@ -336,7 +411,7 @@ export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectIn
 };
 
 export const setup_link_body = /** @type {(inputs: Setup_Link_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Požádali jste o přidání ověřovací aplikace ke svému účtu Kronaut.`)
+	return /** @type {LocalizedString} */ (`Požádali jste o přidání druhého kroku přihlášení ke svému účtu Kronaut: přístupového klíče nebo ověřovací aplikace.`)
 };
 
 export const setup_link_expiry = /** @type {(inputs: Setup_Link_ExpiryInputs) => LocalizedString} */ () => {

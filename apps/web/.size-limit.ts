@@ -28,6 +28,7 @@ const CATALOG_LIMITS = [
   ['channels', '8 KB'],
   ['workspace', '8 KB'],
   ['sharing', '8 KB'],
+  ['account', '8 KB'],
 ] as const;
 
 const ROUTE_CATALOGS = CATALOG_LIMITS.flatMap(([group, limit]) =>
@@ -48,9 +49,9 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'inbox route JS': ['inbox', '40 KB'],
   'media library route JS': [['media', 'tile'], '40 KB'],
   'settings layout JS': ['settings-layout', '40 KB'],
-  'account settings route JS': ['settings-account', '40 KB'],
+  'account settings route JS': ['account', '40 KB'],
   'second factor route JS': [
-    ['settings-second-factor', 'settings-setup-link', 'recovery-codes', 'second-factor-bar'],
+    ['account-second-factor', 'account-setup-link', 'recovery-codes', 'second-factor-bar'],
     '15 KB',
   ],
   'reset password route JS': [['reset-password', 'link-token'], '3 KB'],
@@ -101,6 +102,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   ],
   'paged list JS': ['useInfiniteQuery', '1 KB'],
   'passkey prompt JS': [['passkey-browser', 'passkey-prompt'], '3 KB'],
+  'running mutations JS': ['useMutationState', '1 KB'],
   'sign-in code JS': [['code-step', 'code-field'], '3 KB'],
   'content warnings and delay JS': [['content-warnings', 'minutes'], '1 KB'],
   'TikTok consent JS': ['consent', '4 KB'],

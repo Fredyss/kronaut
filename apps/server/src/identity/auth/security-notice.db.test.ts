@@ -302,6 +302,38 @@ describe('what a notice about codes says (AUTH-06)', () => {
     expect(removed).toContain(messages.passkey_removed_notice_unexpected({}));
     for (const { text } of sent) expect(text).not.toMatch(/https?:|@|#/);
   });
+
+  it.each([
+    ['en', en],
+    ['sk', sk],
+    ['cs', cs],
+  ])(
+    'tells the last second factor from one beside another, in %s (AUTH-07)',
+    async (locale, messages) => {
+      const who = await person(locale);
+      const bodies = {
+        second_factor_removed: messages.factor_removed_notice_body({}),
+        app_removed: messages.app_removed_notice_body({}),
+        last_passkey_removed: messages.last_passkey_removed_notice_body({}),
+        app_added: messages.app_added_notice_body({}),
+        first_passkey_added: messages.first_passkey_notice_body({}),
+        passkey_added: messages.passkey_added_notice_body({}),
+      } as const;
+      for (const kind of [
+        'second_factor_removed',
+        'app_removed',
+        'last_passkey_removed',
+        'app_added',
+        'first_passkey_added',
+        'passkey_added',
+      ] as const) {
+        sent = [];
+        await enqueue({ ...notice(who), notice: kind });
+        await work();
+        expect(sent.map(({ text }) => text)).toEqual([expect.stringContaining(bodies[kind])]);
+      }
+    },
+  );
 });
 
 describe('what becomes of a notice (AUTH-05)', () => {

@@ -10,7 +10,6 @@ import { recoveryCodeHash } from './recovery-code.ts';
 
 const RECOVERY_CODES = 10;
 const RECOVERY_BYTES = 10;
-const BOTH = ['totp', 'recovery_code'] as const;
 
 function grouped(code: string): string {
   return code.replaceAll(/.{4}(?=.)/g, '$&-');
@@ -38,11 +37,11 @@ export async function replaceRecoveryCodes(
   return codes.map(grouped);
 }
 
-export async function storeFactor(
+export async function storeApp(
   trx: TenantDb,
   deps: CodeDeps,
   { userId, seed, step }: { readonly userId: string; readonly seed: Buffer; readonly step: number },
-): Promise<string[]> {
+): Promise<void> {
   const sealed = sealTotpSeed(deps.keyring, userId, seed);
   await trx
     .updateTable('users')
@@ -55,15 +54,10 @@ export async function storeFactor(
     })
     .where('id', '=', userId)
     .execute();
-  await clearWrongCodes(trx, deps.keys.loginAttempt, userId, BOTH);
-  return await replaceRecoveryCodes(trx, deps, userId);
+  await clearWrongCodes(trx, deps.keys.loginAttempt, userId, ['totp']);
 }
 
-export async function deleteFactor(
-  trx: TenantDb,
-  { keys }: CodeDeps,
-  userId: string,
-): Promise<void> {
+export async function deleteApp(trx: TenantDb, { keys }: CodeDeps, userId: string): Promise<void> {
   await trx
     .updateTable('users')
     .set({
@@ -75,15 +69,23 @@ export async function deleteFactor(
     })
     .where('id', '=', userId)
     .execute();
+  await clearWrongCodes(trx, keys.loginAttempt, userId, ['totp']);
+}
+
+export async function deleteRecoveryCodes(
+  trx: TenantDb,
+  { keys }: CodeDeps,
+  userId: string,
+): Promise<void> {
   await trx.deleteFrom('user_recovery_codes').where('user_id', '=', userId).execute();
-  await clearWrongCodes(trx, keys.loginAttempt, userId, BOTH);
+  await clearWrongCodes(trx, keys.loginAttempt, userId, ['recovery_code']);
 }
 
 export async function endSetupRight(
   trx: TenantDb,
   ctx: RequestContext,
   sessionId: string,
-  { proven }: { readonly proven: 'totp' | null },
+  { proven }: { readonly proven: 'totp' | 'passkey' | null },
 ): Promise<void> {
   await trx
     .updateTable('sessions')

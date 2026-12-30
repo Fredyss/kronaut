@@ -2,6 +2,7 @@ import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
+import type { NewPasskey } from '../../../infrastructure/passkeys/new-passkey.ts';
 
 export interface FoundPasskey {
   readonly userId: string;
@@ -73,6 +74,60 @@ export async function countingPasskeys(trx: TenantDb, userId: string, rpId: stri
     .where('rp_id', '=', rpId)
     .orderBy('id')
     .execute();
+}
+
+// Null when anyone already has a passkey with this id.
+export async function storePasskey(
+  trx: TenantDb,
+  { userId, rpId, name }: Readonly<Record<'userId' | 'rpId' | 'name', string>>,
+  passkey: NewPasskey,
+): Promise<string | null> {
+  const row = await trx
+    .insertInto('user_passkeys')
+    .values({
+      ...{ user_id: userId, rp_id: rpId, name },
+      credential_id: passkey.credentialId,
+      public_key: passkey.publicKey,
+      algorithm: passkey.algorithm,
+      sign_count: String(passkey.counter),
+      synced: passkey.synced,
+      backed_up: passkey.backedUp,
+      transports: [...passkey.transports],
+    })
+    .onConflict((oc) => oc.column('credential_id').doNothing())
+    .returning('id')
+    .executeTakeFirst();
+  return row?.id ?? null;
+}
+
+export async function listPasskeys(trx: TenantDb, userId: string) {
+  return await trx
+    .selectFrom('user_passkeys')
+    .select(['id', 'name', 'rp_id', 'synced', 'created_at', 'last_used_at'])
+    .where('user_id', '=', userId)
+    .orderBy('id')
+    .execute();
+}
+
+export async function hostOfPasskey(
+  trx: TenantDb,
+  { userId, id }: Readonly<Record<'userId' | 'id', string>>,
+): Promise<string | null> {
+  const row = await trx
+    .selectFrom('user_passkeys')
+    .select('rp_id')
+    .where('user_id', '=', userId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+  return row?.rp_id ?? null;
+}
+
+export async function renamePasskey(trx: TenantDb, id: string, name: string): Promise<void> {
+  await trx.updateTable('user_passkeys').set({ name }).where('id', '=', id).execute();
+}
+
+export async function deletePasskey(trx: TenantDb, id: string): Promise<void> {
+  await trx.deleteFrom('user_passkeys').where('id', '=', id).execute();
 }
 
 export async function storeUse(

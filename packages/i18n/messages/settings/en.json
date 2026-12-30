@@ -27,14 +27,6 @@
   "settings_not_required": "No approval required",
   "settings_nav_label": "Settings sections",
   "settings_account_title": "Account",
-  "settings_profile_title": "Profile",
-  "settings_display_name": "Name",
-  "settings_not_set": "Not set",
-  "settings_preferences_title": "Preferences",
-  "settings_theme": "Theme",
-  "theme_option_system": "System",
-  "theme_option_light": "Light",
-  "theme_option_dark": "Dark",
   "settings_policy_title": "Approval rules",
   "settings_email_title": "Email notifications",
   "settings_email_failures": "Failures",
@@ -45,16 +37,6 @@
   "settings_email_channels_hint": "Channels that need reconnecting or are about to expire",
   "settings_in_app_note": "In-app notifications always show in the bell.",
   "settings_email_failed": "Your notification settings weren't saved. Try again.",
-  "settings_name_saved": "Name saved.",
-  "settings_name_failed": "Your name wasn't saved. Try again.",
-  "settings_password_change": "Change password",
-  "settings_password_current": "Current password",
-  "settings_password_save_passkey": "Save with a passkey",
-  "settings_password_repeat": "Repeat new password",
-  "settings_password_incorrect": "The current password is incorrect.",
-  "settings_password_or_code_incorrect": "The current password or the code is incorrect.",
-  "settings_password_changed": "Password changed. Other devices were signed out.",
-  "settings_password_failed": "Your password wasn't changed. Try again.",
   "settings_networks_nav": "Networks",
   "settings_system_title": "System",
   "settings_tags_title": "Tags",
@@ -486,90 +468,5 @@
   "settings_style_example_point3": "Reply within a day",
   "settings_style_example_product": "Everyday backpack",
   "settings_style_example_price": "€79",
-  "factor_card_title": "Second step of signing in",
-  "factor_app": "Authenticator app",
-  "factor_app_none": "Your password alone opens your account. Add an authenticator app, so a stolen password isn't enough.",
-  "factor_app_on": "On. Signing in needs a code from your app.",
-  "factor_app_off": "Switched off after too many wrong codes. Signing in with a recovery code switches it back on.",
-  "factor_set_up": "Set up",
-  "factor_replace": "Replace",
-  "factor_codes": "Recovery codes",
-  "factor_codes_left": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} code left",
-        "countPlural=*": "{count} codes left"
-      }
-    }
-  ],
-  "factor_renew": "Make new codes",
-  "factor_renew_body": "You get ten new recovery codes. The old ones stop working.",
-  "factor_remove_label": "Go back to the password alone",
-  "factor_remove": "Remove the app",
-  "factor_remove_body": "Your password alone will open your account again. Your recovery codes are deleted, and other devices are signed out.",
-  "factor_removed": "Authenticator app removed. Other devices were signed out.",
-  "factor_needed": "Your role needs the second step, so you can replace the app but not remove it.",
-  "factor_link_why": "To make sure it's you, the setup starts from a link in your email.",
-  "factor_link_send": "Email me the link",
-  "factor_link_sent": "We sent it. Open the link within 15 minutes and enter your password.",
-  "factor_link_unsent": "The email wasn't sent. Try again in a minute, or ask the person who runs this Kronaut for a setup link.",
-  "factor_link_wait": "A link was just sent. You can ask for another one in a minute.",
-  "factor_link_open_body": "Enter your Kronaut password to go on.",
-  "factor_link_wrong_password": "The password is incorrect.",
-  "factor_title": "Add a second step",
-  "factor_replace_title": "Replace your authenticator app",
-  "factor_intro": "Kronaut will ask for a code from an app on your phone when you sign in. Have an authenticator app ready. It takes about two minutes.",
-  "factor_replace_body": "Enter your password and a code from the app you use now. Your old app and your old recovery codes work until you finish.",
-  "factor_replace_right": "You signed in with a recovery code, so you can set up a new app now. The old one stops working when you finish.",
-  "factor_right_over": "The time to set it up is over. Ask for a new link.",
-  "factor_setup_expired": "The setup has expired. Start again.",
-  "factor_continue": "Continue",
-  "factor_later": "Not now",
-  "factor_scan": "Scan this with your authenticator app, then enter the code it shows.",
-  "factor_qr_label": "QR code for your authenticator app",
-  "factor_open_app": "Open in an app on this phone",
-  "factor_secret_label": "Can't scan it? Enter this key in the app:",
-  "factor_turn_on": "Turn on",
-  "factor_codes_title": "Save your recovery codes",
-  "factor_codes_body": "If you lose your phone, one of these codes gets you in. Each works once. You won't see them again, so keep them somewhere safe, away from your phone.",
-  "factor_copy": "Copy",
-  "factor_download": "Download",
-  "factor_codes_copied": "Recovery codes copied",
-  "factor_copy_failed": "Copying failed. Select the codes and copy them yourself.",
-  "factor_codes_saved": "I saved them",
-  "factor_done": "Done",
-  "settings_workspace_data_nav": "Workspace data",
-  "settings_closed_title": "Closed workspaces",
-  "settings_closed_until": "Will be deleted after {when}",
-  "settings_closed_undo": "Undo deletion",
-  "settings_closed_undo_title": "Open {name} again?",
-  "settings_closed_undo_body": "Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them.",
-  "settings_closed_undo_confirm": "Open again",
-  "settings_closed_password": "Opening a workspace again needs your password.",
-  "settings_closed_undone": "{name} is open again.",
-  "settings_closed_canceled": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} post was canceled. You can move it back to draft and schedule it again.",
-        "countPlural=*": "{count} posts were canceled. You can move them back to draft and schedule them again."
-      }
-    }
-  ],
-  "settings_closed_evergreen": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft.",
-        "countPlural=*": "{count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft."
-      }
-    }
-  ],
-  "settings_closed_too_late": "The 7 days are over, so this workspace can't be opened again.",
-  "settings_closed_not_found": "This workspace can't be opened again from here.",
-  "settings_closed_keep": "Leave it closed"
+  "settings_workspace_data_nav": "Workspace data"
 }
