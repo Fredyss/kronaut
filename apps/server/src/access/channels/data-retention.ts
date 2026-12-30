@@ -84,25 +84,20 @@ async function lapsedAccounts(
     .$if(after !== null, (query) => query.where('a.id', '>', after))
     .orderBy('a.id')
     .limit(batch)
-    .forUpdate()
     .execute();
   return rows.map((row) => row.id);
 }
 
-async function deleteMetrics(
-  trx: TenantDb,
-  workspaceId: string,
-  accounts: readonly string[],
-): Promise<void> {
+async function deleteMetrics(trx: TenantDb, workspaceId: string, accountId: string): Promise<void> {
   const destinations = trx
     .selectFrom('post_destinations')
     .select('id')
     .where('workspace_id', '=', workspaceId)
-    .where('social_account_id', 'in', accounts);
+    .where('social_account_id', '=', accountId);
   await trx
     .deleteFrom('account_daily_metrics')
     .where('workspace_id', '=', workspaceId)
-    .where('social_account_id', 'in', accounts)
+    .where('social_account_id', '=', accountId)
     .execute();
   await trx
     .deleteFrom('post_metric_snapshots')
@@ -116,8 +111,8 @@ async function deleteMetrics(
     .execute();
 }
 
-// The numbers go first, and only when the broker answers: while the credential or the profile is still there, the next
-// run finds the channel again.
+// The numbers go last, and only for a channel the broker found due: one that was connected again meanwhile keeps
+// them. When the run stops in between, the numbers left behind let the next run find the channel again.
 export async function purgeLapsedData(
   { db, broker }: PurgeDeps,
   purge: DataPurge,
@@ -126,16 +121,14 @@ export async function purgeLapsedData(
   let total = 0;
   let after: string | null = null;
   for (;;) {
-    const { kind } = await broker.call('ping', {});
-    if (kind !== 'answer') throw new Error('the broker does not answer');
-    const accounts: string[] = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
-      const lapsed = await lapsedAccounts(trx, purge, after);
-      if (lapsed.length > 0) await deleteMetrics(trx, workspaceId, lapsed);
-      return lapsed;
-    });
+    const accounts: string[] = await db.withTenant(workspaceId, SYSTEM, (trx) =>
+      lapsedAccounts(trx, purge, after),
+    );
     for (const accountId of accounts) {
       const channel = { workspaceId, accountId, what: 'all', correlationId } as const;
-      if ((await askBroker(broker, 'channel.drop_data', channel)).due) total++;
+      if (!(await askBroker(broker, 'channel.drop_data', channel)).due) continue;
+      await db.withTenant(workspaceId, SYSTEM, (trx) => deleteMetrics(trx, workspaceId, accountId));
+      total++;
     }
     after = accounts.at(-1) ?? null;
     if (accounts.length < purge.batch) return total;

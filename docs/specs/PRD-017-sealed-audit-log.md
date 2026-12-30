@@ -18,7 +18,7 @@ When it is done:
 
 **In:** the migration, the hourly job, the files with the copies, their lines from the two restore commands, `kronaut audit verify`, `AUD-02`, the docs.
 
-**Out (non-goals):** a page in the app, a mail when a check fails, sealing `security_events`, proof against someone who holds the whole host and every copy, and new audit rows (the known gaps in [Security](../architecture/06-security.md#also) have their own work).
+**Out (non-goals):** a page in the app, a mail when a check fails, sealing `security_events`, proof against someone who holds the whole host and every copy, and new audit rows.
 
 ## Before the build
 

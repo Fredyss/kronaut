@@ -1,15 +1,14 @@
 import { type ByKind, byKind, isCreditsDepleted, type ProviderError, toDate } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
-import type { DeadGrant } from './source.ts';
+import type { BrokerAnswer } from '../../base/broker/actions.ts';
 
 const MAX_DEFER_HOURS = 3;
 const CREDITS_DEFER_HOURS = 24;
 
-export type PullOutcome = 'advance' | 'transient' | 'done';
+type Outcome = 'transient' | 'done';
+type DeadGrant = 'auth_revoked' | 'auth_expired';
 
-type FollowerFailure = 'defer' | 'count' | 'check';
-
-const PULL_FAILURE: ByKind<PullOutcome> = {
+const PULL_FAILURE: ByKind<Outcome> = {
   permanent: () => 'done',
   transient: () => 'transient',
   ambiguous: () => 'transient',
@@ -20,19 +19,19 @@ const PULL_FAILURE: ByKind<PullOutcome> = {
   app_config: () => 'transient',
 };
 
-const FOLLOWER_FAILURE: ByKind<FollowerFailure> = {
-  rate_limited: () => 'defer',
-  permanent: (error) => (isCreditsDepleted(error) ? 'defer' : 'check'),
-  transient: () => 'count',
-  ambiguous: () => 'check',
-  duplicate: () => 'check',
-  auth_expired: () => 'check',
-  auth_revoked: () => 'check',
-  app_config: () => 'check',
+const FOLLOWER_FAILURE: ByKind<Outcome | 'paused'> = {
+  rate_limited: () => 'paused',
+  permanent: (error) => (isCreditsDepleted(error) ? 'paused' : 'done'),
+  transient: () => 'transient',
+  ambiguous: () => 'done',
+  duplicate: () => 'done',
+  auth_expired: () => 'done',
+  auth_revoked: () => 'done',
+  app_config: () => 'done',
 };
 
 // Only failures that prove the grant or the channel gone; an expired access token is the refresh path's call, and an unknown 4xx or schema drift can hit every channel at once.
-const DEAD_GRANT: ByKind<DeadGrant['incident'] | null> = {
+const DEAD_GRANT: ByKind<DeadGrant | null> = {
   auth_revoked: () => 'auth_revoked',
   permanent: (error) => (error.code === 'channel_missing' ? 'auth_revoked' : null),
   transient: () => null,
@@ -50,10 +49,9 @@ function rateLimitResume(now: Temporal.Instant, resetAt: Temporal.Instant): Date
   return toDate(Temporal.Instant.compare(reset, floor) > 0 ? reset : floor);
 }
 
-export function resumeAt(now: Temporal.Instant, error: ProviderError | null): Date {
+export function resumeAt(now: Temporal.Instant, error: ProviderError): string {
   const inAnHour = () => toDate(now.add({ hours: 1 }));
-  if (error === null) return inAnHour();
-  return byKind(error, {
+  const at = byKind(error, {
     rate_limited: ({ resetAt }) => rateLimitResume(now, resetAt),
     permanent: (failed) =>
       isCreditsDepleted(failed) ? toDate(now.add({ hours: CREDITS_DEFER_HOURS })) : inAnHour(),
@@ -64,16 +62,22 @@ export function resumeAt(now: Temporal.Instant, error: ProviderError | null): Da
     auth_revoked: inAnHour,
     app_config: inAnHour,
   });
+  return at.toISOString();
 }
 
-export function pullFailure(error: ProviderError): PullOutcome {
+export function pullFailure(error: ProviderError): Outcome {
   return byKind(error, PULL_FAILURE);
 }
 
-export function followerFailure(error: ProviderError | null): FollowerFailure {
-  return error === null ? 'check' : byKind(error, FOLLOWER_FAILURE);
+export function followerFailure(
+  error: ProviderError,
+  now: Temporal.Instant,
+): Extract<BrokerAnswer<'analytics.account'>, { kind: 'failed' | 'paused' }> {
+  const outcome = byKind(error, FOLLOWER_FAILURE);
+  if (outcome === 'paused') return { kind: 'paused', until: resumeAt(now, error) };
+  return { kind: 'failed', outcome };
 }
 
-export function deadGrant(error: ProviderError): DeadGrant['incident'] | null {
+export function deadGrant(error: ProviderError): DeadGrant | null {
   return byKind(error, DEAD_GRANT);
 }

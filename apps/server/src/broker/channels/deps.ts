@@ -1,50 +1,13 @@
 import type { ProviderApp } from '@kronaut/core';
-import type { Keyring } from '@kronaut/credentials';
-import type { Actor, Database, TenantDb } from '@kronaut/db';
-import type { Logger } from 'pino';
-import type { Temporal } from 'temporal-polyfill';
-import { secretFreeLogger } from '../../base/broker/secrets.ts';
-import {
-  createBaseContext,
-  PROVIDER_EGRESS,
-  type ProviderEntry,
-  type ProviderRegistry,
-} from '../../base/providers/providers.ts';
+import type { TenantDb } from '@kronaut/db';
+import { inWorkspace, type NetworkDeps } from '../../broker-steps/network/deps.ts';
 import {
   loadProviderApp,
   type SigningKeyRequest,
 } from '../../infrastructure/credentials/credential-store.ts';
 
-export interface ChannelDeps {
-  readonly db: Database;
-  readonly keyring: Keyring;
-  readonly providers: ProviderRegistry;
-  readonly publicBaseUrl: string;
-  readonly logger: Logger;
-  readonly now: () => Temporal.Instant;
-}
-
-const SYSTEM: Actor = { kind: 'system' };
-
-export function inWorkspace<T>(
-  { db }: Pick<ChannelDeps, 'db'>,
-  workspaceId: string,
-  run: (trx: TenantDb) => Promise<T>,
-): Promise<T> {
-  return db.withTenant(workspaceId, SYSTEM, run);
-}
-
-export function networkContext(deps: ChannelDeps, entry: ProviderEntry, signal: AbortSignal) {
-  return createBaseContext(
-    entry,
-    secretFreeLogger(deps.logger.child({ provider: entry.manifest.id })),
-    AbortSignal.any([signal, AbortSignal.timeout(PROVIDER_EGRESS.timeoutMs)]),
-    deps.now,
-  );
-}
-
 export async function activeApp(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   target: { readonly workspaceId: string; readonly appId: string },
   keys: SigningKeyRequest,
 ): Promise<ProviderApp | null> {

@@ -1,5 +1,6 @@
 import type { Keyring } from '@kronaut/credentials';
 import { CommandError } from './errors.ts';
+import { writeOperatorEvent } from './operator-events.ts';
 import { namedOrOnly, refuseBesideActive, serverApps } from './provider-app-choice.ts';
 import {
   type AppSecrets,
@@ -38,6 +39,7 @@ export async function replaceAppSecret(
     await lockRegistration(trx, provider);
     const app = repairable(await serverApps(trx, provider), provider, wanted);
     await restoreApp(trx, app.id, sealSecrets(deps.keyring, { id: app.id, provider }, secrets));
+    await writeOperatorEvent(trx, 'cli.provider_app_secret_replaced', app.id, { provider });
     return app.id;
   });
   deps.logger.info({ providerAppId: id, provider }, 'provider app secret replaced');

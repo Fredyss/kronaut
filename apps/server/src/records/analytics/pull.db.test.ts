@@ -1,9 +1,12 @@
-import type { ProviderError } from '@kronaut/core';
+import { decodePublicId, type ProviderError } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { insertAccount } from '../../flow/posts/testing.ts';
+import { askBroker } from '../../base/broker/ask.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
+import { insertAccount, workspaceId } from '../../flow/posts/testing.ts';
 import {
+  analyticsBroker,
   analyticsCalls,
   followerCalls,
   followerFailures,
@@ -16,7 +19,7 @@ import {
   scenario,
   snapshotsOf,
   startAnalytics,
-  stopPosts,
+  stopAnalytics,
 } from './testing.ts';
 
 const CREDITS: ProviderError = { kind: 'permanent', code: 'credits_depleted' };
@@ -30,7 +33,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   scenario.analytics = undefined;
-  await stopPosts();
+  await stopAnalytics();
   await test?.stop();
 });
 
@@ -116,5 +119,36 @@ describe('a provider follower cadence', () => {
     followerFailures.delete('fake-spent');
     await pullAt(day.add({ hours: 24 }));
     expect(calls()).toBe(2);
+  });
+});
+
+describe('numbers through the broker', () => {
+  it('reads nothing while the broker is down and leaves the pull due', async () => {
+    const target = await publishOne('down');
+    replies.set(target.remoteId, { likes: 4 });
+    const before = await pullOf(target);
+    const down: BrokerClient = { call: async () => ({ kind: 'not_started' }) };
+    expect(await pullAt(hoursAfter(target, 24), { broker: down })).toBe('{"broker":"down"}');
+    expect(await pullOf(target)).toEqual(before);
+    await pullAt(hoursAfter(target, 24));
+    expect(await snapshotsOf(target)).toMatchObject([{ metric: 'likes', value: '4' }]);
+  });
+
+  it('reads no post of another channel or workspace the app names', async () => {
+    const mine = await publishOne('mine');
+    const other = await publishOne('other');
+    replies.set(mine.remoteId, { likes: 1 }).set(other.remoteId, { likes: 2 });
+    const broker = analyticsBroker(hoursAfter(mine, 1));
+    const ask = (named: string, accountId: string) =>
+      askBroker(broker, 'analytics.post', {
+        workspaceId: named,
+        accountId: decodePublicId('socialAccount', accountId) ?? '',
+        destinationIds: [mine.destinationId, other.destinationId],
+      });
+    expect(await ask(workspaceId, mine.channel)).toMatchObject({
+      kind: 'read',
+      posts: [{ destinationId: mine.destinationId, read: { metrics: { likes: 1 } } }],
+    });
+    expect(await ask(crypto.randomUUID(), mine.channel)).toEqual({ kind: 'skipped' });
   });
 });

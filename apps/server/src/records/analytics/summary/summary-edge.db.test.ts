@@ -19,7 +19,7 @@ import {
 } from '../../../flow/posts/testing.ts';
 import { assign, newBrand } from '../../../steps/brands/testing.ts';
 import type { DayRange } from '../day-range.ts';
-import { type Published, publishOne, startAnalytics, stopPosts } from '../testing.ts';
+import { type Published, publishOne, startAnalytics, stopAnalytics } from '../testing.ts';
 import type { AccountFilter } from './channels.ts';
 import { readSummary } from './read.ts';
 import type { Summary } from './schema.ts';
@@ -112,7 +112,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await stopPosts();
+  await stopAnalytics();
   await test?.stop();
 });
 

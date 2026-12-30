@@ -4,7 +4,8 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { withoutSecrets } from '../../base/broker/secrets.ts';
-import { appStillActive, type ChannelDeps, inWorkspace } from './deps.ts';
+import { inWorkspace, type NetworkDeps } from '../../broker-steps/network/deps.ts';
+import { appStillActive } from './deps.ts';
 import {
   keepPending,
   newToken,
@@ -54,7 +55,7 @@ function presentable({ credentials, ...shown }: Account) {
   return { shown: withoutSecrets(shown), credentials };
 }
 
-export async function offer(deps: ChannelDeps, { accounts, ...found }: Offer): Promise<string> {
+export async function offer(deps: NetworkDeps, { accounts, ...found }: Offer): Promise<string> {
   const offerId = newToken();
   const content = { accounts: accounts.map(presentable) };
   await inWorkspace(deps, found.workspaceId, (trx) =>
@@ -77,7 +78,7 @@ function offerOf(pending: PendingConnect | null, { who }: OfferInput): Offer | n
 }
 
 export async function candidates(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: BrokerInput<'channel.connect_candidates'>,
 ): Promise<BrokerAnswer<'channel.connect_candidates'>> {
   const found = offerOf(
@@ -105,7 +106,7 @@ function pickedFrom(
 
 async function connect(
   trx: TenantDb,
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   { found, accounts, requestId }: ConnectPicked,
 ): Promise<string[]> {
   const entry = deps.providers.get(found.provider);
@@ -124,7 +125,7 @@ interface ConnectPicked {
 
 // A refused pick leaves the offer as it is until it expires.
 export async function pick(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: BrokerInput<'channel.connect_pick'>,
 ): Promise<BrokerAnswer<'channel.connect_pick'>> {
   return await inWorkspace(deps, input.workspaceId, async (trx) => {
@@ -143,7 +144,7 @@ export async function pick(
 }
 
 export async function discard(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: BrokerInput<'channel.connect_discard'>,
 ): Promise<BrokerAnswer<'channel.connect_discard'>> {
   return await inWorkspace(deps, input.workspaceId, async (trx) => {

@@ -72,6 +72,26 @@ function keyRow(appId: string, kid: string) {
   );
 }
 
+function forgetBluesky() {
+  return fixture.owner.withActor(SYSTEM, (trx) =>
+    trx.deleteFrom('provider_apps').where('provider', '=', 'bluesky').execute(),
+  );
+}
+
+async function eventsOf(appId: string): Promise<unknown[]> {
+  const rows = await fixture.owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('security_events')
+      .select(['kind', 'user_id', 'ip_prefix', 'detail'])
+      .where(sql<boolean>`detail->>'provider_app_id' = ${appId}`)
+      .orderBy('occurred_at')
+      .orderBy('kind')
+      .execute(),
+  );
+  for (const row of rows) expect(row).toMatchObject({ user_id: null, ip_prefix: null });
+  return rows.map(({ kind, detail }) => [kind, detail]);
+}
+
 beforeAll(async () => {
   test = await startTestDatabase();
   kek = randomBytes(32);
@@ -85,6 +105,7 @@ afterAll(async () => {
 
 describe('provider app keys CLI', () => {
   it('registers Bluesky with an active key whose private half signs for the published public half', async () => {
+    await forgetBluesky();
     const appId = await ok('provider-app', 'register', 'bluesky');
     expect((await cli('provider-app', 'register', 'bluesky')).code).toBe(1);
     const app = await fixture.owner.withActor(SYSTEM, (trx) =>
@@ -104,6 +125,11 @@ describe('provider app keys CLI', () => {
     const { active, published: all } = await keys(appId);
     if (active === null) throw new Error('no active key');
     const { kid } = active;
+    const of = { provider_app_id: appId };
+    expect(await eventsOf(appId)).toEqual([
+      ['cli.provider_app_registered', { ...of, provider: 'bluesky', client_id: app.client_id }],
+      ['cli.signing_key_created', { ...of, kid, status: 'active' }],
+    ]);
     const [published, ...others] = all;
     if (published === undefined) throw new Error('no published key');
     expect(others).toEqual([]);
@@ -148,6 +174,14 @@ describe('provider app keys CLI', () => {
     );
     await ok('provider-app', 'key', 'delete', appId, oldKid);
     expect(await keyRow(appId, oldKid)).toBeUndefined();
+    const of = { provider_app_id: appId };
+    expect(await eventsOf(appId)).toEqual([
+      ['cli.signing_key_created', { ...of, kid: oldKid, status: 'next' }],
+      ['cli.signing_key_activated', { ...of, kid: oldKid, retired_kid: null }],
+      ['cli.signing_key_created', { ...of, kid: newKid, status: 'next' }],
+      ['cli.signing_key_activated', { ...of, kid: newKid, retired_kid: oldKid }],
+      ['cli.signing_key_deleted', { ...of, kid: oldKid }],
+    ]);
   });
 
   it('never prints, logs or publishes the private key', async () => {
@@ -219,6 +253,8 @@ describe('provider app keys CLI', () => {
         loadProviderApp(trx, fixture.keyring, { id: appId }, { publicBaseUrl: PUBLIC_URL }),
       );
       expect(loaded?.app.clientSecret).toBe(secret);
+      const detail = { provider_app_id: appId, provider, client_id: clientId };
+      expect(await eventsOf(appId)).toEqual([['cli.provider_app_registered', detail]]);
       const printed = output.slice(before);
       expect(printed.join('').length).toBeGreaterThan(0);
       for (const text of printed) expect(text).not.toContain(secret);
@@ -308,5 +344,58 @@ describe('provider app keys CLI', () => {
         .executeTakeFirstOrThrow(),
     );
     expect(row).toEqual({ provider: reviewed, review_state: 'approved' });
+    const detail = { provider_app_id: appId, provider: reviewed, review_state: 'approved' };
+    expect(await eventsOf(appId)).toEqual([['cli.provider_app_review_set', detail]]);
+  });
+
+  it('leaves an event when an app gets a new secret or is removed', async () => {
+    const provider = 'tiktok';
+    const clientId = 'aw1234567890abcdef';
+    const secret = `CANARY_${randomBytes(12).toString('hex')}`;
+    const register = ['provider-app', 'register', provider, '--client-id', clientId];
+    const { stdout: appId } = await cliWithStdin('CANARY_first', ...register);
+    expect((await cliWithStdin(secret, 'provider-app', 'replace-secret', provider)).code).toBe(0);
+    await ok('provider-app', 'remove', provider);
+    expect((await cli('provider-app', 'remove', provider)).code).toBe(1);
+    const events = await eventsOf(appId);
+    const app = { provider_app_id: appId, provider };
+    expect(events).toEqual([
+      ['cli.provider_app_registered', { ...app, client_id: clientId }],
+      ['cli.provider_app_secret_replaced', app],
+      ['cli.provider_app_removed', { ...app, client_id: clientId }],
+    ]);
+    expect(JSON.stringify(events)).not.toContain('CANARY');
+  });
+
+  it('names what register did to a Bluesky app that is there already', async () => {
+    await forgetBluesky();
+    const appId = await fixture.owner.withActor(SYSTEM, async (trx) => {
+      const row = await trx
+        .insertInto('provider_apps')
+        .values({
+          provider: 'bluesky',
+          client_id: `${PUBLIC_URL}/oauth/bluesky/oauth-client-metadata.json`,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return row.id;
+    });
+    const kid = await ok('provider-app', 'key', 'create', appId);
+    await ok('provider-app', 'register', 'bluesky');
+    await fixture.owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('provider_apps')
+        .set({ status: 'misconfigured' })
+        .where('id', '=', appId)
+        .execute(),
+    );
+    await ok('provider-app', 'register', 'bluesky');
+    expect((await cli('provider-app', 'register', 'bluesky')).code).toBe(1);
+    const of = { provider_app_id: appId };
+    expect(await eventsOf(appId)).toEqual([
+      ['cli.signing_key_created', { ...of, kid, status: 'next' }],
+      ['cli.signing_key_activated', { ...of, kid, retired_kid: null }],
+      ['cli.provider_app_restored', { ...of, provider: 'bluesky' }],
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 import { decodePublicId } from '@kronaut/core';
+import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { EgressError } from '@kronaut/egress';
 import { sql } from 'kysely';
@@ -18,8 +19,9 @@ import {
   viewerAuth,
   workspaceId,
 } from '../../flow/posts/testing.ts';
+import { testBrokerClient } from '../../testing/broker.ts';
 import { hoursAfter, type Published, publishOne, publishWaiting } from '../analytics/testing.ts';
-import { pullClicks } from './clicks.ts';
+import { pullClicks } from './click-sweep.ts';
 import { linkHash } from './target.ts';
 import { dubLink, type ShortenerReply, type ShortenerServer, shortenerServer } from './testing.ts';
 
@@ -28,14 +30,17 @@ const server = shortenerServer();
 const logs: string[] = [];
 const logger = pino({ level: 'info' }, { write: (line: string) => void logs.push(line) });
 let test: TestDatabase;
+let brokerDb: Database;
 
 beforeAll(async () => {
   test = await startTestDatabase();
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   await startPosts(test, pino({ level: 'silent' }), undefined, server);
 });
 
 afterAll(async () => {
   await stopPosts();
+  await brokerDb?.destroy();
   await test?.stop();
 });
 
@@ -132,13 +137,17 @@ function answering(reply: (id: string) => ShortenerReply): ShortenerServer {
 async function pullWith(http: ShortenerServer, at: Temporal.Instant) {
   let seconds = 0;
   const now = () => at.add({ seconds: seconds++ });
-  await pullClicks({ db, keyring, http, logger, now });
+  const broker = testBrokerClient(brokerDb, { keyring, logger, now, shortenerHttp: http });
+  await pullClicks({ db, broker, logger });
 }
 
 async function pull(at: Temporal.Instant, budgetMs?: number) {
-  const deps = { db, keyring, http: server, logger, now: () => at };
-  const detail = await pullClicks(budgetMs === undefined ? deps : { ...deps, budgetMs });
-  return JSON.parse(detail) as Record<string, number>;
+  const options = { keyring, logger, now: () => at, shortenerHttp: server };
+  const broker = testBrokerClient(
+    brokerDb,
+    budgetMs === undefined ? options : { ...options, linkBudgetMs: budgetMs },
+  );
+  return JSON.parse(await pullClicks({ db, broker, logger })) as Record<string, number>;
 }
 
 describe('the click count job', () => {
