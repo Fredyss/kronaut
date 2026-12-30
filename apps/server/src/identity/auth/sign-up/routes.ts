@@ -118,9 +118,10 @@ async function signUpOnce(deps: AuthDeps, ctx: RequestContext, person: Person): 
     await actAs(trx, userId);
     const account = await lockAccount(trx, userId, rpId);
     if (account === null || account.passwordHash !== null) throw hasAccount();
-    const token = await replacePassword(trx, deps, ctx, { account, password: person.password });
-    if (token === null || token === 'lost') throw hasAccount();
-    return token;
+    const { password } = person;
+    const result = await replacePassword(trx, deps, ctx, { account, password });
+    if (result.kind === 'lost' || result.firstSession === null) throw hasAccount();
+    return result.firstSession;
   });
 }
 

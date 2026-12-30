@@ -10,13 +10,16 @@ import type { AuthDeps } from './routes.ts';
 import type { LockedAccount } from './second-factor/account.ts';
 import { replacePasswordHash } from './store.ts';
 
-// Answers the token of the session that an account gets with its first password.
+type Replaced =
+  { readonly kind: 'replaced'; readonly firstSession: string | null } | { readonly kind: 'lost' };
+
+// `firstSession` is the token of the session that an account gets with its first password.
 export async function replacePassword(
   trx: TenantDb,
   deps: AuthDeps,
   arrived: RequestContext,
   { account, password }: { readonly account: LockedAccount; readonly password: string },
-): Promise<string | null | 'lost'> {
+): Promise<Replaced> {
   const { userId } = account;
   const ctx = underLock(deps, arrived);
   const problem = await replacementProblem(account.passwordHash, password);
@@ -30,7 +33,7 @@ export async function replacePassword(
     from,
     to: await hashPassword(password),
   });
-  if (!replaced) return 'lost';
+  if (!replaced) return { kind: 'lost' };
   await revokeAllSessions(trx, userId);
   const first = from === null;
   await recordEvent(trx, ctx, {
@@ -39,9 +42,10 @@ export async function replacePassword(
     detail: first ? { first: true } : {},
   });
   if (first && account.secondFactor === 'none') {
-    return await openSession(trx, deps, ctx, { userId, method: 'password', maySetUp: true });
+    const opening = { userId, method: 'password', maySetUp: true } as const;
+    return { kind: 'replaced', firstSession: await openSession(trx, deps, ctx, opening) };
   }
   const queuedAt = ctx.now.toString();
   await enqueueSecurityNotice(trx, { userId, notice: 'password_changed', queuedAt });
-  return null;
+  return { kind: 'replaced', firstSession: null };
 }
