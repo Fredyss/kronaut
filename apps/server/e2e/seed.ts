@@ -69,7 +69,14 @@ export async function seed({ test, secret, publicUrl, env, logger }: SeedInput):
   const operator = createDatabase({ connectionString: test.operatorUrl });
   try {
     const resetKey = purposeKey(secret, 'reset-token/v1');
-    const users = { db, resetKey, publicUrl, now: Temporal.Now.instant(), logger };
+    const users = {
+      db,
+      resetKey,
+      publicUrl,
+      instanceAdmins: [],
+      now: Temporal.Now.instant(),
+      logger,
+    };
     const owner = await createOwner(users, { ...OWNER, timezone: TIME_ZONE });
     const deps = { db: operator, keyring: keyringFromEnv(env), logger };
     const providerAppId = await registerMetadataApp(deps, 'bluesky', publicUrl);
