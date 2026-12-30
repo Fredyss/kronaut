@@ -140,12 +140,13 @@ const IMAGE = {
   height: 1350,
   durationMs: null,
   state: 'ready',
+  original: 'stored',
   createdAt: '2026-10-24T07:00:00.000Z',
   previewUrl: null,
   playUrl: null,
 };
 
-function openPost(post: object): void {
+function openPost(post: object, asset: object = IMAGE): void {
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
@@ -153,7 +154,7 @@ function openPost(post: object): void {
       if (path === '/v1/me') return Response.json(ME);
       if (path === '/v1/workspaces/ws_1/channels') return Response.json({ items: [] });
       if (path === '/v1/workspaces/ws_1/posts/post_1') return Response.json(post);
-      if (path === '/v1/workspaces/ws_1/media/media_1') return Response.json(IMAGE);
+      if (path === '/v1/workspaces/ws_1/media/media_1') return Response.json(asset);
       return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
     },
   });
@@ -287,6 +288,43 @@ describe('post status page', () => {
     expect(pollDelay(scheduled as never, now)).toBe(50 * 60 * 1000);
     expect(pollDelay(scheduled as never, now + 55 * 60 * 1000)).toBe(5000);
     expect(pollDelay({ ...POST, publishSummary: 'completed_all' } as never, now)).toBe(false);
+  });
+});
+
+describe('the files of a post', () => {
+  const VIDEO = {
+    ...IMAGE,
+    kind: 'video',
+    mime: 'video/mp4',
+    durationMs: 6000,
+    previewUrl: 'https://media.example.test/cover.webp',
+  };
+
+  it.each([
+    ['an image', IMAGE],
+    ['a video', { ...VIDEO, playUrl: 'https://media.example.test/video.mp4' }],
+  ])('can be downloaded: %s', async (_name, asset) => {
+    openPost(POST, asset);
+    expect(await screen.findByRole('button', { name: 'Download' })).toBeDefined();
+    expect(screen.queryByText('Video deleted after publishing')).toBeNull();
+  });
+
+  it('shows the cover of a video that was deleted after publishing, without a download', async () => {
+    openPost(POST, { ...VIDEO, original: 'cleared' });
+    const text = await screen.findByText('Video deleted after publishing');
+    expect(text.closest('figure')?.querySelector('img')?.getAttribute('src')).toBe(
+      VIDEO.previewUrl,
+    );
+    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'View post' })).toBeDefined();
+  });
+
+  it('are named when there are more of them', async () => {
+    const [item] = POST.items;
+    const media = [0, 1].map((position) => ({ mediaId: 'media_1', position, altText: null }));
+    openPost({ ...POST, items: [{ ...item, media }] });
+    expect(await screen.findByRole('button', { name: 'Download: Image 1' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Download: Image 2' })).toBeDefined();
   });
 });
 

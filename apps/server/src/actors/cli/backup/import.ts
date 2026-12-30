@@ -273,7 +273,7 @@ export async function importArchive(
           await deps.pg.restore(deps.migrationUrl, Readable.from(stream), QUARANTINE);
           epoch = await readEpoch(deps.migrationUrl);
         } else if (entry.kind === 'media') {
-          await store.put(entry.key, stream as AsyncIterable<Uint8Array>);
+          await store.putUnchecked(entry.key, stream as AsyncIterable<Uint8Array>);
         }
       });
     } catch (error) {

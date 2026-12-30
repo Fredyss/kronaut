@@ -1,14 +1,21 @@
 import { createHash } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
-import { type MediaStore, ReencodeError, reencodeImage, storageKey } from '@kronaut/media';
+import {
+  MEDIA_IMAGE_MAX_BYTES,
+  type MediaStore,
+  ReencodeError,
+  reencodeImage,
+  storageKey,
+} from '@kronaut/media';
 import { sql } from 'kysely';
+import { originalOf } from '../../records/original-availability/original.ts';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from './dto.ts';
-import { MediaError } from './errors.ts';
+import { MediaError, type MediaErrorCode } from './errors.ts';
 import { lockStorageKeys } from './key-lock.ts';
 import { type MediaRecorder, recordMedia, recordReupload } from './media-audit.ts';
+import type { IsStored } from './same-file.ts';
 import { type ImageFormat, type SniffedImage, sniffImage } from './sniff/sniff.ts';
 
-export const MEDIA_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 const ORIGINAL_NAME_MAX = 255;
 
 export interface PrepareImageInput {
@@ -40,14 +47,18 @@ export function originalName(filename: string | undefined): string | null {
   return name;
 }
 
+const UNUSABLE: Readonly<Record<ReencodeError['kind'], readonly [MediaErrorCode, string]>> = {
+  too_many_pixels: ['invalid_request', 'image exceeds 50 megapixels'],
+  undecodable: ['invalid_request', 'image is corrupt or truncated'],
+  too_large: ['payload_too_large', 'image exceeds 8 MiB once it is encoded for publishing'],
+};
+
 async function reencode(bytes: Uint8Array, format: ImageFormat): Promise<Uint8Array> {
   try {
     return (await reencodeImage(bytes, format)).bytes;
   } catch (error) {
     if (!(error instanceof ReencodeError)) throw error;
-    throw error.kind === 'too_many_pixels'
-      ? new MediaError('invalid_request', 'image exceeds 50 megapixels')
-      : new MediaError('invalid_request', 'image is corrupt or truncated');
+    throw new MediaError(...UNUSABLE[error.kind]);
   }
 }
 
@@ -59,7 +70,10 @@ function sniffMaster(master: Uint8Array, format: ImageFormat): SniffedImage {
   return sniffed.image;
 }
 
-export async function prepareImage(input: PrepareImageInput): Promise<PreparedImage> {
+export async function prepareImage(
+  input: PrepareImageInput,
+  isStored: IsStored,
+): Promise<PreparedImage> {
   if (input.bytes.byteLength > MEDIA_IMAGE_MAX_BYTES) {
     throw new MediaError('payload_too_large', 'image exceeds 8 MiB');
   }
@@ -70,12 +84,15 @@ export async function prepareImage(input: PrepareImageInput): Promise<PreparedIm
       ? new MediaError('unsupported_media_type', 'only JPEG, PNG and WebP images are accepted')
       : new MediaError('invalid_request', 'image is corrupt or truncated');
   }
-  const master = await reencode(input.bytes, sniffed.image.format);
+  const { format } = sniffed.image;
+  const sourceSha256 = sha256(input.bytes);
+  const asIs = await isStored(sourceSha256);
+  const master = asIs ? input.bytes : await reencode(input.bytes, format);
   return {
     master,
-    image: sniffMaster(master, sniffed.image.format),
-    sha256: sha256(master),
-    sourceSha256: sha256(input.bytes),
+    image: sniffMaster(master, format),
+    sha256: asIs ? sourceSha256 : sha256(master),
+    sourceSha256,
     originalName: name,
   };
 }
@@ -112,10 +129,7 @@ export async function ingestImage(
   const key = storageKey(workspaceId, digest);
   await lockStorageKeys(trx, [key]);
 
-  const stored = await store.put(key, master);
-  if (!stored.sha256.equals(digest) || stored.bytes !== master.byteLength) {
-    throw new Error('media store wrote different bytes');
-  }
+  await store.put(key, master, digest);
 
   const inserted = await trx
     .insertInto('media_assets')
@@ -160,7 +174,8 @@ async function reuseImage(
     .where('storage_key', '=', key)
     .forUpdate()
     .executeTakeFirstOrThrow();
-  if (existing.deleted_at === null && !aiGenerated) return toMediaAssetDto(existing);
+  const there = existing.deleted_at === null && originalOf(existing) === 'stored';
+  if (there && !aiGenerated) return toMediaAssetDto(existing);
   const restored = await trx
     .updateTable('media_assets')
     .set({

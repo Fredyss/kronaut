@@ -28,6 +28,7 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   post_type_unavailable: () => m.issue_post_type_unavailable(),
   provider_unavailable: () => m.issue_provider_unavailable(),
   not_ready: () => m.issue_not_ready(),
+  media_cleared: () => m.issue_media_cleared(),
   unknown_post_type: () => m.issue_unknown_post_type(),
   too_large: () => m.issue_too_large(),
   tag_unknown: () => m.issue_tag_unknown(),

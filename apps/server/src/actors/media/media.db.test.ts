@@ -3,12 +3,11 @@ import { readdir } from 'node:fs/promises';
 import { encodePublicId } from '@kronaut/core';
 import type { Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { type MediaStore, storageKey } from '@kronaut/media';
+import { MEDIA_IMAGE_MAX_BYTES, type MediaStore, storageKey } from '@kronaut/media';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type Auth, BASE, expectError, requestAs } from '../../base/http/testing.ts';
 import { findMediaAsset } from './dto.ts';
-import { MEDIA_IMAGE_MAX_BYTES } from './ingest.ts';
 import {
   MEDIA_UPLOAD_BODY_LIMIT,
   mediaGetRoute,
@@ -130,6 +129,7 @@ describe('ingestImage', () => {
       createdAt: expect.any(String),
       rejectedReason: null,
       duplicateOf: null,
+      original: 'stored',
     });
     const row = await rowOf(a, asset);
     const key = storageKey(a.workspaceId, sha256(master));

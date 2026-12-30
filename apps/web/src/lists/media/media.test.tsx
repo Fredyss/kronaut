@@ -27,6 +27,7 @@ function asset(id: string, extra: object) {
     frameRate: null,
     sha256: 'a'.repeat(64),
     state: 'ready',
+    original: 'stored',
     aiGenerated: false,
     altText: null,
     createdAt: '2026-10-20T08:00:00.000Z',
@@ -42,6 +43,19 @@ const PREVIEW = 'https://media.kronaut.test/abc?exp=1&sig=x';
 const USED = asset('media_used', { aiGenerated: true, usageCount: 2, previewUrl: PREVIEW });
 const FREE = asset('media_free', { createdAt: '2026-10-19T08:00:00.000Z' });
 
+const COVER = 'https://media.kronaut.test/cover?exp=1&sig=x';
+const VIDEO = { kind: 'video', mime: 'video/mp4', durationMs: 6000, previewUrl: COVER };
+const CLEARED = asset('media_cleared', {
+  ...VIDEO,
+  original: 'cleared',
+  createdAt: '2026-10-18T08:00:00.000Z',
+});
+
+const LINKS = [
+  { provider: 'instagram', url: 'https://www.instagram.com/reel/1/' },
+  { provider: 'threads', url: 'javascript:alert(1)' },
+];
+
 const USAGE = {
   items: [
     {
@@ -50,6 +64,7 @@ const USAGE = {
       excerpt: 'Hello',
       publishSummary: 'draft',
       scheduledAt: null,
+      links: [],
     },
   ],
 };
@@ -63,8 +78,11 @@ function mount() {
       const url = new URL(request.url).pathname;
       calls.push(`${request.method} ${url}`);
       if (url === '/v1/me') return Response.json(ME);
-      if (url === MEDIA) return Response.json({ items: [USED, FREE], nextCursor: null });
+      if (url === MEDIA) return Response.json({ items: [USED, FREE, CLEARED], nextCursor: null });
       if (url === `${MEDIA}/media_used/usage`) return Response.json(USAGE);
+      if (url === `${MEDIA}/media_cleared/usage`) {
+        return Response.json({ items: USAGE.items.map((post) => ({ ...post, links: LINKS })) });
+      }
       if (url === `${MEDIA}/media_free/usage`) return Response.json({ items: [] });
       if (url === `${MEDIA}/media_used/ai-generated`) {
         return Response.json({ error: { code: 'conflict', message: '' } }, { status: 409 });
@@ -89,6 +107,31 @@ warmUp(async () => {
 });
 
 describe('media library', () => {
+  it('says that a video was deleted after publishing, and where its post is', async () => {
+    mount();
+    const tile = await screen.findByRole('button', {
+      name: 'Video uploaded Oct 18, 2026, Video deleted after publishing',
+    });
+    expect(within(tile).getByText('Video deleted after publishing')).toBeTruthy();
+    expect(tile.querySelector('img')?.getAttribute('src')).toBe(COVER);
+    fireEvent.click(tile);
+    const panel = await screen.findByRole('dialog');
+    expect(within(panel).getByText('Video deleted after publishing')).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: 'Download' })).toBeNull();
+    expect(within(panel).queryByText('Size')).toBeNull();
+    const links = await within(panel).findAllByRole('link', { name: /^View on/ });
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['View on Instagram', LINKS[0]?.url],
+    ]);
+  });
+
+  it('offers the download of a file that is there', async () => {
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Image uploaded Oct 19, 2026' }));
+    const panel = await screen.findByRole('dialog');
+    expect(within(panel).getByRole('button', { name: 'Download' })).toBeTruthy();
+  });
+
   it('blocks deleting a used asset and keeps a grant-set AI label', async () => {
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Image uploaded Oct 20, 2026' }));

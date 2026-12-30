@@ -1,5 +1,6 @@
 import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as mediaEn from '@kronaut/i18n/media/messages/en';
+import * as en from '@kronaut/i18n/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { type Drive, type DriveContext, url } from './support.ts';
@@ -7,6 +8,8 @@ import { type Drive, type DriveContext, url } from './support.ts';
 const brand = (ctx: DriveContext) => `Verify brand ${ctx.run}`;
 const headline = (ctx: DriveContext) => `Verify headline ${ctx.run}`;
 const changed = (ctx: DriveContext) => `Verify change ${ctx.run}`;
+
+const DOWNLOAD = /[?&]name=[^&]+&sig=/;
 
 async function logoFile(page: Page) {
   const buffer = await page.getByRole('heading', { level: 1 }).screenshot();
@@ -97,6 +100,33 @@ export const brandImages: Drive = {
           }),
         ).toHaveValue(headline(ctx));
         await makeImage(page, changed(ctx));
+      },
+    },
+    {
+      name: 'Download it',
+      run: async (page) => {
+        const download = page.waitForEvent('download');
+        await panel(page)
+          .getByRole('button', { name: en.media_download({}) })
+          .click();
+        expect((await download).suggestedFilename()).toMatch(/\.jpg$/);
+        await expect(panel(page)).toBeVisible();
+      },
+    },
+    {
+      name: 'Keep what is typed when the file cannot be fetched',
+      run: async (page, ctx) => {
+        const alt = panel(page).getByRole('textbox', { name: mediaEn.media_alt_label({}) });
+        await alt.fill('Not saved yet');
+        await page.context().route(DOWNLOAD, (route) => route.fulfill({ status: 503 }));
+        const beside = page.context().waitForEvent('page');
+        await panel(page)
+          .getByRole('button', { name: en.media_download({}) })
+          .click();
+        await (await beside).close();
+        await page.context().unroute(DOWNLOAD);
+        await expect(alt).toHaveValue('Not saved yet');
+        await alt.fill(`${changed(ctx)}.`);
       },
     },
     {

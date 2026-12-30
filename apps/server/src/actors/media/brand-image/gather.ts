@@ -2,6 +2,7 @@ import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { type BrandImageRequest, type MediaStore, readObject } from '@kronaut/media';
 import { HttpError } from '../../../base/http/errors.ts';
+import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
 import type { Look } from '../../../steps/brands/style/dto.ts';
 import { savedLook, unsavedLook } from '../../../steps/brands/style/look.ts';
 import type { ImageContent } from './dto.ts';
@@ -60,16 +61,16 @@ async function photoOf(trx: TenantDb, workspaceId: string, photoId: string | und
       ? undefined
       : await trx
           .selectFrom('media_assets')
-          .select(['id', 'storage_key'])
+          .select(['id', 'storage_key', ...ORIGINAL_COLUMNS])
           .where('workspace_id', '=', workspaceId)
           .where('id', '=', id)
           .where('kind', '=', 'image')
-          .where('state', '=', 'ready')
           .where('in_library', '=', true)
           .where('deleted_at', 'is', null)
-          .where('original_purged_at', 'is', null)
           .executeTakeFirst();
-  if (row === undefined) throw refused({ path: 'body.photoId', code: 'photo_unknown' });
+  if (row === undefined || originalOf(row) !== 'stored') {
+    throw refused({ path: 'body.photoId', code: 'photo_unknown' });
+  }
   return row;
 }
 
