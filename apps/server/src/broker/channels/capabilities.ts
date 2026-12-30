@@ -1,7 +1,7 @@
 import { isProviderFailure } from '@kronaut/core';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { PROVIDER_EGRESS, type ProviderEntry } from '../../base/providers/providers.ts';
-import { type ChannelDeps, inWorkspace, networkContext } from './deps.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
 
 // The daily run asks channel by channel, and many of them sit on one server. It is read once for all of them, so the
 // read doesn't end with the call that started it.
@@ -17,7 +17,7 @@ interface Read {
 }
 
 async function readHost(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   entry: ProviderEntry,
   host: string,
 ): Promise<Capabilities | null> {
@@ -35,7 +35,7 @@ async function readHost(
   }
 }
 
-function channelHost(deps: ChannelDeps, { workspaceId, accountId }: Input) {
+function channelHost(deps: NetworkDeps, { workspaceId, accountId }: Input) {
   return inWorkspace(deps, workspaceId, (trx) =>
     trx
       .selectFrom('social_accounts as a')
@@ -49,7 +49,7 @@ function channelHost(deps: ChannelDeps, { workspaceId, accountId }: Input) {
   );
 }
 
-export function capabilitiesReader(deps: ChannelDeps) {
+export function capabilitiesReader(deps: NetworkDeps) {
   const reads = new Map<string, Read>();
 
   function capabilitiesOf(entry: ProviderEntry, host: string) {

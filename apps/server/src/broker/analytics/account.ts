@@ -7,10 +7,10 @@ import {
 import type { TenantDb } from '@kronaut/db';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { profileText } from '../../base/providers/profile-text.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
 import { flagAccount } from '../../steps/publish/incidents.ts';
-import { type ChannelDeps, inWorkspace } from '../channels/deps.ts';
 import { deadGrant, followerFailure } from './failure-policy.ts';
-import { type Channel, metricValue, readContext, type Source, sourceOf } from './source.ts';
+import { type Channel, metricValue, READ_MS, type Source, sourceOf } from './source.ts';
 
 type Answer = BrokerAnswer<'analytics.account'>;
 
@@ -36,7 +36,7 @@ async function saveProfile(trx: TenantDb, channel: Channel, profile: AccountProf
     .execute();
 }
 
-async function flagDeadGrant(deps: ChannelDeps, source: Source, error: ProviderError) {
+async function flagDeadGrant(deps: NetworkDeps, source: Source, error: ProviderError) {
   const incident = deadGrant(error);
   if (incident === null || source.entry.manifest.dataRetention === undefined) return;
   const { workspaceId, accountId, fence } = source;
@@ -45,7 +45,7 @@ async function flagDeadGrant(deps: ChannelDeps, source: Source, error: ProviderE
   );
 }
 
-async function failed(deps: ChannelDeps, source: Source, error: ProviderError): Promise<Answer> {
+async function failed(deps: NetworkDeps, source: Source, error: ProviderError): Promise<Answer> {
   deps.logger.warn(
     { accountId: source.accountId, reason: error.kind },
     'the follower count could not be read',
@@ -55,7 +55,7 @@ async function failed(deps: ChannelDeps, source: Source, error: ProviderError): 
 }
 
 export async function readAccount(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: BrokerInput<'analytics.account'>,
   signal: AbortSignal,
 ): Promise<Answer> {
@@ -65,7 +65,10 @@ export async function readAccount(
   if (source === null || accountMetrics === undefined) return { kind: 'skipped' };
   let metrics: AccountMetrics;
   try {
-    metrics = await accountMetrics(readContext(deps, source.entry, signal), source.input);
+    metrics = await accountMetrics(
+      networkContext(deps, source.entry, signal, READ_MS),
+      source.input,
+    );
   } catch (err) {
     if (!isProviderFailure(err)) throw err;
     return await failed(deps, source, err.error);

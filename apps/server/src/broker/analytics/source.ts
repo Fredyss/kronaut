@@ -1,15 +1,14 @@
 import type { RefreshInput } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { secretFreeLogger } from '../../base/broker/secrets.ts';
-import { createBaseContext, type ProviderEntry } from '../../base/providers/providers.ts';
+import type { ProviderEntry } from '../../base/providers/providers.ts';
+import type { NetworkDeps } from '../../broker-steps/network/deps.ts';
 import {
   openAccountCall,
   type ProviderCall,
 } from '../../infrastructure/credentials/provider-call.ts';
-import type { ChannelDeps } from '../channels/deps.ts';
 
 // Below the action's own limit, so a slow network counts as a failed read and not as a broker that is silent.
-const READ_MS = 75_000;
+export const READ_MS = 75_000;
 
 export interface Channel {
   readonly workspaceId: string;
@@ -24,7 +23,7 @@ export interface Source extends Channel {
 
 async function loadSource(
   trx: TenantDb,
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   { workspaceId, accountId }: Channel,
 ): Promise<Source | null> {
   const account = await trx
@@ -46,7 +45,7 @@ async function loadSource(
 // A credential the runtime cannot parse stays broken until the channel is reconnected; skip it, don't fail the run.
 export async function sourceOf(
   trx: TenantDb,
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   channel: Channel,
 ): Promise<Source | 'unreadable' | null> {
   try {
@@ -59,15 +58,6 @@ export async function sourceOf(
     );
     return 'unreadable';
   }
-}
-
-export function readContext(deps: ChannelDeps, entry: ProviderEntry, signal: AbortSignal) {
-  return createBaseContext(
-    entry,
-    secretFreeLogger(deps.logger.child({ provider: entry.manifest.id })),
-    AbortSignal.any([signal, AbortSignal.timeout(READ_MS)]),
-    deps.now,
-  );
 }
 
 export function metricValue(value: number | null | undefined): number | null {

@@ -20,7 +20,6 @@ import { capabilitiesReader } from './broker/channels/capabilities.ts';
 import { connectChat } from './broker/channels/connect-chat.ts';
 import { finishConnect } from './broker/channels/connect-finish.ts';
 import { startConnect } from './broker/channels/connect-start.ts';
-import type { ChannelDeps } from './broker/channels/deps.ts';
 import { disconnect } from './broker/channels/disconnect.ts';
 import { dropData } from './broker/channels/drop-data.ts';
 import { liveOptions } from './broker/channels/live-options.ts';
@@ -36,6 +35,7 @@ import { tidyWorkspace } from './broker/upkeep/tidy.ts';
 import { deliverWebhook } from './broker/webhooks/deliver.ts';
 import { WEBHOOK_EGRESS } from './broker/webhooks/egress.ts';
 import { changeUrl, createEndpoint, removeEndpoint, rotateSecret } from './broker/webhooks/save.ts';
+import type { NetworkDeps } from './broker-steps/network/deps.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
 
 export interface BrokerOptions {
@@ -64,7 +64,7 @@ type ChannelHandlers = Omit<
   'ping' | 'workspace.tidy' | `links.${string}` | `webhook.${string}` | `shortener.${string}`
 >;
 
-function channelHandlers(deps: ChannelDeps): ChannelHandlers {
+function channelHandlers(deps: NetworkDeps): ChannelHandlers {
   const bots = botTokens(deps);
   return {
     'channel.connect_start': (input, signal) => startConnect(deps, input, signal),

@@ -10,9 +10,9 @@ import type { TenantDb } from '@kronaut/db';
 import { toProviderFailure } from '@kronaut/providers/failure';
 import type { Temporal } from 'temporal-polyfill';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
-import { type ChannelDeps, inWorkspace } from '../channels/deps.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
 import { pullFailure, resumeAt } from './failure-policy.ts';
-import { metricValue, readContext, sourceOf } from './source.ts';
+import { metricValue, READ_MS, sourceOf } from './source.ts';
 
 type Input = BrokerInput<'analytics.post'>;
 type Answer = BrokerAnswer<'analytics.post'>;
@@ -74,7 +74,7 @@ function failedRequest(error: ProviderError, now: Temporal.Instant): Answer {
 }
 
 export async function readPosts(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: Input,
   signal: AbortSignal,
 ): Promise<Answer> {
@@ -88,7 +88,7 @@ export async function readPosts(
   const remoteIds = [...new Set(posts.map((post) => post.remoteId))];
   const postTypes = Object.fromEntries(posts.map((post) => [post.remoteId, post.postType]));
   try {
-    const result = await analytics(readContext(deps, source.entry, signal), {
+    const result = await analytics(networkContext(deps, source.entry, signal, READ_MS), {
       ...source.input,
       remoteIds,
       postTypes,

@@ -15,7 +15,8 @@ import { MAX_CONNECT_CANDIDATES } from '../../base/broker/channel-actions.ts';
 import { holdSecret, holdSecretsOf } from '../../base/broker/secrets.ts';
 import { constantTimeEqual } from '../../base/crypto/crypto.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
-import { activeApp, type ChannelDeps, inWorkspace, networkContext } from './deps.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
+import { activeApp } from './deps.ts';
 import { markAppMisconfigured } from './instance-apps.ts';
 import { offer } from './offers.ts';
 import { type PendingConnect, takePending } from './pending.ts';
@@ -34,7 +35,7 @@ async function hostOf(trx: TenantDb, { providerAppId }: PendingConnect): Promise
 }
 
 // A callback on the address of another server is refused before any server gets the code.
-async function claim(deps: ChannelDeps, input: Input): Promise<PendingConnect> {
+async function claim(deps: NetworkDeps, input: Input): Promise<PendingConnect> {
   const { workspaceId, provider, params, who } = input;
   const { state } = params;
   if (state === undefined) throw new ConnectFailure('state_invalid');
@@ -62,7 +63,7 @@ function refusedByPerson({ error }: Input['params']): void {
 }
 
 async function finishFailure(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   app: { readonly appId: string; readonly workspaceId: string; readonly requestId: string },
   err: ProviderFailure,
 ): Promise<ConnectFailure> {
@@ -84,7 +85,7 @@ async function finishFailure(
 }
 
 async function exchange(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   { entry, pending, input }: Claimed,
   signal: AbortSignal,
 ): Promise<Accounts> {
@@ -115,7 +116,7 @@ interface Claimed {
   readonly input: Input;
 }
 
-async function finish(deps: ChannelDeps, input: Input, signal: AbortSignal): Promise<Answer> {
+async function finish(deps: NetworkDeps, input: Input, signal: AbortSignal): Promise<Answer> {
   for (const name of ['code', 'state']) holdSecret(input.params[name] ?? '');
   const pending = await claim(deps, input);
   refusedByPerson(input.params);
@@ -134,7 +135,7 @@ async function finish(deps: ChannelDeps, input: Input, signal: AbortSignal): Pro
 }
 
 export async function finishConnect(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: Input,
   signal: AbortSignal,
 ): Promise<Answer> {
