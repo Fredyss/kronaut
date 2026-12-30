@@ -22,14 +22,10 @@ import { ApiClientContext } from './base/api/client.ts';
 import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
 import { resendCrossedRequests } from './base/api/resend.ts';
-import {
-  keepSessionChanges,
-  type SessionChange,
-  sessionWorks,
-  unsettledChange,
-} from './base/api/session-change.ts';
+import { lostChange, type SessionChange, sessionWorks } from './base/api/session-change.ts';
 import { loadLocale, m } from './base/locale/i18n.ts';
 import { browserLanguages, pickLocale } from './base/locale/pick-locale.ts';
+import { runOnceFree } from './base/ui/use-stay.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
@@ -95,13 +91,20 @@ type OpenedPage = {
   readonly location: ParsedLocation;
 };
 
+const UNSURE: Readonly<Record<SessionChange, LoginReason>> = {
+  factor: 'factor_unsure',
+  password: 'password_unsure',
+};
+
 async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
     const me = await context.queryClient.ensureQueryData(meQuery(context.client));
     await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
   } catch (error) {
     if (isUnauthenticated(error)) {
-      throw redirect({ to: '/login', search: { next: location.href } });
+      const lost = lostChange();
+      const reason = lost === null ? {} : { reason: UNSURE[lost] };
+      throw redirect({ to: '/login', search: { next: location.href, ...reason } });
     }
     throw error;
   }
@@ -253,18 +256,13 @@ function retry(failures: number, error: unknown): boolean {
   return failures < 2;
 }
 
-const UNSURE: Readonly<Record<SessionChange, LoginReason>> = {
-  factor: 'factor_unsure',
-  password: 'password_unsure',
-};
-
 export function createApp(client: Client, history?: RouterHistory) {
   let router: AppRouter | null = null;
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => expired(error, query.meta),
       onSuccess: (_data, query) => {
-        if (query.queryHash === hashKey(ME_KEY)) sessionWorks(queryClient);
+        if (query.queryHash === hashKey(ME_KEY)) sessionWorks();
       },
     }),
     mutationCache: new MutationCache({
@@ -272,15 +270,19 @@ export function createApp(client: Client, history?: RouterHistory) {
     }),
     defaultOptions: { queries: { retry } },
   });
+  // An answer that was on its way can have brought a new cookie, so the session may work after all.
+  const checkSession = () => {
+    queryClient.fetchQuery({ ...meQuery(client), staleTime: 0 }).catch(() => undefined);
+  };
   function expired(error: unknown, meta: QueryMeta | undefined): void {
     if (!isUnauthenticated(error) || meta?.authAttempt === true) return;
     if (queryClient.getQueryData(ME_KEY) === undefined) return;
-    const change = unsettledChange(queryClient);
-    const reason = change === null ? 'expired' : UNSURE[change];
+    if (runOnceFree(checkSession)) return;
+    const lost = lostChange();
+    const reason = lost === null ? 'expired' : UNSURE[lost];
     queryClient.clear();
     void router?.navigate({ to: '/login', search: { reason } });
   }
-  keepSessionChanges(queryClient);
   resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
   const openPath = () => router?.state.resolvedLocation?.pathname;
   router = buildRouter({ queryClient, client, openPath }, history);

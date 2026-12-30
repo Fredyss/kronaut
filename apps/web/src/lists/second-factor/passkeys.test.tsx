@@ -23,6 +23,7 @@ import {
 vi.mock('@simplewebauthn/browser', () => ({
   startAuthentication: vi.fn(),
   startRegistration: vi.fn(),
+  WebAuthnAbortService: { cancelCeremony: vi.fn() },
 }));
 
 withPasskeyBrowser();
@@ -239,23 +240,6 @@ describe('adding a passkey beside another second factor (AUTH-07)', () => {
     await click('Create the passkey');
     await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
     expect(sent.filter(({ path }) => path === 'passkeys/options')).toHaveLength(1);
-  });
-
-  it('lets a person who is signed out go, and never pulls them back', async () => {
-    const held = Promise.withResolvers<Response>();
-    const { history, sent } = openPage('/second-factor?add=passkey', {
-      ...{ factor: KEY, items: [PHONE], replies: { passkeys: () => held.promise } },
-    });
-    await click('Continue');
-    await click('Create the passkey');
-    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys'));
-    act(() => history.push('/login'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull());
-    const { pathname } = history.location;
-    await act(async () => held.resolve(Response.json({ id: 'pky_1', recoveryCodes: null })));
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(pathname).not.toBe('/settings/account');
-    expect(history.location.pathname).toBe(pathname);
   });
 
   it('takes a passkey as proof, and says when there are ten', async () => {

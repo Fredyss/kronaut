@@ -9,12 +9,13 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
-import { LostAnswer, type Tracked } from '../../base/api/session-change.ts';
+import { LostAnswer } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as shell } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/account.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
 import {
+  ASK,
   type Codes,
   type OnChanged,
   useFactorChange,
@@ -25,7 +26,9 @@ import {
 export type StartedSetup = AuthTotpStartResponse;
 
 export function proofProblem(error: unknown): string | null {
-  if (error === null || error instanceof LostAnswer || isUnauthenticated(error)) return null;
+  if (error === null || error instanceof LostAnswer) return null;
+  // Seen only when the session works after all: otherwise the sign-in page follows.
+  if (isUnauthenticated(error)) return shell.error_try_again();
   const codes = detailCodes(error);
   // The page then asks for the proof, or says why none works, so there is nothing to add.
   if (codes.includes('proof_needed')) return null;
@@ -39,7 +42,7 @@ export function proofProblem(error: unknown): string | null {
 export function useSetupLink() {
   const client = useApiClient();
   return useMutation({
-    gcTime: 0,
+    ...ASK,
     mutationFn: async () => (await authSetupLink({ client })).data.mailed,
   });
 }
@@ -48,7 +51,7 @@ export function useStart(onStarted: (started: StartedSetup) => void) {
   const client = useApiClient();
   const refresh = useRefresh();
   return useMutation({
-    gcTime: 0,
+    ...ASK,
     mutationFn: async (proof: Proof | null) =>
       (await authTotpStart({ client, body: proof ?? {} })).data,
     onSuccess: onStarted,
@@ -64,8 +67,8 @@ interface OnConfirmed {
 export function useConfirm({ onCodes, onRestart }: OnConfirmed) {
   const client = useApiClient();
   return useFactorChange({
-    send: async (body: { readonly setup: string; readonly code: string }, tracked: Tracked) =>
-      (await tracked(() => authTotpConfirm({ client, body }))).data.recoveryCodes,
+    send: async (body: { readonly setup: string; readonly code: string }) =>
+      (await authTotpConfirm({ client, body })).data.recoveryCodes,
     onCodes,
     onFailed: (error) => {
       if (error instanceof LostAnswer) onRestart(m.factor_maybe_on());
@@ -77,8 +80,7 @@ export function useConfirm({ onCodes, onRestart }: OnConfirmed) {
 export function useRenewCodes({ onCodes, onLost }: OnChanged<readonly string[]>) {
   const client = useApiClient();
   return useFactorChange({
-    send: async (body: Proof, tracked: Tracked) =>
-      (await tracked(() => authRecoveryCodes({ client, body }))).data.recoveryCodes,
+    send: async (body: Proof) => (await authRecoveryCodes({ client, body })).data.recoveryCodes,
     onCodes,
     onFailed: whenLost(onLost),
   });
@@ -87,8 +89,7 @@ export function useRenewCodes({ onCodes, onLost }: OnChanged<readonly string[]>)
 export function useRemoveApp({ onCodes, onLost }: OnChanged<Codes>) {
   const client = useApiClient();
   return useFactorChange({
-    send: async (body: Proof, tracked: Tracked) =>
-      (await tracked(() => authTotpRemove({ client, body }))).data.recoveryCodes,
+    send: async (body: Proof) => (await authTotpRemove({ client, body })).data.recoveryCodes,
     onCodes,
     onFailed: whenLost(onLost),
   });

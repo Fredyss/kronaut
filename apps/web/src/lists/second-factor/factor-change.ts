@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { ME_KEY } from '../../base/api/me.ts';
-import { LostAnswer, type Tracked } from '../../base/api/session-change.ts';
+import { LostAnswer } from '../../base/api/session-change.ts';
 import { useSignInChange } from '../../base/ui/sign-in-change.ts';
 
 // Null when nothing about the recovery codes changed.
@@ -8,16 +8,19 @@ export type Codes = readonly string[] | null;
 
 export const PASSKEYS_KEY = ['passkeys'] as const;
 
-export function useRefresh() {
+// Offline a request fails at once. Otherwise it would be sent later, also after its form was closed.
+export const ASK = { gcTime: 0, networkMode: 'always' } as const;
+
+// Nobody waits for it: a mutation that did would hide its own error until then.
+export function useRefresh(): () => void {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all(
-      [ME_KEY, PASSKEYS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-    );
+  return () => {
+    for (const queryKey of [ME_KEY, PASSKEYS_KEY]) void queryClient.invalidateQueries({ queryKey });
+  };
 }
 
 interface FactorChange<V, C> {
-  readonly send: (values: V, tracked: Tracked) => Promise<C>;
+  readonly send: (values: V) => Promise<C>;
   onCodes(codes: C): void;
   onFailed(error: Error): void;
 }

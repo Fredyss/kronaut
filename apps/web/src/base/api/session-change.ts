@@ -1,62 +1,69 @@
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
-import { isAmbiguous } from './errors.ts';
+import { toApiRequestError } from '@kronaut/sdk';
+import { onlineManager } from '@tanstack/react-query';
+import { isAmbiguous, isUnauthenticated } from './errors.ts';
 
 // A change of the password or of a second factor. Its answer carries the session's new cookie, so when the answer gets
 // lost the next request is refused, and the sign-in page has to say what may have happened.
-export type SessionChange = 'factor' | 'password';
+const CHANGES = ['factor', 'password'] as const;
+export type SessionChange = (typeof CHANGES)[number];
 
-interface Unsettled {
-  readonly id: symbol;
-  readonly change: SessionChange;
-  readonly lost: boolean;
-}
-
-const KEY = ['session-change'] as const;
+const STORAGE_KEY = 'kronaut:lost-session-change';
+const LIMIT_MS = 60_000;
 
 // Whether the server made the change is unknown.
 export class LostAnswer extends Error {}
 
-export function keepSessionChanges(queryClient: QueryClient): void {
-  queryClient.setQueryDefaults(KEY, { gcTime: Number.POSITIVE_INFINITY });
+let isOnItsWay = false;
+
+// Kept for the tab, so that a reload in the middle of a change doesn't forget it.
+export function lostChange(): SessionChange | null {
+  try {
+    const stored = sessionStorage.getItem(STORAGE_KEY);
+    return CHANGES.find((change) => change === stored) ?? null;
+  } catch {
+    return null;
+  }
 }
 
-function update(
-  queryClient: QueryClient,
-  next: (all: readonly Unsettled[]) => readonly Unsettled[],
-) {
-  queryClient.setQueryData<readonly Unsettled[]>(KEY, (all = []) => next(all));
-}
-
-export function unsettledChange(queryClient: QueryClient): SessionChange | null {
-  return queryClient.getQueryData<readonly Unsettled[]>(KEY)?.at(-1)?.change ?? null;
+function remember(change: SessionChange | null): void {
+  try {
+    if (change === null) sessionStorage.removeItem(STORAGE_KEY);
+    else sessionStorage.setItem(STORAGE_KEY, change);
+  } catch {}
 }
 
 // The session still works, so no lost answer held a new cookie.
-export function sessionWorks(queryClient: QueryClient): void {
-  update(queryClient, (all) => all.filter(({ lost }) => !lost));
+export function sessionWorks(): void {
+  if (!isOnItsWay) remember(null);
 }
 
-export type Tracked = <T>(send: () => Promise<T>) => Promise<T>;
+// A request without an end would hold the page for good.
+async function withinLimit<T>(answer: Promise<T>): Promise<T> {
+  const limit = Promise.withResolvers<never>();
+  const timer = setTimeout(() => limit.reject(new LostAnswer()), LIMIT_MS);
+  try {
+    return await Promise.race([answer, limit.promise]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-export function useTracked(change: SessionChange): Tracked {
-  const queryClient = useQueryClient();
-  return async (send) => {
-    const id = Symbol(change);
-    const forget = () => update(queryClient, (all) => all.filter((one) => one.id !== id));
-    update(queryClient, (all) => [...all, { id, change, lost: false }]);
-    try {
-      const answer = await send();
-      forget();
-      return answer;
-    } catch (error) {
-      if (!isAmbiguous(error)) {
-        forget();
-        throw error;
-      }
-      update(queryClient, (all) =>
-        all.map((one) => (one.id === id ? { ...one, lost: true } : one)),
-      );
-      throw new LostAnswer();
-    }
-  };
+export async function trackChange<T>(change: SessionChange, send: () => Promise<T>): Promise<T> {
+  // Nothing was sent, so nothing can be lost.
+  if (!onlineManager.isOnline()) throw toApiRequestError(null, 0);
+  const before = lostChange();
+  remember(change);
+  isOnItsWay = true;
+  try {
+    const answer = await withinLimit(send());
+    remember(null);
+    return answer;
+  } catch (error) {
+    if (isAmbiguous(error)) throw new LostAnswer();
+    // Any other refusal needed a session that works.
+    remember(isUnauthenticated(error) ? before : null);
+    throw error;
+  } finally {
+    isOnItsWay = false;
+  }
 }

@@ -176,8 +176,10 @@ A 401 for an unknown passkey comes a little sooner than one for a wrong signatur
 | Anything else wrong with it, or an id that is already stored for anyone | nothing stored | 422 `passkey_refused` |
 | The device already holds one for this account | the browser refuses | the page says so |
 | The person closes the browser's window | nothing stored | the page stays; trying again uses the same challenge where a proof was given for it, so nobody has to prove it twice, and a new one on the 15-minute right |
+| The person leaves the page while the browser's window is open | nothing stored | the page closes the window and sends nothing |
 | The same answer sent twice | the first moves the account's state on | one 200, one 422; after a first factor the second gets 401, because the cookie is new |
-| The answer gets lost after a first factor was stored | the passkey works, the codes were never seen | the session's new cookie is lost too, so the sign-in page says that the change may be done and where to look; the person makes new codes. When only the body got lost, the page itself says so |
+| The answer gets lost after a first factor was stored | the passkey works, the codes were never seen | the session's new cookie is lost too, so the sign-in page says that the change may be done and where to look; the person makes new codes. When only the body got lost, the page itself says so. No answer within a minute counts as lost |
+| The session ends elsewhere while new codes are on the screen | the codes work | the page keeps them until the person has saved them, then asks to sign in |
 | The answer gets lost after another passkey joined | the passkey works | the page says so and starts again with a new proof and a new challenge, which names that passkey, so the device says it holds one already and doesn't replace it |
 | Ten passkeys that count already | nothing stored | 409 `conflict` with `passkey_limit`; the page asks to remove one first |
 

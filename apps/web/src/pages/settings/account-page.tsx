@@ -55,7 +55,7 @@ export function AccountSettingsPage() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
   const user = me?.user;
-  const isHeld = useHeld() !== null;
+  const hold = useHeld();
   return (
     <SettingsPage title={accountText.account_page_title()}>
       {me === undefined ? null : <ClosedWorkspaces closed={me.closedWorkspaces} />}
@@ -71,7 +71,7 @@ export function AccountSettingsPage() {
       )}
       <SettingsCard title={accountText.account_preferences_title()}>
         <SettingsRow label={m.locale_label()}>
-          {(ids) => <LocaleSelect {...ids} disabled={isHeld} />}
+          {(ids) => <LocaleSelect {...ids} disabled={hold !== null && hold !== 'notice'} />}
         </SettingsRow>
         <SettingsRow label={accountText.account_theme()}>
           {(ids) => <ThemeSelect {...ids} />}

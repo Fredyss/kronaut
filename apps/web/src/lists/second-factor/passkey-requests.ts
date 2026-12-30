@@ -1,4 +1,5 @@
 import {
+  type AuthPasskeyAddData,
   type AuthPasskeyOptionsResponse,
   type AuthPasskeysResponse,
   authPasskeyAdd,
@@ -8,13 +9,16 @@ import {
   authPasskeys,
 } from '@kronaut/sdk';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
-import { LostAnswer, type Tracked } from '../../base/api/session-change.ts';
+import { LostAnswer } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m as shell } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/account.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
 import {
+  ASK,
   type Codes,
   type OnChanged,
   PASSKEYS_KEY,
@@ -56,7 +60,8 @@ function restartReason(error: unknown): string | null {
 }
 
 export function makeProblem(error: unknown): string | null {
-  if (error === null || restartReason(error) !== null || isUnauthenticated(error)) return null;
+  if (error === null || restartReason(error) !== null) return null;
+  if (isUnauthenticated(error)) return shell.error_try_again();
   const codes = detailCodes(error);
   if (codes.includes('passkey_unsupported')) return m.passkey_unsupported();
   if (codes.includes('passkey_refused')) return m.passkey_refused();
@@ -70,13 +75,15 @@ export function useNewPasskeyOptions(onOptions: (options: NewPasskeyOptions) => 
   const client = useApiClient();
   const refresh = useRefresh();
   return useMutation({
-    gcTime: 0,
+    ...ASK,
     mutationFn: async (proof: Proof) =>
       (await authPasskeyOptions({ client, body: proof })).data.options,
     onSuccess: onOptions,
     onError: refresh,
   });
 }
+
+type MadePasskey = AuthPasskeyAddData['body']['passkey'];
 
 interface Wanted {
   readonly name: string;
@@ -91,27 +98,53 @@ interface MakePasskey {
 
 export function useMakePasskey({ onMade, onRestart }: MakePasskey) {
   const client = useApiClient();
-  return useFactorChange({
-    send: async ({ name, options }: Wanted, tracked: Tracked) => {
+  const refresh = useRefresh();
+  const onFailed = (error: Error) => {
+    const reason = restartReason(error);
+    if (reason !== null) onRestart(reason);
+  };
+  const device = useMutation({
+    ...ASK,
+    mutationFn: async ({ name, options }: Wanted) => {
       const { makePasskey } = await import('../../records/auth/passkey-browser.ts');
       const asked = options ?? (await authPasskeyOptions({ client, body: {} })).data.options;
-      const passkey = await makePasskey(asked);
-      const added = await tracked(() => authPasskeyAdd({ client, body: { passkey, name } }));
-      return added.data.recoveryCodes;
+      return { name, passkey: await makePasskey(asked) };
     },
-    onCodes: onMade,
-    onFailed: (error) => {
-      const reason = restartReason(error);
-      if (reason !== null) onRestart(reason);
+    onError: (error) => {
+      onFailed(error);
+      refresh();
     },
   });
+  const isAsking = useRef(false);
+  isAsking.current = device.isPending;
+  // Leaving closes the browser's window too. Otherwise the device could keep a passkey that Kronaut never got.
+  useEffect(
+    () => () => {
+      if (!isAsking.current) return;
+      void import('../../records/auth/passkey-browser.ts').then(({ stopAsking }) => stopAsking());
+    },
+    [],
+  );
+  const add = useFactorChange({
+    send: async (body: { readonly name: string; readonly passkey: MadePasskey }) =>
+      (await authPasskeyAdd({ client, body })).data.recoveryCodes,
+    onCodes: onMade,
+    onFailed,
+  });
+  return {
+    // On the call, so that nothing is sent for a person who has left.
+    make: (wanted: Wanted) => device.mutate(wanted, { onSuccess: (made) => add.mutate(made) }),
+    isPending: device.isPending || add.isPending,
+    isAdding: add.isPending,
+    error: device.error ?? add.error,
+  };
 }
 
 export function useRenamePasskey(id: string, onRenamed: () => void) {
   const client = useApiClient();
   const refresh = useRefresh();
   return useMutation({
-    gcTime: 0,
+    ...ASK,
     mutationFn: async (body: Proof & { readonly name: string }) => {
       await authPasskeyRename({ client, path: { passkeyId: id }, body });
     },
@@ -123,9 +156,8 @@ export function useRenamePasskey(id: string, onRenamed: () => void) {
 export function useRemovePasskey(id: string, { onCodes, onLost }: OnChanged<Codes>) {
   const client = useApiClient();
   return useFactorChange({
-    send: async (body: Proof, tracked: Tracked) =>
-      (await tracked(() => authPasskeyRemove({ client, path: { passkeyId: id }, body }))).data
-        .recoveryCodes,
+    send: async (body: Proof) =>
+      (await authPasskeyRemove({ client, path: { passkeyId: id }, body })).data.recoveryCodes,
     onCodes,
     onFailed: whenLost(onLost),
   });

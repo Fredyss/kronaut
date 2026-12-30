@@ -38,18 +38,18 @@ interface PasskeyStepProps {
 export function PasskeyStep({ options, onMade, onRestart, onLeave }: PasskeyStepProps) {
   const passkeys = usePasskeys().data;
   const [typed, setTyped] = useState<string | null>(null);
-  const make = useMakePasskey({ onMade, onRestart });
+  const { make, isPending, isAdding, error } = useMakePasskey({ onMade, onRestart });
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
   const name = typed ?? nextName(passkeys?.items ?? []);
   const isFirst = passkeys?.items.every(({ state }) => state !== 'counts') === true;
   const warning = isFirst ? hostWarning(passkeys.host) : null;
-  const problem = makeProblem(make.error);
+  const problem = isPending ? null : makeProblem(error);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (make.isPending || name.trim() === '') return;
-    make.mutate({ name, options });
+    if (isPending || name.trim() === '') return;
+    make({ name, options });
   };
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
@@ -75,10 +75,10 @@ export function PasskeyStep({ options, onMade, onRestart, onLeave }: PasskeyStep
           {problem}
         </p>
       )}
-      <Button type="submit" aria-disabled={make.isPending} disabled={name.trim() === ''}>
+      <Button type="submit" aria-disabled={isPending} disabled={name.trim() === ''}>
         {m.passkey_make()}
       </Button>
-      <Button type="button" variant="ghost" disabled={make.isPending} onClick={onLeave}>
+      <Button type="button" variant="ghost" disabled={isAdding} onClick={onLeave}>
         {m.factor_later()}
       </Button>
     </form>

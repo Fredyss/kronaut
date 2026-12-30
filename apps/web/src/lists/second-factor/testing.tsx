@@ -1,12 +1,12 @@
 import { createApiClient } from '@kronaut/sdk';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import type { Me } from '../../base/api/me.ts';
-import { COLD, warmUp } from '../../composer/compose/testing.tsx';
+import { ME_KEY, type Me } from '../../base/api/me.ts';
+import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
 type Factor = Me['secondFactor'];
 
@@ -44,7 +44,7 @@ interface Mounted {
   readonly items?: readonly object[];
   readonly host?: string | null;
   readonly replies?: Replies;
-  readonly me?: () => Response | undefined;
+  readonly me?: () => Response | Promise<Response> | undefined;
   readonly list?: () => Response | Promise<Response>;
   readonly strict?: boolean;
 }
@@ -84,14 +84,9 @@ export function openPage(
       if (url === 'passkeys') return await list();
       if (url !== '/v1/me') return failure(404, 'not_found');
       const instead = me();
-      if (instead !== undefined) return instead;
+      if (instead !== undefined) return await instead;
       if (current === null) return failure(401, 'unauthenticated');
-      return Response.json({
-        user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
-        secondFactor: current,
-        workspaces: [],
-        closedWorkspaces: [],
-      });
+      return meIn('en', current);
     },
   });
   const history = createMemoryHistory({ initialEntries: [path] });
@@ -101,13 +96,43 @@ export function openPage(
   const become = (next: Factor | null) => {
     current = next;
   };
-  return { history, sent, become };
+  // As the window does when it gets the focus back after a while.
+  const askAgain = () => queryClient.refetchQueries({ queryKey: ME_KEY });
+  return { history, sent, become, askAgain };
+}
+
+// The same person after a change of the language in another tab.
+export function meIn(locale: string, secondFactor: Factor): Response {
+  const user = { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale };
+  return Response.json({ user, secondFactor, workspaces: [], closedWorkspaces: [] });
 }
 
 export async function click(name: string | RegExp): Promise<void> {
   const button = await screen.findByRole('button', { name });
   await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(button);
+}
+
+export async function changePassword(): Promise<HTMLElement> {
+  await click('Change password');
+  const card = screen.getByRole('region', { name: 'Password' });
+  for (const [label, value] of [
+    ['Current password', 'old password'],
+    ['New password', 'a much longer secret'],
+    ['Repeat new password', 'a much longer secret'],
+  ] as const) {
+    // With a passkey nobody is asked for the current one.
+    const field = within(card).queryByLabelText(label);
+    if (field !== null) fireEvent.change(field, { target: { value } });
+  }
+  fireEvent.click(within(card).getByRole('button', { name: /^Save/ }));
+  return card;
+}
+
+export async function proveByHand(): Promise<void> {
+  const password = await screen.findByLabelText('Password', { selector: 'input' });
+  fireEvent.change(password, { target: { value: 'secret' } });
+  fireEvent.change(screen.getByLabelText('Authenticator code'), { target: { value: '123456' } });
 }
 
 export const alertText = async () => (await screen.findByRole('alert')).textContent;
@@ -131,6 +156,8 @@ export function withPasskeyBrowser(): void {
   });
   afterEach(() => {
     cleanup();
+    clearToasts();
+    sessionStorage.clear();
     vi.unstubAllGlobals();
     vi.resetAllMocks();
   });

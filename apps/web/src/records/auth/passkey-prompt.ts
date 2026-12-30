@@ -16,6 +16,8 @@ export function usePasskeyPrompt() {
       const { data } = await authPasskeyProofOptions({ client });
       return { passkey: await askForPasskey(data.options) };
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: ME_KEY });
+    },
   });
 }

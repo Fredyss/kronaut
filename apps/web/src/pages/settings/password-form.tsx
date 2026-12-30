@@ -3,12 +3,13 @@ import { Button, Input, Label, SettingsCard, SettingsRow, toast } from '@kronaut
 import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
+import { errorCode, errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
 import { ME_KEY } from '../../base/api/me.ts';
-import { LostAnswer, type Tracked } from '../../base/api/session-change.ts';
+import { LostAnswer } from '../../base/api/session-change.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useSignInChange } from '../../base/ui/sign-in-change.ts';
-import { useHeld } from '../../base/ui/use-stay.ts';
+import { useHold, useIsChanging } from '../../base/ui/use-stay.ts';
 import { m as accountText } from '../../i18n/account.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
 import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
@@ -114,19 +115,20 @@ function useChangePassword(
   const prompt = usePasskeyPrompt();
   const change = useSignInChange({
     change: 'password',
-    send: (body: AuthPasswordChangeData['body'], tracked: Tracked) =>
-      tracked(() => authPasswordChange({ client, body })),
+    send: (body: AuthPasswordChangeData['body']) => authPasswordChange({ client, body }),
     onDone: () => {
       toast(accountText.account_password_changed());
       onDone();
     },
     onFailed: (error) => {
-      if (isUnauthenticated(error)) return;
+      // Seen only when the session works after all: otherwise the sign-in page follows.
+      if (isUnauthenticated(error)) return onProblems({ form: m.error_try_again() });
       const found = serverProblems(error, coded);
-      if (found === null) toast(accountText.account_password_failed(), 'destructive');
+      if (errorStatus(error) === 0) onProblems({ form: apiErrorMessage(errorCode(error)) });
+      else if (found === null) toast(accountText.account_password_failed(), 'destructive');
       else onProblems(found);
     },
-    refresh: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
+    refresh: () => void queryClient.invalidateQueries({ queryKey: ME_KEY }),
   });
   const send = ({ current, code, next: newPassword }: Typed) => {
     if (!passkey) {
@@ -203,7 +205,8 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
   const way = { passkey: wayOf(ways, picked) === 'passkey', coded: ways.typed !== 'password' };
   const form = useTypedPassword(way, onDone);
   const { typed, problems, isPending } = form;
-  const isChanging = useHeld() === 'change';
+  const isChanging = useIsChanging();
+  useHold(problems.form === undefined ? null : 'notice');
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), []);
   return (
@@ -235,7 +238,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={!form.filled || isPending}>
+        <Button type="submit" size="sm" disabled={!form.filled || isPending || isChanging}>
           {submitLabel(way.passkey, isPending)}
         </Button>
         {ways.passkey && ways.typed !== 'none' ? (

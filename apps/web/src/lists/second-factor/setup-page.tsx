@@ -1,9 +1,10 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, toast } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
+import { useHold } from '../../base/ui/use-stay.ts';
 import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { AppStart, PasskeyStart } from './add-start.tsx';
@@ -31,18 +32,6 @@ const START: Step = { name: 'start', reason: null };
 function shownStep(step: Step, add: Kind | undefined): Step {
   if (step.name === 'scan') return add === 'app' ? step : START;
   return step.name === 'passkey' && add !== 'passkey' ? START : step;
-}
-
-// A request that ends after the person has left must not take them away from where they are.
-function useIsOpen() {
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-  return isOpen;
 }
 
 function titleOf(kind: Kind | undefined, before: Me['secondFactor']): string {
@@ -78,14 +67,12 @@ function LostDevice({ onDone }: { onDone(): void }) {
 function useSteps(before: Me['secondFactor'], add: Kind | undefined) {
   const navigate = useNavigate();
   const [kept, setStep] = useState(START);
-  const isOpen = useIsOpen();
   const leave = () => {
     const to = before.state === 'none' ? '/' : '/settings/account';
     void navigate({ to, replace: true, ignoreBlocker: true });
   };
   const restart = (reason: string) => setStep({ name: 'start', reason });
   const finish = (kind: Kind, codes: Codes) => {
-    if (!isOpen.current) return;
     if (codes !== null) return setStep({ name: 'codes', codes });
     if (before.setupUntil !== null) return setStep({ name: 'lost' });
     toast(kind === 'app' ? m.factor_app_added() : m.passkey_added());
@@ -105,6 +92,7 @@ function Steps({ before, add }: StepsProps) {
   const navigate = useNavigate();
   const { step, setStep, restart, finish, leave } = useSteps(before, add);
   const place = usePasskeyPlace();
+  useHold(step.name === 'start' && step.reason !== null ? 'notice' : null);
   const hasRight = factor.setupUntil !== null;
   const passkeyStep = (options: NewPasskeyOptions | null) => (
     <PasskeyStep

@@ -8,12 +8,15 @@ import {
   alertText,
   BOTH,
   CODES,
+  changePassword,
   click,
   failure,
   KEY,
+  meIn,
   NONE,
   openPage,
   PHONE,
+  proveByHand,
   RIGHT,
   withPasskeyBrowser,
 } from './testing.tsx';
@@ -21,24 +24,11 @@ import {
 vi.mock('@simplewebauthn/browser', () => ({
   startAuthentication: vi.fn(),
   startRegistration: vi.fn(),
+  WebAuthnAbortService: { cancelCeremony: vi.fn() },
 }));
 
 withPasskeyBrowser();
 afterEach(() => onlineManager.setOnline(true));
-
-async function changePassword(): Promise<HTMLElement> {
-  await click('Change password');
-  const card = screen.getByRole('region', { name: 'Password' });
-  for (const [label, value] of [
-    ['Current password', 'old password'],
-    ['New password', 'a much longer secret'],
-    ['Repeat new password', 'a much longer secret'],
-  ] as const) {
-    fireEvent.change(within(card).getByLabelText(label), { target: { value } });
-  }
-  fireEvent.click(within(card).getByRole('button', { name: 'Save' }));
-  return card;
-}
 
 const UNSURE = /^You were signed out while your second step was being changed/;
 
@@ -176,8 +166,6 @@ describe('signing out (AUTH-07)', () => {
     await click('Sign out');
     expect(await screen.findByText(/^Your new recovery codes aren't saved yet/)).toBeTruthy();
     expect(sent.some(({ path }) => path === 'logout')).toBe(false);
-    for (const dismiss of screen.getAllByRole('button', { name: 'Dismiss' }))
-      fireEvent.click(dismiss);
     fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
     await click('Sign out');
     await waitFor(() => expect(sent.at(-1)?.path).toBe('logout'));
@@ -200,9 +188,6 @@ describe('a change on its way (AUTH-07)', () => {
     expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove');
     held.resolve(Response.json({ recoveryCodes: null }));
     await screen.findByText(/^You have no passkey yet|^Passkeys$/);
-    for (const dismiss of screen.getAllByRole('button', { name: 'Dismiss' })) {
-      fireEvent.click(dismiss);
-    }
   });
 
   it('keeps the form of a new password, so that a lost answer is said there', async () => {
@@ -221,23 +206,21 @@ describe('a change on its way (AUTH-07)', () => {
     expect(cancel.disabled).toBe(false);
   });
 
-  it('is not a new name: its form can be closed without a network', async () => {
-    openPage('/settings/account', {
-      ...{
-        factor: APP,
-        items: [PHONE],
-        replies: { 'passkeys/pky_1': () => new Promise(() => {}) },
-      },
+  it('is not a new name: without a network it fails at once, and is never sent later', async () => {
+    const { sent } = openPage('/settings/account', {
+      ...{ factor: APP, items: [PHONE] },
+      replies: { 'passkeys/pky_1': () => Promise.reject(new TypeError('no network')) },
     });
     await click('Rename Phone');
-    fireEvent.change(await screen.findByLabelText('Password', { selector: 'input' }), {
-      target: { value: 'secret' },
-    });
-    fireEvent.change(screen.getByLabelText('Authenticator code'), { target: { value: '123456' } });
+    await proveByHand();
     act(() => onlineManager.setOnline(false));
     await click('Rename');
+    expect(await alertText()).toMatch(/^Kronaut can't be reached/);
     await click('Cancel');
-    expect(await screen.findByRole('button', { name: 'Rename Phone' })).toBeTruthy();
+    act(() => onlineManager.setOnline(true));
+    await screen.findByRole('button', { name: 'Rename Phone' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toHaveLength(1);
   });
 });
 
@@ -266,13 +249,7 @@ describe('the language on the account page (AUTH-07)', () => {
     let isSlovak = false;
     openPage('/settings/account', {
       ...{ factor: BOTH, items: [PHONE] },
-      me: () =>
-        isSlovak
-          ? Response.json({
-              user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'sk' },
-              ...{ secondFactor: APP, workspaces: [], closedWorkspaces: [] },
-            })
-          : undefined,
+      me: () => (isSlovak ? meIn('sk', APP) : undefined),
       replies: {
         'passkeys/pky_1/remove': () => {
           isSlovak = true;
@@ -306,20 +283,19 @@ describe('a change that failed (AUTH-07)', () => {
     expect(history.location.pathname).toBe('/second-factor');
   });
 
-  it('fails at once without a network, instead of holding the page', async () => {
-    const { history } = openPage('/settings/account', {
-      ...{ factor: APP, replies: { 'recovery-codes': () => Promise.reject(new TypeError('x')) } },
+  it('is not called possibly done when it was never sent, because there is no network', async () => {
+    const { history, sent, become } = openPage('/settings/account', {
+      factor: { ...NONE, needed: false },
+      replies: { 'password/change': () => Response.json({}) },
     });
-    await click('Make new codes');
-    const type = (label: string, value: string) =>
-      fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), { target: { value } });
-    await screen.findByLabelText('Password', { selector: 'input' });
-    type('Password', 'correct horse');
-    type('Authenticator code', '123456');
+    await screen.findByRole('button', { name: 'Change password' });
     act(() => onlineManager.setOnline(false));
-    await click('Make new codes');
-    expect(await alertText()).toMatch(/^Kronaut couldn't confirm this change/);
+    const card = await changePassword();
+    expect((await within(card).findByRole('alert')).textContent).toMatch(/^Kronaut can't be/);
+    expect(sent).toEqual([]);
     await act(async () => history.push('/second-factor'));
     expect(history.location.pathname).toBe('/second-factor');
+    act(() => onlineManager.setOnline(true));
+    become(null);
   });
 });

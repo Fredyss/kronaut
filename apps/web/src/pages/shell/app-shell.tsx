@@ -24,14 +24,18 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const held = useHeld();
+  const leave = async () => {
+    queryClient.clear();
+    await navigate({ to: '/login', replace: true });
+  };
   const logout = useMutation({
+    // A session that has ended already is what this asks for.
+    meta: { authAttempt: true },
     mutationFn: () => authLogout({ client }),
-    onSuccess: async () => {
-      queryClient.clear();
-      await navigate({ to: '/login', replace: true });
-    },
-    onError: (error) => {
-      if (!isUnauthenticated(error)) toast(m.error_logout_failed(), 'destructive');
+    onSuccess: leave,
+    onError: async (error) => {
+      if (isUnauthenticated(error)) await leave();
+      else toast(m.error_logout_failed(), 'destructive');
     },
   });
   return (
