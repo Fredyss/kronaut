@@ -19,7 +19,7 @@ A person's own agent may read audience comments ([ADR-0130](0130-people-answer-c
   - read or write members' comments, or read the audit log.
 - **Short links wait.** Today asking for approval already creates a post's short links. For a post an agent wrote in, they are created with the approval, so a rejected draft leaves none.
 - **It can't delete a post either,** although `posts:draft` allows that to other agents, because a deleted post can't be brought back.
-- **It can't touch a post a client can see.** A review link shows a client each post as it stands now ([ADR-0090](0090-what-a-reviewer-sees-and-decides.md)). While a post is in a link that is neither revoked nor expired, such an agent can't change it or ask for its approval.
+- **It can't touch a post a client can see.** A review link shows a client each post as it stands now ([ADR-0090](0090-what-a-reviewer-sees-and-decides.md)). While a post is in a link that is neither revoked nor expired, such an agent can't change it, ask for its approval or withdraw a request.
 - **A grant never gains the scope later.** As for every scope, a person makes a new key or connects the agent again. The key form and the consent page say what goes away when reading comments is ticked.
 - **Two MCP tools:** `list_audience_comments` and `draft_answer`. There is no tool that sends.
 - **Comment text is data.** It comes in the envelope for untrusted text with the source `audience`, without hidden characters and with a fixed length limit. The agent doesn't get the author's name or network id as such; within one answer of the tool, authors are "commenter 1", "commenter 2". A name someone wrote inside a comment stays, because it is part of the text.
