@@ -207,7 +207,7 @@ describe('language', () => {
     const wrapper = ({ children }: { readonly children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
-    const { result } = renderHook(() => useLocaleChoice(client), { wrapper });
+    const { result } = renderHook(() => useLocaleChoice(client, () => undefined), { wrapper });
     act(() => result.current.choose('cs'));
     expect(result.current.wanted).toBe('cs');
     expect(calls).toEqual([]);

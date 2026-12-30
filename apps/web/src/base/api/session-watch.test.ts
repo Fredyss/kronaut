@@ -43,3 +43,15 @@ it('takes a new name in the cache for no answer of the session (AUTH-07)', async
   refused.reject(toApiRequestError(null, 401));
   await expect(asked).rejects.toMatchObject({ status: 401 });
 });
+
+it('goes by the time of the question, not of a slow answer (AUTH-07)', async () => {
+  const queryClient = new QueryClient();
+  watchSession(queryClient, () => undefined);
+  await lose();
+  const slow = Promise.withResolvers<string>();
+  const asked = queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: () => slow.promise });
+  await vi.advanceTimersByTimeAsync(60_000);
+  slow.resolve('me');
+  await asked;
+  expect(sessionEnded()).toEqual(['password']);
+});
