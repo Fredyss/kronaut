@@ -38,7 +38,7 @@ const FACTOR_EVENTS = [
 
 // The one place that says whether an account has a second factor. A stuck one opens nothing by itself, but it still
 // keeps the password alone from doing so.
-export function secondFactorOf(
+function secondFactorOf(
   app: AppState,
   { counting, stale }: Passkeys,
 ): LockedAccount['secondFactor'] {

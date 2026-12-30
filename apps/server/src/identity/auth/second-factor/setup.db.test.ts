@@ -1,3 +1,4 @@
+import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -9,6 +10,8 @@ import {
   provisionTestWorkspace,
 } from '../../../base/http/testing.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
+import { whileHeld } from '../../../testing/lock-wait.ts';
+import { addTestPasskey } from '../passkeys/testing.ts';
 import { oneProofAtATime } from '../proof.ts';
 import {
   begin,
@@ -427,6 +430,31 @@ describe('requests that check no password (AUTH-06)', () => {
     const send = () => post(rig, path, { password: WRONG }, who.cookie);
     expect((await whileLineIsFull(who.id, send)).status).toBe(status);
   });
+
+  it('take none for removing an app where only a passkey is the second factor', async () => {
+    const who = await newPerson(rig, 'no-line-passkey');
+    await addTestPasskey(rig.root, who.id);
+    const send = () => post(rig, 'totp/remove', { password: WRONG }, who.cookie);
+    expect((await whileLineIsFull(who.id, send)).status).toBe(409);
+  });
+
+  it.each(['totp/remove', 'recovery-codes'])(
+    'are judged again once they hold the account: %s',
+    async (path) => {
+      const who = await withFactor(rig, `gone-${path.replace('/', '-')}`);
+      const before = await eventsOf(rig, who.id);
+      const removeApp = (trx: TenantDb) =>
+        trx
+          .updateTable('users')
+          .set({ totp_secret_ciphertext: null, totp_nonce: null })
+          .set({ totp_wrapped_dek: null, totp_kek_version: null })
+          .where('id', '=', who.id)
+          .execute();
+      const send = () => post(rig, path, { password: PASSWORD }, who.cookie);
+      expect((await whileHeld(rig.root, removeApp, send)).status).toBe(409);
+      expect(await eventsOf(rig, who.id)).toEqual(before);
+    },
+  );
 });
 
 describe('what the server writes down about a setup (SEC-01)', () => {
