@@ -27,6 +27,8 @@ import {
   requestAs,
   type TestRequest,
 } from '../../../base/http/testing.ts';
+import type { CleanUpDeps } from '../../workspace-export/clean-up.ts';
+import { exportFilesIn } from '../../workspace-export/files.ts';
 import { createMediaSigner } from '../access.ts';
 import type { MediaAssetDto } from '../dto.ts';
 import type { MediaGcDeps } from '../gc.ts';
@@ -91,10 +93,12 @@ export const signer = createMediaSigner({
   clock,
 });
 
-export function idleCronDeps(): MediaGcDeps & { readonly broker: BrokerClient } {
+export function idleCronDeps(): MediaGcDeps &
+  Pick<CleanUpDeps, 'exportFiles'> & { readonly broker: BrokerClient } {
   return {
     staging: createStaging('/nonexistent'),
     store: createLocalStore('/nonexistent'),
+    exportFiles: exportFilesIn('/nonexistent'),
     logger: pino({ level: 'silent' }),
     broker: { call: async () => ({ kind: 'not_started' }) },
   };

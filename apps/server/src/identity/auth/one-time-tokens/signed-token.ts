@@ -37,7 +37,7 @@ function mac(key: Uint8Array, signed: Uint8Array): Buffer {
   return createHmac('sha256', key).update(signed).digest();
 }
 
-function uuidBytes(userId: string): Buffer {
+export function uuidBytes(userId: string): Buffer {
   const lowered = userId.toLowerCase();
   if (!UUID.test(lowered)) throw new TypeError('userId must be a uuid');
   return Buffer.from(lowered.replaceAll('-', ''), 'hex');

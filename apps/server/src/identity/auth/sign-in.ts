@@ -6,6 +6,7 @@ import * as z from 'zod';
 import { constantTimeEqual } from '../../base/crypto/crypto.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
+import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from './email.ts';
 import { underLock } from './events.ts';
 import { clearAttempts, type LoginAttempt } from './login-attempts.ts';
@@ -49,12 +50,12 @@ const loginRoute = defineRoute({
     z.object({
       status: z.literal('code_required'),
       challenge: z.string(),
-      methods: z.array(KindSchema),
+      methods: z.array(z.enum(['passkey', ...KindSchema.options])),
     }),
   ]),
   summary: 'Sign in with email and password',
   description:
-    'Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names the kinds of code that work now; it is empty when only the operator can help.',
+    'Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names what works now; it is empty when only the operator can help. `passkey` means `POST /v1/auth/login/passkey`, which needs no challenge from here.',
   tags: ['auth'],
 });
 
@@ -72,13 +73,17 @@ const loginCodeRoute = defineRoute({
   response: SignedIn,
   summary: 'Finish signing in with a code',
   description:
-    'Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind. 401 when the challenge has expired, or the password or the second factor has changed since.',
+    'Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since.',
   tags: ['auth'],
 });
 
 type SignInResult =
   | { readonly kind: 'signed_in'; readonly token: string }
-  | { readonly kind: 'code_required'; readonly challenge: string; readonly methods: CodeKind[] }
+  | {
+      readonly kind: 'code_required';
+      readonly challenge: string;
+      readonly methods: ('passkey' | CodeKind)[];
+    }
   | { readonly kind: 'refused' };
 
 type CodeResult =
@@ -98,11 +103,11 @@ async function afterPassword(
   checked: { readonly userId: string; readonly hash: string; readonly attempt: LoginAttempt },
 ): Promise<SignInResult> {
   const { userId } = checked;
-  const account = await lockAccount(trx, userId);
+  const account = await lockAccount(trx, userId, rpIdOf(deps.publicBaseUrl));
   if (account === null || account.passwordHash !== checked.hash) return { kind: 'refused' };
   const ctx = underLock(deps, arrived);
   await clearAttempts(trx, deps.keys.loginAttempt, checked.attempt);
-  if (account.seed === null) {
+  if (account.secondFactor === 'none') {
     return {
       kind: 'signed_in',
       token: await openSession(trx, deps, ctx, { userId, method: 'password' }),
@@ -121,7 +126,9 @@ function bindLogin(deps: AuthDeps) {
     const email = normalizeEmail(body.email);
     const attempt: LoginAttempt = { email, clientIp: ctx.clientIp };
     await takeAttempt(deps, attempt);
-    const found = await deps.db.withActor({ kind: 'system' }, (trx) => lookupLogin(trx, email));
+    const found = await deps.db.withActor({ kind: 'system' }, (trx) =>
+      lookupLogin(trx, email, rpIdOf(deps.publicBaseUrl)),
+    );
     const hash = found?.password_hash ?? null;
     const verified = await verifyPassword(hash, body.password);
     if (found === undefined || hash === null || !verified) {
@@ -149,6 +156,7 @@ async function judgeCode(
 ): Promise<CodeResult> {
   const { userId, counts } = account;
   const key = deps.keys.loginAttempt;
+  if (typed.kind === 'totp' && account.app === 'none') return { kind: 'incorrect' };
   if (counts[typed.kind].off) return { kind: 'switched_off' };
   const seconds = await codeWait(trx, key, typed.kind, userId);
   if (seconds > 0) return { kind: 'waiting', seconds };
@@ -189,9 +197,9 @@ function bindLoginCode(deps: AuthDeps) {
     const result = await deps.db.withActor(
       { kind: 'user', id: userId },
       async (trx): Promise<CodeResult> => {
-        const account = await lockAccount(trx, userId);
+        const account = await lockAccount(trx, userId, rpIdOf(deps.publicBaseUrl));
         const locked = underLock(deps, ctx);
-        if (account === null || account.seed === null) return { kind: 'stale' };
+        if (account === null || account.secondFactor === 'none') return { kind: 'stale' };
         if (verify(locked.now) === null) return { kind: 'stale' };
         if (!constantTimeEqual(await accountBinding(trx, account), binding)) {
           return { kind: 'stale' };

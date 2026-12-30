@@ -17,6 +17,7 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | workspace | pracovný priestor | pracovní prostor | Holds channels, posts and members. |
 | sign in / sign out | prihlásiť sa / odhlásiť sa | přihlásit se / odhlásit se | |
 | password | heslo | heslo | |
+| passkey | prístupový kľúč | přístupový klíč | The key on a device that signs a person in. Never "kľúč" alone; that is an API key. |
 | draft | koncept | koncept | A post that is saved but not scheduled. Never "návrh"; that reads as a proposal. |
 | publish / publish now | uverejniť / uverejniť hneď | zveřejnit / zveřejnit hned | Sending a post to its channels; "now" means as soon as possible, without a time. |
 | alt text | alternatívny text | alternativní text | The image description for people who can't see it. Not "popis", which is the caption. |
@@ -39,6 +40,7 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | shortener | skracovač | zkracovač | The service, Dub or Kutt, that makes short links. |
 | brand | značka | značka | A client or brand that groups channels; it can have its own approval rules. |
 | archive / restore (a brand) | archivovať / obnoviť | archivovat / obnovit | An archived brand stays in history but can't take channels. |
+| workspace export | export pracovného priestoru | export pracovního prostoru | A copy of one workspace for its owner. Never "záloha"; that is a backup of the whole server. |
 | group | skupina (2–4 skupiny, 5+ skupín) | skupina (2–4 skupiny, 5+ skupin) | A saved set of channels the composer adds at once. It never grants access; not a brand. |
 | operator | prevádzkovateľ | provozovatel | Whoever runs this Kronaut server. |
 | style (of a brand) | štýl | styl | A brand's logo, colors, fonts, layouts and tone. |

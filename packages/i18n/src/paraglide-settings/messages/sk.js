@@ -201,6 +201,7 @@
 /** @typedef {{}} Settings_Password_IncorrectInputs */
 /** @typedef {{}} Settings_Password_Or_Code_IncorrectInputs */
 /** @typedef {{}} Settings_Password_RepeatInputs */
+/** @typedef {{}} Settings_Password_Save_PasskeyInputs */
 /** @typedef {{}} Settings_Policy_TitleInputs */
 /** @typedef {{}} Settings_Preferences_TitleInputs */
 /** @typedef {{}} Settings_Profile_TitleInputs */
@@ -443,6 +444,7 @@
 /** @typedef {{}} Settings_Workspace_Apps_Status_ActiveInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Status_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_TitleInputs */
+/** @typedef {{}} Settings_Workspace_Data_NavInputs */
 /** @typedef {{}} Theme_Option_DarkInputs */
 /** @typedef {{}} Theme_Option_LightInputs */
 /** @typedef {{}} Theme_Option_SystemInputs */
@@ -1279,6 +1281,10 @@ export const settings_password_or_code_incorrect = /** @type {(inputs: Settings_
 
 export const settings_password_repeat = /** @type {(inputs: Settings_Password_RepeatInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zopakujte nové heslo`)
+};
+
+export const settings_password_save_passkey = /** @type {(inputs: Settings_Password_Save_PasskeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložiť s prístupovým kľúčom`)
 };
 
 export const settings_policy_title = /** @type {(inputs: Settings_Policy_TitleInputs) => LocalizedString} */ () => {
@@ -2272,6 +2278,10 @@ export const settings_workspace_apps_status_misconfigured = /** @type {(inputs: 
 
 export const settings_workspace_apps_title = /** @type {(inputs: Settings_Workspace_Apps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vlastné aplikácie sietí`)
+};
+
+export const settings_workspace_data_nav = /** @type {(inputs: Settings_Workspace_Data_NavInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Údaje pracovného priestoru`)
 };
 
 export const theme_option_dark = /** @type {(inputs: Theme_Option_DarkInputs) => LocalizedString} */ () => {

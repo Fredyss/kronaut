@@ -9,8 +9,15 @@ import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 
 type Factor = Me['secondFactor'];
 
-const NONE: Factor = { totp: 'none', recoveryCodesLeft: 0, needed: true, setupUntil: null };
-const ON: Factor = { totp: 'on', recoveryCodesLeft: 7, needed: false, setupUntil: null };
+const NO_PASSKEYS = { passkeys: { counting: 0, stale: 0 }, setupUntil: null };
+const NONE: Factor = {
+  ...NO_PASSKEYS,
+  ...{ state: 'none', totp: 'none', recoveryCodesLeft: 0, needed: true },
+};
+const ON: Factor = {
+  ...NO_PASSKEYS,
+  ...{ state: 'working', totp: 'on', recoveryCodesLeft: 7, needed: false },
+};
 const RIGHT = { setupUntil: '2099-01-01T00:00:00Z' };
 const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
 const STARTED = {
@@ -177,6 +184,24 @@ describe('the setup page (AUTH-06)', () => {
     await click('Continue');
     await screen.findByText(SECRET);
     expect(sent).toEqual([{ path: 'totp/start', body: {} }]);
+  });
+});
+
+describe('a right that ended meanwhile (AUTH-06)', () => {
+  it('leads to the form for the password and code, without calling them wrong', async () => {
+    const { become } = mount(
+      '/second-factor',
+      { ...ON, ...RIGHT },
+      {
+        'totp/start': () => {
+          become(ON);
+          return failure(422, 'unprocessable', 'body', 'proof_needed');
+        },
+      },
+    );
+    await click('Continue');
+    await screen.findByLabelText('Password', { selector: 'input' });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

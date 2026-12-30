@@ -51,6 +51,7 @@
   "settings_name_failed": "Jméno se neuložilo. Zkuste to znovu.",
   "settings_password_change": "Změnit heslo",
   "settings_password_current": "Současné heslo",
+  "settings_password_save_passkey": "Uložit s přístupovým klíčem",
   "settings_password_repeat": "Zopakujte nové heslo",
   "settings_password_incorrect": "Současné heslo není správné.",
   "settings_password_or_code_incorrect": "Současné heslo nebo kód není správný.",
@@ -583,5 +584,6 @@
   "factor_codes_copied": "Záložní kódy jsou zkopírované",
   "factor_copy_failed": "Kopírování selhalo. Označte kódy a zkopírujte je ručně.",
   "factor_codes_saved": "Mám je uložené",
-  "factor_done": "Hotovo"
+  "factor_done": "Hotovo",
+  "settings_workspace_data_nav": "Data pracovního prostoru"
 }

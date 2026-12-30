@@ -61,6 +61,7 @@ describe('ID_PREFIXES', () => {
       standingApproval: 'sapr',
       reviewLink: 'rvl',
       comment: 'cmt',
+      workspaceExport: 'wexp',
     });
   });
 

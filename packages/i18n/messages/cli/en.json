@@ -46,16 +46,21 @@
       "declarations": ["input provider"],
       "selectors": ["provider"],
       "match": {
-        "provider=bluesky": "a {provider} app is already registered: {id}",
-        "provider=instagram": "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}",
-        "provider=x_com": "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}",
-        "provider=*": "a {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}"
+        "provider=bluesky": "a {provider} app is already registered: {id}; to register it again, run provider-app remove {provider} --client-id {clientId} first",
+        "provider=instagram": "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider} --client-id {clientId}, or run provider-app remove {provider} --client-id {clientId} first to register it again",
+        "provider=x_com": "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider} --client-id {clientId}, or run provider-app remove {provider} --client-id {clientId} first to register it again",
+        "provider=*": "a {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider} --client-id {clientId}, or run provider-app remove {provider} --client-id {clientId} first to register it again"
       }
     }
   ],
   "client_id_taken": "a workspace on this server already uses this client id for its own app",
   "provider_app_not_found": "no provider app has this id",
   "provider_app_missing": "no active {provider} app is registered on this server",
+  "provider_app_none": "no such {provider} app is registered on this server",
+  "provider_app_in_use": "a channel belongs to the {provider} app {clientId}, so it can't be removed; nothing was changed",
+  "provider_app_choose": "this server has more than one {provider} app: {list}. Name one with --client-id; nothing was changed",
+  "provider_app_second": "the {provider} app {clientId} is active, and with a second active app nobody could connect; nothing was changed. If {clientId} is the wrong app, remove it first. Otherwise connect the channels of the other app again; the new connection uses {clientId}",
+  "provider_app_off": "the {provider} app {clientId} is turned off; to register it again, run provider-app remove {provider} --client-id {clientId} first",
   "review_state_invalid": "the review state must be unknown, development, in_review, approved or limited",
   "expected_review_args": "expected a provider and a review state",
   "key_not_found": "no key with this kid for this app",

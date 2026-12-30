@@ -729,7 +729,7 @@
     },
     "/v1/auth/login": {
       "post": {
-        "description": "Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names the kinds of code that work now; it is empty when only the operator can help.",
+        "description": "Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names what works now; it is empty when only the operator can help. `passkey` means `POST /v1/auth/login/passkey`, which needs no challenge from here.",
         "operationId": "auth.login",
         "requestBody": {
           "content": {
@@ -789,6 +789,7 @@
                         "methods": {
                           "items": {
                             "enum": [
+                              "passkey",
                               "totp",
                               "recovery_code"
                             ],
@@ -838,7 +839,7 @@
     },
     "/v1/auth/login/code": {
       "post": {
-        "description": "Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind. 401 when the challenge has expired, or the password or the second factor has changed since.",
+        "description": "Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since.",
         "operationId": "auth.login_code",
         "requestBody": {
           "content": {
@@ -920,6 +921,214 @@
         ]
       }
     },
+    "/v1/auth/login/passkey": {
+      "post": {
+        "description": "Takes what the browser answers to the request of `POST /v1/auth/login/passkey/options`, and opens a full session without a password or a code. Waits after wrong passwords or codes never hold it up, and it switches kinds of code that were switched off back on. Every refusal is the same 401: an expired or used request, an unknown passkey, one made for another host, or a wrong signature.",
+        "operationId": "auth.login_passkey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "passkey": {
+                    "properties": {
+                      "id": {
+                        "contentEncoding": "base64url",
+                        "format": "base64url",
+                        "maxLength": 1364,
+                        "minLength": 1,
+                        "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                        "type": "string"
+                      },
+                      "rawId": {
+                        "contentEncoding": "base64url",
+                        "format": "base64url",
+                        "maxLength": 1364,
+                        "minLength": 1,
+                        "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                        "type": "string"
+                      },
+                      "response": {
+                        "properties": {
+                          "authenticatorData": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 4096,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "clientDataJSON": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 4096,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "signature": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 8192,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "userHandle": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 88,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "clientDataJSON",
+                          "authenticatorData",
+                          "signature"
+                        ],
+                        "type": "object"
+                      },
+                      "type": {
+                        "const": "public-key",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "rawId",
+                      "type",
+                      "response"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "passkey"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "status": {
+                      "const": "signed_in",
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "userId"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Sign in with a passkey",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      }
+    },
+    "/v1/auth/login/passkey/options": {
+      "post": {
+        "description": "Answers the request that the browser shows to the person, good for 5 minutes and one sign-in. It names no account. 409 when this instance runs on an IP address, or without HTTPS on anything but localhost, where browsers offer no passkeys.",
+        "operationId": "auth.login_passkey_options",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "options": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "challenge": {
+                          "type": "string"
+                        },
+                        "rpId": {
+                          "type": "string"
+                        },
+                        "timeout": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "userVerification": {
+                          "const": "required",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "challenge",
+                        "rpId",
+                        "timeout",
+                        "userVerification"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Start signing in with a passkey",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      }
+    },
     "/v1/auth/logout": {
       "post": {
         "operationId": "auth.logout",
@@ -944,6 +1153,117 @@
           }
         ],
         "summary": "Sign out of the current session",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": "self",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/auth/passkey-proof/options": {
+      "post": {
+        "description": "Answers the request that the browser shows to the person, good for 5 minutes and one confirmation in this session. A password or factor change ends it early. Send what the browser answers as `passkey` to the route that asks for proof. 409 when no passkey of the person works at this address.",
+        "operationId": "auth.passkey_proof_options",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "options": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowCredentials": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "transports": {
+                                "items": {
+                                  "enum": [
+                                    "ble",
+                                    "cable",
+                                    "hybrid",
+                                    "internal",
+                                    "nfc",
+                                    "smart-card",
+                                    "usb"
+                                  ],
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "type": {
+                                "const": "public-key",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "id",
+                              "transports"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "challenge": {
+                          "type": "string"
+                        },
+                        "rpId": {
+                          "type": "string"
+                        },
+                        "timeout": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "userVerification": {
+                          "const": "required",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "challenge",
+                        "rpId",
+                        "timeout",
+                        "userVerification",
+                        "allowCredentials"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "options"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Start confirming with a passkey",
         "tags": [
           "auth"
         ],
@@ -1025,32 +1345,123 @@
     },
     "/v1/auth/password/change": {
       "post": {
-        "description": "Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays, with a new cookie, and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). It waits in the same line as re-authentication and gets the same 429.",
+        "description": "Sets a new password after checking the current one, or after `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`: then the current password is not needed. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays, with a new cookie, and counts as just re-authenticated. An account with a second factor needs `code` beside the current password, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. It waits in the same line as re-authentication and gets the same 429.",
         "operationId": "auth.password_change",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "properties": {
-                  "code": {
-                    "maxLength": 64,
-                    "type": "string"
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "currentPassword": {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "newPassword": {
+                        "maxLength": 1024,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "newPassword",
+                      "currentPassword"
+                    ],
+                    "type": "object"
                   },
-                  "currentPassword": {
-                    "maxLength": 1024,
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "newPassword": {
-                    "maxLength": 1024,
-                    "type": "string"
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "newPassword": {
+                        "maxLength": 1024,
+                        "type": "string"
+                      },
+                      "passkey": {
+                        "properties": {
+                          "id": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "rawId": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "response": {
+                            "properties": {
+                              "authenticatorData": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "clientDataJSON": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "signature": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 8192,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "userHandle": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 88,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "clientDataJSON",
+                              "authenticatorData",
+                              "signature"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "public-key",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rawId",
+                          "type",
+                          "response"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "newPassword",
+                      "passkey"
+                    ],
+                    "type": "object"
                   }
-                },
-                "required": [
-                  "currentPassword",
-                  "newPassword"
-                ],
-                "type": "object"
+                ]
               }
             }
           },
@@ -1088,27 +1499,113 @@
     },
     "/v1/auth/reauthenticate": {
       "post": {
-        "description": "Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
+        "description": "Refreshes the session's re-authentication time, which approving needs within the last 12 h. Takes `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password`. An account with a second factor needs `code` beside the password, the current code of its authenticator app; a recovery code isn't accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and doesn't count as a failure. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
         "operationId": "auth.reauthenticate",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "properties": {
-                  "code": {
-                    "maxLength": 64,
-                    "type": "string"
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "password": {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "password"
+                    ],
+                    "type": "object"
                   },
-                  "password": {
-                    "maxLength": 1024,
-                    "minLength": 1,
-                    "type": "string"
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "passkey": {
+                        "properties": {
+                          "id": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "rawId": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "response": {
+                            "properties": {
+                              "authenticatorData": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "clientDataJSON": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "signature": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 8192,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "userHandle": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 88,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "clientDataJSON",
+                              "authenticatorData",
+                              "signature"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "public-key",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rawId",
+                          "type",
+                          "response"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "passkey"
+                    ],
+                    "type": "object"
                   }
-                },
-                "required": [
-                  "password"
-                ],
-                "type": "object"
+                ]
               }
             }
           },
@@ -1152,7 +1649,7 @@
             "session": []
           }
         ],
-        "summary": "Confirm the password for the current session",
+        "summary": "Confirm who I am in the current session",
         "tags": [
           "auth"
         ],
@@ -1164,29 +1661,113 @@
     },
     "/v1/auth/recovery-codes": {
       "post": {
-        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
+        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
         "operationId": "auth.recovery_codes",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "properties": {
-                  "code": {
-                    "maxLength": 64,
-                    "minLength": 1,
-                    "type": "string"
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "password": {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "password"
+                    ],
+                    "type": "object"
                   },
-                  "password": {
-                    "maxLength": 1024,
-                    "minLength": 1,
-                    "type": "string"
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "passkey": {
+                        "properties": {
+                          "id": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "rawId": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "response": {
+                            "properties": {
+                              "authenticatorData": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "clientDataJSON": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "signature": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 8192,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "userHandle": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 88,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "clientDataJSON",
+                              "authenticatorData",
+                              "signature"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "public-key",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rawId",
+                          "type",
+                          "response"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "passkey"
+                    ],
+                    "type": "object"
                   }
-                },
-                "required": [
-                  "password",
-                  "code"
-                ],
-                "type": "object"
+                ]
               }
             }
           },
@@ -1426,29 +2007,113 @@
     },
     "/v1/auth/totp/remove": {
       "post": {
-        "description": "Removes the app and the recovery codes, signs every other session of the user out and gives this one a new cookie. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.",
+        "description": "Removes the app and the recovery codes, signs every other session of the user out and gives this one a new cookie. Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.",
         "operationId": "auth.totp_remove",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "properties": {
-                  "code": {
-                    "maxLength": 64,
-                    "minLength": 1,
-                    "type": "string"
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "password": {
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "password"
+                    ],
+                    "type": "object"
                   },
-                  "password": {
-                    "maxLength": 1024,
-                    "minLength": 1,
-                    "type": "string"
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "passkey": {
+                        "properties": {
+                          "id": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "rawId": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "response": {
+                            "properties": {
+                              "authenticatorData": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "clientDataJSON": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "signature": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 8192,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "userHandle": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 88,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "clientDataJSON",
+                              "authenticatorData",
+                              "signature"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "public-key",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rawId",
+                          "type",
+                          "response"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "passkey"
+                    ],
+                    "type": "object"
                   }
-                },
-                "required": [
-                  "password",
-                  "code"
-                ],
-                "type": "object"
+                ]
               }
             }
           },
@@ -1486,23 +2151,109 @@
     },
     "/v1/auth/totp/start": {
       "post": {
-        "description": "Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.",
+        "description": "Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. With a second factor it needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, or a session that a recovery code opened within the last 15 minutes: without any of them 422 at `body` with `proof_needed`. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.",
         "operationId": "auth.totp_start",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "properties": {
-                  "code": {
-                    "maxLength": 64,
-                    "type": "string"
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "password": {
+                        "maxLength": 1024,
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
                   },
-                  "password": {
-                    "maxLength": 1024,
-                    "type": "string"
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "passkey": {
+                        "properties": {
+                          "id": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "rawId": {
+                            "contentEncoding": "base64url",
+                            "format": "base64url",
+                            "maxLength": 1364,
+                            "minLength": 1,
+                            "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                            "type": "string"
+                          },
+                          "response": {
+                            "properties": {
+                              "authenticatorData": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "clientDataJSON": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 4096,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "signature": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 8192,
+                                "minLength": 1,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              },
+                              "userHandle": {
+                                "contentEncoding": "base64url",
+                                "format": "base64url",
+                                "maxLength": 88,
+                                "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "clientDataJSON",
+                              "authenticatorData",
+                              "signature"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "public-key",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "rawId",
+                          "type",
+                          "response"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "passkey"
+                    ],
+                    "type": "object"
                   }
-                },
-                "type": "object"
+                ]
               }
             }
           },
@@ -1587,6 +2338,26 @@
                         "needed": {
                           "type": "boolean"
                         },
+                        "passkeys": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "counting": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "stale": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "counting",
+                            "stale"
+                          ],
+                          "type": "object"
+                        },
                         "recoveryCodesLeft": {
                           "maximum": 9007199254740991,
                           "minimum": -9007199254740991,
@@ -1604,6 +2375,14 @@
                             }
                           ]
                         },
+                        "state": {
+                          "enum": [
+                            "working",
+                            "stuck",
+                            "none"
+                          ],
+                          "type": "string"
+                        },
                         "totp": {
                           "enum": [
                             "on",
@@ -1614,7 +2393,9 @@
                         }
                       },
                       "required": [
+                        "state",
                         "totp",
+                        "passkeys",
                         "recoveryCodesLeft",
                         "needed",
                         "setupUntil"
@@ -10061,6 +10842,426 @@
           "channels"
         ],
         "x-kronaut-action": "settings:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/exports": {
+      "get": {
+        "description": "The exports of the last 30 days, newest first. Owners only.",
+        "operationId": "workspace_exports.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "bytes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "internal",
+                                  "no_space",
+                                  "timed_out"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "expiresAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "finishedAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "requestedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "state": {
+                            "enum": [
+                              "queued",
+                              "running",
+                              "ready",
+                              "failed",
+                              "expired"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "state",
+                          "error",
+                          "bytes",
+                          "requestedBy",
+                          "createdAt",
+                          "finishedAt",
+                          "expiresAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List the exports of a workspace",
+        "tags": [
+          "workspace"
+        ],
+        "x-kronaut-action": "workspace:export",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      },
+      "post": {
+        "description": "Queues a zip with the data and media of the workspace. Every owner gets an email when it is ready, and the file is deleted 3 days later, or once a newer export is ready. While one is being made, another is 409 conflict; more than 10 in 24 hours is 429 rate_limited. Needs a password confirmed within the last 10 minutes (403 reauth_required). Owners only.",
+        "operationId": "workspace_exports.create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bytes": {
+                      "anyOf": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "internal",
+                            "no_space",
+                            "timed_out"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "finishedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "requestedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "queued",
+                        "running",
+                        "ready",
+                        "failed",
+                        "expired"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state",
+                    "error",
+                    "bytes",
+                    "requestedBy",
+                    "createdAt",
+                    "finishedAt",
+                    "expiresAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Make an export of a workspace",
+        "tags": [
+          "workspace"
+        ],
+        "x-kronaut-action": "workspace:export",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/exports/{exportId}": {
+      "delete": {
+        "description": "The export stays in the list as `expired`. One that is still being made is 409 conflict. Owners only.",
+        "operationId": "workspace_exports.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "exportId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete the file of an export",
+        "tags": [
+          "workspace"
+        ],
+        "x-kronaut-action": "workspace:export",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/exports/{exportId}/file": {
+      "get": {
+        "description": "The zip of an export that is `ready`; anything else is 404. Needs a password confirmed within the last 10 minutes (403 reauth_required). Owners only.",
+        "operationId": "workspace_exports.download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "exportId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Download an export of a workspace",
+        "tags": [
+          "workspace"
+        ],
+        "x-kronaut-action": "workspace:export",
         "x-kronaut-auth": [
           "session"
         ]
@@ -31239,7 +32440,7 @@
     },
     "/v1/workspaces/{workspaceId}/system/provider-apps": {
       "get": {
-        "description": "Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. One entry per provider that takes a registered app, sorted by id. instanceApp is the best status over the instance apps (active, then misconfigured, then disabled), or none. signingKeyReady is false while the provider signs with a key and that app has no active one, so nobody can connect. callbackUrl, scopes, setupCaveats and command prefill the setup guide. callbackUrl is null when the provider reads the redirect URI from the client metadata document this server publishes, so there is nothing to register. deauthorizeUrl and deletionUrl are the callbacks a Meta app is set up with, and null for every other provider. replaceSecretCommand replaces the secret of the registered app, and is null for a provider whose app has none. Never returns a client id or secret.",
+        "description": "Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. One entry per provider that takes a registered app, sorted by id. instanceApp is the best status over the instance apps (active, then misconfigured, then disabled), or none. signingKeyReady is false while the provider signs with a key and that app has no active one, so nobody can connect. callbackUrl, scopes, setupCaveats and command prefill the setup guide. callbackUrl is null when the provider reads the redirect URI from the client metadata document this server publishes, so there is nothing to register. deauthorizeUrl and deletionUrl are the callbacks a Meta app is set up with, and null for every other provider. replaceSecretCommand replaces the secret of the registered app, and is null for a provider whose app has none. removeCommand removes the registered app, which works only while no channel refers to it. Never returns a client id or secret.",
         "operationId": "system.provider_apps",
         "parameters": [
           {
@@ -31293,6 +32494,9 @@
                             "type": "string"
                           },
                           "provider": {
+                            "type": "string"
+                          },
+                          "removeCommand": {
                             "type": "string"
                           },
                           "replaceSecretCommand": {
@@ -31362,7 +32566,8 @@
                           "scopes",
                           "setupCaveats",
                           "command",
-                          "replaceSecretCommand"
+                          "replaceSecretCommand",
+                          "removeCommand"
                         ],
                         "type": "object"
                       },

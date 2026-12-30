@@ -123,6 +123,8 @@
 /** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
 /** @typedef {{}} System_Provider_Apps_EmptyInputs */
 /** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Remove_HintInputs */
+/** @typedef {{}} System_Remove_TitleInputs */
 /** @typedef {{}} System_Repair_AddressInputs */
 /** @typedef {{}} System_Repair_KeyInputs */
 /** @typedef {{}} System_Repair_SecretInputs */
@@ -640,6 +642,14 @@ export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Ap
 
 export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Networks on this server`)
+};
+
+export const system_remove_hint = /** @type {(inputs: System_Remove_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If the app was registered with the wrong ID or address, remove it with this command. Then set it up again with the steps above. This works only while no channel belongs to it, not even a disconnected one.`)
+};
+
+export const system_remove_title = /** @type {(inputs: System_Remove_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Remove the app`)
 };
 
 export const system_repair_address = /** @type {(inputs: System_Repair_AddressInputs) => LocalizedString} */ () => {

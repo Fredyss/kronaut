@@ -11,6 +11,14 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_BodyInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_SubjectInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Export_Gone_UnexpectedInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_BodyInputs */
+/** @typedef {{}} Export_Ready_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Export_Ready_OpenInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_SubjectInputs */
+/** @typedef {{}} Export_Ready_UnexpectedInputs */
 /** @typedef {{}} Factor_Added_Notice_BodyInputs */
 /** @typedef {{}} Factor_Added_Notice_ExpectedInputs */
 /** @typedef {{}} Factor_Added_Notice_SubjectInputs */
@@ -31,6 +39,14 @@
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
 /** @typedef {{}} Meta_Status_UnknownInputs */
+/** @typedef {{}} Passkey_Added_Notice_BodyInputs */
+/** @typedef {{}} Passkey_Added_Notice_ExpectedInputs */
+/** @typedef {{}} Passkey_Added_Notice_SubjectInputs */
+/** @typedef {{}} Passkey_Added_Notice_UnexpectedInputs */
+/** @typedef {{}} Passkey_Removed_Notice_BodyInputs */
+/** @typedef {{}} Passkey_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} Passkey_Removed_Notice_SubjectInputs */
+/** @typedef {{}} Passkey_Removed_Notice_UnexpectedInputs */
 /** @typedef {{}} Password_Notice_BodyInputs */
 /** @typedef {{}} Password_Notice_ExpectedInputs */
 /** @typedef {{}} Password_Notice_SubjectInputs */
@@ -100,6 +116,38 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Příspěvek: ${i?.excerpt}`)
+};
+
+export const export_gone_body = /** @type {(inputs: Export_Gone_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vlastník vytvořil kopii dat a médií pracovního prostoru ${i?.workspace}. Soubor je už smazaný, předtím si ho ale mohl někdo stáhnout.`)
+};
+
+export const export_gone_subject = /** @type {(inputs: Export_Gone_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vznikl export prostoru ${i?.workspace}`)
+};
+
+export const export_gone_unexpected = /** @type {(inputs: Export_Gone_UnexpectedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, podívejte se sem: ${i?.url}`)
+};
+
+export const export_ready_body = /** @type {(inputs: Export_Ready_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kopie dat a médií pracovního prostoru ${i?.workspace} je připravená ke stažení.`)
+};
+
+export const export_ready_expiry = /** @type {(inputs: Export_Ready_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut soubor smaže 3 dny po jeho vytvoření nebo hned, jak bude hotový novější export. Stáhnout ho mohou jen vlastníci prostoru.`)
+};
+
+export const export_ready_open = /** @type {(inputs: Export_Ready_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Stáhněte si ji v Kronautu: ${i?.url}`)
+};
+
+export const export_ready_subject = /** @type {(inputs: Export_Ready_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Export prostoru ${i?.workspace} je připravený`)
+};
+
+export const export_ready_unexpected = /** @type {(inputs: Export_Ready_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, otevřete tuto stránku: uvidíte tam jeho jméno a soubor můžete smazat.`)
 };
 
 export const factor_added_notice_body = /** @type {(inputs: Factor_Added_Notice_BodyInputs) => LocalizedString} */ () => {
@@ -184,6 +232,38 @@ export const meta_status_received = /** @type {(inputs: Meta_Status_ReceivedInpu
 
 export const meta_status_unknown = /** @type {(inputs: Meta_Status_UnknownInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Neznámý potvrzovací kód.`)
+};
+
+export const passkey_added_notice_body = /** @type {(inputs: Passkey_Added_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Do vašeho účtu Kronaut se teď dá přihlásit novým přístupovým klíčem, bez hesla.`)
+};
+
+export const passkey_added_notice_expected = /** @type {(inputs: Passkey_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, nemusíte dělat nic.`)
+};
+
+export const passkey_added_notice_subject = /** @type {(inputs: Passkey_Added_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K vašemu účtu Kronaut přibyl přístupový klíč`)
+};
+
+export const passkey_added_notice_unexpected = /** @type {(inputs: Passkey_Added_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, do vašeho účtu se umí dostat někdo jiný. Hned se ozvěte správci tohoto Kronautu.`)
+};
+
+export const passkey_removed_notice_body = /** @type {(inputs: Passkey_Removed_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jeden z přístupových klíčů vašeho účtu Kronaut už k přihlášení nefunguje. Na ostatních zařízeních jsme vás odhlásili.`)
+};
+
+export const passkey_removed_notice_expected = /** @type {(inputs: Passkey_Removed_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, smažte ho i ve správci hesel nebo na bezpečnostním klíči.`)
+};
+
+export const passkey_removed_notice_subject = /** @type {(inputs: Passkey_Removed_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Z vašeho účtu Kronaut zmizel přístupový klíč`)
+};
+
+export const passkey_removed_notice_unexpected = /** @type {(inputs: Passkey_Removed_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, hned si změňte heslo a ozvěte se správci tohoto Kronautu.`)
 };
 
 export const password_notice_body = /** @type {(inputs: Password_Notice_BodyInputs) => LocalizedString} */ () => {

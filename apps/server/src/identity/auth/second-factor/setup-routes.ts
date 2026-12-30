@@ -12,15 +12,15 @@ import {
 import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { readUser } from '../profile.ts';
-import { oneProofAtATime, type Proof } from '../proof.ts';
-import { actorOf, lockForSession, type Refusal, refuseProof } from '../reauth.ts';
+import { isGiven, oneProofAtATime, PasskeyProof, type Proof, readProof } from '../proof.ts';
+import { actorOf, lockForSession, refuseProof } from '../reauth.ts';
 import { type RenewedSession, renewSession, setRenewedCookie } from '../renew-session.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
 import type { LockedAccount } from './account.ts';
 import { CODE_MAX_LENGTH } from './codes.ts';
 import { endSetupRight, storeFactor } from './factor-store.ts';
 import { type Ground, readSetup, SETUP_MAX_LENGTH, startSetup } from './pending-setup.ts';
-import { proofError } from './proof-error.ts';
+import { proofError, type Refusal } from './proof-error.ts';
 import { setupRightUntil } from './state.ts';
 import { matchingStep } from './totp.ts';
 
@@ -30,15 +30,18 @@ const startRoute = defineRoute({
   path: '/v1/auth/totp/start',
   auth: 'session',
   action: SELF_ACTION,
-  body: z.object({
-    password: z.string().max(LOGIN_PASSWORD_MAX_LENGTH).optional(),
-    code: z.string().max(CODE_MAX_LENGTH).optional(),
-  }),
+  body: z.union([
+    z.strictObject({
+      password: z.string().max(LOGIN_PASSWORD_MAX_LENGTH).optional(),
+      code: z.string().max(CODE_MAX_LENGTH).optional(),
+    }),
+    z.strictObject(PasskeyProof),
+  ]),
   response: z.object({ secret: z.string(), uri: z.string(), setup: z.string() }),
   idempotency: false,
   summary: 'Start setting up an authenticator app',
   description:
-    'Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.',
+    'Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. With a second factor it needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, or a session that a recovery code opened within the last 15 minutes: without any of them 422 at `body` with `proof_needed`. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.',
   tags: ['auth'],
 });
 
@@ -86,13 +89,18 @@ async function groundFor(
   wanted: { readonly account: LockedAccount; readonly session: SessionInfo; readonly proof: Proof },
 ): Promise<Ground | Refusal> {
   const { account, session, proof } = wanted;
-  const hasFactor = account.seed !== null;
+  const hasFactor = account.secondFactor !== 'none';
   const until = await setupRightUntil(trx, session.sessionId, { hasFactor, now: ctx.now });
-  const typed = proof.password !== '' || proof.code !== undefined;
-  if (until !== null && !(hasFactor && typed)) return 'right';
+  const given = isGiven(proof);
+  if (until !== null && !(hasFactor && given)) return 'right';
   if (!hasFactor) {
     throw new HttpError('forbidden', 'Setting up a second factor needs a setup link.', {
       details: [{ path: 'authorization', code: 'setup_link_needed' }],
+    });
+  }
+  if (!given) {
+    throw new HttpError('unprocessable', 'Confirm with a passkey, or with password and code.', {
+      details: [{ path: 'body', code: 'proof_needed' }],
     });
   }
   return (await refuseProof(trx, ctx, deps, wanted)) ?? 'proof';
@@ -105,7 +113,7 @@ async function start(
   proof: Proof,
 ): Promise<Started> {
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    const account = await lockForSession(trx, session);
+    const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
     const ground = await groundFor(trx, ctx, deps, { account, session, proof });
     if (typeof ground !== 'string') return { kind: 'refused', refusal: ground };
@@ -125,12 +133,12 @@ async function confirm(
 ): Promise<Confirmed> {
   const { userId, sessionId } = session;
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    const account = await lockForSession(trx, session);
+    const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
     const { now } = ctx;
     const pending = await readSetup(trx, deps.keys.totpSetup, { account, sessionId, now }, setup);
     if (pending === null) return { kind: 'setup_expired' };
-    const hasFactor = account.seed !== null;
+    const hasFactor = account.secondFactor !== 'none';
     const { seed, ground } = pending;
     const allowed =
       ground === 'proof'
@@ -143,8 +151,10 @@ async function confirm(
     if (step === null) return { kind: 'incorrect' };
     const recoveryCodes = await storeFactor(trx, deps, { userId, seed, step });
     seed.fill(0);
-    await endSetupRight(trx, ctx, sessionId, { proven: !hasFactor || ground === 'proof' });
-    const change = hasFactor ? 'second_factor_replaced' : 'second_factor_added';
+    await endSetupRight(trx, ctx, sessionId, {
+      proven: !hasFactor || ground === 'proof' ? 'totp' : null,
+    });
+    const change = account.app !== 'none' ? 'second_factor_replaced' : 'second_factor_added';
     await recordEvent(trx, ctx, { kind: `user.${change}`, userId, detail: {} });
     await enqueueSecurityNotice(trx, { userId, notice: change, queuedAt: now.toString() });
     const renewed = await renewSession(trx, deps.keys.session, session);
@@ -155,8 +165,9 @@ async function confirm(
 function bindStart(deps: AuthDeps) {
   return bindRoute(startRoute, async ({ body }, ctx) => {
     const session = requireSession(ctx);
-    const proof = { password: body.password ?? '', code: body.code };
-    const result = await oneProofAtATime(session.userId, () => start(deps, ctx, session, proof));
+    const proof = await readProof(deps, ctx, session, body);
+    const run = () => start(deps, ctx, session, proof);
+    const result = await (isGiven(proof) ? oneProofAtATime(session.userId, run) : run());
     if (result.kind === 'refused') throw proofError(result.refusal);
     const { secret, uri, setup } = result;
     return { body: { secret, uri, setup } };

@@ -12,6 +12,8 @@
   "POST /v1/agent-auth/token",
   "POST /v1/auth/login",
   "POST /v1/auth/login/code",
+  "POST /v1/auth/login/passkey",
+  "POST /v1/auth/login/passkey/options",
   "POST /v1/auth/password",
   "POST /v1/auth/setup-link/open",
   "POST /v1/meta/:provider/deauthorize",

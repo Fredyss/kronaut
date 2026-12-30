@@ -30,6 +30,8 @@ const OTHER_FAMILY = 'public';
 const ROUTE_FAMILIES: Readonly<Record<string, string>> = {
   'auth.login': 'auth',
   'auth.login_code': 'auth',
+  'auth.login_passkey_options': 'auth',
+  'auth.login_passkey': 'auth',
   'auth.password_reset': 'auth',
   'auth.setup_link_open': 'auth',
   'channels.connect_callback': 'oauth',

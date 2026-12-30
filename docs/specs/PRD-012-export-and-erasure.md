@@ -70,7 +70,7 @@ The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 2. A job builds the zip. The page shows its state. One export per workspace is made at a time.
 3. When it is ready, every owner gets an email with a link to the page, never to the file. So a second owner learns of it too. Without mail set up the page is the only sign.
 4. "Download" asks to confirm, then the browser downloads the file.
-5. The file is deleted after 3 days, or earlier with "Delete now". The list keeps the row for 30 days.
+5. The file is deleted after 3 days, or earlier: with "Delete now", when a newer export is ready, or when a channel's data has to be wiped. The list keeps the row for 30 days.
 
 ### What the zip holds
 
@@ -78,6 +78,7 @@ The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 manifest.json              format, version, workspace id, time, row count per file, media that were missing
 data/<table>.json          one JSON array per table, one row per line
 media/<media id>.<ext>     the stored master of each file
+logos/<logo id>.png        each logo of a brand (ADR-0105)
 ```
 
 - **Names are those of the schema**, and ids are the raw uuids, so rows can be joined. `format` is `kronaut-workspace-export` and `version` starts at 1. A dropped or renamed column raises it; a new one doesn't.
@@ -93,11 +94,13 @@ One list names every table and column as exported or left out with a reason. A d
 | --- | --- |
 | `account_credentials`, `grant_tokens`, `oauth_codes`, `review_sessions`, and in other tables every column with a ciphertext, nonce, wrapped key or token hash | secrets |
 | `idempotency_keys` | stored answers, gone within days |
-| `publish_attempts.worker_id`, `provider_state` of destinations and their items, leases, claim ids | internal state; `provider_state` can hold a network's upload handle |
+| `publish_attempts.worker_id`, `provider_state` and `provider_state_v` of destinations and their items, leases, claim ids, `media_assets.storage_key` and `upload_expires_at`, `brand_logos.storage_key`, `short_links.clicks_due_at` | internal state; `provider_state` can hold a network's upload handle |
+| `memberships.email_muted` | belongs to one member |
 | `media_imports`, `media_renditions`, `account_metric_pulls`, `destination_metric_pulls` | work in progress, or made again from the master |
 | `notifications`, `webhook_events`, `webhook_deliveries`, `channel_incidents` | copies of what other tables say, or belonging to one member |
 | `audit_events.ip_prefix`, `ua_hash`, `idempotency_key`, and `audit_seals` | technical traces of persons, and hashes that need them |
 | `workspace_exports` | says nothing about the work |
+| `assistant_runs`, `assistant_settings` | nothing reads or writes them any more ([ADR-0118](../adr/0118-people-bring-their-own-agent.md)) |
 | Everything without a `workspace_id` | belongs to the server, except the first three below |
 
 Four tables don't follow the usual tenant rule and still give rows, each with its own filter:
@@ -106,7 +109,7 @@ Four tables don't follow the usual tenant rule and still give rows, each with it
 - `users`: only id, name and email of the current members, through `workspace_member_profiles()`, into `data/members.json` with their role.
 - `provider_apps`: **only rows whose `workspace_id` is this workspace.** RLS also shows the server's own apps here, so the query must filter itself. Without the secret columns.
 
-A webhook's address and a feed's address are exported as they are, since an owner sees both in the app.
+A webhook's address and a feed's address are exported as they are, since an owner sees both in the app. Such an address can contain a token, so the page and the guide say that.
 
 ### The file
 
@@ -125,7 +128,11 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | --- | --- | --- |
 | Request, none queued or running | row `queued`, job added in the same transaction, `workspace.export_requested` in the audit log | "Being made" |
 | Request while one is queued or running, also two at once | nothing new; a partial unique index decides | 409 `conflict` |
-| The job finishes | `ready`, size and expiry stored, email queued | "Ready", size and end date |
+| Request after 10 in 24 hours | nothing | 429 `rate_limited` |
+| The job finishes | `ready`, size and expiry stored, the older `ready` export becomes `expired`, email queued; after the commit the older file is deleted | "Ready", size and end date |
+| The file is gone before the email goes out | the email says an export was made and has been deleted | an email |
+| A channel's profile is wiped (ADR-0057, ADR-0060) while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
+| The same while one is `ready` | it ends at once; the hourly cleanup deletes the file | "Expired" |
 | The job fails with an error | the part file is deleted, tried again up to 3 times from the start | still "Being made" |
 | The third try fails | `failed` with `internal` | "Failed", with a button to try again |
 | Too little disk space | `failed` with `no_space`, no retry | "The server has too little space" |
@@ -283,7 +290,7 @@ An export made before still holds the address, for 3 days at most. Running it ag
 
 Each slice adds one migration with the next free number.
 
-**Slice 1:** `workspace_exports (workspace_id, id, requested_by_user_id, state, run_id, error_code, bytes, created_at, started_at, finished_at, expires_at)`, with the usual tenant key, RLS and grants, CHECKs on `state` and `error_code`, and a unique index on `workspace_id` where the state is `queued` or `running`. `ID_PREFIXES` gains `workspaceExport: 'wexp'`.
+**Slice 1:** `workspace_exports (workspace_id, id, requested_by_user_id, state, run_id, outdated, error_code, bytes, created_at, started_at, finished_at, expires_at)`, with the usual tenant key, RLS and grants, CHECKs on `state` and `error_code`, and a unique index on `workspace_id` where the state is `queued` or `running`. `ID_PREFIXES` gains `workspaceExport: 'wexp'`.
 
 **Slices 2 to 4** need functions that [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) doesn't list. [ADR-0107](../adr/0107-deleting-workspaces-and-erasing-people.md) adds them:
 

@@ -106,7 +106,10 @@ describe('session self routes', () => {
       instanceAdmin: false,
       instanceAdminsConfigured: false,
       accessReviewDue: false,
-      secondFactor: { totp: 'none', recoveryCodesLeft: 0, needed: true, setupUntil: null },
+      secondFactor: {
+        ...{ state: 'none', totp: 'none', passkeys: { counting: 0, stale: 0 } },
+        ...{ recoveryCodesLeft: 0, needed: true, setupUntil: null },
+      },
       sourceUrl: 'https://github.com/Fredyss/kronaut',
       workspaces: [
         {

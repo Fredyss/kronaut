@@ -1,33 +1,33 @@
 import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
-import { createLocalStore, deriveMediaSigningKey } from '@kronaut/media';
+import { createLocalStore, deriveMediaSigningKey, type MediaStore } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
-import { type Runner, run, type Task } from 'graphile-worker';
+import { type Runner, run, type Task, type TaskList } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke-job.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
 import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
-import { stagingIn } from './actors/media/staging.ts';
+import { type Staging, stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
 import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
+import { exportFilesIn } from './actors/workspace-export/files.ts';
+import { workspaceExportTask } from './actors/workspace-export/run.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
 import { type BrokerClient, createBrokerClient } from './base/broker/client.ts';
 import { overSocket } from './base/broker/socket-exchange.ts';
 import type { ServerConfig, ServerRole } from './base/config/config.ts';
-import type { Env } from './base/config/env.ts';
-import { ConfigError } from './base/config/env.ts';
+import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
 import { type AccessVerifier, bootAccess } from './base/http/caller/access.ts';
-import { drain, listen } from './base/http/listen.ts';
+import { drain, listen, type StartedServer, started } from './base/http/listen.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeline/kernel.ts';
 import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
@@ -39,7 +39,9 @@ import { fence } from './infrastructure/jobs/instance-fence.ts';
 import { type LockSweep, openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
-import { emailDeps, mailerFor } from './records/notifications/email.ts';
+import { stopRunner } from './infrastructure/jobs/stop-runner.ts';
+import { type EmailDeps, emailDeps, mailerFor } from './records/notifications/email.ts';
+import { workspaceNoticeTask } from './records/notifications/workspace-notice.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
 import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
 import { publishDeps, publishTask } from './steps/publish/task.ts';
@@ -56,23 +58,7 @@ export interface StartOptions {
   onFailure(err: unknown): void;
 }
 
-export interface StartedServer {
-  readonly port: number | null;
-  stop(): Promise<void>;
-}
-
 type Clock = () => Temporal.Instant;
-
-function started(http: Server | null, stop: () => Promise<void>): StartedServer {
-  let stopping: Promise<void> | null = null;
-  return {
-    port: http === null ? null : (http.address() as AddressInfo).port,
-    stop: () => {
-      stopping ??= stop();
-      return stopping;
-    },
-  };
-}
 
 async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedServer> {
   const media = createMediaServer({
@@ -109,15 +95,6 @@ interface Boot {
   readonly state: Running;
 }
 
-async function stopRunner(state: Running, jobs: Runner): Promise<void> {
-  try {
-    // on a pool that is already draining, stop() ends the queue's pg pool under its in-flight jobs
-    if (!state.runnerStopped && !state.poolDraining) await jobs.stop();
-  } finally {
-    await jobs.promise;
-  }
-}
-
 async function stopAll(db: Database, state: Running): Promise<void> {
   state.stopping = true;
   state.access?.stop();
@@ -139,6 +116,35 @@ async function stopAll(db: Database, state: Running): Promise<void> {
     state.apiMailer?.close();
     await db.destroy();
   }
+}
+
+interface WorkerParts {
+  readonly publishing: ReturnType<typeof publishDeps>;
+  readonly store: MediaStore;
+  readonly staging: Staging;
+  readonly email: EmailDeps | null;
+}
+
+function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerParts): TaskList {
+  const { config, db, clock, options } = boot;
+  const { logger } = options;
+  const http = createHttpClient(MEDIA_IMPORT_EGRESS);
+  const files = exportFilesIn(config.dataDir);
+  const sweeps = { ...publishing, staging, store, exportFiles: files, broker: boot.broker };
+  return {
+    ...cronTaskList(db, logger, sweeps, email),
+    [JOBS.publish]: publishTask(publishing),
+    [JOBS.verify]: verifyTask(publishing),
+    [JOBS.revokeCredential]: revokeTask({ db, broker: boot.broker, logger }),
+    [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
+    [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http, logger }),
+    [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
+    [JOBS.shortLinks]: shortLinksTask(publishing),
+    [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
+    [JOBS.securityNotice]: securityNoticeTask({ db, mailer: email?.mailer ?? null, logger }),
+    [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),
+    [JOBS.workspaceNotice]: workspaceNoticeTask({ db, email, logger }),
+  } satisfies Record<WorkerJob, Task>;
 }
 
 async function startWorker(boot: Boot): Promise<void> {
@@ -163,11 +169,8 @@ async function startWorker(boot: Boot): Promise<void> {
     now: clock,
     shortLinks: { http: createHttpClient(SHORTENER_EGRESS) },
   });
-  const publish = publishTask(publishing);
-  const verify = verifyTask(publishing);
   const email = emailDeps(config, db, logger);
   state.mailer = email?.mailer ?? null;
-  const importHttp = createHttpClient(MEDIA_IMPORT_EGRESS);
 
   const session = openJobSession(boot.databaseUrl);
   const jobs = await run({
@@ -176,18 +179,7 @@ async function startWorker(boot: Boot): Promise<void> {
     concurrency: WORKER_CONCURRENCY,
     logger: jobLogger(logger),
     noHandleSignals: true,
-    taskList: {
-      ...cronTaskList(db, logger, { ...publishing, staging, store, broker: boot.broker }, email),
-      [JOBS.publish]: publish,
-      [JOBS.verify]: verify,
-      [JOBS.revokeCredential]: revokeTask({ db, broker: boot.broker, logger }),
-      [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
-      [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http: importHttp, logger }),
-      [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
-      [JOBS.shortLinks]: shortLinksTask(publishing),
-      [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
-      [JOBS.securityNotice]: securityNoticeTask({ db, mailer: state.mailer, logger }),
-    } satisfies Record<WorkerJob, Task>,
+    taskList: workerTasks(boot, { publishing, store, staging, email }),
     parsedCronItems: cronItems(email !== null),
   });
   state.runner = jobs;
@@ -248,6 +240,7 @@ async function startApi(boot: Boot): Promise<void> {
     store,
     signer,
     staging,
+    exportFiles: exportFilesIn(config.dataDir),
     keyring,
     providers,
     cronTasks: cronTasks(config.smtp !== null),

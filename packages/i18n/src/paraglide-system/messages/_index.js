@@ -125,6 +125,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
 /** @typedef {{}} System_Provider_Apps_EmptyInputs */
 /** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Remove_HintInputs */
+/** @typedef {{}} System_Remove_TitleInputs */
 /** @typedef {{}} System_Repair_AddressInputs */
 /** @typedef {{}} System_Repair_KeyInputs */
 /** @typedef {{}} System_Repair_SecretInputs */
@@ -2005,6 +2007,36 @@ export const system_provider_apps_title = /** @type {((inputs?: System_Provider_
 	if (locale === "sk") return __sk.system_provider_apps_title(inputs)
 	if (locale === "cs") return __cs.system_provider_apps_title(inputs)
 	return __en.system_provider_apps_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If the app was registered with the wrong ID or address, remove it with this command. Then set it up again with the steps above. This works only while no chan..." |
+*
+* @param {System_Remove_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_remove_hint = /** @type {((inputs?: System_Remove_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Remove_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_remove_hint(inputs)
+	if (locale === "cs") return __cs.system_remove_hint(inputs)
+	return __en.system_remove_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove the app" |
+*
+* @param {System_Remove_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_remove_title = /** @type {((inputs?: System_Remove_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Remove_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_remove_title(inputs)
+	if (locale === "cs") return __cs.system_remove_title(inputs)
+	return __en.system_remove_title(inputs)
 });
 /**
 * | output |

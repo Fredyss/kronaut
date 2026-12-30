@@ -69,7 +69,9 @@ export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Res
     },
   );
   if (authn.kind === 'session') await deps.guardSession(deps.db, kernel.origin, authn.record, req);
-  if (authn.kind === 'reviewer') checkSameOrigin(kernel.origin, request);
+  if (authn.kind === 'reviewer' || matched.bound.sameOrigin === true) {
+    checkSameOrigin(kernel.origin, request);
+  }
   const scopeInput = accessScope === undefined ? {} : { accessScope };
   const target = tenantOf(principal);
   const owed = preauthorize({ route: bound, principal, target, now, scopeInput });

@@ -10,7 +10,8 @@
     "apps/server/e2e/verify/launch.ts",
     "apps/server/e2e/verify/doctor.ts",
     "apps/server/e2e/verify/drive.ts",
-    "apps/server/e2e/verify/cleanup.ts"
+    "apps/server/e2e/verify/cleanup.ts",
+    "apps/server/src/actors/workspace-export/testing/killed-run.ts"
   ],
   "ignorePatterns": [
     "packages/i18n/src/paraglide*/**",
@@ -18,7 +19,7 @@
     "packages/sdk/src/gen/**"
   ],
   "ignoreUnresolvedImports": ["/search-index.js"],
-  "ignoreDependencies": ["kysely-codegen", "@inlang/plugin-message-format"],
+  "ignoreDependencies": ["kysely-codegen"],
   "audit": {
     "health": false,
     "dupes": false

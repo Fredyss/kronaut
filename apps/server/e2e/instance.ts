@@ -8,8 +8,9 @@ import { createDatabase } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { DEFAULT_SOURCE_URL, type ServerConfig } from '../src/base/config/config.ts';
+import type { StartedServer } from '../src/base/http/listen.ts';
 import { installJobQueue } from '../src/infrastructure/jobs/job-queue.ts';
-import { type StartedServer, startServer } from '../src/start.ts';
+import { startServer } from '../src/start.ts';
 import { type StartedBroker, startBroker } from '../src/start-broker.ts';
 import { OWNER } from './env.ts';
 import { type Seeded, seed } from './seed.ts';
@@ -127,6 +128,7 @@ export async function startInstance(): Promise<Instance> {
     setupLink: booted.setupLink,
     newcomerLink: booted.newcomerLink,
     coded: booted.coded,
+    keyed: booted.keyed,
     stop: async () => {
       try {
         await booted.server.stop();

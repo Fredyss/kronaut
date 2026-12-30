@@ -71,3 +71,5 @@ GRANT INSERT ON webhook_events, webhook_deliveries, notifications TO kronaut_bro
 GRANT SELECT (workspace_id, user_id, dedupe_key) ON notifications TO kronaut_broker;
 GRANT SELECT (workspace_id, user_id, role, resource_scope, can_approve) ON memberships TO kronaut_broker;
 GRANT SELECT ON audit_events TO kronaut_broker;
+-- Wiping a channel's data ends the exports that still hold it.
+GRANT SELECT (workspace_id, state, expires_at), UPDATE (outdated, expires_at) ON workspace_exports TO kronaut_broker;

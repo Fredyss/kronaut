@@ -225,7 +225,7 @@ Slice 1 adds one migration, with the number the queue gives it.
 | confirm | the user, the session, the account's state (password, newest factor event, last restore) |
 | add | the same, and whether proof or the 15-minute right allowed it |
 
-- **Works once:** a passkey sign-in writes the first 128 bits of the challenge's SHA-256 into `auth.login_succeeded`, and every accepted confirmation writes them into a new event `auth.passkey_used`, also where the route itself stores nothing. Under the lock on the user's row, a second use finds it; the lookup reaches back to when the challenge was issued. This is how setup links work today. Adding needs no such mark, because storing the passkey changes the account's state.
+- **Works once:** a passkey sign-in writes the first 128 bits of the challenge's SHA-256 into `auth.login_succeeded`, and every accepted confirmation writes them into a new event `auth.passkey_used`, also where the route itself stores nothing. Under the lock on the user's row, a second use finds it. The lookup reads all of the person's events, because a limit by time would rely on the server's and the database's clocks agreeing. This is how setup links work today. Adding needs no such mark, because storing the passkey changes the account's state.
 
 **Locks:** the signature is checked before any lock, with the key from `auth_lookup_passkey`, so a request without a valid passkey can't hold up anyone's account. Then the user's row is locked and the clock and the passkey are read again. Under the lock the whole challenge is judged once more (its expiry at that time, what it is bound to, whether it was used), then the host and the counter. So a request that waited gains nothing from the wait. The user's row still comes before any session row.
 
@@ -263,7 +263,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 | `PATCH /passkeys/{id}` | session | `{name}` and proof → 204 |
 | `POST /passkeys/{id}/remove` | session | proof → `{recoveryCodes: string[] \| null}` |
 | `POST /totp/confirm`, `/totp/remove` | session | `recoveryCodes` may be `null`; `remove` answers 200 instead of 204 |
-| `GET /v1/me` | session | `secondFactor` gains `state` (`working`, `stuck`, `none`) and `passkeys: {counting, stale}` |
+| `GET /v1/me` | session | already in slice 2, because the dialogs need it: `secondFactor` gains `state` (`working`, `stuck`, `none`) and `passkeys: {counting, stale}` |
 
 - The two public routes join `public-routes.json` and the `auth` family of the address limit. `POST /login/passkey` gets the same-origin check of a write with a cookie, so another site can't sign a visitor in to a stranger's account.
 - None of these routes is idempotent, because answers can hold recovery codes.
@@ -305,7 +305,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 4. A person changes a forgotten password with a passkey.
 5. A copy of an answer that waits for the lock until the challenge has expired is refused, here and at sign-in.
 
-**Slice 3: adding and managing them.** The setup page, the account page, the sign-in button, the mails, the warning on a bare domain. Done when:
+**Slice 3: adding and managing them.** The setup page, the account page, the sign-in button, the mails, the warning on a bare domain. The code page then tells a switched-off app from one that was never there, and the mail about switched-off codes names the passkey too. Done when:
 
 1. A password alone never leads to a first passkey: a session without the right gets 403.
 2. Every row of the table for adding behaves as written.
@@ -334,7 +334,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 Two new packages, both MIT:
 
 - **`@simplewebauthn/server` 14.2.1** checks the answers. OWASP advises against writing this check oneself. It checks type, challenge, origin, host, presence, user verification and signature.
-  - **`infrastructure/passkeys` adds what it doesn't** (tried with 14.2.1): it refuses `crossOrigin: true` and any `topOrigin`, a wrong user handle and a changed "may sync". It also refuses RSA keys under 2048 bits, which is this plan's own rule. The library throws for a synced passkey whose counter falls, so the counter is judged under the lock instead.
+  - **`infrastructure/passkeys` adds what it doesn't** (tried with 14.2.1): it refuses `crossOrigin: true` and any `topOrigin`, a wrong user handle and a changed "may sync". It also refuses RSA keys under 2048 bits, which is this plan's own rule, and a key whose kind, curve or length isn't that of the algorithm it names. The library throws for a synced passkey whose counter falls, so the counter is judged under the lock instead.
   - It brings about 20 small packages, all under allowed licences, most for attestation certificates that Kronaut doesn't ask for.
   - It can fetch revocation lists named in such a certificate. That would be a request to an address a stranger chose, past `packages/egress`. So `infrastructure/passkeys` lets only the formats `none` and `packed` without certificates reach the library, never starts its metadata services, and a test holds that nothing is fetched.
   - `readNewPasskey` passes only the algorithms offered; the library's own default list isn't used.

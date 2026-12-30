@@ -249,7 +249,7 @@ describe('replacing the authenticator app (AUTH-06)', () => {
     ]);
     expect(await codeCounts(rig.root, who.id)).toEqual(CLEAN);
     const again = await post(rig, 'totp/start', {}, cookie);
-    expect((await errorOf(again)).details).toEqual([{ path: 'body.password', code: 'incorrect' }]);
+    expect((await errorOf(again)).details).toEqual([{ path: 'body', code: 'proof_needed' }]);
   });
 
   it('is refused on a recovery code after 15 minutes', async () => {
@@ -306,10 +306,8 @@ describe('removing the authenticator app (AUTH-06)', () => {
     expect((await post(rig, 'totp/remove', proof, who.cookie)).status).toBe(204);
     expect(await me(rig, other)).toBeNull();
     expect(await me(rig, who.cookie)).toEqual({
-      totp: 'none',
-      recoveryCodesLeft: 0,
-      needed: false,
-      setupUntil: null,
+      ...{ state: 'none', totp: 'none', passkeys: { counting: 0, stale: 0 } },
+      ...{ recoveryCodesLeft: 0, needed: false, setupUntil: null },
     });
     expect(await noticesOf(rig, who.id)).toEqual(['second_factor_added', 'second_factor_removed']);
     expect(await eventsOf(rig, who.id)).toContain('user.second_factor_removed');

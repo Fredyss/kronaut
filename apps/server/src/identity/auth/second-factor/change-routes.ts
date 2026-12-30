@@ -13,23 +13,17 @@ import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-not
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { isInstanceAdmin } from '../instance-admins.ts';
 import { readUser } from '../profile.ts';
-import { oneProofAtATime, type Proof } from '../proof.ts';
-import { actorOf, lockForSession, type Refusal, refuseProof } from '../reauth.ts';
+import { oneProofAtATime, ProofBody, readProof } from '../proof.ts';
+import { actorOf, lockForSession, refuseProof } from '../reauth.ts';
 import { renewSession, setRenewedCookie } from '../renew-session.ts';
-import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
+import type { AuthDeps } from '../routes.ts';
 import { readUserWorkspaces } from '../store.ts';
-import { CODE_MAX_LENGTH } from './codes.ts';
 import { deleteFactor, endSetupRight, replaceRecoveryCodes } from './factor-store.ts';
-import { proofError } from './proof-error.ts';
+import { proofError, type Refusal } from './proof-error.ts';
 import { needsSecondFactor } from './state.ts';
 
-const ProofBody = z.object({
-  password: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
-  code: z.string().min(1).max(CODE_MAX_LENGTH),
-});
-
 const COUNTED =
-  'Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.';
+  'Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.';
 
 const removeRoute = defineRoute({
   id: 'auth.totp_remove',
@@ -60,22 +54,38 @@ const renewRoute = defineRoute({
   tags: ['auth'],
 });
 
+type Needs = 'app' | 'secondFactor';
+
+const MISSING: Readonly<Record<Needs, string>> = {
+  app: 'The account has no authenticator app.',
+  secondFactor: 'The account has no second factor.',
+};
+
 type Change<T> = (trx: TenantDb, ctx: RequestContext) => Promise<T>;
 
 async function proven<T>(
   deps: AuthDeps,
   arrived: RequestContext,
-  { session, proof }: { readonly session: SessionInfo; readonly proof: Proof },
+  {
+    session,
+    body,
+    needs,
+  }: {
+    readonly session: SessionInfo;
+    readonly body: z.output<typeof ProofBody>;
+    readonly needs: Needs;
+  },
   change: Change<T>,
 ): Promise<T> {
+  const proof = await readProof(deps, arrived, session, body);
   const result = await oneProofAtATime(session.userId, () =>
     deps.db.withActor(
       actorOf(session),
       async (trx): Promise<{ readonly refusal: Refusal } | { readonly done: T }> => {
-        const account = await lockForSession(trx, session);
+        const account = await lockForSession(trx, deps, session);
         const ctx = underLock(deps, arrived);
-        if (account.seed === null) {
-          throw new HttpError('conflict', 'The account has no second factor.');
+        if (account[needs] === 'none') {
+          throw new HttpError('conflict', MISSING[needs]);
         }
         const refusal = await refuseProof(trx, ctx, deps, { account, session, proof });
         return refusal === null ? { done: await change(trx, ctx) } : { refusal };
@@ -96,15 +106,20 @@ function bindRemove(deps: AuthDeps) {
   return bindRoute(removeRoute, async ({ body }, arrived) => {
     const session = requireSession(arrived);
     const { userId, sessionId } = session;
-    const removed = await proven(deps, arrived, { session, proof: body }, async (trx, ctx) => {
-      if (await mustKeepIt(trx, deps, userId)) return null;
-      await deleteFactor(trx, deps, userId);
-      await endSetupRight(trx, ctx, sessionId, { proven: false });
-      await recordEvent(trx, ctx, { kind: 'user.second_factor_removed', userId, detail: {} });
-      const queuedAt = ctx.now.toString();
-      await enqueueSecurityNotice(trx, { userId, notice: 'second_factor_removed', queuedAt });
-      return await renewSession(trx, deps.keys.session, session);
-    });
+    const removed = await proven(
+      deps,
+      arrived,
+      { session, body, needs: 'app' },
+      async (trx, ctx) => {
+        if (await mustKeepIt(trx, deps, userId)) return null;
+        await deleteFactor(trx, deps, userId);
+        await endSetupRight(trx, ctx, sessionId, { proven: null });
+        await recordEvent(trx, ctx, { kind: 'user.second_factor_removed', userId, detail: {} });
+        const queuedAt = ctx.now.toString();
+        await enqueueSecurityNotice(trx, { userId, notice: 'second_factor_removed', queuedAt });
+        return await renewSession(trx, deps.keys.session, session);
+      },
+    );
     if (removed !== null) {
       setRenewedCookie(arrived, removed);
       return { body: undefined };
@@ -122,7 +137,7 @@ function bindRenew(deps: AuthDeps) {
     const recoveryCodes = await proven(
       deps,
       arrived,
-      { session, proof: body },
+      { session, body, needs: 'secondFactor' },
       async (trx, ctx) => {
         const codes = await replaceRecoveryCodes(trx, deps, userId);
         await recordEvent(trx, ctx, { kind: 'user.recovery_codes_renewed', userId, detail: {} });

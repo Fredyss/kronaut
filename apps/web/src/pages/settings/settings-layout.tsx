@@ -64,6 +64,11 @@ const API_KEYS_SECTION = {
   label: () => settingsText.settings_api_keys_nav(),
 } as const;
 
+const WORKSPACE_DATA_SECTION = {
+  to: '/settings/workspace-data',
+  label: () => settingsText.settings_workspace_data_nav(),
+} as const;
+
 const NETWORKS_SECTION = {
   to: '/settings/networks',
   label: () => settingsText.settings_networks_nav(),
@@ -133,6 +138,7 @@ export function SettingsLayout() {
   const workspace = me?.workspaces[0];
   const writer = isManager(workspace?.role ?? '');
   const operator = canReadSystem(me);
+  const isOwner = workspace?.role === 'owner';
   const showGuidesHint = writer && me?.instanceAdminsConfigured === false;
   const sections = [
     ...SECTIONS,
@@ -149,6 +155,7 @@ export function SettingsLayout() {
           API_KEYS_SECTION,
         ]
       : []),
+    ...(isOwner ? [WORKSPACE_DATA_SECTION] : []),
     ...(operator ? [SYSTEM_SECTION] : []),
   ];
   return (

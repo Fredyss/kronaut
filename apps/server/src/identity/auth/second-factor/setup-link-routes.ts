@@ -10,6 +10,7 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../../base/http/request.ts';
+import { rpIdOf } from '../../../infrastructure/passkeys/site.ts';
 import { normalizeEmail } from '../email.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { clearAttempts, type LoginAttempt } from '../login-attempts.ts';
@@ -88,9 +89,9 @@ async function secondsToWait(trx: TenantDb, userId: string, now: Temporal.Instan
 
 async function prepareMail(deps: AuthDeps, arrived: RequestContext, session: SessionInfo) {
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    const account = await lockForSession(trx, session);
+    const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
-    if (account.seed !== null) {
+    if (account.secondFactor !== 'none') {
       throw new HttpError('conflict', 'The account already has a second factor.');
     }
     const user = await readUser(trx, session.userId);
@@ -131,7 +132,7 @@ async function openLink(
   arrived: RequestContext,
   { userId, token, hash, attempt }: Opening,
 ): Promise<string | null> {
-  const account = await lockAccount(trx, userId);
+  const account = await lockAccount(trx, userId, rpIdOf(deps.publicBaseUrl));
   const ctx = underLock(deps, arrived);
   const link = verifySetupLink(deps.keys.setupLink, token, ctx.now);
   if (account === null || link === null || account.passwordHash !== hash) return null;
@@ -151,7 +152,7 @@ async function emailForLink(
   if (link === null) return null;
   const { userId, binding } = link;
   return await deps.db.withActor({ kind: 'user', id: userId }, async (trx) => {
-    const account = await lockAccount(trx, userId);
+    const account = await lockAccount(trx, userId, rpIdOf(deps.publicBaseUrl));
     if (account === null) return null;
     if (!(await setupLinkUsable(trx, account, { id: setupLinkId(token), binding }))) return null;
     const email = (await readUser(trx, userId))?.email ?? null;
@@ -166,7 +167,9 @@ function bindOpen(deps: AuthDeps) {
     const { userId, email } = owner;
     const attempt = { email, clientIp: ctx.clientIp };
     await takeAttempt(deps, attempt);
-    const found = await deps.db.withActor({ kind: 'system' }, (trx) => lookupLogin(trx, email));
+    const found = await deps.db.withActor({ kind: 'system' }, (trx) =>
+      lookupLogin(trx, email, rpIdOf(deps.publicBaseUrl)),
+    );
     const hash = found?.password_hash ?? null;
     if (!(await verifyPassword(hash, password)) || hash === null) {
       await recordWrongPassword(deps, ctx, userId);

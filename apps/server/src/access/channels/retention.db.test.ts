@@ -7,6 +7,7 @@ import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { askBroker } from '../../base/broker/ask.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import { createProviderRegistry, type ProviderRegistry } from '../../base/providers/providers.ts';
 import { cronTaskList } from '../../cron.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
@@ -331,5 +332,15 @@ describe('provider data retention', () => {
     expect(credentials).toEqual(
       expect.arrayContaining([cases.recentDisconnect, cases.recentLapse, cases.otherProvider]),
     );
+  });
+  it('deletes nothing while the broker is down, and everything on the next run', async () => {
+    const id = await account('needs_reauth', 31, RETAINED);
+    const destination = await withData(id, RETAINED);
+    const down: BrokerClient = { call: async () => ({ kind: 'not_started' }) };
+    const run = { ...fixture.deps, broker: down, providers };
+    await purgeDisconnectedCredentials(run).catch(() => undefined);
+    expect(await stateOf(id, destination)).toMatchObject({ data: [1, 1, 1], audits: 0 });
+    expect(await runRetention()).toMatchObject({ purgedAccounts: 1 });
+    expect(await stateOf(id, destination)).toMatchObject({ data: [0, 0, 0], audits: 1 });
   });
 });

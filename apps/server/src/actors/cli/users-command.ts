@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import { parseInstanceAdmins } from '../../base/config/config.ts';
 import { envValue, parseBaseUrl, parseSecret, requireEnv } from '../../base/config/env.ts';
 import { type KeyPurpose, purposeKey } from '../../base/crypto/crypto.ts';
+import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { messages, noArgs, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';
 import {
@@ -119,7 +120,7 @@ async function secondFactorMissingCommand(rest: string[]): Promise<void> {
   const publicUrl = publicUrlFromEnv();
   const instanceAdmins = parseInstanceAdmins(envValue(process.env, 'KRONAUT_INSTANCE_ADMINS'));
   const { emails, withoutAccount } = await withBothRoles((deps) =>
-    missingSecondFactor(deps, { rpId: publicUrl.hostname, instanceAdmins }),
+    missingSecondFactor(deps, { rpId: rpIdOf(publicUrl), instanceAdmins }),
   );
   for (const email of emails) process.stdout.write(`${email}\n`);
   for (const email of withoutAccount) {

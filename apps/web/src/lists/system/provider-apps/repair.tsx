@@ -7,10 +7,12 @@ function Repair({
   title,
   text,
   command = null,
+  hint = systemText.system_guide_command_hint(),
 }: {
   readonly title: string;
   readonly text: string;
   readonly command?: string | null;
+  readonly hint?: string;
 }) {
   return (
     <section aria-label={title} className="flex flex-col gap-2 px-6 py-4 text-sm">
@@ -19,7 +21,7 @@ function Repair({
       {command === null ? null : (
         <CopyableCode
           code={command}
-          hint={systemText.system_guide_command_hint()}
+          hint={hint}
           copyLabel={systemText.system_guide_copy_command()}
         />
       )}
@@ -46,6 +48,18 @@ export function ReplaceSecret({ app }: { readonly app: ProviderAppState }): Reac
       title={systemText.system_secret_title()}
       text={systemText.system_secret_hint()}
       command={command}
+    />
+  );
+}
+
+export function RemoveApp({ app }: { readonly app: ProviderAppState }): ReactNode {
+  if (app.instanceApp === 'none') return null;
+  return (
+    <Repair
+      title={systemText.system_remove_title()}
+      text={systemText.system_remove_hint()}
+      command={app.removeCommand}
+      hint={systemText.system_guide_command_folder()}
     />
   );
 }

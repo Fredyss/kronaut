@@ -21,6 +21,7 @@
     "@kronaut/providers": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "@node-rs/argon2": "catalog:",
+    "@simplewebauthn/server": "catalog:",
     "age-encryption": "catalog:",
     "fast-xml-parser": "catalog:",
     "graphile-worker": "catalog:",
@@ -30,10 +31,11 @@
     "pino": "catalog:",
     "tar-stream": "catalog:",
     "temporal-polyfill": "catalog:",
+    "yazl": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
-    "@types/tar-stream": "catalog:"
+    "@types/yazl": "catalog:"
   }
 }
