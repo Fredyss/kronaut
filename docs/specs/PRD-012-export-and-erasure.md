@@ -40,7 +40,7 @@ It matters before Kronaut hosts anyone else's data. The first self-hosted releas
 
 The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 
-- **Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days. Avoid: backup, which is a copy of the whole server.
+- **Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days at most. Avoid: backup, which is a copy of the whole server.
 - **Closed workspace:** a workspace that is going to be deleted. Nobody gets in and nothing new is sent.
 - **Grace period:** the 7 days in which an owner can undo the deletion of a closed workspace.
 - **Deletion receipt:** the lasting record that a workspace, an organization or an account holder was removed, with an id, two times and counts, never a name.
@@ -131,7 +131,7 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | Request after 10 in 24 hours | nothing | 429 `rate_limited` |
 | The job finishes | `ready`, size and expiry stored, the older `ready` export becomes `expired`, email queued; after the commit the older file is deleted | "Ready", size and end date |
 | The file is gone before the email goes out | the email says an export was made and has been deleted | an email |
-| A channel's profile or statistics are wiped (ADR-0057, ADR-0060, ADR-0068) or a reviewer is erased while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
+| A channel's profile or statistics are wiped (ADR-0057, ADR-0060, ADR-0068) or a reviewer is erased while one is made | the run fails and is tried again, so the file never holds what was wiped or erased | still "Being made" |
 | The same while one is `ready` | it ends at once; the hourly cleanup deletes the file | "Expired" |
 | The job fails with an error | the part file is deleted, tried again up to 3 times from the start | still "Being made" |
 | The third try fails | `failed` with `internal` | "Failed", with a button to try again |

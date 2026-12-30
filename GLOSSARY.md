@@ -44,7 +44,7 @@
 
 **Workspace:** the space one team works in, with its own channels, posts, members and settings. Nothing is shared between workspaces; an agency uses one workspace per client.
 
-**Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days. Avoid: backup, which is a copy of the whole server.
+**Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days at most. Avoid: backup, which is a copy of the whole server.
 
 **Closed workspace:** a workspace whose deletion an owner or the server's operator has requested. Nobody gets in and nothing goes out from it; only an owner sees it, on their account page. Avoid: archived, deleted (it can still be opened again).
 
