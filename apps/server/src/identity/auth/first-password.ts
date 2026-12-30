@@ -1,5 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
+import type { ServerConfig } from '../../base/config/config.ts';
+import { purposeKey } from '../../base/crypto/crypto.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
 import { issueFirstPasswordToken, resetLink } from './one-time-tokens/reset-token.ts';
 import { restoreMark } from './one-time-tokens/restore-mark.ts';
@@ -8,6 +10,14 @@ export interface FirstPasswordDeps {
   readonly resetKey: Uint8Array;
   readonly publicUrl: URL;
   readonly instanceAdmins: readonly string[];
+}
+
+export function firstPasswordDeps({
+  secret,
+  publicUrl,
+  instanceAdmins,
+}: Pick<ServerConfig, 'secret' | 'publicUrl' | 'instanceAdmins'>): FirstPasswordDeps {
+  return { resetKey: purposeKey(secret, 'reset-token/v1'), publicUrl, instanceAdmins };
 }
 
 // Null for an instance admin, whose account already opens the server's own pages, and for anyone who has a password:

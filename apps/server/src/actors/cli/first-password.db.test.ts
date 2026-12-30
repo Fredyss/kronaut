@@ -1,3 +1,7 @@
+import { execFile } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Mailer, MailMessage } from '@kronaut/egress/smtp';
@@ -9,7 +13,9 @@ import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deriveHttpKeys } from '../../base/http/pipeline/kernel.ts';
 import { BASE, createTestInstance, type TestInstance } from '../../base/http/testing.ts';
+import { firstPasswordDeps } from '../../identity/auth/first-password.ts';
 import { securityNoticeTask } from '../../identity/auth/security-notice.ts';
 import { installJobQueue, jobLogger } from '../../infrastructure/jobs/job-queue.ts';
 import { JOBS } from '../../infrastructure/jobs/jobs.ts';
@@ -18,6 +24,8 @@ import { createOwner, resetPassword, type UserCommandDeps } from './users.ts';
 const PASSWORD = 'canary-41ce passphrase';
 const PAUSED_MINUTES = 15;
 const ADMIN = 'admin@example.test';
+const SECRET = randomBytes(32);
+const CLI_PATH = join(import.meta.dirname, '../../cli.ts');
 
 let test: TestDatabase;
 let root: Database;
@@ -61,11 +69,11 @@ function jobs() {
 }
 
 async function work(using: Mailer | null = mailer): Promise<void> {
-  const firstPassword = {
-    resetKey: instance.deps.keys.reset,
+  const firstPassword = firstPasswordDeps({
+    secret: SECRET,
     publicUrl: new URL(BASE),
     instanceAdmins: [ADMIN],
-  };
+  });
   await runOnce({
     connectionString: test.appUrl,
     logger: jobLogger(logger),
@@ -113,7 +121,7 @@ beforeAll(async () => {
   root = createDatabase({ connectionString: test.ownerUrl });
   db = createDatabase({ connectionString: test.appUrl });
   await installJobQueue(test.ownerUrl, root);
-  instance = createTestInstance({ db, logger, clock: () => now });
+  instance = createTestInstance({ db, logger, clock: () => now, keys: deriveHttpKeys(SECRET) });
 });
 
 beforeEach(async () => {
@@ -188,6 +196,40 @@ describe('the mailed link for a first password (AUTH-08)', () => {
     await newOwner();
     await work();
     expect(sent.map(({ subject }) => subject)).toEqual([en.first_password_subject({})]);
+  });
+
+  it('is in the language that the command line names', async () => {
+    const email = 'command@example.test';
+    const options = ['--email', email, '--name', 'Command', '--workspace', 'Command space'];
+    await promisify(execFile)(
+      process.execPath,
+      [
+        ...[CLI_PATH, 'user', 'create', '--owner', ...options],
+        ...['--timezone', 'UTC', '--locale', 'sk'],
+      ],
+      {
+        env: {
+          PATH: process.env.PATH ?? '',
+          LANG: 'C',
+          KRONAUT_DATABASE_URL: test.appUrl,
+          KRONAUT_PUBLIC_URL: BASE,
+          KRONAUT_SECRET: SECRET.toString('base64'),
+        },
+      },
+    );
+    await work();
+    expect(sent).toMatchObject([{ to: email, subject: sk.first_password_subject({}) }]);
+    expect(await setPassword(mailedToken())).toBe(200);
+  });
+
+  it('still works after a newer one was mailed, and ends the newer one', async () => {
+    const { email } = await newOwner();
+    await work();
+    await resetPassword(commandDeps(), email);
+    await work();
+    const [older, newer] = sent.map((message) => mailedToken(message));
+    expect(await setPassword(older ?? '')).toBe(200);
+    expect(await setPassword(newer ?? '', 'another fresh passphrase')).toBe(400);
   });
 
   it('is never mailed to an instance admin', async () => {

@@ -25,13 +25,13 @@ import { overSocket } from './base/broker/socket-exchange.ts';
 import type { ServerConfig, ServerRole } from './base/config/config.ts';
 import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
-import { purposeKey } from './base/crypto/crypto.ts';
 import { bootAccess } from './base/http/caller/access.ts';
 import { drain, listen, type StartedServer, started } from './base/http/listen.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeline/kernel.ts';
 import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
 import { cronTaskList } from './cron.ts';
+import { firstPasswordDeps } from './identity/auth/first-password.ts';
 import { securityNoticeTask } from './identity/auth/security-notice.ts';
 import { type DeletionLog, deletionLogIn } from './infrastructure/deletion-log/log.ts';
 import { registerDeletionLog } from './infrastructure/deletion-log/register.ts';
@@ -120,11 +120,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
       db,
       mailer: email?.mailer ?? null,
       logger,
-      firstPassword: {
-        resetKey: purposeKey(config.secret, 'reset-token/v1'),
-        publicUrl: config.publicUrl,
-        instanceAdmins: config.instanceAdmins,
-      },
+      firstPassword: firstPasswordDeps(config),
     }),
     [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),
     [JOBS.workspaceStopPosts]: stopPostsTask({ db, logger }),
