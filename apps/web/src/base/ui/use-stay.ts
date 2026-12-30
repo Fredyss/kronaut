@@ -2,9 +2,8 @@ import { useBlocker } from '@tanstack/react-router';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 // `codes`: recovery codes on the screen that aren't saved yet. `change`: the answer to a sign-in change is on its way.
-// `shown`: saved codes that are still on the screen. `notice`: a text that a page built again would lose.
-// `leaving`: the person is signing out.
-const STRONGEST_FIRST = ['codes', 'change', 'shown', 'notice', 'leaving'] as const;
+// `shown`: saved codes that are still on the screen. `leaving`: the person is signing out.
+const STRONGEST_FIRST = ['codes', 'change', 'shown', 'leaving'] as const;
 export type Hold = (typeof STRONGEST_FIRST)[number];
 
 const KEEPS_PAGE: readonly (Hold | null)[] = ['codes', 'change', 'shown'];
@@ -52,7 +51,7 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-// For what ends the page without a blocked navigation: signing out, and a new language, which builds every page again.
+// For what ends the page without a blocked navigation: signing out, and picking a language, which builds the page again.
 export function useHeld(): Hold | null {
   return useSyncExternalStore(subscribe, strongest);
 }

@@ -3,16 +3,14 @@ import { toApiRequestError } from '@kronaut/sdk';
 import { onlineManager } from '@tanstack/react-query';
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { codesAre, trackChange, useInterrupted } from '../ui/track-change.ts';
+import { LostAnswer } from './lost-answer.ts';
 import {
-  codesAre,
   forgetChanges,
-  LostAnswer,
   recallChanges,
   sessionEnded,
   sessionWorks,
   settlesAt,
-  trackChange,
-  useInterrupted,
 } from './session-change.ts';
 
 const LIMIT_MS = 60_000;

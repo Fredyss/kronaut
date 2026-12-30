@@ -1,51 +1,63 @@
 import type { Client } from '@kronaut/sdk';
 import { RouterProvider } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppRouter } from '../app.tsx';
 import { useLocaleChoice } from '../base/api/locale-choice.ts';
 import { LocaleContext } from '../base/locale/context.ts';
 import { applyLocale, baseLocale, isLoaded, type Locale, loadLocale } from '../base/locale/i18n.ts';
-import { useHeld } from '../base/ui/use-stay.ts';
 
 interface LocaleRootProps {
   readonly router: AppRouter;
   readonly client: Client;
 }
 
+// The page that is shown, not the one that is loading, by its route: the next post in the same page is no new page. An
+// address that doesn't exist is one, although it has the route of the page above it. A store and not a state, because
+// the router shows a page in a transition: a state that is set in one could wait until long after the page is there.
+function useShownPage(router: AppRouter): string | undefined {
+  const page = useRef<string>(undefined);
+  return useSyncExternalStore(
+    (tell) =>
+      router.subscribe('onLoad', ({ toLocation }) => {
+        const last = router.state.matches.at(-1);
+        page.current = `${last?.routeId} ${last?.pathname === toLocation.pathname}`;
+        tell();
+      }),
+    () => page.current,
+  );
+}
+
+// A new language builds the page again, so what is open on it is gone. Only a language that the person picks here does
+// that. One from another tab, or the way back when the picked one can't be saved, comes with the next page.
 export function LocaleRoot({ router, client }: LocaleRootProps) {
-  const [locale, setLocale] = useState<Locale | null>(null);
-  // A language from another tab can arrive with any answer, and a new one builds the page again.
-  // One that the person picks here doesn't wait, and neither does the way back when it can't be saved.
-  const [picked, setPicked] = useState<Locale | null>(null);
-  const { wanted: chosen, choose } = useLocaleChoice(client, setPicked);
-  const hold = useHeld();
-  const mustWait = hold !== null && !(hold === 'notice' && picked === chosen);
-  const wanted = mustWait && locale !== null ? locale : chosen;
-  if (locale !== wanted && isLoaded(wanted)) setLocale(wanted);
-  // It counts once: the same language can come from another tab later.
-  if (picked !== null && picked === locale) setPicked(null);
+  const { wanted, choose } = useLocaleChoice(client);
+  const page = useShownPage(router);
+  const [locale, setLocale] = useState(isLoaded(wanted) ? wanted : null);
+  const [first] = useState(wanted);
+  const [shown, setShown] = useState(page);
+  if (shown !== page) {
+    setShown(page);
+    // The router loads the language of the account before it shows a page. If it couldn't, the page keeps the old one.
+    if (isLoaded(wanted)) setLocale(wanted);
+  }
   useEffect(() => {
-    if (isLoaded(wanted)) return;
-    let live = true;
-    loadLocale(wanted).then(
-      () => {
-        if (live) setLocale(wanted);
-      },
-      () => {
-        if (live) setLocale((current) => current ?? baseLocale);
-      },
+    if (isLoaded(first)) return;
+    loadLocale(first).then(
+      () => setLocale(first),
+      () => setLocale(baseLocale),
     );
-    return () => {
-      live = false;
-    };
-  }, [wanted]);
+  }, [first]);
   useEffect(() => {
     if (locale !== null) document.documentElement.lang = locale;
   }, [locale]);
   if (locale === null) return null;
   applyLocale(locale);
+  const pick = (next: Locale) => {
+    if (isLoaded(next)) setLocale(next);
+    choose(next);
+  };
   return (
-    <LocaleContext value={{ locale, choose }}>
+    <LocaleContext value={{ locale, wanted, choose: pick }}>
       <RouterProvider key={locale} router={router} />
     </LocaleContext>
   );

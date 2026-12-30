@@ -2,6 +2,7 @@ import { type ControlIds, Select, SettingsCard, SettingsPage, SettingsRow } from
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { meQuery } from '../../base/api/me.ts';
+import { useLocale } from '../../base/locale/context.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { LocaleSelect } from '../../base/locale/select.tsx';
 import { useHeld } from '../../base/ui/use-stay.ts';
@@ -56,6 +57,7 @@ export function AccountSettingsPage() {
   const me = useQuery(meQuery(client)).data;
   const user = me?.user;
   const hold = useHeld();
+  const { wanted } = useLocale();
   return (
     <SettingsPage title={accountText.account_page_title()}>
       {me === undefined ? null : <ClosedWorkspaces closed={me.closedWorkspaces} />}
@@ -71,7 +73,7 @@ export function AccountSettingsPage() {
       )}
       <SettingsCard title={accountText.account_preferences_title()}>
         <SettingsRow label={m.locale_label()}>
-          {(ids) => <LocaleSelect {...ids} disabled={hold !== null && hold !== 'notice'} />}
+          {(ids) => <LocaleSelect {...ids} saved={wanted} disabled={hold !== null} />}
         </SettingsRow>
         <SettingsRow label={accountText.account_theme()}>
           {(ids) => <ThemeSelect {...ids} />}

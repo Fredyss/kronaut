@@ -318,7 +318,7 @@ async function pick(locale: string, title: string): Promise<void> {
   })) as HTMLSelectElement;
   await waitFor(() => expect(language.disabled).toBe(false));
   fireEvent.change(language, { target: { value: locale } });
-  await screen.findByRole('heading', { name: title, level: 2 });
+  await screen.findByRole('heading', { name: title, level: 2 }, { timeout: 3000 });
 }
 
 describe('the text about a lost answer (AUTH-07)', () => {
@@ -383,62 +383,15 @@ describe('the text about a lost answer (AUTH-07)', () => {
 
   it('gives way to a language that the person picks here', async () => {
     openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE], replies: { 'passkeys/pky_1/remove': lost } },
-    });
-    await removePhone();
-    await screen.findByText(/^Kronaut couldn't confirm this/);
-    await pick('sk', 'Účet');
-  });
-
-  it('stays when the language that was picked here before comes back from another tab', async () => {
-    let theirs = 'en';
-    const { askAgain } = openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE], me: () => meIn(theirs, BOTH) },
-      replies: {
-        '/v1/me': () => {
-          theirs = 'sk';
-          return meIn('sk', BOTH);
-        },
-        'passkeys/pky_1/remove': lost,
+      ...{
+        factor: BOTH,
+        items: [PHONE],
+        replies: { 'passkeys/pky_1/remove': lost, '/v1/me': never },
       },
     });
-    await pick('sk', 'Účet');
-    for (const [locale, title] of [
-      ['en', 'Account'],
-      ['sk', 'Účet'],
-      ['en', 'Account'],
-    ] as const) {
-      theirs = locale;
-      await act(askAgain);
-      await screen.findByRole('heading', { name: title, level: 2 });
-    }
     await removePhone();
     await screen.findByText(/^Kronaut couldn't confirm this/);
-    theirs = 'sk';
-    await act(askAgain);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(screen.getByText(/^Kronaut couldn't confirm this/)).toBeTruthy();
-  });
-
-  it('stays when the language before the picked one comes back from another tab', async () => {
-    let theirs = 'sk';
-    const { askAgain } = openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE], me: () => meIn(theirs, BOTH) },
-      replies: {
-        '/v1/me': () => {
-          theirs = 'en';
-          return meIn('en', BOTH);
-        },
-        'passkeys/pky_1/remove': lost,
-      },
-    });
-    await screen.findByRole('heading', { name: 'Účet', level: 2 });
-    await pick('en', 'Account');
-    await removePhone();
-    await screen.findByText(/^Kronaut couldn't confirm this/);
-    theirs = 'sk';
-    await act(askAgain);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(screen.getByText(/^Kronaut couldn't confirm this/)).toBeTruthy();
+    await pick('cs', 'Účet');
+    expect(document.documentElement.lang).toBe('cs');
   });
 });

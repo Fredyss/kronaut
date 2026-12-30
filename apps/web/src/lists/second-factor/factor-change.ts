@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { LostAnswer } from '../../base/api/lost-answer.ts';
 import { ME_KEY } from '../../base/api/me.ts';
-import { LostAnswer } from '../../base/api/session-change.ts';
 import { useSignInChange } from '../../base/ui/sign-in-change.ts';
 
 // Null when nothing about the recovery codes changed.

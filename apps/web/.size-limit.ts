@@ -109,6 +109,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
     '6 KB',
   ],
   'paged list JS': ['useInfiniteQuery', '1 KB'],
+  'write helpers JS': ['write-helpers', '3 KB'],
   'passkey prompt JS': [['passkey-browser', 'passkey-prompt'], '3 KB'],
   'sign-in code JS': [['code-step', 'code-field'], '3 KB'],
   'content warnings and delay JS': [['content-warnings', 'minutes'], '1 KB'],

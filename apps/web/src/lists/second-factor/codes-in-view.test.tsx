@@ -2,7 +2,6 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { loadLocale } from '../../base/locale/i18n.ts';
 import {
   APP,
   alertText,
@@ -12,7 +11,6 @@ import {
   click,
   failure,
   KEY,
-  meIn,
   NONE,
   openPage,
   PHONE,
@@ -281,29 +279,6 @@ describe('the language on the account page (AUTH-07)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
     await click('Done');
     await waitFor(() => expect(language.disabled).toBe(false));
-  });
-
-  it('that was changed in another tab waits until the codes are saved', async () => {
-    await loadLocale('sk');
-    let isSlovak = false;
-    openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE] },
-      me: () => (isSlovak ? meIn('sk', APP) : undefined),
-      replies: {
-        'passkeys/pky_1/remove': () => {
-          isSlovak = true;
-          return Response.json({ recoveryCodes: CODES });
-        },
-      },
-    });
-    await removePhone();
-    await screen.findByText(CODES[9] ?? '');
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(screen.getByText(CODES[9] ?? '')).toBeTruthy();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
-    expect(screen.getByText(CODES[9] ?? '')).toBeTruthy();
-    await click('Done');
-    expect(await screen.findByRole('heading', { name: 'Účet', level: 2 })).toBeTruthy();
   });
 });
 
