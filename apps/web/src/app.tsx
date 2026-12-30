@@ -1,6 +1,13 @@
 import { ApiRequestError, type Client } from '@kronaut/sdk';
 import { Toaster } from '@kronaut/ui';
-import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  hashKey,
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+  type QueryMeta,
+} from '@tanstack/react-query';
 import {
   createRootRouteWithContext,
   createRoute,
@@ -15,6 +22,12 @@ import { ApiClientContext } from './base/api/client.ts';
 import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
 import { resendCrossedRequests } from './base/api/resend.ts';
+import {
+  keepSessionChanges,
+  type SessionChange,
+  sessionWorks,
+  unsettledChange,
+} from './base/api/session-change.ts';
 import { loadLocale, m } from './base/locale/i18n.ts';
 import { browserLanguages, pickLocale } from './base/locale/pick-locale.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
@@ -23,7 +36,7 @@ import { inboxSearch } from './lists/inbox/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
 import type { ChannelsSearch } from './routes/channels.tsx';
 import { LocaleRoot } from './routes/locale-root.tsx';
-import { LoginPage, type LoginSearch } from './routes/login.tsx';
+import { LoginPage, type LoginReason, loginSearch } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
 import { AppShell } from './routes/shell.tsx';
 import { settingsRoutes } from './settings-routes.tsx';
@@ -52,12 +65,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
-  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
-    ...(typeof search.next === 'string' ? { next: search.next } : {}),
-    ...(search.reason === 'expired' || search.reason === 'password_set'
-      ? { reason: search.reason }
-      : {}),
-  }),
+  validateSearch: loginSearch,
   component: LoginPage,
 });
 
@@ -245,21 +253,34 @@ function retry(failures: number, error: unknown): boolean {
   return failures < 2;
 }
 
+const UNSURE: Readonly<Record<SessionChange, LoginReason>> = {
+  factor: 'factor_unsure',
+  password: 'password_unsure',
+};
+
 export function createApp(client: Client, history?: RouterHistory) {
   let router: AppRouter | null = null;
   const queryClient: QueryClient = new QueryClient({
-    queryCache: new QueryCache({ onError: (error, query) => expired(error, query.meta) }),
+    queryCache: new QueryCache({
+      onError: (error, query) => expired(error, query.meta),
+      onSuccess: (_data, query) => {
+        if (query.queryHash === hashKey(ME_KEY)) sessionWorks(queryClient);
+      },
+    }),
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => expired(error, mutation.meta),
     }),
     defaultOptions: { queries: { retry } },
   });
-  function expired(error: unknown, meta: Readonly<Record<string, unknown>> | undefined): void {
+  function expired(error: unknown, meta: QueryMeta | undefined): void {
     if (!isUnauthenticated(error) || meta?.authAttempt === true) return;
     if (queryClient.getQueryData(ME_KEY) === undefined) return;
+    const change = unsettledChange(queryClient);
+    const reason = change === null ? 'expired' : UNSURE[change];
     queryClient.clear();
-    void router?.navigate({ to: '/login', search: { reason: 'expired' } });
+    void router?.navigate({ to: '/login', search: { reason } });
   }
+  keepSessionChanges(queryClient);
   resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
   const openPath = () => router?.state.resolvedLocation?.pathname;
   router = buildRouter({ queryClient, client, openPath }, history);

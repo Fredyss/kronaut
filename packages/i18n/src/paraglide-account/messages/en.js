@@ -25,6 +25,7 @@
 /** @typedef {{}} Account_Password_Or_Code_IncorrectInputs */
 /** @typedef {{}} Account_Password_RepeatInputs */
 /** @typedef {{}} Account_Password_Save_PasskeyInputs */
+/** @typedef {{}} Account_Password_UnsureInputs */
 /** @typedef {{}} Account_Preferences_TitleInputs */
 /** @typedef {{}} Account_Profile_TitleInputs */
 /** @typedef {{}} Account_SavingInputs */
@@ -40,9 +41,11 @@
 /** @typedef {{}} Factor_App_OnInputs */
 /** @typedef {{}} Factor_App_TitleInputs */
 /** @typedef {{}} Factor_Card_TitleInputs */
+/** @typedef {{}} Factor_Change_UnsureInputs */
 /** @typedef {{}} Factor_CodesInputs */
 /** @typedef {{}} Factor_Codes_BodyInputs */
 /** @typedef {{}} Factor_Codes_CopiedInputs */
+/** @typedef {{}} Factor_Codes_FirstInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Factor_Codes_LeftInputs */
 /** @typedef {{}} Factor_Codes_SavedInputs */
 /** @typedef {{}} Factor_Codes_TitleInputs */
@@ -64,6 +67,7 @@
 /** @typedef {{}} Factor_Lost_BodyInputs */
 /** @typedef {{}} Factor_Lost_GoInputs */
 /** @typedef {{}} Factor_Lost_TitleInputs */
+/** @typedef {{}} Factor_Maybe_OnInputs */
 /** @typedef {{}} Factor_NeededInputs */
 /** @typedef {{}} Factor_No_BrowserInputs */
 /** @typedef {{}} Factor_No_HostInputs */
@@ -94,6 +98,7 @@
 /** @typedef {{}} Factor_Setup_ExpiredInputs */
 /** @typedef {{}} Factor_TitleInputs */
 /** @typedef {{}} Factor_Turn_OnInputs */
+/** @typedef {{}} Factor_WaitInputs */
 /** @typedef {{}} Passkey_AddInputs */
 /** @typedef {{}} Passkey_AddedInputs */
 /** @typedef {{ number: NonNullable<unknown> }} Passkey_Default_NameInputs */
@@ -237,6 +242,10 @@ export const account_password_save_passkey = /** @type {(inputs: Account_Passwor
 	return /** @type {LocalizedString} */ (`Save with a passkey`)
 };
 
+export const account_password_unsure = /** @type {(inputs: Account_Password_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut couldn't confirm the change, so your new password may work already. If saving again fails, sign out and sign in with the new password.`)
+};
+
 export const account_preferences_title = /** @type {(inputs: Account_Preferences_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Preferences`)
 };
@@ -297,6 +306,10 @@ export const factor_card_title = /** @type {(inputs: Factor_Card_TitleInputs) =>
 	return /** @type {LocalizedString} */ (`Ways to sign in`)
 };
 
+export const factor_change_unsure = /** @type {(inputs: Factor_Change_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut couldn't confirm this change, so it may be done already. The recovery codes you saved may no longer work. If a second step is still set up, make new ones.`)
+};
+
 export const factor_codes = /** @type {(inputs: Factor_CodesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Recovery codes`)
 };
@@ -307,6 +320,10 @@ export const factor_codes_body = /** @type {(inputs: Factor_Codes_BodyInputs) =>
 
 export const factor_codes_copied = /** @type {(inputs: Factor_Codes_CopiedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Recovery codes copied`)
+};
+
+export const factor_codes_first = /** @type {(inputs: Factor_Codes_FirstInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save these codes first and tick the box below. You won't see them again.`)
 };
 
 export const factor_codes_left = /** @type {(inputs: Factor_Codes_LeftInputs) => LocalizedString} */ (i) => {
@@ -393,6 +410,10 @@ export const factor_lost_go = /** @type {(inputs: Factor_Lost_GoInputs) => Local
 
 export const factor_lost_title = /** @type {(inputs: Factor_Lost_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Did you lose a device?`)
+};
+
+export const factor_maybe_on = /** @type {(inputs: Factor_Maybe_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut couldn't confirm that the app was turned on, so it may be on already. Look in the settings, under Account, before you start again. If the app is on there, make new recovery codes.`)
 };
 
 export const factor_needed = /** @type {(inputs: Factor_NeededInputs) => LocalizedString} */ () => {
@@ -513,6 +534,10 @@ export const factor_title = /** @type {(inputs: Factor_TitleInputs) => Localized
 
 export const factor_turn_on = /** @type {(inputs: Factor_Turn_OnInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Turn on`)
+};
+
+export const factor_wait = /** @type {(inputs: Factor_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Wait a moment, your change is still being saved.`)
 };
 
 export const passkey_add = /** @type {(inputs: Passkey_AddInputs) => LocalizedString} */ () => {

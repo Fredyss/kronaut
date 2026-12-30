@@ -1,5 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Account_LogoutInputs */
+/** @typedef {{}} Account_Logout_CodesInputs */
 /** @typedef {{}} Account_MenuInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Analytics_As_OfInputs */
 /** @typedef {{ metric: NonNullable<unknown> }} Analytics_MetricInputs */
@@ -228,11 +229,13 @@
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_Factor_UnsureInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
+/** @typedef {{}} Login_Password_UnsureInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
 /** @typedef {{}} Login_SubmitInputs */
 /** @typedef {{}} Login_SubmittingInputs */
@@ -467,6 +470,10 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const account_logout = /** @type {(inputs: Account_LogoutInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odhlásiť sa`)
+};
+
+export const account_logout_codes = /** @type {(inputs: Account_Logout_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nové záložné kódy ešte nemáte uložené. Najprv si ich uložte a potom sa odhláste.`)
 };
 
 export const account_menu = /** @type {(inputs: Account_MenuInputs) => LocalizedString} */ () => {
@@ -1414,6 +1421,10 @@ export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`E-mail`)
 };
 
+export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Počas zmeny druhého kroku ste boli odhlásení, takže zmena už možno platí. Prihláste sa znova a pozrite sa do nastavení v časti Účet. Ak tam máte druhý krok nastavený, vytvorte si nové záložné kódy, lebo tie staré už nemusia fungovať.`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`alebo`)
 };
@@ -1432,6 +1443,10 @@ export const login_password = /** @type {(inputs: Login_PasswordInputs) => Local
 
 export const login_password_set = /** @type {(inputs: Login_Password_SetInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Heslo je nastavené. Teraz sa ním môžete prihlásiť.`)
+};
+
+export const login_password_unsure = /** @type {(inputs: Login_Password_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Počas ukladania nového hesla ste boli odhlásení, takže nové heslo už možno platí. Prihláste sa novým heslom. Ak to nepôjde, použite staré.`)
 };
 
 export const login_session_expired = /** @type {(inputs: Login_Session_ExpiredInputs) => LocalizedString} */ () => {

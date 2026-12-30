@@ -5,6 +5,7 @@ import { isLocale, localeName, locales } from './i18n.ts';
 interface LocaleSelectProps {
   readonly id: string;
   readonly 'aria-describedby'?: string;
+  readonly disabled?: boolean;
 }
 
 export function LocaleSelect(props: LocaleSelectProps) {

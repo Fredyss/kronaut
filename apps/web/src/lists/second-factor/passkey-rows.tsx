@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/account.ts';
 import { usePasskeyPlace } from './choose-step.tsx';
+import type { Codes, OnChanged } from './factor-change.ts';
 import { Panel, SetUpLinkTo } from './panel.tsx';
 import {
   type Passkey,
@@ -15,7 +16,7 @@ import {
 } from './passkey-requests.ts';
 import { PASSKEY_NAME_MAX } from './passkey-step.tsx';
 import { ProofForm } from './proof-form.tsx';
-import { type Codes, proofProblem } from './requests.ts';
+import { proofProblem } from './requests.ts';
 import { AfterRemoval, whatIsLeft } from './what-is-left.tsx';
 
 type Factor = Me['secondFactor'];
@@ -59,16 +60,18 @@ function RenameForm({ passkey, onClose }: FormProps) {
   );
 }
 
-interface RemoveFormProps extends FormProps {
+interface RemoveFormProps extends FormProps, OnChanged<Codes> {
   readonly left: Factor['state'];
-  onRemoved(codes: Codes): void;
 }
 
-function RemoveForm({ passkey, left, onRemoved, onClose }: RemoveFormProps) {
-  const remove = useRemovePasskey(passkey.id, (codes) => {
-    toast(m.passkey_removed());
-    onClose();
-    onRemoved(codes);
+function RemoveForm({ passkey, left, onCodes, onLost, onClose }: RemoveFormProps) {
+  const remove = useRemovePasskey(passkey.id, {
+    onCodes: (codes) => {
+      toast(m.passkey_removed());
+      onClose();
+      onCodes(codes);
+    },
+    onLost,
   });
   return (
     <ProofForm
@@ -95,13 +98,12 @@ function useDescription({ state, createdAt, lastUsedAt, synced }: Passkey): stri
   ].join(' · ');
 }
 
-interface RowProps {
+interface RowProps extends OnChanged<Codes> {
   readonly passkey: Passkey;
   readonly factor: Factor;
-  onRemoved(codes: Codes): void;
 }
 
-function PasskeyRow({ passkey, factor, onRemoved }: RowProps) {
+function PasskeyRow({ passkey, factor, ...changed }: RowProps) {
   const [open, setOpen] = useState<'rename' | 'remove' | null>(null);
   const description = useDescription(passkey);
   const close = () => setOpen(null);
@@ -129,7 +131,7 @@ function PasskeyRow({ passkey, factor, onRemoved }: RowProps) {
             </Button>
           </div>
         ) : (
-          <RemoveForm passkey={passkey} left={left} onRemoved={onRemoved} onClose={close} />
+          <RemoveForm passkey={passkey} left={left} {...changed} onClose={close} />
         )}
       </Panel>
     );
@@ -162,7 +164,7 @@ function PasskeyRow({ passkey, factor, onRemoved }: RowProps) {
   );
 }
 
-export function PasskeyRows({ factor, onRemoved }: Omit<RowProps, 'passkey'>) {
+export function PasskeyRows({ factor, ...changed }: Omit<RowProps, 'passkey'>) {
   const { data, error } = usePasskeys();
   const { why, isChecking } = usePasskeyPlace();
   const none = factor.passkeys.counting + factor.passkeys.stale === 0;
@@ -174,7 +176,7 @@ export function PasskeyRows({ factor, onRemoved }: Omit<RowProps, 'passkey'>) {
         {why === null && !isChecking ? <SetUpLinkTo add="passkey" label={m.passkey_add()} /> : null}
       </SettingsRow>
       {data?.items.map((passkey) => (
-        <PasskeyRow key={passkey.id} passkey={passkey} factor={factor} onRemoved={onRemoved} />
+        <PasskeyRow key={passkey.id} passkey={passkey} factor={factor} {...changed} />
       ))}
     </>
   );

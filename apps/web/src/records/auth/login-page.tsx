@@ -19,22 +19,20 @@ import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { AuthLayout } from './auth-layout.tsx';
 import type { CodeRequest } from './code-step.tsx';
+import type { LoginReason } from './login-search.ts';
 import { safeNext } from './next.ts';
 import { PasskeySignIn } from './passkey-sign-in.tsx';
 import { passkeysWorkHere } from './passkey-support.ts';
-
-export interface LoginSearch {
-  readonly next?: string;
-  readonly reason?: 'expired' | 'password_set';
-}
 
 const route = getRouteApi('/login');
 const CodeStep = lazy(() =>
   import('./code-step.tsx').then((module) => ({ default: module.CodeStep })),
 );
 
-function notice(reason: LoginSearch['reason']): string | null {
+function notice(reason: LoginReason | undefined): string | null {
   if (reason === 'expired') return m.login_session_expired();
+  if (reason === 'factor_unsure') return m.login_factor_unsure();
+  if (reason === 'password_unsure') return m.login_password_unsure();
   if (reason === 'password_set') return m.login_password_set();
   return null;
 }

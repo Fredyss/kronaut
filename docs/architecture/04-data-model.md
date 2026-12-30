@@ -50,6 +50,7 @@
   - **Restores:** `instance_mark_restored()` gives every closed workspace its 7 days again, so a copy under another instance id does too (ADR-0116). `instance_state.deletion_log_id`, set once through `instance_set_deletion_log`, names the server's first deletion log.
   - **Webhooks:** `sweep_due_webhook_deliveries` leaves out closed workspaces.
   - **Channels:** the broker reads `id` and `deletion_requested_at` of the current workspace, so that it ends a channel only once the 7 days are over.
+- `0087_missing_second_factor`: `second_factor_missing` also lists an owner whose workspace is closed. An owner can undo the closing, so they must have a second factor all along.
 
 **Conventions**
 

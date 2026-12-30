@@ -1,5 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Account_LogoutInputs */
+/** @typedef {{}} Account_Logout_CodesInputs */
 /** @typedef {{}} Account_MenuInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Analytics_As_OfInputs */
 /** @typedef {{ metric: NonNullable<unknown> }} Analytics_MetricInputs */
@@ -228,11 +229,13 @@
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_Factor_UnsureInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
+/** @typedef {{}} Login_Password_UnsureInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
 /** @typedef {{}} Login_SubmitInputs */
 /** @typedef {{}} Login_SubmittingInputs */
@@ -467,6 +470,10 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const account_logout = /** @type {(inputs: Account_LogoutInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sign out`)
+};
+
+export const account_logout_codes = /** @type {(inputs: Account_Logout_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your new recovery codes aren't saved yet. Save them first, then sign out.`)
 };
 
 export const account_menu = /** @type {(inputs: Account_MenuInputs) => LocalizedString} */ () => {
@@ -1404,6 +1411,10 @@ export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Email`)
 };
 
+export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your second step was being changed, so the change may be done already. Sign in again and look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`or`)
 };
@@ -1422,6 +1433,10 @@ export const login_password = /** @type {(inputs: Login_PasswordInputs) => Local
 
 export const login_password_set = /** @type {(inputs: Login_Password_SetInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your password is set. Sign in with it now.`)
+};
+
+export const login_password_unsure = /** @type {(inputs: Login_Password_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your new password was being saved, so it may work already. Sign in with the new password. If that fails, use the old one.`)
 };
 
 export const login_session_expired = /** @type {(inputs: Login_Session_ExpiredInputs) => LocalizedString} */ () => {

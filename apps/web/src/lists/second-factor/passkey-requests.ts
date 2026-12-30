@@ -9,17 +9,19 @@ import {
 } from '@kronaut/sdk';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import {
-  detailCodes,
-  errorCode,
-  errorStatus,
-  isAmbiguous,
-  isUnauthenticated,
-} from '../../base/api/errors.ts';
+import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
+import { LostAnswer, useSendChange } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../i18n/account.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
-import { type Codes, PASSKEYS_KEY, STORES_FACTOR, useRefresh } from './requests.ts';
+import {
+  type Codes,
+  type OnChanged,
+  PASSKEYS_KEY,
+  useFactorChange,
+  useRefresh,
+  whenLost,
+} from './factor-change.ts';
 
 export type Passkey = AuthPasskeysResponse['items'][number];
 export type NewPasskeyOptions = AuthPasskeyOptionsResponse['options'];
@@ -46,10 +48,8 @@ function isExpired(error: unknown): boolean {
   );
 }
 
-// Whether the passkey is stored is unknown. The challenge doesn't name it, so trying again with the same one would make
-// the device replace it with a key that Kronaut refuses.
-class LostAnswer extends Error {}
-
+// A challenge doesn't name a passkey that was stored after it was made. So trying again with the same one after a lost
+// answer would make the device replace that passkey with a key that Kronaut refuses.
 function restartReason(error: unknown): string | null {
   if (error instanceof LostAnswer) return m.passkey_maybe_made();
   return isExpired(error) ? m.factor_setup_expired() : null;
@@ -91,27 +91,20 @@ interface MakePasskey {
 
 export function useMakePasskey({ onMade, onRestart }: MakePasskey) {
   const client = useApiClient();
-  const refresh = useRefresh();
-  return useMutation({
-    gcTime: 0,
-    mutationKey: STORES_FACTOR,
-    mutationFn: async ({ name, options }: Wanted) => {
+  const sendChange = useSendChange('factor');
+  return useFactorChange({
+    send: async ({ name, options }: Wanted) => {
       const { makePasskey } = await import('../../records/auth/passkey-browser.ts');
       const asked = options ?? (await authPasskeyOptions({ client, body: {} })).data.options;
       const passkey = await makePasskey(asked);
-      try {
-        return (await authPasskeyAdd({ client, body: { passkey, name } })).data.recoveryCodes;
-      } catch (error) {
-        throw isAmbiguous(error) ? new LostAnswer() : error;
-      }
+      const added = await sendChange(() => authPasskeyAdd({ client, body: { passkey, name } }));
+      return added.data.recoveryCodes;
     },
-    onSuccess: onMade,
-    // Not on the call: a refresh can take the form away before the call would hear of it.
-    onError: (error) => {
+    onCodes: onMade,
+    onFailed: (error) => {
       const reason = restartReason(error);
       if (reason !== null) onRestart(reason);
     },
-    onSettled: refresh,
   });
 }
 
@@ -128,14 +121,14 @@ export function useRenamePasskey(id: string, onRenamed: () => void) {
   });
 }
 
-export function useRemovePasskey(id: string, onRemoved: (codes: Codes) => void) {
+export function useRemovePasskey(id: string, { onCodes, onLost }: OnChanged<Codes>) {
   const client = useApiClient();
-  const refresh = useRefresh();
-  return useMutation({
-    gcTime: 0,
-    mutationFn: async (body: Proof) =>
-      (await authPasskeyRemove({ client, path: { passkeyId: id }, body })).data.recoveryCodes,
-    onSuccess: onRemoved,
-    onSettled: refresh,
+  const sendChange = useSendChange('factor');
+  return useFactorChange({
+    send: async (body: Proof) =>
+      (await sendChange(() => authPasskeyRemove({ client, path: { passkeyId: id }, body }))).data
+        .recoveryCodes,
+    onCodes,
+    onFailed: whenLost(onLost),
   });
 }

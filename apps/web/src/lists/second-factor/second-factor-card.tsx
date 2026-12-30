@@ -2,18 +2,23 @@ import { Button, SettingsCard, SettingsRow, toast } from '@kronaut/ui';
 import { useState } from 'react';
 import type { Me } from '../../base/api/me.ts';
 import { m } from '../../i18n/account.ts';
+import type { Codes, OnChanged } from './factor-change.ts';
 import { MailLink } from './mail-link.tsx';
 import { Panel, SetUpLinkTo } from './panel.tsx';
 import { PasskeyRows } from './passkey-rows.tsx';
 import { ProofForm } from './proof-form.tsx';
 import { RecoveryCodes } from './recovery-codes.tsx';
-import { type Codes, proofProblem, useRemoveApp, useRenewCodes } from './requests.ts';
+import { proofProblem, useRemoveApp, useRenewCodes } from './requests.ts';
 import { AfterRemoval, whatIsLeft } from './what-is-left.tsx';
 
 type Factor = Me['secondFactor'];
 
-function RenewForm({ onCodes, onClose }: { onCodes(codes: Codes): void; onClose(): void }) {
-  const renew = useRenewCodes(onCodes);
+interface FormProps extends OnChanged<Codes> {
+  onClose(): void;
+}
+
+function RenewForm({ onCodes, onLost, onClose }: FormProps) {
+  const renew = useRenewCodes({ onCodes, onLost });
   return (
     <ProofForm
       submitLabel={m.factor_renew()}
@@ -27,17 +32,18 @@ function RenewForm({ onCodes, onClose }: { onCodes(codes: Codes): void; onClose(
   );
 }
 
-interface RemoveFormProps {
+interface RemoveFormProps extends FormProps {
   readonly left: Factor['state'];
-  onRemoved(codes: Codes): void;
-  onClose(): void;
 }
 
-function RemoveForm({ left, onRemoved, onClose }: RemoveFormProps) {
-  const remove = useRemoveApp((codes) => {
-    toast(m.factor_removed());
-    onClose();
-    onRemoved(codes);
+function RemoveForm({ left, onCodes, onLost, onClose }: RemoveFormProps) {
+  const remove = useRemoveApp({
+    onCodes: (codes) => {
+      toast(m.factor_removed());
+      onClose();
+      onCodes(codes);
+    },
+    onLost,
   });
   return (
     <ProofForm
@@ -72,12 +78,11 @@ function AbsentRows({ setupUntil }: { readonly setupUntil: string | null }) {
   );
 }
 
-interface RowsProps {
+interface RowsProps extends OnChanged<Codes> {
   readonly factor: Factor;
-  onCodes(codes: Codes): void;
 }
 
-function RemoveRow({ factor, onCodes }: RowsProps) {
+function RemoveRow({ factor, ...changed }: RowsProps) {
   const [open, setOpen] = useState(false);
   if (factor.needed && factor.passkeys.counting === 0) {
     return (
@@ -90,7 +95,7 @@ function RemoveRow({ factor, onCodes }: RowsProps) {
   if (open) {
     return (
       <Panel>
-        <RemoveForm left={left} onRemoved={onCodes} onClose={() => setOpen(false)} />
+        <RemoveForm left={left} {...changed} onClose={() => setOpen(false)} />
       </Panel>
     );
   }
@@ -103,12 +108,12 @@ function RemoveRow({ factor, onCodes }: RowsProps) {
   );
 }
 
-function CodesRow({ factor, onCodes }: RowsProps) {
+function CodesRow({ factor, ...changed }: RowsProps) {
   const [open, setOpen] = useState(false);
   if (open) {
     return (
       <Panel>
-        <RenewForm onCodes={onCodes} onClose={() => setOpen(false)} />
+        <RenewForm {...changed} onClose={() => setOpen(false)} />
       </Panel>
     );
   }
@@ -129,23 +134,28 @@ function appText(totp: Factor['totp']): string {
   return totp === 'on' ? m.factor_app_on() : m.factor_app_off();
 }
 
-function PresentRows({ factor, onCodes }: RowsProps) {
+function PresentRows({ factor, ...changed }: RowsProps) {
   const { totp } = factor;
   return (
     <>
-      <PasskeyRows factor={factor} onRemoved={onCodes} />
+      <PasskeyRows factor={factor} {...changed} />
       <SettingsRow label={m.factor_app()} description={appText(totp)}>
         <SetUpLinkTo add="app" label={totp === 'none' ? m.factor_set_up() : m.factor_replace()} />
       </SettingsRow>
-      {totp === 'none' ? null : <RemoveRow factor={factor} onCodes={onCodes} />}
-      <CodesRow factor={factor} onCodes={onCodes} />
+      {totp === 'none' ? null : <RemoveRow factor={factor} {...changed} />}
+      <CodesRow factor={factor} {...changed} />
     </>
   );
 }
 
 export function SecondFactorCard({ factor }: { readonly factor: Factor }) {
-  // Held here, because the row whose change made them can be gone when they arrive.
+  // Both are held here, because the row whose change made them can be gone when the answer is there.
   const [codes, setCodes] = useState<Codes>(null);
+  const [isUnsure, setIsUnsure] = useState(false);
+  const onCodes = (made: Codes) => {
+    setIsUnsure(false);
+    setCodes(made);
+  };
   const content = () => {
     if (codes !== null) {
       return (
@@ -155,7 +165,18 @@ export function SecondFactorCard({ factor }: { readonly factor: Factor }) {
       );
     }
     if (factor.state === 'none') return <AbsentRows setupUntil={factor.setupUntil} />;
-    return <PresentRows factor={factor} onCodes={setCodes} />;
+    return <PresentRows factor={factor} onCodes={onCodes} onLost={() => setIsUnsure(true)} />;
   };
-  return <SettingsCard title={m.factor_card_title()}>{content()}</SettingsCard>;
+  return (
+    <SettingsCard title={m.factor_card_title()}>
+      {isUnsure ? (
+        <Panel>
+          <p role="alert" className="text-destructive text-sm">
+            {m.factor_change_unsure()}
+          </p>
+        </Panel>
+      ) : null}
+      {content()}
+    </SettingsCard>
+  );
 }

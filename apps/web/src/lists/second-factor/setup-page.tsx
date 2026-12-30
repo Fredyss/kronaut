@@ -8,11 +8,12 @@ import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { AppStart, PasskeyStart } from './add-start.tsx';
 import { ChooseStep, type Kind, LaterButton, nextStep, usePasskeyPlace } from './choose-step.tsx';
+import type { Codes } from './factor-change.ts';
 import { MailLink } from './mail-link.tsx';
 import type { NewPasskeyOptions } from './passkey-requests.ts';
 import { PasskeyStep } from './passkey-step.tsx';
 import { RecoveryCodes } from './recovery-codes.tsx';
-import { type Codes, type StartedSetup, useIsStoring } from './requests.ts';
+import type { StartedSetup } from './requests.ts';
 import { ScanStep } from './scan-step.tsx';
 
 const route = getRouteApi('/signed-in/second-factor');
@@ -74,22 +75,14 @@ function LostDevice({ onDone }: { onDone(): void }) {
   );
 }
 
-// The kind in the address, except while a factor is being stored: its form stays until the answer is there, also when
-// the person goes back, because the recovery codes in it are shown only once.
-function useKind(): Kind | undefined {
-  const { add } = route.useSearch();
-  const isStoring = useIsStoring();
-  const [kind, setKind] = useState(add);
-  if (!isStoring && kind !== add) setKind(add);
-  return kind;
-}
-
 function useSteps(before: Me['secondFactor'], add: Kind | undefined) {
   const navigate = useNavigate();
   const [kept, setStep] = useState(START);
   const isOpen = useIsOpen();
-  const leave = () =>
-    void navigate({ to: before.state === 'none' ? '/' : '/settings/account', replace: true });
+  const leave = () => {
+    const to = before.state === 'none' ? '/' : '/settings/account';
+    void navigate({ to, replace: true, ignoreBlocker: true });
+  };
   const restart = (reason: string) => setStep({ name: 'start', reason });
   const finish = (kind: Kind, codes: Codes) => {
     if (!isOpen.current) return;
@@ -127,7 +120,7 @@ function Steps({ before, add }: StepsProps) {
         <ScanStep
           started={step.started}
           onCodes={(codes) => finish('app', codes)}
-          onExpired={() => restart(m.factor_setup_expired())}
+          onRestart={restart}
         />
       );
     case 'passkey':
@@ -177,7 +170,7 @@ export function SecondFactorPage() {
   const factor = useQuery(meQuery(client)).data?.secondFactor;
   // What the account had when the page opened: finishing the setup changes it under the page.
   const [before, setBefore] = useState(factor);
-  const add = useKind();
+  const { add } = route.useSearch();
   if (before === undefined) {
     if (factor !== undefined) setBefore(factor);
     return null;

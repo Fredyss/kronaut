@@ -44,6 +44,7 @@ interface Mounted {
   readonly items?: readonly object[];
   readonly host?: string | null;
   readonly replies?: Replies;
+  readonly me?: () => Response | undefined;
   readonly list?: () => Response | Promise<Response>;
   readonly strict?: boolean;
 }
@@ -62,9 +63,14 @@ export function openPage(
   path: string,
   { factor, items = [], host = 'k.example.test', ...rest }: Mounted,
 ) {
-  const { replies, strict = false, list = () => Response.json({ host, items }) } = rest;
+  const {
+    replies,
+    me = () => undefined,
+    strict = false,
+    list = () => Response.json({ host, items }),
+  } = rest;
   const sent: { readonly path: string; readonly body: unknown }[] = [];
-  let current = factor;
+  let current: Factor | null = factor;
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
@@ -77,6 +83,9 @@ export function openPage(
       }
       if (url === 'passkeys') return await list();
       if (url !== '/v1/me') return failure(404, 'not_found');
+      const instead = me();
+      if (instead !== undefined) return instead;
+      if (current === null) return failure(401, 'unauthenticated');
       return Response.json({
         user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
         secondFactor: current,
@@ -89,7 +98,7 @@ export function openPage(
   const { router, queryClient } = createApp(client, history);
   const app = <App router={router} queryClient={queryClient} client={client} />;
   render(strict ? <StrictMode>{app}</StrictMode> : app);
-  const become = (next: Factor) => {
+  const become = (next: Factor | null) => {
     current = next;
   };
   return { history, sent, become };

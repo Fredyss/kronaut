@@ -110,7 +110,7 @@ export function ProofForm({ children, onCancel, ...rest }: ProofFormProps) {
   const [picked, setPicked] = useState<Way | null>(null);
   const way = wayOf(ways, picked);
   const cancel = (
-    <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+    <Button type="button" size="sm" variant="ghost" disabled={rest.pending} onClick={onCancel}>
       {m.inbox_cancel()}
     </Button>
   );

@@ -1,6 +1,7 @@
 import { Button, Input, Label } from '@kronaut/ui';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../i18n/account.ts';
+import type { Codes } from './factor-change.ts';
 import {
   makeProblem,
   type NewPasskeyOptions,
@@ -8,7 +9,6 @@ import {
   useMakePasskey,
   usePasskeys,
 } from './passkey-requests.ts';
-import type { Codes } from './requests.ts';
 
 export const PASSKEY_NAME_MAX = 60;
 

@@ -9,6 +9,7 @@ import { isUnauthenticated } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
+import { useIsHeld } from '../../base/ui/use-stay.ts';
 import { RestorePauseNotice } from '../../records/restore-pause/notice.tsx';
 import { ThemeToggle } from '../../records/theme/theme.tsx';
 import { NoWorkspace } from './no-workspace.tsx';
@@ -22,6 +23,7 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
   const client = useApiClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const isHeld = useIsHeld();
   const logout = useMutation({
     mutationFn: () => authLogout({ client }),
     onSuccess: async () => {
@@ -64,7 +66,9 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
             variant="outline"
             size="sm"
             disabled={logout.isPending}
-            onClick={() => logout.mutate()}
+            onClick={() =>
+              isHeld ? toast(m.account_logout_codes(), 'destructive') : logout.mutate()
+            }
           >
             {m.account_logout()}
           </Button>

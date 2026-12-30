@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   APP,
+  alertText,
   BOTH,
   CODES,
   click,
@@ -71,6 +72,39 @@ describe('the passkeys on the account page (AUTH-07)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
     await click('Done');
     expect(await screen.findByText(/^You have no passkey yet/)).toBeTruthy();
+  });
+
+  it("can't be left while one is being removed, because the answer can hold codes", async () => {
+    const held = Promise.withResolvers<Response>();
+    const { history, sent } = openPage('/settings/account', {
+      ...{ factor: BOTH, items: [PHONE] },
+      replies: { 'passkeys/pky_1/remove': () => held.promise },
+    });
+    await click('Remove Phone');
+    await click('Remove');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove'));
+    await act(async () => history.push('/'));
+    expect(history.location.pathname).toBe('/settings/account');
+    held.resolve(Response.json({ recoveryCodes: CODES }));
+    expect(await screen.findByText(CODES[0] ?? '')).toBeTruthy();
+  });
+
+  it('says that it may be gone when the answer got lost, also once its row is gone', async () => {
+    const items = [PHONE];
+    const { become } = openPage('/settings/account', {
+      ...{ factor: BOTH, items },
+      replies: {
+        'passkeys/pky_1/remove': () => {
+          items.length = 0;
+          become(APP);
+          return failure(500, 'internal');
+        },
+      },
+    });
+    await click('Remove Phone');
+    await click('Remove');
+    expect(await screen.findByText(/^You have no passkey yet/)).toBeTruthy();
+    expect(await alertText()).toMatch(/^Kronaut couldn't confirm this change/);
   });
 
   it('keeps the last one of a person whose role needs it', async () => {

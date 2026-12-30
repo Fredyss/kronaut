@@ -100,7 +100,6 @@ const LAZY: Readonly<Record<string, Budget>> = {
     '6 KB',
   ],
   'passkey prompt JS': [['passkey-browser', 'passkey-prompt'], '3 KB'],
-  'running mutations JS': ['useMutationState', '1 KB'],
   'sign-in code JS': [['code-step', 'code-field'], '3 KB'],
   'content warnings and delay JS': [['content-warnings', 'minutes'], '1 KB'],
   'TikTok consent JS': ['consent', '4 KB'],

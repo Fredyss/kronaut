@@ -192,6 +192,17 @@ describe('removing a passkey (AUTH-07)', () => {
     expect(await noticesOf(rig, who.id)).toEqual([]);
   });
 
+  it('keeps the last one of an owner whose workspace is closed', async () => {
+    const who = await withPasskey();
+    const workspaceId = await provisionTestWorkspace(rig.db, who.id, `${who.label}-agency`);
+    const closed = await rig.rows(sql`update workspaces set deletion_requested_at = now()
+                                       where id = ${workspaceId} returning id`);
+    expect(closed).toHaveLength(1);
+    const body = await proof(who.cookie, who.passkey);
+    await expectKept(await remove(who.cookie, who.passkey, body));
+    expect(await passkeysOf(rig.root, who.id)).toHaveLength(1);
+  });
+
   it('lets that person remove either one while the other works', async () => {
     const first = await withBoth();
     await provisionTestWorkspace(rig.db, first.id, `${first.label}-agency`);

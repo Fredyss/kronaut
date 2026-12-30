@@ -5,6 +5,7 @@ import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } fr
 import { useApiClient } from '../../base/api/client.ts';
 import { errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
 import { ME_KEY } from '../../base/api/me.ts';
+import { LostAnswer, useSendChange } from '../../base/api/session-change.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as accountText } from '../../i18n/account.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
@@ -23,10 +24,11 @@ interface Problems {
   readonly current?: string;
   readonly next?: string;
   readonly repeat?: string;
-  readonly passkey?: string;
+  readonly form?: string;
 }
 
 function serverProblems(error: unknown, coded: boolean): Problems | null {
+  if (error instanceof LostAnswer) return { form: accountText.account_password_unsure() };
   if (errorStatus(error) !== 422) return null;
   for (const { path, code } of errorDetails(error)) {
     if (path === 'body.currentPassword' && code === 'incorrect') {
@@ -36,7 +38,7 @@ function serverProblems(error: unknown, coded: boolean): Problems | null {
           : accountText.account_password_incorrect(),
       };
     }
-    if (path === 'body.passkey') return { passkey: m.reauth_passkey_failed() };
+    if (path === 'body.passkey') return { form: m.reauth_passkey_failed() };
     const policy = path === 'body.newPassword' ? policyMessage(code) : null;
     if (policy !== null) return { next: policy };
   }
@@ -108,9 +110,11 @@ function useChangePassword(
   const client = useApiClient();
   const queryClient = useQueryClient();
   const prompt = usePasskeyPrompt();
+  const sendChange = useSendChange('password');
   const change = useMutation({
     gcTime: 0,
-    mutationFn: (body: AuthPasswordChangeData['body']) => authPasswordChange({ client, body }),
+    mutationFn: (body: AuthPasswordChangeData['body']) =>
+      sendChange(() => authPasswordChange({ client, body })),
     onSuccess: () => {
       toast(accountText.account_password_changed());
       onDone();
@@ -131,7 +135,7 @@ function useChangePassword(
     }
     prompt.mutate(undefined, {
       onSuccess: (proof) => change.mutate({ newPassword, ...proof }),
-      onError: () => onProblems({ passkey: m.reauth_passkey_failed() }),
+      onError: () => onProblems({ form: m.reauth_passkey_failed() }),
     });
   };
   return { isPending: change.isPending || prompt.isPending, send };
@@ -224,9 +228,9 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
         error={problems.repeat}
         onChange={form.setRepeat}
       />
-      {problems.passkey === undefined ? null : (
+      {problems.form === undefined ? null : (
         <p role="alert" className="text-destructive text-sm">
-          {problems.passkey}
+          {problems.form}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

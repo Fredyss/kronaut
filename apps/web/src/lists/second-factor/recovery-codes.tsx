@@ -1,5 +1,6 @@
 import { Button, toast } from '@kronaut/ui';
 import { useEffect, useRef, useState } from 'react';
+import { useStayWhile } from '../../base/ui/use-stay.ts';
 import { m } from '../../i18n/account.ts';
 
 const FILE_NAME = 'kronaut-recovery-codes.txt';
@@ -29,6 +30,8 @@ interface RecoveryCodesProps {
 
 export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
   const [saved, setSaved] = useState(false);
+  const [wasHeld, setWasHeld] = useState(false);
+  useStayWhile(!saved, () => setWasHeld(true));
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   const text = `${codes.join('\n')}\n`;
@@ -51,6 +54,11 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
           {m.factor_download()}
         </Button>
       </div>
+      {wasHeld && !saved ? (
+        <p role="alert" className="text-destructive text-sm">
+          {m.factor_codes_first()}
+        </p>
+      ) : null}
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
