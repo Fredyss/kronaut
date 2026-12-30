@@ -17,11 +17,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import { useLocaleChoice } from '../../base/api/locale-choice.ts';
 import { loadLocale } from '../../base/locale/i18n.ts';
-import { COLD, warmUp } from '../../composer/compose/testing.tsx';
+import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 import { chooseTheme } from '../../records/theme/theme.tsx';
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   chooseTheme('system');
 });
 
@@ -184,11 +185,22 @@ describe('language', () => {
     expect(sent).toEqual([{ method: 'PATCH', path: '/v1/me', body: { locale: 'sk' } }]);
   });
 
-  it('switches back and says so when saving fails', async () => {
-    mount('/settings/account', () => failure(500, 'internal'));
-    const select = within(await region('Preferences')).getByLabelText('Language');
-    fireEvent.change(select, { target: { value: 'sk' } });
-    expect(await screen.findByText('Jazyk sa neuložil. Skúste to znova.')).toBeDefined();
+  it('says so when saving fails, and the old one comes with the next page', async () => {
+    const { history, sent } = mount('/settings/account', () => failure(500, 'internal'));
+    const choose = async () => {
+      const select = screen.getByLabelText<HTMLSelectElement>(/^(Language|Jazyk)$/);
+      fireEvent.change(select, { target: { value: 'sk' } });
+      expect(await screen.findByText('Jazyk sa neuložil. Skúste to znova.')).toBeDefined();
+    };
+    await region('Preferences');
+    await choose();
+    const saved = screen.getByLabelText<HTMLSelectElement>('Jazyk');
+    await waitFor(() => expect(saved.value).toBe('en'));
+    clearToasts();
+    await choose();
+    expect(sent).toHaveLength(2);
+    expect(screen.getByRole('heading', { name: 'Nastavenia', level: 1 })).toBeDefined();
+    act(() => history.push('/settings/notifications'));
     expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeDefined();
     await waitFor(() => expect(document.documentElement.lang).toBe('en'));
   });
@@ -264,6 +276,15 @@ describe('password', () => {
     ]);
     expect(within(card).queryByLabelText('Current password')).toBeNull();
     expect(within(card).getByRole('button', { name: 'Change password' })).toBeDefined();
+  });
+
+  it('says that the new password may work already when the answer got lost', async () => {
+    mount('/settings/account', () => failure(502, 'internal'));
+    const card = await openPasswordForm();
+    fill(card, 'old password', 'a much longer secret');
+    expect((await within(card).findByRole('alert')).textContent).toMatch(
+      /^Kronaut couldn't confirm the change/,
+    );
   });
 
   it('shows a wrong current password on its field', async () => {

@@ -19,6 +19,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { useLinkToken } from '../../records/auth/link-token.ts';
+import { ASK } from './factor-change.ts';
 
 function openProblem(error: unknown): string {
   if (detailCodes(error).includes('incorrect')) return settingsText.factor_link_wrong_password();
@@ -31,7 +32,7 @@ function PasswordForm({ token }: { readonly token: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const open = useMutation({
-    gcTime: 0,
+    ...ASK,
     mutationFn: async (password: string) => {
       await authSetupLinkOpen({ client, body: { token, password } });
     },

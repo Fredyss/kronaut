@@ -2,6 +2,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Account_LogoutInputs */
+/** @typedef {{}} Account_Logout_CodesInputs */
 /** @typedef {{}} Account_MenuInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Analytics_As_OfInputs */
 /** @typedef {{ metric: NonNullable<unknown> }} Analytics_MetricInputs */
@@ -54,6 +55,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_TitleInputs */
 /** @typedef {{}} Calendar_UntitledInputs */
 /** @typedef {{}} Calendar_View_DayInputs */
+/** @typedef {{}} Change_WaitInputs */
 /** @typedef {{}} Channel_Status_ActiveInputs */
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
@@ -221,6 +223,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Changes_UnsureInputs */
 /** @typedef {{}} Login_Code_App_HintInputs */
 /** @typedef {{}} Login_Code_App_OffInputs */
 /** @typedef {{}} Login_Code_App_Off_SessionInputs */
@@ -237,11 +240,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_Factor_UnsureInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
+/** @typedef {{}} Login_Password_UnsureInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
 /** @typedef {{}} Login_SubmitInputs */
 /** @typedef {{}} Login_SubmittingInputs */
@@ -491,6 +496,21 @@ export const account_logout = /** @type {((inputs?: Account_LogoutInputs, option
 	if (locale === "sk") return __sk.account_logout(inputs)
 	if (locale === "cs") return __cs.account_logout(inputs)
 	return __en.account_logout(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your new recovery codes aren't saved yet. Save them first, then sign out." |
+*
+* @param {Account_Logout_CodesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_logout_codes = /** @type {((inputs?: Account_Logout_CodesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Logout_CodesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_logout_codes(inputs)
+	if (locale === "cs") return __cs.account_logout_codes(inputs)
+	return __en.account_logout_codes(inputs)
 });
 /**
 * | output |
@@ -1285,6 +1305,21 @@ export const calendar_view_day = /** @type {((inputs?: Calendar_View_DayInputs, 
 	if (locale === "sk") return __sk.calendar_view_day(inputs)
 	if (locale === "cs") return __cs.calendar_view_day(inputs)
 	return __en.calendar_view_day(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Wait a moment, your change is still being saved." |
+*
+* @param {Change_WaitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const change_wait = /** @type {((inputs?: Change_WaitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Change_WaitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.change_wait(inputs)
+	if (locale === "cs") return __cs.change_wait(inputs)
+	return __en.change_wait(inputs)
 });
 /**
 * | output |
@@ -3798,6 +3833,21 @@ export const locale_sk = /** @type {((inputs?: Locale_SkInputs, options?: { loca
 /**
 * | output |
 * | --- |
+* | "You were signed out while your password and your second step were being changed, so both changes may be done already. Sign in with the new password, or with ..." |
+*
+* @param {Login_Changes_UnsureInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_changes_unsure = /** @type {((inputs?: Login_Changes_UnsureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Changes_UnsureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_changes_unsure(inputs)
+	if (locale === "cs") return __cs.login_changes_unsure(inputs)
+	return __en.login_changes_unsure(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Open your authenticator app and enter the 6-digit code for Kronaut." |
 *
 * @param {Login_Code_App_HintInputs} inputs
@@ -4038,6 +4088,21 @@ export const login_email = /** @type {((inputs?: Login_EmailInputs, options?: { 
 /**
 * | output |
 * | --- |
+* | "You were signed out while your second step was being changed, so the change may be done already. Sign in again and look in the settings, under Account. If a ..." |
+*
+* @param {Login_Factor_UnsureInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_factor_unsure = /** @type {((inputs?: Login_Factor_UnsureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Factor_UnsureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_factor_unsure(inputs)
+	if (locale === "cs") return __cs.login_factor_unsure(inputs)
+	return __en.login_factor_unsure(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "or" |
 *
 * @param {Login_OrInputs} inputs
@@ -4109,6 +4174,21 @@ export const login_password_set = /** @type {((inputs?: Login_Password_SetInputs
 	if (locale === "sk") return __sk.login_password_set(inputs)
 	if (locale === "cs") return __cs.login_password_set(inputs)
 	return __en.login_password_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You were signed out while your new password was being saved, so it may work already. Sign in with the new password. If that fails, use the old one." |
+*
+* @param {Login_Password_UnsureInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_password_unsure = /** @type {((inputs?: Login_Password_UnsureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Password_UnsureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_password_unsure(inputs)
+	if (locale === "cs") return __cs.login_password_unsure(inputs)
+	return __en.login_password_unsure(inputs)
 });
 /**
 * | output |

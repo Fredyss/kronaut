@@ -23,6 +23,7 @@ import {
 vi.mock('@simplewebauthn/browser', () => ({
   startAuthentication: vi.fn(),
   startRegistration: vi.fn(),
+  WebAuthnAbortService: { cancelCeremony: vi.fn() },
 }));
 
 withPasskeyBrowser();
@@ -63,7 +64,7 @@ describe('adding the first passkey (AUTH-07)', () => {
     await waitFor(() => expect(history.location.pathname).toBe('/'));
   });
 
-  it('stays with its form while it is being stored, so that nobody misses the codes', async () => {
+  it("can't be left while it is being stored, so that nobody misses the codes", async () => {
     const held = Promise.withResolvers<Response>();
     const { history, sent } = openPage('/second-factor', {
       ...{ factor: { ...NONE, ...RIGHT }, strict: true },
@@ -72,10 +73,10 @@ describe('adding the first passkey (AUTH-07)', () => {
     await click(/^Passkey/);
     await click('Create the passkey');
     await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys'));
-    await act(async () => history.back());
-    const later = await screen.findByRole('button', { name: 'Not now' });
+    await act(async () => history.push('/'));
+    expect(history.location.pathname).toBe('/second-factor');
+    const later = screen.getByRole('button', { name: 'Not now' });
     expect((later as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: /^Authenticator app/ })).toBeNull();
     held.resolve(Response.json({ id: 'pky_1', recoveryCodes: CODES }));
     expect(await screen.findByText(CODES[9] ?? '')).toBeTruthy();
   });
@@ -199,23 +200,20 @@ describe('adding a passkey beside another second factor (AUTH-07)', () => {
     expect(usedChallenges()).toEqual(['number 1', 'number 2', 'number 3']);
   });
 
-  it('starts again also when the person went back and forward meanwhile', async () => {
+  it('goes on once it is stored, while the page still loads the new state', async () => {
+    const lists = [Response.json({ host: 'k.example.test', items: [PHONE] })];
+    const never = new Promise<Response>(() => undefined);
     const held = Promise.withResolvers<Response>();
-    const { history } = openPage('/second-factor', {
-      ...{ factor: KEY, items: [PHONE] },
-      replies: { passkeys: () => held.promise, 'passkeys/options': numbered() },
+    const { history } = openPage('/second-factor?add=passkey', {
+      ...{ factor: KEY, list: () => lists.shift() ?? never },
+      replies: { passkeys: () => held.promise },
     });
-    await click(/^Passkey/);
     await click('Continue');
     await click('Create the passkey');
-    await waitFor(() => expect(usedChallenges()).toHaveLength(1));
-    act(() => history.back());
-    act(() => history.forward());
-    await act(async () => held.resolve(failure(502, 'internal')));
-    expect(await alertText()).toMatch(MAYBE_MADE);
-    await click('Continue');
-    await click('Create the passkey');
-    await waitFor(() => expect(usedChallenges()).toEqual(['number 1', 'number 2']));
+    const later = await screen.findByRole('button', { name: 'Not now' });
+    await waitFor(() => expect((later as HTMLButtonElement).disabled).toBe(true));
+    held.resolve(Response.json({ id: 'pky_2', recoveryCodes: null }));
+    await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
   });
 
   it('goes back from the name to the choice, and forward to the same one', async () => {
@@ -242,23 +240,6 @@ describe('adding a passkey beside another second factor (AUTH-07)', () => {
     await click('Create the passkey');
     await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
     expect(sent.filter(({ path }) => path === 'passkeys/options')).toHaveLength(1);
-  });
-
-  it("can't be left while the passkey is being stored, and never pulls a person back", async () => {
-    const held = Promise.withResolvers<Response>();
-    const { history, sent } = openPage('/second-factor?add=passkey', {
-      ...{ factor: KEY, items: [PHONE], replies: { passkeys: () => held.promise } },
-    });
-    await click('Continue');
-    await click('Create the passkey');
-    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys'));
-    const later = screen.getByRole('button', { name: 'Not now' });
-    expect((later as HTMLButtonElement).disabled).toBe(true);
-    act(() => history.push('/'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull());
-    await act(async () => held.resolve(Response.json({ id: 'pky_1', recoveryCodes: null })));
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(history.location.pathname).toBe('/');
   });
 
   it('takes a passkey as proof, and says when there are ten', async () => {

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import type { Me } from '../../base/api/me.ts';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
+import { clearPage } from './testing.tsx';
 
 type Factor = Me['secondFactor'];
 
@@ -97,7 +98,7 @@ warmUp(async () => {
 });
 
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+afterEach(clearPage);
 
 describe('the setup page (AUTH-06)', () => {
   it('goes from the QR code to the recovery codes, which must be saved first', async () => {
@@ -145,7 +146,7 @@ describe('the setup page (AUTH-06)', () => {
     expect(await screen.findByText(SECRET)).toBeTruthy();
   });
 
-  it('keeps the QR code while the app is being stored, and then shows the codes', async () => {
+  it("can't be left while the app is being stored, and then shows the codes", async () => {
     let answer: (response: Response) => void = () => undefined;
     const { history, sent } = mount(
       '/second-factor',
@@ -164,7 +165,8 @@ describe('the setup page (AUTH-06)', () => {
     type('Authenticator code', '123456');
     await click('Turn on');
     await waitFor(() => expect(sent.at(-1)?.path).toBe('totp/confirm'));
-    await act(async () => history.back());
+    await act(async () => history.push('/'));
+    expect(history.location.pathname).toBe('/second-factor');
     expect(screen.getByText(SECRET)).toBeTruthy();
     answer(Response.json({ recoveryCodes: CODES }));
     expect(await screen.findByText(CODES[9] ?? '')).toBeTruthy();
@@ -189,6 +191,22 @@ describe('the setup page (AUTH-06)', () => {
     type('Authenticator code', '222222');
     await click('Turn on');
     expect(await screen.findByText('The setup has expired. Start again.')).toBeTruthy();
+    expect(screen.queryByText(SECRET)).toBeNull();
+  });
+
+  it('says that the app may be on when the answer got lost, and starts again', async () => {
+    mount(
+      '/second-factor?add=app',
+      { ...NONE, ...RIGHT },
+      { 'totp/start': () => Response.json(STARTED) },
+    );
+    await click('Continue');
+    await screen.findByText(SECRET);
+    type('Authenticator code', '123456');
+    await click('Turn on');
+    expect(
+      await screen.findByText(/^Kronaut couldn't confirm that the app was turned/),
+    ).toBeTruthy();
     expect(screen.queryByText(SECRET)).toBeNull();
   });
 
@@ -343,6 +361,50 @@ describe('the account page (AUTH-06)', () => {
     await prove('Remove the app');
     expect(await screen.findByRole('button', { name: 'Email me the link' })).toBeTruthy();
     expect(sent).toEqual([{ path: 'totp/remove', body: PROOF }]);
+  });
+
+  it('says that the app may be gone when the answer got lost, also once its row is gone', async () => {
+    const { become } = mount('/settings/account', ON, {
+      'totp/remove': () => {
+        become({ ...NONE, needed: false });
+        return failure(500, 'internal');
+      },
+    });
+    await click('Remove the app');
+    await prove('Remove the app');
+    expect(await screen.findByRole('button', { name: 'Email me the link' })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/^Kronaut couldn't confirm this change/);
+  });
+
+  it.each([
+    ['the app is being removed', 'Remove the app', 'totp/remove'],
+    ['new codes are being made', 'Make new codes', 'recovery-codes'],
+  ])("can't be left while %s, because the answer can hold codes", async (_what, name, path) => {
+    const held = Promise.withResolvers<Response>();
+    const { history, sent } = mount('/settings/account', ON, { [path]: () => held.promise });
+    await click(name);
+    await prove(name);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await act(async () => history.push('/'));
+    expect(history.location.pathname).toBe('/settings/account');
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect((cancel as HTMLButtonElement).disabled).toBe(true);
+    held.resolve(Response.json({ recoveryCodes: CODES }));
+    expect(await screen.findByText(CODES[9] ?? '')).toBeTruthy();
+  });
+
+  it('says that new recovery codes may be made when their answer got lost', async () => {
+    const answers = [failure(500, 'internal'), Response.json({ recoveryCodes: CODES })];
+    mount('/settings/account', ON, {
+      'recovery-codes': () => answers.shift() ?? failure(500, 'internal'),
+    });
+    await click('Make new codes');
+    await prove('Make new codes');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/^Kronaut couldn't confirm this change/);
+    await prove('Make new codes');
+    expect(await screen.findByText(CODES[9] ?? '')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('offers no removal to a person who needs it', async () => {

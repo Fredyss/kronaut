@@ -1,18 +1,20 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, toast } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
+import { useInterrupted } from '../../base/ui/track-change.ts';
 import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { AppStart, PasskeyStart } from './add-start.tsx';
 import { ChooseStep, type Kind, LaterButton, nextStep, usePasskeyPlace } from './choose-step.tsx';
+import type { Codes } from './factor-change.ts';
 import { MailLink } from './mail-link.tsx';
 import type { NewPasskeyOptions } from './passkey-requests.ts';
 import { PasskeyStep } from './passkey-step.tsx';
 import { RecoveryCodes } from './recovery-codes.tsx';
-import { type Codes, type StartedSetup, useIsStoring } from './requests.ts';
+import type { StartedSetup } from './requests.ts';
 import { ScanStep } from './scan-step.tsx';
 
 const route = getRouteApi('/signed-in/second-factor');
@@ -30,18 +32,6 @@ const START: Step = { name: 'start', reason: null };
 function shownStep(step: Step, add: Kind | undefined): Step {
   if (step.name === 'scan') return add === 'app' ? step : START;
   return step.name === 'passkey' && add !== 'passkey' ? START : step;
-}
-
-// A request that ends after the person has left must not take them away from where they are.
-function useIsOpen() {
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-  return isOpen;
 }
 
 function titleOf(kind: Kind | undefined, before: Me['secondFactor']): string {
@@ -74,25 +64,18 @@ function LostDevice({ onDone }: { onDone(): void }) {
   );
 }
 
-// The kind in the address, except while a factor is being stored: its form stays until the answer is there, also when
-// the person goes back, because the recovery codes in it are shown only once.
-function useKind(): Kind | undefined {
-  const { add } = route.useSearch();
-  const isStoring = useIsStoring();
-  const [kind, setKind] = useState(add);
-  if (!isStoring && kind !== add) setKind(add);
-  return kind;
-}
-
 function useSteps(before: Me['secondFactor'], add: Kind | undefined) {
   const navigate = useNavigate();
-  const [kept, setStep] = useState(START);
-  const isOpen = useIsOpen();
-  const leave = () =>
-    void navigate({ to: before.state === 'none' ? '/' : '/settings/account', replace: true });
+  const wasInterrupted = useInterrupted('factor');
+  const [kept, setStep] = useState<Step>(() =>
+    wasInterrupted ? { name: 'start', reason: m.factor_change_unsure() } : START,
+  );
+  const leave = () => {
+    const to = before.state === 'none' ? '/' : '/settings/account';
+    void navigate({ to, replace: true, ignoreBlocker: true });
+  };
   const restart = (reason: string) => setStep({ name: 'start', reason });
   const finish = (kind: Kind, codes: Codes) => {
-    if (!isOpen.current) return;
     if (codes !== null) return setStep({ name: 'codes', codes });
     if (before.setupUntil !== null) return setStep({ name: 'lost' });
     toast(kind === 'app' ? m.factor_app_added() : m.passkey_added());
@@ -127,7 +110,7 @@ function Steps({ before, add }: StepsProps) {
         <ScanStep
           started={step.started}
           onCodes={(codes) => finish('app', codes)}
-          onExpired={() => restart(m.factor_setup_expired())}
+          onRestart={restart}
         />
       );
     case 'passkey':
@@ -177,7 +160,7 @@ export function SecondFactorPage() {
   const factor = useQuery(meQuery(client)).data?.secondFactor;
   // What the account had when the page opened: finishing the setup changes it under the page.
   const [before, setBefore] = useState(factor);
-  const add = useKind();
+  const { add } = route.useSearch();
   if (before === undefined) {
     if (factor !== undefined) setBefore(factor);
     return null;

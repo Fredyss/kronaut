@@ -6,15 +6,19 @@ import { lazy, Suspense } from 'react';
 import { NotificationsBell } from '../../actions/notifications/bell.tsx';
 import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
+import { withinLimit } from '../../base/api/lost-answer.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
+import { forgetChanges } from '../../base/api/session-change.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
+import { startHold, useHeld } from '../../base/ui/use-stay.ts';
 import { RestorePauseNotice } from '../../records/restore-pause/notice.tsx';
 import { ThemeToggle } from '../../records/theme/theme.tsx';
 import { NoWorkspace } from './no-workspace.tsx';
 import { Rail } from './rail.tsx';
 
 const ACCOUNT_PATH = '/settings/account';
+const LOGOUT_LIMIT_MS = 15_000;
 const SecondFactorBar = lazy(() => import('./second-factor-bar.tsx'));
 
 function AccountMenu({ name, email }: { readonly name: string; readonly email: string | null }) {
@@ -22,14 +26,25 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
   const client = useApiClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const held = useHeld();
+  const leave = async () => {
+    forgetChanges();
+    queryClient.clear();
+    await navigate({ to: '/login', replace: true });
+  };
   const logout = useMutation({
-    mutationFn: () => authLogout({ client }),
-    onSuccess: async () => {
-      queryClient.clear();
-      await navigate({ to: '/login', replace: true });
-    },
-    onError: (error) => {
-      if (!isUnauthenticated(error)) toast(m.error_logout_failed(), 'destructive');
+    // A session that has ended already is what this asks for.
+    meta: { authAttempt: true },
+    // Offline it fails at once, and doesn't sign the person out later.
+    networkMode: 'always',
+    // No sign-in change starts now: its answer would find nobody.
+    onMutate: () => startHold('leaving'),
+    mutationFn: () => withinLimit(authLogout({ client }), LOGOUT_LIMIT_MS),
+    onSettled: (_answer, _error, _values, letGo) => letGo?.(),
+    onSuccess: leave,
+    onError: async (error) => {
+      if (isUnauthenticated(error)) await leave();
+      else toast(m.error_logout_failed(), 'destructive');
     },
   });
   return (
@@ -64,7 +79,11 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
             variant="outline"
             size="sm"
             disabled={logout.isPending}
-            onClick={() => logout.mutate()}
+            onClick={() => {
+              if (held === 'codes') toast(m.account_logout_codes(), 'destructive');
+              else if (held === 'change') toast(m.change_wait());
+              else logout.mutate();
+            }}
           >
             {m.account_logout()}
           </Button>

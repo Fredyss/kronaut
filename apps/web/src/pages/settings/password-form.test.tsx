@@ -21,6 +21,7 @@ const DONE = () => new Response(null, { status: 204 });
 let queryClient: QueryClient;
 
 afterEach(() => {
+  sessionStorage.clear();
   cleanup();
   vi.mocked(startAuthentication).mockReset();
 });

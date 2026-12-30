@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { ApiRequestError, createApiClient } from '@kronaut/sdk';
 import { startAuthentication } from '@simplewebauthn/browser';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,12 +10,16 @@ import { ME_KEY } from '../../base/api/me.ts';
 import { PasswordDialog } from './password-dialog.tsx';
 import type { Proof } from './second-factor.ts';
 
-vi.mock('@simplewebauthn/browser', () => ({ startAuthentication: vi.fn() }));
+vi.mock('@simplewebauthn/browser', () => ({
+  startAuthentication: vi.fn(),
+  WebAuthnAbortService: { cancelCeremony: vi.fn() },
+}));
 
 let queryClient: QueryClient;
 
 afterEach(() => {
   cleanup();
+  onlineManager.setOnline(true);
   vi.mocked(startAuthentication).mockReset();
 });
 
@@ -41,10 +45,12 @@ function mount(
   queryClient.setQueryData(ME_KEY, { secondFactor });
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
-    fetch: async (input) =>
-      (input as Request).url.endsWith('/v1/me')
+    fetch: async (input) => {
+      if (!onlineManager.isOnline()) throw new TypeError('no network');
+      return (input as Request).url.endsWith('/v1/me')
         ? Response.json({ secondFactor: later ?? secondFactor })
-        : Response.json({ options: OPTIONS }),
+        : Response.json({ options: OPTIONS });
+    },
   });
   render(
     <QueryClientProvider client={queryClient}>
@@ -146,6 +152,13 @@ describe('confirming with a passkey in the app (AUTH-07)', () => {
     );
     fireEvent.click(button('Confirm with a passkey'));
     await waitFor(() => expect(proofs).toEqual([{ passkey: ANSWER }]));
+  });
+
+  it('says that there is no network, instead of waiting for it', async () => {
+    mount({ totp: 'none', passkeys: { counting: 1, stale: 0 } });
+    onlineManager.setOnline(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm with a passkey' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Kronaut can't be reached/);
   });
 
   it('asks again who the person is when it fails: the passkey may be gone', async () => {

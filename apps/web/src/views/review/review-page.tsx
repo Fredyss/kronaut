@@ -6,7 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { useFormat } from '../../base/locale/format.ts';
-import { m as appText } from '../../base/locale/i18n.ts';
+import { m as appText, type Locale, loadLocale } from '../../base/locale/i18n.ts';
 import { LocaleSelect } from '../../base/locale/select.tsx';
 import { m } from '../../i18n/review.ts';
 import { dropToken, heldToken } from './drafts.ts';
@@ -21,16 +21,30 @@ import {
 } from './reviewer-queries.ts';
 import { VerifyPanel } from './verify-panel.tsx';
 
-// The locale gate remounts the page on every switch, so the link's language is applied once per page load, not per mount.
+// A switch builds the page again, so these outlive it: the link's language comes once per page load, and not at all when
+// the reviewer has picked one before its texts were there.
+let startedIn: Locale | null = null;
 let linkLanguageApplied = false;
 
 function useLinkLanguage(session: ReviewSession | undefined): void {
   const { locale, choose } = useLocale();
   const language = session?.language ?? null;
   useEffect(() => {
+    startedIn ??= locale;
+    if (startedIn !== locale) linkLanguageApplied = true;
     if (language === null || linkLanguageApplied) return;
-    linkLanguageApplied = true;
-    if (language !== locale) choose(language);
+    let live = true;
+    loadLocale(language).then(
+      () => {
+        if (!live) return;
+        linkLanguageApplied = true;
+        if (language !== locale) choose(language);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
   }, [language, locale, choose]);
 }
 
