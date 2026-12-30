@@ -139,6 +139,38 @@
   "compose_queue_empty": "{channel} has an empty queue.",
   "compose_date": "Date",
   "compose_time": "Time",
+  "best_times_title": "Best times to post",
+  "best_times_views": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post, about {ratio}× your usual views",
+        "countPlural=*": "{count} posts, about {ratio}× your usual views"
+      }
+    }
+  ],
+  "best_times_engagements": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post, about {ratio}× your usual engagements",
+        "countPlural=*": "{count} posts, about {ratio}× your usual engagements"
+      }
+    }
+  ],
+  "best_times_missing": "Posts counted so far: {posts} of {needed} needed. A post counts for 90 days once it has a week of numbers.",
+  "best_times_none": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "No time stands out yet in {count} measured post.",
+        "countPlural=*": "No time stands out yet in {count} measured posts."
+      }
+    }
+  ],
   "compose_time_zone": "Time zone: {tz}",
   "compose_publishing": "Publishing…",
   "compose_scheduling": "Scheduling…",

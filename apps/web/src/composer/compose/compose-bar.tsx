@@ -1,9 +1,10 @@
 import { Button, cn } from '@kronaut/ui';
-import { type ReactNode, useId, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useId, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as composeText } from '../../i18n/compose.ts';
+import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
 import { coveredBy } from '../../records/standing-approvals/covered.ts';
 import { StandingNotice } from '../../records/standing-approvals/notice.tsx';
 import { ConsentStatus } from './consent/consent-section.tsx';
@@ -14,6 +15,10 @@ import { REPEAT_ROLES } from './when/repeat.ts';
 import { submitLabel } from './when/when.ts';
 import { ModeOption, WhenFieldset } from './when/when-fieldset.tsx';
 import { WhenSummary } from './when/when-summary.tsx';
+
+const TimeSuggestions = lazy(() =>
+  import('./when/time-suggestions.tsx').then((module) => ({ default: module.TimeSuggestions })),
+);
 
 type FormState = ReturnType<typeof useComposeForm>;
 
@@ -113,6 +118,18 @@ function WhenSection(props: WhenSectionProps) {
         note={approval.requesting ? approval.note : undefined}
         queue={approval.request ? undefined : queue}
         repeat={REPEAT_ROLES.has(role) && opened === undefined ? repeat : undefined}
+        suggestions={
+          ANALYTICS_ROLES.has(role) ? (
+            <Suspense fallback={null}>
+              <TimeSuggestions
+                workspaceId={workspaceId}
+                channels={form.list.filter((channel) => form.selected.has(channel.id))}
+                when={when}
+                pending={pending}
+              />
+            </Suspense>
+          ) : null
+        }
         extraMode={
           <ModeOption
             value="draft"

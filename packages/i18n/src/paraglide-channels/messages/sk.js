@@ -1,6 +1,8 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Channels_AddInputs */
 /** @typedef {{}} Channels_All_NetworksInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Channels_Best_Times_WeekdaysInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Channels_Best_Times_WeekendInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Brand_OfInputs */
 /** @typedef {{}} Channels_Brand_SavedInputs */
 /** @typedef {{}} Channels_Chat_Bot_Not_AdminInputs */
@@ -94,6 +96,14 @@ export const channels_add = /** @type {(inputs: Channels_AddInputs) => Localized
 
 export const channels_all_networks = /** @type {(inputs: Channels_All_NetworksInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Všetky siete`)
+};
+
+export const channels_best_times_weekdays = /** @type {(inputs: Channels_Best_Times_WeekdaysInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`V pracovné dni o ${i?.time}`)
+};
+
+export const channels_best_times_weekend = /** @type {(inputs: Channels_Best_Times_WeekendInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Cez víkend o ${i?.time}`)
 };
 
 export const channels_brand_of = /** @type {(inputs: Channels_Brand_OfInputs) => LocalizedString} */ (i) => {

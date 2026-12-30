@@ -360,13 +360,21 @@ describe('analytics routes', () => {
     const range = 'from=2027-01-01&to=2027-01-31';
     const channel = await call('GET', `channels/${target.channel}/metrics?${range}`, ownerAuth);
     const day = hoursAfter(target, 1).toString().slice(0, 10);
-    expect(await channel.json()).toEqual({ followers: [{ day, value: 10 }], before: null });
+    expect(await channel.json()).toEqual({
+      followers: [{ day, value: 10 }],
+      before: null,
+      bestTimes: null,
+    });
     const later = await call(
       'GET',
       `channels/${target.channel}/metrics?from=2027-01-10&to=2027-01-31`,
       ownerAuth,
     );
-    expect(await later.json()).toEqual({ followers: [], before: { day, value: 10 } });
+    expect(await later.json()).toEqual({
+      followers: [],
+      before: { day, value: 10 },
+      bestTimes: null,
+    });
   });
 
   it('needs analytics:read', async () => {

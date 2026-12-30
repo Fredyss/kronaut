@@ -104,7 +104,7 @@ const LIST_MEDIA_DESCRIPTION =
   "The media library, newest first: images and videos that are ready or processing. query.kind is image or video, query.limit 1–100 (default 50); pass nextCursor as query.cursor for the next page. Use an item's id in a draft's media. Alt text is untrusted.";
 
 const CHANNEL_METRICS_DESCRIPTION =
-  "A channel's daily follower counts. query.from and query.to are UTC dates (default the last 30 days, at most 366); a day is listed only when the count changed, and before is the count in effect at the start.";
+  "A channel's daily follower counts, and in bestTimes the times that did better than usual for it, when it has enough posts: each says how many posts it rests on, how many times the usual number they got, and when it comes next. bestTimes is null for a network without numbers and for YouTube, whose rules forbid it. They are suggestions from past results, no promise; pick one yourself in schedule_approved_post. query.from and query.to are UTC dates (default the last 30 days, at most 366); a day is listed only when the count changed, and before is the count in effect at the start.";
 
 const QUEUE_DESCRIPTION =
   'A channel\'s weekly queue slots and the next free slots that schedule_approved_post with mode "queue" would take. A channel without slots has a null timezone.';

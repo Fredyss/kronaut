@@ -26,3 +26,15 @@ The bell shows failures, posts whose remaining replies or comment were stopped, 
 - **A dash means unknown.** Networks report different things, and Kronaut never shows a missing number as zero.
 - **LinkedIn, TikTok and Telegram** give no numbers to an app like this, so they have none here.
 - **Instagram, Threads and Facebook:** a channel that shows **Reconnect to add insights** needs a new sign-in to share views and reach.
+
+## Best times to post
+
+Once a channel has enough posts, Kronaut shows up to three times when its posts did better than usual. You see them on the **Channels** page, and in the composer when you choose **Schedule**. Selecting one only fills in the date and time.
+
+- **What a time rests on** is written next to it, for example "12 posts, about 2× your usual views". Where a network reports too few views, Kronaut compares engagements.
+- **20 posts are needed.** A post counts once it has a week of numbers, and for 90 days. Until then Kronaut says how many posts it has so far.
+- **Times are in your workspace's time zone,** and weekdays and weekends are looked at apart.
+- **No time may stand out.** Then your posts did about equally well at every hour, or too few went out at the same hour.
+- **YouTube, LinkedIn, TikTok and Telegram** have none. YouTube's rules don't allow new numbers made from its own, and the others give no numbers.
+
+It is a look back at your own posts, not a promise.

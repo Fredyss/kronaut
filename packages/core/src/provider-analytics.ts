@@ -5,6 +5,7 @@ export interface ProviderAnalytics {
   readonly pullHours?: readonly number[];
   readonly followersEveryDays?: number;
   readonly purgeOnMissing?: boolean;
+  readonly noDerivedMetrics?: boolean;
 }
 
 export const POST_METRICS = [

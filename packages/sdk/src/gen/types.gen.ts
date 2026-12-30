@@ -3415,6 +3415,19 @@ export type AnalyticsChannelMetricsResponses = {
             day: string;
             value: number | null;
         } | null;
+        bestTimes: {
+            measure: 'views' | 'engagements';
+            posts: number;
+            postsNeeded: number;
+            times: Array<{
+                days: 'weekdays' | 'weekend';
+                hour: number;
+                nextAt: string;
+                posts: number;
+                ratio: number;
+            }>;
+            timezone: string;
+        } | null;
         followers: Array<{
             day: string;
             value: number | null;

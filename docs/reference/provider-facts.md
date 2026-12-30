@@ -385,7 +385,7 @@ LinkedIn video facts checked 2026-10-27 and re-checked 2026-10-28 (L3, L6, L22).
 
 **YouTube** (Data API v3)
 
-YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, Y13, Y14 and G4 on 2026-11-16).
+YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, Y13, Y14 and G4 on 2026-11-16; Y15 on 2026-12-30).
 - **Quota** (Y1, Y3).
   - `videos.insert` costs 1 call from its **own bucket of 100 calls/day per Cloud project**, shared by the whole install, so the bucket key is `app:`. Its cost fell from about 1,600 to about 100 units on 2025-12-04, and it got its own bucket on 2026-06-01.
   - Every other method shares the 10,000-unit bucket: `videos.list` and `channels.list` 1, `videos.update` and `videos.delete` 50. Everything resets at midnight Pacific.
@@ -430,6 +430,7 @@ YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, 
   - III.C.3: nothing the user typed may be truncated, appended to or otherwise changed without explicit consent. The app may suggest values.
   - III.I.2: no uploads without the user's prior, specific and express consent.
   - III.E.4 (re-verified 2026-11-16): statistics may be kept if authorization is re-checked every 30 days (III.E.4.b); other stored Authorized Data is refreshed or deleted within 30 days (III.E.4.c). Delete a user's data within 7 days of a request (III.E.4.g).
+  - III.E.4.h and section L (Y8, Y15, checked 2026-12-30): API data must not be used to make new or derived metrics. Section L and Y15 allow some for an audited developer with an analytics use case who has accepted the amendment, clearly set apart from YouTube's own numbers. Kronaut doesn't rely on that permission, so the manifest sets `analytics.noDerivedMetrics` and YouTube channels get no best times to post.
   - III.D.2.3 (re-verified 2026-11-16): revoke the token at once on in-app revocation, and delete the Authorized Data within 7 days (within 30 when access is revoked from Google's security settings).
   - Kronaut's mapping (ADR-0060): the manifest's `dataRetention{disconnectedDays: 7, lapsedDays: 30}`. A channel disconnected for 7 days, or `needs_reauth` for 30, loses its credentials, name, handle, profile URL and metrics in the daily `credential_retention` task; the daily follower read of an active channel is the 30-day re-check and refreshes the profile. Video ids and permalinks stay as the user's publish record.
 
@@ -830,6 +831,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - Y12 https://support.google.com/youtube/answer/15424877
 - Y13 https://developers.google.com/youtube/v3/docs/channels
 - Y14 https://developers.google.com/youtube/v3/docs/videos/batchGetStats
+- Y15 https://developers.google.com/youtube/terms/derived-metrics-policy
 - G1 https://developers.google.com/identity/protocols/oauth2
 - G2 https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 - G3 https://developers.google.com/identity/protocols/oauth2/web-server
