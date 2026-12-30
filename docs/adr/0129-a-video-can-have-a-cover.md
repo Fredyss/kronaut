@@ -23,14 +23,14 @@ A video in the main post can have a **cover**, the picture people see before the
 - **Each network uses it or it doesn't.** Instagram reels and YouTube come first. The composer, the approval screen and the API say which of the post's channels show the cover. Where a network cuts the picture, as Instagram and YouTube Shorts do, the preview, the approval screen and the client's review page show the part that stays. A network that takes none gets the video as today; that is no error. A cover that one of the chosen networks can't take is refused before the post is scheduled. TikTok keeps its own setting for a moment, and the cover isn't sent there, until TikTok gets its turn.
 - **It is approved with the text.** The picture, its AI label and the time are part of the frozen content and its hash, so a changed cover needs a new approval, and an agent that changes it has written content. As with alt text, that holds for every channel that uses this version of the content, also one that doesn't show the cover. Whoever approves sees it, a client on a review link included. A post without a cover keeps the hash it has today.
 - **Agents set it with the tools they already use for drafts.** There is no new MCP tool and no new permission. Whoever may write the draft may choose an image as its cover. Choosing a moment adds an image to the library, so it also needs the right to do that (`media:write`, for the whole workspace).
-- **A post that a person publishes by hand** shows them the cover, and Kronaut doesn't set it.
+- **A post that a person publishes by hand** shows them the cover. Kronaut doesn't set it, so that post has no result for a cover and nobody is told anything about one.
 - **The cover image is treated like any other image of the post.** While a post uses it, it can't be deleted. If it has the AI label, a channel that uses the cover sends the post with the network's AI label; a channel that doesn't use it isn't affected. A picture taken out of a video carries the video's AI label, as a brand image carries that of its photo. If an agent wrote the words in it, the post counts as agent-written ([ADR-0105](0105-brand-style-and-ready-layouts.md)). A cold copy includes it ([ADR-0125](0125-a-program-copies-published-posts-to-the-customers-disk.md)).
 
 **When the network takes the cover with the post,** as Instagram does, there is one outcome for both. If it refuses the picture, nothing goes live and the post fails like any other. Kronaut never leaves the cover out to get the post through.
 
 **When the network takes it only afterwards,** as YouTube does, the video goes live first. Kronaut checks the picture's file before it sends the video, so a damaged file stops the post while nothing is public. After that, the video decides whether the post is published, and the cover has a result of its own beside it: waiting, set, not set, unclear or stopped. The cover never delays the post, its link or its events; replies and a first comment still do ([ADR-0104](0104-replies-and-comments-can-wait.md)). Kronaut never uploads the video again, takes it down or hides it because of a cover. If it is unclear at first whether the video went out, the cover starts once Kronaut has found the video itself.
 
-**When and how often.** Kronaut first asks the network whether it has finished processing the video, and sends the picture only then. YouTube may otherwise accept the picture for a Short and drop it without an error, and it doesn't say which video is a Short. Kronaut sends the picture at most 10 times, with waits that grow, because each try uses up a quota that all workspaces of a server share. The 24 hours count from the moment the video was sent, so a video that is found late gets no extra time. Before each try, the broker makes the same checks as before any public step.
+**When and how often.** Kronaut first asks the network whether it has finished processing the video, and sends the picture only then. If the network no longer tells how the processing went, Kronaut goes by whether the network says that the video itself is ready. YouTube may otherwise accept the picture for a Short and drop it without an error, and it doesn't say which video is a Short. Kronaut sends the picture at most 10 times, with waits that grow, because each try uses up a quota that all workspaces of a server share. The 24 hours count from the moment the video was sent, so a video that is found late gets no extra time. Before each try, the broker makes the same checks as before any public step.
 
 While it waits, the post shows that, with the reason of the last try. A person who may schedule the post can stop it, for example because they set a picture by hand. A call that is already under way finishes, and its answer counts.
 
@@ -40,26 +40,26 @@ While it waits, the post shows that, with the reason of the last try. A person w
 | The network is still processing the video, is busy, has a used-up quota or can't be reached | waits and is tried again |
 | The answer leaves it unclear whether it was set | is tried again: the same picture only replaces itself |
 | A person stops it | is stopped, and nobody is told |
-| Someone cancels the replies or the first comment that still wait | goes on: the video is out, and the cover belongs to it |
+| Someone cancels the post's other channels, or the replies or first comment that still wait, also while the video was being sent | goes on: the video is out, and the cover belongs to it |
 | The channel is disconnected, switched off or needs a new sign-in, or the network app is refused or switched off | waits, and is tried again if that is solved in time |
 | Publishing is paused or the server is down | waits, and is tried afterwards if there is time left |
 | A restore finds it waiting, or finds the video only afterwards | is unclear, and nothing sends it: the backup doesn't know whether it was set, stopped or replaced by hand |
 | 24 hours have passed since the video was sent, or the tries are used up | is not set, and nothing tries again |
 | The network refuses it for good: the channel may not set covers or the picture is refused | is not set, at once |
-| The network couldn't process the video, or the video is gone | is not set, at once |
+| The network couldn't process the video, rejected it, or the video is gone | is not set, at once |
 | The picture's file is missing or damaged by then | is not set, at once |
-| A person marked the post as published, and Kronaut never found the video itself | is not set, and the post says so |
+| Kronaut sent the video, never found it, and a person marked the post as published | is not set, and the post says so |
 | The workspace is closed, or a right ends in a way that stops a waiting part (ADR-0104) | is not set, from the same moment on, also if that is undone |
 | The post is deleted in Kronaut | is dropped, and nobody is told |
 
-If an earlier answer was unclear, "not set" becomes unclear. Two rows stay "not set", because there the network itself has answered: it refused the cover for good, or the video is gone or couldn't be processed. A stopped cover stays stopped; the calendar doesn't mark it, and the post says if an answer was unclear.
+If an earlier answer was unclear, "not set" becomes unclear. Two rows stay "not set", because there the network itself has answered: it refused the cover for good, or the video is gone, rejected or couldn't be processed. A stopped cover stays stopped; the calendar doesn't mark it, and the post says if an answer was unclear.
 
 **When a cover isn't set or is unclear,** the post stays published and says so, with the reason. The people who hear about a failed post are told:
 
 - **Not set:** the video is live without its cover, and a link leads to the video, where a person can set the picture by hand.
 - **Unclear:** the cover may be there, please look.
-- **The video is gone, or the network couldn't process it:** the message says that, and not that the video is live.
-- There is no link where Kronaut doesn't know one, as for a post a person marked as published.
+- **The video is gone, or the network rejected it or couldn't process it:** the message says that, and not that the video is live.
+- There is no link where Kronaut doesn't know one, as for an unclear post that a person marked as published. That message says only that Kronaut couldn't set the cover.
 
 The calendar marks the post too. There is no new webhook event; the API and `get_publish_status` give the result of the cover. Kronaut has no button to try again.
 
