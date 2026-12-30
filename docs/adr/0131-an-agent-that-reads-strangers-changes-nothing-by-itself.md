@@ -9,7 +9,7 @@
 
 ## Decision
 
-A person's own agent may read audience comments ([ADR-0130](0130-people-answer-comments-from-the-networks.md)) and draft answers. Such an agent holds no right in Kronaut that takes effect before a person has looked.
+A person's own agent may read audience comments ([ADR-0130](0130-people-answer-comments-from-the-networks.md)) and draft answers. Such an agent holds no right in Kronaut that takes effect before a person has looked. The maintainer chose this rule on 2026-12-30 from the three options compared here (see [Rejected](#rejected)). An agent that schedules or posts without a person needs its own key, without comments.
 
 - **Two new scopes:** `audience:read` and `answers:draft`. Both are off until a person ticks them. No existing key or connection gets them, and `comments:read` and `comments:write` still mean the comments members write to each other.
 - **A grant with `audience:read` may also hold only** `answers:draft`, `posts:draft`, `posts:submit` and the reads of brands, channels, groups, posts, media and analytics. The database refuses any other scope beside it. So it can't:

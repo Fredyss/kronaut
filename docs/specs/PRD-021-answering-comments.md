@@ -56,7 +56,7 @@ Checked on 2026-12-30; sources and details are in [Provider facts](../reference/
 | Pinterest | no comment endpoint found | no | none | none | no |
 | Discord, Telegram | chats, not comments under a post | | | | no |
 
-**Why Instagram first:** its permission is already granted on connected channels, so nobody reconnects, and it is where the customers' comments are. **Why Bluesky second:** it needs no review, and a second network shows whether the provider interface fits more than one.
+**Why Instagram first:** its permission is already granted on connected channels, so nobody reconnects, and it is where the customers' comments are. **Why Bluesky second:** it needs no review, and a second network shows whether the provider interface fits more than one. **When the order turns around:** if check 1 [before the build](#before-the-build) shows that Meta hides the comments of people without a role in the app until App Review, Bluesky goes first and Instagram second. The order is a two-way door.
 
 ## Before the build
 
