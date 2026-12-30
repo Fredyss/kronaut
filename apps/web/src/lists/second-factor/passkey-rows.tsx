@@ -1,9 +1,11 @@
 import { Button, Input, Label, SettingsRow, toast } from '@kronaut/ui';
 import { useId, useState } from 'react';
+import { errorCode } from '../../base/api/errors.ts';
 import type { Me } from '../../base/api/me.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/account.ts';
-import { useWhyNoPasskey } from './choose-step.tsx';
+import { usePasskeyPlace } from './choose-step.tsx';
 import { Panel, SetUpLinkTo } from './panel.tsx';
 import {
   type Passkey,
@@ -161,16 +163,17 @@ function PasskeyRow({ passkey, factor, onRemoved }: RowProps) {
 }
 
 export function PasskeyRows({ factor, onRemoved }: Omit<RowProps, 'passkey'>) {
-  const items = usePasskeys().data?.items ?? [];
-  const why = useWhyNoPasskey();
+  const { data, error } = usePasskeys();
+  const { why, isChecking } = usePasskeyPlace();
   const none = factor.passkeys.counting + factor.passkeys.stale === 0;
-  const description = why ?? (none ? m.passkey_none() : undefined);
+  const failed = error === null || data !== undefined ? null : apiErrorMessage(errorCode(error));
+  const description = failed ?? why ?? (none ? m.passkey_none() : undefined);
   return (
     <>
       <SettingsRow label={m.passkey_list()} {...(description === undefined ? {} : { description })}>
-        {why === null ? <SetUpLinkTo add="passkey" label={m.passkey_add()} /> : null}
+        {why === null && !isChecking ? <SetUpLinkTo add="passkey" label={m.passkey_add()} /> : null}
       </SettingsRow>
-      {items.map((passkey) => (
+      {data?.items.map((passkey) => (
         <PasskeyRow key={passkey.id} passkey={passkey} factor={factor} onRemoved={onRemoved} />
       ))}
     </>

@@ -81,7 +81,7 @@ A failed passkey answer doesn't count towards the five failures that end a sessi
 
 The setup page offers "Passkey (recommended)" and "Authenticator app". Then:
 
-1. The person names it. The field starts with "Passkey" and the next number.
+1. The person names it. The field starts with "Passkey" and the next number that no passkey in the list has; one of another address stays in the list, so it counts too.
 2. The browser asks where to keep it and unlocks it.
 3. **First factor:** the page shows ten recovery codes, as with the authenticator app. Every other session ends, this one gets a new cookie, counts as opened with `passkey` and as just authenticated.
 4. **A further one:** no new codes and no session ends. Codes come with the first factor.
@@ -178,7 +178,7 @@ A 401 for an unknown passkey comes a little sooner than one for a wrong signatur
 | The person closes the browser's window | nothing stored | the page stays; trying again uses the same challenge where a proof was given for it, so nobody has to prove it twice, and a new one on the 15-minute right |
 | The same answer sent twice | the first moves the account's state on | one 200, one 422; after a first factor the second gets 401, because the cookie is new |
 | The answer gets lost after a first factor was stored | the passkey works, the codes were never seen | the person makes new codes |
-| Ten passkeys that count already | nothing stored | 409 `conflict` |
+| Ten passkeys that count already | nothing stored | 409 `conflict` with `passkey_limit`; the page asks to remove one first |
 
 ## Which algorithms
 
@@ -269,7 +269,7 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 - None of these routes is idempotent, because answers can hold recovery codes.
 - `passkey` joins the id prefixes as `pky`.
 - Options ask for a discoverable passkey (`residentKey: 'required'`), `userVerification: 'required'` and `attestation: 'none'`. Adding sends as `excludeCredentials` the person's passkeys for this host whose algorithm is still offered, so a device can replace one that is being retired. Signing in sends no list, so the request says nothing about any account.
-- Where `KRONAUT_PUBLIC_URL` is an IP address, or `http` on anything but `localhost`, the options routes answer 409 and Settings says why.
+- Where `KRONAUT_PUBLIC_URL` is an IP address, or `http` on anything but `localhost`, the options routes answer 409 `conflict` with `passkey_no_host`, and Settings says why.
 - `SecurityNoticeJob.notice` gains `passkey_added` and `passkey_removed`, already in slice 1: an older worker drops a notice it doesn't know. Slice 3 adds `app_added` and `app_removed`, for an app beside a passkey, `first_passkey_added` and `last_passkey_removed`, because after these the usual mails would say something wrong about the password. `passkey_removed` now says that new recovery codes were made.
 
 ## Permissions and security

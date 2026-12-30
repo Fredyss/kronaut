@@ -75,8 +75,8 @@ async function added(response: Response) {
   return (await response.json()) as { id: string; recoveryCodes: string[] | null };
 }
 
-async function expectRefused(response: Response, path: string, code: string): Promise<void> {
-  expect(response.status).toBe(422);
+async function expectRefused(response: Response, path: string, code: string, status = 422) {
+  expect(response.status).toBe(status);
   expect((await errorOf(response)).details).toEqual([{ path, code }]);
 }
 
@@ -292,7 +292,7 @@ describe('an account with ten passkeys that count (AUTH-07)', () => {
     const who = await withPasskeys(10);
     const before = await eventsOf(rig, who.id);
     const send = () => post(rig, 'passkeys/options', typed('AAAA'), who.cookie);
-    expect((await whileLineIsFull(who.id, send)).status).toBe(409);
+    await expectRefused(await whileLineIsFull(who.id, send), 'body', 'passkey_limit', 409);
     expect(await eventsOf(rig, who.id)).toEqual(before);
   });
 
@@ -300,7 +300,7 @@ describe('an account with ten passkeys that count (AUTH-07)', () => {
     const who = await withPasskeys(9);
     const { challenge } = await options(who.cookie, typed(who.secret));
     await addTestPasskey(rig.root, who.id, { event: false });
-    expect((await add(who.cookie, { challenge })).status).toBe(409);
+    await expectRefused(await add(who.cookie, { challenge }), 'body', 'passkey_limit', 409);
     expect(await passkeysOf(rig.root, who.id)).toHaveLength(11);
   });
 });

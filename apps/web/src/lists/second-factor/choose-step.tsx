@@ -5,11 +5,27 @@ import { usePasskeys } from './passkey-requests.ts';
 
 export type Kind = 'passkey' | 'app';
 
-// Null when a passkey can be made here.
-export function useWhyNoPasskey(): string | null {
-  const passkeys = usePasskeys().data;
-  if (passkeys?.host === null) return m.factor_no_host();
-  return browserHasPasskeys() ? null : m.factor_no_browser();
+interface PasskeyPlace {
+  // Null when nothing is known that stands against making a passkey here.
+  readonly why: string | null;
+  readonly isChecking: boolean;
+}
+
+export function usePasskeyPlace(): PasskeyPlace {
+  const { data, failureCount, errorUpdateCount } = usePasskeys();
+  if (!browserHasPasskeys()) return { why: m.factor_no_browser(), isChecking: false };
+  // After a failure the page goes on, also while it asks again: the server still refuses with the right reason.
+  const isChecking = data === undefined && failureCount + errorUpdateCount === 0;
+  return { why: data?.host === null ? m.factor_no_host() : null, isChecking };
+}
+
+export function nextStep(
+  add: Kind | undefined,
+  { why, isChecking }: PasskeyPlace,
+): 'wait' | 'choose' | Kind {
+  if (add !== 'passkey') return add ?? 'choose';
+  if (isChecking) return 'wait';
+  return why === null ? 'passkey' : 'choose';
 }
 
 interface OptionProps {
@@ -34,14 +50,14 @@ function Option({ label, hint, disabled = false, onPick }: OptionProps) {
 }
 
 export function ChooseStep({ onPick, onLeave }: { onPick(kind: Kind): void; onLeave(): void }) {
-  const why = useWhyNoPasskey();
+  const { why, isChecking } = usePasskeyPlace();
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">{m.factor_pick()}</p>
       <Option
         label={m.factor_pick_passkey()}
         hint={why ?? m.factor_pick_passkey_hint()}
-        disabled={why !== null}
+        disabled={isChecking || why !== null}
         onPick={() => onPick('passkey')}
       />
       <Option label={m.factor_app()} hint={m.factor_pick_app_hint()} onPick={() => onPick('app')} />

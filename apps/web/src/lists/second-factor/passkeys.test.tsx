@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import type { Me } from '../../base/api/me.ts';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
-import { hostWarning } from './passkey-step.tsx';
+import { hostWarning, nextName } from './passkey-step.tsx';
 
 vi.mock('@simplewebauthn/browser', () => ({
   startAuthentication: vi.fn(),
@@ -46,6 +46,7 @@ interface Mounted {
   readonly items?: readonly object[];
   readonly host?: string | null;
   readonly replies?: Replies;
+  readonly list?: () => Response | Promise<Response>;
 }
 
 function failure(status: number, code: string, path = '', detail = ''): Response {
@@ -58,7 +59,8 @@ const ASKED: Replies = {
   'passkey-proof/options': () => Response.json({ options: { challenge: 'proof' } }),
 };
 
-function mount(path: string, { factor, items = [], host = 'k.example.test', replies }: Mounted) {
+function mount(path: string, { factor, items = [], host = 'k.example.test', ...rest }: Mounted) {
+  const { replies, list = () => Response.json({ host, items }) } = rest;
   const sent: { readonly path: string; readonly body: unknown }[] = [];
   let current = factor;
   const client = createApiClient({
@@ -71,7 +73,7 @@ function mount(path: string, { factor, items = [], host = 'k.example.test', repl
         sent.push({ path: url, body: text === '' ? null : JSON.parse(text) });
         return { ...ASKED, ...replies }[url]?.() ?? failure(500, 'internal');
       }
-      if (url === 'passkeys') return Response.json({ host, items });
+      if (url === 'passkeys') return await list();
       if (url !== '/v1/me') return failure(404, 'not_found');
       return Response.json({
         user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
@@ -90,7 +92,9 @@ function mount(path: string, { factor, items = [], host = 'k.example.test', repl
 }
 
 async function click(name: string | RegExp): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name }));
+  const button = await screen.findByRole('button', { name });
+  await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(button);
 }
 
 const alertText = async () => (await screen.findByRole('alert')).textContent;
@@ -222,13 +226,56 @@ describe('adding a passkey beside another second factor (AUTH-07)', () => {
   });
 
   it('takes a passkey as proof, and says when there are ten', async () => {
-    const options = () => failure(409, 'conflict');
+    const options = () => failure(409, 'conflict', 'body', 'passkey_limit');
     const { sent } = mount('/second-factor?add=passkey', {
       ...{ factor: KEY, items: [PHONE], replies: { 'passkeys/options': options } },
     });
     await click('Continue');
     expect(await alertText()).toBe('You already have ten passkeys. Remove one first.');
     expect(sent.at(-1)).toEqual({ path: 'passkeys/options', body: { passkey: SIGNED } });
+  });
+
+  it.each([
+    ['with proof', { factor: APP }, 'Continue', 'passkeys/options'],
+    ['on the right', { factor: { ...NONE, ...RIGHT } }, 'Create the passkey', 'passkeys/options'],
+  ])('tells an address without passkeys from the limit, %s', async (_how, given, button, path) => {
+    const refuse = () => failure(409, 'conflict', 'body', 'passkey_no_host');
+    const list = () => failure(400, 'invalid_request');
+    mount('/second-factor?add=passkey', { ...given, list, replies: { [path]: refuse } });
+    if (given.factor === APP) {
+      fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'secret' } });
+      fireEvent.change(screen.getByLabelText('Authenticator code'), {
+        target: { value: '123456' },
+      });
+    }
+    await click(button);
+    expect(await alertText()).toMatch(/^Passkeys need a web address with HTTPS/);
+  });
+
+  it('waits for the address before it offers a passkey', async () => {
+    const held = Promise.withResolvers<Response>();
+    const factor = { ...NONE, ...RIGHT };
+    mount('/second-factor', { factor, list: () => held.promise });
+    const offer = await screen.findByRole('button', { name: /^Passkey/ });
+    expect((offer as HTMLButtonElement).disabled).toBe(true);
+    held.resolve(Response.json({ host: 'k.example.test', items: [] }));
+    await waitFor(() => expect((offer as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('starts no setup before the address is known', async () => {
+    const held = Promise.withResolvers<Response>();
+    const factor = { ...NONE, ...RIGHT };
+    mount('/second-factor?add=passkey', { factor, list: () => held.promise });
+    await screen.findByRole('heading', { name: 'Add a passkey' });
+    expect(screen.queryByRole('button', { name: 'Create the passkey' })).toBeNull();
+    held.resolve(Response.json({ host: null, items: [] }));
+    expect(await screen.findByRole('button', { name: /^Authenticator app/ })).toBeTruthy();
+  });
+
+  it('gives no name twice', () => {
+    expect(nextName([])).toBe('Passkey 1');
+    expect(nextName([{ name: 'Phone' }])).toBe('Passkey 2');
+    expect(nextName([{ name: 'Passkey 2' }])).toBe('Passkey 3');
   });
 
   it('points a person who came in with a recovery code to what they lost', async () => {
@@ -322,6 +369,16 @@ describe('the passkeys on the account page (AUTH-07)', () => {
     mount('/settings/account', { factor, items: of.counting === 1 ? [PHONE, OLD] : [OLD] });
     await click(name);
     expect((await screen.findByRole('note')).textContent).toMatch(/^After this, you get in only/);
+  });
+
+  it('says that the list could not be loaded, and offers no passkey before it is there', async () => {
+    const answer = Promise.withResolvers<Response>();
+    mount('/settings/account', { factor: KEY, list: () => answer.promise });
+    await screen.findByText('Passkeys', { exact: true });
+    expect(screen.queryByRole('link', { name: 'Add a passkey' })).toBeNull();
+    answer.resolve(failure(400, 'invalid_request'));
+    expect(await screen.findByRole('link', { name: 'Add a passkey' })).toBeTruthy();
+    expect(await screen.findByText('Check the fields and try again.')).toBeTruthy();
   });
 
   it('says why none can be added on this address', async () => {

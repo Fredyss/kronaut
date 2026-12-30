@@ -186,7 +186,7 @@ export const authPasskeys = <ThrowOnError extends boolean = true>(options?: Opti
 /**
  * Finish adding a passkey
  *
- * Takes what the browser answers to the request of `POST /v1/auth/passkeys/options`. The first second factor of an account answers ten recovery codes, which no later call shows again, signs out every other session and gives this one a new cookie. One beside another answers `null` and ends no session. 422 at `body.passkey`: `setup_expired` when it has to start again, `passkey_unsupported` for a kind of key that was not offered, or `passkey_refused`.
+ * Takes what the browser answers to the request of `POST /v1/auth/passkeys/options`. The first second factor of an account answers ten recovery codes, which no later call shows again, signs out every other session and gives this one a new cookie. One beside another answers `null` and ends no session. 422 at `body.passkey`: `setup_expired` when it has to start again, `passkey_unsupported` for a kind of key that was not offered, or `passkey_refused`. 409 as for the options.
  */
 export const authPasskeyAdd = <ThrowOnError extends boolean = true>(options: Options<AuthPasskeyAddData, ThrowOnError>): RequestResult<AuthPasskeyAddResponses, AuthPasskeyAddErrors, ThrowOnError> => (options.client ?? client).post<AuthPasskeyAddResponses, AuthPasskeyAddErrors, ThrowOnError>({
     security: [{
@@ -205,7 +205,7 @@ export const authPasskeyAdd = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Start adding a passkey
  *
- * Answers the request that the browser shows to the person, good for 5 minutes in this session, and stores nothing. An account without a second factor sends no proof and needs a session with the 15-minute right that a setup link gives, else 403 with `setup_link_needed`. An account with one sends `passkey`, or `password` and `code`, unless this session was opened with a recovery code in the last 15 minutes; without either 422 at `body` with `proof_needed`. 409 for an eleventh passkey, or when this instance runs on an IP address or without HTTPS.
+ * Answers the request that the browser shows to the person, good for 5 minutes in this session, and stores nothing. An account without a second factor sends no proof and needs a session with the 15-minute right that a setup link gives, else 403 with `setup_link_needed`. An account with one sends `passkey`, or `password` and `code`, unless this session was opened with a recovery code in the last 15 minutes; without either 422 at `body` with `proof_needed`. 409 at `body` with `passkey_limit` for an eleventh passkey, or with `passkey_no_host` when this instance runs on an IP address or without HTTPS.
  */
 export const authPasskeyOptions = <ThrowOnError extends boolean = true>(options: Options<AuthPasskeyOptionsData, ThrowOnError>): RequestResult<AuthPasskeyOptionsResponses, AuthPasskeyOptionsErrors, ThrowOnError> => (options.client ?? client).post<AuthPasskeyOptionsResponses, AuthPasskeyOptionsErrors, ThrowOnError>({
     security: [{

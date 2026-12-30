@@ -1,8 +1,7 @@
 import { Button } from '@kronaut/ui';
-import { errorCode } from '../../base/api/errors.ts';
 import type { Me } from '../../base/api/me.ts';
 import { m } from '../../i18n/account.ts';
-import { type NewPasskeyOptions, useNewPasskeyOptions } from './passkey-requests.ts';
+import { addConflict, type NewPasskeyOptions, useNewPasskeyOptions } from './passkey-requests.ts';
 import { ProofForm } from './proof-form.tsx';
 import { proofProblem, type StartedSetup, useStart } from './requests.ts';
 
@@ -54,12 +53,11 @@ interface PasskeyStartProps {
 
 export function PasskeyStart({ onOptions, onLeave }: PasskeyStartProps) {
   const start = useNewPasskeyOptions(onOptions);
-  const isLimit = start.error !== null && errorCode(start.error) === 'conflict';
   return (
     <ProofForm
       submitLabel={m.factor_continue()}
       pending={start.isPending}
-      problem={isLimit ? m.passkey_limit() : proofProblem(start.error)}
+      problem={addConflict(start.error) ?? proofProblem(start.error)}
       onSubmit={(proof) => start.mutate(proof)}
       onCancel={onLeave}
     >

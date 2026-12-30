@@ -5,6 +5,7 @@ import {
   isExpired,
   makeProblem,
   type NewPasskeyOptions,
+  type Passkey,
   useMakePasskey,
   usePasskeys,
 } from './passkey-requests.ts';
@@ -18,6 +19,14 @@ export function hostWarning(host: string | null): string | null {
   const labels = host.split('.').length;
   if (labels === 2) return m.passkey_host_bare({ host });
   return labels === 3 ? m.passkey_host_maybe({ host }) : null;
+}
+
+// A removed passkey leaves a gap in the numbers, so the count alone could give a name twice.
+export function nextName(items: readonly Pick<Passkey, 'name'>[]): string {
+  const taken = new Set(items.map(({ name }) => name));
+  let number = items.length + 1;
+  while (taken.has(m.passkey_default_name({ number }))) number += 1;
+  return m.passkey_default_name({ number });
 }
 
 interface PasskeyStepProps {
@@ -34,8 +43,7 @@ export function PasskeyStep({ options, onMade, onExpired, onLeave }: PasskeyStep
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
-  const next = (passkeys?.items.length ?? 0) + 1;
-  const name = typed ?? m.passkey_default_name({ number: next });
+  const name = typed ?? nextName(passkeys?.items ?? []);
   const isFirst = passkeys?.items.every(({ state }) => state !== 'counts') === true;
   const warning = isFirst ? hostWarning(passkeys.host) : null;
   const problem = makeProblem(make.error);

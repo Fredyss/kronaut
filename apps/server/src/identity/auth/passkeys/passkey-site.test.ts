@@ -12,7 +12,12 @@ describe('where passkeys work (AUTH-07)', () => {
   it.each(['http://kronaut.example.test', 'https://192.0.2.1', 'https://[2001:db8::1]'])(
     'refuses %s with a conflict',
     (publicBaseUrl) => {
-      expect(() => siteOf({ publicBaseUrl })).toThrowError('Passkeys need HTTPS and a host name');
+      expect(() => siteOf({ publicBaseUrl })).toThrowError(
+        expect.objectContaining({
+          code: 'conflict',
+          details: [{ path: 'body', code: 'passkey_no_host' }],
+        }),
+      );
     },
   );
 });

@@ -26,6 +26,13 @@ export function usePasskeys() {
   });
 }
 
+// The server's 409 says which of the two it is, and any other keeps its general text.
+export function addConflict(error: unknown): string | null {
+  const codes = detailCodes(error);
+  if (codes.includes('passkey_limit')) return m.passkey_limit();
+  return codes.includes('passkey_no_host') ? m.factor_no_host() : null;
+}
+
 export function isExpired(error: unknown): boolean {
   const codes = detailCodes(error);
   return ['setup_expired', 'proof_needed', 'setup_link_needed'].some((code) =>
@@ -38,7 +45,8 @@ export function makeProblem(error: unknown): string | null {
   const codes = detailCodes(error);
   if (codes.includes('passkey_unsupported')) return m.passkey_unsupported();
   if (codes.includes('passkey_refused')) return m.passkey_refused();
-  if (errorCode(error) === 'conflict') return m.passkey_limit();
+  const conflict = addConflict(error);
+  if (conflict !== null) return conflict;
   if (error instanceof Error && error.name === 'InvalidStateError') return m.passkey_exists();
   return errorStatus(error) === null ? m.passkey_not_made() : apiErrorMessage(errorCode(error));
 }
