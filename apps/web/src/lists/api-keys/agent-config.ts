@@ -29,6 +29,14 @@ export function isSignInClient(client: AgentClient): client is SignInClient {
   return (SIGN_IN_CLIENTS as readonly AgentClient[]).includes(client);
 }
 
+export function claudeConnectorLink(address: string): string {
+  const link = new URL('https://claude.ai/customize/connectors');
+  link.searchParams.set('modal', 'add-custom-connector');
+  link.searchParams.set('connectorName', 'Kronaut');
+  link.searchParams.set('connectorUrl', address);
+  return link.href;
+}
+
 export interface AgentConfigInput {
   readonly address: string;
   readonly cloudflare: boolean;

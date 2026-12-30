@@ -1,7 +1,7 @@
 import { storedDoc } from '@kronaut/compose';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { excerptOf, loadMains } from '../../../access/post-access/reads.ts';
+import { excerptOf } from '../../../access/post-access/reads.ts';
 import type { DayRange } from '../day-range.ts';
 import { readFollowers } from '../follower-series.ts';
 import { readAggregate } from './aggregate.ts';
@@ -35,6 +35,26 @@ async function channelSummaries(
   });
 }
 
+async function publishedExcerpts(
+  trx: TenantDb,
+  workspaceId: string,
+  destinationIds: readonly string[],
+): Promise<Map<string, string>> {
+  const mains = await trx
+    .selectFrom('post_destinations as d')
+    .innerJoin('variant_items as i', (join) =>
+      join
+        .onRef('i.workspace_id', '=', 'd.workspace_id')
+        .onRef('i.variant_id', '=', 'd.variant_id'),
+    )
+    .select(['d.id', 'i.doc'])
+    .where('d.workspace_id', '=', workspaceId)
+    .where('d.id', 'in', destinationIds)
+    .where('i.role', '=', 'main')
+    .execute();
+  return new Map(mains.map((main) => [main.id, excerptOf(storedDoc(main.doc))]));
+}
+
 async function topPosts(
   trx: TenantDb,
   workspaceId: string,
@@ -42,17 +62,20 @@ async function topPosts(
   showPosts: boolean,
 ) {
   if (rows.length === 0) return [];
-  const mains = showPosts
-    ? await loadMains(trx, workspaceId, [...new Set(rows.map((row) => row.postId))])
-    : [];
-  const excerpts = new Map(mains.map((main) => [main.post_id, excerptOf(storedDoc(main.doc))]));
+  const excerpts = showPosts
+    ? await publishedExcerpts(
+        trx,
+        workspaceId,
+        rows.map((row) => row.id),
+      )
+    : new Map<string, string>();
   return rows.map((row) => ({
     postId: encodePublicId('post', row.postId),
     destinationId: encodePublicId('destination', row.id),
     channelId: encodePublicId('socialAccount', row.accountId),
     publishedAt: row.publishedAt.toISOString(),
     remoteUrl: showPosts ? row.remoteUrl : null,
-    excerpt: showPosts ? (excerpts.get(row.postId) ?? '') : null,
+    excerpt: showPosts ? (excerpts.get(row.id) ?? '') : null,
     engagements: row.engagements,
     views: row.views,
     metrics: row.metrics,

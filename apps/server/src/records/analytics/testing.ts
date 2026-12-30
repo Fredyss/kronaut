@@ -21,6 +21,7 @@ import {
   BASE,
   create,
   db,
+  doc,
   draft,
   fake,
   insertAccount,
@@ -176,12 +177,19 @@ export async function publishOne(
   label: string,
   existing?: string,
   alsoScheduledOn?: string,
+  ownText?: string,
 ): Promise<Published> {
   const channel = existing ?? (await insertAccount(`${label} ${published}`));
   published++;
   const channels = alsoScheduledOn === undefined ? [channel] : [channel, alsoScheduledOn];
-  const destinations = channels.map((accountId) => ({ accountId, publishType: 'post' }));
-  const post = await scheduled(await create(ownerAuth, { ...draft(channel), destinations }));
+  const own = ownText === undefined ? {} : { variants: [{ items: [{ doc: doc(ownText) }] }] };
+  const destinations = channels.map((accountId) => ({
+    accountId,
+    publishType: 'post',
+    ...(ownText !== undefined && accountId === channel ? { variant: 0 } : {}),
+  }));
+  const body = { ...draft(channel), ...own, destinations };
+  const post = await scheduled(await create(ownerAuth, body));
   const destination = await owner.withActor(SYSTEM, (trx) =>
     trx
       .updateTable('post_destinations')
