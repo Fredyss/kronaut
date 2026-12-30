@@ -51,11 +51,12 @@ const loginRoute = defineRoute({
       status: z.literal('code_required'),
       challenge: z.string(),
       methods: z.array(z.enum(['passkey', ...KindSchema.options])),
+      appOff: z.boolean(),
     }),
   ]),
   summary: 'Sign in with email and password',
   description:
-    'Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names what works now; it is empty when only the operator can help. `passkey` means `POST /v1/auth/login/passkey`, which needs no challenge from here.',
+    'Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names what works now; it is empty when only the operator can help. `appOff` says that the account has an authenticator app whose codes were switched off after too many wrong ones. `passkey` means `POST /v1/auth/login/passkey`, which needs no challenge from here.',
   tags: ['auth'],
 });
 
@@ -83,6 +84,7 @@ type SignInResult =
       readonly kind: 'code_required';
       readonly challenge: string;
       readonly methods: ('passkey' | CodeKind)[];
+      readonly appOff: boolean;
     }
   | { readonly kind: 'refused' };
 
@@ -118,6 +120,7 @@ async function afterPassword(
     kind: 'code_required',
     challenge: issueToken(CHALLENGE, deps.keys.challenge, { userId, binding, now: ctx.now }),
     methods: await usableKinds(trx, account),
+    appOff: account.app === 'off',
   };
 }
 
@@ -140,8 +143,8 @@ function bindLogin(deps: AuthDeps) {
     );
     if (result.kind === 'refused') return await refuse(deps, ctx, userId);
     if (result.kind === 'code_required') {
-      const { challenge, methods } = result;
-      return { body: { status: 'code_required' as const, challenge, methods } };
+      const { challenge, methods, appOff } = result;
+      return { body: { status: 'code_required' as const, challenge, methods, appOff } };
     }
     setSessionCookie(ctx, result.token);
     return { body: { status: 'signed_in' as const, userId: encodePublicId('user', userId) } };

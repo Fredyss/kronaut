@@ -127,6 +127,7 @@ export async function startInstance(): Promise<Instance> {
     baseUrl: booted.baseUrl,
     setupLink: booted.setupLink,
     newcomerLink: booted.newcomerLink,
+    passkeyNewcomerLink: booted.passkeyNewcomerLink,
     coded: booted.coded,
     keyed: booted.keyed,
     stop: async () => {

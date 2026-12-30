@@ -15,17 +15,16 @@ import {
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { SESSION_INVALID } from './profile.ts';
-import {
-  oneProofAtATime,
-  type Proof,
-  ProofBody,
-  readProof,
-  verifyProof,
-  wrongProof,
-} from './proof.ts';
+import { oneProofAtATime, type Proof, readProof, verifyProof, wrongProof } from './proof.ts';
+import { ProofBody } from './proof-body.ts';
 import { revokeSession } from './revoke-sessions.ts';
 import type { AuthDeps } from './routes.ts';
-import { type LockedAccount, lockAccount, readFactors } from './second-factor/account.ts';
+import {
+  type Factors,
+  type LockedAccount,
+  lockAccount,
+  readFactors,
+} from './second-factor/account.ts';
 import {
   LOCKED_OUT,
   PASSKEY_REFUSED,
@@ -120,10 +119,13 @@ async function confirm(
 }
 
 // Without a lock, so only for what may be answered before the line of proofs. The lock judges it again.
-export async function factorsBeforeLock(deps: AuthDeps, session: SessionInfo) {
-  const { userId } = session;
-  return await deps.db.withActor(actorOf(session), (trx) =>
-    readFactors(trx, userId, rpIdOf(deps.publicBaseUrl)),
+export async function beforeLock<T>(
+  deps: AuthDeps,
+  session: SessionInfo,
+  read: (trx: TenantDb, factors: Factors) => Promise<T>,
+): Promise<T> {
+  return await deps.db.withActor(actorOf(session), async (trx) =>
+    read(trx, await readFactors(trx, session.userId, rpIdOf(deps.publicBaseUrl))),
   );
 }
 

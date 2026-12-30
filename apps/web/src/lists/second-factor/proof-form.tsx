@@ -2,22 +2,68 @@ import { Button, type ButtonProps, Input, Label } from '@kronaut/ui';
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
-import { useTotpState } from '../../records/auth/second-factor.ts';
-import type { FactorProof } from './requests.ts';
+import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
+import {
+  type Proof,
+  type ProofWays,
+  useProofWays,
+  type Way,
+  wayOf,
+} from '../../records/auth/second-factor.ts';
+import { SetUpLink, stalePasskeysText } from '../../records/auth/stale-passkeys.tsx';
 
 interface ProofFormProps {
   readonly submitLabel: string;
   readonly tone?: ButtonProps['variant'];
   readonly pending: boolean;
   readonly problem: string | null;
+  readonly blocked?: boolean;
   readonly children?: ReactNode;
-  onSubmit(proof: FactorProof): void;
+  onSubmit(proof: Proof): void;
   onCancel(): void;
 }
 
-export function ProofForm(props: ProofFormProps) {
-  const { submitLabel, tone, pending, problem, children, onSubmit, onCancel } = props;
-  const off = useTotpState() === 'off';
+interface PartProps extends Omit<ProofFormProps, 'onCancel' | 'children'> {
+  readonly typed: ProofWays['typed'];
+  readonly actions: ReactNode;
+}
+
+function Problem({ text }: { readonly text: string | null }) {
+  if (text === null) return null;
+  return (
+    <p role="alert" className="text-destructive text-sm">
+      {text}
+    </p>
+  );
+}
+
+function PasskeyPart(props: PartProps) {
+  const { submitLabel, tone, pending, problem, blocked = false, onSubmit, actions } = props;
+  const prompt = usePasskeyPrompt();
+  const busy = pending || prompt.isPending;
+  const failed = prompt.error === null ? problem : m.reauth_passkey_failed();
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!busy && !blocked) prompt.mutate(undefined, { onSuccess: onSubmit });
+      }}
+    >
+      <p className="text-muted-foreground text-sm">{m.reauth_passkey_body()}</p>
+      <Problem text={busy ? null : failed} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" variant={tone} disabled={blocked} aria-disabled={busy}>
+          {submitLabel}
+        </Button>
+        {actions}
+      </div>
+    </form>
+  );
+}
+
+function TypedPart(props: PartProps) {
+  const { submitLabel, tone, pending, problem, blocked, typed, onSubmit, actions } = props;
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const id = useId();
@@ -28,8 +74,7 @@ export function ProofForm(props: ProofFormProps) {
     if (!pending) onSubmit({ password, code });
   };
   return (
-    <form className="flex max-w-sm flex-col gap-4" onSubmit={submit}>
-      {children}
+    <form className="flex flex-col gap-4" onSubmit={submit}>
       <div className="flex flex-col gap-2">
         <Label htmlFor={id}>{m.login_password()}</Label>
         <Input
@@ -43,25 +88,63 @@ export function ProofForm(props: ProofFormProps) {
         />
       </div>
       <CodeField value={code} onChange={setCode} />
-      {off ? <p className="text-sm">{m.login_code_app_off_session()}</p> : null}
-      {problem === null ? null : (
-        <p role="alert" className="text-destructive text-sm">
-          {problem}
-        </p>
-      )}
+      {typed === 'app_off' ? <p className="text-sm">{m.login_code_app_off_session()}</p> : null}
+      <Problem text={problem} />
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
           size="sm"
           variant={tone}
-          disabled={pending || password === '' || code.trim() === ''}
+          disabled={pending || blocked === true || password === '' || code.trim() === ''}
         >
           {submitLabel}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          {m.inbox_cancel()}
-        </Button>
+        {actions}
       </div>
     </form>
+  );
+}
+
+export function ProofForm({ children, onCancel, ...rest }: ProofFormProps) {
+  const ways = useProofWays();
+  const [picked, setPicked] = useState<Way | null>(null);
+  const way = wayOf(ways, picked);
+  const cancel = (
+    <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+      {m.inbox_cancel()}
+    </Button>
+  );
+  if (way === 'typed' && ways.typed === 'none') {
+    return (
+      <div className="flex max-w-sm flex-col gap-4">
+        <p className="text-sm">{stalePasskeysText(ways)}</p>
+        <div className="flex flex-wrap gap-2">
+          <SetUpLink setUp={ways.setUp} />
+          {cancel}
+        </div>
+      </div>
+    );
+  }
+  const actions = (
+    <>
+      {ways.passkey && ways.typed !== 'none' ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => setPicked(way === 'passkey' ? 'typed' : 'passkey')}
+        >
+          {way === 'passkey' ? m.reauth_use_password() : m.reauth_use_passkey()}
+        </Button>
+      ) : null}
+      {cancel}
+    </>
+  );
+  const Part = way === 'passkey' ? PasskeyPart : TypedPart;
+  return (
+    <div className="flex max-w-sm flex-col gap-4">
+      {children}
+      <Part {...rest} typed={ways.typed} actions={actions} />
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Button, toast } from '@kronaut/ui';
 import { useEffect, useRef, useState } from 'react';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 
 const FILE_NAME = 'kronaut-recovery-codes.txt';
 

@@ -2,14 +2,14 @@ import { type WorkspacesUndoDeletionResponse, workspacesUndoDeletion } from '@kr
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Says, stepOf } from '../../base/api/write-failure.ts';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as accountText } from '../../i18n/account.ts';
 
 export type Undone = WorkspacesUndoDeletionResponse;
 
 const UNDO_SAYS: Says = {
   codes: {
-    conflict: () => settingsText.settings_closed_too_late(),
-    not_found: () => settingsText.settings_closed_not_found(),
+    conflict: () => accountText.account_closed_too_late(),
+    not_found: () => accountText.account_closed_not_found(),
   },
 };
 

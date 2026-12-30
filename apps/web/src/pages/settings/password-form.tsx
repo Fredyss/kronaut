@@ -6,7 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
 import { ME_KEY } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as accountText } from '../../i18n/account.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
 import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
 import {
@@ -16,7 +16,7 @@ import {
   passwordProblem,
   policyMessage,
 } from '../../records/auth/password-policy.ts';
-import { type ProofWays, useProofWays } from '../../records/auth/second-factor.ts';
+import { type ProofWays, useProofWays, type Way, wayOf } from '../../records/auth/second-factor.ts';
 import { SetUpLink, stalePasskeysText } from '../../records/auth/stale-passkeys.tsx';
 
 interface Problems {
@@ -32,8 +32,8 @@ function serverProblems(error: unknown, coded: boolean): Problems | null {
     if (path === 'body.currentPassword' && code === 'incorrect') {
       return {
         current: coded
-          ? settingsText.settings_password_or_code_incorrect()
-          : settingsText.settings_password_incorrect(),
+          ? accountText.account_password_or_code_incorrect()
+          : accountText.account_password_incorrect(),
       };
     }
     if (path === 'body.passkey') return { passkey: m.reauth_passkey_failed() };
@@ -95,13 +95,13 @@ interface Typed {
   readonly next: string;
 }
 
-interface Way {
+interface Asked {
   readonly passkey: boolean;
   readonly coded: boolean;
 }
 
 function useChangePassword(
-  { passkey, coded }: Way,
+  { passkey, coded }: Asked,
   onProblems: (problems: Problems) => void,
   onDone: () => void,
 ) {
@@ -112,14 +112,14 @@ function useChangePassword(
     gcTime: 0,
     mutationFn: (body: AuthPasswordChangeData['body']) => authPasswordChange({ client, body }),
     onSuccess: () => {
-      toast(settingsText.settings_password_changed());
+      toast(accountText.account_password_changed());
       onDone();
       return queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
     onError: async (error) => {
       if (isUnauthenticated(error)) return;
       const found = serverProblems(error, coded);
-      if (found === null) toast(settingsText.settings_password_failed(), 'destructive');
+      if (found === null) toast(accountText.account_password_failed(), 'destructive');
       else onProblems(found);
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
@@ -138,13 +138,13 @@ function useChangePassword(
 }
 
 function submitLabel(passkey: boolean, pending: boolean): string {
-  if (pending) return settingsText.settings_saving();
-  return passkey ? settingsText.settings_password_save_passkey() : m.settings_save();
+  if (pending) return accountText.account_saving();
+  return passkey ? accountText.account_password_save_passkey() : m.settings_save();
 }
 
 interface ProofFieldsProps {
   readonly typed: Typed;
-  readonly way: Way;
+  readonly way: Asked;
   readonly appOff: boolean;
   readonly error: string | undefined;
   readonly inputRef: RefObject<HTMLInputElement | null>;
@@ -156,7 +156,7 @@ function ProofFields({ typed, way, appOff, error, inputRef, onType }: ProofField
   return (
     <>
       <PasswordField
-        label={settingsText.settings_password_current()}
+        label={accountText.account_password_current()}
         value={typed.current}
         current
         error={error}
@@ -169,7 +169,7 @@ function ProofFields({ typed, way, appOff, error, inputRef, onType }: ProofField
   );
 }
 
-function useTypedPassword(way: Way, onDone: () => void) {
+function useTypedPassword(way: Asked, onDone: () => void) {
   const [typed, setTyped] = useState<Typed>({ current: '', code: '', next: '' });
   const [repeat, setRepeat] = useState('');
   const [problems, setProblems] = useState<Problems>({});
@@ -195,8 +195,8 @@ function useTypedPassword(way: Way, onDone: () => void) {
 }
 
 function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): void }) {
-  const [typing, setTyping] = useState(false);
-  const way = { passkey: ways.passkey && !typing, coded: ways.typed !== 'password' };
+  const [picked, setPicked] = useState<Way | null>(null);
+  const way = { passkey: wayOf(ways, picked) === 'passkey', coded: ways.typed !== 'password' };
   const form = useTypedPassword(way, onDone);
   const { typed, problems, isPending } = form;
   const first = useRef<HTMLInputElement>(null);
@@ -219,7 +219,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
         onChange={(next) => form.type({ next })}
       />
       <PasswordField
-        label={settingsText.settings_password_repeat()}
+        label={accountText.account_password_repeat()}
         value={form.repeat}
         error={problems.repeat}
         onChange={form.setRepeat}
@@ -239,7 +239,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
             size="sm"
             variant="ghost"
             onClick={() => {
-              setTyping(!typing);
+              setPicked(way.passkey ? 'typed' : 'passkey');
               form.setProblems({});
             }}
           >
@@ -280,7 +280,7 @@ export function PasswordCard() {
       ) : (
         <SettingsRow label={m.login_password()}>
           <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
-            {settingsText.settings_password_change()}
+            {accountText.account_password_change()}
           </Button>
         </SettingsRow>
       )}

@@ -4,18 +4,35 @@ import {
   isoBase64URL,
   parseAuthenticatorData,
 } from '@simplewebauthn/server/helpers';
+import * as z from 'zod';
 import { acceptedAlgorithms, algorithmOf } from './algorithms.ts';
+import { ClientData, CredentialId } from './answer.ts';
 import { attempted, type Expected, type Refused, signedChallenge } from './client-data.ts';
+import { knownTransports } from './request.ts';
 
-export interface NewPasskeyAnswer {
-  readonly id: string;
-  readonly rawId: string;
-  readonly type: 'public-key';
-  readonly response: { readonly clientDataJSON: string; readonly attestationObject: string };
-}
+const ATTESTATION_MAX_LENGTH = 24_000;
+const PUBLIC_KEY_MAX_BYTES = 4096;
+const TRANSPORTS_MAX = 16;
+const TRANSPORT_MAX_LENGTH = 32;
+
+// A device may name a way to reach it that this list doesn't know yet, so those are left out and not refused.
+export const NewPasskeyAnswerSchema = z.object({
+  id: CredentialId,
+  rawId: CredentialId,
+  type: z.literal('public-key'),
+  response: z.object({
+    clientDataJSON: ClientData,
+    attestationObject: z.base64url().min(1).max(ATTESTATION_MAX_LENGTH),
+    transports: z.array(z.string().max(TRANSPORT_MAX_LENGTH)).max(TRANSPORTS_MAX).optional(),
+  }),
+});
+
+export type NewPasskeyAnswer = z.output<typeof NewPasskeyAnswerSchema>;
 
 export interface NewPasskey {
   readonly kind: 'read';
+  readonly challenge: Buffer;
+  readonly transports: readonly string[];
   readonly credentialId: Buffer;
   readonly publicKey: Buffer;
   readonly algorithm: number;
@@ -41,7 +58,9 @@ export async function readNewPasskey(
   if (signed === null) return { kind: 'refused', reason: 'invalid' };
   if (!challenge(signed)) return { kind: 'refused', reason: 'challenge' };
   const publicKey = attempted(() => offeredKey(response.attestationObject));
-  if (publicKey === null) return { kind: 'refused', reason: 'invalid' };
+  if (publicKey === null || publicKey.length > PUBLIC_KEY_MAX_BYTES) {
+    return { kind: 'refused', reason: 'invalid' };
+  }
   const algorithm = attempted(() => algorithmOf(publicKey));
   if (algorithm === null) return { kind: 'refused', reason: 'unsupported' };
   const { clientDataJSON, attestationObject } = response;
@@ -58,7 +77,7 @@ export async function readNewPasskey(
   const info = result?.verified === true ? result.registrationInfo : null;
   if (info === null || info.credential.id !== id) return { kind: 'refused', reason: 'invalid' };
   return {
-    kind: 'read',
+    ...{ kind: 'read', challenge: signed, transports: knownTransports(response.transports ?? []) },
     credentialId: Buffer.from(info.credential.id, 'base64url'),
     ...{ publicKey: Buffer.from(publicKey), algorithm },
     counter: info.credential.counter,

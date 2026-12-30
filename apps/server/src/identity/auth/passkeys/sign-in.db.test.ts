@@ -18,7 +18,7 @@ import { markRestored } from '../../../testing/restore.ts';
 import { hashPassword } from '../password.ts';
 import { cookieOf, me, type SetupRig, setupRig } from '../second-factor/testing/setup-rig.ts';
 import { codeCounts, setWrongCodes } from '../second-factor/testing.ts';
-import { addTestPasskey, type Owned, ownAnswer, passkeysOf, SITE } from './testing.ts';
+import { addTestPasskey, holdAccount, type Owned, ownAnswer, passkeysOf, SITE } from './testing.ts';
 
 const REFUSED = "That passkey didn't work. Use another way to sign in.";
 const CLEAN = { totp_failures: 0, recovery_failures: 0, totp_off: false, recovery_off: false };
@@ -174,11 +174,6 @@ describe('signing in with a passkey (AUTH-07)', () => {
     expect(await sessionsOf(id)).toEqual([]);
   });
 });
-
-function holdAccount(id: string) {
-  return (trx: TenantDb) =>
-    trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute();
-}
 
 function erase(id: string) {
   return (trx: TenantDb) =>

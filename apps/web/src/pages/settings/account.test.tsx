@@ -95,6 +95,11 @@ warmUp(
   () => loadLocale('sk'),
 );
 
+const APP = {
+  ...{ state: 'working', totp: 'on', recoveryCodesLeft: 10, needed: false, setupUntil: null },
+  passkeys: { counting: 0, stale: 0 },
+};
+
 describe('settings', () => {
   it('redirects /settings to the account section', async () => {
     const { history } = mount('/settings');
@@ -273,11 +278,11 @@ describe('password', () => {
   });
 
   it('asks for the code once a refusal shows that a second factor was added elsewhere', async () => {
-    const me = { ...ME, secondFactor: { totp: 'none' } };
+    const me = { ...ME, secondFactor: { ...APP, state: 'none', totp: 'none' } };
     mount(
       '/settings/account',
       () => {
-        me.secondFactor.totp = 'on';
+        Object.assign(me.secondFactor, APP);
         return failure(422, 'unprocessable', DETAIL('body.currentPassword', 'incorrect'));
       },
       me,
@@ -292,7 +297,7 @@ describe('password', () => {
     const { sent } = mount(
       '/settings/account',
       () => failure(422, 'unprocessable', DETAIL('body.currentPassword', 'incorrect')),
-      { ...ME, secondFactor: { totp: 'on' } },
+      { ...ME, secondFactor: APP },
     );
     const card = await openPasswordForm();
     const code = within(card).getByLabelText('Authenticator code');

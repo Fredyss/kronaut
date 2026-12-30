@@ -1,4 +1,4 @@
-import type { Database } from '@kronaut/db';
+import type { Database, TenantDb } from '@kronaut/db';
 import {
   answerWith,
   makeTestPasskey,
@@ -20,7 +20,7 @@ export interface Owned extends TestPasskey {
   readonly userId: string;
 }
 
-// What slice 3 stores when a person adds a passkey, with the event that voids what was issued before.
+// What adding a passkey stores, with the event that voids what was issued before.
 export async function addTestPasskey(
   owner: Database,
   userId: string,
@@ -80,10 +80,22 @@ export function passkeysOf(owner: Database, userId: string) {
   );
 }
 
+export async function namesOf(owner: Database, userId: string): Promise<string[]> {
+  const rows = await owner.withActor(CLI, (trx) =>
+    trx.selectFrom('user_passkeys').select('name').where('user_id', '=', userId).execute(),
+  );
+  return rows.map(({ name }) => name);
+}
+
 export function ownAnswer(passkey: Owned, challenge: string, tweaks: Tweaks = {}) {
   return answerWith(
     passkey,
     { site: SITE, challenge, userHandle: uuidBytes(passkey.userId) },
     tweaks,
   );
+}
+
+export function holdAccount(id: string) {
+  return (trx: TenantDb) =>
+    trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute();
 }

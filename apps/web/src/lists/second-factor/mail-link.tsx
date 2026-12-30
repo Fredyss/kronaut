@@ -1,6 +1,6 @@
 import { Button } from '@kronaut/ui';
 import { errorCode } from '../../base/api/errors.ts';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 import { useSetupLink } from './requests.ts';
 
 function outcome(mail: ReturnType<typeof useSetupLink>): string | null {

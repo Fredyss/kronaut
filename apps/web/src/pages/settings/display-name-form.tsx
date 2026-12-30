@@ -6,7 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as accountText } from '../../i18n/account.ts';
 
 const DISPLAY_NAME_MAX_LENGTH = 80;
 
@@ -26,10 +26,10 @@ export function DisplayNameForm({ stored, ...ids }: DisplayNameFormProps) {
         old === undefined ? old : { ...old, user },
       );
       setValue(user.displayName ?? '');
-      toast(settingsText.settings_name_saved());
+      toast(accountText.account_name_saved());
     },
     onError: (error) => {
-      if (!isUnauthenticated(error)) toast(settingsText.settings_name_failed(), 'destructive');
+      if (!isUnauthenticated(error)) toast(accountText.account_name_failed(), 'destructive');
     },
   });
   const next = value.trim();
