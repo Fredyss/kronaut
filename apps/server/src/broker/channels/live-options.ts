@@ -2,8 +2,8 @@ import { isProviderFailure } from '@kronaut/core';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
+import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
 import { openAccountCall } from '../../infrastructure/credentials/provider-call.ts';
-import { type ChannelDeps, inWorkspace, networkContext } from './deps.ts';
 
 type Input = BrokerInput<'channel.live_options'>;
 type Answer = BrokerAnswer<'channel.live_options'>;
@@ -15,7 +15,7 @@ interface Target {
   readonly input: Parameters<Read>[1];
 }
 
-function load(deps: ChannelDeps, { workspaceId, accountId }: Input): Promise<Target | null> {
+function load(deps: NetworkDeps, { workspaceId, accountId }: Input): Promise<Target | null> {
   return inWorkspace(deps, workspaceId, async (trx) => {
     const account = await trx
       .selectFrom('social_accounts')
@@ -43,7 +43,7 @@ function reasonOf(err: unknown): string {
 }
 
 export async function liveOptions(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: Input,
   signal: AbortSignal,
 ): Promise<Answer> {

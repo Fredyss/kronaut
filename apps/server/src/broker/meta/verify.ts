@@ -9,7 +9,7 @@ import type { MetaDeps } from './apply.ts';
 const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 const ALGORITHM = 'HMAC-SHA256';
 const DECODER = new TextDecoder('utf-8', { fatal: true });
-const SECRET_TTL_MS = 60_000;
+const SECRET_TTL_MS = 1_000;
 
 const PayloadSchema = z.looseObject({
   algorithm: z.string(),
@@ -63,14 +63,15 @@ async function appSecret(deps: MetaDeps, provider: string): Promise<string | nul
   return stored === null || stored.status === 'disabled' ? null : (stored.app.clientSecret ?? null);
 }
 
-// Anyone can send a callback, so a flood of forged ones must not read and open the secret each time.
+// Anyone can send a callback, so a flood of forged ones opens the secret once a second at most. Keeping it longer
+// would refuse real callbacks after the secret is replaced.
 export function signedRequestVerifier(deps: MetaDeps) {
-  const kept = new Map<string, { readonly secret: string | null; readonly at: number }>();
+  const kept = new Map<string, { readonly secret: Promise<string | null>; readonly at: number }>();
 
-  async function secretFor(provider: string): Promise<string | null> {
+  function secretFor(provider: string): Promise<string | null> {
     const hit = kept.get(provider);
     if (hit !== undefined && performance.now() - hit.at < SECRET_TTL_MS) return hit.secret;
-    const secret = await appSecret(deps, provider);
+    const secret = appSecret(deps, provider);
     kept.set(provider, { secret, at: performance.now() });
     return secret;
   }

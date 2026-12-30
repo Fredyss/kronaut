@@ -1,5 +1,5 @@
 import type { Keyring } from '@kronaut/credentials';
-import type { Actor, Database } from '@kronaut/db';
+import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { HttpClient } from '@kronaut/egress';
 import { Temporal } from 'temporal-polyfill';
@@ -9,8 +9,9 @@ import {
   type ProviderRegistry,
 } from '../../../base/providers/providers.ts';
 import { loadCredential } from '../../../infrastructure/credentials/credential-store.ts';
+import { testBrokerClient } from '../../../testing/broker.ts';
 import { fakeProvider, type PublishFixture, startPublishFixture } from '../testing.ts';
-import { refreshExpiring } from './refresh.ts';
+import { refreshExpiring } from './sweep.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const CLI: Actor = { kind: 'cli' };
@@ -20,11 +21,13 @@ const STATIC = 'fake_static';
 
 let test: TestDatabase;
 let fixture: PublishFixture;
+let brokerDb: Database;
 let notified: string[];
 
 beforeAll(async () => {
   test = await startTestDatabase();
   fixture = await startPublishFixture(test, 'ws-expiring');
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   const adminId = await fixture.createUser('admin');
   const editorId = await fixture.createUser('editor');
   const restrictedId = await fixture.createUser('restricted-admin');
@@ -47,6 +50,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await brokerDb?.destroy();
   await fixture?.stop();
   await test?.stop();
 });
@@ -101,7 +105,7 @@ function notifications(incidentId: string) {
 }
 
 async function sweep(): Promise<Record<string, number>> {
-  return JSON.parse(await refreshExpiring(fixture.deps));
+  return JSON.parse(await refreshExpiring(spied().deps));
 }
 
 function expectedEvent(accountId: string, incidentId: string, expiresAt: Temporal.Instant) {
@@ -139,7 +143,9 @@ function spied(providers?: ProviderRegistry) {
       },
     },
   };
-  const deps = { ...fixture.deps, db, keyring, providers: providers ?? fixture.deps.providers };
+  const registry = providers ?? fixture.deps.providers;
+  const broker = testBrokerClient(brokerDb, { keyring, providers: registry });
+  const deps = { ...fixture.deps, db, broker, providers: registry };
   return { deps, opened, leads };
 }
 

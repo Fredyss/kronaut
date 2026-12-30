@@ -29,7 +29,7 @@ import {
   scenario,
   snapshotsOf,
   startAnalytics,
-  stopPosts,
+  stopAnalytics,
 } from './testing.ts';
 
 let test: TestDatabase;
@@ -40,7 +40,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await stopPosts();
+  await stopAnalytics();
   await test?.stop();
 });
 
@@ -251,6 +251,28 @@ describe('analytics pulls', () => {
     );
   });
 
+  it('takes a token out of a profile the network repeats it in (SEC-08)', async () => {
+    const id = decodePublicId('socialAccount', await insertAccount('echo')) ?? '';
+    profiles.set('fake-echo', {
+      displayName: 'Echo fake-token',
+      handle: '@fake-token',
+      profileUrl: 'https://x.test/fake-token',
+    });
+    await pullAt(Temporal.Instant.from('2027-03-02T10:00:00Z'));
+    const row = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('social_accounts')
+        .select(['display_name', 'handle', 'profile_url'])
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow(),
+    );
+    expect(row).toEqual({
+      display_name: 'Echo [removed]',
+      handle: '@[removed]',
+      profile_url: 'https://x.test/[removed]',
+    });
+  });
+
   it('only a proven dead grant lapses the channel, and only with data retention', async () => {
     const gone: ProviderError = { kind: 'permanent', code: 'channel_missing' };
     const cases: [string, ProviderError | null, string][] = [
@@ -265,7 +287,7 @@ describe('analytics pulls', () => {
       ids.push(decodePublicId('socialAccount', await insertAccount(`dead-${name}`)) ?? '');
       if (failure !== null) followerFailures.set(`fake-dead-${name}`, failure);
     }
-    await pullAt(Temporal.Instant.from('2027-04-01T10:00:00Z'), true);
+    await pullAt(Temporal.Instant.from('2027-04-01T10:00:00Z'), { retainData: true });
     followerFailures.set('fake-dead-plain', gone);
     await pullAt(Temporal.Instant.from('2027-04-02T10:00:00Z'));
     followerFailures.clear();

@@ -1,35 +1,18 @@
-import {
-  type AccountMetrics,
-  type AccountProfile,
-  analyticsScheduleOf,
-  encodePublicId,
-  isProviderFailure,
-  type ProviderError,
-} from '@kronaut/core';
+import { analyticsScheduleOf, encodePublicId } from '@kronaut/core';
 import type { Actor, DB, TenantDb } from '@kronaut/db';
 import { type ExpressionBuilder, sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import type { ChannelRef } from '../../access/channels/channel-ref.ts';
-import { profileText } from '../../base/providers/profile-text.ts';
-import { createBaseContext, type ProviderEntry } from '../../base/providers/providers.ts';
-import { deadGrant, followerFailure, resumeAt } from './failure-policy.ts';
-import {
-  errorFields,
-  metricValue,
-  type PullDeps,
-  type Run,
-  type Source,
-  sourceOf,
-  utcDayOf,
-} from './source.ts';
+import type { BrokerAnswer } from '../../base/broker/actions.ts';
+import { askBroker } from '../../base/broker/ask.ts';
+import { errorFields, type Run, utcDayOf } from './run.ts';
 import { MAX_ATTEMPTS, storedValue } from './store.ts';
 
 const MAX_CHANNELS = 50;
 const SYSTEM: Actor = { kind: 'system' };
 
 interface FollowerChannel extends ChannelRef {
-  readonly entry: ProviderEntry;
-  readonly source: Source;
+  readonly provider: string;
 }
 
 interface ReadTime {
@@ -40,11 +23,10 @@ interface ReadTime {
 async function storeFollowers(
   trx: TenantDb,
   channel: FollowerChannel,
-  metrics: AccountMetrics,
+  { followers: value, apiVersion }: Extract<BrokerAnswer<'analytics.account'>, { kind: 'read' }>,
   read: ReadTime,
 ): Promise<boolean> {
   const { workspaceId, accountId } = channel;
-  const value = metricValue(metrics.followers);
   const latest = await trx
     .selectFrom('account_daily_metrics')
     .select('value')
@@ -64,34 +46,12 @@ async function storeFollowers(
       metric: 'followers',
       value,
       observed_at: read.at,
-      provider: channel.entry.manifest.id,
-      api_version: metrics.apiVersion,
+      provider: channel.provider,
+      api_version: apiVersion,
     })
     .onConflict((oc) => oc.doNothing())
     .execute();
   return true;
-}
-
-async function storeProfile(trx: TenantDb, channel: ChannelRef, profile: AccountProfile) {
-  const next = {
-    display_name: profileText(profile.displayName),
-    handle: profile.handle === undefined ? null : profileText(profile.handle),
-    profile_url: profile.profileUrl ?? null,
-  };
-  await trx
-    .updateTable('social_accounts')
-    .set(next)
-    .where('workspace_id', '=', channel.workspaceId)
-    .where('id', '=', channel.accountId)
-    .where('status', '=', 'active')
-    .where((eb) =>
-      eb.or([
-        eb('display_name', '<>', next.display_name),
-        eb('handle', 'is distinct from', next.handle),
-        eb('profile_url', 'is distinct from', next.profile_url),
-      ]),
-    )
-    .execute();
 }
 
 async function markChecked(trx: TenantDb, { workspaceId, accountId }: ChannelRef, day: string) {
@@ -133,22 +93,6 @@ async function countAttempt(trx: TenantDb, channel: ChannelRef, day: string) {
     .returning('attempts')
     .executeTakeFirstOrThrow();
   if (row.attempts >= MAX_ATTEMPTS) await markChecked(trx, channel, day);
-}
-
-async function flagDeadGrant(
-  trx: TenantDb,
-  deps: PullDeps,
-  channel: FollowerChannel,
-  failure: ProviderError,
-) {
-  const incident = deadGrant(failure);
-  if (incident === null || channel.entry.manifest.dataRetention === undefined) return;
-  await deps.flagAccount(trx, {
-    workspaceId: channel.workspaceId,
-    socialAccountId: channel.accountId,
-    fence: channel.source.fence,
-    incident,
-  });
 }
 
 function providersByCadence(run: Run): Map<number, string[]> {
@@ -201,56 +145,27 @@ async function dueChannels(run: Run, workspaceId: string): Promise<FollowerChann
       .orderBy('a.id')
       .limit(MAX_CHANNELS)
       .execute();
-    const channels: FollowerChannel[] = [];
-    for (const row of rows) {
-      const entry = run.deps.providers.get(row.provider);
-      if (entry === undefined) continue;
-      const ref = { workspaceId, accountId: row.id, entry };
-      const source = await sourceOf(trx, run.deps, ref);
-      if (source !== null && source !== 'unreadable') {
-        channels.push({ ...ref, source });
-        continue;
-      }
-      if (source === 'unreadable') run.counts.unreadable++;
-      await markChecked(trx, ref, utcDayOf(run.deps.now()).day);
-    }
-    return channels;
+    return rows.map((row) => ({ workspaceId, accountId: row.id, provider: row.provider }));
   });
 }
 
 async function readFollowers(run: Run, channel: FollowerChannel): Promise<void> {
-  const read = channel.entry.runtime.accountMetrics;
-  if (read === undefined) return;
-  const { deps } = run;
-  const ctx = createBaseContext(channel.entry, deps.logger, new AbortController().signal, deps.now);
-  run.counts.followerChecks++;
-  let metrics: AccountMetrics | null = null;
-  let failure: ProviderError | null = null;
-  try {
-    metrics = await read(ctx, channel.source);
-  } catch (err) {
-    if (!isProviderFailure(err)) throw err;
-    deps.logger.warn(
-      {
-        task: 'analytics_pull',
-        channel: encodePublicId('socialAccount', channel.accountId),
-        reason: err.error.kind,
-      },
-      'the follower count could not be read',
-    );
-    failure = err.error;
-  }
-  const now = deps.now();
-  const readAt = utcDayOf(now);
-  await deps.db.withTenant(channel.workspaceId, SYSTEM, async (trx) => {
-    const handling = followerFailure(failure);
-    if (handling === 'defer') return await deferFollowerRead(trx, channel, resumeAt(now, failure));
-    if (handling === 'count') return await countAttempt(trx, channel, readAt.day);
-    if (failure !== null) await flagDeadGrant(trx, deps, channel, failure);
-    if (metrics !== null && (await storeFollowers(trx, channel, metrics, readAt))) {
+  const { db, broker, now } = run.deps;
+  const { workspaceId, accountId } = channel;
+  const answer = await askBroker(broker, 'analytics.account', { workspaceId, accountId });
+  if (answer.kind === 'unreadable') run.counts.unreadable++;
+  else if (answer.kind !== 'skipped') run.counts.followerChecks++;
+  const readAt = utcDayOf(now());
+  await db.withTenant(workspaceId, SYSTEM, async (trx) => {
+    if (answer.kind === 'paused') {
+      return await deferFollowerRead(trx, channel, new Date(answer.until));
+    }
+    if (answer.kind === 'failed' && answer.outcome === 'transient') {
+      return await countAttempt(trx, channel, readAt.day);
+    }
+    if (answer.kind === 'read' && (await storeFollowers(trx, channel, answer, readAt))) {
       run.counts.followers++;
     }
-    if (metrics?.profile !== undefined) await storeProfile(trx, channel, metrics.profile);
     await markChecked(trx, channel, readAt.day);
   });
 }

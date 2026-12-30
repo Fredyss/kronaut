@@ -7,8 +7,8 @@ import {
   retentionRules,
 } from '../../access/channels/retention-rules.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
+import { inWorkspace, type NetworkDeps } from '../../broker-steps/network/deps.ts';
 import { deleteCredentials, wipeProfile } from '../../broker-steps/wipe/wipe.ts';
-import { type ChannelDeps, inWorkspace } from './deps.ts';
 
 type Input = BrokerInput<'channel.drop_data'>;
 
@@ -30,7 +30,7 @@ async function lockIfDue(
 
 // The app only names the channel. A channel that was connected again meanwhile is not due and keeps everything.
 export async function dropData(
-  deps: ChannelDeps,
+  deps: NetworkDeps,
   input: Input,
 ): Promise<BrokerAnswer<'channel.drop_data'>> {
   const { workspaceId, accountId, correlationId, what } = input;

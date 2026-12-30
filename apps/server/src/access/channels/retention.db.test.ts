@@ -333,6 +333,30 @@ describe('provider data retention', () => {
       expect.arrayContaining([cases.recentDisconnect, cases.recentLapse, cases.otherProvider]),
     );
   });
+
+  it('keeps the numbers of a channel that is connected again before the broker is asked', async () => {
+    const id = await account('needs_reauth', 31, RETAINED);
+    const destination = await withData(id, RETAINED);
+    const reconnecting: BrokerClient = {
+      call: async (name, input) => {
+        await fixture.owner.withActor(SYSTEM, (trx) =>
+          trx
+            .updateTable('social_accounts')
+            .set({ status: 'active' })
+            .where('id', '=', id)
+            .execute(),
+        );
+        return await broker.client.call(name, input);
+      },
+    };
+    const run = { ...fixture.deps, broker: reconnecting, providers };
+    expect(JSON.parse(await purgeDisconnectedCredentials(run))).toMatchObject({
+      purgedAccounts: 0,
+    });
+    expect(await stateOf(id, destination)).toMatchObject({ data: [1, 1, 1], audits: 0 });
+    expect(await withCredentials()).toContain(id);
+  });
+
   it('deletes nothing while the broker is down, and everything on the next run', async () => {
     const id = await account('needs_reauth', 31, RETAINED);
     const destination = await withData(id, RETAINED);

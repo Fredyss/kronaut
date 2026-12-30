@@ -25,7 +25,7 @@ import {
   pullAt,
   replies,
   startAnalytics,
-  stopPosts,
+  stopAnalytics,
 } from '../testing.ts';
 import type { Summary } from './schema.ts';
 
@@ -91,7 +91,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await stopPosts();
+  await stopAnalytics();
   await test?.stop();
 });
 

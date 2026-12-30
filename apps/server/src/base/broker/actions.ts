@@ -1,11 +1,13 @@
 import { WEBHOOK_EVENT_TYPES } from '@kronaut/contract';
 import * as z from 'zod';
+import { ANALYTICS_ACTIONS } from './analytics-actions.ts';
 import { APP_ACTIONS, CHANNEL_ACTIONS, META_ACTIONS } from './channel-actions.ts';
-import { action, DEADLINE_MS, Id, NotFound, Who } from './spec.ts';
+import { action, DEADLINE_MS, Id, NETWORK_DEADLINE_MS, NotFound, Who } from './spec.ts';
 
 const Url = z.string().max(2048);
 const Endpoint = z.strictObject({ workspaceId: Id, endpointId: Id, who: Who });
 const Secret = z.strictObject({ kind: z.literal('secret'), endpointId: Id, secret: z.string() });
+const Count = z.int().nonnegative();
 const Status = z.int().min(100).max(999);
 
 // The whole setting as it should be. Without a key the stored one stays, which only an unchanged address allows.
@@ -89,17 +91,29 @@ export const BROKER_ACTIONS = {
     answer: z.strictObject({ result: z.enum(['removed', 'not_found']) }),
     deadlineMs: DEADLINE_MS,
   }),
+  'links.ensure': action({
+    input: z.strictObject({ workspaceId: Id, destinationId: Id }),
+    answer: z.strictObject({ left: Count }),
+    deadlineMs: NETWORK_DEADLINE_MS,
+  }),
+  'links.clicks': action({
+    input: z.strictObject({ workspaceId: Id }),
+    answer: z.strictObject({ read: Count, postponed: Count, stopped: Count }),
+    deadlineMs: NETWORK_DEADLINE_MS,
+  }),
   'workspace.tidy': action({
     input: z.strictObject({ workspaceId: Id }),
     answer: z.strictObject({
-      webhookSecrets: z.int().nonnegative(),
-      connects: z.int().nonnegative(),
+      webhookSecrets: Count,
+      connects: Count,
+      shortLinks: Count,
     }),
     deadlineMs: DEADLINE_MS,
   }),
   ...CHANNEL_ACTIONS,
   ...APP_ACTIONS,
   ...META_ACTIONS,
+  ...ANALYTICS_ACTIONS,
 } as const;
 
 export type BrokerActionName = keyof typeof BROKER_ACTIONS;

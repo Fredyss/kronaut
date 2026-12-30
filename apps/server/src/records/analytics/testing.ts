@@ -8,11 +8,13 @@ import type {
   ProviderRuntime,
 } from '@kronaut/core';
 import { decodePublicId, ProviderFailure } from '@kronaut/core';
+import { createDatabase, type Database } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { expect } from 'vitest';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
@@ -33,8 +35,8 @@ import {
   stopPosts,
   workspaceId,
 } from '../../flow/posts/testing.ts';
-import { flagAccount } from '../../steps/publish/incidents.ts';
 import { publishDeps, runPublish } from '../../steps/publish/task.ts';
+import { testBrokerClient } from '../../testing/broker.ts';
 import { pullAnalytics } from './pull.ts';
 
 const logger = pino({ level: 'silent' });
@@ -123,11 +125,19 @@ function registry(retainData = false) {
   return createProviderRegistry([manifest], [runtime], () => ({}) as HttpClient);
 }
 
-export function startAnalytics(database: Parameters<typeof startPosts>[0]): Promise<void> {
-  return startPosts(database, logger, () => Temporal.Now.instant());
+type AnalyticsDatabase = Parameters<typeof startPosts>[0] & { readonly brokerUrl: string };
+
+let brokerDb: Database;
+
+export async function startAnalytics(database: AnalyticsDatabase): Promise<void> {
+  brokerDb = createDatabase({ connectionString: database.brokerUrl });
+  await startPosts(database, logger, () => Temporal.Now.instant());
 }
 
-export { stopPosts };
+export async function stopAnalytics(): Promise<void> {
+  await stopPosts();
+  await brokerDb?.destroy();
+}
 
 export interface Published {
   readonly post: PostDto;
@@ -244,16 +254,21 @@ async function pin(destinationId: string): Promise<void> {
   });
 }
 
-export function pullAt(at: Temporal.Instant, retainData = false) {
-  return pullAnalytics({
-    db,
-    keyring,
-    providers: registry(retainData),
-    logger,
-    publicBaseUrl: BASE,
-    now: () => at,
-    flagAccount,
-  });
+export function analyticsBroker(at: Temporal.Instant, retainData = false): BrokerClient {
+  const providers = registry(retainData);
+  return testBrokerClient(brokerDb, { keyring, providers, logger, now: () => at });
+}
+
+interface PullOptions {
+  readonly retainData?: boolean;
+  readonly broker?: BrokerClient;
+}
+
+export function pullAt(at: Temporal.Instant, { retainData, broker: given }: PullOptions = {}) {
+  const providers = registry(retainData);
+  const now = () => at;
+  const broker = given ?? analyticsBroker(at, retainData);
+  return pullAnalytics({ db, broker, providers, logger, now });
 }
 
 export function pullOf(target: Published) {

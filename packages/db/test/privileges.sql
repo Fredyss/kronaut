@@ -102,21 +102,29 @@ CREATE TEMP TABLE expected_broker (relname name, privs text);
 INSERT INTO expected_broker VALUES
   ('account_credentials', 'DELETE,INSERT,SELECT,UPDATE(aad_v),UPDATE(access_expires_at),UPDATE(ciphertext),'
                          'UPDATE(client_key_id),UPDATE(granted_scopes),UPDATE(kek_version),UPDATE(nonce),'
-                         'UPDATE(refresh_expires_at),UPDATE(updated_at),UPDATE(version),UPDATE(wrapped_dek)'),
+                         'UPDATE(refresh_expires_at),UPDATE(refresh_lease_owner),UPDATE(refresh_lease_until),'
+                         'UPDATE(updated_at),UPDATE(version),UPDATE(wrapped_dek)'),
   ('audit_events', 'INSERT,SELECT'),
   ('channel_connects', 'DELETE,INSERT,SELECT'),
-  ('channel_incidents', 'INSERT,SELECT,UPDATE(last_seen_at),UPDATE(occurrences),UPDATE(resolved_at)'),
+  ('channel_incidents', 'INSERT,SELECT,UPDATE(last_seen_at),UPDATE(notified_at),UPDATE(occurrences),'
+                       'UPDATE(resolved_at)'),
   ('link_shorteners', 'DELETE,INSERT,SELECT,UPDATE(aad_v),UPDATE(base_url),UPDATE(domain),UPDATE(kek_version),'
                       'UPDATE(key_ciphertext),UPDATE(key_nonce),UPDATE(key_wrapped_dek)'),
   ('memberships', 'SELECT(can_approve),SELECT(resource_scope),SELECT(role),SELECT(user_id),'
                  'SELECT(workspace_id)'),
   ('notifications', 'INSERT,SELECT(dedupe_key),SELECT(user_id),SELECT(workspace_id)'),
+  ('post_destinations', 'SELECT'),
+  ('post_revisions', 'SELECT'),
+  ('provider_app_incidents', 'INSERT,SELECT,UPDATE(detail_code),UPDATE(last_seen_at),UPDATE(occurrences)'),
   ('provider_app_keys', 'SELECT'),
   ('provider_apps', 'INSERT,SELECT,UPDATE(bot_token_ciphertext),UPDATE(bot_token_kek_version),'
                    'UPDATE(bot_token_nonce),UPDATE(bot_token_wrapped_dek),UPDATE(bot_username),'
                    'UPDATE(client_secret_ciphertext),UPDATE(client_secret_nonce),'
                    'UPDATE(client_secret_wrapped_dek),UPDATE(kek_version),UPDATE(last_verified_at),'
                    'UPDATE(status)'),
+  ('revision_destinations', 'SELECT'),
+  ('short_links', 'DELETE,INSERT,SELECT,UPDATE(attempts),UPDATE(clicks),UPDATE(clicks_due_at),UPDATE(clicks_read_at),'
+                  'UPDATE(error_code),UPDATE(link_id),UPDATE(short_url),UPDATE(state)'),
   ('social_accounts', 'INSERT,SELECT,UPDATE(access_expires_at),UPDATE(account_kind),UPDATE(capabilities),'
                      'UPDATE(display_name),UPDATE(handle),UPDATE(last_error_at),UPDATE(last_error_code),'
                      'UPDATE(profile_url),UPDATE(provider_app_id),UPDATE(provider_subject_id),'
@@ -136,7 +144,7 @@ SELECT pg_temp.must('TEN-04 broker grant on ' || coalesce(g.relname, e.relname) 
 SELECT pg_temp.must('TEN-04 broker table ' || e.relname || ' is held to one workspace', c.relrowsecurity
     AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation'))
   FROM expected_broker e JOIN pg_class c ON c.oid = e.relname::text::regclass
- WHERE e.relname NOT IN ('provider_apps', 'provider_app_keys');
+ WHERE e.relname NOT IN ('provider_apps', 'provider_app_keys', 'provider_app_incidents');
 SELECT pg_temp.must('TEN-04 ' || relname || ' is held by policies', relrowsecurity)
   FROM pg_class WHERE oid IN ('provider_apps'::regclass, 'provider_app_keys'::regclass);
 SELECT pg_temp.must('TEN-04 only the broker reads channel_connects, not ' || rolname,
