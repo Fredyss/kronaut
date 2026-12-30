@@ -156,7 +156,7 @@ export const workspace_data_retry = /** @type {(inputs: Workspace_Data_RetryInpu
 };
 
 export const workspace_data_rules = /** @type {(inputs: Workspace_Data_RulesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Keď bude hotový, každý vlastník dostane e-mail, ak ho tento server vie poslať. Súbor sa odstráni po 3 dňoch alebo hneď, ako bude hotový novší export.`)
+	return /** @type {LocalizedString} */ (`Keď bude hotový, každý vlastník dostane e-mail, ak ho tento server vie poslať. Súbor sa odstráni po 3 dňoch, prípadne skôr: keď bude hotový novší export alebo keď treba vymazať údaje, ktoré obsahuje.`)
 };
 
 export const workspace_data_started = /** @type {(inputs: Workspace_Data_StartedInputs) => LocalizedString} */ () => {

@@ -70,7 +70,7 @@ The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 2. A job builds the zip. The page shows its state. One export per workspace is made at a time.
 3. When it is ready, every owner gets an email with a link to the page, never to the file. So a second owner learns of it too. Without mail set up the page is the only sign.
 4. "Download" asks to confirm, then the browser downloads the file.
-5. The file is deleted after 3 days, or earlier: with "Delete now", when a newer export is ready, or when a channel's data has to be wiped. The list keeps the row for 30 days.
+5. The file is deleted after 3 days, or earlier: with "Delete now", when a newer export is ready, when a channel's data or a post's statistics have to be wiped, or when a reviewer is erased. The list keeps the row for 30 days.
 
 ### What the zip holds
 

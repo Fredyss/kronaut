@@ -124,7 +124,7 @@
   | idempotency keys | 24 h (7 d for MCP) |
   | soft-deleted posts, with everything that hangs on them | 30 d |
   | `ip_prefix` / `ua_hash` | nulled at 90 d |
-  | file of a workspace export | 3 d, until an owner deletes it, or until a newer export is ready |
+  | file of a workspace export | 3 d, until an owner deletes it, until a newer export is ready, or until data in it has to be deleted |
   | `workspace_exports` rows | 30 d |
   | `deletion_receipts`, `deletions.jsonl` | forever |
   | expired `sessions`, `ephemeral_kv` and `channel_connects` | purged daily |

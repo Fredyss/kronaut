@@ -8,6 +8,7 @@ import { excerptOf, loadMains } from '../../access/post-access/reads.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { iso } from '../../base/http/time.ts';
 import { lockOpen } from '../../base/workspaces/open.ts';
+import { lockErasing } from '../../flow/posts/draft/erase-deleted.ts';
 import type { RecordEntry } from '../../infrastructure/deletion-log/log.ts';
 import { outdateExports } from '../../infrastructure/exports/outdate.ts';
 import { isErasedAddress } from '../../infrastructure/review-link/erased.ts';
@@ -148,6 +149,7 @@ export async function eraseReviewer(
 ): Promise<void> {
   const { workspaceId } = link;
   if (!(await lockOpen(trx, workspaceId))) throw new HttpError('not_found', 'Not found.');
+  await lockErasing(trx, workspaceId);
   const address = await addressOf(trx, link);
   if (address === null) return;
   const links = await linksTo(trx, workspaceId, address).forUpdate().execute();

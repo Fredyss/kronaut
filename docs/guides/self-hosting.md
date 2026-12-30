@@ -414,7 +414,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
 ### Workspace export
 
-An owner can take a copy of one workspace: **Settings → Workspace data → Make an export**. It is no backup: Kronaut can't import it. The file stays in `exports/` in the server's data directory for 3 days, or until a newer export is ready. It goes earlier when Kronaut has to delete a channel's data, for example after a disconnect. Making one needs as much free disk space as the workspace's media plus 1 GiB.
+An owner can take a copy of one workspace: **Settings → Workspace data → Make an export**. It is no backup: Kronaut can't import it. The file stays in `exports/` in the server's data directory for 3 days, or until a newer export is ready. It goes earlier when data in it has to be deleted: a channel's, for example after a disconnect, or a reviewer's when you erase them. Making one needs as much free disk space as the workspace's media plus 1 GiB.
 
 The zip holds:
 

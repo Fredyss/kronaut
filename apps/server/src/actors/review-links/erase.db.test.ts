@@ -7,8 +7,9 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import { pino } from 'pino';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE, createTestInstance, errorOf, loginAs, requestAs } from '../../base/http/testing.ts';
+import { eraseDeletedPosts } from '../../flow/posts/draft/erase-deleted.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
@@ -36,7 +37,8 @@ import {
   reauthenticatedHoursAgo,
   setPolicy,
 } from '../../steps/approvals/testing.ts';
-import { whileHeld } from '../../testing/lock-wait.ts';
+import { lockWaiters, whileHeld } from '../../testing/lock-wait.ts';
+import { tablesHolding } from '../../testing/tables-holding.ts';
 import {
   allowReviewers,
   asReviewer,
@@ -114,19 +116,6 @@ async function approvedBy(post: PostDto): Promise<Made> {
 
 const asked = async () => await requested(await create(ownerAuth, draft()));
 
-async function tablesHolding(text: string): Promise<string[]> {
-  const tables = await asOwner(sql<{ name: string }>`
-    select format('%I.%I', table_schema, table_name) as name from information_schema.tables
-     where table_type = 'BASE TABLE' and table_schema in ('public', 'graphile_worker')`);
-  const holding: string[] = [];
-  for (const table of tables) {
-    const rows = await asOwner(sql<{ found: boolean }>`
-      select exists (select 1 from ${sql.raw(table.name)} t where strpos(t::text, ${text}) > 0) as found`);
-    if (rows[0]?.found === true) holding.push(table.name);
-  }
-  return holding;
-}
-
 function decisionsOf(link: Made) {
   return db.withTenant(workspaceId, { kind: 'user', id: ownerId }, async (trx) => {
     const { rows } = await sql`
@@ -148,15 +137,15 @@ describe('erasing a reviewer', () => {
     await asOwner(sql`
       update review_links set expires_at = now() - interval '1 minute' where id = ${linkIdOf(expired)}`);
     const unused = await invited(await asked());
-    expect(await tablesHolding(email)).toEqual(
+    expect(await tablesHolding(owner, email)).toEqual(
       expect.arrayContaining(['public.approval_decisions', 'public.review_links']),
     );
-    expect(await tablesHolding(name)).toEqual(
+    expect(await tablesHolding(owner, name)).toEqual(
       expect.arrayContaining(['public.comments', 'public.review_links']),
     );
     await erase(unused);
-    expect(await tablesHolding(email)).toEqual([]);
-    expect(await tablesHolding(name)).toEqual([]);
+    expect(await tablesHolding(owner, email)).toEqual([]);
+    expect(await tablesHolding(owner, name)).toEqual([]);
     for (const link of [first, expired]) {
       expect(await decisionsOf(link)).toMatchObject([
         { reviewer_email: placeholderOf(first), decision: 'approve', state: 'approved' },
@@ -331,10 +320,10 @@ describe('who may erase a reviewer', () => {
     const key = await insertGrant({ scopes: ['posts:read', 'posts:draft'] });
     expect([401, 403]).toContain((await erasure('GET', link, key)).status);
     expect([401, 403]).toContain((await erasure('POST', link, key)).status);
-    expect(await tablesHolding(email)).toContain('public.review_links');
+    expect(await tablesHolding(owner, email)).toContain('public.review_links');
     await roles('admin', 'workspace');
     expect((await erasure('POST', link, by)).status).toBe(204);
-    expect(await tablesHolding(email)).toEqual([]);
+    expect(await tablesHolding(owner, email)).toEqual([]);
   });
 
   it('refuses an editor, even the link’s maker, and a viewer', async () => {
@@ -343,7 +332,7 @@ describe('who may erase a reviewer', () => {
       expect((await erasure('GET', link, by)).status).toBe(403);
       expect((await erasure('POST', link, by)).status).toBe(403);
     }
-    expect(await tablesHolding(email)).toContain('public.review_links');
+    expect(await tablesHolding(owner, email)).toContain('public.review_links');
   });
 
   it('asks an owner to confirm after 10 minutes', async () => {
@@ -355,7 +344,7 @@ describe('who may erase a reviewer', () => {
       { path: 'authorization', code: 'reauth_required' },
     ]);
     await reauthenticatedHoursAgo(ownerId, 0);
-    expect(await tablesHolding(email)).toContain('public.review_links');
+    expect(await tablesHolding(owner, email)).toContain('public.review_links');
   });
 
   it('answers 404 for a link that is not there', async () => {
@@ -380,13 +369,17 @@ describe('who may erase a reviewer', () => {
 });
 
 describe('erasing beside something else', () => {
+  const holdComment = (link: Made) => (trx: TenantDb) =>
+    sql`select 1 from comments where review_link_id = ${linkIdOf(link)} for update`.execute(trx);
+  const waiting = (count: number) =>
+    vi.waitFor(async () => expect(await lockWaiters(owner)).toBe(count), { timeout: 10_000 });
+
   it('erases once when two owners ask at once', async () => {
     const link = await invited(await asked());
-    const target = { workspaceId, id: linkIdOf(link) };
     const answers = await Promise.all([1, 2].map(() => erasure('POST', link)));
     expect(answers.map((answer) => answer.status)).toEqual([204, 204]);
     const rows = await asOwner(sql`
-      select 1 from audit_events where resource_id = ${target.id} and action = 'reviewer.erased'`);
+      select 1 from audit_events where resource_id = ${linkIdOf(link)} and action = 'reviewer.erased'`);
     expect(rows).toHaveLength(1);
   });
 
@@ -400,7 +393,28 @@ describe('erasing beside something else', () => {
       asReviewer('POST', { cookie, path, body: { decision: 'approve' } }),
       erase(link),
     ]);
-    expect(await tablesHolding(email)).toEqual([]);
+    expect(await tablesHolding(owner, email)).toEqual([]);
+  });
+
+  it('holds off the erasing of a deleted post with their comment and vote', async () => {
+    const link = await approvedBy(await asked());
+    const deleted = await asked();
+    await approvedBy(deleted);
+    await asOwner(
+      sql`update posts set deleted_at = now() - interval '40 days' where id = ${internal(deleted.id)}`,
+    );
+    let sweep: Promise<string> | undefined;
+    const answer = await whileHeld(
+      owner,
+      holdComment(link),
+      () => erasure('POST', link),
+      async () => {
+        sweep = eraseDeletedPosts({ db, logger: pino({ level: 'silent' }) });
+        await waiting(2);
+      },
+    );
+    expect(answer.status).toBe(204);
+    expect(JSON.parse((await sweep) ?? '')).toMatchObject({ posts: 1, failed: 0 });
   });
 
   it('answers 409 when a link was just made that it did not revoke', async () => {
@@ -417,7 +431,7 @@ describe('erasing beside something else', () => {
     } finally {
       await asOwner(sql`drop function pg_temp_late_link() cascade`);
     }
-    expect(await tablesHolding(email)).toContain('public.review_links');
+    expect(await tablesHolding(owner, email)).toContain('public.review_links');
   });
 
   it('answers 404 when the workspace closes while it waits', async () => {
@@ -431,7 +445,7 @@ describe('erasing beside something else', () => {
     await asOwner(
       sql`update workspaces set deletion_requested_at = null where id = ${workspaceId}`,
     );
-    expect(await tablesHolding(email)).toContain('public.review_links');
+    expect(await tablesHolding(owner, email)).toContain('public.review_links');
   });
 
   it.each([
@@ -448,18 +462,17 @@ describe('erasing beside something else', () => {
         : sql`update memberships set role = 'editor' where user_id = ${other.id}`.execute(trx);
     const answer = await whileHeld(owner, lose, () => erasure('POST', link, by));
     expect(answer.status).toBe(status);
-    expect(await tablesHolding(email)).toContain('public.review_links');
+    expect(await tablesHolding(owner, email)).toContain('public.review_links');
   });
 
   it('changes nothing when the log cannot be written', async () => {
     const link = await invited(await asked());
     const broken = deletionLogIn('/dev/null/nowhere', pino({ level: 'silent' }));
-    const target = { workspaceId, id: linkIdOf(link) };
     const { app: failing } = createTestInstance({ db, deletionLog: broken });
     const signedIn = await loginAs(failing, 'owner');
     expect((await erasure('POST', link, signedIn, failing)).status).toBe(500);
     const [row] = await asOwner(sql`
-      select invitee_email, revoked_at from review_links where id = ${target.id}`);
+      select invitee_email, revoked_at from review_links where id = ${linkIdOf(link)}`);
     expect(row).toEqual({ invitee_email: email, revoked_at: null });
   });
 });

@@ -67,6 +67,7 @@
   "server/actors/review-links -> access/audit/write.ts",
   "server/actors/review-links -> access/post-access/reads.ts",
   "server/actors/review-links -> access/post-access/units.ts",
+  "server/actors/review-links -> flow/posts/draft/erase-deleted.ts",
   "server/actors/review-links -> identity/auth/email.ts",
   "server/actors/review-links -> identity/auth/events.ts",
   "server/actors/review-links -> identity/auth/review-session.ts",
