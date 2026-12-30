@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as reviewEn from '@kronaut/i18n/review/messages/en';
-import * as settingsEn from '@kronaut/i18n/settings/messages/en';
+import * as sharingEn from '@kronaut/i18n/sharing/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import { CHANNEL } from '../../env.ts';
@@ -110,11 +110,9 @@ export const reviewPage: Drive = {
       run: async (page, ctx) => {
         await page.goto(url(ctx, '/settings/review-links'));
         const row = page.getByRole('listitem').filter({ hasText: address(ctx) });
-        await row
-          .getByRole('button', { name: settingsEn.settings_erase_reviewer_open({}) })
-          .click();
+        await row.getByRole('button', { name: sharingEn.erase_reviewer_open({}) }).click();
         const dialog = page.getByRole('dialog');
-        await expect(dialog.getByText(settingsEn.settings_erase_reviewer_votes({}))).toBeVisible();
+        await expect(dialog.getByText(sharingEn.erase_reviewer_votes({}))).toBeVisible();
       },
     },
     {
@@ -122,13 +120,11 @@ export const reviewPage: Drive = {
       run: async (page, ctx) => {
         await page
           .getByRole('dialog')
-          .getByRole('button', { name: settingsEn.settings_erase_reviewer_confirm({}) })
+          .getByRole('button', { name: sharingEn.erase_reviewer_confirm({}) })
           .click();
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await expect(page.getByText(address(ctx))).toHaveCount(0);
-        await expect(
-          page.getByText(settingsEn.settings_review_links_erased({})).first(),
-        ).toBeVisible();
+        await expect(page.getByText(sharingEn.review_links_erased({})).first()).toBeVisible();
       },
     },
   ],

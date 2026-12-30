@@ -2,10 +2,10 @@ import { type Client, reviewLinksErasePreview, reviewLinksEraseReviewer } from '
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Says, stepOf } from '../../base/api/write-failure.ts';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as sharingText } from '../../i18n/sharing.ts';
 
 const SAYS: Says = {
-  codes: { conflict: () => settingsText.settings_erase_reviewer_new_link() },
+  codes: { conflict: () => sharingText.erase_reviewer_new_link() },
 };
 
 export function erasurePreviewQuery(client: Client, workspaceId: string, reviewLinkId: string) {

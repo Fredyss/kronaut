@@ -98,7 +98,7 @@ function workspacePages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'review-links',
       component: lazyRouteComponent(
-        () => import('./routes/settings/settings-review-links.tsx'),
+        () => import('./routes/settings/sharing-review-links.tsx'),
         'ReviewLinkSettingsPage',
       ),
     }),

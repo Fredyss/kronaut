@@ -7,7 +7,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import type { Formats } from '../../base/locale/formats.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { LoadState } from '../../base/ui/load-state.tsx';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as sharingText } from '../../i18n/sharing.ts';
 import { Confirmed } from '../../records/auth/confirmed.tsx';
 import { erasurePreviewQuery, useEraseReviewer } from './erase-writes.ts';
 import type { ReviewLink } from './queries.ts';
@@ -25,7 +25,7 @@ function RestingPosts({ preview, formats }: RestingPostsProps) {
   const more = scheduledPosts - posts.length;
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <p>{settingsText.settings_erase_reviewer_posts({ count: scheduledPosts })}</p>
+      <p>{sharingText.erase_reviewer_posts({ count: scheduledPosts })}</p>
       <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-md border px-3 py-2">
         {posts.map(({ id, excerpt, scheduledAt }) => (
           <li key={id} className="flex flex-wrap justify-between gap-x-3">
@@ -34,7 +34,7 @@ function RestingPosts({ preview, formats }: RestingPostsProps) {
               params={{ postId: id }}
               className="min-w-0 truncate underline underline-offset-4"
             >
-              {excerpt === '' ? settingsText.settings_erase_reviewer_no_text() : excerpt}
+              {excerpt === '' ? sharingText.erase_reviewer_no_text() : excerpt}
             </Link>
             {scheduledAt === null ? null : (
               <span className="text-muted-foreground">
@@ -45,7 +45,7 @@ function RestingPosts({ preview, formats }: RestingPostsProps) {
         ))}
         {more > 0 ? (
           <li className="text-muted-foreground">
-            {settingsText.settings_erase_reviewer_more({ count: more })}
+            {sharingText.erase_reviewer_more({ count: more })}
           </li>
         ) : null}
       </ul>
@@ -56,10 +56,10 @@ function RestingPosts({ preview, formats }: RestingPostsProps) {
 function Consequences({ id, links }: { readonly id: string; readonly links: number }) {
   return (
     <ul id={id} className="flex list-disc flex-col gap-2 pl-5 text-sm">
-      <li>{settingsText.settings_erase_reviewer_links({ count: links })}</li>
-      <li>{settingsText.settings_erase_reviewer_votes()}</li>
-      <li>{settingsText.settings_erase_reviewer_typed()}</li>
-      <li>{settingsText.settings_erase_reviewer_backups()}</li>
+      <li>{sharingText.erase_reviewer_links({ count: links })}</li>
+      <li>{sharingText.erase_reviewer_votes()}</li>
+      <li>{sharingText.erase_reviewer_typed()}</li>
+      <li>{sharingText.erase_reviewer_backups()}</li>
     </ul>
   );
 }
@@ -79,7 +79,7 @@ function EraseDialog(props: DialogProps) {
     <Modal labelledBy={`${id}-title`} describedBy={`${id}-body`} onCancel={onClose}>
       <div className="flex flex-col gap-4">
         <h2 id={`${id}-title`} className="break-words font-medium text-lg">
-          {settingsText.settings_erase_reviewer_title({ who })}
+          {sharingText.erase_reviewer_title({ who })}
         </h2>
         <Consequences id={`${id}-body`} links={preview.reviewLinkIds.length} />
         <RestingPosts preview={preview} formats={formats} />
@@ -90,10 +90,10 @@ function EraseDialog(props: DialogProps) {
         )}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            {settingsText.settings_review_links_keep()}
+            {sharingText.review_links_keep()}
           </Button>
           <Button type="button" variant="destructive" disabled={pending} onClick={onConfirm}>
-            {settingsText.settings_erase_reviewer_confirm()}
+            {sharingText.erase_reviewer_confirm()}
           </Button>
         </div>
       </div>
@@ -116,7 +116,7 @@ function Erasing({
   const client = useApiClient();
   const preview = useQuery(erasurePreviewQuery(client, workspaceId, link.id));
   const erase = useEraseReviewer(workspaceId, () => {
-    toast(settingsText.settings_erase_reviewer_done());
+    toast(sharingText.erase_reviewer_done());
     onClose();
   });
   const start = () => erase.mutate(link.id);
@@ -135,7 +135,7 @@ function Erasing({
   if (erase.asksPassword) {
     return (
       <Confirmed
-        body={settingsText.settings_erase_reviewer_password()}
+        body={sharingText.erase_reviewer_password()}
         onConfirmed={start}
         onClose={() => erase.reset()}
       />
@@ -159,7 +159,7 @@ export function EraseReviewer(props: EraseReviewerProps) {
   return (
     <>
       <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(true)}>
-        {settingsText.settings_erase_reviewer_open()}
+        {sharingText.erase_reviewer_open()}
       </Button>
       {open ? <Erasing {...props} onClose={() => setOpen(false)} /> : null}
     </>

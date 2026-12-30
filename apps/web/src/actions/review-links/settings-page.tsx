@@ -7,7 +7,7 @@ import { browserTimeZone } from '../../base/locale/browser.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { useFormats } from '../../base/locale/formats.ts';
 import { LoadState } from '../../base/ui/load-state.tsx';
-import { m as settingsText } from '../../i18n/settings.ts';
+import { m as sharingText } from '../../i18n/sharing.ts';
 import { canShareForReview } from '../../records/posts/permissions.ts';
 import { LinkRow } from './link-row.tsx';
 import { reviewLinksQuery } from './queries.ts';
@@ -26,12 +26,10 @@ function LinkList({ workspaceId, mayErase }: LinkListProps) {
   if (links.data === undefined) return <LoadState failed={links.isError} />;
   const items = links.data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
-    return (
-      <p className="text-muted-foreground text-sm">{settingsText.settings_review_links_empty()}</p>
-    );
+    return <p className="text-muted-foreground text-sm">{sharingText.review_links_empty()}</p>;
   }
   return (
-    <SettingsCard title={settingsText.settings_review_links_title()}>
+    <SettingsCard title={sharingText.review_links_title()}>
       <ul className="flex flex-col divide-y">
         {items.map((link) => (
           <LinkRow
@@ -51,7 +49,7 @@ function LinkList({ workspaceId, mayErase }: LinkListProps) {
             disabled={links.isFetchingNextPage}
             onClick={() => void links.fetchNextPage()}
           >
-            {settingsText.settings_review_links_more()}
+            {sharingText.review_links_more()}
           </Button>
         </div>
       ) : null}
@@ -63,16 +61,11 @@ export function ReviewLinkSettingsPage() {
   const client = useApiClient();
   const workspace = useQuery(meQuery(client)).data?.workspaces[0];
   return (
-    <SettingsPage
-      title={settingsText.settings_review_links_title()}
-      intro={settingsText.settings_review_links_intro()}
-    >
+    <SettingsPage title={sharingText.review_links_title()} intro={sharingText.review_links_intro()}>
       {workspace === undefined ? null : canShareForReview(workspace.role) ? (
         <LinkList workspaceId={workspace.id} mayErase={isManager(workspace.role)} />
       ) : (
-        <p className="text-muted-foreground text-sm">
-          {settingsText.settings_review_links_not_allowed()}
-        </p>
+        <p className="text-muted-foreground text-sm">{sharingText.review_links_not_allowed()}</p>
       )}
     </SettingsPage>
   );

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "review_links_title": "Review links",
+  "review_links_intro": "Links that let one person outside the workspace read posts, comment and, if you allowed it, approve. Make one from the calendar's list view.",
+  "review_links_empty": "No review links yet. Select posts in the calendar's list view and share them for review.",
+  "review_links_not_allowed": "Your role can't make or see review links.",
+  "review_links_active": "Active",
+  "review_links_expired": "Expired",
+  "review_links_revoked": "Revoked",
+  "review_links_can_decide": "Can approve and comment",
+  "review_links_can_decide_only": "Can approve",
+  "review_links_can_comment": "Can comment",
+  "review_links_read_only": "Read only",
+  "review_links_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post",
+        "countPlural=*": "{count} posts"
+      }
+    }
+  ],
+  "review_links_until": "Works until {when}",
+  "review_links_revoked_at": "Revoked {when}",
+  "review_links_never_opened": "Not opened yet",
+  "review_links_last_opened": "Last opened {when}",
+  "review_links_revoke": "Revoke",
+  "review_links_revoke_title": "Revoke the link for {who}?",
+  "review_links_revoke_body": "It stops working at once, and any approval given through it on an open request stops counting. You can't undo this.",
+  "review_links_keep": "Keep",
+  "review_links_revoked_toast": "The link for {who} is revoked",
+  "review_links_ended": "Ended {when}",
+  "review_links_more": "Load more",
+  "review_links_erased": "Erased reviewer",
+  "erase_reviewer_open": "Erase this reviewer",
+  "erase_reviewer_title": "Erase {who}?",
+  "erase_reviewer_links": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Their review link stops working. Their name and address are removed from it, and from their comments and decisions. You can't undo this.",
+        "countPlural=*": "All {count} review links to this address stop working. The name and address are removed from them, and from this reviewer's comments and decisions. You can't undo this."
+      }
+    }
+  ],
+  "erase_reviewer_votes": "Their approvals on open requests stop counting. Finished approvals stay, without saying who gave them.",
+  "erase_reviewer_typed": "What people wrote in posts and comments isn't searched, so a name in there stays. Other workspaces decide about their own links.",
+  "erase_reviewer_backups": "Backups of the server keep the name and address until they rotate out. A finished export ends now, and one being made starts over.",
+  "erase_reviewer_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} scheduled post still goes out on an approval from this reviewer. Cancel it if you don't want that:",
+        "countPlural=*": "{count} scheduled posts still go out on an approval from this reviewer. Cancel them if you don't want that:"
+      }
+    }
+  ],
+  "erase_reviewer_no_text": "Post without text",
+  "erase_reviewer_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "and {count} more",
+        "countPlural=*": "and {count} more"
+      }
+    }
+  ],
+  "erase_reviewer_confirm": "Erase reviewer",
+  "erase_reviewer_password": "Erasing a reviewer needs your password.",
+  "erase_reviewer_new_link": "Someone just made a new link for this reviewer. Try again to erase it too.",
+  "erase_reviewer_done": "The reviewer is erased"
+}

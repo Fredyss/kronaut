@@ -103,19 +103,6 @@
 /** @typedef {{}} Settings_Email_FailuresInputs */
 /** @typedef {{}} Settings_Email_Failures_HintInputs */
 /** @typedef {{}} Settings_Email_TitleInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_BackupsInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_ConfirmInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_DoneInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_LinksInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_MoreInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_New_LinkInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_No_TextInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_OpenInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_PasswordInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_PostsInputs */
-/** @typedef {{ who: NonNullable<unknown> }} Settings_Erase_Reviewer_TitleInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_TypedInputs */
-/** @typedef {{}} Settings_Erase_Reviewer_VotesInputs */
 /** @typedef {{}} Settings_Feed_ActiveInputs */
 /** @typedef {{}} Settings_Feed_AddInputs */
 /** @typedef {{}} Settings_Feed_CancelInputs */
@@ -235,30 +222,7 @@
 /** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
 /** @typedef {{}} Settings_Required_ApprovalsInputs */
-/** @typedef {{}} Settings_Review_Links_ActiveInputs */
-/** @typedef {{}} Settings_Review_Links_Can_CommentInputs */
-/** @typedef {{}} Settings_Review_Links_Can_DecideInputs */
-/** @typedef {{}} Settings_Review_Links_Can_Decide_OnlyInputs */
-/** @typedef {{}} Settings_Review_Links_EmptyInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_EndedInputs */
-/** @typedef {{}} Settings_Review_Links_ErasedInputs */
-/** @typedef {{}} Settings_Review_Links_ExpiredInputs */
-/** @typedef {{}} Settings_Review_Links_IntroInputs */
-/** @typedef {{}} Settings_Review_Links_KeepInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Last_OpenedInputs */
-/** @typedef {{}} Settings_Review_Links_MoreInputs */
-/** @typedef {{}} Settings_Review_Links_Never_OpenedInputs */
-/** @typedef {{}} Settings_Review_Links_Not_AllowedInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Settings_Review_Links_PostsInputs */
-/** @typedef {{}} Settings_Review_Links_Read_OnlyInputs */
-/** @typedef {{}} Settings_Review_Links_RevokeInputs */
-/** @typedef {{}} Settings_Review_Links_Revoke_BodyInputs */
-/** @typedef {{ who: NonNullable<unknown> }} Settings_Review_Links_Revoke_TitleInputs */
-/** @typedef {{}} Settings_Review_Links_RevokedInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Revoked_AtInputs */
-/** @typedef {{ who: NonNullable<unknown> }} Settings_Review_Links_Revoked_ToastInputs */
-/** @typedef {{}} Settings_Review_Links_TitleInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_UntilInputs */
+/** @typedef {{}} Settings_Review_Links_NavInputs */
 /** @typedef {{}} Settings_SavedInputs */
 /** @typedef {{}} Settings_Saved_Text_AddInputs */
 /** @typedef {{}} Settings_Saved_Text_CancelInputs */
@@ -915,67 +879,6 @@ export const settings_email_title = /** @type {(inputs: Settings_Email_TitleInpu
 	return /** @type {LocalizedString} */ (`Upozornenia e-mailom`)
 };
 
-export const settings_erase_reviewer_backups = /** @type {(inputs: Settings_Erase_Reviewer_BackupsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V zálohách servera meno a adresa ostanú, kým ich nenahradia novšie. Hotový export sa hneď ukončí a rozpracovaný sa začne vytvárať odznova.`)
-};
-
-export const settings_erase_reviewer_confirm = /** @type {(inputs: Settings_Erase_Reviewer_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vymazať`)
-};
-
-export const settings_erase_reviewer_done = /** @type {(inputs: Settings_Erase_Reviewer_DoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Recenzent je vymazaný`)
-};
-
-export const settings_erase_reviewer_links = /** @type {(inputs: Settings_Erase_Reviewer_LinksInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Odkaz na posúdenie prestane fungovať. Meno a adresa z neho zmiznú, aj z komentárov a rozhodnutí tohto recenzenta. Nedá sa to vrátiť.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Všetky ${i?.count} odkazy na posúdenie pre túto adresu prestanú fungovať. Meno a adresa z nich zmiznú, aj z komentárov a rozhodnutí tohto recenzenta. Nedá sa to vrátiť.`);
-	return /** @type {LocalizedString} */ (`Všetkých ${i?.count} odkazov na posúdenie pre túto adresu prestane fungovať. Meno a adresa z nich zmiznú, aj z komentárov a rozhodnutí tohto recenzenta. Nedá sa to vrátiť.`)
-};
-
-export const settings_erase_reviewer_more = /** @type {(inputs: Settings_Erase_Reviewer_MoreInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`a ešte ${i?.count}`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`a ešte ${i?.count}`);
-	return /** @type {LocalizedString} */ (`a ešte ${i?.count}`)
-};
-
-export const settings_erase_reviewer_new_link = /** @type {(inputs: Settings_Erase_Reviewer_New_LinkInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Niekto práve vytvoril pre tohto recenzenta nový odkaz. Skúste to znova, aby sa vymazal aj ten.`)
-};
-
-export const settings_erase_reviewer_no_text = /** @type {(inputs: Settings_Erase_Reviewer_No_TextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Príspevok bez textu`)
-};
-
-export const settings_erase_reviewer_open = /** @type {(inputs: Settings_Erase_Reviewer_OpenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vymazať recenzenta`)
-};
-
-export const settings_erase_reviewer_password = /** @type {(inputs: Settings_Erase_Reviewer_PasswordInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Na vymazanie recenzenta treba zadať heslo.`)
-};
-
-export const settings_erase_reviewer_posts = /** @type {(inputs: Settings_Erase_Reviewer_PostsInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} naplánovaný príspevok sa aj tak zverejní na základe schválenia od tohto recenzenta. Ak to nechcete, zrušte ho:`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} naplánované príspevky sa aj tak zverejnia na základe schválenia od tohto recenzenta. Ak to nechcete, zrušte ich:`);
-	return /** @type {LocalizedString} */ (`${i?.count} naplánovaných príspevkov sa aj tak zverejní na základe schválenia od tohto recenzenta. Ak to nechcete, zrušte ich:`)
-};
-
-export const settings_erase_reviewer_title = /** @type {(inputs: Settings_Erase_Reviewer_TitleInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Vymazať ${i?.who}?`)
-};
-
-export const settings_erase_reviewer_typed = /** @type {(inputs: Settings_Erase_Reviewer_TypedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Texty príspevkov a komentárov sa neprehľadávajú, takže meno napísané v nich ostane. O svojich odkazoch rozhodujú iné pracovné priestory samy.`)
-};
-
-export const settings_erase_reviewer_votes = /** @type {(inputs: Settings_Erase_Reviewer_VotesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Jeho schválenia otvorených žiadostí sa prestanú počítať. Dokončené schválenia ostanú, len bez údaja, kto ich dal.`)
-};
-
 export const settings_feed_active = /** @type {(inputs: Settings_Feed_ActiveInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Aktívny`)
 };
@@ -1464,103 +1367,8 @@ export const settings_required_approvals = /** @type {(inputs: Settings_Required
 	return /** @type {LocalizedString} */ (`Počet potrebných schválení`)
 };
 
-export const settings_review_links_active = /** @type {(inputs: Settings_Review_Links_ActiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Aktívny`)
-};
-
-export const settings_review_links_can_comment = /** @type {(inputs: Settings_Review_Links_Can_CommentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Môže komentovať`)
-};
-
-export const settings_review_links_can_decide = /** @type {(inputs: Settings_Review_Links_Can_DecideInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Môže schvaľovať a komentovať`)
-};
-
-export const settings_review_links_can_decide_only = /** @type {(inputs: Settings_Review_Links_Can_Decide_OnlyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Môže schvaľovať`)
-};
-
-export const settings_review_links_empty = /** @type {(inputs: Settings_Review_Links_EmptyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zatiaľ žiadne odkazy na posúdenie. Vyberte príspevky v zozname kalendára a pošlite ich na posúdenie.`)
-};
-
-export const settings_review_links_ended = /** @type {(inputs: Settings_Review_Links_EndedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Platnosť skončila ${i?.when}`)
-};
-
-export const settings_review_links_erased = /** @type {(inputs: Settings_Review_Links_ErasedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vymazaný recenzent`)
-};
-
-export const settings_review_links_expired = /** @type {(inputs: Settings_Review_Links_ExpiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Platnosť skončila`)
-};
-
-export const settings_review_links_intro = /** @type {(inputs: Settings_Review_Links_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkazy, cez ktoré si jeden človek mimo pracovného priestoru prečíta príspevky, komentuje ich a, ak ste to povolili, schvaľuje. Vytvoríte ich v zozname kalendára.`)
-};
-
-export const settings_review_links_keep = /** @type {(inputs: Settings_Review_Links_KeepInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ponechať`)
-};
-
-export const settings_review_links_last_opened = /** @type {(inputs: Settings_Review_Links_Last_OpenedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Naposledy otvorený ${i?.when}`)
-};
-
-export const settings_review_links_more = /** @type {(inputs: Settings_Review_Links_MoreInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Načítať ďalšie`)
-};
-
-export const settings_review_links_never_opened = /** @type {(inputs: Settings_Review_Links_Never_OpenedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zatiaľ neotvorený`)
-};
-
-export const settings_review_links_not_allowed = /** @type {(inputs: Settings_Review_Links_Not_AllowedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vaša rola nemôže vytvárať ani vidieť odkazy na posúdenie.`)
-};
-
-export const settings_review_links_posts = /** @type {(inputs: Settings_Review_Links_PostsInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} príspevok`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} príspevky`);
-	return /** @type {LocalizedString} */ (`${i?.count} príspevkov`)
-};
-
-export const settings_review_links_read_only = /** @type {(inputs: Settings_Review_Links_Read_OnlyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Iba na čítanie`)
-};
-
-export const settings_review_links_revoke = /** @type {(inputs: Settings_Review_Links_RevokeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zrušiť`)
-};
-
-export const settings_review_links_revoke_body = /** @type {(inputs: Settings_Review_Links_Revoke_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Odkaz hneď prestane fungovať a schválenia, ktoré cez neho prišli k otvoreným žiadostiam, sa prestanú počítať. Nedá sa to vrátiť.`)
-};
-
-export const settings_review_links_revoke_title = /** @type {(inputs: Settings_Review_Links_Revoke_TitleInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Zrušiť odkaz pre ${i?.who}?`)
-};
-
-export const settings_review_links_revoked = /** @type {(inputs: Settings_Review_Links_RevokedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zrušený`)
-};
-
-export const settings_review_links_revoked_at = /** @type {(inputs: Settings_Review_Links_Revoked_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Zrušený ${i?.when}`)
-};
-
-export const settings_review_links_revoked_toast = /** @type {(inputs: Settings_Review_Links_Revoked_ToastInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Odkaz pre ${i?.who} je zrušený`)
-};
-
-export const settings_review_links_title = /** @type {(inputs: Settings_Review_Links_TitleInputs) => LocalizedString} */ () => {
+export const settings_review_links_nav = /** @type {(inputs: Settings_Review_Links_NavInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odkazy na posúdenie`)
-};
-
-export const settings_review_links_until = /** @type {(inputs: Settings_Review_Links_UntilInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Platí do ${i?.when}`)
 };
 
 export const settings_saved = /** @type {(inputs: Settings_SavedInputs) => LocalizedString} */ () => {
