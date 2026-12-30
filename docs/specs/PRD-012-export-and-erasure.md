@@ -273,7 +273,7 @@ A review link holds the address and name of someone without an account. In Setti
 
 The decision itself stays with its time and link id, so the log still shows that a reviewer approved. The placeholder keeps the CHECKs and the "one person, one vote" index valid: one address with several links gets the placeholder of its oldest link everywhere. `trg_review_link_guard` and the update guard of `approval_decisions` get one exception each: from a real address to such a placeholder, with no other column changed, except the invitee's name on the link. A placeholder can't be typed into a new link.
 
-A finished export ends at once and one being made starts over, as when a channel is wiped. Only an export asked for at that very moment can miss it and keep the address, for 3 days at most. A copy someone downloaded is theirs to handle. Running it again finds nothing and changes nothing. Erasing a reviewer writes `reviewer.erased` with the link ids and no address, and no receipt, because `deletion_receipts` has no such kind and the audit row says the same.
+A finished export ends at once and one being made starts over, as when a channel is wiped. Asking for an export, finishing one and ending them take one lock per workspace, so an export asked for at that very moment waits and is made without the address. A copy someone downloaded is theirs to handle. Running it again finds nothing and changes nothing. Erasing a reviewer writes `reviewer.erased` with the link ids and no address, and no receipt, because `deletion_receipts` has no such kind and the audit row says the same.
 
 ## Backups and restores
 

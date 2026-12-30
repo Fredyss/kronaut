@@ -2,13 +2,15 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { dirname } from 'node:path';
-import { createDatabase, type Database } from '@kronaut/db';
+import { createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { wipeProfile } from '../../broker-steps/wipe/wipe.ts';
+import { lockExports, outdateExports } from '../../infrastructure/exports/outdate.ts';
+import { whileHeld } from '../../testing/lock-wait.ts';
 import { cleanUpExports } from './clean-up.ts';
 import { type ExportDeps, runExport, workspaceExportTask } from './run.ts';
 import type { ExportRef } from './store.ts';
@@ -73,6 +75,13 @@ function notices(): Promise<{ user: string }[]> {
     select j.payload->>'userId' as user from graphile_worker._private_jobs j
       join graphile_worker._private_tasks t on t.id = j.task_id
      where t.identifier = 'workspace_notice' and j.payload->>'workspaceId' = ${tenant.workspaceId}`);
+}
+
+async function wipe(): Promise<void> {
+  const { workspaceId } = tenant;
+  await brokerDb.withTenant(workspaceId, { kind: 'system' }, (trx) =>
+    wipeProfile(trx, { workspaceId, accountId: randomUUID() }),
+  );
 }
 
 function attempt(ref: ExportRef, deps: ExportDeps, attempts: number): Promise<unknown> {
@@ -337,13 +346,6 @@ describe('an export that is not the only one', () => {
 });
 
 describe('an export of a workspace whose channel data is wiped', () => {
-  async function wipe(): Promise<void> {
-    const { workspaceId } = tenant;
-    await brokerDb.withTenant(workspaceId, { kind: 'system' }, (trx) =>
-      wipeProfile(trx, { workspaceId, accountId: randomUUID() }),
-    );
-  }
-
   it('starts over when it was being made', async () => {
     const ref = await exports.request(tenant);
     const store = storeOf(async (key) => {
@@ -380,6 +382,47 @@ describe('an export of a workspace whose channel data is wiped', () => {
     await cleanUpExports({ db, logger, exportFiles: exports.files });
     expect(await exports.row(ref)).toMatchObject({ state: 'expired' });
     expect(await filesOf(ref)).toEqual([]);
+  });
+});
+
+describe('an export beside the removal of data', () => {
+  it('is asked for only once the removal is committed', async () => {
+    const remove = (trx: TenantDb) => outdateExports(trx, tenant.workspaceId);
+    const ref = await whileHeld(exports.owner, remove, () => exports.request(tenant));
+    expect(await exports.row(ref)).toMatchObject({ state: 'queued', outdated: false });
+  });
+
+  it('is not missed when it is just being asked for', async () => {
+    const { workspaceId, userId } = tenant;
+    const ask = async (trx: TenantDb) => {
+      await lockExports(trx, workspaceId);
+      await trx
+        .insertInto('workspace_exports')
+        .values({ workspace_id: workspaceId, requested_by_user_id: userId })
+        .execute();
+    };
+    await whileHeld(exports.owner, ask, () => wipe());
+    const [row] = await exports.query(sql`
+      select outdated from workspace_exports where workspace_id = ${workspaceId}`);
+    expect(row).toEqual({ outdated: true });
+  });
+
+  it('finishes only once the removal is committed, and then starts over', async () => {
+    const older = await exports.request(tenant);
+    await runExport(exports.deps, older, FIRST);
+    const newer = await exports.request(tenant);
+    let removal: TenantDb | undefined;
+    const lock = async (trx: TenantDb) => {
+      removal = trx;
+      await lockExports(trx, tenant.workspaceId);
+    };
+    const remove = async () => {
+      if (removal !== undefined) await outdateExports(removal, tenant.workspaceId);
+    };
+    const run = () => runExport(exports.deps, newer, FIRST);
+    await expect(whileHeld(exports.owner, lock, run, remove)).rejects.toThrow('was wiped');
+    expect(await exports.row(older)).toMatchObject({ state: 'ready', outdated: true });
+    expect(await runExport(exports.deps, newer, FIRST)).toBe('ready');
   });
 });
 

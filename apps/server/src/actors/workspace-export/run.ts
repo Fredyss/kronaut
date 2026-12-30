@@ -4,6 +4,7 @@ import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
+import { lockExports } from '../../infrastructure/exports/outdate.ts';
 import { enqueueWorkspaceNotice } from '../../infrastructure/jobs/workspace-jobs.ts';
 import { createArchive } from './archive.ts';
 import { type ContentDeps, storedBytes, writeContent } from './content.ts';
@@ -121,6 +122,7 @@ async function finish(
   bytes: number,
 ): Promise<readonly string[] | null> {
   return await deps.db.withTenant(ref.workspaceId, SYSTEM, async (trx) => {
+    await lockExports(trx, ref.workspaceId);
     const updated = await trx
       .updateTable('workspace_exports')
       .set({

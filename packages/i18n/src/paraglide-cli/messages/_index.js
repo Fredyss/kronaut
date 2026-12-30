@@ -38,6 +38,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
 /** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
+/** @typedef {{}} Deletions_Reviewer_ClosedInputs */
 /** @typedef {{}} Deletions_ReviewersInputs */
 /** @typedef {{}} Deletions_Since_InvalidInputs */
 /** @typedef {{}} Deletions_UnconfirmedInputs */
@@ -691,6 +692,21 @@ export const deletions_reviewer = /** @type {((inputs: Deletions_ReviewerInputs,
 	if (locale === "sk") return __sk.deletions_reviewer(inputs)
 	if (locale === "cs") return __cs.deletions_reviewer(inputs)
 	return __en.deletions_reviewer(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the workspace is closed, so only if it is opened again" |
+*
+* @param {Deletions_Reviewer_ClosedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_reviewer_closed = /** @type {((inputs?: Deletions_Reviewer_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_Reviewer_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_reviewer_closed(inputs)
+	if (locale === "cs") return __cs.deletions_reviewer_closed(inputs)
+	return __en.deletions_reviewer_closed(inputs)
 });
 /**
 * | output |

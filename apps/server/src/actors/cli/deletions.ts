@@ -33,6 +33,7 @@ export interface BackAgain {
 export interface ReviewerBack {
   readonly workspaceId: string;
   readonly address: string;
+  readonly closed: boolean;
   readonly at: Temporal.Instant;
   readonly confirmed: boolean;
 }
@@ -128,10 +129,11 @@ async function reviewersBack(db: Database, erasure: LoggedErasure): Promise<Revi
       .orderBy('address')
       .execute(),
   );
+  const closed = !(await stillOpen(db, workspaceId));
   return rows.flatMap(({ address }) =>
     address === null || isErasedAddress(address)
       ? []
-      : [{ workspaceId, address, at: Temporal.Instant.from(at), confirmed }],
+      : [{ workspaceId, address, closed, at: Temporal.Instant.from(at), confirmed }],
   );
 }
 

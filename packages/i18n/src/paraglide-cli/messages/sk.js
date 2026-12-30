@@ -36,6 +36,7 @@
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
 /** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
+/** @typedef {{}} Deletions_Reviewer_ClosedInputs */
 /** @typedef {{}} Deletions_ReviewersInputs */
 /** @typedef {{}} Deletions_Since_InvalidInputs */
 /** @typedef {{}} Deletions_UnconfirmedInputs */
@@ -281,6 +282,10 @@ export const deletions_repeat = /** @type {(inputs: Deletions_RepeatInputs) => L
 
 export const deletions_reviewer = /** @type {(inputs: Deletions_ReviewerInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.address} v ${i?.id}, vymazanie ${i?.date}`)
+};
+
+export const deletions_reviewer_closed = /** @type {(inputs: Deletions_Reviewer_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`pracovný priestor je zatvorený, takže iba ak sa znova otvorí`)
 };
 
 export const deletions_reviewers = /** @type {(inputs: Deletions_ReviewersInputs) => LocalizedString} */ () => {

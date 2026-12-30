@@ -118,6 +118,7 @@
   "server/actors/workspace-deletion -> flow/workspace-deletion/stop.ts",
   "server/actors/workspace-deletion -> identity/auth/events.ts",
   "server/actors/workspace-export -> access/audit/write.ts",
+  "server/actors/workspace-export -> infrastructure/exports/outdate.ts",
   "server/actors/workspace-export -> infrastructure/jobs/cron-tasks.ts",
   "server/actors/workspace-export -> infrastructure/jobs/workspace-jobs.ts",
   "server/actors/workspace-export -> infrastructure/jobs/workspace-sweep.ts",

@@ -171,6 +171,11 @@ describe('kronaut deletions list', () => {
     expect(out).not.toContain('never-erased');
     expect(out).not.toContain('erased.invalid');
     expect(out).not.toContain('kronaut workspace delete');
+    expect(out).not.toContain('opened again');
+    await exports.query(sql`
+      update workspaces set deletion_requested_at = now() where id = ${tenant.workspaceId}`);
+    const closed = await kronaut('deletions', 'list');
+    expect(closed.out).toMatch(/back@outside\.test in .*only if it is opened again/);
   });
 
   it('names what a restore brought back, reopening first', async () => {

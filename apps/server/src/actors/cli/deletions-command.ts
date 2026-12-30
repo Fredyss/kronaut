@@ -67,11 +67,16 @@ function backLine({ id, was, at, confirmed }: DeletionsReview['back'][number]): 
 function reviewerLine({
   workspaceId,
   address,
+  closed,
   at,
   confirmed,
 }: DeletionsReview['reviewers'][number]) {
   const line = messages.deletions_reviewer({ id: workspaceId, address, date: moment(locale, at) });
-  return noted(line, confirmed ? null : messages.deletions_unconfirmed({}));
+  const notes = [
+    ...(confirmed ? [] : [messages.deletions_unconfirmed({})]),
+    ...(closed ? [messages.deletions_reviewer_closed({})] : []),
+  ];
+  return noted(line, notes.length === 0 ? null : notes.join(', '));
 }
 
 // Reopening comes first: once an only owner is erased, nobody can open the workspace again.

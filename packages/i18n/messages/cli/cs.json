@@ -167,6 +167,7 @@
   "deletions_back_deleted": "{id}, smazáno {date}",
   "deletions_back_requested": "{id}, o smazání požádáno {date}",
   "deletions_reviewers": "Vymazaní recenzenti, kteří jsou zpět. Vlastník nebo správce prostoru je znovu vymaže v Nastavení → Odkazy k posouzení:",
+  "deletions_reviewer_closed": "pracovní prostor je zavřený, takže jen pokud se znovu otevře",
   "deletions_reviewer": "{address} v {id}, vymazání {date}",
   "deletions_repeat": "Po obnově je zopakujte těmito příkazy v tomto pořadí. Dokud nepřidáte --yes, každý jen řekne, co by udělal:",
   "deletions_log_incomplete": "Záznam o smazáních na tomto serveru nesahá k prvnímu smazání. Starší mohou být jen v kopii u záloh: přidejte --file <složka se zálohami>/{file}",
