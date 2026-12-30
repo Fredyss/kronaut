@@ -130,9 +130,9 @@
   | `rate_buckets` | 30 d idle, unless blocked |
 
 - **Deleted posts (`post_retention`, daily at 03:37):** erases every post deleted more than 30 days ago, one post per transaction, in closed workspaces too. Nobody can bring a deleted post back in between.
-  - **What goes with it:** all versions of its text, comments, approvals, destinations with their publish attempts, statistics, short link rows and its place in the evergreen pool. `erase-leftovers.db.test.ts` fails when a new table keeps something.
+  - **What goes with it:** all versions of its text, comments, approvals, destinations with their publish attempts, statistics, short link rows and its place in the evergreen pool. `erase-leftovers.db.test.ts` fails when a table keeps a row that names the post or one of its parts in a column such as `post_id` or `destination_id`.
   - **What stays:** the post on the network, its media in the library, evergreen copies made from it, its audit rows and notifications, which hold ids and no text, and the record that an RSS item was already posted, so the feed doesn't post it again.
-  - A post that can't be erased is logged and tried again the next day; the others go on, and the run counts as failed. Backups hold an erased post until they rotate out. After a restore, a post that was already deleted when the backup was made is erased by the next run; one deleted later is back.
+  - A post that can't be erased is logged and the others go on. The run counts as failed, so it is tried again up to twice, and then the next day. Backups hold an erased post until they rotate out. After a restore, a post that was already deleted when the backup was made is erased by the next run; one deleted later is back.
 
 - **GDPR.** The workspace export and deleting a workspace are built. Erasing a person or a reviewer is designed, not built yet (#358, [PRD-012](../specs/PRD-012-export-and-erasure.md)).
   - **Workspace export:** an owner asks for it under Settings → Workspace data. The `workspace_export` job writes `<data>/exports/<export id>.<run id>.part`, then renames it to `<export id>.zip`, both with mode 0600. The nightly backup doesn't copy that folder.
