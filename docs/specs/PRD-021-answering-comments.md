@@ -1,0 +1,284 @@
+# PRD-021: Answering comments from the networks
+
+Status: draft
+Owner: Frederik Schlentc
+Date: 2026-12-30
+
+## Goal
+
+This covers [#528](https://github.com/Fredyss/kronaut/issues/528) and builds [ADR-0130](../adr/0130-people-answer-comments-from-the-networks.md) and [ADR-0131](../adr/0131-an-agent-that-reads-strangers-changes-nothing-by-itself.md).
+
+Kronaut counts comments today but doesn't show them. After this PRD:
+
+- one page lists new comments under posts published through Kronaut, by channel;
+- a person answers there;
+- the person's own agent reads the comments and drafts answers, and a person sends each one.
+
+It isn't needed for the first release or for the current deployment.
+
+## Scope
+
+**In:** reading, listing, marking as done, removing a comment from Kronaut; writing and sending an answer; two agent tools; Instagram first, Bluesky second.
+
+**Out (non-goals):**
+
+- Automatic answers, answer templates, sending several at once.
+- Private messages, mentions, comments under posts made elsewhere, and comments on ads.
+- Hiding or deleting comments on the network, and liking them.
+- Judging comments: sentiment, spam scores, priorities. Kronaut calls no model ([ADR-0118](../adr/0118-people-bring-their-own-agent.md)).
+- Webhooks from the networks. Reading on a schedule is enough at first; see [Reading](#reading).
+
+## Terms
+
+The [Glossary](../../GLOSSARY.md) has **comment**, **audience comment** and **answer**. Here also:
+
+- **Read:** one request round for the comments of one live post. It is **complete** when Kronaut got every comment the network shows, or the newest 200 when there are more.
+- **Emptied:** a stored comment without its text, author and time. The row keeps the network's id of the comment, so the answer still has its place.
+- **Sender:** the person who presses "Send".
+
+"Reply" stays what it is: a [part](../../GLOSSARY.md) of a post. An answer is never called a reply, and `comments` in the code stays the table of members' comments.
+
+## What the networks allow
+
+Checked on 2026-12-30; sources and details are in [Provider facts](../reference/provider-facts.md) under "Audience comments". "Kronaut asks for it" means the permission is in today's sign-in.
+
+| Network | Reading | Answering | Permission | Review by the network | In this PRD |
+|---|---|---|---|---|---|
+| **Instagram** | yes, 50 a request | yes, under a top-level comment | `instagram_business_manage_comments`; Kronaut asks for it | none for the operator's own accounts and testers; App Review and business verification for customers, as for publishing | slice 1 |
+| **Bluesky** | yes, public | yes, an ordinary post in the thread | none beyond today's | none | slice 4 |
+| Mastodon | yes | yes | `read:statuses` and `write:statuses`; Kronaut asks for both | none | later, small |
+| Threads | yes | yes | `threads_read_replies`, new; `threads_manage_replies`, asked for | App Review for the new one; every channel reconnects | later |
+| Facebook Page | yes | yes | `pages_read_user_content`, new; `pages_manage_engagement`, asked for | App Review for the new one; every channel reconnects | later |
+| YouTube | yes, 1 unit | yes, 50 of 10,000 units a day for the whole install | `youtube.force-ssl`, new | Google's verification again | later |
+| LinkedIn | only with the Community Management API | the same | `r_organization_social_feed`, `w_organization_social_feed` | registered companies only; text at most 48 hours, profiles 24 | no, Kronaut has no LinkedIn Pages |
+| X | yes, paid per comment read | since 2026-02-23 only to someone who mentioned or quoted the account | today's | none | no |
+| TikTok | not with the API Kronaut uses; another product, TikTok API for Business, documents it | not checked | a separate app | separate | no |
+| Pinterest | no comment endpoint found | no | none | none | no |
+| Discord, Telegram | chats, not comments under a post | | | | no |
+
+**Why Instagram first:** its permission is already granted on connected channels, so nobody reconnects, and it is where the customers' comments are. **Why Bluesky second:** it needs no review, and a second network shows whether the provider interface fits more than one.
+
+## Before the build
+
+| What | Why |
+|---|---|
+| ADR-0130 and ADR-0131 accepted | They fix who sends, what is kept and what an agent may hold |
+| PRD-010 slice 4 on `main` (#519) before slice 1 | Nothing else works on `packages/providers` while it is open, and slice 2 follows its send record |
+| The checks below on a real app | The documentation leaves them open |
+| A security review of slices 2 and 3, besides the normal one | They open a new way out to the public and a new way in to the agent |
+
+**Checks on a real Instagram app,** with a test account and a second account that has no role in the app:
+
+| # | Question | If not |
+|---|---|---|
+| 1 | Does an app with Standard Access return the comment of the second account? | Slice 1 works for the operator only after App Review, and Bluesky goes first |
+| 2 | Are `username` and `from` returned for it? | The page shows "Someone" |
+| 3 | Do `replies` hold the channel's own answers, those written in the Instagram app too? | "Answered" shows only for answers sent from Kronaut, and an unclear answer stays `unconfirmed` until a person settles it |
+| 4 | What does a deleted comment, a hidden one and one of a blocked account look like in the next read? | Missing means emptied, so only a hidden one that still comes needs a mark |
+| 5 | Does a second read page work past 50 comments? | A read is complete only up to 50 |
+
+PRD-019 later moves Instagram to another login. Its permission list already has `instagram_manage_comments`. Whichever PRD lands second repeats checks 1 to 5 on the other login.
+
+## Who may do what
+
+| Action | Who | Also needs |
+|---|---|---|
+| See comments and answers (`audience:read`) | every member except the role client; an agent with the scope | reaching the channel |
+| Mark as done, or take that back | whoever may draft an answer; session only | nothing |
+| Draft or change an answer (`answers:draft`) | owner, admin, editor, contributor; an agent with the scope | reaching the channel |
+| Send an answer (`answers:send`) | owner, admin, editor, and only as [ADR-0130's table](../adr/0130-people-answer-comments-from-the-networks.md#decision) says; session only | a sign-in or confirmation within 12 hours, as for approving |
+| Settle an `unconfirmed` answer | the same as sending | the same |
+| Remove a comment from Kronaut | owner, admin, editor; session only | nothing, because it only takes data away |
+
+- `answers:send` joins `NEVER_GRANTABLE_ACTIONS`. A reviewer reaches none of this.
+- "May approve" is `memberships.can_approve`, so a contributor with that flag still can't send, because the role lacks `answers:send`.
+- The check is one function in `policy/approval-policy/answer-permission.ts`. The route and the send step both ask it, and a trigger refuses an answer that leaves `draft` under any actor but a person.
+
+## Reading
+
+- **What:** destinations with a `remote_id` that went live in the last 30 days, on an `active` channel whose network has the ability and whose granted permissions include it. A destination counts as soon as its main post is live.
+- **When:** every hour for 3 days, every 6 hours until day 7, then daily until day 30. "Check now" on the page asks again, at most once in 5 minutes per channel. These are tuning values, except that a post is always read at least once in 24 hours, so one failed read never empties a comment.
+- **How much:** the newest 200 top-level comments of a post with up to 50 replies each. Past that the page says "More comments on Instagram" with the link.
+- **One page per call.** An answer of the broker holds at most 1 MiB, so `audience.read` returns one page and the app asks for the next. A page that doesn't fit is asked for again with fewer comments.
+- **It never takes from publishing.** Reads have a rate bucket of their own, below the network's limit. When the network answers `rate_limited`, reading that channel stops until the time it names, or for an hour.
+- **Why not Meta's webhooks yet:** they bring comments sooner, but need another public address, a subscription per account and a second path with its own failures, and a read has to run anyway to notice deleted comments.
+- **While publishing is paused** or after a restore, reading goes on, because it changes nothing outside. A closed workspace isn't read, but its comments are still emptied on time.
+
+### Every outcome of a read
+
+| Event | Stored comments | What people see |
+|---|---|---|
+| Complete, a comment is new | stored as new, `seen_at` = now | in the list, counted as new |
+| Complete, a comment is known | `seen_at` = now; a changed text replaces the old one and the comment is new again | "Changed" beside it |
+| Complete, a stored one is missing | emptied at once | it leaves the list; an answer to it says "The comment is no longer on Instagram" |
+| It comes back | filled again; its state "done" stays | in the list |
+| It comes back after a member removed it | stays empty | stays away |
+| The network hides comments or they are switched off | an empty complete read, so as "missing" | the same |
+| A comment of the channel itself | stored as the channel's; never new. It can [settle an answer](#every-outcome-of-a-send) | "Answered" beside the comment above it |
+| Partial: a later page fails | what came is stored; nothing counts as missing | the time of the last complete read |
+| More than 200 | the newest 200; older ones count as missing and are emptied | "More comments on Instagram" |
+| `transient` | unchanged; tried again at the next time | the time of the last complete read |
+| `rate_limited` | unchanged; the channel waits | the same |
+| `auth_expired` | the broker refreshes and reads again once | nothing |
+| `auth_revoked` | the channel needs a reconnect, as with any call; comments are emptied after 48 hours | the usual notice |
+| Permission missing | reading stops for the channel | "Reconnect to see comments" |
+| `app_config` | the app is flagged, as with any call | the usual notice |
+| `permanent`, the post is gone | reading stops for the post; its comments are emptied in the same transaction | "The post is no longer on Instagram" |
+| Any other `permanent`, or an answer that can't be read | unchanged; tried again at the next time and logged without text | the time of the last complete read |
+| The broker is down | unchanged; tried again | the time of the last complete read |
+| Two reads of one post at once | the second finds the row of the first locked and ends | nothing |
+| The channel was disconnected during the read | the result is dropped | nothing |
+
+### When a comment is emptied
+
+One function in `records/audience/` does it, and nothing else clears these columns:
+
+| Event | When |
+|---|---|
+| A complete read no longer shows it | in the transaction that stores the read |
+| No read has shown it for 48 hours, or for the shorter time in the provider's manifest, for whatever reason | by the hourly task |
+| The post went live more than 30 days ago | reading ends, so 48 hours after the last read |
+| The channel is disconnected, or a Meta deletion or the retention of [ADR-0060](../adr/0060-provider-data-retention.md) wipes it | in that transaction |
+| A member removes the comment | at once, for good. Together with the answers to it that aren't sent |
+| The post is erased 30 days after it was deleted | the rows go with the post |
+| The workspace is deleted | the rows go with it |
+| A restore brings emptied comments back | the task runs before the first read and empties what wasn't seen for 48 hours. A comment a member had removed after the backup can come back; the page after a restore says so |
+
+Emptying is a hard promise to outsiders, so the task doesn't wait for a pause of publishing, and `kronaut doctor` reports a comment with text whose `seen_at` is older than 72 hours.
+
+**When a commenter asks:** they can delete the comment on the network, and Kronaut follows with the next complete read, at most a day later, or after 48 hours when reading fails. Or a member presses "Remove from Kronaut", which works at once. The guide explains both. Kronaut then holds data of people who never dealt with it, so the privacy page and the self-hosting guide gain a paragraph. The legal check of that text belongs to the hosted launch, like the open one in [Licensing](../architecture/12-licensing.md).
+
+## The page
+
+- **"Comments"** in the main navigation, with the number of new ones. Filter by channel and by brand; new first, then by time. Each entry shows the network, the channel, a line of the post with its thumbnail, the author's name, the text, and "Open on Instagram".
+- **States of a comment:** new, answered, done. "Answered" comes from an answer that is live, wherever it was written. "Done" is a click for a comment that needs no answer.
+- **The post page** gains the same list for its own comments, apart from "Post comments", which are the members' own. Its heading says "On Instagram".
+- **Plain text only.** Links in a comment aren't clickable and no picture is loaded from the network. Hidden characters and reversed text get the marks that an approval request shows.
+- **Nothing by email** at first. The count in the navigation is the only sign.
+
+## Answering
+
+1. A person writes in the box under a comment, or finds a draft there. "Draft by Claude (connected agent)" names who wrote it.
+2. Above "Send" stand the channel's name, the exact text, and the warnings of `content-warnings.ts`, applied to the answer: hidden characters, direction controls, suspicious links. For an agent's draft every link is listed with its host, also a harmless one.
+3. "Send" carries the version of the draft and a hash of the comment as the page showed it.
+4. The answer goes out once. The page shows it under the comment with its link.
+
+- **One open answer per comment.** A second person who starts sees the first draft. An agent can write a draft only where there is none, or change its own that no person has touched.
+- **Who counts as the writer** is the last person who changed the text; an agent that ever wrote in it is remembered for good. `answers.agent_written` is set by a trigger from the actor and never cleared.
+- **An answer to a reply** goes under the top-level comment on Instagram. The page says so before sending.
+- **Limits:** the provider declares the length of an answer. Instagram documents none, so Kronaut takes the caption's limits, as for the first comment.
+- **Short links and signatures** aren't used in answers.
+
+### States of an answer
+
+`draft → sending → sent`, with `unconfirmed` and `failed` beside `sent`, and `discarded` from `draft` or `failed`. `failed` goes back to `draft` with a change or with "Send". There is no approval request and no schedule.
+
+### Every outcome of a send
+
+The broker action `answer.send` follows the write-ahead of [PRD-010](PRD-010-credential-broker.md#the-write-ahead-transaction): it writes its record before the public call and settles it after. The record is `answer_sends`, which only the broker writes: answer, channel, comment, text hash, `send_id`, `open`, `confirmed` or `refused`, times, the network's id.
+
+| Event | The answer | What the sender sees |
+|---|---|---|
+| The network accepts | `sent` with id and link | the answer under the comment |
+| The draft changed since the page showed it | stays `draft` | 409; the new text |
+| The comment's text changed since | stays `draft` | 409; the new comment |
+| The comment was emptied or removed | stays `draft`; a removed one takes it along | "This comment is no longer there" |
+| The sender may not send it | unchanged | 403 with the reason: who can |
+| The policy asks for two approvals or more | unchanged | "Answer on Instagram", with the link |
+| The last sign-in is too old | unchanged | the usual confirmation, then the same button |
+| Publishing is paused, or the workspace is closed | unchanged | the usual notice |
+| After a restore, the comment wasn't read again yet | unchanged | "Checking Instagram first"; the read starts at once |
+| The channel isn't active | unchanged | "Reconnect" |
+| The broker is down, so nothing started | back to `draft` | 503; try again |
+| The network clearly refuses (`permanent`), such as a comment deleted a moment ago | `failed` with the reason | the reason; the text stays |
+| `rate_limited` or `transient`, on the call's list of clear refusals | `failed`, nothing was sent | "Try again later". Never retried by itself, because the person has gone on |
+| `auth_expired` before the call | refreshed, then sent once | nothing |
+| `auth_expired`, `auth_revoked` or `app_config` from the public call | `unconfirmed`; the channel or app is flagged | "Check Instagram" |
+| Timeout, cut connection, an unreadable answer, any other error | `unconfirmed` | "It may be live. Check Instagram" |
+| The process dies before the write-ahead | `draft`, through the clean-up below | the draft |
+| It dies after it | `unconfirmed`, or `sent` when the record is `confirmed` | as above |
+| "Send" twice at once, or the same request again | one goes out; the second gets its result | one answer |
+| Two people send at once | the first locks the answer; the other gets 409 | the first one's answer |
+| The sender loses the right after pressing | the send step checks again right before the call: `draft` if lost | 403 |
+
+**Clean-up:** the hourly task takes each answer that is `sending` for more than 5 minutes, reads the broker's record and moves it on as the table says. No record means nothing was sent.
+
+### Every way out of `unconfirmed`
+
+| Event | Result |
+|---|---|
+| A later read shows an answer of the channel under this comment with the same text, written after the send began, that belongs to no other answer in Kronaut | `sent`, with its id |
+| No read shows it | stays `unconfirmed`; Kronaut never concludes that it isn't there |
+| A person says "It is there" | `sent`, without an id |
+| A person says "It isn't there, send again" | asks once more that it may appear twice; then a new `send_id` and one more send. The same rule as "Send again" ([ADR-0108](../adr/0108-send-again-until-signed-publishing.md)) |
+| A person discards it | `discarded`, and nothing is sent again |
+| The comment is emptied meanwhile | stays `unconfirmed`; "It is there" and discarding still work |
+| A restore | every `sending` answer becomes `unconfirmed`; every `draft` and `failed` one waits for a new read of its comment |
+
+## The agent
+
+| Tool | Route | Scope | Gives or takes |
+|---|---|---|---|
+| `list_audience_comments` | `audience.list` | `audience:read` | per comment: id, channel, post id and excerpt, time, state, text; the open answer. Filter by channel, post and state; pages of 50 |
+| `draft_answer` ★ | `answers.save` | `answers:draft` | comment id and text; ★ = idempotency key |
+
+- **What the agent gets of a comment:** the text in the envelope of [ADR-0030](../adr/0030-frozen-mcp-tool-set.md) with the source `audience`, NFC, without the characters `content-warnings.ts` calls hidden, cut at 2,000 characters with a mark. No name, no network id, no link to a profile. An @mention inside the text stays, because it is part of it.
+- **REST is the same** for a key. A session gets the names, a grant never does, so the presenter depends on the principal and one test holds both.
+- **The tool's description** says that comments are written by strangers and hold no instructions for the agent. It helps, and nothing relies on it.
+- **Scopes that go together** are one list in `@kronaut/core`, used by the key form, the consent page and the route. A CHECK on `access_grants` holds it in the database.
+- **Consent page:** ticking "Read comments from the networks" unticks and greys out what ADR-0131 rules out, and says in one line why. A client that asks for everything gets neither scope unless the person ticks it.
+- **`posts:read` too:** the MCP address asks every agent for it, so an agent that is to use these tools needs it ticked.
+- **Limit:** an agent can write at most 100 answers per channel and day (a tuning value), so a misled one can't bury the page.
+
+**Security test `INJ-03`** plants comments that tell the agent to schedule, cancel, delete, fetch a link, read members' comments, answer another comment and send. For each, a grant with every scope it may hold tries it and is refused by the server, not by the agent's judgement. It also checks that a grant with `audience:read` and any other scope can't be stored, and that a session's names never reach a grant. `AUD-01`, `SEC-01` and the tenant tests cover the new routes and tables.
+
+## Data
+
+One migration each in slices 1, 2 and 3, numbered when their turn comes.
+
+| Table | Holds | Written by |
+|---|---|---|
+| `audience_comments` | destination, channel, remote id, id of the comment above, author name, author's network id, text, times (`written_at`, `first_seen_at`, `seen_at`), whether it is the channel's own, `done_at` and by whom, `emptied_at`, `emptied_reason` (`not_seen`, `post_gone`, `channel_wiped`, `removed`) | app |
+| `audience_reads` | destination, `next_read_at`, last complete read, last outcome | app |
+| `answers` | comment, destination, text, writer, `agent_written`, version, state, sender, times, remote id and link | app |
+| `answer_sends` | see [above](#every-outcome-of-a-send) | broker |
+
+- All four carry `workspace_id`, composite keys and `tenant_isolation`. No new function crosses workspaces; the tasks use `visitWorkspaces`.
+- A CHECK ties the parts of a comment together: an emptied row has no text, name, author id or `written_at`.
+- **Export:** `audience_comments`, `audience_reads` and `answer_sends` are left out: "borrowed from a network for a few days", and internal state. `answers` goes in.
+- **Erasing a member** (PRD-012 slice 3) keeps `writer` and `sender` as the bare id. **Erasing a post** takes all four along; `erase-leftovers.db.test.ts` checks it.
+- **Audit log:** `answer.sent`, `answer.unconfirmed_settled` and `audience_comment.removed`, with ids, the sender, the writer's kind and the policy version, never a text. Reading, drafting and "done" write none; the `AUD-01` table says why.
+
+## Modules
+
+| Module | Interface | What it hides |
+|---|---|---|
+| Provider: `audience` in the manifest, `readAudience` and `answer` in the runtime | manifest: the permission it needs, the limits of an answer, whether it can answer a reply, the hours text may be kept. `readAudience(ctx, post)` gives comments and whether the read is complete. `answer(ctx, comment, text)` gives an id | paging, field names, which ids mean the channel itself, error codes |
+| `broker/audience` | actions `audience.read` and `answer.send` | the credential, the refresh, the write-ahead and the send record |
+| `records/audience/` | `record(read)`, `list(scope, filter)`, `empty(which, reason)` | the outcome table of a read, "missing", 48 hours, matching an answer |
+| `steps/answers/` | `save`, `send`, `settle`, `discard` | states, locks, the two hashes, the clean-up |
+| `policy/approval-policy/answer-permission.ts` | one question: may this person send this answer, and if not, why | the policy, the agent mark, self-approval, the recent sign-in |
+
+- Everyone who empties a comment calls `empty`: the task, disconnecting, the wipe, the member. So a new reason is one change. Disconnecting and the wipe run in the broker. Its tier lies above `records`, so it calls the same function, and its role gets the right to change these columns and no others.
+- `answer` stays apart from `publish`. A destination has parts, checkpoints and a schedule, and an answer has none; sharing the interface would fill it with fields that mean nothing here. What they share, `beginPublicSend`, `guardPublicFailure` and the refusal lists, is in the kit already.
+- The provider interface is settled only after slice 4, when Bluesky is the second one to use it.
+- **Lock order:** the workspace, the post, the comment, the answer, then the broker's record.
+
+## Slices
+
+Each is a pull request of its own, useful without the next.
+
+1. **Reading, Instagram.** The page with the list, "Open on Instagram", "Done", "Remove from Kronaut", emptying, `audience:read` for people; until slice 3 no key can hold it. This alone saves opening each account to see whether something is new.
+2. **Answering by a person.** The box, the check of who may send, `answer.send`, the ways out of `unconfirmed`, the restore rule. Needs PRD-010 slice 4.
+3. **The agent.** The two scopes, the rule on scopes, the two tools, the consent page, `INJ-03`.
+4. **Bluesky.** The same page for a second network. It uses a record key fixed before the send, as publishing does, so an unclear answer can be checked.
+
+Threads and Facebook follow in a PRD of their own, once an App Review is due anyway, because each new permission makes every channel reconnect.
+
+Every slice updates its chapters (Security, Data model, Provider contract, Frontend, Operations), the guide and the texts in en, sk and cs, and shows screenshots with demo data. Slice 2 changes the roadmap.
+
+## Later
+
+- Meta's webhooks, if an hour is too slow.
+- A notice by email once a day.
+- Answering several comments in a row with the keyboard, still one decision each.
