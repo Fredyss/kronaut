@@ -1627,7 +1627,7 @@ export const post_action_stats = /** @type {(inputs: Post_Action_StatsInputs) =>
 };
 
 export const post_delete_body = /** @type {(inputs: Post_Delete_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zmizí z kalendáře i ze všech seznamů. Naplánované kanály se zruší.`)
+	return /** @type {LocalizedString} */ (`Zmizí z kalendáře i ze všech seznamů a nejde obnovit. Jeho data se po 30 dnech natrvalo vymažou. Naplánované kanály se zruší.`)
 };
 
 export const post_delete_confirm = /** @type {(inputs: Post_Delete_ConfirmInputs) => LocalizedString} */ () => {

@@ -363,6 +363,7 @@ The approval events are written in the transaction that opens or decides the req
 | account capabilities refresh (`account_capabilities_refresh`: Mastodon `/api/v2/instance`, once per host, for accounts whose limits are over 24 h old; a failing server keeps the old values) | daily |
 | media GC | hourly |
 | tenant-table retention purge (`notification_retention`, `credential_retention`: per workspace via `sweep_workspaces`; `credential_retention` also runs the per-provider `dataRetention` purge, ADR-0060) | daily |
+| erasing deleted posts (`post_retention`, see [Operations](11-operations.md)) | daily |
 | ended connections (`oauth_grant_sweep`): revokes `oauth` grants whose refresh family ran out and repeats cover left behind (see [When a connection ends](#when-a-connection-ends)) | daily |
 | instance retention (`instance_retention`: `purge_instance_retention` on the global tables and `oauth_codes` in batches of 10,000, up to 100 batches a run) | daily |
 | audit partition maintenance (ADR-0045) | daily |
@@ -508,7 +509,7 @@ Links in a scheduled post are shortened per channel through the workspace's shor
   - **Failures:** the last total stays, and a failure moves back only its own link: 6 h after `rate_limited`, `unavailable` or `timed_out`, 24 h otherwise. The other links keep their place, so the next run starts with them.
   - **Stopping a run early:** `rate_limited` ends the workspace's run. An `unauthorized` answer can be about one link, so the run then checks the key once, as a save does. A refused key ends the run and moves nothing back, a check without a clear answer ends it too, and an accepted key lets it go on. A key that can't be opened makes no request. When the 30 s run out, the remaining links stay due. With the broker down, every link stays due.
   - After a workspace changes to another shortener, links made on the old one keep their last total: the new one doesn't know their ids, so each is only postponed again.
-- **GC:** rows go 90 days after their destination reaches a final state (`published`, `failed`, `canceled`), deleted by the broker (`workspace.tidy`) in the daily `webhook_retention` task, whose summary counts them; the links on the shortener stay.
+- **GC:** rows go 90 days after their destination reaches a final state (`published`, `failed`, `canceled`), deleted by the broker (`workspace.tidy`) in the daily `webhook_retention` task, whose summary counts them, or earlier with an erased post; the links on the shortener stay.
 - **API:**
   - `GET|POST|PATCH|DELETE /v1/workspaces/:id/link-shortener` (`settings:write`, session only): read (`{shortener: … | null}`), connect (`201`; `409 conflict` when one exists), change the base URL, domain or key (`404` when none; `409 conflict` when it changed during the key check), remove (`204`). The response carries `provider`, `baseUrl`, `domain`, `hasKey`, `createdAt` and `updatedAt`, never the key.
   - `PUT /v1/workspaces/:id/channels/:channelId/shorten-links {shortenLinks}` (`settings:write`, session only), audited as `channel.shorten_links_updated`; the channel list shows `shortenLinks`.
