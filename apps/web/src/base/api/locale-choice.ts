@@ -42,12 +42,10 @@ export function useLocaleChoice(client: Client): LocaleChoice {
   const [chosen, setChosen] = useState<Locale | null>(null);
   const save = useMutation({
     mutationKey: SAVES.mutationKey,
-    // One after another, so that the last pick is the one that stays.
+    // One after another, so that an earlier pick doesn't undo a later one, unless it is saved after the limit.
     scope: { id: 'locale' },
     mutationFn: ({ locale }: Save) => withinLimit(authMeUpdate({ client, body: { locale } })),
-    onSuccess: async (_answer, { locale, userId }) => {
-      // What was asked before can still bring the old one.
-      await queryClient.cancelQueries({ queryKey });
+    onSuccess: (_answer, { locale, userId }) => {
       queryClient.setQueryData(queryKey, (old: Me | undefined) =>
         old?.user.id === userId ? { ...old, user: { ...old.user, locale } } : old,
       );
@@ -55,7 +53,12 @@ export function useLocaleChoice(client: Client): LocaleChoice {
     onError: (error) => {
       if (!isUnauthenticated(error)) toast(m.locale_save_failed(), 'destructive');
     },
-    onSettled: () => void queryClient.invalidateQueries({ queryKey }),
+    onSettled: (_answer, _error, { userId }) => {
+      if (queryClient.getQueryData(queryKey)?.user.id !== userId) return;
+      // A question that was asked before can still bring the old one. Whoever waits for it gets the answer to this one.
+      const account = queryClient.getQueryCache().find({ queryKey });
+      account?.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
+    },
   });
   return {
     wanted: chosen ?? saving ?? pickLocale(me?.user.locale, browserLanguages()),

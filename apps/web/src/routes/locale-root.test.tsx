@@ -17,7 +17,7 @@ const language = () => document.documentElement.lang;
 const wait = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
 // No language but English is loaded in a test that starts here.
-async function open(path: string, locale = 'en') {
+async function open(path: string, locale = 'en', saving?: Promise<Response>) {
   const { APP, meIn, openPage } = await import('../lists/second-factor/testing.tsx');
   let theirs = locale;
   const page = openPage(path, {
@@ -25,6 +25,7 @@ async function open(path: string, locale = 'en') {
     me: () => meIn(theirs, APP),
     replies: {
       '/v1/me': () => {
+        if (saving !== undefined) return saving;
         theirs = 'cs';
         return meIn(theirs, APP);
       },
@@ -59,15 +60,18 @@ it('stays as it is when a language is picked that is not loaded', async () => {
   expect(language()).toBe('en');
 });
 
+const late = () => new Promise<void>(() => undefined);
+
 it.each([
-  ['are late', () => new Promise<void>(() => undefined)],
-  ['do not come', () => Promise.reject(new Error('offline'))],
+  ['are late', late, undefined],
+  ['do not come', () => Promise.reject(new Error('offline')), undefined],
+  ['are late, and the server too', late, new Promise<Response>(() => undefined)],
 ])(
   'saves a pick also while the texts of another page %s, and shows it on the next page',
   async (...given) => {
-    const [, first] = given;
+    const [, first, saving] = given;
     const { registerRouteCatalogs } = await import('../base/locale/i18n.ts');
-    const { history, sent } = await open('/settings/account');
+    const { history, sent } = await open('/settings/account', 'en', saving);
     const list = await screen.findByLabelText<HTMLSelectElement>('Language', {}, COLD);
     await waitFor(() => expect(list.options[2]?.disabled).toBe(false));
     // What pointing at a link in the menu does: the page of the link loads, with texts of its own.

@@ -6,6 +6,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accountLocale, useLocaleChoice } from './locale-choice.ts';
+import { LIMIT_MS } from './lost-answer.ts';
 import { type Me, meQuery } from './me.ts';
 
 vi.mock('@kronaut/ui', async (original) => ({
@@ -14,6 +15,7 @@ vi.mock('@kronaut/ui', async (original) => ({
 }));
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.clearAllMocks();
 });
@@ -96,12 +98,14 @@ describe('a pick that is being saved', () => {
   it('stays when an older question about the account is answered after it', async () => {
     const { client, queryClient, reads, pick, answer, wanted } = start();
     await pick('cs');
-    queryClient.fetchQuery({ ...meQuery(client), staleTime: 0 }).catch(() => undefined);
+    const waiting = queryClient.fetchQuery({ ...meQuery(client), staleTime: 0 });
     await settle();
     await answer(0);
     reads[0]?.();
     await settle();
     expect(wanted()).toBe('cs');
+    reads[1]?.();
+    expect((await waiting).user.locale).toBe('cs');
   });
 
   it('is what the next page loads', async () => {
@@ -130,7 +134,7 @@ describe('a pick that is being saved', () => {
   });
 
   it('says nothing about the next person', async () => {
-    const { client, queryClient, meNow, pick, answer, wanted, saved } = start();
+    const { client, queryClient, reads, meNow, pick, answer, wanted, saved } = start();
     await pick('cs');
     queryClient.clear();
     queryClient.setQueryData(meQuery(client).queryKey, meNow('usr_2'));
@@ -138,11 +142,34 @@ describe('a pick that is being saved', () => {
     expect(wanted()).toBe('en');
     await answer(0);
     expect(saved()).toBe('en');
+    expect(reads).toHaveLength(0);
+  });
+
+  it('leaves the first question of the next sign-in alone', async () => {
+    const { client, queryClient, reads, pick, answer } = start();
+    await pick('cs');
+    queryClient.clear();
+    const signingIn = queryClient.ensureQueryData(meQuery(client));
+    await settle();
+    await answer(0);
+    reads[0]?.();
+    expect((await signingIn).user.id).toBe('usr_1');
   });
 });
 
 describe('several picks in a row', () => {
   const fails = () => refused(500, 'internal');
+
+  it('go on after a minute when one gets no answer', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { asked, pick, answer, saved } = start();
+    await pick('cs');
+    await pick('sk');
+    await act(() => vi.advanceTimersByTimeAsync(LIMIT_MS));
+    expect(asked.map(({ locale }) => locale)).toEqual(['cs', 'sk']);
+    await answer(1);
+    await waitFor(() => expect(saved()).toBe('sk'));
+  });
 
   it.each([
     ['all are saved', [undefined, undefined], 'sk'],

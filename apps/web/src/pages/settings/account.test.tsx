@@ -22,6 +22,7 @@ import { chooseTheme } from '../../records/theme/theme.tsx';
 
 afterEach(() => {
   cleanup();
+  clearToasts();
   sessionStorage.clear();
   chooseTheme('system');
 });
@@ -163,6 +164,17 @@ describe('display name', () => {
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1]?.body).toEqual({ displayName: null });
     expect(await screen.findByRole('button', { name: 'ada@example.test' })).toBeDefined();
+  });
+
+  it('gives no name to somebody else who signed in meanwhile', async () => {
+    const user = { ...ME.user, id: 'usr_0', displayName: 'Grace' };
+    mount('/settings/account', () => Response.json({ user }));
+    const input = within(await region('Profile')).getByLabelText('Name');
+    fireEvent.change(input, { target: { value: 'Grace' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Name saved.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'ada@example.test' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Grace' })).toBeNull();
   });
 
   it('keeps the typed name and says so when saving fails', async () => {
