@@ -148,10 +148,10 @@
       "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} príspevok, asi {ratio}-násobok zobrazení vašich ostatných príspevkov",
-        "countPlural=few": "{count} príspevky, asi {ratio}-násobok zobrazení vašich ostatných príspevkov",
-        "countPlural=many": "{count} príspevku, asi {ratio}-násobok zobrazení vašich ostatných príspevkov",
-        "countPlural=*": "{count} príspevkov, asi {ratio}-násobok zobrazení vašich ostatných príspevkov"
+        "countPlural=one": "{count} príspevok, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=few": "{count} príspevky, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=many": "{count} príspevku, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=*": "{count} príspevkov, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch"
       }
     }
   ],
@@ -160,10 +160,10 @@
       "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} príspevok, asi {ratio}-násobok interakcií vašich ostatných príspevkov",
-        "countPlural=few": "{count} príspevky, asi {ratio}-násobok interakcií vašich ostatných príspevkov",
-        "countPlural=many": "{count} príspevku, asi {ratio}-násobok interakcií vašich ostatných príspevkov",
-        "countPlural=*": "{count} príspevkov, asi {ratio}-násobok interakcií vašich ostatných príspevkov"
+        "countPlural=one": "{count} príspevok, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=few": "{count} príspevky, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=many": "{count} príspevku, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=*": "{count} príspevkov, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch"
       }
     }
   ],
@@ -173,10 +173,10 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "V {count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Potrebuje aspoň 5 príspevkov s jasne lepšími číslami, než majú ostatné.",
-        "countPlural=few": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Potrebuje aspoň 5 príspevkov s jasne lepšími číslami, než majú ostatné.",
-        "countPlural=many": "V {count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Potrebuje aspoň 5 príspevkov s jasne lepšími číslami, než majú ostatné.",
-        "countPlural=*": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Potrebuje aspoň 5 príspevkov s jasne lepšími číslami, než majú ostatné."
+        "countPlural=one": "V {count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.",
+        "countPlural=few": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.",
+        "countPlural=many": "V {count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.",
+        "countPlural=*": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať."
       }
     }
   ],

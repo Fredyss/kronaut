@@ -3,7 +3,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { useTimeFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as channelsText } from '../../i18n/channels.ts';
-import { type BestTimes, noTimesText, useBasis } from './best-times.ts';
+import { type BestTimes, canCount, noTimesText, useBasis } from './best-times.ts';
 import { type Channel, channelMetricsQuery } from './queries.ts';
 
 function TimeList({ best }: { readonly best: BestTimes }) {
@@ -41,7 +41,7 @@ export function ChannelBestTimes({ workspaceId, channel }: ChannelBestTimesProps
   const enabled = channel.status === 'active';
   const metrics = useQuery({ ...channelMetricsQuery(client, workspaceId, channel.id), enabled });
   const best = enabled ? metrics.data?.bestTimes : undefined;
-  if (best === undefined || best === null) return null;
+  if (best === undefined || best === null || !canCount(channel, best)) return null;
   return (
     <section className="mt-2 flex flex-col gap-1 text-sm">
       <h3 className="text-muted-foreground text-xs">{m.best_times_title()}</h3>

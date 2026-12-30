@@ -30,12 +30,13 @@ The bell shows failures, posts whose remaining replies or comment were stopped, 
 
 ## Best times to post
 
-Once a channel has enough posts, Kronaut shows up to three times when its posts did better than your others. You see them on the **Channels** page, and in the composer when you choose **Schedule**. Selecting one only fills in the date and time.
+Once a channel has enough posts, Kronaut shows up to three times when its posts did better than similar ones. You see them on the **Channels** page, and in the composer when you choose **Schedule**. Selecting one only fills in the date and time.
 
-- **What a time rests on** is written next to it, for example "12 posts, about 2× the views of your other posts". Posts are compared with posts of the same type, for example reels with reels. Where a network reports too few views, Kronaut compares engagements.
+- **What a time rests on** is written next to it, for example "12 posts, about 2× the views of similar posts at other times". Similar means from the same weeks, the same day of the week and the same type, so a growing channel, a good weekday or a reel doesn't make its hour look good. Where a network reports too few views, Kronaut compares engagements.
 - **20 posts are needed.** A post counts once Kronaut has read its numbers a week after it went out, and for 180 days. Until then Kronaut says how many posts it has so far.
 - **Times are in your workspace's time zone,** and weekdays and weekends are looked at apart.
-- **No time may stand out.** Kronaut names a time only when its posts did better too clearly for chance. With few posts, or with results that jump up and down, that takes more posts: often 60 or more.
+- **No time may stand out.** Kronaut names a time only when it did better week after week, too clearly for chance. That often takes more than 100 posts, and posts at different hours: a channel that always posts at the same hour has nothing to compare.
+- **It can't see why a post did well.** If you always post your best content or your ads at one hour, that hour looks good.
 - **YouTube, LinkedIn, TikTok and Telegram** have none. YouTube's rules don't allow new numbers made from its own, and the others give no numbers.
 
 It is a look back at your own posts, not a promise.

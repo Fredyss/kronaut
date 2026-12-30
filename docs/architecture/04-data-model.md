@@ -56,7 +56,7 @@
   - **Guards:** `trg_review_link_guard` and the update guard of `approval_decisions`, now `trg_decision_guard`, let only the table's owner, as whom the function runs, change an address to such a placeholder, with nothing else in the row but the link's invitee name. No link can be made for a placeholder (KR005).
 - `0090_media_gc_deleted_index`, `0091_media_gc_cleared` and `0092_media_gc_old_index`: `sweep_media_gc` also returns a deleted medium whose original was cleared (ADR-0123). The partial index `ix_media_gc_deleted` on `media_assets (deleted_at)` takes the place of `ix_media_gc`, which left those out.
 - `0093_watch_time_metrics`: `post_metric_snapshots.metric` also takes `watch_ms` and `avg_watch_ms` (`ck_post_metric_snapshots_metric_v3` replaces `_v2`).
-- `0094_week_read`: `destination_metric_pulls.week_read_at`, when a read between 7 and 8 days after publishing succeeded with every metric the post had before. Snapshots hold only changes, so nothing else tells a read that found the same numbers from a missed one. For older rows it is taken from a number that changed in that time; the others stay NULL.
+- `0094_week_read`: `destination_metric_pulls.week_read_at`, when a read between 7 and 8 days after publishing succeeded with every metric the post had before. Snapshots hold only changes, so nothing else tells a read that found the same numbers from a missed one. For older rows it is taken from a number that changed in that time, the views where the post has them; the others stay NULL.
 
 **Conventions**
 

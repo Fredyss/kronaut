@@ -30,6 +30,7 @@ const BEST = { timezone: zone, measure: 'views', posts: 31, postsNeeded: 20, tim
 const CHANNELS = [
   channel('acct_bsky', 'bluesky', 'Ada on Bluesky'),
   channel('acct_li', 'linkedin', 'Ada on LinkedIn'),
+  { ...channel('acct_th', 'threads', 'Ada on Threads'), insights: false, insightsAvailable: true },
 ];
 
 function metrics(byChannel: Readonly<Record<string, unknown>>): Override {
@@ -57,7 +58,9 @@ describe('best times in the composer', () => {
   it('fills in the date and time only when a person picks one', async () => {
     const { mutations } = await schedule(metrics({ acct_bsky: BEST }));
     const button = await within(await suggestions()).findByRole('button');
-    expect(button.textContent).toContain('12 posts, about 2.1× the views of your other posts');
+    expect(button.textContent).toContain(
+      '12 posts, about 2.1× the views of similar posts at other times',
+    );
     const time = screen.getByLabelText<HTMLInputElement>('Time');
     expect(time.value).toBe('');
     expect(button.getAttribute('aria-pressed')).toBe('false');
@@ -79,7 +82,7 @@ describe('best times in the composer', () => {
     expect(within(list).queryByRole('button')).toBeNull();
     expect(list.textContent).toContain('Ada on Bluesky: Posts counted so far: 8 of 20 needed.');
     expect(list.textContent).toContain(
-      'Ada on LinkedIn: No time stands out clearly yet in 25 measured posts. It needs at least 5 posts with clearly better numbers than your other posts.',
+      'Ada on LinkedIn: No time stands out clearly yet in 25 measured posts. More posts can show one.',
     );
   });
 
@@ -96,6 +99,15 @@ describe('best times in the composer', () => {
     expect(within(await suggestions()).getAllByRole('listitem')).toHaveLength(1);
     fireEvent.click(screen.getByRole('checkbox', { name: /on LinkedIn/ }));
     expect(screen.queryByText('Best times to post')).toBeNull();
+  });
+
+  it('leaves out a channel without insights whose posts never count', async () => {
+    const none = { ...BEST, posts: 0, times: [] };
+    const both = [/on Threads/, /on LinkedIn/];
+    await schedule(metrics({ acct_th: none, acct_li: none }), both);
+    const list = await suggestions();
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(1));
+    expect(list.textContent).toContain('Ada on LinkedIn: Posts counted so far: 0 of 20 needed.');
   });
 
   it('leaves out a channel whose network reports no numbers', async () => {

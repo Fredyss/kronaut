@@ -7,19 +7,17 @@ interface Counted {
   readonly counts: Counts;
 }
 
-const MOST = 0.9;
-
 function sharedMetrics(posts: readonly Counted[]): readonly PostMetric[] {
   const reporting = posts.filter(({ counts }) =>
     ENGAGEMENT_METRICS.some((metric) => counts[metric] !== undefined),
   );
-  return ENGAGEMENT_METRICS.filter((metric) => {
-    const having = reporting.filter(({ counts }) => counts[metric] !== undefined);
-    return having.length > 0 && having.length >= MOST * reporting.length;
-  });
+  if (reporting.length === 0) return [];
+  return ENGAGEMENT_METRICS.filter((metric) =>
+    reporting.every(({ counts }) => counts[metric] !== undefined),
+  );
 }
 
-// A channel can start to report more metrics, for example after a reconnect. Only the metrics nearly all its posts of a type report are added up, so newer posts don't score higher just for that.
+// A channel can start to report more metrics, for example after a reconnect, and a network can leave one out where it is 0. Only the metrics that all posts of a type report are added up, so no post scores higher or drops out for that.
 export function engagementsOf(posts: readonly Counted[]): (post: Counted) => number | null {
   const shared = new Map(
     [...Map.groupBy(posts, (post) => post.publishType)].map(([type, group]) => [
@@ -28,9 +26,7 @@ export function engagementsOf(posts: readonly Counted[]): (post: Counted) => num
     ]),
   );
   return ({ publishType, counts }) => {
-    const metrics = shared.get(publishType) ?? [];
-    const values = metrics.flatMap((metric) => counts[metric] ?? []);
-    if (values.length === 0 || values.length < metrics.length) return null;
-    return values.reduce((sum, value) => sum + value, 0);
+    const values = (shared.get(publishType) ?? []).flatMap((metric) => counts[metric] ?? []);
+    return values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0);
   };
 }

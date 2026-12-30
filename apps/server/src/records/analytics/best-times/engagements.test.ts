@@ -17,13 +17,17 @@ describe('engagementsOf', () => {
     expect(sums(of(20, { ...FULL, views: 1000 }))).toEqual([22]);
   });
 
-  it('gives posts that did equally well the same sum when newer ones report more metrics', () => {
+  it('gives posts that did equally well the same sum when newer ones report more', () => {
     expect(sums(of(30, BASIC), of(10, FULL))).toEqual([6]);
   });
 
-  it('takes the new metrics in once nearly all posts report them, and drops the rest', () => {
-    expect(sums(of(2, BASIC), of(18, FULL))).toEqual([null, 22]);
-    expect(sums(of(3, BASIC), of(17, FULL))).toEqual([6]);
+  it('keeps a weak post whose empty shares the network left out', () => {
+    const { shares: _, ...unshared } = FULL;
+    expect(sums(of(38, FULL), of(1, unshared))).toEqual([15]);
+  });
+
+  it('is empty when no metric is reported by all', () => {
+    expect(sums(of(3, { likes: 1 }), of(3, { comments: 1 }))).toEqual([null]);
   });
 
   it('looks at each post type apart', () => {

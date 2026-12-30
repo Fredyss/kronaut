@@ -685,8 +685,8 @@ export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) =>
 
 export const best_times_engagements = /** @type {(inputs: Best_Times_EngagementsInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post, about ${i?.ratio}× the engagements of your other posts`);
-	return /** @type {LocalizedString} */ (`${i?.count} posts, about ${i?.ratio}× the engagements of your other posts`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post, about ${i?.ratio}× the engagements of similar posts at other times`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts, about ${i?.ratio}× the engagements of similar posts at other times`)
 };
 
 export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) => LocalizedString} */ (i) => {
@@ -695,8 +695,8 @@ export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) 
 
 export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured post. It needs at least 5 posts with clearly better numbers than your other posts.`);
-	return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured posts. It needs at least 5 posts with clearly better numbers than your other posts.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured post. More posts can show one.`);
+	return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured posts. More posts can show one.`)
 };
 
 export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {
@@ -705,8 +705,8 @@ export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => L
 
 export const best_times_views = /** @type {(inputs: Best_Times_ViewsInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post, about ${i?.ratio}× the views of your other posts`);
-	return /** @type {LocalizedString} */ (`${i?.count} posts, about ${i?.ratio}× the views of your other posts`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post, about ${i?.ratio}× the views of similar posts at other times`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts, about ${i?.ratio}× the views of similar posts at other times`)
 };
 
 export const brand_filter = /** @type {(inputs: Brand_FilterInputs) => LocalizedString} */ () => {

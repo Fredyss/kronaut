@@ -8,6 +8,7 @@ import { m } from '../../../base/locale/i18n.ts';
 import {
   type BestTime,
   type BestTimes,
+  canCount,
   noTimesText,
   useBasis,
 } from '../../../records/channels/best-times.ts';
@@ -86,7 +87,7 @@ export function TimeSuggestions({ workspaceId, channels, when, pending }: TimeSu
   });
   const lines = active.flatMap((channel, index) => {
     const best = metrics[index]?.data?.bestTimes;
-    if (best === undefined || best === null) return [];
+    if (best === undefined || best === null || !canCount(channel, best)) return [];
     const times = best.times.filter((time) => Date.parse(time.nextAt) > Date.now());
     const passed = times.length === 0 && best.times.length > 0;
     return passed ? [] : [{ channel, best: { ...best, times } }];

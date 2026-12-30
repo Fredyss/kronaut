@@ -151,12 +151,16 @@ describe('analytics pulls', () => {
   });
 
   it('takes the week read of older posts from a number that changed at that time', async () => {
-    const [changed, later] = [await publishOne('older-week'), await publishOne('older-later')];
+    const changed = await publishOne('older-week');
+    const later = await publishOne('older-later');
+    const viewless = await publishOne('older-viewless');
     const all = [changed, later];
     const read = hoursAfter(changed, 170);
     for (const { remoteId } of all) replies.set(remoteId, { likes: 3 });
+    replies.set(viewless.remoteId, { likes: 3, views: 50 });
     await pullAt(hoursAfter(changed, 72));
     replies.set(changed.remoteId, { likes: 4 });
+    replies.set(viewless.remoteId, { likes: 4 });
     await pullAt(read);
     replies.set(later.remoteId, { likes: 4 });
     await pullAt(hoursAfter(later, 720));
@@ -171,6 +175,7 @@ describe('analytics pulls', () => {
     });
     expect(await weekReadOf(changed)).toEqual(new Date(read.epochMilliseconds));
     expect(await weekReadOf(later)).toBeNull();
+    expect(await weekReadOf(viewless)).toBeNull();
   });
 
   it('stops a post type with an analytics window after the last step inside it', async () => {

@@ -24,7 +24,8 @@ type Body = { readonly bestTimes: z.output<typeof BestTimes> | null };
 
 const REPORTS = 'pinterest';
 const today = Temporal.Now.zonedDateTimeISO(TZ).toPlainDate();
-const tuesday = today.subtract({ days: 14 + ((today.dayOfWeek + 5) % 7) });
+const monday = today.subtract({ days: 13 + today.dayOfWeek });
+const WEEKS = 20;
 
 let test: TestDatabase;
 let channel: string;
@@ -32,9 +33,12 @@ let shared: Published;
 const evenings: Published[] = [];
 
 function localTime(weeksBack: number, day: number, hour: number): Temporal.Instant {
-  const date = tuesday.subtract({ weeks: weeksBack }).add({ days: day });
+  const date = monday.subtract({ weeks: weeksBack }).add({ days: day });
   return date.toZonedDateTime({ timeZone: TZ, plainTime: { hour, minute: 20 } }).toInstant();
 }
+
+// The days move, so that neither hour is tied to a day of the week.
+const eveningOf = (week: number) => localTime(week, (week * 3) % 5, 18);
 
 type Metric = 'views' | 'likes' | 'comments' | 'shares';
 type Counts = readonly (readonly [hours: number, value: number, metric?: Metric])[];
@@ -106,19 +110,14 @@ beforeAll(async () => {
   test = await startTestDatabase();
   await startAnalytics(test);
   channel = await insertAccount('timed');
-  for (let week = 0; week < 6; week++) {
+  for (let week = 0; week < WEEKS; week++) {
     const evening = await publishOne('evening', channel);
-    await measured(evening, localTime(week, 0, 18), 300);
+    await measured(evening, eveningOf(week), 300);
     evenings.push(evening);
-  }
-  for (let week = 0; week < 7; week++) {
-    await measured(await publishOne('morning', channel), localTime(week, 1, 9), 100);
-  }
-  for (let week = 0; week < 6; week++) {
-    await measured(await publishOne('noon', channel), localTime(week, 2, 12), 100);
+    await measured(await publishOne('morning', channel), localTime(week, (week * 2) % 5, 9), 100);
   }
   shared = await publishOne('shared', channel, accountB);
-  await measured(shared, localTime(7, 2, 12), 100);
+  await measured(shared, localTime(7, 1, 9), 100);
   await setProvider(channel, REPORTS);
 });
 
@@ -133,10 +132,10 @@ describe('best times to post', () => {
     expect(best).toEqual({
       timezone: TZ,
       measure: 'views',
-      posts: 20,
+      posts: 41,
       postsNeeded: 20,
       times: [
-        { days: 'weekdays', hour: 18, minute: 20, posts: 6, ratio: 3, nextAt: expect.any(String) },
+        { days: 'weekdays', hour: 18, minute: 20, posts: 20, ratio: 3, nextAt: expect.any(String) },
       ],
     });
     const next = Temporal.Instant.from(best?.times[0]?.nextAt ?? '');
@@ -148,13 +147,13 @@ describe('best times to post', () => {
     const scopes = ['analytics:read'];
     const one = await insertGrant({ scopes, accounts: [channel] });
     const both = await insertGrant({ scopes, accounts: [channel, accountB] });
-    expect(await bestTimes(channel, one)).toMatchObject({ posts: 19, times: [] });
-    expect(await bestTimes(channel, both)).toMatchObject({ posts: 20, times: [{ hour: 18 }] });
+    expect(await bestTimes(channel, one)).toMatchObject({ posts: 40 });
+    expect(await bestTimes(channel, both)).toMatchObject({ posts: 41 });
   });
 
-  it('leaves out a deleted post, and then says how many posts are needed', async () => {
+  it('leaves out a deleted post', async () => {
     await setDeleted(shared, new Date());
-    expect(await bestTimes()).toMatchObject({ posts: 19, postsNeeded: 20, times: [] });
+    expect(await bestTimes()).toMatchObject({ posts: 40 });
     await setDeleted(shared, null);
   });
 
@@ -171,11 +170,11 @@ describe('best times to post', () => {
       );
     const now = Temporal.Now.instant();
     await publishedAt(recent, now.subtract({ hours: 7 * 24 }));
-    expect(await bestTimes()).toMatchObject({ posts: 19 });
+    expect(await bestTimes()).toMatchObject({ posts: 40 });
     await publishedAt(old, now.subtract({ hours: 189 * 24 }));
-    expect(await bestTimes()).toMatchObject({ posts: 18 });
-    await publishedAt(recent, localTime(0, 0, 18));
-    await publishedAt(old, localTime(1, 0, 18));
+    expect(await bestTimes()).toMatchObject({ posts: 39 });
+    await publishedAt(recent, eveningOf(0));
+    await publishedAt(old, eveningOf(1));
   });
 
   it('counts a post only when its first week was read in time', async () => {
@@ -201,15 +200,15 @@ describe('best times to post', () => {
     const own = await insertAccount('metrics');
     const add = async (at: Temporal.Instant, counts: Counts) =>
       counted(await publishOne('metrics', own), at, counts);
-    for (let week = 0; week < 14; week++) await add(localTime(week, 1, 9), [[1, 10, 'likes']]);
-    for (let week = 0; week < 6; week++) {
-      await add(localTime(week, 2, 18), [
+    for (let week = 0; week < WEEKS; week++) {
+      await add(localTime(week, (week * 2) % 5, 9), [[1, 10, 'likes']]);
+      await add(eveningOf(week), [
         [1, 10, 'likes'],
         [1, 90, 'shares'],
       ]);
     }
     await setProvider(own, REPORTS);
-    expect(await bestTimes(own)).toMatchObject({ measure: 'engagements', posts: 20, times: [] });
+    expect(await bestTimes(own)).toMatchObject({ measure: 'engagements', posts: 40, times: [] });
   });
 
   it('is null for YouTube, whose rules forbid new numbers made from its own', async () => {

@@ -1203,8 +1203,8 @@ export const approval_withdraw = /** @type {((inputs?: Approval_WithdrawInputs, 
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "{count} post, about {ratio}× the engagements of your other posts" |
-* | * | "{count} posts, about {ratio}× the engagements of your other posts" |
+* | "one" | "{count} post, about {ratio}× the engagements of similar posts at other times" |
+* | * | "{count} posts, about {ratio}× the engagements of similar posts at other times" |
 *
 * @param {Best_Times_EngagementsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1234,8 +1234,8 @@ export const best_times_missing = /** @type {((inputs: Best_Times_MissingInputs,
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "No time stands out clearly yet in {count} measured post. It needs at least 5 posts with clearly better numbers than your other posts." |
-* | * | "No time stands out clearly yet in {count} measured posts. It needs at least 5 posts with clearly better numbers than your other posts." |
+* | "one" | "No time stands out clearly yet in {count} measured post. More posts can show one." |
+* | * | "No time stands out clearly yet in {count} measured posts. More posts can show one." |
 *
 * @param {Best_Times_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1265,8 +1265,8 @@ export const best_times_title = /** @type {((inputs?: Best_Times_TitleInputs, op
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "{count} post, about {ratio}× the views of your other posts" |
-* | * | "{count} posts, about {ratio}× the views of your other posts" |
+* | "one" | "{count} post, about {ratio}× the views of similar posts at other times" |
+* | * | "{count} posts, about {ratio}× the views of similar posts at other times" |
 *
 * @param {Best_Times_ViewsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

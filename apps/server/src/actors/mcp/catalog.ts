@@ -229,7 +229,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'get_channel_metrics',
     description:
-      "A channel's daily follower counts, and in bestTimes the times whose posts did better than its other posts, when it has enough of them: each says how many posts it rests on, how many times the views (or engagements, see measure) of the other posts they got, and when it comes next. bestTimes is null for a network without numbers and for YouTube, whose rules forbid it. They are suggestions from past results, no promise; pick one yourself in schedule_approved_post. query.from and query.to are UTC dates (default the last 30 days, at most 366); a day is listed only when the count changed, and before is the count in effect at the start.",
+      "A channel's daily follower counts, and in bestTimes the times whose posts did clearly better than similar posts at other times (same weeks, day of the week and type), when it has enough of them: each says how many posts it rests on, how many times the views (or engagements, see measure) of those others they got, and when it comes next. bestTimes is null for a network without numbers and for YouTube, whose rules forbid it. They are suggestions from past results, no promise; pick one yourself in schedule_approved_post. query.from and query.to are UTC dates (default the last 30 days, at most 366); a day is listed only when the count changed, and before is the count in effect at the start.",
     route: 'analytics.channel_metrics',
     keyed: 'none',
     readOnly: true,
