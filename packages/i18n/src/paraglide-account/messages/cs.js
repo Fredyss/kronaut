@@ -126,6 +126,22 @@
 /** @typedef {{}} Passkey_TitleInputs */
 /** @typedef {{}} Passkey_UnsupportedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
+/** @typedef {{}} Sign_Up_BackInputs */
+/** @typedef {{}} Sign_Up_ClosedInputs */
+/** @typedef {{}} Sign_Up_ConfirmInputs */
+/** @typedef {{}} Sign_Up_ContinueInputs */
+/** @typedef {{}} Sign_Up_Have_AccountInputs */
+/** @typedef {{}} Sign_Up_PasswordInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Password_SubtitleInputs */
+/** @typedef {{}} Sign_Up_Password_TitleInputs */
+/** @typedef {{ step: NonNullable<unknown>, of: NonNullable<unknown> }} Sign_Up_StepInputs */
+/** @typedef {{}} Sign_Up_SubmitInputs */
+/** @typedef {{}} Sign_Up_SubmittingInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_SubtitleInputs */
+/** @typedef {{}} Sign_Up_TakenInputs */
+/** @typedef {{}} Sign_Up_TitleInputs */
+/** @typedef {{}} Sign_Up_WorkspaceInputs */
+/** @typedef {{}} Sign_Up_Workspace_HintInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -647,4 +663,68 @@ export const passkey_unsupported = /** @type {(inputs: Passkey_UnsupportedInputs
 
 export const passkey_used = /** @type {(inputs: Passkey_UsedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`naposledy použitý ${i?.date}`)
+};
+
+export const sign_up_back = /** @type {(inputs: Sign_Up_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zpět`)
+};
+
+export const sign_up_closed = /** @type {(inputs: Sign_Up_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Účet si tu sami vytvořit nemůžete. Požádejte toho, kdo tento Kronaut provozuje.`)
+};
+
+export const sign_up_confirm = /** @type {(inputs: Sign_Up_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zopakujte heslo`)
+};
+
+export const sign_up_continue = /** @type {(inputs: Sign_Up_ContinueInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokračovat`)
+};
+
+export const sign_up_have_account = /** @type {(inputs: Sign_Up_Have_AccountInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Účet už mám`)
+};
+
+export const sign_up_password = /** @type {(inputs: Sign_Up_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Heslo`)
+};
+
+export const sign_up_password_subtitle = /** @type {(inputs: Sign_Up_Password_SubtitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Příště se přihlásíte adresou ${i?.email} a tímto heslem.`)
+};
+
+export const sign_up_password_title = /** @type {(inputs: Sign_Up_Password_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zvolte si heslo`)
+};
+
+export const sign_up_step = /** @type {(inputs: Sign_Up_StepInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Krok ${i?.step} z ${i?.of}`)
+};
+
+export const sign_up_submit = /** @type {(inputs: Sign_Up_SubmitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvořit účet`)
+};
+
+export const sign_up_submitting = /** @type {(inputs: Sign_Up_SubmittingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytváří se účet…`)
+};
+
+export const sign_up_subtitle = /** @type {(inputs: Sign_Up_SubtitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Přišli jste s adresou ${i?.email}. Účet si nastavíte ve dvou krátkých krocích.`)
+};
+
+export const sign_up_taken = /** @type {(inputs: Sign_Up_TakenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tato adresa už účet má. Přihlaste se svým heslem.`)
+};
+
+export const sign_up_title = /** @type {(inputs: Sign_Up_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vítejte v Kronautu`)
+};
+
+export const sign_up_workspace = /** @type {(inputs: Sign_Up_WorkspaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pojmenujte svůj pracovní prostor`)
+};
+
+export const sign_up_workspace_hint = /** @type {(inputs: Sign_Up_Workspace_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tady budou vaše příspěvky a kanály. Použijte název firmy nebo své jméno. Později už nejde změnit.`)
 };

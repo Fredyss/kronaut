@@ -67,6 +67,7 @@ export interface TestInstanceOptions {
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
+  readonly accessSignUp?: boolean;
   readonly mailer?: Mailer | null;
   readonly broker?: BrokerClient;
   // The broker's own login, so a missing grant fails the test. Without it the broker only answers ping.
@@ -112,6 +113,7 @@ export function createTestInstance({
   rateLimits = UNLIMITED,
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
+  accessSignUp = false,
   mailer = null,
   brokerDb,
   brokerClock = clock,
@@ -148,6 +150,7 @@ export function createTestInstance({
     rateLimits,
     trustCloudflareIp,
     accessExemptAgentAuth,
+    accessSignUp,
     ...(access === undefined ? {} : { access }),
   };
   const routes = apiRoutes({

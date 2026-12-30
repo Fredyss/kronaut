@@ -25,6 +25,7 @@ export interface AccessConfig {
   readonly aud: string;
   readonly teamDomain: string;
   readonly exemptAgentAuth: boolean;
+  readonly signUp: boolean;
 }
 
 export interface ServerConfig {
@@ -84,18 +85,21 @@ export function parseLogLevel(value: string | undefined): LogLevel {
   return value as LogLevel;
 }
 
-function parseExemptAgentAuth(value: string | undefined): boolean {
+function parseFlag(name: string, value: string | undefined): boolean {
   if (value === undefined || value === 'false') return false;
   if (value === 'true') return true;
-  throw new ConfigError('ACCESS_EXEMPT_AGENT_AUTH', 'must be true or false');
+  throw new ConfigError(name, 'must be true or false');
 }
 
 function parseAccess(env: Env, readFile: ReadFile): AccessConfig | null {
   const aud = envValue(env, 'ACCESS_AUD', readFile);
   const teamDomain = envValue(env, 'ACCESS_TEAM_DOMAIN', readFile);
-  const exemptAgentAuth = parseExemptAgentAuth(envValue(env, 'ACCESS_EXEMPT_AGENT_AUTH', readFile));
+  const flag = (name: string) => parseFlag(name, envValue(env, name, readFile));
+  const exemptAgentAuth = flag('ACCESS_EXEMPT_AGENT_AUTH');
+  const signUp = flag('ACCESS_SIGN_UP');
   if (aud === undefined && teamDomain === undefined) {
     if (exemptAgentAuth) throw new ConfigError('ACCESS_EXEMPT_AGENT_AUTH', 'needs ACCESS_AUD');
+    if (signUp) throw new ConfigError('ACCESS_SIGN_UP', 'needs ACCESS_AUD');
     return null;
   }
   if (aud === undefined) throw new ConfigError('ACCESS_AUD', 'is required with ACCESS_TEAM_DOMAIN');
@@ -109,7 +113,7 @@ function parseAccess(env: Env, readFile: ReadFile): AccessConfig | null {
   if (!TEAM_DOMAIN.test(host)) {
     throw new ConfigError('ACCESS_TEAM_DOMAIN', 'must be <team>.cloudflareaccess.com');
   }
-  return { aud, teamDomain: host, exemptAgentAuth };
+  return { aud, teamDomain: host, exemptAgentAuth, signUp };
 }
 
 function parseWorkerId(value: string | undefined, role: ServerRole): string {

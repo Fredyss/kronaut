@@ -230,6 +230,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_New_HereInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
@@ -3919,6 +3920,21 @@ export const login_email = /** @type {((inputs?: Login_EmailInputs, options?: { 
 	if (locale === "sk") return __sk.login_email(inputs)
 	if (locale === "cs") return __cs.login_email(inputs)
 	return __en.login_email(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "New here? Create your account" |
+*
+* @param {Login_New_HereInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_new_here = /** @type {((inputs?: Login_New_HereInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_New_HereInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_new_here(inputs)
+	if (locale === "cs") return __cs.login_new_here(inputs)
+	return __en.login_new_here(inputs)
 });
 /**
 * | output |

@@ -153,5 +153,21 @@
   ],
   "account_closed_too_late": "The 7 days are over, so this workspace can't be opened again.",
   "account_closed_not_found": "This workspace can't be opened again from here.",
-  "account_closed_keep": "Leave it closed"
+  "account_closed_keep": "Leave it closed",
+  "sign_up_title": "Welcome to Kronaut",
+  "sign_up_subtitle": "You came in as {email}. Set up your account in two short steps.",
+  "sign_up_step": "Step {step} of {of}",
+  "sign_up_workspace": "Name your workspace",
+  "sign_up_workspace_hint": "Your posts and channels live here. Use your company or your own name. You can't change it later.",
+  "sign_up_continue": "Continue",
+  "sign_up_back": "Back",
+  "sign_up_password_title": "Choose a password",
+  "sign_up_password_subtitle": "Next time, sign in with {email} and this password.",
+  "sign_up_password": "Password",
+  "sign_up_confirm": "Repeat the password",
+  "sign_up_submit": "Create my account",
+  "sign_up_submitting": "Creating your account…",
+  "sign_up_taken": "This address already has an account. Sign in with your password.",
+  "sign_up_closed": "You can't create an account here by yourself. Ask the person who runs this Kronaut.",
+  "sign_up_have_account": "I already have an account"
 }

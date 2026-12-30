@@ -1,0 +1,164 @@
+import { type AuthSignUpData, authSignUp } from '@kronaut/sdk';
+import { Button, Input, Label } from '@kronaut/ui';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { useApiClient } from '../../../base/api/client.ts';
+import { errorCode, errorDetails } from '../../../base/api/errors.ts';
+import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
+import { useLocale } from '../../../base/locale/context.ts';
+import { m as shared } from '../../../base/locale/i18n.ts';
+import { m } from '../../../i18n/account.ts';
+import { passwordHint, passwordProblem, policyMessage } from '../password-policy.ts';
+import { rememberAccountHere } from './has-account.ts';
+import { signUpOffer } from './sign-up-offer.ts';
+
+const NAME_MAX_LENGTH = 120;
+
+function refusal(error: unknown): string {
+  const code = errorCode(error);
+  const detail = errorDetails(error)[0]?.code ?? '';
+  return (code === 'unprocessable' ? policyMessage(detail) : null) ?? apiErrorMessage(code);
+}
+
+function useSignUp() {
+  const client = useApiClient();
+  const { locale } = useLocale();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (typed: Pick<AuthSignUpData['body'], 'password' | 'workspace'>) => {
+      const { timeZone: timezone } = Intl.DateTimeFormat().resolvedOptions();
+      await authSignUp({ client, body: { ...typed, timezone, locale } });
+    },
+    meta: { authAttempt: true },
+    // The answer changed since the page asked: the page then says so instead of this form.
+    onError: async (error) => {
+      if (!['conflict', 'forbidden'].includes(errorCode(error))) return;
+      await queryClient.invalidateQueries({ queryKey: signUpOffer(client).queryKey });
+    },
+    onSuccess: async () => {
+      rememberAccountHere();
+      queryClient.clear();
+      await navigate({ to: '/second-factor', replace: true });
+    },
+  });
+}
+
+interface FieldProps {
+  readonly id: string;
+  readonly label: string;
+  readonly hint?: string;
+  readonly input: ReactNode;
+}
+
+function Field({ id, label, hint, input }: FieldProps) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      {input}
+      {hint === undefined ? null : (
+        <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface WorkspaceStepProps {
+  readonly name: string;
+  onNamed(name: string): void;
+}
+
+export function WorkspaceStep({ name, onNamed }: WorkspaceStepProps) {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onNamed(String(new FormData(event.currentTarget).get('workspace') ?? '').trim());
+  };
+  return (
+    <form className="flex flex-col gap-5" onSubmit={submit}>
+      <Field
+        id="sign-up-workspace"
+        label={m.sign_up_workspace()}
+        hint={m.sign_up_workspace_hint()}
+        input={
+          <Input
+            id="sign-up-workspace"
+            name="workspace"
+            defaultValue={name}
+            maxLength={NAME_MAX_LENGTH}
+            pattern=".*\S.*"
+            autoComplete="organization"
+            aria-describedby="sign-up-workspace-hint"
+            required
+          />
+        }
+      />
+      <Button type="submit">{m.sign_up_continue()}</Button>
+    </form>
+  );
+}
+
+interface PasswordStepProps {
+  readonly email: string;
+  readonly workspace: string | null;
+}
+
+export function PasswordStep({ email, workspace }: PasswordStepProps) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const signUp = useSignUp();
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (signUp.isPending) return;
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get('password') ?? '');
+    const same = password === String(form.get('confirm') ?? '');
+    const found = passwordProblem(password) ?? (same ? null : shared.reset_mismatch());
+    setProblem(found);
+    if (found === null) signUp.mutate({ password, ...(workspace === null ? {} : { workspace }) });
+  };
+  const message = problem ?? (signUp.error === null ? null : refusal(signUp.error));
+  return (
+    <form className="flex flex-col gap-5" onSubmit={submit}>
+      {message === null ? null : (
+        <p role="alert" className="text-destructive text-sm">
+          {message}
+        </p>
+      )}
+      <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
+      <Field
+        id="sign-up-password"
+        label={m.sign_up_password()}
+        hint={passwordHint()}
+        input={
+          <Input
+            id="sign-up-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            aria-describedby="sign-up-password-hint"
+            required
+          />
+        }
+      />
+      <Field
+        id="sign-up-confirm"
+        label={m.sign_up_confirm()}
+        input={
+          <Input
+            id="sign-up-confirm"
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            required
+          />
+        }
+      />
+      <Button type="submit" disabled={signUp.isPending}>
+        {signUp.isPending ? m.sign_up_submitting() : m.sign_up_submit()}
+      </Button>
+    </form>
+  );
+}

@@ -9,10 +9,9 @@ import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { deleteAfter } from '../../base/workspaces/open.ts';
-import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { accessReviewDue } from './access-review/due.ts';
-import { recordEvent, requireSession, underLock } from './events.ts';
+import { requireSession } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
 import {
   RESET_TOKEN_MAX_LENGTH,
@@ -21,14 +20,14 @@ import {
 } from './one-time-tokens/reset-token.ts';
 import { restoreMark } from './one-time-tokens/restore-mark.ts';
 import type { VerifiedToken } from './one-time-tokens/signed-token.ts';
-import { openSession, setSessionCookie } from './open-session.ts';
-import { hashPassword, replacementProblem } from './password.ts';
+import { setSessionCookie } from './open-session.ts';
 import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
-import { revokeAllSessions, revokeSession } from './revoke-sessions.ts';
+import { replacePassword } from './replace-password.ts';
+import { revokeSession } from './revoke-sessions.ts';
 import { lockAccount } from './second-factor/account.ts';
 import { needsSecondFactor, readFactorState, SecondFactorSchema } from './second-factor/state.ts';
 import { SESSION_COOKIE } from './session.ts';
-import { readClosedWorkspaces, readUserWorkspaces, replacePasswordHash } from './store.ts';
+import { readClosedWorkspaces, readUserWorkspaces } from './store.ts';
 
 export const LOGIN_PASSWORD_MAX_LENGTH = 1024;
 
@@ -93,7 +92,7 @@ const meRoute = defineRoute({
 export interface AuthDeps
   extends Pick<
     HttpDeps,
-    'db' | 'keys' | 'clock' | 'instanceAdmins' | 'sourceUrl' | 'publicBaseUrl'
+    'db' | 'keys' | 'clock' | 'instanceAdmins' | 'sourceUrl' | 'publicBaseUrl' | 'accessSignUp'
   > {
   readonly keyring: Keyring;
   readonly mailer: Mailer | null;
@@ -122,32 +121,9 @@ async function resetPassword(
   if (account === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
   const binding = resetBinding({ ...account, restored: await restoreMark(trx) });
   if (!binding.equals(verified.binding)) throw new HttpError('invalid_request', INVALID_RESET_LINK);
-  const ctx = underLock(deps, arrived);
-  const problem = await replacementProblem(account.passwordHash, password);
-  if (problem !== null) {
-    throw new HttpError('unprocessable', 'The password does not meet the policy.', {
-      details: [{ path: 'password', code: problem }],
-    });
-  }
-  const from = account.passwordHash;
-  const replaced = await replacePasswordHash(trx, userId, {
-    from,
-    to: await hashPassword(password),
-  });
-  if (!replaced) throw new HttpError('invalid_request', INVALID_RESET_LINK);
-  await revokeAllSessions(trx, userId);
-  const first = from === null;
-  await recordEvent(trx, ctx, {
-    kind: 'user.password_reset',
-    userId,
-    detail: first ? { first: true } : {},
-  });
-  if (first && account.secondFactor === 'none') {
-    return await openSession(trx, deps, ctx, { userId, method: 'password', maySetUp: true });
-  }
-  const queuedAt = ctx.now.toString();
-  await enqueueSecurityNotice(trx, { userId, notice: 'password_changed', queuedAt });
-  return null;
+  const token = await replacePassword(trx, deps, arrived, { account, password });
+  if (token === 'lost') throw new HttpError('invalid_request', INVALID_RESET_LINK);
+  return token;
 }
 
 function bindPasswordReset(deps: AuthDeps) {

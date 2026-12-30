@@ -159,5 +159,21 @@
   ],
   "account_closed_too_late": "Uplynulo 7 dní, tento prostor už znovu otevřít nejde.",
   "account_closed_not_found": "Tento prostor odsud znovu otevřít nejde.",
-  "account_closed_keep": "Nechat zavřený"
+  "account_closed_keep": "Nechat zavřený",
+  "sign_up_title": "Vítejte v Kronautu",
+  "sign_up_subtitle": "Přišli jste s adresou {email}. Účet si nastavíte ve dvou krátkých krocích.",
+  "sign_up_step": "Krok {step} z {of}",
+  "sign_up_workspace": "Pojmenujte svůj pracovní prostor",
+  "sign_up_workspace_hint": "Tady budou vaše příspěvky a kanály. Použijte název firmy nebo své jméno. Později už nejde změnit.",
+  "sign_up_continue": "Pokračovat",
+  "sign_up_back": "Zpět",
+  "sign_up_password_title": "Zvolte si heslo",
+  "sign_up_password_subtitle": "Příště se přihlásíte adresou {email} a tímto heslem.",
+  "sign_up_password": "Heslo",
+  "sign_up_confirm": "Zopakujte heslo",
+  "sign_up_submit": "Vytvořit účet",
+  "sign_up_submitting": "Vytváří se účet…",
+  "sign_up_taken": "Tato adresa už účet má. Přihlaste se svým heslem.",
+  "sign_up_closed": "Účet si tu sami vytvořit nemůžete. Požádejte toho, kdo tento Kronaut provozuje.",
+  "sign_up_have_account": "Účet už mám"
 }

@@ -1,0 +1,267 @@
+import { createDatabase, type Database } from '@kronaut/db';
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { type RawBuilder, sql } from 'kysely';
+import { pino } from 'pino';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { AccessGate } from '../../../base/http/caller/access.ts';
+import {
+  BASE,
+  createTestInstance,
+  createTestUser,
+  type TestInstance,
+} from '../../../base/http/testing.ts';
+import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
+import { SESSION_COOKIE } from '../session.ts';
+
+const ADMIN = 'admin@example.test';
+const PASSWORD = 'canary-7d1e passphrase';
+const BODY = {
+  ...{ password: PASSWORD, workspace: 'Žltá Kancelária' },
+  ...{ timezone: 'Europe/Bratislava', locale: 'sk' },
+};
+const SERVICE_TOKEN = 'service';
+
+let test: TestDatabase;
+let root: Database;
+let db: Database;
+let instance: TestInstance;
+let lines: string[] = [];
+let people = 0;
+
+const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
+const access: AccessGate = {
+  verify: async (token) => {
+    if (token === null) return { ok: false, reason: 'missing' };
+    return { ok: true, email: token === SERVICE_TOKEN ? null : token };
+  },
+};
+
+async function asOwner<T>(query: RawBuilder<T>): Promise<T[]> {
+  return await root.withActor({ kind: 'cli' }, async (trx) => (await query.execute(trx)).rows);
+}
+
+interface Send {
+  readonly body?: Readonly<Record<string, unknown>>;
+  readonly origin?: string;
+  readonly cookie?: string;
+  readonly on?: TestInstance;
+}
+
+function signUp(
+  vouched: string | null,
+  { body = BODY, origin = BASE, on = instance, cookie }: Send = {},
+) {
+  const headers = new Headers({ 'content-type': 'application/json', origin });
+  if (vouched !== null) headers.set('cf-access-jwt-assertion', vouched);
+  if (cookie !== undefined) headers.set('cookie', cookie);
+  const init = { method: 'POST', headers, body: JSON.stringify(body) };
+  return on.app.request(`${BASE}/v1/auth/sign-up`, init);
+}
+
+async function offered(vouched: string, on = instance): Promise<unknown> {
+  const headers = { 'cf-access-jwt-assertion': vouched };
+  const response = await on.app.request(`${BASE}/v1/auth/sign-up`, { headers });
+  expect(response.status).toBe(200);
+  return await response.json();
+}
+
+function newAddress(): string {
+  return `friend-${++people}@example.test`;
+}
+
+function accounts(email: string) {
+  return asOwner(sql<{ id: string; password_hash: string | null }>`
+    select id, password_hash from users where email_normalized = ${email}`);
+}
+
+function cookieOf(response: Response): string {
+  const [cookie = ''] = (response.headers.get('set-cookie') ?? '').split(';');
+  expect(cookie).toContain(SESSION_COOKIE);
+  return cookie;
+}
+
+async function meWith(vouched: string, response: Response): Promise<unknown> {
+  const headers = { cookie: cookieOf(response), 'cf-access-jwt-assertion': vouched };
+  return await (await instance.app.request(`${BASE}/v1/me`, { headers })).json();
+}
+
+async function withoutPassword(): Promise<string> {
+  const email = newAddress();
+  await asOwner(
+    sql`select auth_create_user(${email}, ${email}, 'Made by the operator', null, 'en')`,
+  );
+  return email;
+}
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  root = createDatabase({ connectionString: test.ownerUrl });
+  db = createDatabase({ connectionString: test.appUrl });
+  await installJobQueue(test.ownerUrl, root);
+  instance = createTestInstance({
+    ...{ db, logger, access, instanceAdmins: [ADMIN] },
+    accessSignUp: true,
+  });
+});
+
+beforeEach(() => {
+  lines = [];
+});
+
+afterAll(async () => {
+  await root?.destroy();
+  await db?.destroy();
+  await test?.stop();
+});
+
+describe('signing up with the address Access vouched for (AUTH-09)', () => {
+  it('makes one account with its own empty workspace and signs the person in', async () => {
+    const email = newAddress();
+    expect(await offered(email)).toEqual({ state: 'new', email });
+    const response = await signUp(email.toUpperCase());
+    expect(response.status).toBe(204);
+    const [account, ...more] = await accounts(email);
+    expect(more).toEqual([]);
+    const workspaces = await asOwner(sql`
+      select w.name, w.timezone, w.slug, m.role, m.can_approve, u.ui_locale, u.display_name
+        from memberships m join workspaces w on w.id = m.workspace_id join users u on u.id = m.user_id
+       where m.user_id = ${account?.id}`);
+    expect(workspaces).toEqual([
+      {
+        name: BODY.workspace,
+        timezone: BODY.timezone,
+        slug: expect.stringMatching(/^zlta-kancelaria-[0-9a-f]{12}$/),
+        role: 'owner',
+        can_approve: true,
+        ui_locale: 'sk',
+        display_name: email.split('@')[0],
+      },
+    ]);
+    const events = await asOwner<{ kind: string }>(sql`
+      select kind from security_events where user_id = ${account?.id}`);
+    expect(events.map(({ kind }) => kind).sort()).toEqual([
+      'auth.login_succeeded',
+      'user.password_reset',
+      'user.signed_up',
+    ]);
+    const me = await meWith(email, response);
+    expect(me).toMatchObject({
+      user: { email },
+      secondFactor: { state: 'none', setupUntil: expect.any(String) },
+      workspaces: [{ name: BODY.workspace }],
+    });
+    expect(await offered(email)).toEqual({ state: 'ready', email });
+    for (const secret of [email, PASSWORD]) expect(lines.join('')).not.toContain(secret);
+  });
+
+  it('ignores an address in the request', async () => {
+    const [email, other] = [newAddress(), newAddress()];
+    const response = await signUp(email, { body: { ...BODY, email: other } });
+    expect(response.status).toBeLessThan(500);
+    expect(await accounts(other)).toEqual([]);
+  });
+
+  it('makes a second account in a browser that is signed in to another one', async () => {
+    const [first, second] = [newAddress(), newAddress()];
+    const cookie = cookieOf(await signUp(first));
+    const response = await signUp(second, { cookie });
+    expect(response.status).toBe(204);
+    expect(await meWith(second, response)).toMatchObject({
+      user: { email: second },
+      workspaces: [{ name: BODY.workspace }],
+    });
+    expect(await accounts(first)).toHaveLength(1);
+  });
+
+  it('changes nothing for an account that has a password', async () => {
+    const label = `known-${++people}`;
+    const email = `${label}@example.test`;
+    await createTestUser(db, label);
+    const before = await accounts(email);
+    const response = await signUp(email);
+    expect(response.status).toBe(409);
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(await accounts(email)).toEqual(before);
+  });
+
+  it('gives an account without a password its first one, and no workspace', async () => {
+    const email = await withoutPassword();
+    expect(await offered(email)).toEqual({ state: 'no_password', email });
+    const response = await signUp(email, { body: { ...BODY, workspace: undefined } });
+    expect(response.status).toBe(204);
+    expect(await accounts(email)).toHaveLength(1);
+    expect(await meWith(email, response)).toMatchObject({ user: { email }, workspaces: [] });
+  });
+
+  it('makes one account for two requests at once, with one password', async () => {
+    const email = newAddress();
+    const both = await Promise.all([
+      signUp(email),
+      signUp(email, { body: { ...BODY, password: 'another long passphrase' } }),
+    ]);
+    expect(both.map(({ status }) => status).sort()).toEqual([204, 409]);
+    const [account, ...more] = await accounts(email);
+    expect(more).toEqual([]);
+    expect(
+      await asOwner(sql`select 1 from memberships where user_id = ${account?.id}`),
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    ['a short password', { ...BODY, password: 'short' }],
+    ['no workspace name', { ...BODY, workspace: undefined }],
+  ])('makes nothing with %s', async (_what, body) => {
+    const email = newAddress();
+    const response = await signUp(email, { body });
+    expect(response.status).toBe(422);
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(await accounts(email)).toEqual([]);
+  });
+});
+
+describe('who can not sign up (AUTH-09)', () => {
+  async function refused(vouched: string | null, send: Send = {}) {
+    const before = await asOwner(sql`select id from users order by id`);
+    const response = await signUp(vouched, send);
+    expect(response.status).toBe(403);
+    expect(await asOwner(sql`select id from users order by id`)).toEqual(before);
+  }
+
+  it('is nobody without the setting', async () => {
+    const off = createTestInstance({ db, access });
+    expect(await offered(newAddress(), off)).toEqual({ state: 'closed' });
+    await refused(newAddress(), { on: off });
+  });
+
+  it('is nobody without the Access check, whatever the header says', async () => {
+    const open = createTestInstance({ db, accessSignUp: true });
+    expect(await offered(newAddress(), open)).toEqual({ state: 'closed' });
+    await refused(newAddress(), { on: open });
+  });
+
+  it.each([
+    ['a request without an assertion', null],
+    ['a service token', SERVICE_TOKEN],
+    ['an instance admin', 'Admin@Example.test'],
+    ['an assertion whose address is not one', 'not an address'],
+  ])('is not %s', async (_who, vouched) => {
+    if (vouched !== null) expect(await offered(vouched)).toEqual({ state: 'closed' });
+    await refused(vouched);
+  });
+
+  it('is not another website that uses the browser of an allowed person', async () => {
+    await refused(newAddress(), { origin: 'https://evil.example' });
+  });
+
+  it.each([
+    ['workspace', { ...BODY, workspace: '   ' }],
+    ['timezone', { ...BODY, timezone: '+02:00' }],
+    ['timezone', { ...BODY, timezone: 'Mars/Base' }],
+    ['locale', { ...BODY, locale: 'de' }],
+  ])('needs a valid %s', async (_field, body) => {
+    const email = newAddress();
+    const { status } = await signUp(email, { body });
+    expect([400, 422]).toContain(status);
+    expect(await accounts(email)).toEqual([]);
+  });
+});

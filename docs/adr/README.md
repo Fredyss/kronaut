@@ -163,6 +163,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0081](0081-fresh-session-review-and-public-route-snapshot.md) | Every PR is reviewed in a fresh session; public routes are a committed snapshot |
 | [0083](0083-goal-driven-planning.md) | Goal-driven planning: the goal is a file, a maintainer's `goal` issue is the intake, the committed spec is the contract (amends the planning flow of 0071); its line on merging into `main` to be amended by 0102 (proposed) |
 | [0102](0102-what-claude-may-merge-into-main.md) | What Claude may merge into `main`: a short list of open paths, five conditions that a script checks, everything else the maintainer's; in effect only once Claude has its own GitHub identity and GitHub enforces the list (amends 0071, 0083); proposed |
+| [0127](0127-people-let-in-by-access-make-their-own-account.md) | With `ACCESS_SIGN_UP=true`, a person whom Cloudflare Access let in makes their own account and empty workspace; the address comes only from Access's signed assertion (amends 0098) |
 
 ## Defaults
 

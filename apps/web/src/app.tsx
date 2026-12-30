@@ -23,7 +23,7 @@ import { inboxSearch } from './lists/inbox/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
 import type { ChannelsSearch } from './routes/channels.tsx';
 import { LocaleRoot } from './routes/locale-root.tsx';
-import { LoginPage, type LoginSearch } from './routes/login.tsx';
+import { isNewHere, LoginPage, type LoginSearch } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
 import { AppShell } from './routes/shell.tsx';
 import { settingsRoutes } from './settings-routes.tsx';
@@ -58,6 +58,10 @@ const loginRoute = createRoute({
       ? { reason: search.reason }
       : {}),
   }),
+  beforeLoad: async ({ context: { queryClient, client }, search }) => {
+    const isNew = await isNewHere(queryClient, client);
+    if (isNew && search.reason === undefined) throw redirect({ to: '/sign-up', replace: true });
+  },
   component: LoginPage,
 });
 
@@ -65,6 +69,15 @@ const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password',
   component: lazyRouteComponent(() => import('./routes/reset-password.tsx'), 'ResetPasswordPage'),
+});
+
+const signUpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-up',
+  component: lazyRouteComponent(
+    () => import('./routes/settings/account-sign-up.tsx'),
+    'SignUpPage',
+  ),
 });
 
 const setupLinkRoute = createRoute({
@@ -225,6 +238,7 @@ const postRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   resetPasswordRoute,
+  signUpRoute,
   setupLinkRoute,
   reviewRoute,
   signedInRoute.addChildren([agentConsentRoute, secondFactorRoute, accessReviewRoute]),

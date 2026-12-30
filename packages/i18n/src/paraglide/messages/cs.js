@@ -228,6 +228,7 @@
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_New_HereInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
@@ -1412,6 +1413,10 @@ export const login_code_use_recovery = /** @type {(inputs: Login_Code_Use_Recove
 
 export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`E-mail`)
+};
+
+export const login_new_here = /** @type {(inputs: Login_New_HereInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jste tu poprvé? Vytvořte si účet`)
 };
 
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
