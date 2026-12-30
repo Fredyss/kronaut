@@ -38,7 +38,7 @@ const FACTOR_EVENTS = [
 
 // The one place that says whether an account has a second factor. A stuck one opens nothing by itself, but it still
 // keeps the password alone from doing so.
-export function secondFactorOf(
+function secondFactorOf(
   app: AppState,
   { counting, stale }: Passkeys,
 ): LockedAccount['secondFactor'] {
@@ -93,7 +93,7 @@ export async function lockAccount(
   };
 }
 
-export async function readAppState(trx: TenantDb, userId: string): Promise<AppState> {
+async function readAppState(trx: TenantDb, userId: string): Promise<AppState> {
   const user = await trx
     .selectFrom('users')
     .select(['totp_kek_version', 'totp_off_at'])
@@ -101,6 +101,16 @@ export async function readAppState(trx: TenantDb, userId: string): Promise<AppSt
     .executeTakeFirst();
   if (user === undefined || user.totp_kek_version === null) return 'none';
   return user.totp_off_at === null ? 'on' : 'off';
+}
+
+export async function readFactors(
+  trx: TenantDb,
+  userId: string,
+  rpId: string,
+): Promise<Pick<LockedAccount, 'app' | 'passkeys' | 'secondFactor'>> {
+  const app = await readAppState(trx, userId);
+  const passkeys = await countPasskeys(trx, userId, rpId);
+  return { app, passkeys, secondFactor: secondFactorOf(app, passkeys) };
 }
 
 // The newest event has the highest id: uuidv7() reads the clock on insert, under the lock on the user's row.

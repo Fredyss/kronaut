@@ -12,7 +12,6 @@ import {
 } from '../../../infrastructure/passkeys/testing.ts';
 import { whileHeld } from '../../../testing/lock-wait.ts';
 import { verifyPassword } from '../password.ts';
-import { oneProofAtATime } from '../proof.ts';
 import { REAUTH_MAX_FAILURES } from '../reauth.ts';
 import {
   codeFor,
@@ -23,6 +22,7 @@ import {
   type SetupRig,
   setupRig,
   signIn,
+  whileLineIsFull,
   withFactor,
 } from '../second-factor/testing/setup-rig.ts';
 import { codeCounts } from '../second-factor/testing.ts';
@@ -98,20 +98,6 @@ async function expectNothingUsed({ id }: Holder): Promise<void> {
   expect(await eventsOf(id, 'auth.passkey_used')).toEqual([]);
   expect(await eventsOf(id, 'auth.reauth_failed')).toEqual([]);
   expect((await passkeysOf(rig.root, id))[0]).toMatchObject({ last_used_at: null });
-}
-
-async function whileLineIsFull(userId: string, request: () => Promise<Response>) {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const line = Array.from({ length: 5 }, () => oneProofAtATime(userId, () => held));
-  try {
-    return await request();
-  } finally {
-    release();
-    await Promise.all(line);
-  }
 }
 
 function holdAccount(id: string) {

@@ -14,10 +14,11 @@ import { recordEvent, requireSession, underLock } from '../events.ts';
 import { isInstanceAdmin } from '../instance-admins.ts';
 import { readUser } from '../profile.ts';
 import { oneProofAtATime, ProofBody, readProof } from '../proof.ts';
-import { actorOf, lockForSession, refuseProof } from '../reauth.ts';
+import { actorOf, factorsBeforeLock, lockForSession, refuseProof } from '../reauth.ts';
 import { renewSession, setRenewedCookie } from '../renew-session.ts';
 import type { AuthDeps } from '../routes.ts';
 import { readUserWorkspaces } from '../store.ts';
+import type { LockedAccount } from './account.ts';
 import { deleteFactor, endSetupRight, replaceRecoveryCodes } from './factor-store.ts';
 import { proofError, type Refusal } from './proof-error.ts';
 import { needsSecondFactor } from './state.ts';
@@ -77,16 +78,18 @@ async function proven<T>(
   },
   change: Change<T>,
 ): Promise<T> {
+  const mustHave = (account: Pick<LockedAccount, Needs>) => {
+    if (account[needs] === 'none') throw new HttpError('conflict', MISSING[needs]);
+  };
   const proof = await readProof(deps, arrived, session, body);
+  mustHave(await factorsBeforeLock(deps, session));
   const result = await oneProofAtATime(session.userId, () =>
     deps.db.withActor(
       actorOf(session),
       async (trx): Promise<{ readonly refusal: Refusal } | { readonly done: T }> => {
         const account = await lockForSession(trx, deps, session);
         const ctx = underLock(deps, arrived);
-        if (account[needs] === 'none') {
-          throw new HttpError('conflict', MISSING[needs]);
-        }
+        mustHave(account);
         const refusal = await refuseProof(trx, ctx, deps, { account, session, proof });
         return refusal === null ? { done: await change(trx, ctx) } : { refusal };
       },

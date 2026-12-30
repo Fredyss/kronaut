@@ -12,8 +12,15 @@ import {
 import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { readUser } from '../profile.ts';
-import { isGiven, oneProofAtATime, PasskeyProof, type Proof, readProof } from '../proof.ts';
-import { actorOf, lockForSession, refuseProof } from '../reauth.ts';
+import {
+  isGiven,
+  NO_PROOF,
+  oneProofAtATime,
+  PasskeyProof,
+  type Proof,
+  readProof,
+} from '../proof.ts';
+import { actorOf, factorsBeforeLock, lockForSession, refuseProof } from '../reauth.ts';
 import { type RenewedSession, renewSession, setRenewedCookie } from '../renew-session.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
 import type { LockedAccount } from './account.ts';
@@ -165,7 +172,10 @@ async function confirm(
 function bindStart(deps: AuthDeps) {
   return bindRoute(startRoute, async ({ body }, ctx) => {
     const session = requireSession(ctx);
-    const proof = await readProof(deps, ctx, session, body);
+    const sent = await readProof(deps, ctx, session, body);
+    const { secondFactor } = await factorsBeforeLock(deps, session);
+    // Without a second factor nothing sent is checked: the right alone decides.
+    const proof = secondFactor === 'none' ? NO_PROOF : sent;
     const run = () => start(deps, ctx, session, proof);
     const result = await (isGiven(proof) ? oneProofAtATime(session.userId, run) : run());
     if (result.kind === 'refused') throw proofError(result.refusal);
