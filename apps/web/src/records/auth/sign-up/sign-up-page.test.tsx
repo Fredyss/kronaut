@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../../app.tsx';
+import { ME_KEY } from '../../../base/api/me.ts';
 
 const EMAIL = 'ada@example.test';
 const PASSWORD = 'correct horse battery';
@@ -231,16 +232,33 @@ describe('making an account', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
-  it('does not offer protection again when going back after setting it up', async () => {
-    const secondFactor = { ...me.secondFactor, state: 'working' };
+  async function openReady(initial: 'none' | 'working') {
+    let state = initial;
     const client = createApiClient({
       baseUrl: 'http://kronaut.test',
-      fetch: async () => Response.json({ ...me, secondFactor }),
+      fetch: async () => Response.json({ ...me, secondFactor: { ...me.secondFactor, state } }),
     });
     const { router, queryClient } = createApp(client, createMemoryHistory());
     render(<App router={router} queryClient={queryClient} client={client} />);
     await router.navigate({ to: '/second-factor', state: { hasSignedUp: true } });
+    const protect = async () => {
+      state = 'working';
+      await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+    };
+    return { router, protect };
+  }
+
+  it('does not offer protection again when going back after setting it up', async () => {
+    const { router } = await openReady('working');
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
+
+  it('stops calling the password too little once protection is set up on the open page', async () => {
+    const { protect } = await openReady('none');
+    await screen.findByText(/^You can protect it better now/);
+    await protect();
+    await waitFor(() => expect(screen.queryByText(/^You can protect it better now/)).toBeNull());
+    expect(screen.queryByRole('heading', { name: 'Your account is ready' })).toBeNull();
   });
 
   it('takes the tab out of a pasted name', async () => {

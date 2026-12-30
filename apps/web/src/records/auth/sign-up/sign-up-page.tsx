@@ -38,7 +38,7 @@ function Screen({ title, step, text, children }: ScreenProps) {
           <h1>{title}</h1>
         </CardTitle>
         {text === undefined ? null : (
-          <CardDescription className="break-words">{text}</CardDescription>
+          <CardDescription className="wrap-anywhere">{text}</CardDescription>
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-5">{children}</CardContent>
@@ -146,7 +146,7 @@ function Offered({ offer, error, onAddressRefused }: OfferedProps) {
   const problem = error === null ? m.sign_up_closed() : apiErrorMessage(errorCode(error));
   return (
     <Screen title={m.sign_up_title()}>
-      <p role="alert" className="text-sm">
+      <p role="alert" className="wrap-anywhere text-sm">
         {offer?.state === 'ready' ? m.sign_up_taken({ email: offer.email }) : problem}
       </p>
       <ToSignIn label={shared.login_title()} />
@@ -163,7 +163,7 @@ function Offer() {
   return (
     <>
       {hasChanged ? (
-        <p role="alert" className="mb-4 break-words rounded-md border bg-card p-3 text-sm">
+        <p role="alert" className="wrap-anywhere mb-4 rounded-md border bg-card p-3 text-sm">
           {m.sign_up_address_changed({ email })}
         </p>
       ) : null}
