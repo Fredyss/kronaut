@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_CLIENTS, agentConfig, isSignInClient, KEY_CLIENTS } from './agent-config.ts';
+import {
+  AGENT_CLIENTS,
+  agentConfig,
+  claudeConnectorLink,
+  isSignInClient,
+  KEY_CLIENTS,
+} from './agent-config.ts';
 
 const address = 'https://k.example/v1/workspaces/ws_1/mcp';
 const off = { address, cloudflare: false };
 const on = { address, cloudflare: true };
+
+describe('claudeConnectorLink', () => {
+  it('builds the link Claude documents, with the address percent-encoded', () => {
+    expect(claudeConnectorLink(address)).toBe(
+      'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Kronaut&connectorUrl=https%3A%2F%2Fk.example%2Fv1%2Fworkspaces%2Fws_1%2Fmcp',
+    );
+  });
+});
 
 describe('agentConfig', () => {
   it('builds the Claude Code command', () => {

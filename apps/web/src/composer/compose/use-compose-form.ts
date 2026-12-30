@@ -18,6 +18,7 @@ import type { OpenedForm } from './from-post.ts';
 import type { ComposeInput } from './submit/compose-input.ts';
 import { formFingerprint } from './submit/draft-body.ts';
 import {
+  clearedProblem,
   emptyProblem,
   goneProblem,
   isEmpty,
@@ -138,10 +139,16 @@ function usePlanQueue(workspaceId: string, list: readonly Channel[], plan: Plan)
 
 type Queue = ReturnType<typeof usePlanQueue>;
 
-function inputProblem(plan: Plan, content: ContentsState, locale: string): string | null {
+function inputProblem(
+  plan: Plan,
+  { contents, videos }: ContentsState,
+  when: WhenState,
+  locale: string,
+) {
   return (
-    emptyProblem(plan, content.contents.base) ??
-    videoProblem(plan, content.contents.base, content.videos, locale)
+    emptyProblem(plan, contents.base) ??
+    videoProblem(plan, contents.base, videos, locale) ??
+    (when.mode === 'draft' ? null : clearedProblem(plan, contents.base, videos))
   );
 }
 
@@ -253,7 +260,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
   const send = (asRequest: boolean, acknowledgeDuplicate = false) => {
     if (pending || blocked || form.tags.creating || !(asRequest || consent.ready)) return;
     const problem =
-      inputProblem(plan, content, locale) ?? whenProblem(when, queue, settings.missing[0]);
+      inputProblem(plan, content, when, locale) ?? whenProblem(when, queue, settings.missing[0]);
     if (problem !== null) return setFormError(problem);
     const resolved = resolveFull(when, repeat);
     if ('problem' in resolved) return setFormError(resolved.problem);

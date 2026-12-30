@@ -1,5 +1,5 @@
-import { readdir, readFile, rm, stat, utimes } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
@@ -264,6 +264,17 @@ describe('media gc', () => {
     const fresh = await staging.receive(new Uint8Array(1));
     const past = new Date(Date.now() - 2 * 3_600_000);
     await utimes(stale, past, past);
+    const kept = join(fx.root, '.tmp', 'kept');
+    const left = join(fx.root, '.tmp', 'left');
+    await mkdir(dirname(left), { recursive: true });
+    const twoDaysAgo = new Date(Date.now() - 48 * 3_600_000);
+    for (const [path, at] of [
+      [kept, past],
+      [left, twoDaysAgo],
+    ] as const) {
+      await writeFile(path, 'half a file');
+      await utimes(path, at, at);
+    }
     expect(
       JSON.parse(
         await collectMedia(fx.db, { staging, store: fx.store, logger: pino({ level: 'silent' }) }),
@@ -275,10 +286,13 @@ describe('media gc', () => {
       orphaned: 0,
       skipped: 0,
       incoming: 1,
+      temporary: 1,
       importsStalled: 0,
       importsDeleted: 0,
     });
     expect(await incoming()).toEqual([fresh.slice(-32)]);
+    expect(await readdir(dirname(left))).toEqual(['kept']);
+    await rm(kept);
     await staging.discard(fresh);
     expect(await row(old.id)).toBeUndefined();
     await expect(stat(staging.directory(oldKey))).rejects.toMatchObject({ code: 'ENOENT' });

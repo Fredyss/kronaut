@@ -7,9 +7,9 @@ import { providerUi } from '../../../base/providers/ui.ts';
 import { TagDots } from '../../../content/tags/picker.tsx';
 import { m as calendarText } from '../../../i18n/calendar.ts';
 import type { PostSummary } from '../../../records/posts/queries.ts';
-import { CloseIcon, CustomizedIcon } from '../icons.tsx';
+import { CloseIcon, CustomizedIcon, VideoGoneIcon } from '../icons.tsx';
 import type { Entry } from './entries.ts';
-import { closeNote, customizedNote } from './label.ts';
+import { clearedNote, closeNote, customizedNote } from './label.ts';
 import type { Channels, DestinationState, EntryState, Tone } from './state.ts';
 
 // The month view has room for the mark alone, so each tone has a shape as well as a colour.
@@ -85,7 +85,8 @@ interface PhotoProps {
 export function Photo({ thumbnail, locale, className, plain = false }: PhotoProps) {
   const [broken, setBroken] = useState<string | null>(null);
   if (thumbnail === null || thumbnail === undefined || thumbnail.url === broken) return null;
-  const { url, kind, durationMs } = thumbnail;
+  const { url, kind, durationMs, original } = thumbnail;
+  const plays = kind === 'video' && original !== 'cleared';
   return (
     <span className={cn('relative block overflow-hidden bg-muted', className)}>
       <img
@@ -97,7 +98,7 @@ export function Photo({ thumbnail, locale, className, plain = false }: PhotoProp
         onError={() => setBroken(url)}
         className="absolute inset-0 size-full object-cover"
       />
-      {kind === 'video' && !plain ? <Play durationMs={durationMs} locale={locale} /> : null}
+      {plays && !plain ? <Play durationMs={durationMs} locale={locale} /> : null}
     </span>
   );
 }
@@ -140,6 +141,7 @@ interface NotesProps {
 export function Notes({ entry, channels, locale, plain = false }: NotesProps) {
   const customized = customizedNote(entry, channels, locale);
   const close = closeNote(entry, channels, locale);
+  const cleared = clearedNote(entry);
   return (
     <>
       {close === null ? null : (
@@ -152,6 +154,12 @@ export function Notes({ entry, channels, locale, plain = false }: NotesProps) {
         <span title={customized} className="flex items-center gap-1 text-xs">
           <CustomizedIcon />
           {plain ? null : calendarText.calendar_customized()}
+        </span>
+      )}
+      {cleared === null ? null : (
+        <span title={cleared} className="flex items-center gap-1 text-xs">
+          <VideoGoneIcon />
+          {plain ? null : cleared}
         </span>
       )}
     </>

@@ -1,5 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { originalOf } from '../../records/original-availability/original.ts';
 import type { MediaSigner } from './access.ts';
 import {
   MEDIA_ASSET_COLUMNS,
@@ -11,6 +12,8 @@ import { MediaError } from './errors.ts';
 import { POSTER_TRANSFORM } from './video/process-finish.ts';
 
 const PREVIEW_TTL_SECONDS = 3600;
+
+type LinkSigner = Pick<MediaSigner, 'sign'>;
 
 export const LibraryAssetSchema = MediaAssetSchema.extend({
   previewUrl: z.url().nullable(),
@@ -27,15 +30,10 @@ export const PlayableAssetSchema = LibraryAssetSchema.extend({
 
 type PlayableAssetDto = z.output<typeof PlayableAssetSchema>;
 
-export const PREVIEW_COLUMNS = [
-  ...MEDIA_ASSET_COLUMNS,
-  'storage_key',
-  'original_purged_at',
-] as const;
+export const PREVIEW_COLUMNS = [...MEDIA_ASSET_COLUMNS, 'storage_key'] as const;
 
 export interface PreviewRow extends MediaAssetRow {
   readonly storage_key: string;
-  readonly original_purged_at: Date | null;
 }
 
 async function posterKeys(trx: TenantDb, workspaceId: string, rows: readonly PreviewRow[]) {
@@ -53,12 +51,12 @@ async function posterKeys(trx: TenantDb, workspaceId: string, rows: readonly Pre
 }
 
 function originalKey(row: PreviewRow): string | null {
-  return row.state === 'ready' && row.original_purged_at === null ? row.storage_key : null;
+  return originalOf(row) === 'stored' ? row.storage_key : null;
 }
 
 export async function withPreviews(
   trx: TenantDb,
-  signer: MediaSigner,
+  signer: LinkSigner,
   workspaceId: string,
   rows: readonly PreviewRow[],
 ): Promise<LibraryAssetDto[]> {
@@ -70,7 +68,7 @@ export async function withPreviews(
   });
 }
 
-function playUrlOf(signer: MediaSigner, row: PreviewRow, ttlSeconds: number): string | null {
+function playUrlOf(signer: LinkSigner, row: PreviewRow, ttlSeconds: number): string | null {
   const key = row.kind === 'video' ? originalKey(row) : null;
   return key === null ? null : signer.sign(key, ttlSeconds);
 }
@@ -123,7 +121,7 @@ export function assetPreviews(signer: MediaSigner): AssetPreviews {
         .where('workspace_id', '=', workspaceId)
         .where('id', 'in', assetIds)
         .execute();
-      const short: MediaSigner = { sign: (key) => signer.sign(key, ttlSeconds) };
+      const short: LinkSigner = { sign: (key) => signer.sign(key, ttlSeconds) };
       const assets = await withPreviews(trx, short, workspaceId, rows);
       return new Map(
         rows.flatMap((row, index) => {

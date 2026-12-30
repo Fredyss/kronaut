@@ -281,9 +281,10 @@ export async function startPublishFixture(
 
   async function storeImage(bytes: Uint8Array, altText: string | null = null) {
     const key = randomBytes(32).toString('hex');
-    await store.put(key, bytes);
     const id = randomUUID();
     const ref = imageRef(id, bytes, altText);
+    const sha256 = Buffer.from(ref.sha256, 'hex');
+    await store.put(key, bytes, sha256);
     await db.withTenant(workspaceId, { kind: 'user', id: ownerUserId }, (trx) =>
       trx
         .insertInto('media_assets')
@@ -293,7 +294,7 @@ export async function startPublishFixture(
           kind: 'image',
           state: 'ready',
           storage_key: key,
-          sha256: Buffer.from(ref.sha256, 'hex'),
+          sha256,
           mime: ref.mime,
           bytes: String(ref.bytes),
         })

@@ -191,8 +191,9 @@ describe('startServer', () => {
   it('serves signed media without a database', async () => {
     const media = config('media', 'start-media');
     const png = pngFixture();
-    const key = storageKey(randomUUID(), createHash('sha256').update(png).digest());
-    await createLocalStore(join(dataDir, 'media')).put(key, png);
+    const sha256 = createHash('sha256').update(png).digest();
+    const key = storageKey(randomUUID(), sha256);
+    await createLocalStore(join(dataDir, 'media')).put(key, png, sha256);
     const server = await startServer(media, { logger, onFailure });
     try {
       const expiresAt = Math.floor(Temporal.Now.instant().epochMilliseconds / 1000) + 600;

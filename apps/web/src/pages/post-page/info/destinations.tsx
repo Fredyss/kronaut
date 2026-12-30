@@ -38,6 +38,7 @@ interface RowProps {
 }
 
 interface Shared {
+  readonly workspaceId: string;
   readonly assets: Assets;
   readonly loading: boolean;
   readonly stats: boolean;
@@ -103,7 +104,12 @@ function OwnVersion({
         {postText.post_customized()}
       </summary>
       <div className="mt-2 flex flex-col gap-3 rounded-lg bg-secondary p-3 [&_img]:max-h-40 [&_video]:max-h-40">
-        <Parts items={items} assets={shared.assets} loading={shared.loading} />
+        <Parts
+          workspaceId={shared.workspaceId}
+          items={items}
+          assets={shared.assets}
+          loading={shared.loading}
+        />
       </div>
     </details>
   );

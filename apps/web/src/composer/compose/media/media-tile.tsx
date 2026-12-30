@@ -2,7 +2,7 @@ import { cn } from '@kronaut/ui';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { PickedImage } from '../content/contents.ts';
-import type { VideoEntry } from './use-video.ts';
+import { isCleared, type VideoEntry } from './use-video.ts';
 import { formatDuration } from './video-text.ts';
 
 export const TILE = 'relative block size-27 shrink-0 overflow-hidden rounded-xl sm:size-29';
@@ -62,7 +62,7 @@ export function ImageTile({ image, position, open, detailsId, onToggle }: ImageT
 
 function Duration({ entry }: { readonly entry: VideoEntry }) {
   const { locale } = useLocale();
-  if (entry.phase.kind !== 'ready') return null;
+  if (entry.phase.kind !== 'ready' || isCleared(entry)) return null;
   const { durationMs } = entry.phase.asset;
   return (
     <span
@@ -79,7 +79,10 @@ function Duration({ entry }: { readonly entry: VideoEntry }) {
 
 export function VideoTile({ entry, name }: { readonly entry: VideoEntry; readonly name: string }) {
   const label = composeText.compose_video_preview({ name });
-  const look = cn('size-full object-cover', entry.phase.kind !== 'ready' && 'opacity-50');
+  const look = cn(
+    'size-full object-cover',
+    (entry.phase.kind !== 'ready' || isCleared(entry)) && 'opacity-50',
+  );
   return (
     <div className={cn(TILE, 'bg-secondary')}>
       {entry.url === null ? null : (

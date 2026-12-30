@@ -73,7 +73,7 @@ describe('a new post from a library image', () => {
 
   it.each([
     ['is gone', null],
-    ['is still being checked', { ...ASSET, state: 'processing' }],
+    ['is still being checked', { ...ASSET, state: 'processing', original: null }],
     ['is a video', { ...ASSET, kind: 'video' }],
   ])('opens empty and says so when the image %s', async (_name, asset) => {
     mount(answer(asset), URL_WITH_IMAGE);

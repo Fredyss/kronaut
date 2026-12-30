@@ -7,6 +7,7 @@ import { HttpError } from '../../base/http/errors.ts';
 import { actAs, OwnerLost, ownerActing } from '../../flow/posts/owner/owner.ts';
 import type { OwnerEnv } from '../../flow/posts/owner/turn.ts';
 import { checkImportUrl, insertImport } from '../../records/media-imports/imports.ts';
+import { ORIGINAL_COLUMNS, originalOf } from '../../records/original-availability/original.ts';
 import type { FeedRef } from './audit.ts';
 import type { FeedImage } from './image.ts';
 import type { ItemMedia, PostingFeed } from './item.ts';
@@ -64,7 +65,8 @@ export function pendingItems(trx: TenantDb, ref: FeedRef) {
     )
     .select(['i.key', 'i.text', 'i.alt_text', 'i.attempts', 'i.media_import_id'])
     .select(['m.state as import_state', 'm.created_at as import_at'])
-    .select(['a.id as asset_id', 'a.kind', 'a.state as asset_state'])
+    .select(['a.id as asset_id', 'a.kind'])
+    .select(ORIGINAL_COLUMNS.map((column) => `a.${column}` as const))
     .select(['a.mime', 'a.bytes', 'a.width', 'a.height'])
     .where('i.workspace_id', '=', ref.workspaceId)
     .where('i.feed_id', '=', ref.feedId)
@@ -92,7 +94,8 @@ export function pendingMedia(row: PendingItem, now: Temporal.Instant): ItemMedia
   const open = started !== null && started > toDate(now.subtract({ hours: IMPORT_HOURS }));
   if (row.import_state !== null && OPEN.has(row.import_state)) return open ? 'wait' : null;
   if (row.import_state !== 'done' || row.kind !== 'image' || row.asset_id === null) return null;
-  if (row.asset_state !== 'ready') return row.asset_state !== 'rejected' && open ? 'wait' : null;
-  if (row.mime === null || row.bytes === null) return null;
+  const original = originalOf(row);
+  if (original === null) return row.state !== 'rejected' && open ? 'wait' : null;
+  if (original !== 'stored' || row.mime === null || row.bytes === null) return null;
   return { assetId: row.asset_id, altText: row.alt_text, facts: factsOf(row, row.mime) };
 }

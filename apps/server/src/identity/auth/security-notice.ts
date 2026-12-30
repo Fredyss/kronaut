@@ -14,6 +14,7 @@ import {
   type SecurityNotice,
   type SecurityNoticeJob,
 } from '../../infrastructure/jobs/security-notice-jobs.ts';
+import { type FirstPasswordDeps, firstPasswordLink } from './first-password.ts';
 
 const CATALOGS = { en, sk, cs } as const;
 type Catalog = (typeof CATALOGS)[keyof typeof CATALOGS];
@@ -31,6 +32,7 @@ export interface SecurityNoticeDeps {
   readonly db: Database;
   readonly mailer: Mailer | null;
   readonly logger: Logger;
+  readonly firstPassword: FirstPasswordDeps;
 }
 
 export interface Recipient {
@@ -47,7 +49,9 @@ interface NoticeText {
   readonly paragraphs: readonly string[];
 }
 
-const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>> = {
+type PlainNotice = Exclude<SecurityNotice, 'first_password'>;
+
+const TEXTS: Readonly<Record<PlainNotice, (messages: Catalog) => NoticeText>> = {
   password_changed: (messages) => ({
     subject: messages.password_notice_subject({}),
     paragraphs: [
@@ -162,8 +166,33 @@ const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>>
   }),
 };
 
-function noticeMessage(notice: SecurityNotice, { email, locale }: Recipient): MailMessage {
-  const { subject, paragraphs } = TEXTS[notice](catalogFor(locale));
+function firstPasswordText(messages: Catalog, url: string): NoticeText {
+  return {
+    subject: messages.first_password_subject({}),
+    paragraphs: [
+      messages.first_password_body({}),
+      messages.first_password_open({ url }),
+      messages.first_password_again({}),
+      messages.first_password_expiry({}),
+      messages.first_password_private({}),
+    ],
+  };
+}
+
+async function noticeText(
+  { db, firstPassword }: SecurityNoticeDeps,
+  { userId, notice }: SecurityNoticeJob,
+  messages: Catalog,
+): Promise<NoticeText | null> {
+  if (notice !== 'first_password') return TEXTS[notice](messages);
+  const now = Temporal.Now.instant();
+  const url = await db.withActor({ kind: 'user', id: userId }, (trx) =>
+    firstPasswordLink(trx, firstPassword, { userId, now }),
+  );
+  return url === null ? null : firstPasswordText(messages, url);
+}
+
+function mail({ email }: Recipient, { subject, paragraphs }: NoticeText): MailMessage {
   return { to: email, subject, text: `${paragraphs.join('\n\n')}\n` };
 }
 
@@ -207,7 +236,9 @@ async function send(deps: SecurityNoticeDeps, mailer: Mailer, job: SecurityNotic
   }
   const to = await recipient(deps.db, job.userId);
   if (to === null) return 'skipped';
-  const result = await mailer.send(noticeMessage(job.notice, to));
+  const text = await noticeText(deps, job, catalogFor(to.locale));
+  if (text === null) return 'skipped';
+  const result = await mailer.send(mail(to, text));
   if (result === 'rejected') deps.logger.warn(ids, 'security notice rejected');
   return result;
 }

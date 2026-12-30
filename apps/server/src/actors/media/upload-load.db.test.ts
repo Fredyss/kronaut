@@ -1,6 +1,7 @@
-import type { Actor } from '@kronaut/db';
+import type { Actor, TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { stopWrites } from '../../base/http/caller/write-lock.ts';
 import { type MediaDb, startMediaDb } from './testing/db.ts';
 import { pngFixture } from './testing.ts';
 
@@ -10,6 +11,7 @@ const SYSTEM: Actor = { kind: 'system' };
 const gate = vi.hoisted(() => {
   let open: () => void = () => undefined;
   let closed: Promise<void> | null = null;
+  let waiting = 0;
   return {
     close() {
       closed = new Promise((resolve) => {
@@ -20,7 +22,12 @@ const gate = vi.hoisted(() => {
       closed = null;
       open();
     },
-    wait: () => closed,
+    async wait() {
+      waiting++;
+      await closed;
+      waiting--;
+    },
+    waiting: () => waiting,
   };
 });
 
@@ -53,10 +60,11 @@ function upload(width: number, key: string): Promise<Response> {
   return fx.call(fx.a, 'POST', 'media', { body: { dataBase64 }, key });
 }
 
-async function databaseAnswers(): Promise<boolean> {
-  const answered = fx.db
-    .withActor(SYSTEM, async (trx) => await trx.selectNoFrom((eb) => eb.lit(1).as('one')).execute())
-    .then(() => true);
+async function databaseAnswers(
+  ask: (trx: TenantDb) => Promise<unknown> = (trx) =>
+    trx.selectNoFrom((eb) => eb.lit(1).as('one')).execute(),
+): Promise<boolean> {
+  const answered = fx.db.withActor(SYSTEM, ask).then(() => true);
   const late = new Promise<boolean>((resolve) => setTimeout(resolve, PROBE_MS, false));
   return await Promise.race([answered, late]);
 }
@@ -93,5 +101,14 @@ describe('many uploads at once', () => {
     expect(statuses).toEqual([...Array(9).fill(201), 409, 409, 409]);
     const replayed = responses.filter((r) => r.headers.get('idempotent-replayed') === 'true');
     expect(replayed).toHaveLength(8);
+  });
+
+  it('hold up no sign-out while an image is converted', async () => {
+    gate.close();
+    const asked = upload(41, 'load-sign-out');
+    await vi.waitFor(() => expect(gate.waiting()).toBe(1), { timeout: 10_000 });
+    expect(await databaseAnswers((trx) => stopWrites(trx, fx.a.userId))).toBe(true);
+    gate.open();
+    expect((await asked).status).toBe(201);
   });
 });

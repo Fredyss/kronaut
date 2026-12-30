@@ -1,6 +1,7 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { OriginalSchema } from '../../../records/original-availability/original.ts';
 import type { AssetPreviews } from '../../media/preview.ts';
 
 export const REVIEW_MEDIA_TTL_SECONDS = 600;
@@ -12,6 +13,7 @@ export const ReviewMediaSchema = z.object({
   height: z.number().int().positive().nullable(),
   altText: z.string().nullable(),
   previewUrl: z.url().nullable(),
+  original: OriginalSchema,
   playUrl: z
     .url()
     .nullable()
@@ -53,6 +55,7 @@ export async function loadItemMedia(
       height: asset.height,
       altText: link.alt_text,
       previewUrl: asset.previewUrl,
+      original: asset.original,
       playUrl: asset.playUrl,
     });
     byItem.set(link.item_id, list);

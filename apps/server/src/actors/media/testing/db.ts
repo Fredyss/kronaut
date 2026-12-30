@@ -237,10 +237,8 @@ export async function startMediaDb(
       return { id, auth: { bearer: token } };
     },
     async ingest(tenant, data, filename, aiGenerated = false) {
-      const prepared = await prepareImage({
-        bytes: data,
-        ...(filename === undefined ? {} : { filename }),
-      });
+      const input = { bytes: data, ...(filename === undefined ? {} : { filename }) };
+      const prepared = await prepareImage(input, async () => false);
       const recorder = recorderFor(tenant);
       const target = { workspaceId: tenant.workspaceId, aiGenerated, recorder };
       return db.withTenant(tenant.workspaceId, asUser(tenant), (trx) =>
