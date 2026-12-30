@@ -556,5 +556,5 @@ Kronaut keeps the counts each network reports for what it published, and a daily
     - **Cost:** Postgres folds the range into one row of per-channel sums, per-day totals and the top 10; the server holds at most one object per channel, 366 day objects and 10 posts, whatever the number of destinations. The database still reads every published destination in the range (`ix_dest_published`) and its latest metrics once per request.
     - **Filters:** `channel`, `brand` (`none` for channels without a brand) and `group` narrow the channels; an unknown id gives an empty summary. `publishType` narrows the destinations to one publish type and leaves follower counts whole, since a network counts followers per channel. All of them combine.
     - **Access:** a restricted key gets only its channels, and only posts it could read one by one, so a post that also goes to a channel outside its scope is left out. A key without `posts:read` gets no excerpt and no link; one without `groups:read` gets 403 for `group`.
-    - It has no MCP tool: the tool set is frozen (ADR-0030, ADR-0086), so an agent reads it over REST.
+    - **MCP:** an agent reads it with `get_analytics_summary` (ADR-0128).
 
