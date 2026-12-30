@@ -61,7 +61,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
     '15 KB',
   ],
   'reset password route JS': [['reset-password', 'link-token'], '3 KB'],
-  'sign-in JS': [['login', 'passkey-sign-in', 'passkey-support'], '3 KB'],
+  'sign-in JS': [['login', 'passkey-sign-in', 'passkey-support', 'auth-layout'], '3 KB'],
   'sign-up JS': [['account-sign-up'], '3 KB'],
   'approval settings route JS': ['settings-approvals', '40 KB'],
   'notification settings route JS': ['settings-notifications', '40 KB'],
