@@ -18,7 +18,7 @@ Kronaut encrypts every media file it keeps: originals, thumbnails, brand logos, 
 - **A wrong key stops the start, and so does a missing one that stored files need.** The database and each backup's manifest keep a fingerprint of each key version in use, so a newly made key can never quietly take the place of a lost one. An import checks it before it restores anything.
 - **An old key version stays as long as anything needs it:** a stored file, or any backup that is still kept, wherever it lies. Kronaut shows what still needs a version, never removes one itself, and refuses to restore a backup whose version is missing.
 - **Losing the key loses the files.** The key belongs in the operator's copy of the secrets, like the KEK. The guide and the start-up check say so.
-- **Files from before are encrypted in the background.** Each one is first compared with the hash in its row. One that differs is never encrypted, because it would then pass for a good file; it is listed as damaged. Until that is finished, a plain file is still read. After that, it is refused.
+- **Files from before are encrypted in the background.** Each one is first compared with the hash in its row. One that differs is never encrypted, because it would then pass for a good file; it is listed as damaged. Until that is finished, a plain file is still read. After that, nobody is served or sent one. A good one that turns up later, from an old backup or a disk that was away, is compared with its row and encrypted before it is used.
 - **Videos are read and converted in a container of their own,** without secrets, database or network. The app itself never parses an uploaded video or the result, and it treats what comes back as untrusted. A plain copy lies on its working volume only while the conversion runs, because the converter has to jump back and forth in the file.
 
 **Three entry points** join ADR-0056's list, all for `kronaut_app`:
@@ -26,7 +26,7 @@ Kronaut encrypts every media file it keeps: originals, thumbnails, brand logos, 
 | Function | Purpose |
 |---|---|
 | `record_media_key` | Stores the fingerprint of a media key version. It never changes one that is stored. |
-| `record_media_encrypted` | Stores once for a key version that every file is encrypted with it or a newer one, apart from those listed as damaged. Only an import clears that. |
+| `record_media_encrypted` | Stores for a key version when every file was encrypted with it or a newer one, apart from those listed as damaged. A later call can only move that time forward. Only an import clears it. |
 | `unowned_media_keys` | Takes up to 1000 storage keys and returns those that no workspace's row names, closed workspaces included. So a file nobody owns can be removed without one workspace seeing another's files. A storage key can't be guessed. While publishing is paused it returns nothing. |
 
 **The database isn't covered.** Texts, names and email addresses are searched, sorted and checked there. They are protected by an encrypted disk, which the self-hosting guide recommends to anyone who hosts for customers.

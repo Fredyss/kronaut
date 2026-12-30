@@ -44,6 +44,7 @@ The [Glossary](../../GLOSSARY.md) has **original**, **cleared video**, **kept vi
 - **Went out:** a destination's frozen revision holds the medium in a part that is live. The main part is live once the destination has a `published_at`, also when a person marked it published; a later part is live when its row in `destination_items` is `confirmed`. A post can have variants with different media, so this is asked for each medium, never for the post. It is read from the frozen revision, because nothing fills `destination_media` today.
 - **Free:** nothing needs the original any more; points 1 to 4 [below](#when-a-video-is-due) hold.
 - **Due:** a video ADR-0123 allows to be cleared now.
+- **Damaged:** a stored file that is missing, doesn't open or doesn't have the SHA-256 its row names. [Damaged files](#damaged-files) says who marks one and how the mark goes away.
 
 ## Clearing a video
 
@@ -63,7 +64,7 @@ The [Glossary](../../GLOSSARY.md) has **original**, **cleared video**, **kept vi
 
 All of these hold:
 
-1. It is a `ready` video that isn't deleted, kept, damaged or already cleared, and its thumbnail was just read in full with the SHA-256 its row names.
+1. It is a `ready` video that isn't deleted, kept, damaged or already cleared.
 2. This video itself went out in at least one post; a deleted post counts here too. Every post that uses it and isn't deleted is settled, or has destinations and all of them are canceled.
 3. No post that uses it and isn't deleted is `active` in the evergreen pool or belongs to a series that is `active` or `paused`.
 4. Nothing else is still working with it, such as an import that hasn't ended.
@@ -71,6 +72,7 @@ All of these hold:
 6. The workspace has the setting on, it last changed at least 24 hours ago, and it isn't waiting for a confirmation after a restore.
 7. If a cold copy is required, a copy of this file was confirmed and still counts: it isn't withdrawn, and no restore holds it.
 8. Publishing isn't paused.
+9. Its thumbnail was just read in full and isn't damaged.
 
 **A deleted post needs nothing.** Deleting one only sets `deleted_at`; its media, its destinations and its evergreen mark stay as they are, and nobody can open it to change them. So for points 2 and 3 none of that holds a video back. That the video went out in it stays true.
 
@@ -84,7 +86,9 @@ This is the one list. Every event in it takes its lock before it changes anythin
 | --- | --- | --- |
 | Something starts to use the video: saving a draft or copying a post with it, scheduling, asking for approval, sending again, returning a destination to draft, marking a post evergreen, starting or resuming a series | the video's row | starts again |
 | "Keep", or taking it back | the video's row | starts again |
-| The file is uploaded again | its storage key, then the video's row | starts again |
+| An upload [puts the file back](#putting-a-file-back) | its storage key, then the video's row | starts again |
+| The original is marked as damaged, or the mark goes away | its storage key, then the video's row | starts again |
+| The video is deleted from the library | the video's row | ends; a deleted video isn't cleared, the normal clean-up takes it |
 | Clearing is turned on, or confirmed after a restore | the workspace's row in `workspace_media_settings`, `FOR UPDATE` | starts again for every video of the workspace |
 | Clearing is turned off | the same row | nothing is cleared, and turning it on again starts every wait again |
 | The days change, a cold copy is required or no longer required | the same row | goes on; nothing is cleared for 24 hours |
@@ -96,9 +100,8 @@ The locks are always taken in this order: the settings row, the storage key, the
 
 ### The job
 
-- A daily task walks `sweep_workspaces` and skips closed workspaces (PRD-012), so undoing a deletion finds everything as it was. Inside `withTenant()` it finishes what was begun, and looks for candidates only where the setting is on. It needs no new cross-tenant function.
+- A daily task, `media_clearing`, walks `sweep_workspaces` and skips closed workspaces (PRD-012), so undoing a deletion finds everything as it was. Inside `withTenant()` it finishes what was begun, and looks for candidates only where the setting is on. It needs no new cross-tenant function.
 - **Two steps, so a crash loses nothing.** The first transaction locks the settings row `FOR SHARE` and the video's row `FOR UPDATE`, checks all the points again in new statements, sets `original_purged_at` and writes `media.cleared` to the audit log. Whoever wants to change the setting or withdraw a copy meanwhile waits for it, and the numbers in their answer include that video. A second transaction takes the storage-key lock that uploads take too, reads the row again, and removes the file only if the row is still cleared and the thumbnail still opens; then it sets `original_removed_at`. If the thumbnail doesn't open any more, it empties `original_purged_at` instead and writes `media.clearing_undone`, so the video can be used again. The next run finishes every cleared video without `original_removed_at`, whether the setting is still on or not.
-- **Uploading again empties** `original_purged_at`, `original_removed_at`, `damaged_at` and `free_since` under the same lock, and makes sure a good file is there: one that opens and has the SHA-256 its row names. Today the store keeps any file that already lies at that place; from slice 1 on it replaces one that doesn't match, through a temporary file and a rename.
 - **The module from [One place that knows](#one-place-that-knows)** takes the lock on the video's row and empties `free_since` for every use in [the list](#what-changes-whether-a-video-is-due), so no caller can forget one.
 
 ### Every outcome
@@ -113,10 +116,11 @@ The locks are always taken in this order: the settings row, the storage key, the
 | The setting is turned off or changed while the job runs | Whoever has the settings row first wins. The change first: nothing more is cleared. The clearing first: that one video is cleared, and the answer to the change shows it |
 | The only confirmed copy is withdrawn while the job runs | The same: withdrawn first, the video stays; cleared first, the answer shows it |
 | The video belongs to a variant whose destinations were all canceled, and the post's other variant went out | Not cleared, however long it lies there, because this video never went out |
-| The thumbnail is missing, or doesn't open or match its hash | Not cleared; the settings page lists it with that reason. Found only in the second step, the clearing is taken back and the video can be used as before |
+| The thumbnail is damaged | Not cleared; the settings page lists it with that reason, and `media_check` makes the thumbnail anew from the original. Found only in the second step, the clearing is taken back and the video can be used as before |
 | The server stops after the first step | The next run removes the file, also when the setting was turned off in between |
 | The file can't be deleted | It is logged and tried again on the next run; the video already counts as cleared |
-| The same video is uploaded again, also between the two steps | The original is back or stays, and the wait starts again in full |
+| An upload puts the same file back, also between the two steps | The original is back or stays, and the wait starts again in full |
+| Someone uploads the same scene as another file, such as the first source after a converter update | A new video. The cleared one stays cleared |
 | It is posted once more, and that is settled before the next daily run | Not cleared; the wait starts again in full |
 | An evergreen post leaves the pool, or a series ends | The wait starts at the next daily run |
 | Its only post that isn't settled is deleted, also one with an active evergreen mark | That post doesn't hold it back any more; the wait starts at the next daily run |
@@ -124,18 +128,18 @@ The locks are always taken in this order: the settings row, the storage key, the
 | A person deletes it from the library | Refused while a post that isn't deleted uses it (409 `media_in_use`). Today deleted posts count there too, so such a file could never go; slice 1 changes that. 30 days later the clean-up removes what deleted posts still have of it in `item_media`, then the row, the original and the thumbnail |
 | A backup is restored | Clearing waits until an owner or admin confirms it on the settings page, and then every wait starts again |
 | A copy was withdrawn after that backup was made | The backup doesn't know that, so after a restore no copy from before counts until a person says so for its key. The page that confirms clearing shows how many are open |
-| Only the database is restored, so videos cleared since look stored | The first daily run after a restore looks for every original and sets `damaged_at` where there is none. Scheduling such a video is refused with `media_damaged`, and uploading it again repairs it |
+| Only the database is restored, so videos cleared since look stored | The first `media_check` after a restore marks every file that is missing as damaged. Scheduling such a video is refused with `media_damaged`, until its file is put back or the post gets another one |
 
 ### Using a cleared video
 
 | Where | What happens |
 | --- | --- |
 | Post page, calendar, media library, review link | The thumbnail with "Video deleted after publishing" and, where there is one, the link to the post on the network |
-| Copying a post, saving a draft that already has it | Works. The composer shows the thumbnail and asks for the video again |
+| Copying a post, saving a draft that already has it | Works. The composer shows the thumbnail and asks for the video again. It puts whatever the upload gives in that place, the same video or a new one |
 | Adding it to a post that doesn't have it | Not offered in the picker; over the API 422 `media_cleared` |
 | Scheduling, asking for approval, marking evergreen, starting a series | 422 `preflight_failed` with `media_cleared` at that medium |
 | Workspace export | The thumbnail goes in, and the manifest lists the video under `cleared`, not under `missing` |
-| API and MCP | A media asset gains `original`: `stored` or `cleared`, and `clearsOn`, a date or null |
+| API and MCP | A media asset gains `original`: `stored`, `cleared` or `damaged`, and `clearsOn`, a date or null |
 
 ### What people see
 
@@ -149,9 +153,25 @@ Seven places decide today whether an original can be used, and three of them don
 
 `sweep_media_gc` keeps its name and result ([ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows ids only). [ADR-0123](../adr/0123-published-videos-can-be-cleared.md) amends which rows it returns: a migration drops its condition `original_purged_at IS NULL`, so that a deleted, cleared video is cleaned up like any other, with a matching index. Clearing is a task of its own and isn't one more case in that job.
 
-Uploading an image again while its row is live must reset `original_purged_at` as a video does, and both check the file that is already there. That is one rule for both.
+**Whether a post uses a medium** is one question too, and a deleted post doesn't. The library, its clean-up and the clearing all ask it there.
 
-**Whether a post uses a medium** is one question too, and a deleted post doesn't. The library, its clean-up and the clearing all ask it there. A `damaged_at` on the row means that the original is missing or isn't the file its hash names; the module treats it as not available. The daily task looks at such files again and empties the mark once the file is there and matches, so a disk that was missing for a day marks nothing for good.
+### Putting a file back
+
+One rule for videos and images, wherever they are uploaded:
+
+- **The same file** is an upload whose own SHA-256, or the one of its converted result, is the `sha256` of a video or image this workspace has. Today only the converted result is compared. But what people get from "Download" and from the copy program is that result, and converting it once more gives other bytes, so it would become a second video. So the upload's own hash is looked up first, and a match isn't converted.
+- **Then, under the storage-key lock,** the file is put in its place if none is there or the one there is damaged, `original_purged_at`, `original_removed_at`, `damaged_at` and `free_since` are emptied, and a damaged thumbnail is made anew. A video deleted from the library less than 30 days ago comes back this way, as today.
+- **Any other file is a new video,** also the first source once a converter update changes the result. Its row can't stand for the old one, because approvals and sent posts hold the old hash. The message then says that it was added as a new video and has to be chosen in the post.
+- **The store replaces a damaged file.** Today `put` keeps whatever already lies at a storage key. From slice 1 on it compares, and replaces a file that differs, through a temporary file and a rename. A storage key always stands for the same bytes, so this holds for videos, images, thumbnails, logos and `kronaut import` alike.
+
+### Damaged files
+
+- **The mark** is `damaged_at`, on `media_assets`, `media_renditions` and `brand_logos`. The module treats an original that has it as not available. The system page lists all three kinds.
+- **The app sets it** whenever it opens a file itself and finds it damaged: when it publishes (the broker reports it to the app), clears, lists files for a copy, makes an export or encrypts old files. The media server has no database: it answers 404 and writes a line to its log, and the weekly look below finds the file.
+- **A daily task, `media_check`, looks at every marked file again.** One that is back and has the hash of its row loses the mark, so a disk that was away for a day marks nothing for good. It reads the file in whatever form it finds, plain or under an older key version, and writes it anew with the current key before anyone else gets it. The hash in the row proves that it is the right one.
+- **It makes a damaged thumbnail anew** from a good original, in the step that made the first one. If the original is cleared, the thumbnail comes back when someone puts the file back. A damaged logo is uploaded again in the brand's settings.
+- **Once a week, and in its first run after a restore, it looks at every original, thumbnail and logo:** whether the file is there, opens and has the current form. So a file that only viewers missed is found too, and so is a media folder that someone brought back from an old backup by hand. Unfinished uploads and the originals of cleared videos have no file to look for.
+- It visits closed workspaces too, because it only repairs, and after an undone deletion everything should be there. It leaves out a workspace whose 7 days are over.
 
 ## Encrypted files
 
@@ -180,26 +200,30 @@ Uploading an image again while its row is live must reset `original_purged_at` a
 - `instance_state` keeps the fingerprint of each media key version, an HMAC of a fixed text. The app stores the first one through `record_media_key`. The app and the broker compare it at start and stop on a difference, with a message that names the file to bring back. The backup's manifest names every key version its files need, with the fingerprint, so `kronaut import` refuses before it restores anything when one is missing or different, as it does for KEKs.
 - **The media server has no database.** The app writes a small state file into the media folder at each start and when the change-over ends: the fingerprints, and whether plain files are refused, authenticated with the media key. Without a valid one the media server serves nothing and says why in its log.
 - A new key version is used for new files. The background job that encrypts old files also moves files from an older key.
-- **An old key version stays until nothing needs it: no stored file, and no backup that is kept anywhere.** When the last file has left a version, `record_media_encrypted` stores that moment. Every archive that was started before it may need the old key, and with the default rotation the last one goes about 5 weeks later. `kronaut media keys` lists each version with what still needs it: the number of files, and the archives in the backup folder from before that moment. It reminds of copies kept elsewhere, which Kronaut can't see. No command removes a version, and the guide says to keep old ones in the safe copy of the secrets for as long as any old backup exists.
-- The app and the broker don't start while a stored file needs a version that isn't there. When only a kept archive needs it, they start, and the system page warns.
+- **An old key version stays until nothing needs it: no stored file, no damaged one that may come back, and no backup that is kept anywhere.** When the last file has left a version, `record_media_encrypted` stores that moment. If a file under that version turns up later and is moved, the moment moves forward with it. Every archive that was started before it may need the old key, and with the default rotation the last one goes about 5 weeks later. `kronaut media keys` lists each version with what still needs it: the number of files, the damaged files, which may come back under it, and the archives in the backup folder from before that moment. It reminds of copies kept elsewhere, which Kronaut can't see. No command removes a version, and the guide says to keep old ones in the safe copy of the secrets for as long as any old backup exists.
+- The app and the broker don't start while a version is missing that not all files have left. When only a kept archive or a damaged file may need it, they start, and the system page warns.
 - `kronaut media open <folder> --out <folder>` turns the encrypted files of an unpacked backup into plain ones, for manual recovery.
 
 ### Every outcome of the change-over
 
+One job encrypts the old files and moves files to a new key version. It visits closed workspaces too, so an undone deletion doesn't bring back files nobody can open, and leaves out those whose 7 days are over. It takes the originals of ready media that aren't cleared, thumbnails and logos.
+
 | Event | Result |
 | --- | --- |
-| Update with existing plain files | They are read as before. For one after another the job compares the plain file with the SHA-256 in its row, writes the encrypted file beside it, opens that one and compares again, and only then renames it over the plain one |
-| A plain file doesn't match its row | It isn't encrypted, so a damaged file never looks like a good one. It stays where it is, `damaged_at` is set, and the system page lists it. Uploading it again repairs it |
+| Update with existing plain files | They are read as before. For one after another the job compares the plain file with the SHA-256 in its row, writes the encrypted file beside it, opens that one and compares again. Then it takes the storage-key lock, and only if the row still names the file, isn't cleared, and the old file is still there, it renames the new one over it |
+| The video is cleared or deleted while the job encrypts it | Under the lock the job sees that and drops its temporary file, so a removed file never comes back |
+| A file is missing or doesn't match its row | It isn't encrypted, so a damaged file never looks like a good one. What is there stays, and it is [marked as damaged](#damaged-files) |
+| A good file turns up later, from an old plain backup or a disk that was away, also when the change-over is long finished | The next `media_check` compares it with its row, encrypts it and takes the mark away. Until then nobody is served or sent it |
 | Parts of an upload and finished exports, which have no such row | They aren't touched and are read as plain files. They are gone after 24 hours and 3 days, and the change-over doesn't end before that |
 | The server stops in the middle | The temporary file is removed; the old one is still whole |
-| All files are done, apart from those listed as damaged | `record_media_encrypted` stores it, the state file says so too, and a plain file is refused from then on |
+| All files are done, apart from those marked as damaged | `record_media_encrypted` stores it, and the state file says so too. From then on nobody is served or sent a plain file; only `media_check` still reads one |
 | A new key version is added | New files use it, and the job moves the old ones. The old version stays, as above |
 | An old version is removed while a kept archive needs it | The app starts, the system page warns, and an import of that archive refuses until the version is back |
 | A backup from before the new version is restored | It needs the old version. The import clears the record, and the job moves the files again |
 | Not enough disk space for a temporary file | The job waits and the system page says so |
 | A backup with plain files is restored later | The import clears that record, and the job runs again |
 | Going back to an older version | Not possible once a file is encrypted. The release notes say so, and the update steps make a backup first |
-| A file doesn't open | 404 for a viewer; a publish ends before anything is sent, with `media_damaged`; `damaged_at` is set, and the system page lists such files |
+| A file doesn't open | 404 for a viewer; a publish ends before anything is sent, with `media_damaged`, and the app marks the file |
 
 ## Cold storage
 
@@ -207,13 +231,13 @@ Uploading an image again while its row is live must reset `original_purged_at` a
 
 | Route | Scope | What it does |
 | --- | --- | --- |
-| `GET /v1/workspaces/:workspaceId/cold-copies/posts` | `media:copy` | Settled posts that aren't deleted and that this key hasn't completed, oldest first, 20 at a time with a cursor. For each destination that went out: ids, times, network, the text as sent, the link and its media; for each medium that [went out](#terms) its id, kind, type, size, position and a download link for 6 hours. A cleared video is marked `cleared`, and a file that is missing or doesn't open `unavailable`. With `?outstanding=true`: the completed posts for which this key still lacks such a file. `everyDays`, from 1 to 90, is required: the days between the program's runs, which the server stores with the time, as it stores when a key was last used. Each answer also says how many posts this key has completed |
+| `GET /v1/workspaces/:workspaceId/cold-copies/posts` | `media:copy` | Settled posts that aren't deleted and that this key hasn't completed, oldest first, 20 at a time with a cursor. For each destination that went out: ids, times, network, the text as sent, the link and its media; for each medium that [went out](#terms) its id, kind, type, size, position and a download link for 6 hours. A cleared video is marked `cleared`, and a file that is missing or doesn't open `unavailable`. With `?outstanding=true`: the completed posts for which this key still lacks such a file. `everyDays`, from 1 to 90, is required: the days between the program's runs, which the server stores with the time, as it stores when a key was last used. Each answer also says how many posts this key has completed: different posts whose completion counts |
 | `POST /v1/workspaces/:workspaceId/cold-copies/confirmations` | `media:copy` | One post with the SHA-256 of each file saved, or, for a completed post, of the files that were outstanding. 200, or 409 `copy_mismatch` naming the files that differ |
 
 - Neither answer names the expected hash. The media API shows it to a key with `media:read`, so it guards against a faulty program, not against someone who holds two keys. `media:copy` can't be combined with another scope, in the form, in the route and by a database CHECK.
 - Each key has its own progress. A new computer gets a new key and fetches everything that is still there.
 - One confirmed copy by any key that was live at the time is enough for clearing. A medium that never went out isn't listed, so it is neither copied nor cleared. A revoked key's confirmed copies keep counting, unless an owner or admin presses "Don't count these copies" when revoking it.
-- **After a restore every earlier copy is held,** also those of revoked keys, because a backup doesn't know what was withdrawn or revoked later. Confirming a paused key ([ADR-0111](../adr/0111-agents-wait-after-a-restore.md)) asks "Do the copies it made before still count?", and the page of copies asks the same for keys that are revoked or expired. Yes releases them. No withdraws them; if the key goes on, their posts are listed for it again, and the program reads the files back from the disk and confirms them anew. Without an answer they don't count, and the videos wait.
+- **After a restore every earlier copy is held,** also those of revoked keys, because a backup doesn't know what was withdrawn or revoked later. Confirming a paused key ([ADR-0111](../adr/0111-agents-wait-after-a-restore.md)) asks "Do the copies it made before still count?", and the page of copies asks the same for keys that are revoked or expired. A paused key can't be confirmed without an answer. Yes releases the copies and the completed posts. No withdraws both; if the key goes on, those posts are listed for it again, and the program reads the files back from the disk and confirms them anew. For a revoked or expired key without an answer they don't count, and the videos wait.
 
 ### The program
 
@@ -229,7 +253,9 @@ Uploading an image again while its row is live must reset `original_purged_at` a
 ### When copying stops
 
 - **What counts is a finished copy, not a run.** A program that starts on time but can't save anything, because the disk is full or every file differs, has stopped copying too.
-- Owners and admins get one notification, in the app and by mail, when a post has waited for a key's copy for twice the days between its runs, and at least 3 days, and that key completed no post in that time. A post waits from the moment it is settled, but not from before the key was made or confirmed after a restore. If a copy is required and there is no key, the time is 7 days. One more notification comes when a post is completed again.
+- Owners and admins get one notification, in the app and by mail, when a post has waited for a key's copy for twice the days between its runs, and at least 3 days, and that key completed no post in that time. A post waits from the moment it is settled, but not from before the key was made or confirmed after a restore. For a key whose program never ran, the days aren't known and the time is 7 days.
+- **Without a working key** the time is 7 days too, for the workspace as a whole. Revoked, expired and still paused keys aren't working ones. This notification comes if a copy is required, or if the last key expired or is still paused, because nobody decided to stop then. The time runs from the latest of these: the oldest waiting post was settled, the last key stopped working, a copy was required.
+- One more notification comes when a post is completed again.
 - The notification says when the program last asked and how many posts wait.
 - One post that can't be completed while others are doesn't send a mail. Settings → Storage lists it with the reason.
 - Videos wait as long as it takes. Settings → Storage shows how many wait for a copy and their size.
@@ -243,8 +269,12 @@ Settings → Storage has a page "Copies" for owners and admins: each confirmed p
 | Event | Result |
 | --- | --- |
 | All hashes match | Recorded with time and key; the post leaves that key's list |
-| One differs or is missing | 409, nothing is recorded, the program fetches those files again and keeps any older file beside the new one. The server then checks its own file once against its row. If that one is damaged, it sets `damaged_at`, and the file is `unavailable` from then on instead of failing on every run |
+| One differs or is missing | 409, nothing is recorded, the program fetches those files again and keeps any older file beside the new one. The server then checks its own file once against its row. If that one is damaged, it is marked, and is `unavailable` from then on instead of failing on every run |
+| After a No, a post is confirmed anew by the same key | A new row beside the withdrawn one. The post counts once, so the program doesn't warn, and the history shows both |
+| A video that was copied is deleted from the library, and its row goes 30 days later | The history keeps the line with time, key, type, size and hash, marked as deleted. An outstanding file leaves the list with its row |
 | The program lists posts on every run but confirms none | The notification above, although it runs |
+| The key was made, but its program never ran | The notification above, after 7 days |
+| The only key expires, or nobody confirms it after a restore | The notification above, after 7 days |
 | A file is `unavailable` on the server | The post completes without it, and the file is stored as outstanding for this key. It doesn't count as copied, so its video isn't cleared, and Settings → Storage lists it |
 | An outstanding file can be read again | The next run fetches and confirms it. From then on it counts as copied |
 | An outstanding file still can't be read, or was cleared meanwhile | It stays outstanding; a cleared one leaves the list |
@@ -258,25 +288,28 @@ Settings → Storage has a page "Copies" for owners and admins: each confirmed p
 
 One migration per slice; the numbers are given at build time. Every new table and column is entered in the workspace export's lists.
 
-- **`workspace_media_settings`:** `workspace_id`, `clear_after_days` (1 to 365, null means off), `changed_at`, `paused_at` (set by `instance_mark_restored()`, as for keys and webhooks), `require_cold_copy`.
-- **`media_assets`:** `kept_at`, `free_since`, `original_removed_at`, `damaged_at`; `original_purged_at` exists.
-- **`cold_copies`:** workspace, grant, post, asset, `sha256`, `confirmed_at`, `withdrawn_at`, `withdrawn_by`, `held_at` (set by `instance_mark_restored()`, emptied by a person's yes); **`cold_copy_posts`:** workspace, grant, post, `completed_at`; and **`cold_copy_outstanding`:** workspace, grant, post, asset, `since`. The first two only get inserts, and "Don't count these copies" marks a key's copies as withdrawn with time and person, so the history stays.
-- **`access_grants`:** `media:copy` in the allowlist of scopes, and the CHECK that it stands alone; `copy_every_days`, `copy_last_run_at`, and `copy_stopped_at`, when the notification was sent.
+- **`workspace_media_settings`:** `workspace_id`, `clear_after_days` (1 to 365, null means off), `changed_at`, `paused_at` (set by `instance_mark_restored()`, as for keys and webhooks), `require_cold_copy`, `copy_stopped_at`, and `files_checked_epoch`, the `restore_epoch` for which `media_check` has looked at every file.
+- **`media_assets`:** `kept_at`, `free_since`, `original_removed_at`, `damaged_at`; `original_purged_at` exists. **`media_renditions`** and **`brand_logos`:** `damaged_at`; the app may only read, add and delete logos today, so it needs the right to change that column.
+- **`cold_copies`:** workspace, grant, post, asset, kind, size, `sha256`, `confirmed_at`; and **`cold_copy_posts`:** workspace, grant, post, `completed_at`. Both also have `held_at`, set by `instance_mark_restored()` and emptied by a person's yes, and `withdrawn_at` with `withdrawn_by`, set by a No or by "Don't count these copies". A row counts while neither is set.
+  - Rows are never deleted and only these marks change, so the history stays. A unique index over the rows that aren't withdrawn allows one for each key and post, and for each key, post and file. So a new confirmation after a withdrawal is a new row, and a repeated one changes nothing.
+  - Post and asset are plain ids without a foreign key, so cleaning up a video or a post neither fails nor takes the history along. The rows go with the workspace.
+- **`cold_copy_outstanding`:** workspace, grant, post, asset, `since`. It refers to the asset and the post and goes with them. A withdrawal removes the rows of that key, because its posts are listed in full again.
+- **`access_grants`:** `media:copy` in the allowlist of scopes, and the CHECK that it stands alone; `copy_every_days`, `copy_last_run_at`, and `copy_stopped_at`, when the notification was sent. The one for a workspace without a working key is in `workspace_media_settings`.
 - **`instance_state`:** the media key fingerprints and, for each version, when all files had reached it, written only through the entry points of ADR-0124, and when publishing was last released, written by `instance_release()`.
 
 ## Slices
 
 Each is its own PR and stays inside the two review rounds. They go in this order.
 
-**Slice 1: one place that knows, and the download.** The module, the structure test, the `sweep_media_gc` migration, one answer to whether a post uses a medium, one rule for uploading again, `original` in the API, "Download" on the post page and in the library. Done when a test sets `original_purged_at` by hand and every row of [Using a cleared video](#using-a-cleared-video) holds, a download link can't be made from a normal media link by changing it, a medium that only deleted posts use can be deleted and is gone after 30 days, and uploading a file again replaces a damaged one.
+**Slice 1: one place that knows, and the download.** The module, the structure test, the `sweep_media_gc` migration, one answer to whether a post uses a medium, putting a file back, `media_check`, `original` in the API, "Download" on the post page and in the library. Done when a test sets `original_purged_at` by hand and every row of [Using a cleared video](#using-a-cleared-video) holds, a download link can't be made from a normal media link by changing it, a medium that only deleted posts use can be deleted and is gone after 30 days, and these hold for a cleared and for a damaged video: uploading the downloaded file puts it back without a second video, another file becomes a new one and the message says so, a damaged thumbnail is made anew, and a file that returns by itself loses its mark.
 
-**Slice 2: clearing.** The setting, the daily task, "Keep", the page, the export. Done when every row of [Every outcome](#every-outcome) about clearing without a copy has a test, one with two variants of which only one went out, one with a thumbnail that exists but doesn't open, and one with a deleted post that is still marked evergreen; and when every row of [the list of events](#what-changes-whether-a-video-is-due) that exists by then has two database tests with two open transactions, one for each side coming first.
+**Slice 2: clearing.** The setting, the daily task, "Keep", the page, the export. Done when every row of [Every outcome](#every-outcome) about clearing without a copy has a test, one with two variants of which only one went out, one with a thumbnail that exists but doesn't open, one with a deleted post that is still marked evergreen, and one with a database restored alone; and when every row of [the list of events](#what-changes-whether-a-video-is-due) that exists by then has two database tests with two open transactions, one for each side coming first.
 
-**Slice 3: encrypted files.** The store, the key, the backup and import, the background job, the check for files nobody owns. Done when every row of the change-over table has a test, seeking in a video works in the browser, a file with one changed byte is neither shown nor sent, a plain file that was damaged before the change-over isn't encrypted and is listed, and a backup made before a new key version is restored with the old version there and refused without it.
+**Slice 3: encrypted files.** The store, the key, the backup and import, the background job, the check for files nobody owns. Done when every row of the change-over table has a test, seeking in a video works in the browser, a file with one changed byte is neither shown nor sent, a plain file that was damaged before the change-over isn't encrypted and is listed, a good plain file that comes back after the change-over is encrypted and served, a workspace whose deletion is undone during it has all its files, clearing a video while the job encrypts it leaves no file behind, and a backup made before a new key version is restored with the old version there and refused without it.
 
 **Slice 4: the converter's container.** Done when the compose lint holds what it may reach, all video tests pass through it, a result that is a link or is swapped after the check is refused, and a conversion that is killed leaves no plain file behind after the clean-up.
 
-**Slice 5: the server side of cold storage.** The scope, the two routes, the settings, the notice, the history of copies, "Only after a cold copy". Done when a key with `media:copy` gets 403 on every other route; a video without a confirmed copy is never cleared, however many days pass; withdrawing the only copy and clearing the video are tested against each other, each side coming first; a file that was `unavailable` is fetched and counts once it can be read again; after a restore from before a withdrawal that copy doesn't count until a person says yes; a program that lists posts but completes none brings the notification; and the history shows each confirmation with its time, key and files, also after a withdrawal.
+**Slice 5: the server side of cold storage.** The scope, the two routes, the settings, the notice, the history of copies, "Only after a cold copy". Done when a key with `media:copy` gets 403 on every other route; a video without a confirmed copy is never cleared, however many days pass; withdrawing the only copy and clearing the video are tested against each other, each side coming first; a file that was `unavailable` is fetched and counts once it can be read again; after a restore from before a withdrawal that copy doesn't count until a person says yes; after a No the same program confirms the same posts anew and the number of completed posts is right; a program that lists posts but completes none, one that never ran and an expired key each bring the notification; deleting a copied video leaves its line in the history; and the history shows each confirmation with its time, key and files, also after a withdrawal.
 
 **Slice 6: the copy program.** With its guide in en, sk and cs. Done when it passes against a test server that sends wrong sizes, types, hashes, names and endless answers and refuses copies that are already there, without losing one of them, and when it has run for a week on Windows, macOS and Linux with a disk that was unplugged in between.
 
