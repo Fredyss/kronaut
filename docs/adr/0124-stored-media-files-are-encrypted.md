@@ -18,7 +18,7 @@ Kronaut encrypts every media file it keeps: originals, thumbnails, brand logos, 
 - **A missing or wrong key stops the start.** The database and each backup's manifest keep a fingerprint of the key, so a newly made key can never quietly take the place of a lost one. An import checks it before it restores anything.
 - **Losing the key loses the files.** The key belongs in the operator's copy of the secrets, like the KEK. The guide and the start-up check say so.
 - **Files from before are encrypted in the background.** Until that is finished, a plain file is still read. After that, it is refused.
-- **Videos are read and converted in a container of their own,** without secrets, database or network. The app itself never parses an uploaded video or the result. A plain copy lies on its working volume only while the conversion runs, because the converter has to jump back and forth in the file.
+- **Videos are read and converted in a container of their own,** without secrets, database or network. The app itself never parses an uploaded video or the result, and it treats what comes back as untrusted. A plain copy lies on its working volume only while the conversion runs, because the converter has to jump back and forth in the file.
 
 **Three entry points** join ADR-0056's list, all for `kronaut_app`:
 

@@ -65,19 +65,19 @@ All of these hold:
 2. At least one post that uses it is settled. Every other post that uses it is settled or deleted, or has destinations and all of them are canceled.
 3. None of those posts is `active` in the evergreen pool or belongs to a series that is `active` or `paused`.
 4. Nothing else is still working with it, such as an import that hasn't ended.
-5. The chosen days have passed since `free_since`.
+5. The chosen days have passed since `free_since`, and since the last `published_at` of those posts.
 6. The workspace has the setting on, it last changed at least 24 hours ago, and it isn't waiting for a confirmation after a restore.
 7. If a cold copy is required, a copy of this file was confirmed.
 8. Publishing isn't paused.
 
-**`free_since` is the one clock.** The daily task sets it to now on a video that is free and has none, and empties it on one that isn't free any more. "Keep", uploading the file again, turning the setting on and confirming after a restore empty it too. So nobody has to remember every event that can free a video, such as an evergreen post that leaves the pool by itself. Something that needed the video for less than a day, between two runs, may go unnoticed; it doesn't need it any more either.
+**`free_since` is the one clock.** Whatever starts to use a video empties it in the same transaction, and so do "Keep", uploading the file again, turning the setting on and confirming after a restore. Only the daily task sets it: to now, on a video that is free and has none. It also empties it on one that isn't free, in case something was missed. So nobody has to remember every event that can free a video, such as an evergreen post that leaves the pool by itself, and a use between two runs still starts the wait again.
 
 ### The job
 
 - A daily task walks `sweep_workspaces`, skips workspaces without the setting, and finds candidates inside `withTenant()`. It needs no new cross-tenant function.
 - **Two steps, so a crash loses nothing.** The first transaction locks the asset `FOR UPDATE`, checks all the points again, sets `original_purged_at` and writes `media.cleared` to the audit log. A second transaction takes the storage-key lock that uploads take too, reads the row again, and removes the file only if the row is still cleared; then it sets `original_removed_at`. The next run picks up every cleared video without `original_removed_at`.
 - **Uploading again empties** `original_purged_at`, `original_removed_at` and `free_since` under the same lock, and makes sure the file is there.
-- **Whatever starts to use a video takes a lock on it first:** saving a draft, scheduling, asking for approval, marking a post evergreen, starting or resuming a series. The one that comes second sees what the first one did.
+- **Whatever starts to use a video locks its row first and empties `free_since`:** saving a draft, copying a post, scheduling, asking for approval, marking a post evergreen, starting or resuming a series. The one that comes second sees what the first one did. The module from [One place that knows](#one-place-that-knows) does both, so no caller can forget one.
 
 ### Every outcome
 
@@ -92,6 +92,7 @@ All of these hold:
 | The server stops after the first step | The next run removes the file |
 | The file can't be deleted | It is logged and tried again on the next run; the video already counts as cleared |
 | The same video is uploaded again, also between the two steps | The original is back or stays, and the wait starts again in full |
+| It is posted once more, and that is settled before the next daily run | Not cleared; the wait starts again in full |
 | An evergreen post leaves the pool, or a series ends | The wait starts at the next daily run |
 | A person deletes it from the library | Refused while a post uses it (409 `media_in_use`), as today. Once none does, the normal 30 days apply, and then the row and the thumbnail go too |
 | A backup is restored | Clearing waits until an owner or admin confirms it on the settings page, and then every wait starts again |
@@ -139,7 +140,7 @@ Uploading an image again while its row is live must reset `original_purged_at` a
 ### The converter
 
 - A container of its own from the same image, `--role=converter`: no secrets, no database, no network, a memory limit, and one working volume that only it and the app mount.
-- The app writes the plain source there and asks over a Unix socket. The converter does all that opens a video: it reads its facts, converts it, reads the facts of the result and makes the thumbnail. The app checks sizes and the first bytes, never the video itself, sends the thumbnail through the normal image step, encrypts both into the store and empties the folder. A folder older than an hour without a job is removed at start and by the clean-up.
+- The app writes the plain source there and asks over a Unix socket. The converter does all that opens a video: it reads its facts, converts it, reads the facts of the result and makes the thumbnail. The app opens each result once, without following links, and takes only a regular file of the expected size with the right first bytes. It encrypts through that same open file, so nothing can be put in its place after the check. It never reads the video itself, sends the thumbnail through the normal image step, and then empties the folder. A folder older than an hour without a job is removed at start and by the clean-up.
 - The stack gains one container. Slice 4 measures its idle memory.
 
 ### The key
@@ -168,7 +169,7 @@ Uploading an image again while its row is live must reset `original_purged_at` a
 
 | Route | Scope | What it does |
 | --- | --- | --- |
-| `GET /v1/workspaces/:workspaceId/cold-copies/posts` | `media:copy` | Settled posts this key hasn't completed, oldest first, 20 at a time: ids, times, network, text as sent, links, and for each medium its id, kind, type, size, position and a download link for 6 hours. A cleared video is marked as such. Each answer also says how many posts this key has completed |
+| `GET /v1/workspaces/:workspaceId/cold-copies/posts` | `media:copy` | Settled posts this key hasn't completed, oldest first, 20 at a time with a cursor: ids, times, network, text as sent, links, and for each medium its id, kind, type, size, position and a download link for 6 hours. A cleared video is marked `cleared`, and a file that is missing or doesn't open `unavailable`. Each answer also says how many posts this key has completed |
 | `POST /v1/workspaces/:workspaceId/cold-copies/confirmations` | `media:copy` | One post with the SHA-256 of each file saved. 200, or 409 `copy_mismatch` naming the files that differ |
 
 - Neither answer names the expected hash. The media API shows it to a key with `media:read`, so it guards against a faulty program, not against someone who holds two keys. `media:copy` can't be combined with another scope, in the form, in the route and by a database CHECK.
@@ -180,7 +181,7 @@ Uploading an image again while its row is live must reset `original_purged_at` a
 - Runs on Windows, macOS and Linux with Node, as a package in this repository, `apps/copy`. Setting it up asks for the server's address, the key, the folder and the days between runs, 1 to 90. For a server behind Cloudflare Access it also takes a service token, as [connecting an agent](../guides/connect-an-agent.md) does.
 - It registers itself with the system's own scheduler, checks once a day whether a run is due, and so catches up after the computer was off.
 - **Folders:** `2026/2026-12-30_<post id>/` with `post.txt`, `post.json` and `1.mp4`, `2.jpg` in order. No name contains text from a post.
-- **Saving a file:** download to a temporary name, stop above the announced size, check the type by its content, flush it to the disk and rename it. Then read it back from the disk, compute the hash, and confirm only when every file of the post is in place. After a 409 the files it names are deleted and fetched again on the next run.
+- **Saving a file:** download to a temporary name, stop above the announced size, check the type by its content, flush it to the disk and rename it. Then read it back from the disk, compute the hash, and confirm only when every file of the post is in place. After a 409, a file written in this run is deleted and fetched again on the next one. A file from an earlier run is never deleted, whatever the server says: the program keeps it under another name, fetches it anew and warns. The server can't make it lose a copy that way.
 - **Its own count:** when the server says that this key completed more posts than the folder holds, the program warns, because someone else may be using the key.
 - It never follows a link inside its folder, never overwrites, and stops with a clear message when the disk is missing or full. A missing disk never makes it start a new folder: a marker file in the folder shows it is the right one.
 - The key lies in a file only that user can read.
@@ -195,7 +196,8 @@ Uploading an image again while its row is live must reset `original_purged_at` a
 | Event | Result |
 | --- | --- |
 | All hashes match | Recorded with time and key; the post leaves that key's list |
-| One differs or is missing | 409, nothing is recorded, the program fetches those files again |
+| One differs or is missing | 409, nothing is recorded, the program fetches those files again and keeps any older file beside the new one |
+| A file is `unavailable` on the server | The post completes without it. It never counts as copied, so its video is never cleared, and Settings → Storage lists it |
 | The computer stops or the disk is unplugged before the confirmation | Nothing is recorded; the next run finds what is there, reads it back and fetches the rest |
 | The answer is lost | The program sends the same confirmation again and gets 200 |
 | The video was cleared between list and download | Its download fails; the next list marks it as cleared, and the copy completes without it |
@@ -222,11 +224,11 @@ Each is its own PR and stays inside the two review rounds. They go in this order
 
 **Slice 3: encrypted files.** The store, the key, the backup and import, the background job, the check for files nobody owns. Done when every row of the change-over table has a test, seeking in a video works in the browser, and a file with one changed byte is neither shown nor sent.
 
-**Slice 4: the converter's container.** Done when the compose lint holds what it may reach, all video tests pass through it, and a conversion that is killed leaves no plain file behind after the clean-up.
+**Slice 4: the converter's container.** Done when the compose lint holds what it may reach, all video tests pass through it, a result that is a link or is swapped after the check is refused, and a conversion that is killed leaves no plain file behind after the clean-up.
 
 **Slice 5: the server side of cold storage.** The scope, the two routes, the settings, the notice, "Only after a cold copy". Done when a key with `media:copy` gets 403 on every other route, and a video without a confirmed copy is never cleared, however many days pass.
 
-**Slice 6: the copy program.** With its guide in en, sk and cs. Done when it passes against a test server that sends wrong sizes, types, hashes, names and endless answers, and when it has run for a week on Windows, macOS and Linux with a disk that was unplugged in between.
+**Slice 6: the copy program.** With its guide in en, sk and cs. Done when it passes against a test server that sends wrong sizes, types, hashes, names and endless answers and refuses copies that are already there, without losing one of them, and when it has run for a week on Windows, macOS and Linux with a disk that was unplugged in between.
 
 Slices 1 and 2 free the space, so they don't wait for the rest.
 
