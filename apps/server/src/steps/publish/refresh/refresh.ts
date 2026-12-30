@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { IssuedCredentials, ProviderManifest } from '@kronaut/core';
-import type { SweepRow } from '@kronaut/db';
 import { toProviderFailure } from '@kronaut/providers/failure';
 import { Temporal } from 'temporal-polyfill';
 import { SYSTEM } from '../../../access/post-access/lock.ts';
+import { holdSecretsOf, secretFreeLogger } from '../../../base/broker/secrets.ts';
 import { createBaseContext, type ProviderEntry } from '../../../base/providers/providers.ts';
 import {
   loadCredentialById,
@@ -42,8 +42,7 @@ export interface RefreshTarget {
   readonly expectedVersion: number;
 }
 
-const ACCESS_LEAD_MS = 15 * 60_000;
-const SWEEP_WINDOW = 1000;
+export const ACCESS_LEAD_MS = 15 * 60_000;
 
 export async function refreshCredential(
   deps: RefreshDeps,
@@ -68,12 +67,12 @@ export async function refreshCredential(
   if (runtime.refresh === undefined)
     throw new Error(`provider ${acquired.provider} cannot refresh`);
 
+  const { signal } = new AbortController();
+  const ctx = createBaseContext(entry, secretFreeLogger(logger), signal, deps.now);
+  const input = { app: acquired.app, account: acquired.account };
   let issued: IssuedCredentials<unknown>;
   try {
-    issued = await runtime.refresh(
-      createBaseContext(entry, logger, new AbortController().signal, deps.now),
-      { app: acquired.app, account: acquired.account, credentials: acquired.credentials },
-    );
+    issued = await runtime.refresh(ctx, { ...input, credentials: acquired.credentials });
   } catch (err) {
     const error = toProviderFailure(err, consumesToken(kind) ? 'public' : 'private').error;
     if (error.kind === 'ambiguous' && consumesToken(kind)) {
@@ -85,7 +84,14 @@ export async function refreshCredential(
     }
     return classify(error, kind, takeover, target.expectedVersion);
   }
-  return await persist(deps, { target, owner, provider: acquired.provider, logger }, issued);
+  holdSecretsOf(issued.credentials);
+  const hold = { target, owner, provider: acquired.provider, logger };
+  const saved = await persist(deps, hold, issued);
+  if (saved !== 'disconnected') return saved;
+  await runtime.revoke?.(ctx, { ...input, credentials: issued.credentials }).catch(() => {
+    logger.warn('a token renewed during a disconnect could not be revoked');
+  });
+  return { kind: 'skipped' };
 }
 
 function within(at: Date | null, now: Temporal.Instant, leadMs: number): boolean {
@@ -109,44 +115,38 @@ function isDue(
   return false;
 }
 
-interface Swept {
-  readonly row: SweepRow;
+export interface DueRow {
+  readonly workspaceId: string;
+  readonly credentialId: string;
+}
+
+interface Due extends DueRow {
   readonly credential: RefreshableCredential;
   readonly entry: ProviderEntry;
 }
 
-type SweepCounts = Record<
-  RefreshOutcome['kind'] | 'due' | 'expiring' | 'alreadyWarned' | 'failed',
-  number
->;
-
-type SweepHandler = (deps: RefreshDeps, row: SweepRow, counts: SweepCounts) => Promise<void>;
-
-interface SweepPass {
-  readonly name: 'refresh' | 'warn';
-  readonly leadMs: number;
-  readonly window: number;
+export interface RefreshedRow {
+  readonly result: RefreshOutcome['kind'] | 'not_due';
+  readonly warning: 'sent' | 'already' | 'none';
 }
 
-async function flagOutcome(
-  deps: RefreshDeps,
-  swept: Swept,
-  outcome: RefreshOutcome,
-): Promise<void> {
-  const { row, credential } = swept;
+const NOTHING: RefreshedRow = { result: 'not_due', warning: 'none' };
+
+async function flagOutcome(deps: RefreshDeps, due: Due, outcome: RefreshOutcome): Promise<void> {
+  const { workspaceId, credentialId, credential } = due;
   if (outcome.kind === 'rejected') {
-    await deps.db.withTenant(row.workspaceId, SYSTEM, (trx) =>
+    await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
       flagAccount(trx, {
-        workspaceId: row.workspaceId,
+        workspaceId,
         socialAccountId: credential.socialAccountId,
-        fence: { id: row.id, version: outcome.fromVersion },
+        fence: { id: credentialId, version: outcome.fromVersion },
         incident: outcome.lost ? 'refresh_token_lost' : 'auth_revoked',
       }),
     );
   } else if (outcome.kind === 'app') {
-    await deps.db.withTenant(row.workspaceId, SYSTEM, (trx) =>
+    await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
       flagApp(trx, {
-        workspaceId: row.workspaceId,
+        workspaceId,
         providerAppId: credential.providerAppId,
         code: outcome.code,
       }),
@@ -156,116 +156,50 @@ async function flagOutcome(
 
 async function warnIfExpiring(
   deps: RefreshDeps,
-  swept: Swept,
+  { workspaceId, credential, entry }: Due,
   renewal: Renewal,
   now: Temporal.Instant,
-): Promise<boolean> {
-  const { row, credential, entry } = swept;
+): Promise<RefreshedRow['warning']> {
   const expiresAt = expiringAt(entry.manifest.auth, credential, now, renewal);
-  if (expiresAt === null) return false;
-  return await deps.db.withTenant(row.workspaceId, SYSTEM, (trx) =>
+  if (expiresAt === null) return 'none';
+  const opened = await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
     openExpiring(trx, {
-      workspaceId: row.workspaceId,
+      workspaceId,
       socialAccountId: credential.socialAccountId,
       provider: credential.provider,
       expiresAt,
     }),
   );
+  return opened ? 'sent' : 'none';
 }
 
-function loadSwept(deps: RefreshDeps, row: SweepRow): Promise<RefreshableCredential | null> {
-  return deps.db.withTenant(row.workspaceId, SYSTEM, (trx) =>
-    loadCredentialById(trx, deps.keyring, { workspaceId: row.workspaceId, credentialId: row.id }),
+async function loadDue(deps: RefreshDeps, row: DueRow): Promise<Due | null> {
+  const credential = await deps.db.withTenant(row.workspaceId, SYSTEM, (trx) =>
+    loadCredentialById(trx, deps.keyring, row),
   );
+  const entry = deps.providers.get(credential?.provider ?? '');
+  return credential === null || entry === undefined ? null : { ...row, credential, entry };
 }
 
-const refreshRow: SweepHandler = async (deps, row, counts) => {
-  const credential = await loadSwept(deps, row);
-  if (credential === null) return;
-  const entry = deps.providers.get(credential.provider);
+export async function refreshRow(deps: RefreshDeps, row: DueRow): Promise<RefreshedRow> {
+  const due = await loadDue(deps, row);
   const now = deps.now();
-  if (!canRefresh(entry) || !isDue(entry.manifest.auth, credential, now)) return;
-  counts.due++;
-  const outcome = await refreshCredential(
-    deps,
-    { workspaceId: row.workspaceId, credentialId: row.id, expectedVersion: credential.version },
-    'skip',
-  );
-  counts[outcome.kind]++;
-  const swept: Swept = { row, credential, entry };
-  await flagOutcome(deps, swept, outcome);
-  if (await warnIfExpiring(deps, swept, outcome, now)) counts.expiring++;
-};
+  if (due === null || !canRefresh(due.entry)) return NOTHING;
+  if (!isDue(due.entry.manifest.auth, due.credential, now)) return NOTHING;
+  const target = { ...row, expectedVersion: due.credential.version };
+  const outcome = await refreshCredential(deps, target, 'skip');
+  await flagOutcome(deps, due, outcome);
+  return { result: outcome.kind, warning: await warnIfExpiring(deps, due, outcome, now) };
+}
 
-const warnRow: SweepHandler = async (deps, row, counts) => {
+// For a token that can't be renewed. The secret is only opened when nobody was warned yet.
+export async function warnRow(deps: RefreshDeps, row: DueRow): Promise<RefreshedRow> {
   const state = await deps.db.withTenant(row.workspaceId, SYSTEM, (trx) =>
-    warningState(trx, row.workspaceId, row.id),
+    warningState(trx, row.workspaceId, row.credentialId),
   );
-  if (state === undefined || canRefresh(deps.providers.get(state.provider))) return;
-  if (state.warned) {
-    counts.alreadyWarned++;
-    return;
-  }
-  const credential = await loadSwept(deps, row);
-  const entry = credential === null ? undefined : deps.providers.get(credential.provider);
-  if (credential === null || entry === undefined) return;
-  const swept: Swept = { row, credential, entry };
-  if (await warnIfExpiring(deps, swept, 'unrefreshable', deps.now())) counts.expiring++;
-};
-
-async function runPass(
-  deps: RefreshDeps,
-  pass: SweepPass,
-  counts: SweepCounts,
-  handle: SweepHandler,
-): Promise<void> {
-  const rows = await deps.db.sweeps.expiringCredentials(pass.leadMs / 1000, pass.window);
-  if (rows.length === pass.window) {
-    deps.logger.warn(
-      { task: 'credential_refresh', pass: pass.name, window: pass.window },
-      'the credential sweep window is full; credentials past it wait for a later run',
-    );
-  }
-  for (const row of rows) {
-    try {
-      await handle(deps, row, counts);
-    } catch (err) {
-      counts.failed++;
-      deps.logger.error(
-        { err, task: 'credential_refresh', pass: pass.name, credentialId: row.id },
-        'refreshing a credential failed',
-      );
-    }
-  }
-}
-
-function warnLead(entry: ProviderEntry): number {
-  return entry.manifest.auth.warnLeadMs;
-}
-
-export async function refreshExpiring(
-  deps: RefreshDeps,
-  window: number = SWEEP_WINDOW,
-): Promise<string> {
-  const entries = deps.providers.list();
-  const refreshable = entries.filter(canRefresh);
-  const unrefreshable = entries.filter((entry) => !canRefresh(entry));
-  const counts: SweepCounts = {
-    due: 0,
-    refreshed: 0,
-    skipped: 0,
-    rejected: 0,
-    app: 0,
-    transient: 0,
-    expiring: 0,
-    alreadyWarned: 0,
-    failed: 0,
-  };
-  const refreshLeadMs = Math.max(ACCESS_LEAD_MS, ...refreshable.map(warnLead));
-  await runPass(deps, { name: 'refresh', leadMs: refreshLeadMs, window }, counts, refreshRow);
-  if (unrefreshable.length > 0) {
-    const warnLeadMs = Math.max(...unrefreshable.map(warnLead));
-    await runPass(deps, { name: 'warn', leadMs: warnLeadMs, window }, counts, warnRow);
-  }
-  return JSON.stringify(counts);
+  if (state === undefined || canRefresh(deps.providers.get(state.provider))) return NOTHING;
+  if (state.warned) return { ...NOTHING, warning: 'already' };
+  const due = await loadDue(deps, row);
+  if (due === null) return NOTHING;
+  return { ...NOTHING, warning: await warnIfExpiring(deps, due, 'unrefreshable', deps.now()) };
 }

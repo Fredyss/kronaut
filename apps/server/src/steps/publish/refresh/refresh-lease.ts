@@ -165,16 +165,32 @@ export async function release(
   }
 }
 
+// Locked until the new token is saved, so a disconnect in between finds it in the row and revokes it.
+async function channelStays(trx: TenantDb, target: RefreshTarget): Promise<boolean> {
+  const channel = await trx
+    .selectFrom('social_accounts as a')
+    .innerJoin('account_credentials as c', (join) =>
+      join.onRef('c.workspace_id', '=', 'a.workspace_id').onRef('c.social_account_id', '=', 'a.id'),
+    )
+    .select('a.status')
+    .where('c.workspace_id', '=', target.workspaceId)
+    .where('c.id', '=', target.credentialId)
+    .forShare('a')
+    .executeTakeFirst();
+  return channel?.status !== 'disconnected';
+}
+
 export async function persist(
   deps: RefreshDeps,
   hold: LeaseHold,
   issued: IssuedCredentials<unknown>,
-): Promise<RefreshOutcome> {
+): Promise<RefreshOutcome | 'disconnected'> {
   const { target, owner, provider, logger } = hold;
   for (let tries = 1; tries <= PERSIST_TRIES; tries++) {
-    let version: number | null;
+    let version: number | 'disconnected' | null;
     try {
       version = await deps.db.withTenant(target.workspaceId, SYSTEM, async (trx) => {
+        if (!(await channelStays(trx, target))) return 'disconnected';
         const next = await persistRefreshed(trx, deps.keyring, {
           workspaceId: target.workspaceId,
           credentialId: target.credentialId,
@@ -193,6 +209,7 @@ export async function persist(
       logger.warn({ err, tries }, 'persisting a refreshed credential failed');
       continue;
     }
+    if (version === 'disconnected') return version;
     if (version !== null) return { kind: 'refreshed', version };
     logger.error('a refreshed credential lost its lease fence; the new token is discarded');
     return TRANSIENT;

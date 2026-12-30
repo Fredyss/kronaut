@@ -1,6 +1,7 @@
 import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
+import { purgeShortLinks } from '../../records/short-links/gc.ts';
 
 async function dropExpiredSecrets(db: Database, workspaceId: string): Promise<number> {
   return await db.withTenant(workspaceId, { kind: 'system' }, async (trx) => {
@@ -37,5 +38,6 @@ export async function tidyWorkspace(
   return {
     webhookSecrets: await dropExpiredSecrets(db, workspaceId),
     connects: await dropExpiredConnects(db, workspaceId),
+    shortLinks: await purgeShortLinks(db, workspaceId),
   };
 }

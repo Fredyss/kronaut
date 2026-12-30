@@ -90,6 +90,7 @@ const ALL = [
   '0082_passkeys',
   '0083_broker_channels_and_apps',
   '0084_operator_events',
+  '0084_broker_reads_and_refreshes',
 ];
 
 let container: StartedPostgreSqlContainer;

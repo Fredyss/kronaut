@@ -2,6 +2,8 @@ import type { HttpClient } from '@kronaut/egress';
 import type { Task } from 'graphile-worker';
 import * as z from 'zod';
 import { SYSTEM } from '../../../access/post-access/lock.ts';
+import { askBroker } from '../../../base/broker/ask.ts';
+import type { BrokerClient } from '../../../base/broker/client.ts';
 import type { DestinationJob } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { createLinks } from '../../../records/short-links/create.ts';
 import type { PublishDeps } from '../task.ts';
@@ -14,13 +16,15 @@ const FIRST_CLAIM_STATES: ReadonlySet<string> = new Set(['scheduled', 'retry_wai
 export interface ShortLinksConfig {
   readonly http: HttpClient;
   readonly budgetMs?: number;
-  readonly jobBudgetMs?: number;
+  readonly jobBudgetMs?: number | undefined;
 }
 
 const PayloadSchema = z.object({ workspaceId: z.uuid(), id: z.uuid() });
 
+type LinkDeps = Pick<PublishDeps, 'db' | 'keyring' | 'providers'>;
+
 function create(
-  deps: PublishDeps,
+  deps: LinkDeps,
   shortLinks: ShortLinksConfig,
   job: DestinationJob,
   { source, signal }: { readonly source: LinkSource; readonly signal: AbortSignal },
@@ -65,18 +69,26 @@ export async function ensureShortLinks(deps: PublishDeps, job: DestinationJob): 
   }
 }
 
-export function shortLinksTask(deps: PublishDeps): Task {
+export interface LinkMakerDeps extends LinkDeps {
+  readonly shortLinks: ShortLinksConfig;
+}
+
+export async function makeLinks(deps: LinkMakerDeps, job: DestinationJob): Promise<number> {
+  const { shortLinks } = deps;
+  const source = await deps.db.withTenant(job.workspaceId, SYSTEM, (trx) =>
+    linkSource(deps, trx, job),
+  );
+  if (source === null || source.links.length === 0) return 0;
+  const signal = AbortSignal.timeout(shortLinks.jobBudgetMs ?? JOB_BUDGET_MS);
+  return await create(deps, shortLinks, job, { source, signal });
+}
+
+export function shortLinksTask({ broker }: { readonly broker: BrokerClient }): Task {
   return async (payload) => {
     const parsed = PayloadSchema.safeParse(payload);
-    const { shortLinks } = deps;
-    if (!parsed.success || shortLinks === undefined) return;
-    const job = parsed.data;
-    const source = await deps.db.withTenant(job.workspaceId, SYSTEM, (trx) =>
-      linkSource(deps, trx, job),
-    );
-    if (source === null || source.links.length === 0) return;
-    const signal = AbortSignal.timeout(shortLinks.jobBudgetMs ?? JOB_BUDGET_MS);
-    const left = await create(deps, shortLinks, job, { source, signal });
+    if (!parsed.success) return;
+    const { workspaceId, id: destinationId } = parsed.data;
+    const { left } = await askBroker(broker, 'links.ensure', { workspaceId, destinationId });
     if (left > 0) throw new Error(`${left} short links are waiting for a retry`);
   };
 }

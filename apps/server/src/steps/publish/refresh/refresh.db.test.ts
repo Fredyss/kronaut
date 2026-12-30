@@ -12,6 +12,7 @@ import {
   loadCredential,
   sealWorkspaceAppSecret,
 } from '../../../infrastructure/credentials/credential-store.ts';
+import { startTestBroker, type TestBroker } from '../../../testing/broker.ts';
 import { runPublish } from '../task.ts';
 import {
   FAKE_PROVIDER,
@@ -19,17 +20,21 @@ import {
   type Seeded,
   startPublishFixture,
 } from '../testing.ts';
-import { refreshCredential, refreshExpiring } from './refresh.ts';
+import { refreshCredential } from './refresh.ts';
+import { refreshExpiring } from './sweep.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const MINUTE_MS = 60_000;
 
 let test: TestDatabase;
 let fixture: PublishFixture;
+let broker: TestBroker;
 
 beforeAll(async () => {
   test = await startTestDatabase();
   fixture = await startPublishFixture(test, 'ws-refresh');
+  const { keyring, providers } = fixture.deps;
+  broker = startTestBroker(test.brokerUrl, { keyring, providers });
 });
 
 beforeEach(async () => {
@@ -37,9 +42,14 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await broker?.stop();
   await fixture?.stop();
   await test?.stop();
 });
+
+function sweep(): Promise<string> {
+  return refreshExpiring({ ...fixture.deps, broker: broker.client });
+}
 
 function inMinutes(minutes: number): Temporal.Instant {
   return Temporal.Now.instant().add({ milliseconds: minutes * MINUTE_MS });
@@ -154,7 +164,7 @@ describe('credential refresh', () => {
     });
     const calls = fake.refreshes.length;
 
-    await refreshExpiring(fixture.deps);
+    await sweep();
 
     expect(await credential(accountId)).toMatchObject({
       version: 2,
@@ -196,7 +206,7 @@ describe('credential refresh', () => {
       issued: { credentials: { token: 'new' }, grantedScopes: [], accessExpiresAt: inMinutes(120) },
     });
 
-    await refreshExpiring(fixture.deps);
+    await sweep();
 
     expect(await credential(accountId)).toMatchObject({ version: 2, value: { token: 'new' } });
   });
@@ -252,7 +262,7 @@ describe('credential refresh', () => {
     );
     fake.scriptRefresh({ kind: 'fail', error: { kind: 'auth_revoked' } });
 
-    const summary = JSON.parse(await refreshExpiring(fixture.deps));
+    const summary = JSON.parse(await sweep());
 
     expect(summary).toMatchObject({ due: 1, rejected: 1 });
     const account = await fixture.owner.withActor(SYSTEM, (trx) =>
@@ -357,7 +367,7 @@ describe('credential refresh', () => {
       await setAppStatus(appId, status);
       const calls = fake.refreshes.length;
 
-      const summary = JSON.parse(await refreshExpiring(fixture.deps));
+      const summary = JSON.parse(await sweep());
       const direct = await refreshCredential(
         fixture.deps,
         target(await credential(accountId)),
@@ -431,7 +441,7 @@ describe('credential refresh', () => {
       },
     });
 
-    await refreshExpiring(fixture.deps);
+    await sweep();
 
     expect(await credential(accountId)).toMatchObject({ version: 2, value: { token: 'late' } });
   });

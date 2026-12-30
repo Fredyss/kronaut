@@ -23,8 +23,10 @@ import { disconnect } from './broker/channels/disconnect.ts';
 import { dropData } from './broker/channels/drop-data.ts';
 import { liveOptions } from './broker/channels/live-options.ts';
 import { candidates, discard, pick } from './broker/channels/offers.ts';
+import { credentialRefresher } from './broker/channels/refresh.ts';
 import { revoke } from './broker/channels/revoke.ts';
 import { disableApp, registerApp, replaceSecret } from './broker/channels/workspace-apps.ts';
+import { countClicks, ensureLinks } from './broker/links/links.ts';
 import { checkShortener, removeShortener, saveShortener } from './broker/links/shortener.ts';
 import { applyRequest } from './broker/meta/apply.ts';
 import { signedRequestVerifier } from './broker/meta/verify.ts';
@@ -52,11 +54,12 @@ export interface HandlerDeps {
   readonly now?: () => Temporal.Instant;
   readonly webhookHttp?: HttpClient;
   readonly shortenerHttp?: HttpClient;
+  readonly linkBudgetMs?: number;
 }
 
 type ChannelHandlers = Omit<
   BrokerHandlers,
-  'ping' | 'workspace.tidy' | `webhook.${string}` | `shortener.${string}`
+  'ping' | 'workspace.tidy' | `links.${string}` | `webhook.${string}` | `shortener.${string}`
 >;
 
 function channelHandlers(deps: ChannelDeps): ChannelHandlers {
@@ -73,6 +76,7 @@ function channelHandlers(deps: ChannelDeps): ChannelHandlers {
     'channel.drop_data': (input) => dropData(deps, input),
     'channel.live_options': (input, signal) => liveOptions(deps, input, signal),
     'channel.capabilities': capabilitiesReader(deps),
+    'credential.refresh': credentialRefresher(deps),
     'app.register': (input) => registerApp(deps, input),
     'app.replace_secret': (input) => replaceSecret(deps, input),
     'app.check_bot_token': bots.check,
@@ -92,10 +96,12 @@ export function brokerHandlers({
   now = () => Temporal.Now.instant(),
   webhookHttp = createHttpClient(WEBHOOK_EGRESS),
   shortenerHttp = createHttpClient(SHORTENER_EGRESS),
+  linkBudgetMs,
 }: HandlerDeps): BrokerHandlers {
   const webhooks = { db, keyring, logger, now, http: webhookHttp };
   const channels = { db, keyring, providers, publicBaseUrl, logger, now };
   const links = { db, keyring, http: shortenerHttp };
+  const shortLinks = { http: shortenerHttp, jobBudgetMs: linkBudgetMs };
   return {
     ping: async () => ({ version: APP_VERSION }),
     'webhook.create': (input) => createEndpoint(webhooks, input),
@@ -106,6 +112,9 @@ export function brokerHandlers({
     'shortener.check': (input, signal) => checkShortener(links, input, signal),
     'shortener.save': (input) => saveShortener(links, input),
     'shortener.remove': (input) => removeShortener(links, input),
+    'links.ensure': (input) => ensureLinks({ db, keyring, providers, shortLinks }, input),
+    'links.clicks': (input) =>
+      countClicks({ ...links, logger, now, budgetMs: linkBudgetMs }, input),
     'workspace.tidy': (input) => tidyWorkspace({ db }, input),
     ...channelHandlers(channels),
   };
