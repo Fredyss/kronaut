@@ -10,9 +10,7 @@ const TS_TITLE =
 const COMMENTS = /^[ \t]*(?:\/\*[\s\S]*?\*\/|--.*$)/gm;
 const SQL_LABEL = /\bpg_temp\.must(?:_fail)?\(\s*'((?:[^']|'')*)'/g;
 
-const WAITING: ReadonlyMap<string, string> = new Map([
-  ['TEN-03', 'https://github.com/Fredyss/kronaut/issues/358'],
-]);
+const WAITING: ReadonlyMap<string, string> = new Map([]);
 
 export function catalogueIds(markdown: string): string[] {
   return [...markdown.matchAll(CATALOGUE_ID)].flatMap((match) => match[1] ?? []);

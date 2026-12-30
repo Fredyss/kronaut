@@ -12,6 +12,8 @@ export const JOBS = {
   rss: 'rss',
   shortLinks: 'short_links',
   securityNotice: 'security_notice',
+  workspaceExport: 'workspace_export',
+  workspaceNotice: 'workspace_notice',
   connectionEnded: 'connection_ended',
 } as const;
 

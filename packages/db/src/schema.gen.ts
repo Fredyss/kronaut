@@ -1179,6 +1179,22 @@ export interface UsageCounters {
   period_start: string;
 }
 
+export interface UserPasskeys {
+  algorithm: number;
+  backed_up: boolean;
+  created_at: Generated<Timestamp>;
+  credential_id: Buffer;
+  id: Generated<string>;
+  last_used_at: Timestamp | null;
+  name: string;
+  public_key: Buffer;
+  rp_id: string;
+  sign_count: Generated<Int8>;
+  synced: boolean;
+  transports: Generated<string[]>;
+  user_id: string;
+}
+
 export interface UserRecoveryCodes {
   code_hash: Buffer;
   created_at: Generated<Timestamp>;
@@ -1284,6 +1300,21 @@ export interface WorkerHeartbeats {
   worker_id: string;
 }
 
+export interface WorkspaceExports {
+  bytes: Int8 | null;
+  created_at: Generated<Timestamp>;
+  error_code: string | null;
+  expires_at: Timestamp | null;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  outdated: Generated<boolean>;
+  requested_by_user_id: string;
+  run_id: string | null;
+  started_at: Timestamp | null;
+  state: Generated<string>;
+  workspace_id: string;
+}
+
 export interface Workspaces {
   created_at: Generated<Timestamp>;
   default_language: Generated<string>;
@@ -1376,6 +1407,7 @@ export interface DB {
   standing_approvals: StandingApprovals;
   tags: Tags;
   usage_counters: UsageCounters;
+  user_passkeys: UserPasskeys;
   user_recovery_codes: UserRecoveryCodes;
   users: Users;
   variant_items: VariantItems;
@@ -1383,5 +1415,6 @@ export interface DB {
   webhook_endpoints: WebhookEndpoints;
   webhook_events: WebhookEvents;
   worker_heartbeats: WorkerHeartbeats;
+  workspace_exports: WorkspaceExports;
   workspaces: Workspaces;
 }

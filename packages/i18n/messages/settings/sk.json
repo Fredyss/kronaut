@@ -583,5 +583,6 @@
   "factor_codes_copied": "Záložné kódy sú skopírované",
   "factor_copy_failed": "Kopírovanie zlyhalo. Označte kódy a skopírujte ich ručne.",
   "factor_codes_saved": "Mám ich uložené",
-  "factor_done": "Hotovo"
+  "factor_done": "Hotovo",
+  "settings_workspace_data_nav": "Údaje pracovného priestoru"
 }

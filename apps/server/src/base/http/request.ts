@@ -48,7 +48,8 @@ export interface RouteReply {
   readonly retryAfterSeconds?: number;
 }
 
-// 'read' is for what a write reads before slow work: it takes no lock, and the write itself still checks the caller.
+// 'read' is for a GET, and for what a write reads before slow work: it takes no lock, and the write itself still checks
+// the caller. A GET that hands out much or writes asks for 'write'.
 // 'alone' is for a write to the caller's own membership, which other writes of the same person hold shared.
 export type TenantUse = 'read' | 'write' | 'alone';
 
@@ -108,12 +109,14 @@ export interface BoundRoute<R extends Route = Route> {
   readonly handler: RouteHandler<R>;
   readonly prepare?: RoutePreparation<R>;
   readonly sameHost?: boolean;
+  readonly sameOrigin?: boolean;
   readonly challenge?: Challenge;
   readonly errorShape?: ErrorShape;
 }
 
 export interface BindOptions {
   readonly sameHost?: boolean;
+  readonly sameOrigin?: boolean;
   readonly challenge?: Challenge;
   readonly errorShape?: ErrorShape;
 }
@@ -127,6 +130,7 @@ export function bindRoute<R extends Route>(
     route,
     handler,
     ...(options.sameHost === true ? { sameHost: true } : {}),
+    ...(options.sameOrigin === true ? { sameOrigin: true } : {}),
     ...(options.challenge === undefined ? {} : { challenge: options.challenge }),
     ...(options.errorShape === 'oauth' ? { errorShape: 'oauth' as const } : {}),
   };

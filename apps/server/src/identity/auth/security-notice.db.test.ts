@@ -101,7 +101,9 @@ async function change(who: Person, current = PASSWORD, next = CANARY): Promise<n
 }
 
 async function reset({ id }: Person, password = CANARY): Promise<number> {
-  const user = await db.withActor({ kind: 'user', id }, (trx) => lockAccount(trx, id));
+  const user = await db.withActor({ kind: 'user', id }, (trx) =>
+    lockAccount(trx, id, 'kronaut.example.test'),
+  );
   const token = issueResetToken(instance.deps.keys.reset, {
     userId: id,
     passwordHash: user?.passwordHash ?? null,
@@ -281,6 +283,25 @@ describe('what a notice about codes says (AUTH-06)', () => {
       expect(cleared?.text).toContain(messages.factor_cleared_notice_unexpected({}));
     },
   );
+
+  it.each([
+    ['en', en],
+    ['sk', sk],
+    ['cs', cs],
+  ])('mails a new and a removed passkey apart, in %s (AUTH-07)', async (locale, messages) => {
+    const who = await person(locale);
+    await enqueue({ ...notice(who), notice: 'passkey_added' });
+    await enqueue({ ...notice(who), notice: 'passkey_removed' });
+    await work();
+    const textOf = (wanted: string) => sent.find(({ subject }) => subject === wanted)?.text;
+    const added = textOf(messages.passkey_added_notice_subject({}));
+    expect(added).toContain(messages.passkey_added_notice_body({}));
+    expect(added).toContain(messages.passkey_added_notice_unexpected({}));
+    const removed = textOf(messages.passkey_removed_notice_subject({}));
+    expect(removed).toContain(messages.passkey_removed_notice_body({}));
+    expect(removed).toContain(messages.passkey_removed_notice_unexpected({}));
+    for (const { text } of sent) expect(text).not.toMatch(/https?:|@|#/);
+  });
 });
 
 describe('what becomes of a notice (AUTH-05)', () => {

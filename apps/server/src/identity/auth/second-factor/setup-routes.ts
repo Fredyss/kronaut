@@ -86,7 +86,7 @@ async function groundFor(
   wanted: { readonly account: LockedAccount; readonly session: SessionInfo; readonly proof: Proof },
 ): Promise<Ground | Refusal> {
   const { account, session, proof } = wanted;
-  const hasFactor = account.seed !== null;
+  const hasFactor = account.secondFactor !== 'none';
   const until = await setupRightUntil(trx, session.sessionId, { hasFactor, now: ctx.now });
   const typed = proof.password !== '' || proof.code !== undefined;
   if (until !== null && !(hasFactor && typed)) return 'right';
@@ -105,7 +105,7 @@ async function start(
   proof: Proof,
 ): Promise<Started> {
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    const account = await lockForSession(trx, session);
+    const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
     const ground = await groundFor(trx, ctx, deps, { account, session, proof });
     if (typeof ground !== 'string') return { kind: 'refused', refusal: ground };
@@ -125,12 +125,12 @@ async function confirm(
 ): Promise<Confirmed> {
   const { userId, sessionId } = session;
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    const account = await lockForSession(trx, session);
+    const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
     const { now } = ctx;
     const pending = await readSetup(trx, deps.keys.totpSetup, { account, sessionId, now }, setup);
     if (pending === null) return { kind: 'setup_expired' };
-    const hasFactor = account.seed !== null;
+    const hasFactor = account.secondFactor !== 'none';
     const { seed, ground } = pending;
     const allowed =
       ground === 'proof'
@@ -143,8 +143,10 @@ async function confirm(
     if (step === null) return { kind: 'incorrect' };
     const recoveryCodes = await storeFactor(trx, deps, { userId, seed, step });
     seed.fill(0);
-    await endSetupRight(trx, ctx, sessionId, { proven: !hasFactor || ground === 'proof' });
-    const change = hasFactor ? 'second_factor_replaced' : 'second_factor_added';
+    await endSetupRight(trx, ctx, sessionId, {
+      proven: !hasFactor || ground === 'proof' ? 'totp' : null,
+    });
+    const change = account.app !== 'none' ? 'second_factor_replaced' : 'second_factor_added';
     await recordEvent(trx, ctx, { kind: `user.${change}`, userId, detail: {} });
     await enqueueSecurityNotice(trx, { userId, notice: change, queuedAt: now.toString() });
     const renewed = await renewSession(trx, deps.keys.session, session);

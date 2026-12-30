@@ -25,6 +25,8 @@ import { seriesRoutes } from './actors/series/routes.ts';
 import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
+import type { ExportFiles } from './actors/workspace-export/files.ts';
+import { workspaceExportRoutes } from './actors/workspace-export/routes.ts';
 import type { BrokerClient } from './base/broker/client.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
 import type { BoundRoute, RequestContext } from './base/http/request.ts';
@@ -38,6 +40,7 @@ import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
 import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
 import { connectedAgentRoutes } from './identity/auth/oauth/connected/connected-routes.ts';
 import { consentRoutes } from './identity/auth/oauth/consent/consent-routes.ts';
+import { passkeySignInRoutes } from './identity/auth/passkeys/sign-in-routes.ts';
 import { passwordChangeRoutes } from './identity/auth/password-change.ts';
 import { profileRoutes } from './identity/auth/profile-routes.ts';
 import { reauthRoutes } from './identity/auth/reauth.ts';
@@ -78,6 +81,7 @@ export interface ApiRouteDeps {
   readonly store: MediaStore;
   readonly signer: MediaSigner;
   readonly staging: Staging;
+  readonly exportFiles: ExportFiles;
   readonly keyring: Keyring;
   readonly providers: ProviderRegistry;
   readonly cronTasks: readonly CronTask[];
@@ -119,6 +123,7 @@ function accountRoutes(deps: AuthDeps) {
   return [
     ...authRoutes(deps),
     ...signInRoutes(deps),
+    ...passkeySignInRoutes(deps),
     ...reauthRoutes(deps),
     ...profileRoutes(deps),
     ...passwordChangeRoutes(deps),
@@ -148,6 +153,7 @@ export function apiRoutes({
   store,
   signer,
   staging,
+  exportFiles,
   keyring,
   providers,
   cronTasks,
@@ -189,6 +195,7 @@ export function apiRoutes({
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
     ...webhookRoutes({ broker }),
+    ...workspaceExportRoutes(exportFiles),
     ...instanceRoutes({ http, providers, cronTasks, broker }),
     ...channelRoutes({
       db: http.db,

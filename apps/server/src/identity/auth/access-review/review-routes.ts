@@ -83,7 +83,7 @@ export function accessReviewRoutes(deps: AuthDeps): BoundRoute[] {
       const { userId } = session;
       const shown = new Set(body.shown);
       await deps.db.withActor(actorOf(session), async (trx) => {
-        await lockForSession(trx, session);
+        await lockForSession(trx, deps, session);
         await lockSponsor(trx, userId);
         const ctx = underLock(deps, arrived);
         const grants = await sponsoredGrants(trx, userId);

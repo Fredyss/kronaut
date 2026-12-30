@@ -443,6 +443,7 @@
 /** @typedef {{}} Settings_Workspace_Apps_Status_ActiveInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Status_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_TitleInputs */
+/** @typedef {{}} Settings_Workspace_Data_NavInputs */
 /** @typedef {{}} Theme_Option_DarkInputs */
 /** @typedef {{}} Theme_Option_LightInputs */
 /** @typedef {{}} Theme_Option_SystemInputs */
@@ -2257,6 +2258,10 @@ export const settings_workspace_apps_status_misconfigured = /** @type {(inputs: 
 
 export const settings_workspace_apps_title = /** @type {(inputs: Settings_Workspace_Apps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your own network apps`)
+};
+
+export const settings_workspace_data_nav = /** @type {(inputs: Settings_Workspace_Data_NavInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Workspace data`)
 };
 
 export const theme_option_dark = /** @type {(inputs: Theme_Option_DarkInputs) => LocalizedString} */ () => {

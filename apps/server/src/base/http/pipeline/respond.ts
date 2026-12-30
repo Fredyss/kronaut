@@ -1,4 +1,4 @@
-import type { ResponseEncoding } from '@kronaut/contract';
+import type { ResponseEncoding, ZipBody } from '@kronaut/contract';
 import { connectionWaitExpired } from '@kronaut/db';
 import type { Logger } from 'pino';
 import { errorBody, HttpError } from '../errors.ts';
@@ -17,6 +17,13 @@ export function headersFor(requestId: string, hsts: boolean): Headers {
   return headers;
 }
 
+function zipResponse(status: number, file: ZipBody, headers: Headers): Response {
+  headers.set('Content-Type', 'application/zip');
+  headers.set('Content-Length', String(file.bytes));
+  headers.set('Content-Disposition', `attachment; filename="${file.fileName}"`);
+  return new Response(file.stream, { status, headers });
+}
+
 export function respond(
   status: number,
   body: unknown,
@@ -28,6 +35,7 @@ export function respond(
     headers.set('Content-Type', 'text/plain; charset=utf-8');
     return new Response(String(body), { status, headers });
   }
+  if (encoding === 'zip') return zipResponse(status, body as ZipBody, headers);
   headers.set('Content-Type', 'application/json; charset=utf-8');
   return new Response(JSON.stringify(body), { status, headers });
 }

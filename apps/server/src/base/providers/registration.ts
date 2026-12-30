@@ -88,3 +88,7 @@ export function replaceSecretCommandLine(provider: string): string | null {
   const stdin = registrationShape(provider)?.stdin ?? [];
   return stdin.length === 0 ? null : composeLine(stdin, `provider-app replace-secret ${provider}`);
 }
+
+export function removeCommandLine(provider: string): string {
+  return composeLine([], `provider-app remove ${provider}`);
+}

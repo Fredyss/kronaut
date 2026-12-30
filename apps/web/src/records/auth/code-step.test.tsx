@@ -113,6 +113,19 @@ describe('the code step of signing in (AUTH-06)', () => {
     expect(screen.queryByRole('button', { name: 'Use the authenticator app instead' })).toBeNull();
   });
 
+  it('asks for a recovery code when the account has a passkey and no app', async () => {
+    const { codes } = mount(['passkey', 'recovery_code']);
+    await enterPassword();
+    expect(screen.queryByText(/switched off after too many wrong ones/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Use the authenticator app instead' })).toBeNull();
+    send(RECOVERY, 'k7qw-3mzx');
+    await waitFor(() =>
+      expect(codes).toEqual([
+        { challenge: 'kro_chl_1', method: 'recovery_code', code: 'k7qw-3mzx' },
+      ]),
+    );
+  });
+
   it('says who can help when no kind of code works', async () => {
     mount([]);
     await enterPassword();

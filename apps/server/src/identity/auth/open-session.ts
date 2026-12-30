@@ -11,11 +11,10 @@ import { createSession, SESSION_ABSOLUTE_MS, SESSION_COOKIE } from './session.ts
 const NEVER = Temporal.Instant.fromEpochMilliseconds(0);
 const SETUP_WINDOW = { minutes: 15 } as const;
 
-interface Opening {
-  readonly userId: string;
-  readonly method: 'password' | CodeKind;
-  readonly maySetUp?: boolean;
-}
+type Opening = { readonly userId: string; readonly maySetUp?: boolean } & (
+  | { readonly method: 'password' | CodeKind }
+  | { readonly method: 'passkey'; readonly challenge: string }
+);
 
 // Counted as wrong before the password is checked, so parallel guesses can't outrun the count.
 export async function takeAttempt(deps: AuthDeps, attempt: LoginAttempt): Promise<void> {
@@ -46,8 +45,9 @@ export async function openSession(
   trx: TenantDb,
   deps: AuthDeps,
   ctx: RequestContext,
-  { userId, method, maySetUp = false }: Opening,
+  opening: Opening,
 ): Promise<string> {
+  const { userId, method, maySetUp = false } = opening;
   const recovery = method === 'recovery_code';
   const session = await createSession(trx, deps.keys.session, {
     userId,
@@ -56,7 +56,9 @@ export async function openSession(
     reauthenticatedAt: recovery ? NEVER : ctx.now,
     enrolUntil: recovery || maySetUp ? ctx.now.add(SETUP_WINDOW) : null,
   });
-  await recordEvent(trx, ctx, { kind: 'auth.login_succeeded', userId, detail: { method } });
+  const detail =
+    opening.method === 'passkey' ? { method, challenge: opening.challenge } : { method };
+  await recordEvent(trx, ctx, { kind: 'auth.login_succeeded', userId, detail });
   return session.token;
 }
 

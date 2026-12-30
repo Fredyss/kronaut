@@ -4,6 +4,8 @@ import { canonicalJson } from './jcs.ts';
 import { DOC_SCHEMA_V, type DocJson, schemaFor, storedDoc } from './schema.ts';
 
 const MAX_DEPTH = 64;
+// The lookbehind keeps a long run of CRs without an LF from being read again from each of them.
+const CRS_BEFORE_LF = /(?<!\r)\r+\n/g;
 
 interface MutableNode {
   type: string;
@@ -63,14 +65,7 @@ function copyPlain(value: unknown, depth: number, ancestors: Set<object>): unkno
 }
 
 function normalizeText(text: string): string {
-  let current = text;
-  for (;;) {
-    const next = current.replaceAll('\r\n', '\n').normalize('NFC');
-    if (next === current) {
-      return current;
-    }
-    current = next;
-  }
+  return text.replace(CRS_BEFORE_LF, '\n').normalize('NFC');
 }
 
 function normalizeTexts(node: MutableNode): void {

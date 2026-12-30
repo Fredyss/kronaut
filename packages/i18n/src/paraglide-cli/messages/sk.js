@@ -57,9 +57,14 @@
 /** @typedef {{}} Output_ExistsInputs */
 /** @typedef {{}} Owner_Options_RequiredInputs */
 /** @typedef {{}} Partial_ExistsInputs */
-/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Provider_App_ExistsInputs */
+/** @typedef {{ provider: NonNullable<unknown>, list: NonNullable<unknown> }} Provider_App_ChooseInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_ExistsInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_In_UseInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_App_NoneInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_OffInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_SecondInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_Without_SecretInputs */
 /** @typedef {{}} Release_AgainInputs */
@@ -342,17 +347,37 @@ export const partial_exists = /** @type {(inputs: Partial_ExistsInputs) => Local
 	return /** @type {LocalizedString} */ (`existuje súbor .partial z predchádzajúceho exportu; najprv ho odstráňte`)
 };
 
+export const provider_app_choose = /** @type {(inputs: Provider_App_ChooseInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento server má pre ${i?.provider} viac aplikácií: ${i?.list}. Uveďte jednu z nich cez --client-id; nič sa nezmenilo`)
+};
+
 export const provider_app_exists = /** @type {(inputs: Provider_App_ExistsInputs) => LocalizedString} */ (i) => {
-	if (i?.provider === "bluesky") return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} je už zaregistrovaná: ${i?.id}`);
-	return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} je už zaregistrovaná: ${i?.id}; tajný kľúč vymeníte príkazom provider-app replace-secret ${i?.provider}`)
+	if (i?.provider === "bluesky") return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} je už zaregistrovaná: ${i?.id}; ak ju chcete zaregistrovať znova, najprv spustite provider-app remove ${i?.provider} --client-id ${i?.clientId}`);
+	return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} je už zaregistrovaná: ${i?.id}; tajný kľúč vymeníte príkazom provider-app replace-secret ${i?.provider} --client-id ${i?.clientId}, a ak ju chcete zaregistrovať znova, najprv spustite provider-app remove ${i?.provider} --client-id ${i?.clientId}`)
+};
+
+export const provider_app_in_use = /** @type {(inputs: Provider_App_In_UseInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`k aplikácii ${i?.clientId} pre ${i?.provider} patrí kanál, preto ju nemožno odstrániť; nič sa nezmenilo`)
 };
 
 export const provider_app_missing = /** @type {(inputs: Provider_App_MissingInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`na tomto serveri nie je zaregistrovaná žiadna aktívna aplikácia pre ${i?.provider}`)
 };
 
+export const provider_app_none = /** @type {(inputs: Provider_App_NoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`taká aplikácia pre ${i?.provider} nie je na tomto serveri zaregistrovaná`)
+};
+
 export const provider_app_not_found = /** @type {(inputs: Provider_App_Not_FoundInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`žiadna aplikácia siete nemá toto id`)
+};
+
+export const provider_app_off = /** @type {(inputs: Provider_App_OffInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`aplikácia ${i?.clientId} pre ${i?.provider} je vypnutá; ak ju chcete zaregistrovať znova, najprv spustite provider-app remove ${i?.provider} --client-id ${i?.clientId}`)
+};
+
+export const provider_app_second = /** @type {(inputs: Provider_App_SecondInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`aplikácia ${i?.clientId} pre ${i?.provider} je aktívna a pri dvoch aktívnych aplikáciách by sa nikto nemohol pripojiť; nič sa nezmenilo. Ak je ${i?.clientId} nesprávna aplikácia, najprv ju odstráňte. Inak znova pripojte kanály druhej aplikácie; nové pripojenie použije ${i?.clientId}`)
 };
 
 export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInputs) => LocalizedString} */ () => {

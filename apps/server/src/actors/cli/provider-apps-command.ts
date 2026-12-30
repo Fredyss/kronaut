@@ -4,6 +4,7 @@ import { parseBaseUrl, parseUuid, requireEnv } from '../../base/config/env.ts';
 import { cliRegistration, type StdinShape } from '../../base/providers/registration.ts';
 import { keyring, positionals, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';
+import { removeApp } from './provider-app-remove.ts';
 import { replaceAppSecret } from './provider-app-secret.ts';
 import type { AppSecrets, ProviderAppCommandDeps } from './provider-app-store.ts';
 import {
@@ -116,19 +117,27 @@ async function registerWithSecrets(
   process.stdout.write(`${id}\n`);
 }
 
-async function registerCommand(args: readonly string[]): Promise<void> {
+function oneProvider(args: readonly string[]) {
+  const [provider, ...extra] = args;
+  if (provider === undefined || extra.length > 0)
+    throw new UsageError((m) => m.expected_one_provider({}));
+  const registration = cliRegistration(provider);
+  if (registration === undefined) throw new UsageError((m) => m.provider_unsupported({}));
+  return { provider, registration };
+}
+
+function providerAndClientId(args: readonly string[]) {
   const { values, positionals: names } = parseArgs({
     args: [...args],
     strict: true,
     allowPositionals: true,
     options: { 'client-id': { type: 'string' } },
   });
-  const [provider, ...extra] = names;
-  if (provider === undefined || extra.length > 0)
-    throw new UsageError((m) => m.expected_one_provider({}));
-  const clientId = values['client-id']?.trim();
-  const registration = cliRegistration(provider);
-  if (registration === undefined) throw new UsageError((m) => m.provider_unsupported({}));
+  return { ...oneProvider(names), clientId: values['client-id']?.trim() };
+}
+
+async function registerCommand(args: readonly string[]): Promise<void> {
+  const { provider, registration, clientId } = providerAndClientId(args);
   if (registration.kind === 'client_secret') {
     await registerWithSecrets(provider, clientId, registration);
     return;
@@ -137,18 +146,20 @@ async function registerCommand(args: readonly string[]): Promise<void> {
   await registerWithoutSecrets(provider);
 }
 
+async function removeCommand(args: readonly string[]): Promise<void> {
+  const { provider, clientId } = providerAndClientId(args);
+  const id = await withOperator((deps) => removeApp(deps, provider, clientId));
+  process.stdout.write(`${id}\n`);
+}
+
 async function replaceSecretCommand(args: readonly string[]): Promise<void> {
-  const [provider, ...extra] = args;
-  if (provider === undefined || extra.length > 0)
-    throw new UsageError((m) => m.expected_one_provider({}));
-  const registration = cliRegistration(provider);
-  if (registration === undefined) throw new UsageError((m) => m.provider_unsupported({}));
+  const { provider, registration, clientId } = providerAndClientId(args);
   if (registration.kind !== 'client_secret')
     throw new UsageError((m) => m.provider_without_secret({ provider }));
   const secrets = await readStdinSecrets(registration.stdin);
   const ring = keyring();
   const id = await withOperator((deps) =>
-    replaceAppSecret({ ...deps, keyring: ring }, provider, secrets),
+    replaceAppSecret({ ...deps, keyring: ring }, provider, secrets, clientId),
   );
   process.stdout.write(`${id}\n`);
 }
@@ -174,6 +185,10 @@ export async function providerAppCommand(args: readonly string[]): Promise<void>
   }
   if (sub === 'replace-secret') {
     await replaceSecretCommand(rest);
+    return;
+  }
+  if (sub === 'remove') {
+    await removeCommand(rest);
     return;
   }
   if (sub === 'key') {

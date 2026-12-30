@@ -29,7 +29,7 @@ const ProofBody = z.object({
 });
 
 const COUNTED =
-  'Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.';
+  'Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.';
 
 const removeRoute = defineRoute({
   id: 'auth.totp_remove',
@@ -60,22 +60,33 @@ const renewRoute = defineRoute({
   tags: ['auth'],
 });
 
+type Needs = 'app' | 'secondFactor';
+
+const MISSING: Readonly<Record<Needs, string>> = {
+  app: 'The account has no authenticator app.',
+  secondFactor: 'The account has no second factor.',
+};
+
 type Change<T> = (trx: TenantDb, ctx: RequestContext) => Promise<T>;
 
 async function proven<T>(
   deps: AuthDeps,
   arrived: RequestContext,
-  { session, proof }: { readonly session: SessionInfo; readonly proof: Proof },
+  {
+    session,
+    proof,
+    needs,
+  }: { readonly session: SessionInfo; readonly proof: Proof; readonly needs: Needs },
   change: Change<T>,
 ): Promise<T> {
   const result = await oneProofAtATime(session.userId, () =>
     deps.db.withActor(
       actorOf(session),
       async (trx): Promise<{ readonly refusal: Refusal } | { readonly done: T }> => {
-        const account = await lockForSession(trx, session);
+        const account = await lockForSession(trx, deps, session);
         const ctx = underLock(deps, arrived);
-        if (account.seed === null) {
-          throw new HttpError('conflict', 'The account has no second factor.');
+        if (account[needs] === 'none') {
+          throw new HttpError('conflict', MISSING[needs]);
         }
         const refusal = await refuseProof(trx, ctx, deps, { account, session, proof });
         return refusal === null ? { done: await change(trx, ctx) } : { refusal };
@@ -96,15 +107,20 @@ function bindRemove(deps: AuthDeps) {
   return bindRoute(removeRoute, async ({ body }, arrived) => {
     const session = requireSession(arrived);
     const { userId, sessionId } = session;
-    const removed = await proven(deps, arrived, { session, proof: body }, async (trx, ctx) => {
-      if (await mustKeepIt(trx, deps, userId)) return null;
-      await deleteFactor(trx, deps, userId);
-      await endSetupRight(trx, ctx, sessionId, { proven: false });
-      await recordEvent(trx, ctx, { kind: 'user.second_factor_removed', userId, detail: {} });
-      const queuedAt = ctx.now.toString();
-      await enqueueSecurityNotice(trx, { userId, notice: 'second_factor_removed', queuedAt });
-      return await renewSession(trx, deps.keys.session, session);
-    });
+    const removed = await proven(
+      deps,
+      arrived,
+      { session, proof: body, needs: 'app' },
+      async (trx, ctx) => {
+        if (await mustKeepIt(trx, deps, userId)) return null;
+        await deleteFactor(trx, deps, userId);
+        await endSetupRight(trx, ctx, sessionId, { proven: null });
+        await recordEvent(trx, ctx, { kind: 'user.second_factor_removed', userId, detail: {} });
+        const queuedAt = ctx.now.toString();
+        await enqueueSecurityNotice(trx, { userId, notice: 'second_factor_removed', queuedAt });
+        return await renewSession(trx, deps.keys.session, session);
+      },
+    );
     if (removed !== null) {
       setRenewedCookie(arrived, removed);
       return { body: undefined };
@@ -122,7 +138,7 @@ function bindRenew(deps: AuthDeps) {
     const recoveryCodes = await proven(
       deps,
       arrived,
-      { session, proof: body },
+      { session, proof: body, needs: 'secondFactor' },
       async (trx, ctx) => {
         const codes = await replaceRecoveryCodes(trx, deps, userId);
         await recordEvent(trx, ctx, { kind: 'user.recovery_codes_renewed', userId, detail: {} });
