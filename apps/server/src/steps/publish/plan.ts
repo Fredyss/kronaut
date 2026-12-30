@@ -29,6 +29,7 @@ export type RefreshResult = 'refreshed' | 'later' | 'lost' | 'rejected' | 'app';
 export type RunResult =
   | {
       readonly kind: 'published';
+      readonly liveAt: Temporal.Instant;
       readonly remoteId: string;
       readonly url?: string;
       readonly anchor?: ItemAnchor;
@@ -47,6 +48,8 @@ export interface Plan {
   readonly outcome: AttemptOutcome;
   readonly runAt?: Temporal.Instant;
   readonly deadlineAt?: Temporal.Instant;
+  // When the broker recorded the part as live, which can be long before the app reads it.
+  readonly liveAt?: Temporal.Instant;
   readonly remoteId?: string;
   readonly remoteUrl?: string;
   readonly anchor?: ItemAnchor;
@@ -260,6 +263,7 @@ export function plan(result: RunResult, facts: PlanFacts): Plan {
         state: 'published',
         reason: null,
         outcome: 'ok',
+        liveAt: result.liveAt,
         remoteId: result.remoteId,
         ...(result.url === undefined ? {} : { remoteUrl: result.url }),
         ...(result.anchor === undefined ? {} : { anchor: result.anchor }),

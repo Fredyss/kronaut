@@ -238,7 +238,7 @@ The engine publishes a destination's items one at a time, in position order, one
 - An unconfirmed middle item stops the chain and moves the destination to `unconfirmed`.
 - A later item that fails moves the destination to `failed/thread_incomplete`; it keeps the main post's link, and send again resumes from the first unconfirmed item.
 - Each claim sends one item, with `publish_attempts.item_position` set and only that item marked `sending` at its write-ahead. `input.items` holds that item, `input.chain` the parts before it that the send records call live (`{position, role, remoteId, anchor}`), and `input.state` this part's own working state. A `comment` item takes its step effects from `comment.steps`.
-- A confirmed item records its `remote_id`, `remote_url`, `anchor` and `reply_to_remote_id` (the previous confirmed item's remote id; null for `main`). The broker empties the part's working state. Confirming `main` sets the destination's `remote_id`, `remote_url` and `published_at`; later items never overwrite them.
+- A confirmed item records its `remote_id`, `remote_url`, `anchor` and `reply_to_remote_id` (the previous confirmed item's remote id; null for `main`). The broker empties the part's working state. Confirming `main` sets the destination's `remote_id`, `remote_url` and `published_at`; later items never overwrite them. `published_at` and `confirmed_at` are the `settled_at` of the [send record](#send-record), so they stay right when the app reads the record late. A part that a check found counts from the check, because not every network says when a post went live.
 - While items are left, the destination goes to `retry_wait/chain_next` with `run_at = now` and `attempt_count = 0`, and is enqueued at once (an item with a delay waits first, see [Delays](#delays)); the next claim is counted, so each item gets at most 6 sends. A `pending` item's give-up clock starts at that item's latest counted attempt. After the last item it goes to `published`. A late confirmation on an `unconfirmed` destination confirms the item and leaves the destination `unconfirmed`, since `unconfirmed → retry_wait` is not a transition.
 - Once `main` is confirmed, neither the claim's late check nor `deadline_at` in retry planning (publish, verify, reaper) applies until the first delayed item: the chain up to there runs past the deadline.
 - Any `failed` outcome on a later item, including `attempts_exhausted` and a claim-time failure such as `preflight_invalid`, marks that item `failed` and gives `failed/thread_incomplete`; the items after it stay `pending`. The `destination.failed` payload then carries `failed_item_position`. Everything else plans as for a single post.
@@ -253,8 +253,8 @@ When an item is confirmed and another is left:
 
 | Next item | Destination | `run_at` | `deadline_at` |
 |---|---|---|---|
-| has a delay | `retry_wait/part_waiting` | confirmed + delay | `run_at` + 6 h |
-| no delay, but an item between `main` and it had one | `retry_wait/chain_next` | now | now + 6 h |
+| has a delay | `retry_wait/part_waiting` | `settled_at` of the part before it + delay | `run_at` + 6 h |
+| no delay, but an item between `main` and it had one | `retry_wait/chain_next` | `settled_at` of the part before it | `run_at` + 6 h |
 | no delay up to here | `retry_wait/chain_next` | now | unchanged, and not checked |
 
 - **Only items that go out count.** A `skipped` item and its delay are ignored.

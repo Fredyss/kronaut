@@ -1,5 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
+import { permanent } from '../_kit/failure.ts';
 import { assertPublicSendOrder, egressError } from '../_kit/testing.ts';
 import { youtubeManifest } from './manifest.ts';
 import {
@@ -117,6 +118,14 @@ describe('youtube publish', () => {
     expect(calls[1]?.headers['Content-Range']).toBe('bytes 0-9/10');
     expect(checkpoints).toEqual([sent, done]);
     assertPublicSendOrder(events, youtubeManifest);
+  });
+
+  it('reads the file of a resumed upload before the send starts again', async () => {
+    const read = () => Promise.reject(permanent('file_changed'));
+    const { error, events, calls } = await publish([], { state: sent, read });
+    expect(error).toEqual({ kind: 'permanent', code: 'file_changed' });
+    expect(events).toEqual([]);
+    expect(calls).toEqual([]);
   });
 
   it('finishes without sending when the status query says the upload completed', async () => {

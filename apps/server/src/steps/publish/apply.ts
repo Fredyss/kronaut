@@ -7,7 +7,7 @@ import {
   enqueueVerify,
 } from '../../infrastructure/jobs/destination-jobs.ts';
 import { seedPulls } from '../../records/analytics/seed.ts';
-import { type ChainStep, chainStep, settleChainItems } from './chain-step.ts';
+import { type ChainStep, chainStep, liveAtOf, settleChainItems } from './chain-step.ts';
 import type { Plan } from './plan.ts';
 import { stopWaitingPart } from './stop-waiting.ts';
 import {
@@ -28,7 +28,7 @@ function mainPostSet({ confirm, item }: ChainStep): DestinationUpdate {
   return {
     remote_id: confirm.remoteId ?? null,
     remote_url: confirm.remoteUrl ?? null,
-    published_at: sql<Date>`now()`,
+    published_at: toDate(liveAtOf(confirm)),
   };
 }
 

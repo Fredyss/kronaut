@@ -1,4 +1,5 @@
 import type { StateReason } from '@kronaut/core';
+import { Temporal } from 'temporal-polyfill';
 import type { BrokerAnswer } from '../../base/broker/actions.ts';
 import { errorOf, type ProviderFault } from '../../base/broker/provider-fault.ts';
 import type { SendRow } from '../../records/sends/read.ts';
@@ -154,6 +155,10 @@ function published(part: SendRow, facts: PlanFacts): Plan {
   return plan(
     {
       kind: 'published',
+      liveAt:
+        part.settled_at === null
+          ? facts.now
+          : Temporal.Instant.fromEpochMilliseconds(part.settled_at.getTime()),
       remoteId: part.remote_id,
       ...(part.remote_url === null ? {} : { url: part.remote_url }),
       ...(anchor === undefined ? {} : { anchor }),

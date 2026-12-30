@@ -109,8 +109,8 @@ export async function publishVideo(ctx: PublishContext, input: Input): Promise<P
   const initial = stateOf(input.state);
   if (initial.videoId !== undefined) return { kind: 'published', ...watch(initial.videoId) };
   const metadata = metadataOf(input.settings, video);
-  if (initial.sentAt !== undefined) await ctx.step('upload_video');
   const bytes = await ctx.media.read(video.ref.id);
+  if (initial.sentAt !== undefined) await ctx.step('upload_video');
   const upload: Upload = { ctx, token: input.credentials.accessToken, total: bytes.byteLength };
   const opened = await open(upload, initial, metadata);
   if (typeof opened === 'string') return completed(ctx, initial, opened);

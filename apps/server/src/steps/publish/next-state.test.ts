@@ -248,4 +248,10 @@ describe('an answer never outweighs the record (PUB-01)', () => {
   it('publishes a live part, whatever was answered', () => {
     for (const answer of answers) expect(next(confirmed(), answer).state).toBe('published');
   });
+
+  it('says when a live part went live, and takes now when the record has no time', () => {
+    const settled_at = new Date(NOW.epochMilliseconds - 3_600_000);
+    expect(next(confirmed({ settled_at })).liveAt).toEqual(NOW.subtract({ hours: 1 }));
+    expect(next(confirmed()).liveAt).toEqual(NOW);
+  });
 });

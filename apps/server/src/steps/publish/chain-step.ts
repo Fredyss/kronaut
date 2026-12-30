@@ -1,4 +1,4 @@
-import { lateLimitOf, type StateReason } from '@kronaut/core';
+import { lateLimitOf, type StateReason, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
@@ -25,6 +25,11 @@ function selectDestination(trx: TenantDb, job: DestinationJob) {
 
 type DestinationRow = Awaited<ReturnType<typeof selectDestination>>;
 
+export function liveAtOf({ liveAt }: Plan): Temporal.Instant {
+  if (liveAt === undefined) throw new Error('a live part has no time');
+  return liveAt;
+}
+
 function continued(
   planned: Plan,
   dest: DestinationRow,
@@ -39,12 +44,16 @@ function continued(
       outcome: planned.outcome,
     };
   }
-  const now = Temporal.Instant.fromEpochMilliseconds(dest.now.getTime());
   const { outcome } = planned;
   if (!isTimed(rows, next.position)) {
-    return { state: 'retry_wait', reason: 'chain_next', outcome, runAt: now };
+    return {
+      state: 'retry_wait',
+      reason: 'chain_next',
+      outcome,
+      runAt: Temporal.Instant.fromEpochMilliseconds(dest.now.getTime()),
+    };
   }
-  const runAt = now.add({ minutes: next.delay_minutes ?? 0 });
+  const runAt = liveAtOf(planned).add({ minutes: next.delay_minutes ?? 0 });
   return {
     state: 'retry_wait',
     reason: next.delay_minutes === null ? 'chain_next' : 'part_waiting',
@@ -154,6 +163,7 @@ export async function settleChainItems(
     .where('destination_id', '=', job.id);
   if (confirm !== undefined) {
     if (item === undefined) return;
+    const liveAt = toDate(liveAtOf(confirm));
     await items
       .set({
         state: 'confirmed',
@@ -161,8 +171,8 @@ export async function settleChainItems(
         remote_url: confirm.remoteUrl ?? null,
         anchor: confirm.anchor === undefined ? null : jsonb(confirm.anchor),
         reply_to_remote_id: step.parentRemoteId,
-        send_started_at: sql<Date>`coalesce(send_started_at, now())`,
-        confirmed_at: sql<Date>`now()`,
+        send_started_at: sql<Date>`coalesce(send_started_at, ${liveAt})`,
+        confirmed_at: liveAt,
       })
       .where('position', '=', item.position)
       .execute();
