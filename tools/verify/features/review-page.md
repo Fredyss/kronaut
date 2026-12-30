@@ -7,6 +7,7 @@
 - On a deciding link: the email-code step, then Approve, Reject or Ask for changes, with a note when the approval policy keeps reviewers out, when the link's creator asked for the approval or already approved, and when the approval covers settings the page doesn't show.
 - What an open request binds: the scheduled time and how far it may move, and the text with the channel's signature.
 - Comments on a link that allows them, and the language switch.
+- Erasing the reviewer, as an owner or admin: what goes and stays, and the link afterwards.
 
 ## How a user gets there
 
@@ -18,9 +19,10 @@
 - Sends a comment and sees it listed.
 - Switches the page to Slovak.
 - Opens the post page as the owner and sees the same delay.
+- Erases the reviewer under **Settings › Review links** and sees the link without a name.
 
 ## Gotchas
 
 - The verify instance sends no mail, so the drive can't make a deciding link: deciding needs working mail and an emailed code. The page test in `apps/web/src/views/review/` covers the code step and the decision.
 - A link's token is shown once, in the create response; the drive keeps it per run.
-- The page shares the browser with the owner's session; it never reads it.
+- The review page shares the browser with the owner's session; it never reads it. Erasing needs a password confirmed within 10 minutes: on an instance launched earlier the drive stops at the password dialog.

@@ -1,14 +1,16 @@
 import { access, readFile } from 'node:fs/promises';
-import { type DeletionKind, parseLine } from './lines.ts';
-import { isErrno, type LogHead } from './log.ts';
+import { parseLine } from './lines.ts';
+import { isErrno, type LogHead, type ReviewerEntry, type WorkspaceEntry } from './log.ts';
 
-export interface LoggedDeletion {
+interface Written {
   readonly id: string;
   readonly at: string;
-  readonly kind: DeletionKind;
-  readonly workspaceId: string;
-  readonly confirmed: boolean;
 }
+
+type Confirmed = Written & { readonly confirmed: boolean };
+
+export type LoggedDeletion = WorkspaceEntry & Confirmed;
+export type LoggedErasure = ReviewerEntry & Confirmed;
 
 export interface UnreadableLine {
   readonly path: string;
@@ -17,13 +19,13 @@ export interface UnreadableLine {
 
 export interface ReadLogs {
   readonly heads: readonly LogHead[];
-  readonly entries: readonly LoggedDeletion[];
+  readonly entries: readonly (LoggedDeletion | LoggedErasure)[];
   readonly unreadable: readonly UnreadableLine[];
 }
 
 interface Collected {
   readonly heads: LogHead[];
-  readonly entries: Map<string, Omit<LoggedDeletion, 'confirmed'>>;
+  readonly entries: Map<string, (WorkspaceEntry | ReviewerEntry) & Written>;
   readonly confirmed: Set<string>;
   readonly aborted: Set<string>;
   readonly unreadable: UnreadableLine[];
@@ -37,8 +39,8 @@ function collect(into: Collected, path: string, text: string): void {
     else if ('log' in line)
       into.heads.push({ id: line.log, afterImport: line.afterImport === true });
     else if ('entry' in line) {
-      const { entry: id, at, kind, workspaceId } = line;
-      if (!into.entries.has(id)) into.entries.set(id, { id, at, kind, workspaceId });
+      const { entry: id, ...rest } = line;
+      if (!into.entries.has(id)) into.entries.set(id, { id, ...rest });
     } else if ('confirms' in line) into.confirmed.add(line.confirms);
     else into.aborted.add(line.aborts);
   }

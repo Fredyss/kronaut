@@ -376,6 +376,7 @@ INSERT INTO expected_definer VALUES
   ('sweep_deletable_workspaces(integer)', true, false),
   ('purge_workspace_audit(uuid,integer)', true, false),
   ('delete_workspace(uuid)', true, false),
+  ('erase_reviewer(text)', true, false),
   ('instance_set_deletion_log(uuid)', true, false),
   ('list_pending_deletions()', false, true),
   ('purge_instance_retention(integer)', true, false),

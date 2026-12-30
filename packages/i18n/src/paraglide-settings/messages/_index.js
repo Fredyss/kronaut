@@ -105,6 +105,19 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Email_FailuresInputs */
 /** @typedef {{}} Settings_Email_Failures_HintInputs */
 /** @typedef {{}} Settings_Email_TitleInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_BackupsInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_ConfirmInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_LinksInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_MoreInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_New_LinkInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_No_TextInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_OpenInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_PasswordInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Erase_Reviewer_PostsInputs */
+/** @typedef {{ who: NonNullable<unknown> }} Settings_Erase_Reviewer_TitleInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_TypedInputs */
+/** @typedef {{}} Settings_Erase_Reviewer_VotesInputs */
 /** @typedef {{}} Settings_Feed_ActiveInputs */
 /** @typedef {{}} Settings_Feed_AddInputs */
 /** @typedef {{}} Settings_Feed_CancelInputs */
@@ -230,10 +243,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Review_Links_Can_Decide_OnlyInputs */
 /** @typedef {{}} Settings_Review_Links_EmptyInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_EndedInputs */
+/** @typedef {{}} Settings_Review_Links_ErasedInputs */
 /** @typedef {{}} Settings_Review_Links_ExpiredInputs */
 /** @typedef {{}} Settings_Review_Links_IntroInputs */
 /** @typedef {{}} Settings_Review_Links_KeepInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Last_OpenedInputs */
+/** @typedef {{}} Settings_Review_Links_MoreInputs */
 /** @typedef {{}} Settings_Review_Links_Never_OpenedInputs */
 /** @typedef {{}} Settings_Review_Links_Not_AllowedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Settings_Review_Links_PostsInputs */
@@ -2030,6 +2045,204 @@ export const settings_email_title = /** @type {((inputs?: Settings_Email_TitleIn
 	if (locale === "sk") return __sk.settings_email_title(inputs)
 	if (locale === "cs") return __cs.settings_email_title(inputs)
 	return __en.settings_email_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Backups of the server keep the name and address until they rotate out. A finished export ends now, and one being made starts over." |
+*
+* @param {Settings_Erase_Reviewer_BackupsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_backups = /** @type {((inputs?: Settings_Erase_Reviewer_BackupsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_BackupsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_backups(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_backups(inputs)
+	return __en.settings_erase_reviewer_backups(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Erase reviewer" |
+*
+* @param {Settings_Erase_Reviewer_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_confirm = /** @type {((inputs?: Settings_Erase_Reviewer_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_confirm(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_confirm(inputs)
+	return __en.settings_erase_reviewer_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The reviewer is erased" |
+*
+* @param {Settings_Erase_Reviewer_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_done = /** @type {((inputs?: Settings_Erase_Reviewer_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_done(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_done(inputs)
+	return __en.settings_erase_reviewer_done(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "Their review link stops working. Their name and address are removed from it, and from their comments and decisions. You can't undo this." |
+* | * | "All {count} review links to this address stop working. The name and address are removed from them, and from this reviewer's comments and decisions. You can't..." |
+*
+* @param {Settings_Erase_Reviewer_LinksInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_links = /** @type {((inputs: Settings_Erase_Reviewer_LinksInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_LinksInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_links(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_links(inputs)
+	return __en.settings_erase_reviewer_links(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "and {count} more" |
+* | * | "and {count} more" |
+*
+* @param {Settings_Erase_Reviewer_MoreInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_more = /** @type {((inputs: Settings_Erase_Reviewer_MoreInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_MoreInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_more(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_more(inputs)
+	return __en.settings_erase_reviewer_more(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Someone just made a new link for this reviewer. Try again to erase it too." |
+*
+* @param {Settings_Erase_Reviewer_New_LinkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_new_link = /** @type {((inputs?: Settings_Erase_Reviewer_New_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_New_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_new_link(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_new_link(inputs)
+	return __en.settings_erase_reviewer_new_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Post without text" |
+*
+* @param {Settings_Erase_Reviewer_No_TextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_no_text = /** @type {((inputs?: Settings_Erase_Reviewer_No_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_No_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_no_text(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_no_text(inputs)
+	return __en.settings_erase_reviewer_no_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Erase this reviewer" |
+*
+* @param {Settings_Erase_Reviewer_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_open = /** @type {((inputs?: Settings_Erase_Reviewer_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_open(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_open(inputs)
+	return __en.settings_erase_reviewer_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Erasing a reviewer needs your password." |
+*
+* @param {Settings_Erase_Reviewer_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_password = /** @type {((inputs?: Settings_Erase_Reviewer_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_password(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_password(inputs)
+	return __en.settings_erase_reviewer_password(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} scheduled post still goes out on an approval from this reviewer. Cancel it if you don't want that:" |
+* | * | "{count} scheduled posts still go out on an approval from this reviewer. Cancel them if you don't want that:" |
+*
+* @param {Settings_Erase_Reviewer_PostsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_posts = /** @type {((inputs: Settings_Erase_Reviewer_PostsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_PostsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_posts(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_posts(inputs)
+	return __en.settings_erase_reviewer_posts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Erase {who}?" |
+*
+* @param {Settings_Erase_Reviewer_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_title = /** @type {((inputs: Settings_Erase_Reviewer_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_title(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_title(inputs)
+	return __en.settings_erase_reviewer_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "What people wrote in posts and comments isn't searched, so a name in there stays. Other workspaces decide about their own links." |
+*
+* @param {Settings_Erase_Reviewer_TypedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_typed = /** @type {((inputs?: Settings_Erase_Reviewer_TypedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_TypedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_typed(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_typed(inputs)
+	return __en.settings_erase_reviewer_typed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Their approvals on open requests stop counting. Finished approvals stay, without saying who gave them." |
+*
+* @param {Settings_Erase_Reviewer_VotesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_erase_reviewer_votes = /** @type {((inputs?: Settings_Erase_Reviewer_VotesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Erase_Reviewer_VotesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_erase_reviewer_votes(inputs)
+	if (locale === "cs") return __cs.settings_erase_reviewer_votes(inputs)
+	return __en.settings_erase_reviewer_votes(inputs)
 });
 /**
 * | output |
@@ -3918,6 +4131,21 @@ export const settings_review_links_ended = /** @type {((inputs: Settings_Review_
 /**
 * | output |
 * | --- |
+* | "Erased reviewer" |
+*
+* @param {Settings_Review_Links_ErasedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_erased = /** @type {((inputs?: Settings_Review_Links_ErasedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_ErasedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_erased(inputs)
+	if (locale === "cs") return __cs.settings_review_links_erased(inputs)
+	return __en.settings_review_links_erased(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Expired" |
 *
 * @param {Settings_Review_Links_ExpiredInputs} inputs
@@ -3974,6 +4202,21 @@ export const settings_review_links_last_opened = /** @type {((inputs: Settings_R
 	if (locale === "sk") return __sk.settings_review_links_last_opened(inputs)
 	if (locale === "cs") return __cs.settings_review_links_last_opened(inputs)
 	return __en.settings_review_links_last_opened(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Load more" |
+*
+* @param {Settings_Review_Links_MoreInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_more = /** @type {((inputs?: Settings_Review_Links_MoreInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_MoreInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_more(inputs)
+	if (locale === "cs") return __cs.settings_review_links_more(inputs)
+	return __en.settings_review_links_more(inputs)
 });
 /**
 * | output |

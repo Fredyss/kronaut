@@ -440,6 +440,51 @@
   "settings_review_links_keep": "Ponechať",
   "settings_review_links_revoked_toast": "Odkaz pre {who} je zrušený",
   "settings_review_links_ended": "Platnosť skončila {when}",
+  "settings_review_links_more": "Načítať ďalšie",
+  "settings_review_links_erased": "Vymazaný recenzent",
+  "settings_erase_reviewer_open": "Vymazať recenzenta",
+  "settings_erase_reviewer_title": "Vymazať {who}?",
+  "settings_erase_reviewer_links": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Odkaz na posúdenie prestane fungovať. Meno a adresa z neho zmiznú, aj z komentárov a rozhodnutí tohto recenzenta. Nedá sa to vrátiť.",
+        "countPlural=few": "Všetky {count} odkazy na posúdenie pre túto adresu prestanú fungovať. Meno a adresa z nich zmiznú, aj z komentárov a rozhodnutí tohto recenzenta. Nedá sa to vrátiť.",
+        "countPlural=*": "Všetkých {count} odkazov na posúdenie pre túto adresu prestane fungovať. Meno a adresa z nich zmiznú, aj z komentárov a rozhodnutí tohto recenzenta. Nedá sa to vrátiť."
+      }
+    }
+  ],
+  "settings_erase_reviewer_votes": "Jeho schválenia otvorených žiadostí sa prestanú počítať. Dokončené schválenia ostanú, len bez údaja, kto ich dal.",
+  "settings_erase_reviewer_typed": "Texty príspevkov a komentárov sa neprehľadávajú, takže meno napísané v nich ostane. O svojich odkazoch rozhodujú iné pracovné priestory samy.",
+  "settings_erase_reviewer_backups": "V zálohách servera meno a adresa ostanú, kým ich nenahradia novšie. Hotový export sa hneď ukončí a rozpracovaný sa začne vytvárať odznova.",
+  "settings_erase_reviewer_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} naplánovaný príspevok sa aj tak zverejní na základe schválenia od tohto recenzenta. Ak to nechcete, zrušte ho:",
+        "countPlural=few": "{count} naplánované príspevky sa aj tak zverejnia na základe schválenia od tohto recenzenta. Ak to nechcete, zrušte ich:",
+        "countPlural=*": "{count} naplánovaných príspevkov sa aj tak zverejní na základe schválenia od tohto recenzenta. Ak to nechcete, zrušte ich:"
+      }
+    }
+  ],
+  "settings_erase_reviewer_no_text": "Príspevok bez textu",
+  "settings_erase_reviewer_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "a ešte {count}",
+        "countPlural=few": "a ešte {count}",
+        "countPlural=*": "a ešte {count}"
+      }
+    }
+  ],
+  "settings_erase_reviewer_confirm": "Vymazať",
+  "settings_erase_reviewer_password": "Na vymazanie recenzenta treba zadať heslo.",
+  "settings_erase_reviewer_new_link": "Niekto práve vytvoril pre tohto recenzenta nový odkaz. Skúste to znova, aby sa vymazal aj ten.",
+  "settings_erase_reviewer_done": "Recenzent je vymazaný",
   "settings_style_open": "Štýl",
   "settings_style_open_of": "Štýl značky {name}",
   "settings_style_title": "Štýl značky {name}",

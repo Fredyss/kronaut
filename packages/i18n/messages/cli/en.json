@@ -165,6 +165,8 @@
   "deletions_back": "Open, but the deletion log says otherwise:",
   "deletions_back_deleted": "{id}, deleted on {date}",
   "deletions_back_requested": "{id}, deletion requested on {date}",
+  "deletions_reviewers": "Erased reviewers who are back. An owner or admin of the workspace erases them again under Settings → Review links:",
+  "deletions_reviewer": "{address} in {id}, erased on {date}",
   "deletions_repeat": "To repeat them after a restore, run these in this order. Each one says what it would do until you add --yes:",
   "deletions_log_incomplete": "The deletion log on this server does not go back to the first deletion. Earlier ones may stand only in the copy next to the backups: add --file <backup dir>/{file}",
   "deletions_line_unreadable": "{path}: line {line} cannot be read",

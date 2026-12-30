@@ -131,6 +131,48 @@ describe('kronaut deletions list', () => {
     expect(out).not.toContain(LOG_IS_NEW);
   });
 
+  it('names an erased reviewer who is back, by the address that came back', async () => {
+    const add = async (address: string) => {
+      const [row] = await exports.db.withTenant(
+        tenant.workspaceId,
+        { kind: 'user', id: tenant.userId },
+        async (trx) =>
+          (
+            await sql<{ id: string }>`
+            insert into review_links (workspace_id, token_hash, invitee_email, invitee_email_normalized, expires_at, created_by)
+            values (${tenant.workspaceId}, sha256(${address + count}::bytea), ${address}, ${address},
+                    now() + interval '1 day', ${tenant.userId}) returning id`.execute(trx)
+          ).rows,
+      );
+      return row?.id ?? '';
+    };
+    const back = await add('back@outside.test');
+    await add('never-erased@outside.test');
+    const erased = await add('gone@outside.test');
+    await exports.db.withTenant(
+      tenant.workspaceId,
+      { kind: 'user', id: tenant.userId },
+      async (trx) => {
+        await sql`update review_links set revoked_at = now(), revoked_by = ${tenant.userId} where id = ${erased}`.execute(
+          trx,
+        );
+        await sql`select erase_reviewer('gone@outside.test')`.execute(trx);
+      },
+    );
+    await log.logged((record) =>
+      record({
+        kind: 'reviewer.erased',
+        workspaceId: tenant.workspaceId,
+        reviewLinkIds: [back, erased, randomUUID()],
+      }),
+    );
+    const { out } = await kronaut('deletions', 'list');
+    expect(out).toContain(`back@outside.test in ${tenant.workspaceId}, erased on`);
+    expect(out).not.toContain('never-erased');
+    expect(out).not.toContain('erased.invalid');
+    expect(out).not.toContain('kronaut workspace delete');
+  });
+
   it('names what a restore brought back, reopening first', async () => {
     const undone = await exports.tenant(`${tenant.label}-undone`);
     await noted('workspace.deletion_requested');

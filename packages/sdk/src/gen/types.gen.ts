@@ -7810,6 +7810,8 @@ export type ReviewLinksListData = {
     };
     query?: {
         post?: string;
+        cursor?: string;
+        limit?: string;
     };
     url: '/v1/workspaces/{workspaceId}/review-links';
 };
@@ -7833,6 +7835,7 @@ export type ReviewLinksListResponses = {
             canDecide: boolean;
             createdAt: string;
             createdBy: string;
+            erased: boolean;
             expiresAt: string;
             id: string;
             inviteeEmail: string;
@@ -7844,6 +7847,7 @@ export type ReviewLinksListResponses = {
             revokedBy: string | null;
             status: 'active' | 'expired' | 'revoked';
         }>;
+        nextCursor: string | null;
     };
 };
 
@@ -7884,6 +7888,7 @@ export type ReviewLinksCreateResponses = {
         canDecide: boolean;
         createdAt: string;
         createdBy: string;
+        erased: boolean;
         expiresAt: string;
         id: string;
         invited: boolean;
@@ -7900,6 +7905,70 @@ export type ReviewLinksCreateResponses = {
 };
 
 export type ReviewLinksCreateResponse = ReviewLinksCreateResponses[keyof ReviewLinksCreateResponses];
+
+export type ReviewLinksErasePreviewData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        reviewLinkId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/review-links/{reviewLinkId}/erase-reviewer';
+};
+
+export type ReviewLinksErasePreviewErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewLinksErasePreviewError = ReviewLinksErasePreviewErrors[keyof ReviewLinksErasePreviewErrors];
+
+export type ReviewLinksErasePreviewResponses = {
+    /**
+     * OK
+     */
+    200: {
+        posts: Array<{
+            excerpt: string;
+            id: string;
+            scheduledAt: string | null;
+        }>;
+        reviewLinkIds: Array<string>;
+        scheduledPosts: number;
+    };
+};
+
+export type ReviewLinksErasePreviewResponse = ReviewLinksErasePreviewResponses[keyof ReviewLinksErasePreviewResponses];
+
+export type ReviewLinksEraseReviewerData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        reviewLinkId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/review-links/{reviewLinkId}/erase-reviewer';
+};
+
+export type ReviewLinksEraseReviewerErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewLinksEraseReviewerError = ReviewLinksEraseReviewerErrors[keyof ReviewLinksEraseReviewerErrors];
+
+export type ReviewLinksEraseReviewerResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type ReviewLinksEraseReviewerResponse = ReviewLinksEraseReviewerResponses[keyof ReviewLinksEraseReviewerResponses];
 
 export type ReviewLinksRevokeData = {
     body?: never;

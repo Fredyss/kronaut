@@ -427,6 +427,48 @@
   "settings_review_links_keep": "Keep",
   "settings_review_links_revoked_toast": "The link for {who} is revoked",
   "settings_review_links_ended": "Ended {when}",
+  "settings_review_links_more": "Load more",
+  "settings_review_links_erased": "Erased reviewer",
+  "settings_erase_reviewer_open": "Erase this reviewer",
+  "settings_erase_reviewer_title": "Erase {who}?",
+  "settings_erase_reviewer_links": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Their review link stops working. Their name and address are removed from it, and from their comments and decisions. You can't undo this.",
+        "countPlural=*": "All {count} review links to this address stop working. The name and address are removed from them, and from this reviewer's comments and decisions. You can't undo this."
+      }
+    }
+  ],
+  "settings_erase_reviewer_votes": "Their approvals on open requests stop counting. Finished approvals stay, without saying who gave them.",
+  "settings_erase_reviewer_typed": "What people wrote in posts and comments isn't searched, so a name in there stays. Other workspaces decide about their own links.",
+  "settings_erase_reviewer_backups": "Backups of the server keep the name and address until they rotate out. A finished export ends now, and one being made starts over.",
+  "settings_erase_reviewer_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} scheduled post still goes out on an approval from this reviewer. Cancel it if you don't want that:",
+        "countPlural=*": "{count} scheduled posts still go out on an approval from this reviewer. Cancel them if you don't want that:"
+      }
+    }
+  ],
+  "settings_erase_reviewer_no_text": "Post without text",
+  "settings_erase_reviewer_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "and {count} more",
+        "countPlural=*": "and {count} more"
+      }
+    }
+  ],
+  "settings_erase_reviewer_confirm": "Erase reviewer",
+  "settings_erase_reviewer_password": "Erasing a reviewer needs your password.",
+  "settings_erase_reviewer_new_link": "Someone just made a new link for this reviewer. Try again to erase it too.",
+  "settings_erase_reviewer_done": "The reviewer is erased",
   "settings_style_open": "Style",
   "settings_style_open_of": "Style of brand {name}",
   "settings_style_title": "Style of {name}",

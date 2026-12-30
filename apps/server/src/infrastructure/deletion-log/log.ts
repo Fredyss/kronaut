@@ -13,15 +13,25 @@ const HEAD_MAX_BYTES = 4096;
 const UNSURE = /^(?:08|57|40003)/;
 const SQLSTATE = /^[0-9A-Z]{5}$/;
 
-export interface DeletionEntry {
+export interface WorkspaceEntry {
   readonly kind: DeletionKind;
   readonly workspaceId: string;
 }
+
+export interface ReviewerEntry {
+  readonly kind: 'reviewer.erased';
+  readonly workspaceId: string;
+  readonly reviewLinkIds: readonly string[];
+}
+
+export type DeletionEntry = WorkspaceEntry | ReviewerEntry;
 
 export interface LogHead {
   readonly id: string;
   readonly afterImport: boolean;
 }
+
+type WrittenEntry = DeletionEntry & { readonly entry: string; readonly at: string };
 
 export type RecordEntry = (entry: DeletionEntry) => Promise<void>;
 
@@ -35,7 +45,7 @@ export function isErrno(error: unknown, code: string): boolean {
   return error instanceof Error && (error as NodeJS.ErrnoException).code === code;
 }
 
-function textOf(line: Line): string {
+function textOf(line: Line | WrittenEntry): string {
   return `${JSON.stringify(line)}\n`;
 }
 
@@ -151,10 +161,10 @@ export function deletionLogIn(dataDir: string, logger: Logger): DeletionLog {
     async logged(action) {
       const entry = randomUUID();
       let written: 'no' | 'failed' | 'yes' = 'no';
-      const record: RecordEntry = async ({ kind, workspaceId }) => {
+      const record: RecordEntry = async (deletion) => {
         written = 'failed';
         await ensure();
-        await appendText(path, textOf({ entry, at: at(), kind, workspaceId }));
+        await appendText(path, textOf({ entry, at: at(), ...deletion }));
         written = 'yes';
       };
       const state = () => written;

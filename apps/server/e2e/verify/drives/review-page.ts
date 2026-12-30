@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as reviewEn from '@kronaut/i18n/review/messages/en';
+import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import { CHANNEL } from '../../env.ts';
@@ -8,6 +9,7 @@ import { type Drive, type DriveContext, url } from './support.ts';
 const postText = (ctx: DriveContext) => `Verify review ${ctx.run}`;
 const commentText = (ctx: DriveContext) => `Swap the photo ${ctx.run}`;
 const replyText = (ctx: DriveContext) => `Verify later ${ctx.run}`;
+const address = (ctx: DriveContext) => `client-${ctx.run}@outside.test`;
 const tokens = new Map<string, string>();
 const postIds = new Map<string, string>();
 const DELAY = /1 hr 30 min after the part before/;
@@ -53,7 +55,7 @@ async function makeLink(page: Page, ctx: DriveContext): Promise<string> {
     .toString();
   const link = await write(page, ctx, `${ws}/review-links`, {
     postIds: [post.id],
-    inviteeEmail: `client-${ctx.run}@outside.test`,
+    inviteeEmail: address(ctx),
     inviteeName: 'Clara',
     canComment: true,
     expiresAt,
@@ -101,6 +103,32 @@ export const reviewPage: Drive = {
         await page.goto(url(ctx, `/posts/${postIds.get(ctx.run) ?? ''}`));
         await expect(page.getByText(replyText(ctx))).toBeVisible();
         await expect(page.getByText(DELAY)).toBeVisible();
+      },
+    },
+    {
+      name: 'Read what erasing the reviewer does',
+      run: async (page, ctx) => {
+        await page.goto(url(ctx, '/settings/review-links'));
+        const row = page.getByRole('listitem').filter({ hasText: address(ctx) });
+        await row
+          .getByRole('button', { name: settingsEn.settings_erase_reviewer_open({}) })
+          .click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog.getByText(settingsEn.settings_erase_reviewer_votes({}))).toBeVisible();
+      },
+    },
+    {
+      name: 'Erase the reviewer and see the link without a name',
+      run: async (page, ctx) => {
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: settingsEn.settings_erase_reviewer_confirm({}) })
+          .click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(page.getByText(address(ctx))).toHaveCount(0);
+        await expect(
+          page.getByText(settingsEn.settings_review_links_erased({})).first(),
+        ).toBeVisible();
       },
     },
   ],

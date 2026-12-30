@@ -37,6 +37,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Deletions_NoneInputs */
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
+/** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
+/** @typedef {{}} Deletions_ReviewersInputs */
 /** @typedef {{}} Deletions_Since_InvalidInputs */
 /** @typedef {{}} Deletions_UnconfirmedInputs */
 /** @typedef {{}} Deletions_UndoneInputs */
@@ -674,6 +676,36 @@ export const deletions_repeat = /** @type {((inputs?: Deletions_RepeatInputs, op
 	if (locale === "sk") return __sk.deletions_repeat(inputs)
 	if (locale === "cs") return __cs.deletions_repeat(inputs)
 	return __en.deletions_repeat(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{address} in {id}, erased on {date}" |
+*
+* @param {Deletions_ReviewerInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_reviewer = /** @type {((inputs: Deletions_ReviewerInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_ReviewerInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_reviewer(inputs)
+	if (locale === "cs") return __cs.deletions_reviewer(inputs)
+	return __en.deletions_reviewer(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Erased reviewers who are back. An owner or admin of the workspace erases them again under Settings → Review links:" |
+*
+* @param {Deletions_ReviewersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_reviewers = /** @type {((inputs?: Deletions_ReviewersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_ReviewersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_reviewers(inputs)
+	if (locale === "cs") return __cs.deletions_reviewers(inputs)
+	return __en.deletions_reviewers(inputs)
 });
 /**
 * | output |
