@@ -60,11 +60,13 @@
 
 **Reviewer:** the person a review link was sent to. A reviewer has no account, never edits a post, and approves only when the link and the approval policy allow it.
 
-**Step-up:** confirming with your password before approving, when your last sign-in is more than 12 hours old or used a recovery code. With a second factor it also takes a code from the authenticator app.
+**Step-up:** confirming who you are before approving, when your last sign-in is more than 12 hours old or used a recovery code. A passkey does it alone; otherwise it takes your password, with a code when an authenticator app is set up.
 
-**Second factor:** what a person proves besides their password: a code from an authenticator app, or a recovery code.
+**Passkey:** a key on a person's device or in their password manager that signs them in to Kronaut after a fingerprint, a face or a PIN. Kronaut keeps only its public half. The one that signs off posts is a sign-off key, never just a passkey. Avoid: key alone, which is an API key.
 
-**Recovery code:** one of ten codes, each good for one sign-in without the authenticator app.
+**Second factor:** what a person proves besides, or instead of, their password: a passkey, a code from an authenticator app, or a recovery code.
+
+**Recovery code:** one of ten codes, each good for one sign-in with the password when the passkey or the authenticator app is gone.
 
 **Setup link:** a one-time link that lets an account without a second factor add its first one.
 

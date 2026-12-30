@@ -1,6 +1,8 @@
 import { type Keyring, keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient, type HttpClient } from '@kronaut/egress';
+import { manifests } from '@kronaut/providers/manifests';
+import { runtimes } from '@kronaut/providers/runtime';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -10,7 +12,23 @@ import { startWatchdog } from './base/broker/watchdog.ts';
 import type { BrokerConfig } from './base/config/broker-config.ts';
 import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
+import { createProviderRegistry, type ProviderRegistry } from './base/providers/providers.ts';
+import { botTokens } from './broker/channels/bot-tokens.ts';
+import { capabilitiesReader } from './broker/channels/capabilities.ts';
+import { connectChat } from './broker/channels/connect-chat.ts';
+import { finishConnect } from './broker/channels/connect-finish.ts';
+import { startConnect } from './broker/channels/connect-start.ts';
+import type { ChannelDeps } from './broker/channels/deps.ts';
+import { disconnect } from './broker/channels/disconnect.ts';
+import { dropData } from './broker/channels/drop-data.ts';
+import { endChannel } from './broker/channels/end-channel.ts';
+import { liveOptions } from './broker/channels/live-options.ts';
+import { candidates, discard, pick } from './broker/channels/offers.ts';
+import { revoke } from './broker/channels/revoke.ts';
+import { disableApp, registerApp, replaceSecret } from './broker/channels/workspace-apps.ts';
 import { checkShortener, removeShortener, saveShortener } from './broker/links/shortener.ts';
+import { applyRequest } from './broker/meta/apply.ts';
+import { signedRequestVerifier } from './broker/meta/verify.ts';
 import { tidyWorkspace } from './broker/upkeep/tidy.ts';
 import { deliverWebhook } from './broker/webhooks/deliver.ts';
 import { WEBHOOK_EGRESS } from './broker/webhooks/egress.ts';
@@ -29,21 +47,56 @@ export interface StartedBroker {
 export interface HandlerDeps {
   readonly db: Database;
   readonly keyring: Keyring;
+  readonly providers: ProviderRegistry;
+  readonly publicBaseUrl: string;
   readonly logger: Logger;
   readonly now?: () => Temporal.Instant;
   readonly webhookHttp?: HttpClient;
   readonly shortenerHttp?: HttpClient;
 }
 
+type ChannelHandlers = Omit<
+  BrokerHandlers,
+  'ping' | 'workspace.tidy' | `webhook.${string}` | `shortener.${string}`
+>;
+
+function channelHandlers(deps: ChannelDeps): ChannelHandlers {
+  const bots = botTokens(deps);
+  return {
+    'channel.connect_start': (input, signal) => startConnect(deps, input, signal),
+    'channel.connect_finish': (input, signal) => finishConnect(deps, input, signal),
+    'channel.connect_chat': (input, signal) => connectChat(deps, input, signal),
+    'channel.connect_candidates': (input) => candidates(deps, input),
+    'channel.connect_pick': (input) => pick(deps, input),
+    'channel.connect_discard': (input) => discard(deps, input),
+    'channel.disconnect': (input) => disconnect(deps, input),
+    'channel.end': (input) => endChannel(deps, input),
+    'channel.revoke': (input, signal) => revoke(deps, input, signal),
+    'channel.drop_data': (input) => dropData(deps, input),
+    'channel.live_options': (input, signal) => liveOptions(deps, input, signal),
+    'channel.capabilities': capabilitiesReader(deps),
+    'app.register': (input) => registerApp(deps, input),
+    'app.replace_secret': (input) => replaceSecret(deps, input),
+    'app.check_bot_token': bots.check,
+    'app.save_bot_token': bots.save,
+    'app.disable': (input) => disableApp(deps, input),
+    'meta.verify': signedRequestVerifier(deps),
+    'meta.apply': (input) => applyRequest(deps, input),
+  };
+}
+
 export function brokerHandlers({
   db,
   keyring,
+  providers,
+  publicBaseUrl,
   logger,
   now = () => Temporal.Now.instant(),
   webhookHttp = createHttpClient(WEBHOOK_EGRESS),
   shortenerHttp = createHttpClient(SHORTENER_EGRESS),
 }: HandlerDeps): BrokerHandlers {
   const webhooks = { db, keyring, logger, now, http: webhookHttp };
+  const channels = { db, keyring, providers, publicBaseUrl, logger, now };
   const links = { db, keyring, http: shortenerHttp };
   return {
     ping: async () => ({ version: APP_VERSION }),
@@ -56,6 +109,7 @@ export function brokerHandlers({
     'shortener.save': (input) => saveShortener(links, input),
     'shortener.remove': (input) => removeShortener(links, input),
     'workspace.tidy': (input) => tidyWorkspace({ db }, input),
+    ...channelHandlers(channels),
   };
 }
 
@@ -112,7 +166,10 @@ export async function startBroker(
   });
   try {
     await requireBrokerLogin(db);
-    const dispatch = createDispatch(brokerHandlers({ db, keyring, logger }), logger);
+    const providers = createProviderRegistry(manifests, runtimes);
+    const publicBaseUrl = config.publicUrl.origin;
+    const handlers = brokerHandlers({ db, keyring, providers, publicBaseUrl, logger });
+    const dispatch = createDispatch(handlers, logger);
     const probe = await listenOnSocket(config.probeSocket, dispatch);
     const listener = await listenOnSocket(config.socket, dispatch).catch(async (err: unknown) => {
       await probe.stop();

@@ -3,6 +3,7 @@ import type { ClientSigningKey, Jwk } from '@kronaut/core';
 import { type Keyring, openCredential, sealCredential } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { holdSecretsOf } from '../../base/broker/secrets.ts';
 
 const KID_BYTES = 16;
 const ALG = 'ES256';
@@ -88,31 +89,12 @@ function openKey(
     aadV: row.aad_v,
   });
   try {
-    return {
-      id: row.id,
-      kid: row.kid,
-      alg: ALG,
-      privateJwk: JSON.parse(plaintext.toString('utf8')) as Jwk,
-    };
+    const privateJwk = JSON.parse(plaintext.toString('utf8')) as Jwk;
+    holdSecretsOf(privateJwk);
+    return { id: row.id, kid: row.kid, alg: ALG, privateJwk };
   } finally {
     plaintext.fill(0);
   }
-}
-
-function statusOrder(column: 'status' | 'k.status') {
-  return sql<number>`case ${sql.ref(column)} when 'active' then 0 when 'next' then 1 else 2 end`;
-}
-
-export async function loadPublishedKeys(db: TenantDb, providerAppId: string): Promise<Jwk[]> {
-  const rows = await db
-    .selectFrom('provider_app_keys')
-    .select('public_jwk')
-    .where('provider_app_id', '=', providerAppId)
-    .orderBy(statusOrder('status'))
-    .orderBy('created_at')
-    .orderBy('id')
-    .execute();
-  return rows.map((row) => row.public_jwk as Jwk);
 }
 
 export async function loadSigningKeys(
@@ -136,7 +118,7 @@ export async function loadSigningKeys(
       'p.provider',
     ])
     .where('k.provider_app_id', '=', providerAppId)
-    .orderBy(statusOrder('k.status'))
+    .orderBy(sql<number>`case k.status when 'active' then 0 when 'next' then 1 else 2 end`)
     .orderBy('k.created_at')
     .orderBy('k.id')
     .execute();

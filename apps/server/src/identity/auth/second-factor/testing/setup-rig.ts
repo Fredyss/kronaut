@@ -14,6 +14,7 @@ import {
   PASSWORD,
   type TestInstance,
 } from '../../../../base/http/testing.ts';
+import { oneProofAtATime } from '../../proof.ts';
 import { SESSION_COOKIE } from '../../session.ts';
 import { codeOfSecret } from '../testing.ts';
 
@@ -128,7 +129,9 @@ export async function me(rig: SetupRig, cookie: string) {
   if (response.status !== 200) return null;
   const body = (await response.json()) as {
     secondFactor: {
+      state: string;
       totp: string;
+      passkeys: { counting: number; stale: number };
       recoveryCodesLeft: number;
       needed: boolean;
       setupUntil: string | null;
@@ -195,4 +198,18 @@ export async function noticesOf(rig: SetupRig, userId: string): Promise<string[]
     select payload->>'notice' as notice from graphile_worker._private_jobs
      where payload->>'userId' = ${userId} order by id`);
   return jobs.map(({ notice }) => notice);
+}
+
+export async function whileLineIsFull(userId: string, request: () => Promise<Response>) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const line = Array.from({ length: 5 }, () => oneProofAtATime(userId, () => held));
+  try {
+    return await request();
+  } finally {
+    release();
+    await Promise.all(line);
+  }
 }

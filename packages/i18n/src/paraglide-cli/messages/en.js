@@ -72,9 +72,14 @@
 /** @typedef {{}} Output_ExistsInputs */
 /** @typedef {{}} Owner_Options_RequiredInputs */
 /** @typedef {{}} Partial_ExistsInputs */
-/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Provider_App_ExistsInputs */
+/** @typedef {{ provider: NonNullable<unknown>, list: NonNullable<unknown> }} Provider_App_ChooseInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_ExistsInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_In_UseInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_App_NoneInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_OffInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_SecondInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_Without_SecretInputs */
 /** @typedef {{}} Release_AgainInputs */
@@ -426,19 +431,39 @@ export const partial_exists = /** @type {(inputs: Partial_ExistsInputs) => Local
 	return /** @type {LocalizedString} */ (`a .partial file from an earlier export exists; remove it first`)
 };
 
+export const provider_app_choose = /** @type {(inputs: Provider_App_ChooseInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`this server has more than one ${i?.provider} app: ${i?.list}. Name one with --client-id; nothing was changed`)
+};
+
 export const provider_app_exists = /** @type {(inputs: Provider_App_ExistsInputs) => LocalizedString} */ (i) => {
-	if (i?.provider === "bluesky") return /** @type {LocalizedString} */ (`a ${i?.provider} app is already registered: ${i?.id}`);
-	if (i?.provider === "instagram") return /** @type {LocalizedString} */ (`an ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider}`);
-	if (i?.provider === "x_com") return /** @type {LocalizedString} */ (`an ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider}`);
-	return /** @type {LocalizedString} */ (`a ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider}`)
+	if (i?.provider === "bluesky") return /** @type {LocalizedString} */ (`a ${i?.provider} app is already registered: ${i?.id}; to register it again, run provider-app remove ${i?.provider} --client-id ${i?.clientId} first`);
+	if (i?.provider === "instagram") return /** @type {LocalizedString} */ (`an ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider} --client-id ${i?.clientId}, or run provider-app remove ${i?.provider} --client-id ${i?.clientId} first to register it again`);
+	if (i?.provider === "x_com") return /** @type {LocalizedString} */ (`an ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider} --client-id ${i?.clientId}, or run provider-app remove ${i?.provider} --client-id ${i?.clientId} first to register it again`);
+	return /** @type {LocalizedString} */ (`a ${i?.provider} app is already registered: ${i?.id}; to change its secret, run provider-app replace-secret ${i?.provider} --client-id ${i?.clientId}, or run provider-app remove ${i?.provider} --client-id ${i?.clientId} first to register it again`)
+};
+
+export const provider_app_in_use = /** @type {(inputs: Provider_App_In_UseInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`a channel belongs to the ${i?.provider} app ${i?.clientId}, so it can't be removed; nothing was changed`)
 };
 
 export const provider_app_missing = /** @type {(inputs: Provider_App_MissingInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`no active ${i?.provider} app is registered on this server`)
 };
 
+export const provider_app_none = /** @type {(inputs: Provider_App_NoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`no such ${i?.provider} app is registered on this server`)
+};
+
 export const provider_app_not_found = /** @type {(inputs: Provider_App_Not_FoundInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`no provider app has this id`)
+};
+
+export const provider_app_off = /** @type {(inputs: Provider_App_OffInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`the ${i?.provider} app ${i?.clientId} is turned off; to register it again, run provider-app remove ${i?.provider} --client-id ${i?.clientId} first`)
+};
+
+export const provider_app_second = /** @type {(inputs: Provider_App_SecondInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`the ${i?.provider} app ${i?.clientId} is active, and with a second active app nobody could connect; nothing was changed. If ${i?.clientId} is the wrong app, remove it first. Otherwise connect the channels of the other app again; the new connection uses ${i?.clientId}`)
 };
 
 export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInputs) => LocalizedString} */ () => {

@@ -7,6 +7,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { refreshCapabilities } from '../../access/channels/capabilities-refresh.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
+import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
 import type { PublishDeps } from './task.ts';
 import { runPublish } from './task.ts';
 import {
@@ -85,6 +86,7 @@ const http: HttpClient = {
 
 let test: TestDatabase;
 let deps: PublishDeps;
+let broker: TestBroker;
 let appId: string;
 let accountSeq = 100;
 
@@ -162,9 +164,11 @@ async function seedMastodon(text: string, capabilities: unknown = {}, withImage 
 beforeAll(async () => {
   test = await startTestDatabase();
   await startHarness(test, 'ws-mastodon');
+  const providers = createProviderRegistry(manifests, runtimes, () => http);
+  broker = startTestBroker(test.brokerUrl, { keyring: fixture.keyring, providers });
   deps = {
     ...fakeDeps,
-    providers: createProviderRegistry(manifests, runtimes, () => http),
+    providers,
     media: {
       signedUrl: () => Promise.reject(new Error('mastodon uploads bytes')),
       read: async () => IMAGE,
@@ -174,6 +178,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await broker?.stop();
   await stopHarness();
   await test?.stop();
 });
@@ -314,8 +319,8 @@ describe('account capabilities refresh', () => {
     reply('GET', `${ORIGIN}/api/v2/instance`, instance(1000));
     reply('GET', 'https://broken.example.test/api/v2/instance', { status: 503 });
 
-    const detail = JSON.parse(await refreshCapabilities(deps));
-    expect(detail).toEqual({ accounts: 3, hosts: 2, failedHosts: 1, updated: 2, failed: 0 });
+    const detail = JSON.parse(await refreshCapabilities({ ...deps, broker: broker.client }));
+    expect(detail).toEqual({ accounts: 3, updated: 2, unreachable: 1, failed: 0 });
     expect(calls.map((call) => call.url).sort()).toEqual([
       'https://broken.example.test/api/v2/instance',
       `${ORIGIN}/api/v2/instance`,

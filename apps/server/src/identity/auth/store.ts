@@ -4,7 +4,7 @@ import { sql } from 'kysely';
 interface LoginRow {
   user_id: string;
   password_hash: string | null;
-  totp_enabled: boolean;
+  second_factor: 'working' | 'stuck' | 'none';
 }
 
 interface WorkspaceRow {
@@ -20,8 +20,10 @@ interface PasswordChange {
   readonly to: string;
 }
 
-export async function lookupLogin(trx: TenantDb, email: string) {
-  const result = await sql<LoginRow>`select * from auth_login_lookup(${email})`.execute(trx);
+export async function lookupLogin(trx: TenantDb, email: string, rpId: string) {
+  const result = await sql<LoginRow>`
+    select * from auth_login_lookup(${email}, ${rpId})
+  `.execute(trx);
   return result.rows[0];
 }
 

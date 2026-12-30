@@ -6,14 +6,14 @@ export type KeyPurpose =
   | 'review-token/v1'
   | 'reset-token/v1'
   | 'oauth-state/v1'
-  | 'oauth-pending/v1'
   | 'meta-subject/v1'
   | 'rate-ip/v1'
   | 'login-attempt/v1'
   | 'sign-in-challenge/v1'
   | 'recovery-code/v1'
   | 'setup-link/v1'
-  | 'totp-setup/v1';
+  | 'totp-setup/v1'
+  | 'passkey-challenge/v1';
 
 export const TOKEN_PREFIX = {
   session: 'kro_sess_',

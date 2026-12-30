@@ -1,21 +1,17 @@
 import { defineRoute } from '@kronaut/contract';
-import { type BotIdentity, byKind, isChatRuntime, isProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
+import type { BrokerAnswer } from '../../../base/broker/actions.ts';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import { HttpError } from '../../../base/http/errors.ts';
+import { type BoundRoute, bindPreparedRoute } from '../../../base/http/request.ts';
+import type { ChannelRouteDeps } from '../deps.ts';
 import {
-  type BoundRoute,
-  bindPreparedRoute,
-  type RequestContext,
-} from '../../../base/http/request.ts';
-import type { ProviderEntry } from '../../../base/providers/providers.ts';
-import { type ChannelRouteDeps, providerContext } from '../deps.ts';
-import { saveBotToken } from './bot-token.ts';
-import {
-  actorOf,
-  itemOf,
+  askedBy,
   PATH,
   ProviderParams,
   RULES,
+  savedItem,
+  storeConflict,
   supportedEntry,
   WorkspaceAppSchema,
 } from './workspace-app-http.ts';
@@ -37,57 +33,47 @@ const botTokenRoute = defineRoute({
   tags: ['provider-apps'],
 });
 
-function tokenRefused(): HttpError {
-  return new HttpError('unprocessable', 'The network refused the bot token.', {
-    details: [{ path: 'body.botToken', code: 'bot_token_invalid' }],
-  });
-}
+type Refusal =
+  | Exclude<BrokerAnswer<'app.check_bot_token'>['result'], 'checked'>
+  | Exclude<BrokerAnswer<'app.save_bot_token'>['kind'], 'saved'>;
 
-async function identify(
-  deps: ChannelRouteDeps,
-  ctx: RequestContext,
-  { entry, token }: { readonly entry: ProviderEntry; readonly token: string },
-): Promise<BotIdentity> {
-  const { runtime } = entry;
-  if (!isChatRuntime(runtime)) throw new HttpError('internal', 'The provider has no bot.');
-  try {
-    return await runtime.identifyBot(providerContext(deps, entry, ctx), token);
-  } catch (err) {
-    if (!isProviderFailure(err)) throw err;
-    ctx.logger.warn({ kind: err.error.kind }, 'bot token check failed');
-    const unreachable = () =>
-      new HttpError('unavailable', 'The network could not be reached. Try again later.');
-    throw byKind<HttpError>(err.error, {
-      app_config: tokenRefused,
-      permanent: tokenRefused,
-      transient: unreachable,
-      ambiguous: unreachable,
-      rate_limited: unreachable,
-      duplicate: unreachable,
-      auth_expired: unreachable,
-      auth_revoked: unreachable,
-    });
+const PATH_OF_TOKEN = 'body.botToken';
+
+function refusal(kind: Refusal): HttpError {
+  switch (kind) {
+    case 'refused':
+      return new HttpError('unprocessable', 'The network refused the bot token.', {
+        details: [{ path: PATH_OF_TOKEN, code: 'bot_token_invalid' }],
+      });
+    case 'unreachable':
+    case 'not_checked':
+      return new HttpError('unavailable', 'The network could not be reached. Try again later.');
+    case 'bot_changed':
+      return new HttpError(
+        'conflict',
+        'The token belongs to another bot than the registered one.',
+        {
+          details: [{ path: PATH_OF_TOKEN, code: 'bot_changed' }],
+        },
+      );
+    default:
+      return storeConflict(kind, { path: PATH_OF_TOKEN, code: 'client_id_taken' });
   }
 }
 
-export function botTokenRoutes(deps: ChannelRouteDeps): BoundRoute[] {
+export function botTokenRoutes({ broker, providers }: ChannelRouteDeps): BoundRoute[] {
   return [
     bindPreparedRoute(botTokenRoute, async ({ params, body }, ctx) => {
-      const actor = actorOf(deps, ctx, params.workspaceId);
-      const entry = supportedEntry(deps.providers, {
-        provider: params.provider,
-        path: 'params.provider',
-        shape: 'bot_token',
-      });
-      const bot = await identify(deps, ctx, { entry, token: body.botToken });
-      return async () => {
-        const row = await saveBotToken(actor, {
-          provider: entry.manifest.id,
-          bot,
-          token: body.botToken,
-        });
-        return { body: itemOf(row) };
-      };
+      const asked = askedBy(ctx, params.workspaceId);
+      const { provider } = params;
+      supportedEntry(providers, { provider, path: 'params.provider', shape: 'bot_token' });
+      const app = { ...asked, provider, botToken: body.botToken };
+      const { workspaceId } = asked;
+      const { result } = await askForPerson(ctx, broker, 'app.check_bot_token', app);
+      if (result !== 'checked') throw refusal(result);
+      const answer = await askForPerson(ctx, broker, 'app.save_bot_token', app);
+      if (answer.kind !== 'saved') throw refusal(answer.kind);
+      return async () => ({ body: await savedItem(ctx, { workspaceId, appId: answer.appId }) });
     }),
   ];
 }

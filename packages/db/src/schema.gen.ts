@@ -332,6 +332,25 @@ export interface Campaigns {
   workspace_id: string;
 }
 
+export interface ChannelConnects {
+  aad_v: number;
+  ciphertext: Buffer;
+  client_key_id: string | null;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: string;
+  kek_version: number;
+  nonce: Buffer;
+  provider: string;
+  provider_app_id: string;
+  session_hash: Buffer | null;
+  step: string;
+  token_hash: Buffer;
+  user_id: string;
+  workspace_id: string;
+  wrapped_dek: Buffer;
+}
+
 export interface ChannelIncidents {
   detail_code: string | null;
   id: Generated<string>;
@@ -897,6 +916,8 @@ export interface ProviderApps {
   client_secret_nonce: Buffer | null;
   client_secret_wrapped_dek: Buffer | null;
   created_at: Generated<Timestamp>;
+  has_bot_token: Generated<boolean>;
+  has_client_secret: Generated<boolean>;
   id: Generated<string>;
   instance_host: Generated<string>;
   kek_version: number | null;
@@ -1159,6 +1180,22 @@ export interface UsageCounters {
   period_start: string;
 }
 
+export interface UserPasskeys {
+  algorithm: number;
+  backed_up: boolean;
+  created_at: Generated<Timestamp>;
+  credential_id: Buffer;
+  id: Generated<string>;
+  last_used_at: Timestamp | null;
+  name: string;
+  public_key: Buffer;
+  rp_id: string;
+  sign_count: Generated<Int8>;
+  synced: boolean;
+  transports: Generated<string[]>;
+  user_id: string;
+}
+
 export interface UserRecoveryCodes {
   code_hash: Buffer;
   created_at: Generated<Timestamp>;
@@ -1313,6 +1350,7 @@ export interface DB {
   brand_styles: BrandStyles;
   brands: Brands;
   campaigns: Campaigns;
+  channel_connects: ChannelConnects;
   channel_incidents: ChannelIncidents;
   comments: Comments;
   cron_runs: CronRuns;
@@ -1371,6 +1409,7 @@ export interface DB {
   standing_approvals: StandingApprovals;
   tags: Tags;
   usage_counters: UsageCounters;
+  user_passkeys: UserPasskeys;
   user_recovery_codes: UserRecoveryCodes;
   users: Users;
   variant_items: VariantItems;

@@ -74,9 +74,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Output_ExistsInputs */
 /** @typedef {{}} Owner_Options_RequiredInputs */
 /** @typedef {{}} Partial_ExistsInputs */
-/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Provider_App_ExistsInputs */
+/** @typedef {{ provider: NonNullable<unknown>, list: NonNullable<unknown> }} Provider_App_ChooseInputs */
+/** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_ExistsInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_In_UseInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_App_NoneInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_OffInputs */
+/** @typedef {{ provider: NonNullable<unknown>, clientId: NonNullable<unknown> }} Provider_App_SecondInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_Without_SecretInputs */
 /** @typedef {{}} Release_AgainInputs */
@@ -1229,12 +1234,27 @@ export const partial_exists = /** @type {((inputs?: Partial_ExistsInputs, option
 	return __en.partial_exists(inputs)
 });
 /**
+* | output |
+* | --- |
+* | "this server has more than one {provider} app: {list}. Name one with --client-id; nothing was changed" |
+*
+* @param {Provider_App_ChooseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_app_choose = /** @type {((inputs: Provider_App_ChooseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_App_ChooseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_app_choose(inputs)
+	if (locale === "cs") return __cs.provider_app_choose(inputs)
+	return __en.provider_app_choose(inputs)
+});
+/**
 * | provider | output |
 * | --- | --- |
-* | "bluesky" | "a {provider} app is already registered: {id}" |
-* | "instagram" | "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}" |
-* | "x_com" | "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}" |
-* | * | "a {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider}" |
+* | "bluesky" | "a {provider} app is already registered: {id}; to register it again, run provider-app remove {provider} --client-id {clientId} first" |
+* | "instagram" | "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider} --client-id {clientId}, or run provider-app r..." |
+* | "x_com" | "an {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider} --client-id {clientId}, or run provider-app r..." |
+* | * | "a {provider} app is already registered: {id}; to change its secret, run provider-app replace-secret {provider} --client-id {clientId}, or run provider-app re..." |
 *
 * @param {Provider_App_ExistsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1245,6 +1265,21 @@ export const provider_app_exists = /** @type {((inputs: Provider_App_ExistsInput
 	if (locale === "sk") return __sk.provider_app_exists(inputs)
 	if (locale === "cs") return __cs.provider_app_exists(inputs)
 	return __en.provider_app_exists(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "a channel belongs to the {provider} app {clientId}, so it can't be removed; nothing was changed" |
+*
+* @param {Provider_App_In_UseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_app_in_use = /** @type {((inputs: Provider_App_In_UseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_App_In_UseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_app_in_use(inputs)
+	if (locale === "cs") return __cs.provider_app_in_use(inputs)
+	return __en.provider_app_in_use(inputs)
 });
 /**
 * | output |
@@ -1264,6 +1299,21 @@ export const provider_app_missing = /** @type {((inputs: Provider_App_MissingInp
 /**
 * | output |
 * | --- |
+* | "no such {provider} app is registered on this server" |
+*
+* @param {Provider_App_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_app_none = /** @type {((inputs: Provider_App_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_App_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_app_none(inputs)
+	if (locale === "cs") return __cs.provider_app_none(inputs)
+	return __en.provider_app_none(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "no provider app has this id" |
 *
 * @param {Provider_App_Not_FoundInputs} inputs
@@ -1275,6 +1325,36 @@ export const provider_app_not_found = /** @type {((inputs?: Provider_App_Not_Fou
 	if (locale === "sk") return __sk.provider_app_not_found(inputs)
 	if (locale === "cs") return __cs.provider_app_not_found(inputs)
 	return __en.provider_app_not_found(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the {provider} app {clientId} is turned off; to register it again, run provider-app remove {provider} --client-id {clientId} first" |
+*
+* @param {Provider_App_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_app_off = /** @type {((inputs: Provider_App_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_App_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_app_off(inputs)
+	if (locale === "cs") return __cs.provider_app_off(inputs)
+	return __en.provider_app_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the {provider} app {clientId} is active, and with a second active app nobody could connect; nothing was changed. If {clientId} is the wrong app, remove it fi..." |
+*
+* @param {Provider_App_SecondInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_app_second = /** @type {((inputs: Provider_App_SecondInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_App_SecondInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_app_second(inputs)
+	if (locale === "cs") return __cs.provider_app_second(inputs)
+	return __en.provider_app_second(inputs)
 });
 /**
 * | output |

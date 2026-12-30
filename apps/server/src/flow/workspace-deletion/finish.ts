@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { auditChannel } from '../../access/channels/audit/system-audit.ts';
-import { endChannel } from '../../access/channels/disconnect.ts';
+import { askBroker } from '../../base/broker/ask.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import { GRACE_DAYS, lockToChange } from '../../base/workspaces/open.ts';
+import { graceOver, lockToChange } from '../../base/workspaces/open.ts';
+import { enqueueRevoke, LOST_ANSWER_SECONDS } from '../../infrastructure/jobs/jobs.ts';
 import type { DeletionDeps } from './deletion.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -18,6 +19,7 @@ export interface WorkspaceFiles {
 }
 
 export interface FinishDeps extends DeletionDeps {
+  readonly broker: BrokerClient;
   readonly providers: ProviderRegistry;
   readonly files: readonly WorkspaceFiles[];
 }
@@ -29,30 +31,45 @@ async function lockDue(trx: TenantDb, workspaceId: string): Promise<boolean> {
   if ((await lockToChange(trx, workspaceId)) === undefined) return false;
   const { due } = await trx
     .selectFrom('workspaces')
-    .select(
-      sql<boolean>`coalesce(clock_timestamp() >= deletion_requested_at
-        + make_interval(hours => ${GRACE_DAYS * 24}), false) and not instance_paused()`.as('due'),
-    )
+    .select(sql<boolean>`${graceOver()} and not instance_paused()`.as('due'))
     .where('id', '=', workspaceId)
     .executeTakeFirstOrThrow();
   return due;
 }
 
-async function endChannels(deps: FinishDeps, trx: TenantDb, workspaceId: string): Promise<void> {
+// Queued before a channel ends, so a lost answer can't leave the network's grant in place. The job does nothing for a
+// channel that is still connected when it runs; the next run of the deletion queues it again.
+async function queueRevokes(
+  { providers }: FinishDeps,
+  trx: TenantDb,
+  workspaceId: string,
+): Promise<string[]> {
   const connected = await trx
     .selectFrom('social_accounts')
-    .select('id')
+    .select(['id', 'provider'])
     .where('workspace_id', '=', workspaceId)
     .where('status', '<>', 'disconnected')
     .orderBy('id')
     .execute();
-  const correlationId = randomUUID();
-  for (const { id: accountId } of connected) {
-    const target = { workspaceId, accountId, reason: 'workspace_deleted' };
-    if (!(await endChannel(trx, deps.providers, target))) continue;
-    const action = 'channel.disconnected';
-    await auditChannel(trx, { workspaceId, accountId, action, correlationId });
+  for (const { id: accountId, provider } of connected) {
+    if (providers.get(provider)?.runtime.revoke === undefined) continue;
+    await enqueueRevoke(trx, { workspaceId, accountId }, LOST_ANSWER_SECONDS);
   }
+  return connected.map(({ id }) => id);
+}
+
+async function endChannels(deps: FinishDeps, workspaceId: string): Promise<boolean> {
+  const connected = await deps.db.withTenant(workspaceId, SYSTEM, async (trx) =>
+    (await lockDue(trx, workspaceId)) ? await queueRevokes(deps, trx, workspaceId) : null,
+  );
+  if (connected === null) return false;
+  const correlationId = randomUUID();
+  for (const accountId of connected) {
+    const channel = { workspaceId, accountId, correlationId };
+    const { result } = await askBroker(deps.broker, 'channel.end', channel);
+    if (result === 'not_due') return false;
+  }
+  return true;
 }
 
 async function stillRevoking(trx: TenantDb, workspaceId: string): Promise<boolean> {
@@ -104,9 +121,9 @@ async function purgeAudit({ db }: FinishDeps, workspaceId: string): Promise<void
 // Every step can run again: a run that died starts at the first one and finds less to do.
 export async function finish(deps: FinishDeps, workspaceId: string): Promise<FinishOutcome> {
   const { db, log } = deps;
+  if (!(await endChannels(deps, workspaceId))) return 'not_due';
   const ready = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
     if (!(await lockDue(trx, workspaceId))) return 'not_due';
-    await endChannels(deps, trx, workspaceId);
     return (await stillRevoking(trx, workspaceId)) ? 'revoking' : 'ready';
   });
   if (ready !== 'ready') return ready;

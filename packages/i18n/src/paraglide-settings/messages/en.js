@@ -214,6 +214,7 @@
 /** @typedef {{}} Settings_Password_IncorrectInputs */
 /** @typedef {{}} Settings_Password_Or_Code_IncorrectInputs */
 /** @typedef {{}} Settings_Password_RepeatInputs */
+/** @typedef {{}} Settings_Password_Save_PasskeyInputs */
 /** @typedef {{}} Settings_Policy_TitleInputs */
 /** @typedef {{}} Settings_Preferences_TitleInputs */
 /** @typedef {{}} Settings_Profile_TitleInputs */
@@ -1341,6 +1342,10 @@ export const settings_password_or_code_incorrect = /** @type {(inputs: Settings_
 
 export const settings_password_repeat = /** @type {(inputs: Settings_Password_RepeatInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Repeat new password`)
+};
+
+export const settings_password_save_passkey = /** @type {(inputs: Settings_Password_Save_PasskeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save with a passkey`)
 };
 
 export const settings_policy_title = /** @type {(inputs: Settings_Policy_TitleInputs) => LocalizedString} */ () => {

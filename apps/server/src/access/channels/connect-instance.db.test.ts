@@ -11,16 +11,19 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
 import { auditsAbout } from '../audit/testing.ts';
-import { registrationBucketKey } from './instance-apps.ts';
+import { registrationBucketKey } from './connect-start.ts';
 import {
   app,
   asOwner,
   BASE,
+  broker,
   CANARY,
   CODE,
   connectedId,
   db,
+  instanceWith,
   owner,
+  root,
   SYSTEM,
   startConnect,
   stopConnect,
@@ -76,8 +79,8 @@ const runtime: ProviderRuntime = {
   publish: () => Promise.reject(new Error('not used')),
 };
 
-async function request(body: Record<string, unknown>): Promise<Response> {
-  return await app.request(
+async function request(body: Record<string, unknown>, server = app): Promise<Response> {
+  return await server.request(
     `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/channels/connect`,
     {
       method: 'POST',
@@ -102,11 +105,14 @@ async function begin(instance: string): Promise<string> {
   return new URL(authorizationUrl).searchParams.get('state') ?? '';
 }
 
-async function callback(state: string): Promise<URL> {
+async function callback(state: string, server = `/${HOST}`): Promise<URL> {
   const query = new URLSearchParams({ state, code: CODE });
-  const response = await app.request(`${BASE}/v1/oauth/${FAKE_INSTANCE}/callback?${query}`, {
-    headers: { cookie: owner },
-  });
+  const response = await app.request(
+    `${BASE}/v1/oauth/${FAKE_INSTANCE}/callback${server}?${query}`,
+    {
+      headers: { cookie: owner },
+    },
+  );
   expect(response.status).toBe(303);
   return new URL(response.headers.get('location') ?? '');
 }
@@ -174,7 +180,7 @@ describe('instance-scoped connect start', () => {
     expect(registrations.slice(before)).toEqual([
       {
         instanceHost: host,
-        redirectUri: `${BASE}/v1/oauth/${FAKE_INSTANCE}/callback`,
+        redirectUri: `${BASE}/v1/oauth/${FAKE_INSTANCE}/callback/first.example.org`,
         clientName: 'Kronaut',
       },
     ]);
@@ -239,6 +245,30 @@ describe('instance-scoped connect start', () => {
     expect(await apps('down.example.net')).toEqual([]);
   });
 
+  it('takes a registration after all when the app goes missing before the broker looks', async () => {
+    const host = 'vanishes.example.net';
+    await begin(host);
+    const before = registrations.length;
+    const asked: unknown[] = [];
+    const cut = instanceWith({
+      async call(name, input) {
+        if (asked.push((input as { mayRegister?: boolean }).mayRegister) === 1) {
+          await root.withActor(SYSTEM, (trx) =>
+            trx
+              .updateTable('provider_apps')
+              .set({ status: 'misconfigured' })
+              .where('instance_host', '=', host)
+              .execute(),
+          );
+        }
+        return await broker.call(name, input);
+      },
+    });
+    expect((await request({ instance: host }, cut)).status).toBe(200);
+    expect(asked).toEqual([false, true]);
+    expect(registrations.length - before).toBe(1);
+  });
+
   it('caps registrations at 10 per workspace per hour', async () => {
     await begin(HOST);
     await resetBucket();
@@ -273,6 +303,15 @@ describe('instance-scoped connect callback', () => {
       capabilities: CAPABILITIES,
       provider_app_id: instanceApp?.id,
     });
+  });
+
+  it.each([
+    ['of another server', '/other.example.org'],
+    ['without a server', ''],
+  ])('refuses the address %s and uses the connect up', async (_which, server) => {
+    const state = await begin(HOST);
+    expect((await callback(state, server)).searchParams.get('error')).toBe('state_invalid');
+    expect((await callback(state)).searchParams.get('error')).toBe('state_invalid');
   });
 
   it('marks the app misconfigured on invalid_client so the next start registers again', async () => {

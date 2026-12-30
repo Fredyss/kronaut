@@ -2,6 +2,7 @@ import type { TenantDb } from '@kronaut/db';
 import type { SealedTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
 import { restoreMark } from '../one-time-tokens/restore-mark.ts';
 import { bindingOf } from '../one-time-tokens/signed-token.ts';
+import { countPasskeys } from '../passkeys/passkey-store.ts';
 
 export type CodeKind = 'totp' | 'recovery_code';
 
@@ -10,9 +11,19 @@ export interface CodeCount {
   readonly off: boolean;
 }
 
+export type AppState = 'on' | 'off' | 'none';
+
+interface Passkeys {
+  readonly counting: number;
+  readonly stale: number;
+}
+
 export interface LockedAccount {
   readonly userId: string;
   readonly passwordHash: string | null;
+  readonly secondFactor: 'working' | 'stuck' | 'none';
+  readonly app: AppState;
+  readonly passkeys: Passkeys;
   readonly seed: SealedTotpSeed | null;
   readonly lastStep: number | null;
   readonly counts: Readonly<Record<CodeKind, CodeCount>>;
@@ -24,6 +35,16 @@ const FACTOR_EVENTS = [
   'user.second_factor_removed',
   'cli.second_factor_cleared',
 ];
+
+// The one place that says whether an account has a second factor. A stuck one opens nothing by itself, but it still
+// keeps the password alone from doing so.
+function secondFactorOf(
+  app: AppState,
+  { counting, stale }: Passkeys,
+): LockedAccount['secondFactor'] {
+  if (app === 'on' || counting > 0) return 'working';
+  return app === 'off' || stale > 0 ? 'stuck' : 'none';
+}
 
 function readLocked(trx: TenantDb, userId: string) {
   return trx
@@ -49,13 +70,21 @@ function sealedSeed(row: UserRow): SealedTotpSeed | null {
 }
 
 // Always before any session row, so a sign-in, a confirmation and an operator's clear can't deadlock.
-export async function lockAccount(trx: TenantDb, userId: string): Promise<LockedAccount | null> {
+export async function lockAccount(
+  trx: TenantDb,
+  userId: string,
+  rpId: string,
+): Promise<LockedAccount | null> {
   const row = await readLocked(trx, userId);
   if (row === undefined) return null;
+  const passkeys = await countPasskeys(trx, userId, rpId);
+  const seed = sealedSeed(row);
+  const app = seed === null ? 'none' : row.totp_off_at === null ? 'on' : 'off';
   return {
     userId,
     passwordHash: row.password_hash,
-    seed: sealedSeed(row),
+    secondFactor: secondFactorOf(app, passkeys),
+    ...{ app, passkeys, seed },
     lastStep: row.totp_last_step === null ? null : Number(row.totp_last_step),
     counts: {
       totp: { failures: row.totp_failures, off: row.totp_off_at !== null },
@@ -64,8 +93,31 @@ export async function lockAccount(trx: TenantDb, userId: string): Promise<Locked
   };
 }
 
+async function readAppState(trx: TenantDb, userId: string): Promise<AppState> {
+  const user = await trx
+    .selectFrom('users')
+    .select(['totp_kek_version', 'totp_off_at'])
+    .where('id', '=', userId)
+    .executeTakeFirst();
+  if (user === undefined || user.totp_kek_version === null) return 'none';
+  return user.totp_off_at === null ? 'on' : 'off';
+}
+
+export async function readFactors(
+  trx: TenantDb,
+  userId: string,
+  rpId: string,
+): Promise<Pick<LockedAccount, 'app' | 'passkeys' | 'secondFactor'>> {
+  const app = await readAppState(trx, userId);
+  const passkeys = await countPasskeys(trx, userId, rpId);
+  return { app, passkeys, secondFactor: secondFactorOf(app, passkeys) };
+}
+
 // The newest event has the highest id: uuidv7() reads the clock on insert, under the lock on the user's row.
-export async function accountBinding(trx: TenantDb, account: LockedAccount): Promise<Buffer> {
+export async function accountBinding(
+  trx: TenantDb,
+  account: Pick<LockedAccount, 'userId' | 'passwordHash'>,
+): Promise<Buffer> {
   const event = await trx
     .selectFrom('security_events')
     .select('id')

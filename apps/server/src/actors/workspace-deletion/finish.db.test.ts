@@ -300,6 +300,75 @@ describe('when it is not time', () => {
   });
 });
 
+describe('ending the channels', () => {
+  async function addChannel(): Promise<string> {
+    const [row] = await exports.query(sql<{ id: string }>`
+      with app as (
+        insert into provider_apps (provider, client_id) values ('x_com', ${randomUUID()}) returning id)
+      insert into social_accounts
+        (workspace_id, provider, provider_app_id, provider_account_id, account_kind, display_name)
+      select ${tenant.workspaceId}, 'x_com', id, ${randomUUID()}, 'page', 'Page' from app returning id`);
+    return row?.id ?? '';
+  }
+
+  const statusOf = async (id: string) =>
+    await exports.query(sql<{ status: string; reason: string | null }>`
+      select status, status_reason as reason from social_accounts where id = ${id}`);
+
+  const revokesOf = async (id: string) =>
+    await exports.query(sql`select 1 from graphile_worker.jobs where key = ${`revoke:${id}`}`);
+
+  it('asks the broker, which records it, and takes the access back at the network', async () => {
+    const id = await addChannel();
+    await close();
+    expect(await run()).toBe('revoking');
+    expect(await statusOf(id)).toEqual([{ status: 'disconnected', reason: 'workspace_deleted' }]);
+    expect(await revokesOf(id)).toHaveLength(1);
+    const audited = await exports.query(sql`
+      select actor_kind, surface from audit_events
+       where resource_id = ${id} and action = 'channel.disconnected'`);
+    expect(audited).toEqual([{ actor_kind: 'system', surface: 'worker' }]);
+  });
+
+  it.each(['not_started', 'unknown'] as const)(
+    'stops before any file when the broker answers %s, with the revoke queued',
+    async (kind) => {
+      const id = await addChannel();
+      await close();
+      const deps = deletionDepsOf(exports);
+      const pages: string[] = [];
+      const files = [
+        {
+          removePage: async () => {
+            pages.push('page');
+            return null;
+          },
+        },
+      ];
+      const broker = { call: async () => ({ kind }) as const };
+      await expect(finish({ ...deps, broker, files }, tenant.workspaceId)).rejects.toThrow();
+      expect(pages).toEqual([]);
+      expect(await revokesOf(id)).toHaveLength(1);
+      expect(await statusOf(id)).toMatchObject([{ status: 'active' }]);
+      expect(await run()).toBe('revoking');
+    },
+  );
+
+  it('goes no further when a restore gave the 7 days again meanwhile', async () => {
+    const id = await addChannel();
+    await close();
+    const deps = deletionDepsOf(exports);
+    const broker: typeof deps.broker = {
+      async call(name, input) {
+        await requestedHoursAgo(exports.owner, tenant.workspaceId, 0);
+        return await deps.broker.call(name, input);
+      },
+    };
+    expect(await finish({ ...deps, broker }, tenant.workspaceId)).toBe('not_due');
+    expect(await statusOf(id)).toMatchObject([{ status: 'active' }]);
+  });
+});
+
 describe('a run that dies', () => {
   it('is finished by the next one, after the files and after the audit rows', async () => {
     await fillTenantTables(exports.owner, tenant);

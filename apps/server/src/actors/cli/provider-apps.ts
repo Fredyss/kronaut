@@ -1,13 +1,15 @@
 import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { STATE_TTL_SECONDS } from '../../access/channels/pending/pending-connect.ts';
+import { CONNECT_TTL_SECONDS } from '../../base/broker/channel-actions.ts';
 import { cliRegistration } from '../../base/providers/registration.ts';
 import { createSigningKey } from '../../infrastructure/credentials/signing-keys.ts';
 import { CommandError } from './errors.ts';
+import { refuseBesideActive, serverApps } from './provider-app-choice.ts';
 import {
   type AppSecrets,
   CLI,
+  foreignKeyViolation,
   insertInstanceApp,
   instanceApps,
   lockRegistration,
@@ -15,19 +17,13 @@ import {
   refuseExisting,
   restoreApp,
   sealSecrets,
+  uniqueViolation,
 } from './provider-app-store.ts';
 
 export interface KeyListing {
   readonly kid: string;
   readonly status: string;
   readonly createdAt: Date;
-}
-
-const FOREIGN_KEY = '23503';
-const UNIQUE = '23505';
-
-function violates(err: unknown, code: string): boolean {
-  return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === code;
 }
 
 function metadataUrl(provider: string, publicUrl: URL): string {
@@ -114,7 +110,7 @@ export async function registerMetadataApp(
 }
 
 function clientIdTaken(err: unknown): unknown {
-  return violates(err, UNIQUE) ? new CommandError((m) => m.client_id_taken({})) : err;
+  return uniqueViolation(err) ? new CommandError((m) => m.client_id_taken({})) : err;
 }
 
 export async function registerSecretApp(
@@ -126,10 +122,10 @@ export async function registerSecretApp(
   const given = typeof secrets === 'string' ? { clientSecret: secrets } : secrets;
   const register = deps.db.withActor(CLI, async (trx) => {
     await lockRegistration(trx, provider);
-    const existing = instanceApps(trx, provider).where((eb) =>
-      eb.or([eb('status', '=', 'active'), eb('client_id', '=', clientId)]),
-    );
-    refuseExisting(await existing.executeTakeFirst(), provider);
+    const apps = await serverApps(trx, provider);
+    const taken = apps.find((app) => app.client_id === clientId);
+    refuseBesideActive(apps, taken, provider);
+    refuseExisting(taken ?? apps.find((app) => app.status === 'active'), provider);
     const appId = await insertInstanceApp(trx, provider, clientId);
     await trx
       .updateTable('provider_apps')
@@ -203,7 +199,7 @@ export async function deleteKey(
         .select([
           'id',
           'status',
-          sql<boolean>`updated_at > now() - make_interval(secs => ${STATE_TTL_SECONDS})`.as(
+          sql<boolean>`updated_at > now() - make_interval(secs => ${CONNECT_TTL_SECONDS})`.as(
             'recent',
           ),
         ])
@@ -214,13 +210,13 @@ export async function deleteKey(
       if (key === undefined) throw new CommandError((m) => m.key_not_found({}));
       if (key.status === 'active') throw new CommandError((m) => m.key_active({}));
       if (key.status === 'retiring' && key.recent) {
-        const count = STATE_TTL_SECONDS / 60;
+        const count = CONNECT_TTL_SECONDS / 60;
         throw new CommandError((m) => m.key_recently_retired({ kid, count }));
       }
       await trx.deleteFrom('provider_app_keys').where('id', '=', key.id).execute();
     });
   } catch (err) {
-    if (violates(err, FOREIGN_KEY)) {
+    if (foreignKeyViolation(err)) {
       throw new CommandError((m) => m.key_in_use({ kid }));
     }
     throw err;

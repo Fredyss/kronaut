@@ -1,28 +1,20 @@
 import { defineRoute } from '@kronaut/contract';
-import { byKind, decodePublicId, isProviderFailure, type ProviderApp } from '@kronaut/core';
+import { decodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
+import { askForPerson } from '../../base/broker/ask.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { bindRoute, type RequestContext } from '../../base/http/request.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
-import {
-  type ChannelRouteDeps,
-  loadApp,
-  oauthEntry,
-  PROVIDER_ID,
-  providerContext,
-  redirectUri,
-} from './deps.ts';
-import { instanceAppId } from './instance-apps.ts';
+import { takeWindowQuota } from '../../infrastructure/quota/window-quota.ts';
+import { keepRoute, sha256Hex } from './connect-route.ts';
+import { type ChannelRouteDeps, oauthEntry, PROVIDER_ID, redirectUri } from './deps.ts';
 import { normalizeInstanceHost } from './instance-host.ts';
-import {
-  newState,
-  sealPending,
-  sha256Hex,
-  stateKey,
-  storePending,
-} from './pending/pending-connect.ts';
-import { connectAppId } from './workspace-apps/store.ts';
+import { selectInstanceAppId } from './workspace-apps/store.ts';
 
+const REGISTRATIONS_PER_HOUR = 10;
+const REGISTRATION_WINDOW_SECONDS = 60 * 60;
 const LOGIN_HINT_MAX = 253;
 const INSTANCE_INPUT_MAX = 512;
 
@@ -62,57 +54,60 @@ function instanceHost(entry: ProviderEntry, instance: string | undefined): strin
   return host;
 }
 
-function startFailure(
-  err: unknown,
-  appConfig: HttpError,
-  ctx: RequestContext,
-  rejectedPath: string,
-): never {
-  if (!isProviderFailure(err)) throw err;
-  ctx.logger.warn({ kind: err.error.kind }, 'channel connect start failed');
-  const rejected = () =>
-    new HttpError('unprocessable', 'The provider could not start a connection.', {
-      details: [{ path: rejectedPath, code: 'provider_rejected' }],
+type Start = BrokerInput<'channel.connect_start'>;
+type Failed = Extract<BrokerAnswer<'channel.connect_start'>, { readonly kind: 'failed' }>;
+
+function startError({ code }: Failed, { instanceHost }: Start): HttpError {
+  if (code === 'unreachable') {
+    return new HttpError('unavailable', 'The provider could not be reached. Try again later.');
+  }
+  if (code === 'app_config') {
+    return new HttpError('unprocessable', 'The provider is not set up on this server.', {
+      details: [{ path: 'body.provider', code: 'app_config' }],
     });
-  const unreachable = () =>
-    new HttpError('unavailable', 'The provider could not be reached. Try again later.');
-  throw byKind<HttpError>(err.error, {
-    app_config: () => appConfig,
-    permanent: rejected,
-    transient: unreachable,
-    ambiguous: unreachable,
-    rate_limited: unreachable,
-    duplicate: unreachable,
-    auth_expired: unreachable,
-    auth_revoked: unreachable,
+  }
+  const path = instanceHost === null ? 'body.loginHint' : 'body.instance';
+  return new HttpError('unprocessable', 'The provider could not start a connection.', {
+    details: [{ path, code: 'provider_rejected' }],
   });
 }
 
-interface StartTarget {
-  readonly entry: ProviderEntry;
-  readonly workspaceId: string;
-  readonly host: string | null;
-  readonly appConfig: HttpError;
+export function registrationBucketKey(workspaceId: string): string {
+  return `endpoint:provider_app_register:${workspaceId}`;
 }
 
-async function startApp(
+async function takeRegistration(trx: TenantDb, workspaceId: string): Promise<void> {
+  const taken = await takeWindowQuota(trx, {
+    key: registrationBucketKey(workspaceId),
+    capacity: REGISTRATIONS_PER_HOUR,
+    windowSeconds: REGISTRATION_WINDOW_SECONDS,
+  });
+  if (!taken) {
+    throw new HttpError('rate_limited', 'Too many servers were set up recently. Try again later.');
+  }
+}
+
+async function needsRegistration(
   deps: ChannelRouteDeps,
   ctx: RequestContext,
-  { entry, workspaceId, host, appConfig }: StartTarget,
-): Promise<{ appId: string; app: ProviderApp }> {
-  let appId: string | null;
-  try {
-    appId =
-      host === null
-        ? await ctx.tenant((trx) => connectAppId(trx, entry.manifest, workspaceId))
-        : await instanceAppId(deps, ctx, { entry, workspaceId, host });
-  } catch (err) {
-    startFailure(err, appConfig, ctx, 'body.instance');
-  }
-  if (appId === null) throw appConfig;
-  const app = await loadApp(deps, { appId, workspaceId }, { use: 'connect' });
-  if (app === null) throw appConfig;
-  return { appId, app };
+  { provider, instanceHost }: Start,
+): Promise<boolean> {
+  if (instanceHost === null) return false;
+  const app = { provider, instanceHost, redirectUri: redirectUri(deps, provider, instanceHost) };
+  return (await ctx.tenant((trx) => selectInstanceAppId(trx, app))) === null;
+}
+
+// The broker can find that the app went missing since the look here, so it may ask for the token after all.
+async function startThroughBroker(deps: ChannelRouteDeps, ctx: RequestContext, start: Start) {
+  const ask = (mayRegister: boolean) =>
+    askForPerson(ctx, deps.broker, 'channel.connect_start', { ...start, mayRegister });
+  const register = async () => {
+    await ctx.tenant((trx) => takeRegistration(trx, start.workspaceId));
+    return await ask(true);
+  };
+  if (await needsRegistration(deps, ctx, start)) return await register();
+  const answer = await ask(false);
+  return answer.kind === 'registration_needed' ? await register() : answer;
 }
 
 export function bindConnectStart(deps: ChannelRouteDeps) {
@@ -121,40 +116,22 @@ export function bindConnectStart(deps: ChannelRouteDeps) {
     if (workspaceId === null) throw new HttpError('not_found', 'Not found.');
     ctx.authorize('channels:connect', { workspaceId });
     if (ctx.session === null) throw new HttpError('internal', 'The route needs a session.');
-    const session = ctx.session;
+    const { userId, sessionId } = ctx.session;
     const entry = oauthEntry(deps.providers, body.provider);
     if (entry === undefined) throw new HttpError('not_found', 'Not found.');
-    const appConfig = new HttpError('unprocessable', 'The provider is not set up on this server.', {
-      details: [{ path: 'body.provider', code: 'app_config' }],
-    });
-    const host = instanceHost(entry, body.instance);
-    const rejectedPath = host === null ? 'body.loginHint' : 'body.instance';
-    const { appId, app } = await startApp(deps, ctx, { entry, workspaceId, host, appConfig });
-
-    const state = newState();
-    const kvKey = stateKey(state);
-    let started: Awaited<ReturnType<typeof entry.runtime.connectStart>>;
-    try {
-      started = await entry.runtime.connectStart(providerContext(deps, entry, ctx), {
-        app,
-        redirectUri: redirectUri(deps, body.provider),
-        state,
-        ...(body.loginHint === undefined ? {} : { loginHint: body.loginHint }),
-      });
-    } catch (err) {
-      startFailure(err, appConfig, ctx, rejectedPath);
-    }
-    await ctx.tenant((trx) =>
-      storePending(trx, kvKey, {
-        workspace_id: workspaceId,
-        user_id: session.userId,
-        session_hash: sha256Hex(session.sessionId),
-        provider: body.provider,
-        provider_app_id: appId,
-        client_key_id: app.signingKey?.id ?? null,
-        pending: sealPending(deps.keys.oauthPending, kvKey, started.pending),
-      }),
-    );
-    return { body: { authorizationUrl: started.authorizationUrl } };
+    const start = {
+      workspaceId,
+      provider: body.provider,
+      instanceHost: instanceHost(entry, body.instance),
+      loginHint: body.loginHint ?? null,
+      mayRegister: false,
+      sessionHash: sha256Hex(sessionId),
+      who: { userId, requestId: ctx.requestId },
+    };
+    const answer = await startThroughBroker(deps, ctx, start);
+    if (answer.kind === 'registration_needed') throw new Error('the broker refused a taken token');
+    if (answer.kind === 'failed') throw startError(answer, start);
+    await ctx.tenant((trx) => keepRoute(trx, answer.stateHash, workspaceId));
+    return { body: { authorizationUrl: answer.authorizationUrl } };
   });
 }

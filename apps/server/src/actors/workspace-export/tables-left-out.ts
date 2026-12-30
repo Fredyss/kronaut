@@ -1,6 +1,7 @@
 export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
   'a secret': [
     'account_credentials',
+    'channel_connects',
     'grant_tokens',
     'oauth_codes',
     'provider_app_keys',
@@ -8,6 +9,7 @@ export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
     'sessions',
     'user_recovery_codes',
   ],
+  'how one person signs in, in every workspace': ['user_passkeys'],
   'only the id, name and email of a member go out, in members.json': ['users'],
   'stored answers that are gone within days': ['idempotency_keys'],
   'work in progress': ['account_metric_pulls', 'destination_metric_pulls', 'media_imports'],

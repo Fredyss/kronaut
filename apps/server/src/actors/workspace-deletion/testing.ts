@@ -37,6 +37,7 @@ export function deletionDepsOf(exports: ExportsDb, staging = createStaging('/non
   return {
     db,
     log,
+    broker: exports.broker,
     logger: exports.deps.logger,
     providers: createProviderRegistry(manifests, runtimes),
     files: [mediaFiles({ store, staging }), workspaceExportFiles(files)],

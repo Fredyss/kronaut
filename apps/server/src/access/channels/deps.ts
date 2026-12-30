@@ -1,24 +1,13 @@
-import type { ProviderApp } from '@kronaut/core';
-import type { Keyring } from '@kronaut/credentials';
-import type { Actor, Database, TenantDb } from '@kronaut/db';
+import type { Actor, Database } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import type { HttpKeys } from '../../base/http/pipeline/kernel.ts';
-import type { RequestContext } from '../../base/http/request.ts';
-import {
-  createBaseContext,
-  PROVIDER_EGRESS,
-  type ProviderEntry,
-  type ProviderRegistry,
-} from '../../base/providers/providers.ts';
-import {
-  loadProviderApp,
-  type SigningKeyRequest,
-} from '../../infrastructure/credentials/credential-store.ts';
+import type { ProviderEntry, ProviderRegistry } from '../../base/providers/providers.ts';
 
 export interface ChannelRouteDeps {
   readonly db: Database;
-  readonly keys: Pick<HttpKeys, 'session' | 'oauthPending'>;
-  readonly keyring: Keyring;
+  readonly keys: Pick<HttpKeys, 'session'>;
+  readonly broker: BrokerClient;
   readonly providers: ProviderRegistry;
   readonly publicBaseUrl: string;
   clock(): Temporal.Instant;
@@ -32,36 +21,13 @@ export function oauthEntry(providers: ProviderRegistry, id: string): ProviderEnt
   return entry?.manifest.auth.connect === 'redirect' ? entry : undefined;
 }
 
-export function redirectUri(deps: ChannelRouteDeps, provider: string): string {
-  return new URL(`/v1/oauth/${provider}/callback`, deps.publicBaseUrl).toString();
-}
-
-export function providerContext(deps: ChannelRouteDeps, entry: ProviderEntry, ctx: RequestContext) {
-  return createBaseContext(
-    entry,
-    ctx.logger.child({ provider: entry.manifest.id }),
-    AbortSignal.timeout(PROVIDER_EGRESS.timeoutMs),
-    deps.clock,
-  );
-}
-
-export interface AppTarget {
-  readonly appId: string;
-  readonly workspaceId: string | null;
-}
-
-export async function loadApp(
-  deps: ChannelRouteDeps,
-  { appId, workspaceId }: AppTarget,
-  keys: SigningKeyRequest,
-): Promise<ProviderApp | null> {
-  const load = (trx: TenantDb) =>
-    loadProviderApp(trx, deps.keyring, { id: appId }, { publicBaseUrl: deps.publicBaseUrl, keys });
-  const stored =
-    workspaceId === null
-      ? await deps.db.withActor(SYSTEM, load)
-      : await deps.db.withTenant(workspaceId, SYSTEM, load);
-  return stored === null || stored.status !== 'active' || stored.signingKeyMissing
-    ? null
-    : stored.app;
+// A person can name any server, so each one gets an address of its own. A server that passes the person on to another
+// one can't change where that one sends them back (ADR-0114).
+export function redirectUri(
+  { publicBaseUrl }: Pick<ChannelRouteDeps, 'publicBaseUrl'>,
+  provider: string,
+  instanceHost: string | null,
+): string {
+  const server = instanceHost === null ? '' : `/${instanceHost}`;
+  return new URL(`/v1/oauth/${provider}/callback${server}`, publicBaseUrl).toString();
 }

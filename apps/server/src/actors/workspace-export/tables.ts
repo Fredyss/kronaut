@@ -117,6 +117,7 @@ const CHANNELS: readonly ExportedTable[] = [
         secret: `client_secret_ciphertext client_secret_nonce client_secret_wrapped_dek
           kek_version bot_token_ciphertext bot_token_nonce bot_token_wrapped_dek
           bot_token_kek_version`,
+        'internal state': 'has_client_secret has_bot_token',
       },
     },
   ),

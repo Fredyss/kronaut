@@ -29,7 +29,7 @@ export async function openExport(
       if (zip === null) return;
       opened.push(zip);
       await recordExport(trx, ctx, ref, 'workspace.export_downloaded');
-    });
+    }, 'write');
   } catch (error) {
     await Promise.all(opened.map((zip) => zip.close()));
     throw error;

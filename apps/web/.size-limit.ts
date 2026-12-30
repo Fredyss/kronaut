@@ -95,9 +95,10 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],
   'standing approvals shared JS': [
-    ['standing', 'reauthenticate', 'password-dialog', 'confirmed'],
+    ['standing', 'reauthenticate', 'password-dialog', 'confirmed', 'stale-passkeys'],
     '6 KB',
   ],
+  'passkey prompt JS': [['passkey-browser', 'passkey-prompt'], '3 KB'],
   'sign-in code JS': [['code-step', 'code-field'], '3 KB'],
   'content warnings and delay JS': [['content-warnings', 'minutes'], '1 KB'],
   'TikTok consent JS': ['consent', '4 KB'],

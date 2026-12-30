@@ -9,7 +9,7 @@ import { channelReconnectedEvent } from '../../identity/webhooks/channel-events.
 import { writeWebhookEvent } from '../../identity/webhooks/events.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
 
-export interface Connection {
+interface Connection {
   readonly workspaceId: string;
   readonly userId: string;
   readonly provider: string;
@@ -98,7 +98,7 @@ const CREDENTIAL_INCIDENTS = [
   'refresh_token_lost',
 ];
 
-export async function persistConnection(
+async function persistConnection(
   trx: TenantDb,
   keyring: Keyring,
   input: Connection,
@@ -157,7 +157,7 @@ export async function persistConnection(
   return id;
 }
 
-export type ConnectionTarget = Omit<Connection, 'account'>;
+type ConnectionTarget = Omit<Connection, 'account'>;
 
 export async function persistConnections(
   trx: TenantDb,

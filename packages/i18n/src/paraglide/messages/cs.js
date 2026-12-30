@@ -345,6 +345,15 @@
 /** @typedef {{}} Reason_Thread_IncompleteInputs */
 /** @typedef {{}} Reason_Verify_InconclusiveInputs */
 /** @typedef {{}} Reason_Verify_Window_ElapsedInputs */
+/** @typedef {{}} Reauth_Passkey_BodyInputs */
+/** @typedef {{}} Reauth_Passkey_ConfirmInputs */
+/** @typedef {{}} Reauth_Passkey_FailedInputs */
+/** @typedef {{}} Reauth_Passkey_StaleInputs */
+/** @typedef {{}} Reauth_Passkey_Stale_Set_UpInputs */
+/** @typedef {{}} Reauth_Passkey_TitleInputs */
+/** @typedef {{}} Reauth_Set_UpInputs */
+/** @typedef {{}} Reauth_Use_PasskeyInputs */
+/** @typedef {{}} Reauth_Use_PasswordInputs */
 /** @typedef {{}} Repeat_AfterInputs */
 /** @typedef {{}} Repeat_DailyInputs */
 /** @typedef {{}} Repeat_EndsInputs */
@@ -1895,6 +1904,42 @@ export const reason_verify_inconclusive = /** @type {(inputs: Reason_Verify_Inco
 
 export const reason_verify_window_elapsed = /** @type {(inputs: Reason_Verify_Window_ElapsedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ověřování trvalo příliš dlouho. Příspěvek už možná je zveřejněný.`)
+};
+
+export const reauth_passkey_body = /** @type {(inputs: Reauth_Passkey_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Použijte přístupový klíč: stačí otisk prstu, obličej nebo PIN zařízení.`)
+};
+
+export const reauth_passkey_confirm = /** @type {(inputs: Reauth_Passkey_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potvrdit přístupovým klíčem`)
+};
+
+export const reauth_passkey_failed = /** @type {(inputs: Reauth_Passkey_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`S přístupovým klíčem se to nepovedlo. Zkuste to znovu.`)
+};
+
+export const reauth_passkey_stale = /** @type {(inputs: Reauth_Passkey_StaleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše přístupové klíče vznikly pro jinou adresu a tady nefungují. Odhlaste se a přihlaste se záložním kódem.`)
+};
+
+export const reauth_passkey_stale_set_up = /** @type {(inputs: Reauth_Passkey_Stale_Set_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše přístupové klíče vznikly pro jinou adresu a tady nefungují. Přihlásili jste se záložním kódem, takže si teď můžete nastavit nový druhý krok přihlášení.`)
+};
+
+export const reauth_passkey_title = /** @type {(inputs: Reauth_Passkey_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potvrďte, že jste to vy`)
+};
+
+export const reauth_set_up = /** @type {(inputs: Reauth_Set_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavit`)
+};
+
+export const reauth_use_passkey = /** @type {(inputs: Reauth_Use_PasskeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Použít přístupový klíč`)
+};
+
+export const reauth_use_password = /** @type {(inputs: Reauth_Use_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Použít heslo a kód`)
 };
 
 export const repeat_after = /** @type {(inputs: Repeat_AfterInputs) => LocalizedString} */ () => {

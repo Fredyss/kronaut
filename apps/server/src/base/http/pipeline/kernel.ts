@@ -28,7 +28,6 @@ export interface HttpKeys {
   readonly grant: Uint8Array;
   readonly reset: Uint8Array;
   readonly review: Uint8Array;
-  readonly oauthPending: Uint8Array;
   readonly metaSubject: Uint8Array;
   readonly rateIp: Uint8Array;
   readonly loginAttempt: Uint8Array;
@@ -36,6 +35,7 @@ export interface HttpKeys {
   readonly recoveryCode: Uint8Array;
   readonly setupLink: Uint8Array;
   readonly totpSetup: Uint8Array;
+  readonly passkeyChallenge: Uint8Array;
 }
 
 export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
@@ -44,7 +44,6 @@ export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
     grant: purposeKey(secret, 'grant-token/v1'),
     reset: purposeKey(secret, 'reset-token/v1'),
     review: purposeKey(secret, 'review-token/v1'),
-    oauthPending: purposeKey(secret, 'oauth-pending/v1'),
     metaSubject: purposeKey(secret, 'meta-subject/v1'),
     rateIp: purposeKey(secret, 'rate-ip/v1'),
     loginAttempt: purposeKey(secret, 'login-attempt/v1'),
@@ -52,6 +51,7 @@ export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
     recoveryCode: purposeKey(secret, 'recovery-code/v1'),
     setupLink: purposeKey(secret, 'setup-link/v1'),
     totpSetup: purposeKey(secret, 'totp-setup/v1'),
+    passkeyChallenge: purposeKey(secret, 'passkey-challenge/v1'),
   };
 }
 

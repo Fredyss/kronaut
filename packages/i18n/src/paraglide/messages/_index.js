@@ -347,6 +347,15 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reason_Thread_IncompleteInputs */
 /** @typedef {{}} Reason_Verify_InconclusiveInputs */
 /** @typedef {{}} Reason_Verify_Window_ElapsedInputs */
+/** @typedef {{}} Reauth_Passkey_BodyInputs */
+/** @typedef {{}} Reauth_Passkey_ConfirmInputs */
+/** @typedef {{}} Reauth_Passkey_FailedInputs */
+/** @typedef {{}} Reauth_Passkey_StaleInputs */
+/** @typedef {{}} Reauth_Passkey_Stale_Set_UpInputs */
+/** @typedef {{}} Reauth_Passkey_TitleInputs */
+/** @typedef {{}} Reauth_Set_UpInputs */
+/** @typedef {{}} Reauth_Use_PasskeyInputs */
+/** @typedef {{}} Reauth_Use_PasswordInputs */
 /** @typedef {{}} Repeat_AfterInputs */
 /** @typedef {{}} Repeat_DailyInputs */
 /** @typedef {{}} Repeat_EndsInputs */
@@ -5674,6 +5683,141 @@ export const reason_verify_window_elapsed = /** @type {((inputs?: Reason_Verify_
 	if (locale === "sk") return __sk.reason_verify_window_elapsed(inputs)
 	if (locale === "cs") return __cs.reason_verify_window_elapsed(inputs)
 	return __en.reason_verify_window_elapsed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use your passkey: a fingerprint, a face or the PIN of your device is enough." |
+*
+* @param {Reauth_Passkey_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_passkey_body = /** @type {((inputs?: Reauth_Passkey_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Passkey_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_passkey_body(inputs)
+	if (locale === "cs") return __cs.reauth_passkey_body(inputs)
+	return __en.reauth_passkey_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirm with a passkey" |
+*
+* @param {Reauth_Passkey_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_passkey_confirm = /** @type {((inputs?: Reauth_Passkey_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Passkey_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_passkey_confirm(inputs)
+	if (locale === "cs") return __cs.reauth_passkey_confirm(inputs)
+	return __en.reauth_passkey_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The passkey didn't work. Try again." |
+*
+* @param {Reauth_Passkey_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_passkey_failed = /** @type {((inputs?: Reauth_Passkey_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Passkey_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_passkey_failed(inputs)
+	if (locale === "cs") return __cs.reauth_passkey_failed(inputs)
+	return __en.reauth_passkey_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your passkeys were made for another address and don't work here. Sign out, then sign in with a recovery code." |
+*
+* @param {Reauth_Passkey_StaleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_passkey_stale = /** @type {((inputs?: Reauth_Passkey_StaleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Passkey_StaleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_passkey_stale(inputs)
+	if (locale === "cs") return __cs.reauth_passkey_stale(inputs)
+	return __en.reauth_passkey_stale(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your passkeys were made for another address and don't work here. You signed in with a recovery code, so you can set up a new second step for signing in now." |
+*
+* @param {Reauth_Passkey_Stale_Set_UpInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_passkey_stale_set_up = /** @type {((inputs?: Reauth_Passkey_Stale_Set_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Passkey_Stale_Set_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_passkey_stale_set_up(inputs)
+	if (locale === "cs") return __cs.reauth_passkey_stale_set_up(inputs)
+	return __en.reauth_passkey_stale_set_up(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirm that it's you" |
+*
+* @param {Reauth_Passkey_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_passkey_title = /** @type {((inputs?: Reauth_Passkey_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Passkey_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_passkey_title(inputs)
+	if (locale === "cs") return __cs.reauth_passkey_title(inputs)
+	return __en.reauth_passkey_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set it up" |
+*
+* @param {Reauth_Set_UpInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_set_up = /** @type {((inputs?: Reauth_Set_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Set_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_set_up(inputs)
+	if (locale === "cs") return __cs.reauth_set_up(inputs)
+	return __en.reauth_set_up(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use a passkey" |
+*
+* @param {Reauth_Use_PasskeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_use_passkey = /** @type {((inputs?: Reauth_Use_PasskeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Use_PasskeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_use_passkey(inputs)
+	if (locale === "cs") return __cs.reauth_use_passkey(inputs)
+	return __en.reauth_use_passkey(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use password and code" |
+*
+* @param {Reauth_Use_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_use_password = /** @type {((inputs?: Reauth_Use_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Use_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_use_password(inputs)
+	if (locale === "cs") return __cs.reauth_use_password(inputs)
+	return __en.reauth_use_password(inputs)
 });
 /**
 * | output |

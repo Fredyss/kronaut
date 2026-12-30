@@ -174,3 +174,6 @@ REVOKE ALL ON FUNCTION auth_user_closed_workspaces(uuid), sweep_deletable_worksp
 GRANT EXECUTE ON FUNCTION auth_user_closed_workspaces(uuid), sweep_deletable_workspaces(integer),
   instance_set_deletion_log(uuid), purge_workspace_audit(uuid, integer), delete_workspace(uuid) TO kronaut_app;
 GRANT EXECUTE ON FUNCTION list_pending_deletions() TO kronaut_operator;
+
+-- The broker ends the channels of a workspace that is due, and checks that itself.
+GRANT SELECT (id, deletion_requested_at) ON workspaces TO kronaut_broker;

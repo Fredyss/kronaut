@@ -48,9 +48,9 @@ export type CronDeps = SweepDeps &
   };
 
 function deletionDeps(db: Database, sweeps: CronDeps): DeletionTaskDeps {
-  const { logger, providers, deletionLog: log } = sweeps;
+  const { logger, providers, broker, deletionLog: log } = sweeps;
   const files = [mediaFiles(sweeps), workspaceExportFiles(sweeps.exportFiles)];
-  return { db, logger, providers, log, files };
+  return { db, logger, providers, broker, log, files };
 }
 
 function recorded(db: Database, task: CronTask, run: () => Promise<string>) {
@@ -121,12 +121,13 @@ export function cronTaskList(
       await recordCronRun(db, CRON_TASKS.credentialRefresh, () => refreshExpiring(sweeps));
     },
     [CRON_TASKS.credentialRetention]: async () => {
-      await recordCronRun(db, CRON_TASKS.credentialRetention, async () =>
-        JSON.stringify({
+      await recordCronRun(db, CRON_TASKS.credentialRetention, async () => {
+        const shortLinks = await purgeShortLinks(sweeps);
+        return JSON.stringify({
           ...JSON.parse(await purgeDisconnectedCredentials(sweeps)),
-          shortLinks: await purgeShortLinks(sweeps),
-        }),
-      );
+          shortLinks,
+        });
+      });
     },
     [CRON_TASKS.evergreenFill]: recorded(db, CRON_TASKS.evergreenFill, () => fillEvergreen(sweeps)),
     [CRON_TASKS.idempotencyRetention]: async () => {

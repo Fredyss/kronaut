@@ -49,6 +49,18 @@ function claimed({ db }: SendDeps, input: BrokerInput<'webhook.deliver'>) {
   );
 }
 
+async function readClaimed(deps: SendDeps, input: BrokerInput<'webhook.deliver'>) {
+  try {
+    return await claimed(deps, input);
+  } catch (error) {
+    deps.logger.error(
+      { deliveryId: input.deliveryId, errName: error instanceof Error ? error.name : 'unknown' },
+      'a webhook delivery could not be read',
+    );
+    return null;
+  }
+}
+
 function signed(deps: SendDeps, workspaceId: string, row: Delivery): Record<string, string> | null {
   try {
     const aad = { endpointId: row.endpoint_id, workspaceId };
@@ -69,7 +81,8 @@ export async function deliverWebhook(
   input: BrokerInput<'webhook.deliver'>,
   signal: AbortSignal,
 ): Promise<BrokerAnswer<'webhook.deliver'>> {
-  const row = await claimed(deps, input);
+  const row = await readClaimed(deps, input);
+  if (row === null) return { kind: 'not_sent' };
   if (row === undefined) return { kind: 'stale' };
   const headers = signed(deps, input.workspaceId, row);
   if (headers === null) return { kind: 'failed', status: null, error: 'internal' };

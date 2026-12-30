@@ -10,10 +10,12 @@ import {
   asOwner,
   BASE,
   begin,
+  broker,
   CREDENTIALS,
   callback,
   connectedId,
   editor,
+  instanceWith,
   owner,
   startConnect,
   stopConnect,
@@ -22,6 +24,7 @@ import {
 } from './testing.ts';
 
 let test: TestDatabase;
+let remoteId = '';
 
 const runtime: ProviderRuntime = {
   id: FAKE_PROVIDER,
@@ -33,7 +36,7 @@ const runtime: ProviderRuntime = {
   },
   connectFinish: async () => [
     {
-      providerAccountId: 'remote-disconnect',
+      providerAccountId: remoteId,
       accountKind: 'profile',
       displayName: 'Fake',
       credentials: CREDENTIALS,
@@ -55,12 +58,15 @@ afterAll(async () => {
   await test?.stop();
 });
 
-async function disconnect(cookie: string, channelId: string): Promise<Response> {
+async function disconnect(cookie: string, channelId: string, server = app): Promise<Response> {
   const workspace = encodePublicId('workspace', workspaceId);
-  return await app.request(`${BASE}/v1/workspaces/${workspace}/channels/${channelId}/disconnect`, {
-    method: 'POST',
-    headers: { origin: BASE, cookie },
-  });
+  return await server.request(
+    `${BASE}/v1/workspaces/${workspace}/channels/${channelId}/disconnect`,
+    {
+      method: 'POST',
+      headers: { origin: BASE, cookie },
+    },
+  );
 }
 
 function account(id: string) {
@@ -82,19 +88,19 @@ function account(id: string) {
 
 function revokeJobs(id: string) {
   return asOwner(async (trx) => {
-    const { rows } = await sql<{ payload: { id: string; version: number } }>`
-      select j.payload from graphile_worker._private_jobs j
+    const { rows } = await sql<{ payload: unknown; seconds: number }>`
+      select j.payload, extract(epoch from j.run_at - now())::integer as seconds from graphile_worker._private_jobs j
       join graphile_worker._private_tasks t on t.id = j.task_id
       where t.identifier = 'revoke_credential'
-        and j.payload->>'id' in (
-          select c.id::text from account_credentials c where c.social_account_id = ${id})
+        and j.payload->>'accountId' = ${id}
     `.execute(trx);
-    return rows.map((row) => row.payload);
+    return rows;
   });
 }
 
 describe('channel disconnect', () => {
   it('lets an owner or admin disconnect, idempotently, and audits it once', async () => {
+    remoteId = 'remote-confirmed';
     const id = connectedId(await callback(await begin()));
     const channelId = encodePublicId('socialAccount', id);
 
@@ -105,7 +111,10 @@ describe('channel disconnect', () => {
     expect(await revokeJobs(id)).toEqual([]);
     expect((await disconnect(owner, channelId)).status).toBe(204);
     expect((await disconnect(admin, channelId)).status).toBe(204);
-    expect(await revokeJobs(id)).toEqual([expect.objectContaining({ version: 1 })]);
+    expect(await revokeJobs(id)).toEqual([
+      { payload: { workspaceId, accountId: id }, seconds: expect.any(Number) },
+    ]);
+    expect((await revokeJobs(id))[0]?.seconds, 'due at once').toBeLessThanOrEqual(0);
     expect(await account(id)).toEqual({
       status: 'disconnected',
       status_reason: 'user',
@@ -122,6 +131,23 @@ describe('channel disconnect', () => {
 
     await callback(await begin());
     expect((await account(id)).status).toBe('active');
+  });
+
+  it('keeps the revoke for a minute later when the answer of the broker is lost', async () => {
+    remoteId = 'remote-lost';
+    const id = connectedId(await callback(await begin()));
+    const lost = instanceWith({
+      async call(name, input) {
+        await broker.call(name, input);
+        return { kind: 'unknown' };
+      },
+    });
+
+    const response = await disconnect(owner, encodePublicId('socialAccount', id), lost);
+
+    expect(response.status).toBe(503);
+    expect((await account(id)).status).toBe('disconnected');
+    expect((await revokeJobs(id))[0]?.seconds).toBeGreaterThan(30);
   });
 
   it('returns 404 for an unknown channel', async () => {

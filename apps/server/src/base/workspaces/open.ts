@@ -38,6 +38,12 @@ export async function lockToChange(
 
 export const GRACE_DAYS = 7;
 
+// Of the workspaces row in the query, by the clock of the database.
+export function graceOver() {
+  return sql<boolean>`coalesce(clock_timestamp() >= deletion_requested_at
+    + make_interval(hours => ${GRACE_DAYS * 24}), false)`;
+}
+
 export function deleteAfter(deletionRequestedAt: Date): Temporal.Instant {
   return Temporal.Instant.fromEpochMilliseconds(deletionRequestedAt.getTime()).add({
     hours: GRACE_DAYS * 24,

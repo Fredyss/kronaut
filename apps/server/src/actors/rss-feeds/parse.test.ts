@@ -205,6 +205,7 @@ describe('plain text', () => {
   it('keeps 30 combining marks in a row, so a template that repeats the title stays quick', () => {
     const title = htmlToText('\u0301\u0316'.repeat(64 * 1024));
     expect(title).toHaveLength(30);
+    expect([...htmlToText('\u{16D68}'.repeat(1000))]).toHaveLength(30);
     const started = performance.now();
     renderText('{title}'.repeat(142), { title, link: null, summary: '' });
     expect(performance.now() - started).toBeLessThan(1000);

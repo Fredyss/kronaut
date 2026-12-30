@@ -1,22 +1,25 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
+import { askForPerson } from '../../../base/broker/ask.ts';
 import { HttpError } from '../../../base/http/errors.ts';
-import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { type BoundRoute, bindPreparedRoute, bindRoute } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { clientIdValid } from '../../../base/providers/registration.ts';
 import type { ChannelRouteDeps } from '../deps.ts';
-import { disableWorkspaceApp, registerWorkspaceApp, replaceWorkspaceAppSecret } from './save.ts';
 import { listWorkspaceApps } from './store.ts';
 import {
-  actorOf,
+  askedBy,
   itemOf,
+  noLiveApp,
   PATH,
   ProviderParams,
   RULES,
+  savedItem,
+  storeConflict,
   supportedEntry,
-  takesBotToken,
   WorkspaceAppSchema,
 } from './workspace-app-http.ts';
+import { takesBotToken } from './workspace-app-shape.ts';
 
 const SECRET = /^[\x21-\x7e]{1,512}$/;
 
@@ -104,38 +107,57 @@ function validClientId(provider: string, clientId: string): string {
   return trimmed;
 }
 
+function bindList({ providers }: ChannelRouteDeps) {
+  return bindRoute(listRoute, async ({ params }, ctx) => {
+    const { workspaceId } = askedBy(ctx, params.workspaceId);
+    const rows = await ctx.tenant((trx) => listWorkspaceApps(trx, workspaceId));
+    return { body: { items: rows.map(itemOf), ...supportedProviders(providers) } };
+  });
+}
+
+function bindRegister({ broker, providers }: ChannelRouteDeps) {
+  return bindPreparedRoute(registerRoute, async ({ params, body }, ctx) => {
+    const asked = askedBy(ctx, params.workspaceId);
+    const { provider, clientSecret } = body;
+    supportedEntry(providers, { provider, path: 'body.provider', shape: 'client_secret' });
+    const clientId = validClientId(provider, body.clientId);
+    const app = { ...asked, provider, clientId, clientSecret };
+    const answer = await askForPerson(ctx, broker, 'app.register', app);
+    if (answer.kind !== 'saved') {
+      throw storeConflict(answer.kind, { path: 'body.clientId', code: 'client_id_taken' });
+    }
+    const { workspaceId } = asked;
+    return async () => ({
+      status: 201,
+      body: await savedItem(ctx, { workspaceId, appId: answer.appId }),
+    });
+  });
+}
+
+function bindReplaceSecret({ broker, providers }: ChannelRouteDeps) {
+  return bindPreparedRoute(replaceSecretRoute, async ({ params, body }, ctx) => {
+    const asked = askedBy(ctx, params.workspaceId);
+    const { provider } = params;
+    supportedEntry(providers, { provider, path: 'params.provider', shape: 'client_secret' });
+    const app = { ...asked, provider, clientSecret: body.clientSecret };
+    const answer = await askForPerson(ctx, broker, 'app.replace_secret', app);
+    if (answer.kind !== 'saved') throw noLiveApp();
+    const { workspaceId } = asked;
+    return async () => ({ body: await savedItem(ctx, { workspaceId, appId: answer.appId }) });
+  });
+}
+
+function bindDisable({ broker, providers }: ChannelRouteDeps) {
+  return bindPreparedRoute(disableRoute, async ({ params }, ctx) => {
+    const asked = askedBy(ctx, params.workspaceId);
+    const { provider } = params;
+    supportedEntry(providers, { provider, path: 'params.provider', shape: 'any' });
+    const answer = await askForPerson(ctx, broker, 'app.disable', { ...asked, provider });
+    if (answer.kind !== 'disabled') throw noLiveApp();
+    return async () => ({ body: undefined });
+  });
+}
+
 export function workspaceAppRoutes(deps: ChannelRouteDeps): BoundRoute[] {
-  return [
-    bindRoute(listRoute, async ({ params }, ctx) => {
-      const { workspaceId } = actorOf(deps, ctx, params.workspaceId);
-      const rows = await ctx.tenant((trx) => listWorkspaceApps(trx, workspaceId));
-      return { body: { items: rows.map(itemOf), ...supportedProviders(deps.providers) } };
-    }),
-    bindRoute(registerRoute, async ({ params, body }, ctx) => {
-      const actor = actorOf(deps, ctx, params.workspaceId);
-      const { provider } = body;
-      supportedEntry(deps.providers, { provider, path: 'body.provider', shape: 'client_secret' });
-      const clientId = validClientId(provider, body.clientId);
-      const row = await registerWorkspaceApp(actor, {
-        provider,
-        clientId,
-        clientSecret: body.clientSecret,
-      });
-      return { status: 201, body: itemOf(row) };
-    }),
-    bindRoute(replaceSecretRoute, async ({ params, body }, ctx) => {
-      const actor = actorOf(deps, ctx, params.workspaceId);
-      const { provider } = params;
-      supportedEntry(deps.providers, { provider, path: 'params.provider', shape: 'client_secret' });
-      const row = await replaceWorkspaceAppSecret(actor, provider, body.clientSecret);
-      return { body: itemOf(row) };
-    }),
-    bindRoute(disableRoute, async ({ params }, ctx) => {
-      const actor = actorOf(deps, ctx, params.workspaceId);
-      const { provider } = params;
-      supportedEntry(deps.providers, { provider, path: 'params.provider', shape: 'any' });
-      await disableWorkspaceApp(actor, provider);
-      return { body: undefined };
-    }),
-  ];
+  return [bindList(deps), bindRegister(deps), bindReplaceSecret(deps), bindDisable(deps)];
 }

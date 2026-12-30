@@ -1,4 +1,5 @@
 import { type Keyring, openCredential, sealCredential } from '@kronaut/credentials';
+import { holdSecret } from '../../base/broker/secrets.ts';
 
 export interface ShortenerKeyAad {
   readonly shortenerId: string;
@@ -51,7 +52,9 @@ export function openShortenerKey(
     aadV: sealed.aad_v,
   });
   try {
-    return plaintext.toString('utf8');
+    const key = plaintext.toString('utf8');
+    holdSecret(key);
+    return key;
   } finally {
     plaintext.fill(0);
   }

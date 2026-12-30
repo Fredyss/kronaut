@@ -19,7 +19,7 @@
     "packages/sdk/src/gen/**"
   ],
   "ignoreUnresolvedImports": ["/search-index.js"],
-  "ignoreDependencies": ["kysely-codegen", "@inlang/plugin-message-format"],
+  "ignoreDependencies": ["kysely-codegen"],
   "audit": {
     "health": false,
     "dupes": false

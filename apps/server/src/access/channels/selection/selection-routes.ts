@@ -1,17 +1,17 @@
 import { defineRoute } from '@kronaut/contract';
 import { decodePublicId, encodePublicId, MAX_CONNECT_ACCOUNTS } from '@kronaut/core';
 import * as z from 'zod';
+import type { BrokerInput } from '../../../base/broker/actions.ts';
+import { askForPerson } from '../../../base/broker/ask.ts';
+import { MAX_CONNECT_CANDIDATES } from '../../../base/broker/channel-actions.ts';
 import { HttpError } from '../../../base/http/errors.ts';
-import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
-import { persistConnections } from '../connect.ts';
-import type { ChannelRouteDeps } from '../deps.ts';
 import {
-  dropSelection,
-  MAX_SELECTION_CANDIDATES,
-  readSelection,
-  type Selection,
-  type SelectionRequest,
-} from './pending.ts';
+  type BoundRoute,
+  bindPreparedRoute,
+  bindRoute,
+  type RequestContext,
+} from '../../../base/http/request.ts';
+import type { ChannelRouteDeps } from '../deps.ts';
 
 const SELECTION_ID = /^[A-Za-z0-9_-]{43}$/;
 const params = z.object({ workspaceId: z.string(), selectionId: z.string() });
@@ -44,7 +44,7 @@ const selectionConfirmRoute = defineRoute({
   action: 'channels:connect',
   params,
   body: z.object({
-    accounts: z.array(z.string().min(1).max(256)).min(1).max(MAX_SELECTION_CANDIDATES),
+    accounts: z.array(z.string().min(1).max(256)).min(1).max(MAX_CONNECT_CANDIDATES),
   }),
   response: z.object({ connected: z.array(z.string()) }),
   summary: 'Connect the picked accounts',
@@ -72,13 +72,14 @@ function expired(): HttpError {
 function selectionRequest(
   ctx: RequestContext,
   raw: { readonly workspaceId: string; readonly selectionId: string },
-): SelectionRequest {
+): BrokerInput<'channel.connect_candidates'> {
   const workspaceId = decodePublicId('workspace', raw.workspaceId);
   if (workspaceId === null) throw new HttpError('not_found', 'Not found.');
   ctx.authorize('channels:connect', { workspaceId });
   if (ctx.session === null) throw new HttpError('internal', 'The route needs a session.');
   if (!SELECTION_ID.test(raw.selectionId)) throw expired();
-  return { selectionId: raw.selectionId, workspaceId, userId: ctx.session.userId };
+  const who = { userId: ctx.session.userId, requestId: ctx.requestId };
+  return { workspaceId, offerId: raw.selectionId, who };
 }
 
 function accountsIssue(code: string): HttpError {
@@ -87,71 +88,32 @@ function accountsIssue(code: string): HttpError {
   });
 }
 
-function picked(selection: Selection, chosen: readonly string[]) {
-  const offered = new Map(
-    selection.accounts.map((account) => [account.providerAccountId, account] as const),
-  );
-  return chosen.map((id) => {
-    const account = offered.get(id);
-    if (account === undefined) throw accountsIssue('not_offered');
-    return account;
-  });
-}
-
-function bindRead(deps: ChannelRouteDeps) {
+function bindRead({ broker }: ChannelRouteDeps) {
   return bindRoute(selectionReadRoute, async ({ params: raw }, ctx) => {
-    const request = selectionRequest(ctx, raw);
-    const selection = await ctx.tenant((trx) =>
-      readSelection(trx, deps.keys.oauthPending, request),
-    );
-    if (selection === null) throw expired();
-    const items = selection.accounts.map((account) => ({
-      id: account.providerAccountId,
-      displayName: account.displayName,
-      handle: account.handle ?? null,
-    }));
-    return { body: { provider: selection.provider, items } };
+    const offer = selectionRequest(ctx, raw);
+    const found = await askForPerson(ctx, broker, 'channel.connect_candidates', offer);
+    if (found.kind === 'not_found') throw expired();
+    return { body: { provider: found.provider, items: found.items } };
   });
 }
 
-function bindConfirm(deps: ChannelRouteDeps) {
-  return bindRoute(selectionConfirmRoute, async ({ params: raw, body }, ctx) => {
-    const request = selectionRequest(ctx, raw);
-    const chosen = [...new Set(body.accounts)];
-    if (chosen.length > MAX_CONNECT_ACCOUNTS) throw accountsIssue('too_many_accounts');
-    const ids = await ctx.tenant(async (trx) => {
-      const selection = await readSelection(trx, deps.keys.oauthPending, {
-        ...request,
-        lock: true,
-      });
-      const entry = selection === null ? undefined : deps.providers.get(selection.provider);
-      if (selection === null || entry === undefined) throw expired();
-      const accounts = picked(selection, chosen);
-      const target = {
-        workspaceId: selection.workspaceId,
-        userId: selection.userId,
-        provider: entry.manifest.id,
-        providerAppId: selection.providerAppId,
-        clientKeyId: selection.clientKeyId,
-        credentialKind: entry.manifest.auth.kind,
-        requestId: ctx.requestId,
-      };
-      const saved = await persistConnections(trx, deps.keyring, target, accounts);
-      await dropSelection(trx, request.selectionId);
-      return saved;
-    });
-    return { body: { connected: ids.map((id) => encodePublicId('socialAccount', id)) } };
+function bindConfirm({ broker }: ChannelRouteDeps) {
+  return bindPreparedRoute(selectionConfirmRoute, async ({ params: raw, body }, ctx) => {
+    const offer = selectionRequest(ctx, raw);
+    const accounts = [...new Set(body.accounts)];
+    if (accounts.length > MAX_CONNECT_ACCOUNTS) throw accountsIssue('too_many_accounts');
+    const picked = await askForPerson(ctx, broker, 'channel.connect_pick', { ...offer, accounts });
+    if (picked.kind === 'not_offered') throw accountsIssue('not_offered');
+    if (picked.kind !== 'connected') throw expired();
+    const connected = picked.accountIds.map((id) => encodePublicId('socialAccount', id));
+    return async () => ({ body: { connected } });
   });
 }
 
-function bindCancel(deps: ChannelRouteDeps) {
-  return bindRoute(selectionCancelRoute, async ({ params: raw }, ctx) => {
-    const request = selectionRequest(ctx, raw);
-    await ctx.tenant(async (trx) => {
-      const selection = await readSelection(trx, deps.keys.oauthPending, request);
-      if (selection !== null) await dropSelection(trx, request.selectionId);
-    });
-    return { body: undefined };
+function bindCancel({ broker }: ChannelRouteDeps) {
+  return bindPreparedRoute(selectionCancelRoute, async ({ params: raw }, ctx) => {
+    await askForPerson(ctx, broker, 'channel.connect_discard', selectionRequest(ctx, raw));
+    return async () => ({ body: undefined });
   });
 }
 

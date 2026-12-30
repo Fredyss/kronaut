@@ -2,12 +2,13 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { dirname } from 'node:path';
+import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wipeProfile } from '../../access/channels/disconnect.ts';
+import { wipeProfile } from '../../broker-steps/wipe/wipe.ts';
 import { cleanUpExports } from './clean-up.ts';
 import { type ExportDeps, runExport, workspaceExportTask } from './run.ts';
 import type { ExportRef } from './store.ts';
@@ -20,6 +21,7 @@ const FILE = Buffer.from('one picture');
 
 let test: TestDatabase;
 let exports: ExportsDb;
+let brokerDb: Database;
 let tenant: Tenant;
 let mediaId: string;
 let count = 0;
@@ -27,9 +29,11 @@ let count = 0;
 beforeAll(async () => {
   test = await startTestDatabase();
   exports = await startExports(test);
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
 });
 
 afterAll(async () => {
+  await brokerDb?.destroy();
   await exports?.stop();
   await test?.stop();
 });
@@ -86,6 +90,19 @@ describe('making an export', () => {
     expect(await notices()).toHaveLength(2);
   });
 
+  it.each([
+    ['image/jpeg', 'jpg'],
+    ['image/png', 'png'],
+    ['image/webp', 'webp'],
+    ['video/mp4', 'mp4'],
+  ])('names a file of type %s with the extension %s', async (mime, extension) => {
+    const id = await addMediaFile(exports, tenant.workspaceId, FILE, mime);
+    const ref = await exports.request(tenant);
+    await runExport(exports.deps, ref, FIRST);
+    const zip = await readZip(exports.zipPath(ref));
+    expect(zip.bytes(`media/${id}.${extension}`)).toEqual(FILE);
+  });
+
   it('names a file that was removed meanwhile, and still succeeds', async () => {
     const lost = await addMediaFile(exports, tenant.workspaceId, null);
     const ref = await exports.request(tenant);
@@ -93,7 +110,7 @@ describe('making an export', () => {
     const zip = await readZip(exports.zipPath(ref));
     expect(zip.manifest().missing).toEqual([lost]);
     expect(zip.names).toContain(`media/${mediaId}.png`);
-    expect(zip.names).not.toContain(`media/${lost}.png`);
+    expect(zip.names.filter((name) => name.includes(lost))).toEqual([]);
   });
 
   it('writes every row of a table that is longer than one fetch', async () => {
@@ -282,12 +299,47 @@ describe('an export that is not the only one', () => {
     expect(await exports.row(theirs)).toMatchObject({ state: 'ready' });
     expect(await filesOf(theirs)).toEqual([`${theirs.id}.zip`]);
   });
+
+  it('keeps the older file when the newer export is not committed', async () => {
+    const older = await exports.request(tenant);
+    await runExport(exports.deps, older, FIRST);
+    const newer = await exports.request(tenant);
+    await exports.query(sql`
+      create function refuse_ready() returns trigger language plpgsql as $$
+      begin raise exception 'no commit'; end $$`);
+    await exports.query(sql`
+      create constraint trigger refuse_ready after update on workspace_exports
+        deferrable initially deferred for each row when (new.state = 'ready')
+        execute function refuse_ready()`);
+    try {
+      await expect(runExport(exports.deps, newer, FIRST)).rejects.toThrow('no commit');
+    } finally {
+      await exports.query(sql`drop function refuse_ready() cascade`);
+    }
+    await expectWhole(older);
+    expect(await runExport(exports.deps, newer, FIRST)).toBe('ready');
+    expect(await filesOf(older)).toEqual([]);
+  });
+
+  it('is ready even if the older file cannot be deleted, which the cleanup then does', async () => {
+    const older = await exports.request(tenant);
+    await runExport(exports.deps, older, FIRST);
+    const newer = await exports.request(tenant);
+    const files = { ...exports.files, remove: () => Promise.reject(new Error('EIO')) };
+    expect(await runExport({ ...exports.deps, files }, newer, FIRST)).toBe('ready');
+    await expectWhole(newer);
+    expect(await exports.row(older)).toMatchObject({ state: 'expired' });
+    expect(await filesOf(older)).toEqual([`${older.id}.zip`]);
+    const { db, logger } = exports.deps;
+    await cleanUpExports({ db, logger, exportFiles: exports.files });
+    expect(await filesOf(older)).toEqual([]);
+  });
 });
 
 describe('an export of a workspace whose channel data is wiped', () => {
   async function wipe(): Promise<void> {
     const { workspaceId } = tenant;
-    await exports.db.withTenant(workspaceId, { kind: 'system' }, (trx) =>
+    await brokerDb.withTenant(workspaceId, { kind: 'system' }, (trx) =>
       wipeProfile(trx, { workspaceId, accountId: randomUUID() }),
     );
   }

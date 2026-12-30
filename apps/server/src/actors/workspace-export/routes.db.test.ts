@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Auth, expectError } from '../../base/http/testing.ts';
+import { whileHeld } from '../../testing/lock-wait.ts';
 import { EXPORTS_PER_DAY } from './requests.ts';
 import { runExport } from './run.ts';
 import type { ExportRef } from './store.ts';
@@ -256,5 +257,30 @@ describe('everyone else', () => {
        where workspace_id = ${tenant.workspaceId} and user_id = ${tenant.userId}`);
     expect(await runExport(exports.deps, ref, { final: false })).toBe('ready');
     await expectError(await download(ref), 403, 'forbidden');
+  });
+
+  it.each([
+    [
+      'the owner role',
+      403,
+      'forbidden',
+      (userId: string) => sql`update memberships set role = 'viewer' where user_id = ${userId}`,
+    ],
+    [
+      'the session',
+      401,
+      'unauthenticated',
+      (userId: string) => sql`delete from sessions where user_id = ${userId}`,
+    ],
+  ])('hands out no file when %s ends while the download waits', async (_, status, code, end) => {
+    const ref = await ready();
+    await exports.member(tenant, `${tenant.label}-second`, 'owner');
+    const answer = await whileHeld(
+      exports.owner,
+      (trx) => end(tenant.userId).execute(trx),
+      () => download(ref),
+    );
+    await expectError(answer, status, code);
+    expect((await audited()).map(({ action }) => action)).toEqual(['workspace.export_requested']);
   });
 });

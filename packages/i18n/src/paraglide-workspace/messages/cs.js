@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Workspace_Data_AddressesInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Workspace_Data_AskedInputs */
 /** @typedef {{ who: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_Asked_ByInputs */
 /** @typedef {{}} Workspace_Data_Being_MadeInputs */
@@ -45,6 +46,10 @@
 /** @typedef {{}} Workspace_Deletion_TitleInputs */
 /** @typedef {{}} Workspace_Deletion_Wrong_NameInputs */
 
+
+export const workspace_data_addresses = /** @type {(inputs: Workspace_Data_AddressesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Adresy webhooků a zdrojů RSS jsou v něm tak, jak je někdo zadal. Taková adresa může obsahovat token.`)
+};
 
 export const workspace_data_asked = /** @type {(inputs: Workspace_Data_AskedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Vyžádal ho někdo, kdo už není členem, ${i?.when}`)

@@ -1,4 +1,5 @@
 import { type Keyring, openCredential, sealCredential } from '@kronaut/credentials';
+import { holdSecret } from '../../base/broker/secrets.ts';
 
 const PURPOSE = 'webhook_endpoint';
 // webhook_endpoints has no aad_v column; a new AAD version needs one before it can be sealed here.
@@ -49,7 +50,9 @@ function seal(keyring: Keyring, aad: WebhookSecretAad, secret: string): Sealed {
 function open(keyring: Keyring, aad: WebhookSecretAad, sealed: Sealed): string {
   const plaintext = openCredential(keyring, aadOf(aad), { ...sealed, aadV: AAD_V });
   try {
-    return plaintext.toString('utf8');
+    const secret = plaintext.toString('utf8');
+    holdSecret(secret);
+    return secret;
   } finally {
     plaintext.fill(0);
   }

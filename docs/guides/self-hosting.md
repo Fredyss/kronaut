@@ -251,6 +251,16 @@ printf '%s' "$X_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider
 
 Bluesky has no secret. If Settings → Networks shows **Setup not finished** or **Needs fixing** for it, run its `register` command again. Then check that `<KRONAUT_PUBLIC_URL>/oauth/bluesky/oauth-client-metadata.json` opens from the internet without signing in; it answers 404 while the app needs fixing. The command works while `KRONAUT_PUBLIC_URL` is still the address the app was registered with.
 
+**Wrong app ID, or a new address for Bluesky:** remove the app, then run its `register` command again:
+
+```sh
+docker compose run --rm cli kronaut provider-app remove instagram
+```
+
+It refuses while a channel belongs to the app, also a disconnected one, because the network ties a channel's sign-in to the app ID. With a wrong ID nobody could connect, so that doesn't get in the way. A Bluesky app that has channels can't move to a new address yet, so settle on `KRONAUT_PUBLIC_URL` before you connect them.
+
+If a network has two apps on this server and it isn't clear which one you mean, `replace-secret` and `remove` refuse and list them. Add `--client-id <id>` to name one. An app that needs fixing can't come back beside an active one, because nobody could connect with two. If the active app is the wrong one, remove it and replace the secret then. If it is the right one, connect the other app's channels again; the new connection uses the active app. Some networks, such as LinkedIn and TikTok, give each app its own ID for an account. There you get a new channel, so move the scheduled posts to it.
+
 Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. `register` also creates the key it signs in with; the commands to change that key are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
 
 **Next:** with one network registered, continue with [Connect an agent](connect-an-agent.md): connect a channel, create an API key and let the agent write its first post.
@@ -388,6 +398,8 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   4. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
 - **Other ways to put the database back,** such as a volume snapshot: keep `app` stopped, run `docker compose run --rm cli kronaut restore-complete`, and only then start the stack and go on as after an import.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
+  - If you run more than one `app` container, stop every old one before anyone adds a passkey. A version that knows no passkeys would still let that person's password alone confirm changes.
+- **Moving to another address:** a passkey works only at the host it was made for, so a new host in `KRONAUT_PUBLIC_URL` ends every passkey. Before the move, have everyone check that they still have recovery codes. Afterwards they sign in with their password and an authenticator code or a recovery code, and `docker compose run --rm cli kronaut user second-factor-missing` lists who needs to set up a second factor again.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically, unless `.env` sets `COMPOSE_FILE`: then add it there. When you are done, delete it and take it out of `COMPOSE_FILE`.
 
@@ -416,6 +428,7 @@ logos/<logo id>.png        each logo of a brand
 - **Names and ids** are those of the database, so rows can be joined: `item_media.media_asset_id` is the name of a file under `media/`. Times are in UTC, and binary values such as hashes are hex text that starts with `\x`.
 - **Members** are in `data/members.json`, with their role, name and email address.
 - **Left out:** passwords, keys, tokens, channel sign-ins, and what the server only needs for its own work.
+- **Addresses of webhooks and feeds** go in as they were entered. If one contains a token, the token is in the zip too.
 - **More than 4 GB:** the zip then uses the ZIP64 format. `unzip` opens it, as do most zip programs of today. The Archive Utility of macOS may not; use `unzip` in the Terminal there.
 
 ### Deleting a workspace

@@ -240,6 +240,7 @@ describe('the structure rules', () => {
       [keyring, [vault]],
     ]);
     expect(credentialLeaks(imports)).toEqual([
+      'apps/server/src/access/channels/connect.ts -> apps/server/src/infrastructure/credentials/credential-store.ts',
       'apps/server/src/access/channels/connect.ts -> packages/credentials/src/index.ts',
       'apps/server/src/main.ts -> packages/credentials/src/index.ts',
       'apps/server/src/media/probe.ts -> @kronaut/credentials/envelope',

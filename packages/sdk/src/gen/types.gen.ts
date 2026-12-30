@@ -310,7 +310,7 @@ export type AuthLoginResponses = {
         userId: string;
     } | {
         challenge: string;
-        methods: Array<'totp' | 'recovery_code'>;
+        methods: Array<'passkey' | 'totp' | 'recovery_code'>;
         status: 'code_required';
     };
 };
@@ -349,6 +349,78 @@ export type AuthLoginCodeResponses = {
 
 export type AuthLoginCodeResponse = AuthLoginCodeResponses[keyof AuthLoginCodeResponses];
 
+export type AuthLoginPasskeyData = {
+    body: {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/login/passkey';
+};
+
+export type AuthLoginPasskeyErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthLoginPasskeyError = AuthLoginPasskeyErrors[keyof AuthLoginPasskeyErrors];
+
+export type AuthLoginPasskeyResponses = {
+    /**
+     * OK
+     */
+    200: {
+        status: 'signed_in';
+        userId: string;
+    };
+};
+
+export type AuthLoginPasskeyResponse = AuthLoginPasskeyResponses[keyof AuthLoginPasskeyResponses];
+
+export type AuthLoginPasskeyOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/login/passkey/options';
+};
+
+export type AuthLoginPasskeyOptionsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthLoginPasskeyOptionsError = AuthLoginPasskeyOptionsErrors[keyof AuthLoginPasskeyOptionsErrors];
+
+export type AuthLoginPasskeyOptionsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        options: {
+            challenge: string;
+            rpId: string;
+            timeout: number;
+            userVerification: 'required';
+        };
+    };
+};
+
+export type AuthLoginPasskeyOptionsResponse = AuthLoginPasskeyOptionsResponses[keyof AuthLoginPasskeyOptionsResponses];
+
 export type AuthLogoutData = {
     body?: never;
     path?: never;
@@ -373,6 +445,43 @@ export type AuthLogoutResponses = {
 };
 
 export type AuthLogoutResponse = AuthLogoutResponses[keyof AuthLogoutResponses];
+
+export type AuthPasskeyProofOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/passkey-proof/options';
+};
+
+export type AuthPasskeyProofOptionsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthPasskeyProofOptionsError = AuthPasskeyProofOptionsErrors[keyof AuthPasskeyProofOptionsErrors];
+
+export type AuthPasskeyProofOptionsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        options: {
+            allowCredentials: Array<{
+                id: string;
+                transports: Array<'ble' | 'cable' | 'hybrid' | 'internal' | 'nfc' | 'smart-card' | 'usb'>;
+                type: 'public-key';
+            }>;
+            challenge: string;
+            rpId: string;
+            timeout: number;
+            userVerification: 'required';
+        };
+    };
+};
+
+export type AuthPasskeyProofOptionsResponse = AuthPasskeyProofOptionsResponses[keyof AuthPasskeyProofOptionsResponses];
 
 export type AuthPasswordResetData = {
     body: {
@@ -409,6 +518,19 @@ export type AuthPasswordChangeData = {
         code?: string;
         currentPassword: string;
         newPassword: string;
+    } | {
+        newPassword: string;
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -437,6 +559,18 @@ export type AuthReauthenticateData = {
     body: {
         code?: string;
         password: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -465,8 +599,20 @@ export type AuthReauthenticateResponse = AuthReauthenticateResponses[keyof AuthR
 
 export type AuthRecoveryCodesData = {
     body: {
-        code: string;
+        code?: string;
         password: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -580,8 +726,20 @@ export type AuthTotpConfirmResponse = AuthTotpConfirmResponses[keyof AuthTotpCon
 
 export type AuthTotpRemoveData = {
     body: {
-        code: string;
+        code?: string;
         password: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -610,6 +768,18 @@ export type AuthTotpStartData = {
     body: {
         code?: string;
         password?: string;
+    } | {
+        passkey: {
+            id: string;
+            rawId: string;
+            response: {
+                authenticatorData: string;
+                clientDataJSON: string;
+                signature: string;
+                userHandle?: string;
+            };
+            type: 'public-key';
+        };
     };
     path?: never;
     query?: never;
@@ -669,8 +839,13 @@ export type AuthMeResponses = {
         instanceAdminsConfigured: boolean;
         secondFactor: {
             needed: boolean;
+            passkeys: {
+                counting: number;
+                stale: number;
+            };
             recoveryCodesLeft: number;
             setupUntil: string | null;
+            state: 'working' | 'stuck' | 'none';
             totp: 'on' | 'off' | 'none';
         };
         sourceUrl: string;
@@ -934,6 +1109,34 @@ export type ChannelsConnectCallbackResponses = {
 };
 
 export type ChannelsConnectCallbackResponse = ChannelsConnectCallbackResponses[keyof ChannelsConnectCallbackResponses];
+
+export type ChannelsConnectServerCallbackData = {
+    body?: never;
+    path: {
+        provider: string;
+        instance: string;
+    };
+    query?: never;
+    url: '/v1/oauth/{provider}/callback/{instance}';
+};
+
+export type ChannelsConnectServerCallbackErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ChannelsConnectServerCallbackError = ChannelsConnectServerCallbackErrors[keyof ChannelsConnectServerCallbackErrors];
+
+export type ChannelsConnectServerCallbackResponses = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ChannelsConnectServerCallbackResponse = ChannelsConnectServerCallbackResponses[keyof ChannelsConnectServerCallbackResponses];
 
 export type ReviewDecideData = {
     body: {
@@ -8461,6 +8664,7 @@ export type SystemProviderAppsResponses = {
             deletionUrl: string | null;
             instanceApp: 'active' | 'misconfigured' | 'disabled' | 'none';
             provider: string;
+            removeCommand: string;
             replaceSecretCommand: string | null;
             scopes: Array<string> | null;
             setupCaveats: Array<{

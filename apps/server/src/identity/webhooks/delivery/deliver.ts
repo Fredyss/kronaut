@@ -17,16 +17,16 @@ const PARALLEL = 8;
 const CLAIM_BUDGET_MS = 40_000;
 
 type Counted = Finished | 'skipped' | 'failed' | 'released';
-type Sent = SendOutcome | 'stale' | 'not_started';
+type Sent = SendOutcome | 'stale' | 'not_sent';
 
 // Without an answer the event may have arrived; another try carries the same id, so the receiver can tell.
 async function send({ broker }: DeliveryDeps, claimed: Claimed): Promise<Sent> {
   const { workspaceId, deliveryId, attempt } = claimed;
   const reply = await broker.call('webhook.deliver', { workspaceId, deliveryId, attempt });
-  if (reply.kind === 'not_started') return 'not_started';
+  if (reply.kind === 'not_started' || reply.kind === 'refused') return 'not_sent';
   if (reply.kind !== 'answer') return { ok: false, status: null, error: 'internal' };
   const { answer } = reply;
-  if (answer.kind === 'stale') return 'stale';
+  if (answer.kind === 'stale' || answer.kind === 'not_sent') return answer.kind;
   return answer.kind === 'delivered'
     ? { ok: true, status: answer.status }
     : { ok: false, status: answer.status, error: answer.error };
@@ -36,7 +36,7 @@ async function deliverOne(deps: DeliveryDeps, row: SweepRow): Promise<Counted> {
   const claimed = await claimDelivery(deps.db, row);
   if (claimed === null) return 'skipped';
   const outcome = await send(deps, claimed);
-  if (outcome === 'stale' || outcome === 'not_started') {
+  if (outcome === 'stale' || outcome === 'not_sent') {
     await releaseDelivery(deps.db, claimed);
     return outcome === 'stale' ? 'stale' : 'released';
   }

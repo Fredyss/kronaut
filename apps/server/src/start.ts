@@ -8,7 +8,7 @@ import { runtimes } from '@kronaut/providers/runtime';
 import { run, type Task, type TaskList } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { revokeTask } from './access/channels/revoke.ts';
+import { revokeTask } from './access/channels/revoke-job.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
 import { createMediaServer, MEDIA_LIMITS } from './actors/media/server.ts';
@@ -45,7 +45,6 @@ import { notRunning, type Running, stopAll } from './infrastructure/jobs/running
 import { type EmailDeps, emailDeps, mailerFor } from './records/notifications/email.ts';
 import { workspaceNoticeTask } from './records/notifications/workspace-notice.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
-import { flagAccount } from './steps/publish/incidents.ts';
 import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
 import { publishDeps, publishTask } from './steps/publish/task.ts';
 import { verifyTask } from './steps/publish/verify/verify.ts';
@@ -110,10 +109,10 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     ...cronTaskList(db, logger, sweeps, email),
     [JOBS.publish]: publishTask(publishing),
     [JOBS.verify]: verifyTask(publishing),
-    [JOBS.revokeCredential]: revokeTask({ ...publishing, flagAccount }),
+    [JOBS.revokeCredential]: revokeTask({ db, broker: boot.broker, logger }),
     [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
     [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http, logger }),
-    [JOBS.metaLifecycle]: metaLifecycleTask({ db, logger }),
+    [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
     [JOBS.shortLinks]: shortLinksTask(publishing),
     [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
     [JOBS.securityNotice]: securityNoticeTask({ db, mailer: email?.mailer ?? null, logger }),

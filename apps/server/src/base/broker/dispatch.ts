@@ -9,6 +9,7 @@ import {
   type BrokerRefusal,
   isBrokerAction,
 } from './actions.ts';
+import { keepingSecrets, withoutSecrets } from './secrets.ts';
 import { fitsLine, nestsTooDeep } from './wire.ts';
 
 type Outcome = BrokerOutcome<unknown>;
@@ -69,7 +70,9 @@ export function createDispatch(handlers: Partial<BrokerHandlers>, logger: Logger
     const parsed = spec.input.safeParse(input);
     if (!parsed.success) return { kind: 'refused', reason: 'invalid_request' } as const;
     try {
-      const answer = spec.answer.parse(await handle(parsed.data, signal));
+      const answer = await keepingSecrets(async () =>
+        spec.answer.parse(withoutSecrets(await handle(parsed.data, signal))),
+      );
       return { kind: 'answer', answer } as const;
     } catch (err) {
       if (err instanceof InvalidRequest)

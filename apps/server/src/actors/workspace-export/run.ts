@@ -114,7 +114,12 @@ async function tellOwners(trx: TenantDb, { workspaceId, id }: ExportRef): Promis
 }
 
 // The row stays locked until the file has its final name, so the cleanup never sees one without the other.
-async function finish(deps: ExportDeps, ref: ExportRef, runId: string, bytes: number) {
+async function finish(
+  deps: ExportDeps,
+  ref: ExportRef,
+  runId: string,
+  bytes: number,
+): Promise<readonly string[] | null> {
   return await deps.db.withTenant(ref.workspaceId, SYSTEM, async (trx) => {
     const updated = await trx
       .updateTable('workspace_exports')
@@ -130,13 +135,22 @@ async function finish(deps: ExportDeps, ref: ExportRef, runId: string, bytes: nu
       .where('run_id', '=', runId)
       .returning('outdated')
       .executeTakeFirst();
-    if (updated === undefined) return false;
+    if (updated === undefined) return null;
     if (updated.outdated) throw new Error('channel data was wiped while the export was made');
     await deps.files.finish(ref.id, runId);
-    await expireOlder(trx, deps.files, ref);
+    const older = await expireOlder(trx, ref);
     await tellOwners(trx, ref);
-    return true;
+    return older;
   });
+}
+
+// Only after the commit: a rollback would bring an older export back as ready, but not its file.
+async function removeOlderFiles(files: ExportFiles, older: readonly string[], logger: Logger) {
+  try {
+    for (const exportId of older) await files.remove({ exportId, runId: null });
+  } catch (err) {
+    logger.warn({ err }, 'the hourly cleanup has to delete an older export');
+  }
 }
 
 export async function runExport(
@@ -159,7 +173,9 @@ export async function runExport(
   };
   try {
     const bytes = await write(deps, ref, runId, signal);
-    if (await finish(deps, ref, runId, bytes)) {
+    const older = await finish(deps, ref, runId, bytes);
+    if (older !== null) {
+      await removeOlderFiles(files, older, logger);
       logger.info({ bytes }, 'made a workspace export');
       return 'ready';
     }

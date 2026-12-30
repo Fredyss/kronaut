@@ -10,6 +10,7 @@ import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { deleteAfter } from '../../base/workspaces/open.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
+import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { accessReviewDue } from './access-review/due.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
@@ -117,7 +118,7 @@ async function resetPassword(
   { verified, password }: { readonly verified: VerifiedToken; readonly password: string },
 ): Promise<string | null> {
   const { userId } = verified;
-  const account = await lockAccount(trx, userId);
+  const account = await lockAccount(trx, userId, rpIdOf(deps.publicBaseUrl));
   if (account === null) throw new HttpError('invalid_request', INVALID_RESET_LINK);
   const binding = resetBinding({ ...account, restored: await restoreMark(trx) });
   if (!binding.equals(verified.binding)) throw new HttpError('invalid_request', INVALID_RESET_LINK);
@@ -141,7 +142,7 @@ async function resetPassword(
     userId,
     detail: first ? { first: true } : {},
   });
-  if (first && account.seed === null) {
+  if (first && account.secondFactor === 'none') {
     return await openSession(trx, deps, ctx, { userId, method: 'password', maySetUp: true });
   }
   const queuedAt = ctx.now.toString();
@@ -170,7 +171,10 @@ function bindMe(deps: AuthDeps) {
         const row = await readUser(trx, session.userId);
         return {
           user: row,
-          factor: await readFactorState(trx, session, ctx.now),
+          factor: await readFactorState(trx, session, {
+            now: ctx.now,
+            rpId: rpIdOf(deps.publicBaseUrl),
+          }),
           workspaces: await readUserWorkspaces(trx, session.userId),
           closed: await readClosedWorkspaces(trx, session.userId),
           reviewDue: await accessReviewDue(trx, session.userId),

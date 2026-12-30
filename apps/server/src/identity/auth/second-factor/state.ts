@@ -3,9 +3,12 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { SessionInfo } from '../../../base/http/request.ts';
 import { readSetupRight } from '../session.ts';
+import { readFactors } from './account.ts';
 
 export const SecondFactorSchema = z.object({
+  state: z.enum(['working', 'stuck', 'none']),
   totp: z.enum(['on', 'off', 'none']),
+  passkeys: z.object({ counting: z.int(), stale: z.int() }),
   recoveryCodesLeft: z.int(),
   needed: z.boolean(),
   setupUntil: z.iso.datetime().nullable(),
@@ -40,23 +43,19 @@ export async function setupRightUntil(
 export async function readFactorState(
   trx: TenantDb,
   { userId, sessionId }: SessionInfo,
-  now: Temporal.Instant,
+  { now, rpId }: { readonly now: Temporal.Instant; readonly rpId: string },
 ): Promise<FactorState> {
-  const user = await trx
-    .selectFrom('users')
-    .select(['totp_kek_version', 'totp_off_at'])
-    .where('id', '=', userId)
-    .executeTakeFirst();
-  const hasFactor = user !== undefined && user.totp_kek_version !== null;
+  const { app: totp, passkeys, secondFactor: state } = await readFactors(trx, userId, rpId);
+  const hasFactor = state !== 'none';
   const until = await setupRightUntil(trx, sessionId, { hasFactor, now });
   const setupUntil = until?.toISOString() ?? null;
-  if (!hasFactor) return { totp: 'none', recoveryCodesLeft: 0, setupUntil };
+  const factors = { state, totp, passkeys, setupUntil };
+  if (!hasFactor) return { ...factors, recoveryCodesLeft: 0 };
   const { left } = await trx
     .selectFrom('user_recovery_codes')
     .select((eb) => eb.fn.countAll<string>().as('left'))
     .where('user_id', '=', userId)
     .where('used_at', 'is', null)
     .executeTakeFirstOrThrow();
-  const totp = user.totp_off_at === null ? 'on' : 'off';
-  return { totp, recoveryCodesLeft: Number(left), setupUntil };
+  return { ...factors, recoveryCodesLeft: Number(left) };
 }

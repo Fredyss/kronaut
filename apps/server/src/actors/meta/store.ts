@@ -15,20 +15,6 @@ export interface Incoming {
   readonly signedRequest: string;
 }
 
-export async function usableAppId(trx: TenantDb, provider: string): Promise<string | null> {
-  const rows = await trx
-    .selectFrom('provider_apps')
-    .select('id')
-    .where('provider', '=', provider)
-    .where('status', '<>', 'disabled')
-    .where('instance_host', '=', '')
-    .where('workspace_id', 'is', null)
-    .limit(2)
-    .execute();
-  const [only] = rows;
-  return rows.length === 1 && only !== undefined ? only.id : null;
-}
-
 export async function insertRequest(
   trx: TenantDb,
   values: Incoming & { readonly userId: string; readonly subjectKey: Uint8Array },

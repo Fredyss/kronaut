@@ -33,6 +33,7 @@ export function providerApp(
     command: `docker compose run --rm cli kronaut provider-app register ${provider}`,
     replaceSecretCommand:
       provider === 'bluesky' ? null : `kronaut provider-app replace-secret ${provider}`,
+    removeCommand: `kronaut provider-app remove ${provider}`,
   };
 }
 

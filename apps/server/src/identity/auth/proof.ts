@@ -1,13 +1,16 @@
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
-import type { RequestContext } from '../../base/http/request.ts';
+import type { RequestContext, SessionInfo } from '../../base/http/request.ts';
 import { createWaitingLines } from '../../base/http/waiting-lines.ts';
+import { type PasskeyAnswer, PasskeyAnswerSchema } from '../../infrastructure/passkeys/answer.ts';
+import { type CheckedPasskey, checkPasskey, provePasskey } from './passkeys/prove-passkey.ts';
 import { verifyPassword } from './password.ts';
-import type { AuthDeps } from './routes.ts';
+import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
 import type { LockedAccount } from './second-factor/account.ts';
 import { clearWrongCodes, countWrongCode } from './second-factor/attempts.ts';
 import { CODE_MAX_LENGTH, useCode } from './second-factor/codes.ts';
+import { PASSKEY_REFUSED, proofError } from './second-factor/proof-error.ts';
 
 const WRONG_PASSWORD = 'The password is incorrect.';
 const WRONG_PASSWORD_OR_CODE = 'The password or the code is incorrect.';
@@ -25,20 +28,59 @@ export const oneProofAtATime = createWaitingLines({
 
 export const SessionCode = z.string().max(CODE_MAX_LENGTH).optional();
 
-export interface Proof {
+export const PasskeyProof = { passkey: PasskeyAnswerSchema };
+
+export const ProofBody = z.union([
+  z.strictObject({
+    password: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
+    code: SessionCode,
+  }),
+  z.strictObject(PasskeyProof),
+]);
+
+interface TypedProof {
+  readonly kind: 'typed';
   readonly password: string;
   readonly code: string | undefined;
 }
 
-export async function verifyProof(
+export type Proof = TypedProof | { readonly kind: 'passkey'; readonly checked: CheckedPasskey };
+
+interface SentProof {
+  readonly password?: string | undefined;
+  readonly code?: string | undefined;
+  readonly passkey?: PasskeyAnswer | undefined;
+}
+
+export const NO_PROOF: Proof = { kind: 'typed', password: '', code: undefined };
+
+export function isGiven(proof: Proof): boolean {
+  return proof.kind === 'passkey' || proof.password !== '' || proof.code !== undefined;
+}
+
+// Throws for a passkey that is refused before any lock, where nothing was written that has to stay. Call it before
+// joining the line, as every refusal that isn't counted: it could keep the person's own confirmations out for free.
+export async function readProof(
+  deps: AuthDeps,
+  ctx: RequestContext,
+  session: SessionInfo,
+  { password = '', code, passkey }: SentProof,
+): Promise<Proof> {
+  if (passkey === undefined) return { kind: 'typed', password, code };
+  const checked = await checkPasskey(deps, ctx, session, passkey);
+  if (checked === null) throw proofError(PASSKEY_REFUSED);
+  return { kind: 'passkey', checked };
+}
+
+async function verifyTyped(
   trx: TenantDb,
   ctx: RequestContext,
   deps: AuthDeps,
-  { account, proof }: { readonly account: LockedAccount; readonly proof: Proof },
+  { account, proof }: { readonly account: LockedAccount; readonly proof: TypedProof },
 ): Promise<'password' | 'code' | null> {
   if (!(await verifyPassword(account.passwordHash, proof.password))) return 'password';
-  if (account.seed === null) return null;
-  if (account.counts.totp.off || proof.code === undefined || proof.code === '') return 'code';
+  if (account.secondFactor === 'none') return null;
+  if (account.app !== 'on' || proof.code === undefined || proof.code === '') return 'code';
   const key = deps.keys.loginAttempt;
   const typed = { kind: 'totp', code: proof.code } as const;
   if (await useCode(trx, ctx, deps, { account, typed })) {
@@ -49,6 +91,21 @@ export async function verifyProof(
   return 'code';
 }
 
+export async function verifyProof(
+  trx: TenantDb,
+  ctx: RequestContext,
+  deps: AuthDeps,
+  {
+    account,
+    session,
+    proof,
+  }: { readonly account: LockedAccount; readonly session: SessionInfo; readonly proof: Proof },
+): Promise<'password' | 'code' | 'passkey' | null> {
+  if (proof.kind === 'typed') return await verifyTyped(trx, ctx, deps, { account, proof });
+  const { checked } = proof;
+  return (await provePasskey(trx, ctx, deps, { account, session, checked })) ? null : 'passkey';
+}
+
 export function wrongProof(account: LockedAccount): string {
-  return account.seed === null ? WRONG_PASSWORD : WRONG_PASSWORD_OR_CODE;
+  return account.secondFactor === 'none' ? WRONG_PASSWORD : WRONG_PASSWORD_OR_CODE;
 }

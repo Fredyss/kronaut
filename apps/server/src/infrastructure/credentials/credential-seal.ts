@@ -1,4 +1,5 @@
 import { type Keyring, openCredential, sealCredential } from '@kronaut/credentials';
+import { holdSecretsOf } from '../../base/broker/secrets.ts';
 
 function encode(value: unknown): Buffer {
   return Buffer.from(JSON.stringify(value), 'utf8');
@@ -44,7 +45,7 @@ interface SealedRow {
 }
 
 export function openValue(keyring: Keyring, workspaceId: string, row: SealedRow): unknown {
-  return decode(
+  const value = decode(
     openCredential(
       keyring,
       { credentialId: row.id, workspaceId, provider: row.provider },
@@ -57,4 +58,6 @@ export function openValue(keyring: Keyring, workspaceId: string, row: SealedRow)
       },
     ),
   );
+  holdSecretsOf(value);
+  return value;
 }

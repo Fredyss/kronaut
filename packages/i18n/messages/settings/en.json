@@ -49,6 +49,7 @@
   "settings_name_failed": "Your name wasn't saved. Try again.",
   "settings_password_change": "Change password",
   "settings_password_current": "Current password",
+  "settings_password_save_passkey": "Save with a passkey",
   "settings_password_repeat": "Repeat new password",
   "settings_password_incorrect": "The current password is incorrect.",
   "settings_password_or_code_incorrect": "The current password or the code is incorrect.",

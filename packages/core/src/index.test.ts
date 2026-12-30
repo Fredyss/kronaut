@@ -6,6 +6,7 @@ it('re-exports the public runtime names of every module', () => {
   expect(Object.keys(core).sort()).toEqual([
     'ACTIONS',
     'APPROVAL_REAUTH_MAX_AGE_MS',
+    'COMBINING_RUNS',
     'DESTINATION_STATES',
     'DESTINATION_TRANSITIONS',
     'ENGAGEMENT_METRICS',
