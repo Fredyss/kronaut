@@ -1,7 +1,8 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { storedSpellings } from '../../base/config/email-address.ts';
 
-interface LoginRow {
+export interface LoginRow {
   user_id: string;
   password_hash: string | null;
   second_factor: 'working' | 'stuck' | 'none';
@@ -21,10 +22,13 @@ interface PasswordChange {
 }
 
 export async function lookupLogin(trx: TenantDb, email: string, rpId: string) {
-  const result = await sql<LoginRow>`
-    select * from auth_login_lookup(${email}, ${rpId})
-  `.execute(trx);
-  return result.rows[0];
+  for (const spelling of storedSpellings(email)) {
+    const result = await sql<LoginRow>`
+      select * from auth_login_lookup(${spelling}, ${rpId})
+    `.execute(trx);
+    if (result.rows[0] !== undefined) return result.rows[0];
+  }
+  return undefined;
 }
 
 export async function readUserWorkspaces(trx: TenantDb, userId: string) {

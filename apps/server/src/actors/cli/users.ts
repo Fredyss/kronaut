@@ -1,9 +1,8 @@
 import type { Database, TenantDb } from '@kronaut/db';
 import { locales } from '@kronaut/i18n/runtime';
-import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../identity/auth/email.ts';
+import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../base/config/email-address.ts';
 import { isInstanceAdmin } from '../../identity/auth/instance-admins.ts';
 import { issueResetToken, resetLink } from '../../identity/auth/one-time-tokens/reset-token.ts';
 import { restoreMark } from '../../identity/auth/one-time-tokens/restore-mark.ts';
@@ -14,6 +13,7 @@ import {
   NAME_MAX_LENGTH,
   slugify,
 } from '../../identity/auth/sign-up/new-owner.ts';
+import { lookupLogin } from '../../identity/auth/store.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { CommandError, UsageError } from './errors.ts';
@@ -44,12 +44,6 @@ export interface IssuedLink {
 
 export interface CreatedOwner extends IssuedLink {
   readonly workspaceId: string;
-}
-
-interface LoginRow {
-  readonly user_id: string;
-  readonly password_hash: string | null;
-  readonly second_factor: 'working' | 'stuck' | 'none';
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -141,6 +135,8 @@ export async function createOwner(
   let created: CreatedOwnerRow;
   try {
     created = await deps.db.withActor({ kind: 'system' }, async (trx) => {
+      const existing = await lookupLogin(trx, normalizeEmail(address), rpIdOf(deps.publicUrl));
+      if (existing !== undefined) throw new CommandError((m) => m.user_email_taken({}));
       const { userId, workspaceId } = await insertOwner(trx, {
         ...{ email: address, name, workspace, slug: workspaceSlug, timezone: zone },
         locale: language,
@@ -177,18 +173,10 @@ export async function createOwner(
   return { ...ids, mailQueued, link: resetLink(deps.publicUrl, token) };
 }
 
-export async function findAccount(
-  db: Database,
-  rawEmail: string,
-  rpId: string,
-): Promise<LoginRow | undefined> {
-  return await db.withActor({ kind: 'system' }, async (trx) => {
-    const result = await sql<LoginRow>`
-      select user_id, password_hash, second_factor
-        from auth_login_lookup(${normalizeEmail(rawEmail)}, ${rpId})
-    `.execute(trx);
-    return result.rows[0];
-  });
+export async function findAccount(db: Database, rawEmail: string, rpId: string) {
+  return await db.withActor({ kind: 'system' }, (trx) =>
+    lookupLogin(trx, normalizeEmail(rawEmail), rpId),
+  );
 }
 
 export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {

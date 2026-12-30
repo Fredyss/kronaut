@@ -1,6 +1,6 @@
 import { actorSetting, type TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { normalizeEmail } from '../email.ts';
+import { normalizeEmail } from '../../../base/config/email-address.ts';
 
 export const NAME_MAX_LENGTH = 120;
 // As the iana_tz domain in the database.

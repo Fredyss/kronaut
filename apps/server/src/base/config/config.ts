@@ -1,6 +1,7 @@
 import { hostname } from 'node:os';
 import { resolve } from 'node:path';
 import { isMailAddress, SMTP_TLS_MODES, type SmtpConfig, type SmtpTls } from '@kronaut/egress/smtp';
+import { normalizeEmail } from './email-address.ts';
 import {
   ConfigError,
   defaultReadFile,
@@ -152,7 +153,7 @@ function parseSmtp(env: Env, readFile: ReadFile): SmtpConfig | null {
 export function parseInstanceAdmins(value: string | undefined): string[] {
   const emails = (value ?? '')
     .split(',')
-    .map((email) => email.trim().normalize('NFC').toLowerCase())
+    .map(normalizeEmail)
     .filter((email) => email !== '');
   if (!emails.every(isMailAddress)) {
     throw new ConfigError('KRONAUT_INSTANCE_ADMINS', 'must be a comma-separated list of emails');

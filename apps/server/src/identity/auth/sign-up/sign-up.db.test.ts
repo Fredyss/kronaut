@@ -32,7 +32,7 @@ const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(li
 const access: AccessGate = {
   verify: async (token) => {
     if (token === null) return { ok: false, reason: 'missing' };
-    return { ok: true, email: token === SERVICE_TOKEN ? null : token };
+    return { ok: true, email: token === SERVICE_TOKEN ? null : decodeURIComponent(token) };
   },
 };
 
@@ -52,7 +52,7 @@ function signUp(
   { body = {}, origin = BASE, on = instance, cookie }: Send = {},
 ) {
   const headers = new Headers({ 'content-type': 'application/json', origin });
-  if (vouched !== null) headers.set('cf-access-jwt-assertion', vouched);
+  if (vouched !== null) headers.set('cf-access-jwt-assertion', encodeURIComponent(vouched));
   if (cookie !== undefined) headers.set('cookie', cookie);
   const init = {
     method: 'POST',
@@ -63,10 +63,22 @@ function signUp(
 }
 
 async function offered(vouched: string, on = instance): Promise<unknown> {
-  const headers = { 'cf-access-jwt-assertion': vouched };
+  const headers = { 'cf-access-jwt-assertion': encodeURIComponent(vouched) };
   const response = await on.app.request(`${BASE}/v1/auth/sign-up`, { headers });
   expect(response.status).toBe(200);
   return await response.json();
+}
+
+function signIn(email: string) {
+  return instance.app.request(`${BASE}/v1/auth/login`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: BASE,
+      'cf-access-jwt-assertion': encodeURIComponent(email),
+    },
+    body: JSON.stringify({ email, password: PASSWORD }),
+  });
 }
 
 function newAddress(): string {
@@ -85,7 +97,10 @@ function cookieOf(response: Response): string {
 }
 
 async function meWith(vouched: string, response: Response): Promise<unknown> {
-  const headers = { cookie: cookieOf(response), 'cf-access-jwt-assertion': vouched };
+  const headers = {
+    cookie: cookieOf(response),
+    'cf-access-jwt-assertion': encodeURIComponent(vouched),
+  };
   return await (await instance.app.request(`${BASE}/v1/me`, { headers })).json();
 }
 
@@ -180,6 +195,40 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
       expect(await offered(email)).toEqual({ state: 'new', email });
       expect((await signUp(email)).status).toBe(204);
       expect(await accounts(email)).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ['an accented domain', 'jan@žilina.test', 'jan@xn--ilina-tib.test'],
+    [
+      'a capital that Unicode writes in two parts',
+      'J\u030Cana@example.test',
+      '\u01F0ana@example.test',
+    ],
+  ])('knows an address with %s in each spelling', async (_case, typed, email) => {
+    expect(await offered(typed)).toEqual({ state: 'new', email });
+    expect((await signUp(typed, { body: { email } })).status).toBe(204);
+    expect(await accounts(email)).toHaveLength(1);
+    for (const spelling of [typed, email]) {
+      expect(await offered(spelling)).toEqual({ state: 'ready', email });
+      expect((await signUp(spelling)).status).toBe(409);
+      expect((await signIn(spelling)).status).toBe(200);
+    }
+  });
+
+  it.each([
+    ['jan@čadca.test', 'jan@čadca.test'],
+    ['T\u0308ana@example.test', 't\u0308ana@example.test'],
+  ])(
+    'finds the account of %s that was stored before addresses had one spelling',
+    async (typed, stored) => {
+      await asOwner(sql`select auth_create_user(${typed}, ${stored}, 'Made before', null, 'en')`);
+      expect(await offered(typed)).toMatchObject({ state: 'no_password' });
+      expect((await signUp(typed)).status).toBe(204);
+      expect((await signIn(typed)).status).toBe(200);
+      expect(await accounts(stored)).toEqual([
+        { id: expect.any(String), password_hash: expect.any(String) },
+      ]);
     },
   );
 
