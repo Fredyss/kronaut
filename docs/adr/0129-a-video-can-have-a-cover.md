@@ -11,7 +11,7 @@
   - [ADR-0054](0054-video-pipeline.md): "covers aren't set" ends, one network at a time.
   - [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): the media a reviewer sees include the cover.
   - [ADR-0095](0095-credential-broker.md): the broker may set the same cover on the same video again when an answer was unclear.
-  - [ADR-0096](0096-signed-publishing.md): the sign-off of the video also covers setting its cover, until 24 hours after the video was sent.
+  - [ADR-0096](0096-signed-publishing.md): the sign-off of the video also covers setting its cover, until 24 hours after the video was sent, and a cancel doesn't withdraw it for the cover of a video that is out or being sent.
 - **Enforced by:** nothing yet. Planned: a db test for every row of the table below; one that a changed cover voids an approval, and that a post without a cover keeps its hash; one that a cover counts as a use of its image; and one that no answer about a cover ever uploads the video again.
 
 ## Decision
@@ -49,7 +49,7 @@ While it waits, the post shows that, with the reason of the last try. A person w
 | The network couldn't process the video, rejected it, or the video is gone | is not set, at once |
 | The picture's file is missing or damaged by then | is not set, at once |
 | Kronaut sent the video, never found it, and a person marked the post as published | is not set, and the post says so |
-| The workspace is closed, or a right ends in a way that stops a waiting part (ADR-0104) | is not set, from the same moment on, also if that is undone |
+| The workspace is closed, or a right ends or the approval rules get stricter in a way that stops a waiting part (ADR-0104) | is not set, from the same moment on, also if that is undone |
 | The post is deleted in Kronaut | is dropped, and nobody is told |
 
 If an earlier answer was unclear, "not set" becomes unclear. Two rows stay "not set", because there the network itself has answered: it refused the cover for good, or the video is gone, rejected or couldn't be processed. A stopped cover stays stopped; the calendar doesn't mark it, and the post says if an answer was unclear.
@@ -63,7 +63,7 @@ If an earlier answer was unclear, "not set" becomes unclear. Two rows stay "not 
 
 The calendar marks the post too. There is no new webhook event; the API and `get_publish_status` give the result of the cover. Kronaut has no button to try again.
 
-**With signed publishing ([ADR-0096](0096-signed-publishing.md)),** the signed hash holds the cover, and the video's sign-off is enough for it. That holds for a standing sign-off too: its window is checked against the post's planned time, as for a waiting part (ADR-0104), so a window that ends in the meantime doesn't stop the cover. The broker sets only that picture, only on the video its own record names, and counts the 24 hours by its own clock. Where a network fetches the picture from a link, as Instagram does, the limit that ADR-0096 names for such files holds here too.
+**With signed publishing ([ADR-0096](0096-signed-publishing.md)),** the signed hash holds the cover, and the video's sign-off is enough for it. That holds for a standing sign-off too: its window is checked against the post's planned time, as for a waiting part (ADR-0104), so a window that ends in the meantime doesn't stop the cover. A cancel withdraws the sign-off for everything that isn't sent yet, but not for the cover of a video that is out or being sent. Stopping the cover, deleting the post or a right that ends does end it for the cover. The broker sets only that picture, only on the video its own record names, and counts the 24 hours by its own clock. Where a network fetches the picture from a link, as Instagram does, the limit that ADR-0096 names for such files holds here too.
 
 ## Why
 
