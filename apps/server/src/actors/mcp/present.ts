@@ -101,6 +101,20 @@ export function mediaList(body: unknown): unknown {
   };
 }
 
+const TopPost = z.looseObject({ excerpt: z.string().nullable() });
+const Summary = z.looseObject({ topPosts: z.array(TopPost) });
+
+export function summary(body: unknown): unknown {
+  const read = Summary.parse(body);
+  return {
+    ...read,
+    topPosts: read.topPosts.map((post) => ({
+      ...post,
+      excerpt: maybeUntrusted('post', post.excerpt),
+    })),
+  };
+}
+
 export function postList(body: unknown): unknown {
   const list = Posts.parse(body);
   return {

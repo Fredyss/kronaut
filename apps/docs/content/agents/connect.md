@@ -28,7 +28,7 @@ Name it after the agent and tick what it may do. For the whole job, from a draft
 | Submit posts for approval | ask you to approve |
 | Schedule posts | schedule what you approved |
 | Cancel scheduled posts | take a scheduled post back |
-| See analytics | read the numbers |
+| See analytics | read the numbers, and which posts did best |
 
 An agent sees only the tools its key allows. Under **Access**, you can limit the key to some brands and channels. You can also set a last day and a number of requests a minute. After the last day, posts the key had scheduled are blocked too.
 
@@ -46,7 +46,13 @@ Use the public address of your Kronaut. A local address or `localhost` is refuse
 
 ### Claude
 
-On claude.ai/customize/connectors, select **Add**, then **Add custom connector**, and paste the address. Choose OAuth as the sign-in method. On a Team or Enterprise plan, an owner first adds the connector under **Organization settings → Connectors**.
+Under **Connect an agent**, choose **Claude app** and select **Add to Claude**. Claude opens with the name and the address filled in; check them and add the connector. If Claude asks how to sign in, choose **OAuth** or **Sign in now**, whichever it shows.
+
+If the window doesn't open, go to claude.ai/customize/connectors, select **Add**, then **Add custom connector**, and paste the address.
+
+On a Team or Enterprise plan, an owner adds the connector with this address under **Organization settings → Connectors**. Members don't use the button: they find Kronaut among their connectors in Claude and select **Connect**.
+
+If Cloudflare Access protects your Kronaut, Claude can sign in only after [the operator opens the sign-in paths](/self-hosting/cloudflare#chat-apps-oauth-sign-in).
 
 ### ChatGPT
 
