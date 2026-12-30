@@ -13,6 +13,7 @@ import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { InstantFields, PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { refuseHeld } from '../draft/progress.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
@@ -41,7 +42,7 @@ const postRescheduleRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Reschedule a post',
-  description: `Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. ${CONSENT_RULE} ${RESEND_RULE} Moving only the time keeps the acknowledgement a person gave.`,
+  description: `Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. ${CONSENT_RULE} ${RESEND_RULE} Moving only the time keeps the acknowledgement a person gave. For a key or agent, moving a post that another key's standing approval covers is 403 forbidden while a destination may already be live.`,
   tags: ['posts'],
 });
 
@@ -122,6 +123,7 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
           locks.filter((row) => row.state === 'scheduled').map((row) => row.id),
         );
         const lost = lostCover(ctx.principal, locks);
+        await refuseKeyInDoubt(trx, workspaceId, ctx.principal, lost);
         const by = await requestEnder(trx, workspaceId, ctx);
         await endCoverLocked(trx, { by, workspaceId, postId, rows: lost });
         const rows = locks.filter((row) => !lost.includes(row));

@@ -7,10 +7,10 @@ import type { SendTarget } from '../../records/sends/standing.ts';
 import {
   type Answered,
   LOST,
+  mayHaveSent,
   type NextFacts,
   nextState,
   type SendView,
-  sentByAttempt,
 } from './next-state.ts';
 import type { Plan } from './plan.ts';
 
@@ -143,10 +143,13 @@ describe('what the record says without an answer (PUB-01)', () => {
       answer: LOST,
     };
     expect(nextState(view, facts)).toMatchObject(safeRetry);
-    expect(sentByAttempt(view)).toBe(false);
+    expect(nextState(view, { ...facts, cancelRequested: true })).toMatchObject({
+      state: 'unconfirmed',
+    });
+    expect(mayHaveSent(view)).toBe(true);
     const foreign = { ...view, target: { ...target, resend_send_id: EARLIER } };
     expect(nextState(foreign, facts)).toMatchObject({ state: 'verifying' });
-    expect(sentByAttempt(foreign)).toBe(true);
+    expect(mayHaveSent(foreign)).toBe(true);
   });
 
   it('waits for the reset the network named, at most a day', () => {

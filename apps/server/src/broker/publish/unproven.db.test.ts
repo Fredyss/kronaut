@@ -5,6 +5,7 @@ import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openSends } from '../../records/sends/open.ts';
 import { reapLeases } from '../../steps/publish/sweeps.ts';
+import { allowParts, partStates, reply } from '../../steps/publish/testing/delayed.ts';
 import { type FakeBehaviour, fakeVerifyDefaults } from '../../steps/publish/testing/fake.ts';
 import {
   createApp,
@@ -241,11 +242,77 @@ describe('a post that waits after such a refusal', () => {
     if ((await destination()).state === 'verifying') await checkPastTheWindow();
     expect(await destination()).toMatchObject({ state });
     expect(await asksPerson()).toBe(true);
+    const inDoubt = state === 'blocked' || state === 'failed' ? 'sending' : 'unconfirmed';
+    expect(await partStates(seeded)).toEqual([inDoubt]);
   });
+});
+
+async function laterPartWaits(): Promise<void> {
+  allowParts();
+  seeded = await seed({
+    appId: await createApp(`app-${crypto.randomUUID()}`),
+    items: [reply('two', 5), reply('three')],
+  });
+  await again(LIVE);
+  await again(refusal(UNPROVEN));
+  expect(await partStates(seeded)).toEqual(['confirmed', 'sending', 'pending']);
+}
+
+async function failedPosition(): Promise<unknown> {
+  const { payload } = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('webhook_events')
+      .select('payload')
+      .where('subject_id', '=', seeded.destinationId)
+      .where('type', '=', 'destination.failed')
+      .executeTakeFirstOrThrow(),
+  );
+  return (payload as { data: { failed_item_position?: number } }).data.failed_item_position;
+}
+
+it('a later part in doubt that is stopped before its next try still says so', async () => {
+  await laterPartWaits();
+  await updateDestination(seeded, TOO_LATE);
+  await tryNow();
+  expect(await destination()).toMatchObject({ state: 'failed' });
+  expect(await partStates(seeded)).toEqual(['confirmed', 'sending', 'pending']);
+  expect(await failedPosition()).toBe(1);
+  fake.configureChain({});
+});
+
+it('a later part in doubt is the only one whose item says so', async () => {
+  await laterPartWaits();
+  await again(beforeSend({ kind: 'permanent', code: 'no_file' }));
+  expect(await destination()).toMatchObject({ state: 'verifying' });
+  await checkPastTheWindow();
+  expect(await destination()).toMatchObject({ state: 'unconfirmed' });
+  expect(await partStates(seeded)).toEqual(['confirmed', 'unconfirmed', 'pending']);
+  fake.configureChain({});
 });
 
 it('a refusal that proves itself lets the post be scheduled anew without a question', async () => {
   seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`) });
   await again(refusal({ kind: 'transient' }));
   expect(await asksPerson()).toBe(false);
+});
+
+it.each([
+  ['the step is refused', LIVE],
+  ['the try fails', beforeSend({ kind: 'transient' })],
+])('a confirmed re-send that is stopped before %s asks a person again', async (_, behaviour) => {
+  seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`) });
+  await again(refusal({ kind: 'ambiguous' }));
+  await checkPastTheWindow();
+  const sendId = (await record(seeded))?.send_id as string;
+  await updateDestination(
+    seeded,
+    sql`state = 'scheduled', state_reason = null, attempt_count = 0, frozen_at = now(),
+        resend_send_id = ${sendId}, version = version + 1`,
+  );
+  const before = publicSteps();
+  await again({ ...behaviour, beforePublic: askToCancel } as unknown as FakeBehaviour);
+  expect(publicSteps()).toBe(before);
+  expect(await destination()).toMatchObject({ state: 'unconfirmed' });
+  expect(await partStates(seeded)).toEqual(['unconfirmed']);
+  expect(await asksPerson()).toBe(true);
 });

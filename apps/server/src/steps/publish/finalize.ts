@@ -9,7 +9,7 @@ import { accountBlockOf } from './account-block.ts';
 import { applyPlan } from './apply.ts';
 import { stopReason } from './cancel.ts';
 import { jsonb } from './chain.ts';
-import { type Answered, nextState, type SendView, sentByAttempt } from './next-state.ts';
+import { type Answered, mayHaveSent, nextState, type SendView } from './next-state.ts';
 import type { Plan } from './plan.ts';
 import type { Claimed } from './run/claim.ts';
 import type { PublishDeps } from './task.ts';
@@ -197,7 +197,7 @@ async function finalizeIn(
     socialAccountId: claimed.socialAccountId,
     version: dest.version,
   };
-  const requested = asked && !sentByAttempt(view);
+  const requested = asked && !mayHaveSent(view);
   await applyPlan(trx, claimed, ref, await honourCancel(trx, workspaceId, planned, requested));
 }
 

@@ -55,10 +55,10 @@ const OUTCOME_OF: Readonly<Record<Refusal['kind'], AttemptOutcome>> = {
   auth_revoked: 'auth_revoked',
 };
 
-// Whether this attempt, or an earlier one of the same schedule, can have reached the public, whatever its answer said.
-export function sentByAttempt({ part, target, attemptId }: SendView): boolean {
+// Whether this attempt, or a send before it, can have reached the public, whatever its answer said.
+export function mayHaveSent({ part, target, attemptId }: SendView): boolean {
   if (part === undefined) return false;
-  const mayBeLive = ['held', 'invalid', 'retry'].includes(standingOf(part, target));
+  const mayBeLive = standingOf(part, target) !== 'free';
   return mayBeLive || part.attempt_id === attemptId;
 }
 
@@ -183,6 +183,13 @@ function stillInDoubt(planned: Plan, facts: NextFacts & { readonly afterPublic: 
   };
 }
 
+// A re-send that is stopped before it starts leaves the send before it as unsettled as it was.
+function stoppedResend(planned: Plan, facts: NextFacts): Plan {
+  const stopped = planned.state === 'canceled' || facts.cancelRequested;
+  if (!stopped) return planned;
+  return { state: 'unconfirmed', reason: 'ambiguous_response', outcome: planned.outcome };
+}
+
 function refusedNow({ part, attemptId }: SendView): ProviderFault | null {
   if (part === undefined || (part.basis !== 'refused' && !isUnproven(part.refusal))) return null;
   if (part.attempt_id !== attemptId) return null;
@@ -205,5 +212,6 @@ export function nextState(view: SendView, facts: NextFacts): Plan {
     refused === null
       ? byAnswer(answer, facts)
       : plan({ kind: 'failure', error: witnessSendRecord(errorOf(refused)) }, after);
+  if (standing === 'resend') return stoppedResend(planned, facts);
   return standing === 'retry' ? stillInDoubt(planned, after) : planned;
 }

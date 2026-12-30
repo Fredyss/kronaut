@@ -208,7 +208,7 @@ What that function says when there is no answer, first match first:
 | --- | --- |
 | `confirmed` or `open`, for another channel, provider or type; or `confirmed` with other content | `snapshot_invalid` |
 | `confirmed` | published, or on to the next part |
-| `open`, and its `send_id` is the confirmed one in `resend_send_id` | `retry_wait`: the re-send hasn't started |
+| `open`, and its `send_id` is the confirmed one in `resend_send_id` | `retry_wait`: the re-send hasn't started; `unconfirmed` when a cancel was asked for |
 | `open`, with an `unproven` refusal, for the same schedule | as the answer or the refusal says, but `verifying` where it would fail or a cancel was asked for, and `unconfirmed` where it would be blocked |
 | `open`, with another `refusal` | `unconfirmed` |
 | `open` | `verifying` |
@@ -257,6 +257,7 @@ Then it sets the record to `open` with a new `send_id` and this `attempt_id`, em
 
 - Every way to schedule a destination with such a part needs `acknowledgeDuplicate`, or answers 422 `duplicate_risk`.
 - **Only a person in a session can confirm.** An API key or connected agent that sends the field gets 403, the same way as with consent (ADR-0087), and MCP tools don't offer it. Series, evergreen pools and feeds never set it. The destination waits for a person.
+- **A key can't take such a destination back either:** cancel or unschedule it, remove it from its post, delete the post, or end the cover another key's standing approval gives it. One with a part that is confirmed live keeps today's rules.
 - With a person's confirmation, the app stores the record's `send_id` in a new column, `post_destinations.resend_send_id`, in the transaction that schedules. The broker reads it from the destination when a run starts and again, under the lock, in the write-ahead transaction, so a confirmation withdrawn before that counts for nothing.
 - The broker opens the record again only if it is `open` with exactly that `send_id` and no run for it is alive. The new send has a new id, so one confirmation allows one more send.
 - Unscheduling, cancelling, returning to draft and an edit empty `resend_send_id`. So do a backup import, `instance_mark_restored()` and the move to `restore_quarantine`, since the re-send may have gone out after the backup was made. Moving the time of a destination that is still scheduled keeps it when the content hash stays the same. Scheduling one that has ended asks again.

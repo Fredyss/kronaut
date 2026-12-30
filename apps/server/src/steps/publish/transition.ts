@@ -50,12 +50,14 @@ export interface TransitionTo extends StateChange {
   readonly set?: DestinationUpdate;
 }
 
+const ENDS_RESEND: ReadonlySet<string> = new Set(['canceled', 'draft', 'unconfirmed']);
+
 export async function transition(
   trx: TenantDb,
   ref: DestinationRef,
   { state, reason, set = {} }: TransitionTo,
 ): Promise<void> {
-  const ended = state === 'canceled' || state === 'draft' ? { resend_send_id: null } : {};
+  const ended = ENDS_RESEND.has(state) ? { resend_send_id: null } : {};
   const result = await trx
     .updateTable('post_destinations')
     .set({ ...set, ...ended, state, state_reason: reason, version: ref.version + 1 })
@@ -77,7 +79,7 @@ async function failedItemPosition(
     .select('position')
     .where('workspace_id', '=', ref.workspaceId)
     .where('destination_id', '=', ref.id)
-    .where('state', '=', 'failed')
+    .where('state', 'not in', ['confirmed', 'skipped'])
     .orderBy('position')
     .executeTakeFirst();
   return row === undefined ? {} : { failed_item_position: row.position };

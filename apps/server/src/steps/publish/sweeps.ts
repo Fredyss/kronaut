@@ -8,7 +8,7 @@ import { selectSends } from '../../records/sends/read.ts';
 import { applyPlan } from './apply.ts';
 import { stopReason } from './cancel.ts';
 import { currentItem, hasLateLimit, selectItems } from './chain.ts';
-import { LOST, nextState, type SendView, sentByAttempt } from './next-state.ts';
+import { LOST, mayHaveSent, nextState, type SendView } from './next-state.ts';
 import type { Plan } from './plan.ts';
 import type { PublishDeps } from './task.ts';
 import { type DestinationRef, holdAfterRestore } from './transition.ts';
@@ -163,7 +163,7 @@ async function planOf(
     channelBlock: null,
     cancelRequested: dest.cancel_requested_at !== null,
   });
-  return { plan, sent: sentByAttempt(view) };
+  return { plan, sent: mayHaveSent(view) };
 }
 
 // A part that may be live keeps its attempt open, so that a worker which is only slow can still close it.
