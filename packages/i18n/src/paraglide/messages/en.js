@@ -242,6 +242,7 @@
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
 /** @typedef {{}} Media_DownloadInputs */
+/** @typedef {{}} Media_Download_FailedInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -1464,6 +1465,10 @@ export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedSt
 
 export const media_download = /** @type {(inputs: Media_DownloadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Download`)
+};
+
+export const media_download_failed = /** @type {(inputs: Media_Download_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The file couldn't be downloaded. Try again.`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {

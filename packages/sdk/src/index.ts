@@ -99,6 +99,15 @@ export function toApiRequestError(
   return new ApiRequestError(status, { error: { code, message: '' } }, retryAfterSeconds);
 }
 
+export async function isReachable(url: string): Promise<boolean> {
+  try {
+    await globalThis.fetch(url, { method: 'HEAD', mode: 'no-cors' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface ApiClientOptions {
   readonly baseUrl?: string;
   readonly fetch?: typeof globalThis.fetch;
