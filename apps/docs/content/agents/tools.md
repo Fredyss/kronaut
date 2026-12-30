@@ -14,6 +14,7 @@ An agent sees a tool only when its key has the permission. Tools that write take
 | `list_posts` | See posts | Posts in a range of days, drafts, or posts that wait for an approval. |
 | `list_media` | See media | Images and videos in the library. |
 | `get_channel_queue` | See channels | A channel's weekly slots and the next free ones. |
+| `get_analytics_summary` | See analytics | How a range of days went: totals, each channel and the ten best posts. It can be narrowed to a channel, a brand, a group or a post type. |
 
 ## Write
 
