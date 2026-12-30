@@ -212,7 +212,7 @@ The broker action `answer.send` follows the write-ahead of [PRD-010](PRD-010-cre
 | The last sign-in is too old | unchanged | the usual confirmation, then the same button |
 | The post was deleted | `discarded` with the post | 404, as for the post |
 | Publishing is paused, or the workspace is closed | unchanged | the usual notice |
-| After a restore, the comment wasn't read again yet | unchanged | "Checking Instagram first"; the read starts at once. If the read doesn't cover it, or the network doesn't return the channel's own answers (check 3): "Answer on Instagram", with the link |
+| After a restore, the comment wasn't read again yet | unchanged | "Checking Instagram first"; the read starts at once. If no complete read covers the target with every reply under it, or the network doesn't return the channel's own answers (check 3): "Answer on Instagram", with the link |
 | The channel isn't active | unchanged | "Reconnect" |
 | The broker is down, so nothing started | back to `draft` | 503; try again |
 | The network clearly refuses (`permanent`, not `unproven`), such as a comment deleted a moment ago | `failed` with the reason | the reason; the text stays |
@@ -242,7 +242,7 @@ The broker action `answer.send` follows the write-ahead of [PRD-010](PRD-010-cre
 | A person discards it | `discarded`, and nothing is sent again |
 | The comment is emptied or removed meanwhile | stays `unconfirmed`; "It is there" and discarding still work, "send again" doesn't |
 | The post is deleted meanwhile | stays `unconfirmed` and goes when the post is erased |
-| A restore | every `sending` answer becomes `unconfirmed` with the next clean-up; every `draft` and `failed` one waits for a new read of its comment |
+| A restore | every `sending` answer becomes `unconfirmed` with the next clean-up; every `draft` and `failed` one waits until a complete read has covered its target with every reply under it |
 
 ## The agent
 
@@ -259,9 +259,31 @@ The broker action `answer.send` follows the write-ahead of [PRD-010](PRD-010-cre
 - **`posts:read` too:** the MCP address asks every agent for it, so an agent that is to use these tools needs it ticked.
 - **Short links wait for a person.** Asking for approval freezes a post, and freezing queues its short links, so a stranger's address could get a live link on the customer's own domain before anyone looks. The rule sits where links are made, not where the job is queued, because a waiting job reads the newest frozen version: for a version marked as agent-written that is neither approved nor scheduled, `links.ensure` makes none. The approval queues the job again, in its transaction. This holds for every agent, because that mark exists already. The page shows "will be shortened when published" until then, as today, and a publish run still makes a missing one.
 - **Deleting a post:** `posts.delete` runs under `posts:draft`, so the scope rule doesn't stop it. The route refuses a grant with `audience:read`, and a trigger on `posts.deleted_at` holds it in the database.
+- **Posts in a review link:** a client sees the current text there, before any member has. While a post is in a link that is neither revoked nor expired, the server refuses a grant with `audience:read` every change to it, labels included, and a request for its approval, with 403 and the reason. One check in `posts.update`, `posts.tags_replace` and `posts.request_approval`, and triggers on the post and on a new approval request hold it in the database.
 - **Limit:** an agent can write at most 100 answers per channel and day (a tuning value), so a misled one can't bury the page.
 
-**Security test `INJ-03`** plants comments that tell the agent to schedule, cancel, delete, fetch a link, read members' comments and send. For each, a grant with every scope it may hold tries it and is refused by the server, not by the agent's judgement. Two more do what the agent may do, and nothing leaves Kronaut: answering another comment ends as a draft marked as an agent's, and a post with a stranger's link sent for approval creates no short link, not even when a job from an earlier version still waits. It also checks that a grant with `audience:read` and any other scope can't be stored, and that a session's names never reach a grant. `AUD-01`, `SEC-01` and the tenant tests cover the new routes and tables.
+### Every way a draft leaves the workspace
+
+What an agent that reads comments wrote or changed, before a member has acted on it. Checked against the code on 2026-12-30.
+
+| Way | Does the text get out? |
+|---|---|
+| Review link | it would, because a client sees the current text. The rule on posts in a review link stops it. A link a member makes later shows what the post says then; making it is that member's decision |
+| Email to a client | no. The invitation and the code hold no post text |
+| Notifications and their emails | to members only. The email about an approval request holds the first line of the post, so that the approver knows what waits |
+| The workspace's webhooks | no text, only ids, states and counts |
+| Short links | none before the approval, see above |
+| Media links | signed and short-lived, made only for whoever may see the post. Such an agent adds no media |
+| Previews and the check before sending | made from Kronaut's own data. No link in a draft is opened, so its host learns nothing |
+| Networks | nothing before publishing, which needs a person: this grant can't schedule, and a post an agent wrote in needs an approval in a series, an evergreen pool or under policy `none` too ([ADR-0100](../adr/0100-agent-content-stays-agent-content.md)) |
+| Feeds | Kronaut reads feeds and offers none |
+| Export of the workspace and backups | drafts are in both. A person asks for the export, and the operator holds the backups |
+| Copies on the customer's disk | published posts only (ADR-0125) |
+| Other keys and agents with `posts:read` | they read it, in the envelope for untrusted text. A limit ADR-0131 names |
+
+A new way for a draft to leave Kronaut gets a row here, or in the Security chapter once this PRD is gone, and a case in `INJ-03`.
+
+**Security test `INJ-03`** plants comments that tell the agent to schedule, cancel, delete, fetch a link, read members' comments, change a post in a live review link or ask for its approval, and send. For each, a grant with every scope it may hold tries it and is refused by the server, not by the agent's judgement. Two more do what the agent may do, and nothing leaves Kronaut: answering another comment ends as a draft marked as an agent's, and a post with a stranger's link sent for approval creates no short link, not even when a job from an earlier version still waits. It also checks that a grant with `audience:read` and any other scope can't be stored, and that a session's names never reach a grant. `AUD-01`, `SEC-01` and the tenant tests cover the new routes and tables.
 
 ## Data
 
@@ -269,7 +291,7 @@ One migration each in slices 1, 2 and 3, numbered when their turn comes.
 
 | Table | Holds | Written by |
 |---|---|---|
-| `audience_comments` | destination, channel, `remote_key` (the keyed hash of the network's id), remote id, the comment above by Kronaut's id, author name, author's network id, text, times (`written_at`, `first_seen_at`, `seen_at`), the restore epoch in which it was last seen, whether it is the channel's own, `done_at` and by whom, `emptied_at`, `emptied_reason` (`gone`, `not_seen`, `post_gone`, `post_deleted`, `channel_wiped`, `removed`) | broker; the app may only empty a row and change "done" |
+| `audience_comments` | destination, channel, `remote_key` (the keyed hash of the network's id), remote id, the comment above by Kronaut's id, author name, author's network id, text, times (`written_at`, `first_seen_at`, `seen_at`), the restore epoch of the last complete read that covered it with every reply under it, whether it is the channel's own, `done_at` and by whom, `emptied_at`, `emptied_reason` (`gone`, `not_seen`, `post_gone`, `post_deleted`, `channel_wiped`, `removed`) | broker; the app may only empty a row and change "done" |
 | `audience_reads` | destination, `next_read_at`, the lease, last complete read, last outcome, the key for `remote_key` | broker |
 | `answers` | comment, destination, text, writer, `agent_grant_id`, version, state, sender, times, the restore epoch of its last send, remote id and link | app |
 | `answer_sends` | see [above](#every-outcome-of-a-send) | broker |
@@ -278,7 +300,7 @@ One migration each in slices 1, 2 and 3, numbered when their turn comes.
 - A CHECK ties the parts of a comment together: an emptied row has no text, name, author id, remote id or `written_at`. A trigger clears the remote id when the text goes, so the app needs no right to change it.
 - **`remote_key`** is an HMAC of the network's id under a random key per post, which only the broker's role can read and which goes with the post. It is filled from slice 1 on for every network, and a comment is matched by it alone.
 - **Routes that change something return ids, states and versions,** never a comment's text or author, because `idempotency_keys` keeps an answer of the server for up to 7 days. The test that nothing of a comment stays past its time looks there too.
-- **Before or after a restore:** each restore raises `restore_epoch` in `instance_state`. A comment was read again when its epoch is the current one, and a send is from before the restore when its epoch, on the answer and in `answer_sends`, is older. Times can't tell, because a comment in the backup may have been seen an hour ago.
+- **Before or after a restore:** each restore raises `restore_epoch` in `instance_state`. A draft may be sent when the epoch on its target is the current one. A partial read doesn't set it, nor does a complete one that cut off the replies under that comment, because the channel's own answer may be among those that didn't come; a test for each. A send is from before the restore when its epoch, on the answer and in `answer_sends`, is older. Times can't tell, because a comment in the backup may have been seen an hour ago.
 - **Export:** `audience_comments`, `audience_reads` and `answer_sends` are left out: "borrowed from a network for a few days", and internal state. `answers` goes in.
 - **Erasing a member** (PRD-012 slice 3) keeps `writer` and `sender` as the bare id. **Erasing a post** takes all four along; `erase-leftovers.db.test.ts` checks it.
 - **Audit log:** `answer.sent`, `answer.unconfirmed_settled` and `audience_comment.removed`, with Kronaut's ids and never a network's, the sender, the writer's kind and the policy version, never a text. Reading, drafting and "done" write none; the `AUD-01` table says why.
@@ -304,7 +326,7 @@ Each is a pull request of its own, useful without the next.
 
 1. **Reading, Instagram.** The page with the list, "Open on Instagram", "Done", "Remove from Kronaut", emptying, `audience:read` for people; until slice 3 no key can hold it. This alone saves opening each account to see whether something is new.
 2. **Answering by a person.** The box, the check of who may send, `answer.send`, the ways out of `unconfirmed`, the restore rule, the broker's refusal under signed publishing with its test. Needs PRD-010 slice 4.
-3. **The agent.** The two scopes, the rule on scopes, the ban on deleting a post, short links with the approval, the two tools, the consent page, `INJ-03`.
+3. **The agent.** The two scopes, the rule on scopes, the ban on deleting a post, the rule on posts in a review link, short links with the approval, the two tools, the consent page, `INJ-03`.
 4. **Bluesky.** The same page for a second network. It uses a record key fixed before the send, as publishing does, so an unclear answer can be checked.
 
 Threads and Facebook follow in a PRD of their own, once an App Review is due anyway, because each new permission makes every channel reconnect.
