@@ -62,6 +62,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Fact_TitleInputs */
 /** @typedef {{}} Fact_UnlistedInputs */
 /** @typedef {{}} Fact_VisibilityInputs */
+/** @typedef {{}} Fact_Youtube_TagsInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Item_DelayInputs */
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
@@ -1023,6 +1024,21 @@ export const fact_visibility = /** @type {((inputs?: Fact_VisibilityInputs, opti
 	if (locale === "sk") return __sk.fact_visibility(inputs)
 	if (locale === "cs") return __cs.fact_visibility(inputs)
 	return __en.fact_visibility(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "YouTube tags" |
+*
+* @param {Fact_Youtube_TagsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_youtube_tags = /** @type {((inputs?: Fact_Youtube_TagsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_Youtube_TagsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_youtube_tags(inputs)
+	if (locale === "cs") return __cs.fact_youtube_tags(inputs)
+	return __en.fact_youtube_tags(inputs)
 });
 /**
 * | output |

@@ -201,8 +201,13 @@ describe('post stage', () => {
 });
 
 describe('what else goes out', () => {
-  it('shows the title, visibility and audience of a YouTube video', async () => {
-    const settings = { title: 'On the way home', privacy: 'unlisted', madeForKids: false };
+  it('shows the title, visibility, audience and tags of a YouTube video', async () => {
+    const settings = {
+      title: 'On the way home',
+      privacy: 'unlisted',
+      madeForKids: false,
+      tags: ['surf', 'cold water'],
+    };
     mount(
       { destinations: [destinationOf('dest_1', 'youtube', { settings })] },
       CHANNELS(channelOf('youtube')),
@@ -212,6 +217,7 @@ describe('what else goes out', () => {
     expect(await facts('Title')).toBe('On the way home');
     expect(await facts('Visibility')).toBe('Unlisted');
     expect(await facts('Audience')).toBe('Not made for kids');
+    expect(await facts('YouTube tags')).toBe('surf, cold water');
   });
 
   it('shows the board, title and link of a pin', async () => {

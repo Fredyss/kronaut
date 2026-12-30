@@ -151,6 +151,12 @@
 /** @typedef {{}} Compose_Youtube_PrivateInputs */
 /** @typedef {{}} Compose_Youtube_PublicInputs */
 /** @typedef {{}} Compose_Youtube_RequiredInputs */
+/** @typedef {{ tag: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Youtube_Tag_Too_LongInputs */
+/** @typedef {{ tag: NonNullable<unknown> }} Compose_Youtube_Tag_Too_ShortInputs */
+/** @typedef {{}} Compose_Youtube_TagsInputs */
+/** @typedef {{ chars: NonNullable<unknown> }} Compose_Youtube_Tags_CharsInputs */
+/** @typedef {{}} Compose_Youtube_Tags_HintInputs */
+/** @typedef {{}} Compose_Youtube_Tags_Too_LongInputs */
 /** @typedef {{}} Compose_Youtube_TitleInputs */
 /** @typedef {{ chars: NonNullable<unknown> }} Compose_Youtube_Title_CharsInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Youtube_Title_CountInputs */
@@ -786,6 +792,30 @@ export const compose_youtube_public = /** @type {(inputs: Compose_Youtube_Public
 
 export const compose_youtube_required = /** @type {(inputs: Compose_Youtube_RequiredInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Povinné`)
+};
+
+export const compose_youtube_tag_too_long = /** @type {(inputs: Compose_Youtube_Tag_Too_LongInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tag „${i?.tag}“ má viac ako ${i?.max} znakov.`)
+};
+
+export const compose_youtube_tag_too_short = /** @type {(inputs: Compose_Youtube_Tag_Too_ShortInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`YouTube vynechá tagy s jediným znakom, napríklad „${i?.tag}“.`)
+};
+
+export const compose_youtube_tags = /** @type {(inputs: Compose_Youtube_TagsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tagy na YouTube`)
+};
+
+export const compose_youtube_tags_chars = /** @type {(inputs: Compose_Youtube_Tags_CharsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tagy nesmú obsahovať ${i?.chars}.`)
+};
+
+export const compose_youtube_tags_hint = /** @type {(inputs: Compose_Youtube_Tags_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tagy oddeľte čiarkami. Uverejnia sa s videom, na rozdiel od štítkov, ktorými v Kronaute triedite príspevky.`)
+};
+
+export const compose_youtube_tags_too_long = /** @type {(inputs: Compose_Youtube_Tags_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tagy sú spolu príliš dlhé.`)
 };
 
 export const compose_youtube_title = /** @type {(inputs: Compose_Youtube_TitleInputs) => LocalizedString} */ () => {

@@ -1,6 +1,7 @@
 import { toPlainText } from '@kronaut/compose/text';
-import type { Doc } from '../../../records/posts/doc.ts';
-import type { Destination } from '../../../records/posts/queries.ts';
+import type { Doc } from '../../../../records/posts/doc.ts';
+import type { Destination } from '../../../../records/posts/queries.ts';
+import { invalidTags } from './tags.ts';
 
 type Settings = Destination['settings'];
 
@@ -15,13 +16,15 @@ export interface YoutubeFields {
   readonly title: string;
   readonly privacy: Privacy;
   readonly madeForKids: boolean | undefined;
+  readonly tags: readonly string[];
 }
 
-export function youtubeFields({ title, privacy, madeForKids }: Settings): YoutubeFields {
+export function youtubeFields({ title, privacy, madeForKids, tags }: Settings): YoutubeFields {
   return {
     title: typeof title === 'string' ? title : '',
     privacy: PRIVACIES.find((candidate) => candidate === privacy) ?? 'public',
     madeForKids: typeof madeForKids === 'boolean' ? madeForKids : undefined,
+    tags: Array.isArray(tags) ? tags.filter((tag) => typeof tag === 'string') : [],
   };
 }
 
@@ -32,10 +35,11 @@ export function titleProblems(title: string) {
   };
 }
 
-export function invalidTitle(settings: Settings | undefined): boolean {
+export function invalidYoutube(settings: Settings | undefined): boolean {
   if (settings === undefined) return false;
-  const { tooLong, forbidden } = titleProblems(youtubeFields(settings).title);
-  return tooLong || forbidden;
+  const { title, tags } = youtubeFields(settings);
+  const { tooLong, forbidden } = titleProblems(title);
+  return tooLong || forbidden || invalidTags(tags);
 }
 
 export function withField(settings: Settings, field: string, value: unknown): Settings {

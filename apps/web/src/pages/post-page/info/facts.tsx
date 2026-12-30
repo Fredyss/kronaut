@@ -26,11 +26,17 @@ function audience(madeForKids: unknown): string {
   return madeForKids ? m.fact_kids() : m.fact_not_kids();
 }
 
-function youtubeFacts({ title, privacy, madeForKids }: Settings): Fact[] {
+function videoTags(tags: unknown): Fact[] {
+  if (!Array.isArray(tags) || tags.length === 0) return [];
+  return [{ label: m.fact_youtube_tags(), value: tags.map(String).join(', ') }];
+}
+
+function youtubeFacts({ title, privacy, madeForKids, tags }: Settings): Fact[] {
   return [
     { label: m.fact_title(), value: text(title) ?? m.fact_missing() },
     { label: m.fact_visibility(), value: visibility(privacy) },
     { label: m.fact_audience(), value: audience(madeForKids) },
+    ...videoTags(tags),
   ];
 }
 

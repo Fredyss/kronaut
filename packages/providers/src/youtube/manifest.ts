@@ -3,6 +3,32 @@ import * as z from 'zod';
 
 const FORBIDDEN = /[<>]/;
 
+const TAG_MAX = 100;
+const TAGS_MAX = 500;
+const TAG_FORBIDDEN = /[<>,]/;
+const LATIN_1_END = 0xff;
+
+// YouTube drops these tags without an error, so an approver would see a tag that never goes out.
+function isDropped(value: string): boolean {
+  return value === '' || (value.length === 1 && value.charCodeAt(0) <= LATIN_1_END);
+}
+
+// YouTube counts a separator between two tags, and a tag with a space as if it stood in quotation marks.
+function tagsLength(tags: readonly string[]): number {
+  const quoted = tags.map((tag) => tag.length + (tag.includes(' ') ? 2 : 0));
+  return quoted.reduce((sum, length) => sum + length, Math.max(0, tags.length - 1));
+}
+
+const tag = z
+  .string()
+  .transform((value) => value.normalize('NFC').replace(/\s+/g, ' ').trim())
+  .pipe(
+    z
+      .string()
+      .max(TAG_MAX)
+      .refine((value) => !TAG_FORBIDDEN.test(value) && !isDropped(value)),
+  );
+
 const youtubeSettings = z.object({
   title: z
     .string()
@@ -16,6 +42,11 @@ const youtubeSettings = z.object({
     .optional(),
   privacy: z.enum(['public', 'unlisted', 'private']).default('public'),
   madeForKids: z.boolean().optional(),
+  tags: z
+    .array(tag)
+    .refine((tags) => new Set(tags).size === tags.length)
+    .refine((tags) => tagsLength(tags) <= TAGS_MAX)
+    .optional(),
 });
 export type YoutubeSettings = z.infer<typeof youtubeSettings>;
 

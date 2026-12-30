@@ -13,7 +13,7 @@ import {
   pinterestFields,
 } from './pinterest.ts';
 import type { ContentsState } from './use-contents.ts';
-import { withField } from './youtube.ts';
+import { withField } from './youtube/youtube.ts';
 
 interface FieldProps {
   readonly value: string;

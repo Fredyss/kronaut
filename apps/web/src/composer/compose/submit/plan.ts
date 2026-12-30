@@ -8,7 +8,7 @@ import { choiceFor } from '../content/choice.ts';
 import { type Content, effective } from '../content/contents.ts';
 import { invalidPin } from '../content/pinterest.ts';
 import type { ContentsState } from '../content/use-contents.ts';
-import { invalidTitle } from '../content/youtube.ts';
+import { invalidYoutube } from '../content/youtube/youtube.ts';
 import { delaysProblem, issueMessage, itemProblem } from '../issues.ts';
 import type { VideoRegistry } from '../media/use-video.ts';
 import { waitProblem } from '../media/video-text.ts';
@@ -133,7 +133,7 @@ export function settingsCheck(plan: Plan, list: readonly Channel[]) {
   for (const { accountId, settings } of plan.destinations) {
     const channel = list.find((candidate) => candidate.id === accountId);
     if (channel === undefined) continue;
-    if (channel.provider === 'youtube' && invalidTitle(settings)) invalid.push(accountId);
+    if (channel.provider === 'youtube' && invalidYoutube(settings)) invalid.push(accountId);
     if (channel.provider === 'pinterest' && invalidPin(settings)) invalid.push(accountId);
     const field = missingField(channel, settings);
     if (field !== undefined) missing.push({ channel, field });
