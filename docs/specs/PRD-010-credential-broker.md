@@ -350,14 +350,14 @@ The first matching line counts for each part. An attempt without an `item_positi
 `channel_connects` holds what a connect needs between its steps: the workspace, `sha256` of the state or picker id, the person, the session's hash, provider, app, an expiry and the sealed content. It replaces the entries sealed with `oauth-pending/v1`. It is a tenant table that only the broker reads.
 
 1. **Start:** the app checks the person's right and calls `connect_start`. The broker picks the app, registers with a Mastodon server when needed, stores the row and returns the link. The app stores the routing entry for the callback.
-2. **Callback:** the app checks the session and the right again, finds the workspace by the state and calls `connect_finish`. The broker takes the row out, so it works once, and compares provider, person and session.
+2. **Callback:** the app checks the session and the right again, finds the workspace by the state and calls `connect_finish`. The broker takes the row out, so it works once, and compares provider, person, session and, for a network with an app per server, the server ([ADR-0114](../adr/0114-each-server-gets-its-own-callback-address.md)).
 3. **The offer:** the accounts are kept sealed in a new row for 15 minutes. The app reads the session and the right once more, because the network call can take a minute. **Nothing to choose:** the app calls `connect_pick` for all of them, and they are saved in one transaction with audit, incidents and events. A chat connects the same way. **Several to choose from:** the app puts the picker's id into the redirect. The page then asks `connect_candidates` for each account's id, name and handle, as today; `connect_pick` takes the choice and `connect_discard` cancels.
 
 | Event | Outcome |
 | --- | --- |
 | State unknown, used or older than 10 minutes | `state_invalid`, as today |
 | The routing entry names another workspace | the broker finds no row there: `state_invalid` |
-| Another person, session or provider | `session_mismatch` or `state_invalid`; the row is used up. Someone without the right to connect in that workspace gets `forbidden`; the link is dead for them and everyone else |
+| Another person, session, provider or server | `session_mismatch` or `state_invalid`; the row is used up. Someone without the right to connect in that workspace gets `forbidden`; the link is dead for them and everyone else |
 | The network refuses | as today; an app that was refused is flagged |
 | The broker dies after the exchange, before saving | the code is spent; the person connects again |
 | The answer is lost between the offer and the pick, or the right is gone by then | nothing is connected; the person connects again |
