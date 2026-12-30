@@ -9,7 +9,7 @@ import { LostAnswer, useInterrupted } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useSignInChange } from '../../base/ui/sign-in-change.ts';
-import { useHold, useIsBusy, useIsChanging } from '../../base/ui/use-stay.ts';
+import { useIsBusy, useIsChanging } from '../../base/ui/use-stay.ts';
 import { m as accountText } from '../../i18n/account.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
 import { promptProblem, usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
@@ -207,7 +207,6 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
   const { typed, problems, isPending } = form;
   const isBusy = useIsBusy();
   const isChanging = useIsChanging();
-  useHold(problems.form === undefined ? null : 'notice');
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), []);
   return (
@@ -286,7 +285,6 @@ export function PasswordCard() {
     setOpen(true);
   };
   const [isUnsure, setIsUnsure] = useState(useInterrupted('password'));
-  useHold(isUnsure ? 'notice' : null);
   const Form = ways.passkey || ways.typed !== 'none' ? PasswordForm : StaleNote;
   return (
     <SettingsCard title={m.login_password()}>

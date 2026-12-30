@@ -31,7 +31,8 @@ function useLinkLanguage(session: ReviewSession | undefined): void {
   const language = session?.language ?? null;
   useEffect(() => {
     startedIn ??= locale;
-    if (language === null || linkLanguageApplied || startedIn !== locale) return;
+    if (startedIn !== locale) linkLanguageApplied = true;
+    if (language === null || linkLanguageApplied) return;
     let live = true;
     loadLocale(language).then(
       () => {

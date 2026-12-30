@@ -5,7 +5,7 @@ export interface LocaleState {
   // What the page is in. `wanted` is what is saved: it can come from another tab, and shows with the next page.
   readonly locale: Locale;
   readonly wanted?: Locale;
-  // Only for a language that is loaded, because the page is built again in it at once.
+  // Builds the page again at once. A language that isn't loaded comes with the next page.
   choose(locale: Locale): void;
 }
 

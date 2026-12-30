@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 import { useInterrupted } from '../../base/api/session-change.ts';
-import { useHold } from '../../base/ui/use-stay.ts';
 import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { AppStart, PasskeyStart } from './add-start.tsx';
@@ -96,8 +95,6 @@ function Steps({ before, add }: StepsProps) {
   const navigate = useNavigate();
   const { step, setStep, restart, finish, leave } = useSteps(before, add);
   const place = usePasskeyPlace();
-  const hasReason = step.name === 'start' && step.reason !== null;
-  useHold(step.name === 'lost' || hasReason ? 'notice' : null);
   const hasRight = factor.setupUntil !== null;
   const passkeyStep = (options: NewPasskeyOptions | null) => (
     <PasskeyStep

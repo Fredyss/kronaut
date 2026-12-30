@@ -137,7 +137,7 @@ describe.each(Object.entries(STATES))('a language beside %s (AUTH-07)', (_name, 
     history: ReturnType<typeof openPage>['history'],
     locale: string,
   ) => {
-    act(() => history.push('/settings/workspace'));
+    act(() => history.push('/settings/approvals'));
     if (state.keepsPage === true) {
       expect(history.location.pathname).toBe('/settings/account');
       return;
@@ -207,7 +207,7 @@ describe('a language beside a change that a reload interrupted (AUTH-07)', () =>
     const field = await screen.findByLabelText(PASSWORD_FIELDS[0] as RegExp);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(field.isConnected).toBe(true);
-    act(() => history.push('/settings/workspace'));
+    act(() => history.push('/settings/approvals'));
     await waitFor(() => expect(document.documentElement.lang).toBe('en'));
   });
 

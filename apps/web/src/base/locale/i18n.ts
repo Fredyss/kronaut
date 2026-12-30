@@ -51,14 +51,13 @@ export async function loadLocale(locale: Locale): Promise<void> {
   await Promise.all([...routeCatalogs].map((group) => group.load(locale)));
 }
 
-function missingLocales(group: RouteCatalogs): Locale[] {
-  return [...catalogs.keys()].filter((locale) => !group.has(locale));
-}
-
+// The page needs only the language it is in. When another one can't be loaded, that one just counts as not loaded.
 export async function registerRouteCatalogs(group: RouteCatalogs): Promise<void> {
-  for (let missing = missingLocales(group); missing.length > 0; missing = missingLocales(group)) {
-    await Promise.all(missing.map((locale) => group.load(locale)));
+  for (let known = 0; known < catalogs.size; ) {
+    known = catalogs.size;
+    await Promise.allSettled([...catalogs.keys()].map(group.load));
   }
+  while (!group.has(active)) await group.load(active);
   routeCatalogs.add(group);
   group.apply(active);
 }

@@ -89,7 +89,7 @@ describe('a page loaded again in the middle of a sign-in change (AUTH-07)', () =
     await reload();
     const { history } = openPage('/settings/account', { factor: APP });
     expect(await alertText()).toMatch(UNSURE);
-    await act(async () => history.push('/settings/workspace'));
+    await act(async () => history.push('/settings/approvals'));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     await act(async () => history.push('/settings/account'));
     await screen.findByRole('button', { name: 'Make new codes' });

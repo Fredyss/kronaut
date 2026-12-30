@@ -148,7 +148,7 @@ const open: (() => void)[] = [];
 export const never = () =>
   new Promise<Response>((resolve) => open.push(() => resolve(failure(502, 'internal'))));
 
-export async function endRequests(): Promise<void> {
+async function endRequests(): Promise<void> {
   for (const end of open.splice(0)) end();
   await new Promise((resolve) => setTimeout(resolve, 0));
 }

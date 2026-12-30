@@ -389,7 +389,6 @@ describe('the text about a lost answer (AUTH-07)', () => {
     });
     await removePhone();
     await screen.findByText(/^Kronaut couldn't confirm this/);
-    // Its texts aren't loaded yet.
     await pick('cs', 'Účet');
     expect(document.documentElement.lang).toBe('cs');
   });

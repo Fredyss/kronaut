@@ -26,8 +26,8 @@ describe('what waits for a held page (AUTH-07)', () => {
     expect(run).toHaveBeenCalledOnce();
   });
 
-  it("doesn't wait for a text on the screen", () => {
-    hold('notice');
+  it("doesn't wait for a person who is signing out", () => {
+    hold('leaving');
     expect(runOnceFree(vi.fn())).toBe(false);
   });
 });

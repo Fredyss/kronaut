@@ -92,7 +92,7 @@ describe("the browser's own passkey window (AUTH-07)", () => {
     expect(cancelCeremony).not.toHaveBeenCalled();
     await click('Not now');
     await waitFor(() => expect(history.location.pathname).toBe('/'), COLD);
-    await waitFor(() => expect(cancelCeremony).toHaveBeenCalledOnce());
+    await waitFor(() => expect(cancelCeremony).toHaveBeenCalledOnce(), COLD);
     await act(async () => device.resolve({ ...MADE, clientExtensionResults: {} } as never));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(sent.map(({ path }) => path)).toEqual(['passkeys/options']);

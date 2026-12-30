@@ -1,6 +1,6 @@
 import type { Client } from '@kronaut/sdk';
 import { RouterProvider } from '@tanstack/react-router';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppRouter } from '../app.tsx';
 import { useLocaleChoice } from '../base/api/locale-choice.ts';
 import { LocaleContext } from '../base/locale/context.ts';
@@ -13,10 +13,15 @@ interface LocaleRootProps {
 
 // The path of the page that is shown, not of the one that is loading. A store and not a state, because the router shows
 // a page in a transition: a state that is set in one could wait until long after the page is there.
-function usePath(router: AppRouter): string | undefined {
+function useShownPath(router: AppRouter): string | undefined {
+  const path = useRef<string>(undefined);
   return useSyncExternalStore(
-    (tell) => router.subscribe('onLoad', tell),
-    () => router.state.matches.at(-1)?.pathname,
+    (tell) =>
+      router.subscribe('onLoad', ({ toLocation }) => {
+        path.current = toLocation.pathname;
+        tell();
+      }),
+    () => path.current,
   );
 }
 
@@ -24,7 +29,7 @@ function usePath(router: AppRouter): string | undefined {
 // that. One from another tab, or the way back when the picked one can't be saved, comes with the next page.
 export function LocaleRoot({ router, client }: LocaleRootProps) {
   const { wanted, choose } = useLocaleChoice(client);
-  const path = usePath(router);
+  const path = useShownPath(router);
   const [locale, setLocale] = useState(isLoaded(wanted) ? wanted : null);
   const [first] = useState(wanted);
   const [shown, setShown] = useState(path);
@@ -46,7 +51,7 @@ export function LocaleRoot({ router, client }: LocaleRootProps) {
   if (locale === null) return null;
   applyLocale(locale);
   const pick = (next: Locale) => {
-    setLocale(next);
+    if (isLoaded(next)) setLocale(next);
     choose(next);
   };
   return (
