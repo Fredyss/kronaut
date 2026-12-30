@@ -1746,7 +1746,7 @@ export const mediaVideoUpload = <ThrowOnError extends boolean = true>(options: O
 /**
  * Delete a media asset
  *
- * Refused with 409 media_in_use while any post uses the asset. The files are removed 30 days later.
+ * Refused with 409 media_in_use while a post that is not deleted uses the asset. The files are removed 30 days later.
  */
 export const mediaDelete = <ThrowOnError extends boolean = true>(options: Options<MediaDeleteData, ThrowOnError>): RequestResult<MediaDeleteResponses, MediaDeleteErrors, ThrowOnError> => (options.client ?? client).delete<MediaDeleteResponses, MediaDeleteErrors, ThrowOnError>({
     security: [{
@@ -2045,7 +2045,7 @@ export const postsCreate = <ThrowOnError extends boolean = true>(options: Option
 /**
  * Delete a post
  *
- * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.
+ * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. A deleted post cannot be brought back, and its data is erased for good after 30 days. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.
  */
 export const postsDelete = <ThrowOnError extends boolean = true>(options: Options<PostsDeleteData, ThrowOnError>): RequestResult<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError> => (options.client ?? client).delete<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError>({
     security: [{

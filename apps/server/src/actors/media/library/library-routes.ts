@@ -98,7 +98,7 @@ const mediaDeleteRoute = defineRoute({
   status: 204,
   summary: 'Delete a media asset',
   description:
-    'Refused with 409 media_in_use while any post uses the asset. The files are removed 30 days later.',
+    'Refused with 409 media_in_use while a post that is not deleted uses the asset. The files are removed 30 days later.',
   tags: ['media'],
 });
 

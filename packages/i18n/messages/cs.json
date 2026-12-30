@@ -514,7 +514,7 @@
   "post_action_delete": "Smazat",
   "post_action_edit": "Upravit",
   "post_delete_title": "Smazat tento příspěvek?",
-  "post_delete_body": "Zmizí z kalendáře i ze všech seznamů. Naplánované kanály se zruší.",
+  "post_delete_body": "Zmizí z kalendáře i ze všech seznamů a nejde obnovit. Jeho data se po 30 dnech natrvalo vymažou. Naplánované kanály se zruší.",
   "post_delete_published": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

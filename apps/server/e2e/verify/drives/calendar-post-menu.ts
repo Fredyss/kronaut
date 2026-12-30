@@ -57,10 +57,16 @@ export const calendarPostMenu: Drive = {
       },
     },
     {
-      name: 'Delete one copy after confirming',
+      name: 'Read that deleting a copy is final',
       run: async (page, ctx) => {
         await openMenu(page, ctx);
         await page.getByRole('menuitem', { name: en.post_action_delete({}) }).click();
+        await expect(page.getByText(en.post_delete_body({}))).toBeVisible();
+      },
+    },
+    {
+      name: 'Delete one copy after confirming',
+      run: async (page, ctx) => {
         await page.getByRole('button', { name: en.post_delete_confirm({}) }).click();
         await expect(
           page.getByRole('status').filter({ hasText: en.post_deleted({}) }),

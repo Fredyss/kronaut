@@ -4754,7 +4754,7 @@ export const post_action_stats = /** @type {((inputs?: Post_Action_StatsInputs, 
 /**
 * | output |
 * | --- |
-* | "It leaves the calendar and every list. Scheduled channels are canceled." |
+* | "It leaves the calendar and every list, and you can't bring it back. Its data is erased for good after 30 days. Scheduled channels are canceled." |
 *
 * @param {Post_Delete_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

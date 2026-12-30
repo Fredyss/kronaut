@@ -101,7 +101,7 @@ async function purgeDeleted(db: Database, workspaceId: string, id: string) {
       return null;
     }
     const { used } = await trx
-      .selectNoFrom(referenced(sql.val(workspaceId), sql.val(id)).as('used'))
+      .selectNoFrom(referenced(workspaceId, id).as('used'))
       .executeTakeFirstOrThrow();
     if (used) return null;
     await trx

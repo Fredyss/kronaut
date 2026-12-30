@@ -514,7 +514,7 @@
   "post_action_delete": "Odstrániť",
   "post_action_edit": "Upraviť",
   "post_delete_title": "Odstrániť tento príspevok?",
-  "post_delete_body": "Zmizne z kalendára aj zo všetkých zoznamov. Naplánované kanály sa zrušia.",
+  "post_delete_body": "Zmizne z kalendára aj zo všetkých zoznamov a nedá sa obnoviť. Jeho dáta sa po 30 dňoch natrvalo zmažú. Naplánované kanály sa zrušia.",
   "post_delete_published": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

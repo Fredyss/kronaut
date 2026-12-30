@@ -1633,7 +1633,7 @@ export const post_action_stats = /** @type {(inputs: Post_Action_StatsInputs) =>
 };
 
 export const post_delete_body = /** @type {(inputs: Post_Delete_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`It leaves the calendar and every list. Scheduled channels are canceled.`)
+	return /** @type {LocalizedString} */ (`It leaves the calendar and every list, and you can't bring it back. Its data is erased for good after 30 days. Scheduled channels are canceled.`)
 };
 
 export const post_delete_confirm = /** @type {(inputs: Post_Delete_ConfirmInputs) => LocalizedString} */ () => {
