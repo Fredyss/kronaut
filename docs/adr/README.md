@@ -120,7 +120,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0119](0119-refused-api-keys-are-limited-per-address.md) | Refused API keys and agent access tokens are limited per client address, 600 a minute, counted in memory (amends 0070) |
 | [0124](0124-stored-media-files-are-encrypted.md) | Stored media files are encrypted with a key of their own, and videos are converted in a container without secrets, database or network (amends 0054, 0056, 0095) |
 | [0125](0125-a-program-copies-published-posts-to-the-customers-disk.md) | A program on the customer's computer copies published posts to their disk, with a key that can only list them and confirm copies (amends 0027, 0070, 0078, 0088, 0111) |
-| [0131](0131-an-agent-that-reads-strangers-changes-nothing-by-itself.md) | An agent that reads audience comments may draft, but holds no right that takes effect before a person looks; two scopes and two MCP tools (amends 0027, 0030, 0058, 0086, 0088); proposed |
+| [0131](0131-an-agent-that-reads-strangers-only-drafts.md) | An agent that reads audience comments only drafts: nothing it does is published, scheduled or sent outside before a person looks; two scopes and two MCP tools (amends 0027, 0030, 0058, 0086, 0088); proposed |
 
 ## Providers & product
 

@@ -1,4 +1,4 @@
-# ADR-0131: An agent that reads audience comments changes nothing by itself
+# ADR-0131: An agent that reads audience comments only drafts
 
 - **Status:** Proposed
 - **Date:** 2026-12-30
@@ -9,7 +9,7 @@
 
 ## Decision
 
-A person's own agent may read audience comments ([ADR-0130](0130-people-answer-comments-from-the-networks.md)) and draft answers. Such an agent holds no right in Kronaut that takes effect before a person has looked. The maintainer chose this rule on 2026-12-30 from the three options compared here (see [Rejected](#rejected)). An agent that schedules or posts without a person needs its own key, without comments.
+A person's own agent may read audience comments ([ADR-0130](0130-people-answer-comments-from-the-networks.md)) and draft answers. Before a person has looked, nothing such an agent does is published, changes a schedule, deletes a post or reaches anyone outside the workspace. Inside Kronaut it can change drafts, with the effects named under [Known limits](#known-limits). The maintainer chose this rule on 2026-12-30 from the three options compared here (see [Rejected](#rejected)). An agent that schedules or posts without a person needs its own key, without comments.
 
 - **Two new scopes:** `audience:read` and `answers:draft`. Both are off until a person ticks them. No existing key or connection gets them, and `comments:read` and `comments:write` still mean the comments members write to each other.
 - **A grant with `audience:read` may also hold only** `answers:draft`, `posts:draft`, `posts:submit` and the reads of brands, channels, groups, posts, media and analytics. The database refuses any other scope beside it. So it can't:
@@ -40,7 +40,7 @@ It is a one-way door because keys and connections will be made under this rule. 
 ## Known limits
 
 - Kronaut can't see what else the agent is connected to. An agent that can also send mail or open web pages can be misled there. A person who gives the same app a second key that may schedule joins what this rule keeps apart. The consent page and the guide say so.
-- A misled agent can fill drafts with nonsense, ask for approvals, and change drafts of posts. Asking tells the approvers and the workspace's own webhooks that something waits, with ids only in the webhook.
+- A misled agent can fill drafts with nonsense, ask for approvals, and change drafts of posts, a person's too. A changed draft loses its open approval request at once and counts as agent-written for good, so it may miss its time. The agent can also change the labels of any post, a published one included. All of it stays inside Kronaut and is in the audit log. Asking tells the approvers and the workspace's own webhooks that something waits, with ids only in the webhook.
 - A planted text can travel on: a misled agent writes it into a draft, and another agent, one that may schedule, reads that draft. A post another key wrote in never goes out under a standing approval (ADR-0084), but the second agent can be misled in what it writes itself. Drafts stay marked as untrusted text for that reason.
 - A misled agent can put something it read in Kronaut into an answer. The person who sends it has to notice.
 - The agent's maker receives the text of the comments. The customer decides that by ticking the scope.
