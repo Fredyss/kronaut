@@ -100,7 +100,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Setup_ExpiredInputs */
 /** @typedef {{}} Factor_TitleInputs */
 /** @typedef {{}} Factor_Turn_OnInputs */
-/** @typedef {{}} Factor_WaitInputs */
 /** @typedef {{}} Passkey_AddInputs */
 /** @typedef {{}} Passkey_AddedInputs */
 /** @typedef {{ number: NonNullable<unknown> }} Passkey_Default_NameInputs */
@@ -1623,21 +1622,6 @@ export const factor_turn_on = /** @type {((inputs?: Factor_Turn_OnInputs, option
 	if (locale === "sk") return __sk.factor_turn_on(inputs)
 	if (locale === "cs") return __cs.factor_turn_on(inputs)
 	return __en.factor_turn_on(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Wait a moment, your change is still being saved." |
-*
-* @param {Factor_WaitInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const factor_wait = /** @type {((inputs?: Factor_WaitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_WaitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.factor_wait(inputs)
-	if (locale === "cs") return __cs.factor_wait(inputs)
-	return __en.factor_wait(inputs)
 });
 /**
 * | output |

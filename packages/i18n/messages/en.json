@@ -58,6 +58,7 @@
   "account_menu": "Account",
   "account_logout": "Sign out",
   "account_logout_codes": "Your new recovery codes aren't saved yet. Save them first, then sign out.",
+  "change_wait": "Wait a moment, your change is still being saved.",
   "locale_label": "Language",
   "locale_en": "English",
   "locale_sk": "Slovenčina",

@@ -10,7 +10,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
-import { LostAnswer, useSendChange } from '../../base/api/session-change.ts';
+import { LostAnswer, type Tracked } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../i18n/account.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
@@ -91,13 +91,12 @@ interface MakePasskey {
 
 export function useMakePasskey({ onMade, onRestart }: MakePasskey) {
   const client = useApiClient();
-  const sendChange = useSendChange('factor');
   return useFactorChange({
-    send: async ({ name, options }: Wanted) => {
+    send: async ({ name, options }: Wanted, tracked: Tracked) => {
       const { makePasskey } = await import('../../records/auth/passkey-browser.ts');
       const asked = options ?? (await authPasskeyOptions({ client, body: {} })).data.options;
       const passkey = await makePasskey(asked);
-      const added = await sendChange(() => authPasskeyAdd({ client, body: { passkey, name } }));
+      const added = await tracked(() => authPasskeyAdd({ client, body: { passkey, name } }));
       return added.data.recoveryCodes;
     },
     onCodes: onMade,
@@ -123,10 +122,9 @@ export function useRenamePasskey(id: string, onRenamed: () => void) {
 
 export function useRemovePasskey(id: string, { onCodes, onLost }: OnChanged<Codes>) {
   const client = useApiClient();
-  const sendChange = useSendChange('factor');
   return useFactorChange({
-    send: async (body: Proof) =>
-      (await sendChange(() => authPasskeyRemove({ client, path: { passkeyId: id }, body }))).data
+    send: async (body: Proof, tracked: Tracked) =>
+      (await tracked(() => authPasskeyRemove({ client, path: { passkeyId: id }, body }))).data
         .recoveryCodes,
     onCodes,
     onFailed: whenLost(onLost),

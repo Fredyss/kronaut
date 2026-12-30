@@ -4,7 +4,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { LocaleSelect } from '../../base/locale/select.tsx';
-import { useIsHeld } from '../../base/ui/use-stay.ts';
+import { useHeld } from '../../base/ui/use-stay.ts';
 import { m as accountText } from '../../i18n/account.ts';
 import { SecondFactorCard } from '../../lists/second-factor/second-factor-card.tsx';
 import { ClosedWorkspaces } from '../../lists/workspace-data/closed-workspaces.tsx';
@@ -55,7 +55,7 @@ export function AccountSettingsPage() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
   const user = me?.user;
-  const isHeld = useIsHeld();
+  const isHeld = useHeld() !== null;
   return (
     <SettingsPage title={accountText.account_page_title()}>
       {me === undefined ? null : <ClosedWorkspaces closed={me.closedWorkspaces} />}

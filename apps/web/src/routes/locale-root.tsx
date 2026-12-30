@@ -5,6 +5,7 @@ import type { AppRouter } from '../app.tsx';
 import { useLocaleChoice } from '../base/api/locale-choice.ts';
 import { LocaleContext } from '../base/locale/context.ts';
 import { applyLocale, baseLocale, isLoaded, type Locale, loadLocale } from '../base/locale/i18n.ts';
+import { useHeld } from '../base/ui/use-stay.ts';
 
 interface LocaleRootProps {
   readonly router: AppRouter;
@@ -12,8 +13,11 @@ interface LocaleRootProps {
 }
 
 export function LocaleRoot({ router, client }: LocaleRootProps) {
-  const { wanted, choose } = useLocaleChoice(client);
+  const { wanted: chosen, choose } = useLocaleChoice(client);
   const [locale, setLocale] = useState<Locale | null>(null);
+  // A language from another tab can arrive with any answer, and a new one builds the page again.
+  const isHeld = useHeld() !== null;
+  const wanted = isHeld && locale !== null ? locale : chosen;
   if (locale !== wanted && isLoaded(wanted)) setLocale(wanted);
   useEffect(() => {
     if (isLoaded(wanted)) return;

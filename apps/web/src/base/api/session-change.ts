@@ -6,6 +6,7 @@ import { isAmbiguous } from './errors.ts';
 export type SessionChange = 'factor' | 'password';
 
 interface Unsettled {
+  readonly id: symbol;
   readonly change: SessionChange;
   readonly lost: boolean;
 }
@@ -19,36 +20,42 @@ export function keepSessionChanges(queryClient: QueryClient): void {
   queryClient.setQueryDefaults(KEY, { gcTime: Number.POSITIVE_INFINITY });
 }
 
+function update(
+  queryClient: QueryClient,
+  next: (all: readonly Unsettled[]) => readonly Unsettled[],
+) {
+  queryClient.setQueryData<readonly Unsettled[]>(KEY, (all = []) => next(all));
+}
+
 export function unsettledChange(queryClient: QueryClient): SessionChange | null {
-  return queryClient.getQueryData<Unsettled>(KEY)?.change ?? null;
+  return queryClient.getQueryData<readonly Unsettled[]>(KEY)?.at(-1)?.change ?? null;
 }
 
 // The session still works, so no lost answer held a new cookie.
 export function sessionWorks(queryClient: QueryClient): void {
-  if (queryClient.getQueryData<Unsettled>(KEY)?.lost === true) {
-    queryClient.removeQueries({ queryKey: KEY });
-  }
+  update(queryClient, (all) => all.filter(({ lost }) => !lost));
 }
 
-export function useSendChange(change: SessionChange) {
+export type Tracked = <T>(send: () => Promise<T>) => Promise<T>;
+
+export function useTracked(change: SessionChange): Tracked {
   const queryClient = useQueryClient();
-  return async <T>(send: () => Promise<T>): Promise<T> => {
-    const before = queryClient.getQueryData<Unsettled>(KEY);
-    const restore = () => {
-      if (before === undefined) queryClient.removeQueries({ queryKey: KEY });
-      else queryClient.setQueryData<Unsettled>(KEY, before);
-    };
-    queryClient.setQueryData<Unsettled>(KEY, { change, lost: false });
+  return async (send) => {
+    const id = Symbol(change);
+    const forget = () => update(queryClient, (all) => all.filter((one) => one.id !== id));
+    update(queryClient, (all) => [...all, { id, change, lost: false }]);
     try {
       const answer = await send();
-      queryClient.removeQueries({ queryKey: KEY });
+      forget();
       return answer;
     } catch (error) {
       if (!isAmbiguous(error)) {
-        restore();
+        forget();
         throw error;
       }
-      queryClient.setQueryData<Unsettled>(KEY, { change, lost: true });
+      update(queryClient, (all) =>
+        all.map((one) => (one.id === id ? { ...one, lost: true } : one)),
+      );
       throw new LostAnswer();
     }
   };

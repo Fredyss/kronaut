@@ -31,7 +31,7 @@ interface RecoveryCodesProps {
 export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
   const [saved, setSaved] = useState(false);
   const [wasHeld, setWasHeld] = useState(false);
-  useStayWhile(!saved, () => setWasHeld(true));
+  useStayWhile(saved ? 'shown' : 'codes', () => setWasHeld(true));
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   const text = `${codes.join('\n')}\n`;

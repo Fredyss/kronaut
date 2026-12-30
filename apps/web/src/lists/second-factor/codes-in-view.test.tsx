@@ -2,6 +2,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadLocale } from '../../base/locale/i18n.ts';
 import {
   APP,
   alertText,
@@ -9,6 +10,7 @@ import {
   CODES,
   click,
   failure,
+  KEY,
   NONE,
   openPage,
   PHONE,
@@ -23,6 +25,20 @@ vi.mock('@simplewebauthn/browser', () => ({
 
 withPasskeyBrowser();
 afterEach(() => onlineManager.setOnline(true));
+
+async function changePassword(): Promise<HTMLElement> {
+  await click('Change password');
+  const card = screen.getByRole('region', { name: 'Password' });
+  for (const [label, value] of [
+    ['Current password', 'old password'],
+    ['New password', 'a much longer secret'],
+    ['Repeat new password', 'a much longer secret'],
+  ] as const) {
+    fireEvent.change(within(card).getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(within(card).getByRole('button', { name: 'Save' }));
+  return card;
+}
 
 const UNSURE = /^You were signed out while your second step was being changed/;
 
@@ -73,8 +89,10 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
     await click('Remove Phone');
     await click('Remove');
     await alertText();
-    const cancel = screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement;
-    await waitFor(() => expect(cancel.disabled).toBe(false), { timeout: 8000 });
+    const again = screen.getByRole('button', { name: 'Remove' });
+    await waitFor(() => expect(again.getAttribute('aria-disabled')).toBe('false'), {
+      timeout: 8000,
+    });
     await click('Remove');
     expect(await screen.findByText(UNSURE)).toBeTruthy();
   }, 15_000);
@@ -89,16 +107,7 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
         },
       },
     });
-    await click('Change password');
-    for (const [label, value] of [
-      ['Current password', 'old password'],
-      ['New password', 'a much longer secret'],
-      ['Repeat new password', 'a much longer secret'],
-    ] as const) {
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    }
-    const card = screen.getByRole('region', { name: 'Password' });
-    fireEvent.click(within(card).getByRole('button', { name: 'Save' }));
+    await changePassword();
     const text = /^You were signed out while your new password was being saved/;
     expect(await screen.findByText(text, undefined, { timeout: 3000 })).toBeTruthy();
   });
@@ -175,6 +184,63 @@ describe('signing out (AUTH-07)', () => {
   });
 });
 
+describe('a change on its way (AUTH-07)', () => {
+  it('makes signing out wait, with a text that fits', async () => {
+    const held = Promise.withResolvers<Response>();
+    const { sent } = openPage('/settings/account', {
+      ...{ factor: { ...KEY, needed: false }, items: [PHONE] },
+      replies: { 'passkeys/pky_1/remove': () => held.promise },
+    });
+    await click('Remove Phone');
+    await click('Remove');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove'));
+    await click('Ada');
+    await click('Sign out');
+    expect(await screen.findByText(/^Wait a moment, your change is still/)).toBeTruthy();
+    expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove');
+    held.resolve(Response.json({ recoveryCodes: null }));
+    await screen.findByText(/^You have no passkey yet|^Passkeys$/);
+    for (const dismiss of screen.getAllByRole('button', { name: 'Dismiss' })) {
+      fireEvent.click(dismiss);
+    }
+  });
+
+  it('keeps the form of a new password, so that a lost answer is said there', async () => {
+    const held = Promise.withResolvers<Response>();
+    const { history, sent } = openPage('/settings/account', {
+      ...{ factor: { ...NONE, needed: false }, replies: { 'password/change': () => held.promise } },
+    });
+    const card = await changePassword();
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('password/change'));
+    const cancel = within(card).getByRole('button', { name: 'Cancel' }) as HTMLButtonElement;
+    expect(cancel.disabled).toBe(true);
+    await act(async () => history.push('/'));
+    expect(history.location.pathname).toBe('/settings/account');
+    held.resolve(failure(502, 'internal'));
+    expect((await within(card).findByRole('alert')).textContent).toMatch(/^Kronaut couldn't/);
+    expect(cancel.disabled).toBe(false);
+  });
+
+  it('is not a new name: its form can be closed without a network', async () => {
+    openPage('/settings/account', {
+      ...{
+        factor: APP,
+        items: [PHONE],
+        replies: { 'passkeys/pky_1': () => new Promise(() => {}) },
+      },
+    });
+    await click('Rename Phone');
+    fireEvent.change(await screen.findByLabelText('Password', { selector: 'input' }), {
+      target: { value: 'secret' },
+    });
+    fireEvent.change(screen.getByLabelText('Authenticator code'), { target: { value: '123456' } });
+    act(() => onlineManager.setOnline(false));
+    await click('Rename');
+    await click('Cancel');
+    expect(await screen.findByRole('button', { name: 'Rename Phone' })).toBeTruthy();
+  });
+});
+
 describe('the language on the account page (AUTH-07)', () => {
   it("can't change before the codes are there and saved, because that builds the page again", async () => {
     const held = Promise.withResolvers<Response>();
@@ -191,7 +257,38 @@ describe('the language on the account page (AUTH-07)', () => {
     await screen.findByText(CODES[9] ?? '');
     expect(language.disabled).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
+    await click('Done');
     await waitFor(() => expect(language.disabled).toBe(false));
+  });
+
+  it('that was changed in another tab waits until the codes are saved', async () => {
+    await loadLocale('sk');
+    let isSlovak = false;
+    openPage('/settings/account', {
+      ...{ factor: BOTH, items: [PHONE] },
+      me: () =>
+        isSlovak
+          ? Response.json({
+              user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'sk' },
+              ...{ secondFactor: APP, workspaces: [], closedWorkspaces: [] },
+            })
+          : undefined,
+      replies: {
+        'passkeys/pky_1/remove': () => {
+          isSlovak = true;
+          return Response.json({ recoveryCodes: CODES });
+        },
+      },
+    });
+    await click('Remove Phone');
+    await click('Remove');
+    await screen.findByText(CODES[9] ?? '');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getByText(CODES[9] ?? '')).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
+    expect(screen.getByText(CODES[9] ?? '')).toBeTruthy();
+    await click('Done');
+    expect(await screen.findByRole('heading', { name: 'Účet', level: 2 })).toBeTruthy();
   });
 });
 

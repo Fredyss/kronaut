@@ -9,7 +9,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
-import { LostAnswer, useSendChange } from '../../base/api/session-change.ts';
+import { LostAnswer, type Tracked } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as shell } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/account.ts';
@@ -63,10 +63,9 @@ interface OnConfirmed {
 
 export function useConfirm({ onCodes, onRestart }: OnConfirmed) {
   const client = useApiClient();
-  const sendChange = useSendChange('factor');
   return useFactorChange({
-    send: async (body: { readonly setup: string; readonly code: string }) =>
-      (await sendChange(() => authTotpConfirm({ client, body }))).data.recoveryCodes,
+    send: async (body: { readonly setup: string; readonly code: string }, tracked: Tracked) =>
+      (await tracked(() => authTotpConfirm({ client, body }))).data.recoveryCodes,
     onCodes,
     onFailed: (error) => {
       if (error instanceof LostAnswer) onRestart(m.factor_maybe_on());
@@ -77,10 +76,9 @@ export function useConfirm({ onCodes, onRestart }: OnConfirmed) {
 
 export function useRenewCodes({ onCodes, onLost }: OnChanged<readonly string[]>) {
   const client = useApiClient();
-  const sendChange = useSendChange('factor');
   return useFactorChange({
-    send: async (body: Proof) =>
-      (await sendChange(() => authRecoveryCodes({ client, body }))).data.recoveryCodes,
+    send: async (body: Proof, tracked: Tracked) =>
+      (await tracked(() => authRecoveryCodes({ client, body }))).data.recoveryCodes,
     onCodes,
     onFailed: whenLost(onLost),
   });
@@ -88,10 +86,9 @@ export function useRenewCodes({ onCodes, onLost }: OnChanged<readonly string[]>)
 
 export function useRemoveApp({ onCodes, onLost }: OnChanged<Codes>) {
   const client = useApiClient();
-  const sendChange = useSendChange('factor');
   return useFactorChange({
-    send: async (body: Proof) =>
-      (await sendChange(() => authTotpRemove({ client, body }))).data.recoveryCodes,
+    send: async (body: Proof, tracked: Tracked) =>
+      (await tracked(() => authTotpRemove({ client, body }))).data.recoveryCodes,
     onCodes,
     onFailed: whenLost(onLost),
   });

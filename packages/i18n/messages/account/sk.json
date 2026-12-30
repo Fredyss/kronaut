@@ -63,7 +63,6 @@
   "factor_right_over": "Čas na nastavenie vypršal. Požiadajte o nový odkaz.",
   "factor_setup_expired": "Nastavenie vypršalo. Začnite znova.",
   "factor_maybe_on": "Nevieme potvrdiť, či sa aplikácia zapla, takže už možno funguje. Skôr než začnete znova, pozrite sa do nastavení v časti Účet. Ak je tam aplikácia zapnutá, vytvorte si nové záložné kódy.",
-  "factor_wait": "Chvíľu počkajte, zmena sa ešte ukladá.",
   "factor_change_unsure": "Túto zmenu nevieme potvrdiť, takže už možno platí. Záložné kódy, ktoré máte uložené, už nemusia fungovať. Ak máte druhý krok stále nastavený, vytvorte si nové.",
   "factor_continue": "Pokračovať",
   "factor_later": "Teraz nie",

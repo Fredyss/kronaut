@@ -1,6 +1,7 @@
 import { Button, type ButtonProps, Input, Label } from '@kronaut/ui';
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import { useHeld } from '../../base/ui/use-stay.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
 import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
 import {
@@ -109,8 +110,9 @@ export function ProofForm({ children, onCancel, ...rest }: ProofFormProps) {
   const ways = useProofWays();
   const [picked, setPicked] = useState<Way | null>(null);
   const way = wayOf(ways, picked);
+  const isChanging = useHeld() === 'change';
   const cancel = (
-    <Button type="button" size="sm" variant="ghost" disabled={rest.pending} onClick={onCancel}>
+    <Button type="button" size="sm" variant="ghost" disabled={isChanging} onClick={onCancel}>
       {m.inbox_cancel()}
     </Button>
   );

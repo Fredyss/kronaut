@@ -98,7 +98,6 @@
 /** @typedef {{}} Factor_Setup_ExpiredInputs */
 /** @typedef {{}} Factor_TitleInputs */
 /** @typedef {{}} Factor_Turn_OnInputs */
-/** @typedef {{}} Factor_WaitInputs */
 /** @typedef {{}} Passkey_AddInputs */
 /** @typedef {{}} Passkey_AddedInputs */
 /** @typedef {{ number: NonNullable<unknown> }} Passkey_Default_NameInputs */
@@ -540,10 +539,6 @@ export const factor_title = /** @type {(inputs: Factor_TitleInputs) => Localized
 
 export const factor_turn_on = /** @type {(inputs: Factor_Turn_OnInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zapnout`)
-};
-
-export const factor_wait = /** @type {(inputs: Factor_WaitInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Chvíli počkejte, změna se ještě ukládá.`)
 };
 
 export const passkey_add = /** @type {(inputs: Passkey_AddInputs) => LocalizedString} */ () => {

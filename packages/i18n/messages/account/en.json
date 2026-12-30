@@ -61,7 +61,6 @@
   "factor_right_over": "The time to set it up is over. Ask for a new link.",
   "factor_setup_expired": "The setup has expired. Start again.",
   "factor_maybe_on": "Kronaut couldn't confirm that the app was turned on, so it may be on already. Look in the settings, under Account, before you start again. If the app is on there, make new recovery codes.",
-  "factor_wait": "Wait a moment, your change is still being saved.",
   "factor_change_unsure": "Kronaut couldn't confirm this change, so it may be done already. The recovery codes you saved may no longer work. If a second step is still set up, make new ones.",
   "factor_continue": "Continue",
   "factor_later": "Not now",

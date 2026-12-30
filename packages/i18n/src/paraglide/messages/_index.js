@@ -55,6 +55,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_TitleInputs */
 /** @typedef {{}} Calendar_UntitledInputs */
 /** @typedef {{}} Calendar_View_DayInputs */
+/** @typedef {{}} Change_WaitInputs */
 /** @typedef {{}} Channel_Status_ActiveInputs */
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
@@ -1293,6 +1294,21 @@ export const calendar_view_day = /** @type {((inputs?: Calendar_View_DayInputs, 
 	if (locale === "sk") return __sk.calendar_view_day(inputs)
 	if (locale === "cs") return __cs.calendar_view_day(inputs)
 	return __en.calendar_view_day(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Wait a moment, your change is still being saved." |
+*
+* @param {Change_WaitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const change_wait = /** @type {((inputs?: Change_WaitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Change_WaitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.change_wait(inputs)
+	if (locale === "cs") return __cs.change_wait(inputs)
+	return __en.change_wait(inputs)
 });
 /**
 * | output |

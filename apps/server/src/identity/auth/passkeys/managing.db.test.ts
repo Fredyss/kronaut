@@ -226,7 +226,14 @@ describe('removing a passkey (AUTH-07)', () => {
       remove(who.cookie, who.passkey, bodies[0] ?? {}),
       remove(who.cookie, second, bodies[1] ?? {}),
     ]);
-    expect(both.map(({ status }) => status).toSorted()).toEqual([200, 401]);
+    const refused = both.filter(({ status }) => status !== 200);
+    expect(refused).toHaveLength(1);
+    // The first removal ends the session and the challenge. Which one the second meets depends on how far it had come.
+    for (const response of refused.filter(({ status }) => status !== 401)) {
+      expect(response.status).toBe(422);
+      const { details } = await errorOf(response);
+      expect(details).toEqual([{ path: 'body.passkey', code: 'passkey_refused' }]);
+    }
     expect(await passkeysOf(rig.root, who.id)).toHaveLength(1);
   });
 

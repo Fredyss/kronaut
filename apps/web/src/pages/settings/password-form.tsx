@@ -1,12 +1,14 @@
 import { type AuthPasswordChangeData, authPasswordChange } from '@kronaut/sdk';
 import { Button, Input, Label, SettingsCard, SettingsRow, toast } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
 import { ME_KEY } from '../../base/api/me.ts';
-import { LostAnswer, useSendChange } from '../../base/api/session-change.ts';
+import { LostAnswer, type Tracked } from '../../base/api/session-change.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { useSignInChange } from '../../base/ui/sign-in-change.ts';
+import { useHeld } from '../../base/ui/use-stay.ts';
 import { m as accountText } from '../../i18n/account.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
 import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
@@ -110,23 +112,21 @@ function useChangePassword(
   const client = useApiClient();
   const queryClient = useQueryClient();
   const prompt = usePasskeyPrompt();
-  const sendChange = useSendChange('password');
-  const change = useMutation({
-    gcTime: 0,
-    mutationFn: (body: AuthPasswordChangeData['body']) =>
-      sendChange(() => authPasswordChange({ client, body })),
-    onSuccess: () => {
+  const change = useSignInChange({
+    change: 'password',
+    send: (body: AuthPasswordChangeData['body'], tracked: Tracked) =>
+      tracked(() => authPasswordChange({ client, body })),
+    onDone: () => {
       toast(accountText.account_password_changed());
       onDone();
-      return queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
-    onError: async (error) => {
+    onFailed: (error) => {
       if (isUnauthenticated(error)) return;
       const found = serverProblems(error, coded);
       if (found === null) toast(accountText.account_password_failed(), 'destructive');
       else onProblems(found);
-      await queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
+    refresh: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
   });
   const send = ({ current, code, next: newPassword }: Typed) => {
     if (!passkey) {
@@ -203,6 +203,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
   const way = { passkey: wayOf(ways, picked) === 'passkey', coded: ways.typed !== 'password' };
   const form = useTypedPassword(way, onDone);
   const { typed, problems, isPending } = form;
+  const isChanging = useHeld() === 'change';
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), []);
   return (
@@ -250,7 +251,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
             {way.passkey ? m.reauth_use_password() : m.reauth_use_passkey()}
           </Button>
         ) : null}
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+        <Button type="button" size="sm" variant="ghost" disabled={isChanging} onClick={onDone}>
           {m.inbox_cancel()}
         </Button>
       </div>
