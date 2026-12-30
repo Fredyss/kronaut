@@ -149,16 +149,19 @@ describe('a page loaded again in the middle of a sign-in change (AUTH-07)', () =
     expect((await screen.findByText(BOTH_UNSURE)).textContent).toMatch(/make new recovery codes/);
   });
 
-  it('gives way to the old language when a picked one could not be saved', async () => {
+  it('stays when a picked language could not be saved, and then the old one comes back', async () => {
     await removeUntil(never);
     await reload();
-    openPage('/settings/account', { factor: APP });
+    const { history } = openPage('/settings/account', { factor: APP });
     expect(await alertText()).toMatch(UNSURE);
     const language = (await screen.findByLabelText('Language')) as HTMLSelectElement;
     await waitFor(() => expect(language.disabled).toBe(false));
     fireEvent.change(language, { target: { value: 'sk' } });
     expect(await screen.findByText('Jazyk sa neuložil. Skúste to znova.')).toBeTruthy();
-    expect(await screen.findByRole('heading', { name: 'Account', level: 2 })).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getByText(/^Túto zmenu nevieme potvrdiť/)).toBeTruthy();
+    await act(async () => history.push('/settings/workspace'));
+    await waitFor(() => expect(document.documentElement.lang).toBe('en'));
   });
 
   it('says it on the sign-in page when the session has ended', async () => {

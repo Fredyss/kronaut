@@ -30,7 +30,7 @@ it('stays quiet on a 401, which signs the user out, and still switches back', as
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  const { result } = renderHook(() => useLocaleChoice(client, () => undefined), { wrapper });
+  const { result } = renderHook(() => useLocaleChoice(client), { wrapper });
   act(() => result.current.choose('cs'));
   await waitFor(() => expect(result.current.wanted).toBe('en'));
   expect(toast).not.toHaveBeenCalled();
