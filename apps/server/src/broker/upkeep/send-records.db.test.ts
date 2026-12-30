@@ -68,6 +68,26 @@ function records() {
   );
 }
 
+interface Prepared {
+  readonly confirmed: boolean;
+  readonly earlier?: boolean;
+  readonly deleted?: boolean;
+}
+
+function prepareResend(sendId: string, confirmation: string | null) {
+  return owner.withActor(SYSTEM, async (trx) => {
+    await sql`insert into destination_resends (workspace_id, destination_id, position, send_id, run_id, settings,
+          media, content_hash, frozen_at, rendered_text, rendered_sha256)
+        values (${workspaceId}, ${destinationId}, 0, ${sendId}, gen_random_uuid(), '{}', '[]',
+          sha256('a'), now(), 'next', sha256('next'))`.execute(trx);
+    await trx
+      .updateTable('post_destinations')
+      .set({ resend_send_id: confirmation })
+      .where('id', '=', destinationId)
+      .execute();
+  });
+}
+
 const tidy = () => askBroker(broker, 'workspace.tidy', { workspaceId });
 const EMPTIED = { rendered_text: null, settings: null, media: null };
 
@@ -117,21 +137,24 @@ describe('send records in the daily clean-up', () => {
     expect(await tidy()).toMatchObject({ sendContents: 0 });
   });
 
-  it('lose a prepared re-send that belongs to an earlier send', async () => {
+  it.each([
+    ['stays while its confirmation stands', { confirmed: true }, 1],
+    ['goes when it belongs to an earlier send', { confirmed: true, earlier: true }, 0],
+    ['goes when the confirmation is withdrawn', { confirmed: false }, 0],
+    ['goes when the post is deleted', { confirmed: true, deleted: true }, 0],
+  ])('a prepared re-send %s', async (_, { confirmed, earlier, deleted }: Prepared, left) => {
     const current = await send('open', 1);
-    await send('open', 1, 1);
-    await owner.withActor(SYSTEM, async (trx) => {
-      for (const [position, sendId] of [current, randomUUID()].entries()) {
-        await sql`insert into destination_resends (workspace_id, destination_id, position, send_id, run_id, settings,
-              media, content_hash, frozen_at, rendered_text, rendered_sha256)
-            values (${workspaceId}, ${destinationId}, ${position}, ${sendId}, gen_random_uuid(), '{}', '[]',
-              sha256('a'), now(), 'next', sha256('next'))`.execute(trx);
-      }
-    });
-    expect(await tidy()).toMatchObject({ resends: 1 });
-    const left = await owner.withActor(SYSTEM, (trx) =>
-      trx.selectFrom('destination_resends').select('send_id').execute(),
+    const sendId = earlier ? randomUUID() : current;
+    await prepareResend(sendId, confirmed ? sendId : null);
+    if (deleted) await orphan();
+    expect(await tidy()).toMatchObject({ resends: 1 - left });
+    const rows = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('destination_resends')
+        .select('send_id')
+        .where('destination_id', '=', destinationId)
+        .execute(),
     );
-    expect(left).toEqual([{ send_id: current }]);
+    expect(rows).toHaveLength(left);
   });
 });

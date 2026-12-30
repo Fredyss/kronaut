@@ -191,6 +191,13 @@ const SEEDS: readonly Seed[] = [
     items: [{ state: 'unconfirmed' }],
     attempts: [{ outcome: 'unconfirmed' }, { outcome: 'interrupted' }],
   },
+  {
+    n: 117,
+    state: 'retry_wait',
+    reason: 'rate_limited',
+    items: [{ state: 'confirmed', remoteId: 'r17' }, { state: 'pending' }, { state: 'pending' }],
+    attempts: [{ outcome: 'ok' }, { outcome: 'rate_limited', position: 1 }],
+  },
 ];
 
 interface Row {
@@ -207,6 +214,7 @@ interface Row {
   readonly settings: unknown;
   readonly media: unknown;
   readonly hash: string | null;
+  readonly as_frozen: boolean;
   readonly attempt_id: string | null;
 }
 
@@ -239,7 +247,8 @@ beforeAll(async () => {
     url,
     `select right(destination_id::text, 3)::int - 100 as n, position, state, basis, resent, send_id is not null as has_send,
             remote_id, refusal, rendered_text, provider_state, settings, media, encode(content_hash, 'hex') as hash,
-            attempt_id
+            attempt_id, frozen_at is not distinct from (
+              select d.frozen_at from post_destinations d where d.id = destination_id) as as_frozen
        from destination_sends order by 1, 2`,
   );
 }, 120_000);
@@ -306,11 +315,23 @@ it('keeps the id of a live part and the reason of a refusal', () => {
 
 it('hands the working state only to the part that is still being sent', () => {
   expect(only(103, 1).provider_state).toEqual({ upload: 'u' });
-  expect([only(103, 0), only(103, 2), only(107)].map((row) => row.provider_state)).toEqual([
-    {},
-    {},
-    {},
-  ]);
+  const others = [only(103, 0), only(103, 2), only(110), only(117, 0), only(117, 2)];
+  expect(others.map((row) => row.provider_state)).toEqual(others.map(() => ({})));
+});
+
+// The retry asks the network about the earlier upload, and only a record that is as frozen keeps its state.
+it.each([
+  ['refused', 117, 1],
+  ['absent', 107, 0],
+])('lets the retry of a part that was %s go on with the earlier upload', (basis, n, position) => {
+  expect(only(n, position)).toMatchObject({
+    state: 'ready',
+    basis,
+    provider_state: { upload: 'u' },
+    rendered_text: `Part ${position}`,
+    hash: '02'.repeat(32),
+    as_frozen: true,
+  });
 });
 
 it('describes an open part by the revision that was sent, without the text of a later one', () => {

@@ -38,6 +38,7 @@ function dropContent(db: Database, workspaceId: string): Promise<number> {
   );
 }
 
+// A re-send that was prepared counts only while a person's confirmation names it.
 function dropStaleResends(db: Database, workspaceId: string): Promise<number> {
   return changed(
     db,
@@ -45,8 +46,10 @@ function dropStaleResends(db: Database, workspaceId: string): Promise<number> {
     sql`delete from destination_resends r
          where r.workspace_id = ${workspaceId} and not exists (
            select from destination_sends s
+             join post_destinations d on d.workspace_id = s.workspace_id and d.id = s.destination_id
             where s.workspace_id = r.workspace_id and s.destination_id = r.destination_id
-              and s.position = r.position and s.state = 'open' and s.send_id = r.send_id)`,
+              and s.position = r.position and s.state = 'open' and s.send_id = r.send_id
+              and d.resend_send_id = r.send_id)`,
   );
 }
 

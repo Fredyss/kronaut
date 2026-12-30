@@ -149,7 +149,7 @@ SELECT j.workspace_id, j.destination_id, j.position,
        h.content_hash, CASE WHEN of.version = j.frozen_post_version THEN j.frozen_at END,
        CASE WHEN of.version = j.frozen_post_version THEN j.rendered_text END,
        CASE WHEN of.version = j.frozen_post_version THEN j.rendered_sha256 END,
-       CASE WHEN j.verdict = 'open' AND j.is_current THEN j.provider_state ELSE '{}' END,
+       CASE WHEN j.verdict IN ('open','refused','absent') AND j.is_current THEN j.provider_state ELSE '{}' END,
        CASE WHEN j.verdict IN ('confirmed','open') THEN j.verdict ELSE 'ready' END,
        CASE WHEN j.verdict NOT IN ('confirmed','open') THEN j.verdict END,
        CASE WHEN j.verdict = 'refused' THEN jsonb_strip_nulls(jsonb_build_object(
