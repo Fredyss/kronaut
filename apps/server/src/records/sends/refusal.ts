@@ -10,3 +10,8 @@ export function refusalOf(value: unknown): Refusal | null {
   if (value === null || value === undefined) return null;
   return RefusalSchema.parse(value);
 }
+
+export function isUnproven(value: unknown): boolean {
+  const refusal = refusalOf(value);
+  return refusal !== null && 'unproven' in refusal && refusal.unproven === true;
+}

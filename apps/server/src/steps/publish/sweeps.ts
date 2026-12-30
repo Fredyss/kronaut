@@ -37,6 +37,7 @@ async function lockDestination(trx: TenantDb, row: SweepRow) {
       'provider',
       'publish_type',
       'content_hash',
+      'frozen_at',
       'resend_send_id',
       'frozen_post_version',
       'attempt_count',
@@ -160,6 +161,7 @@ async function planOf(
     asyncElapsedMs: null,
     asyncGiveUpAfterMs: null,
     channelBlock: null,
+    cancelRequested: dest.cancel_requested_at !== null,
   });
   return { plan, sent: sentByAttempt(view) };
 }
@@ -187,7 +189,7 @@ async function reap(deps: SweepDeps, trx: TenantDb, locked: Locked): Promise<Rea
   }
   const { plan, sent } = await planOf(deps, trx, locked, attemptId);
   await closeAttempt(trx, ref, attemptId, plan);
-  if (!sent && dest.restore_held) {
+  if (dest.restore_held && (!sent || plan.state === 'retry_wait')) {
     await holdAfterRestore(trx, ref, attemptId);
     return 'held';
   }

@@ -38,6 +38,11 @@ function matches(entry: PublicRefusal, kind: string, answer: RefusalAnswer): boo
   );
 }
 
+// A rate limit stands for a request that wasn't handled, also where the network's docs don't say so in words.
+function provesNotSent({ basis, kind }: PublicRefusal): boolean {
+  return basis.kind === 'documented' || (basis.kind === 'unverified' && kind === 'rate_limited');
+}
+
 function detailOf(error: ProviderError, { status, code, subcode }: RefusalAnswer): string {
   if (error.kind === 'transient' && error.detail !== undefined) return error.detail;
   const codes = [code, subcode].filter((part) => part !== undefined);
@@ -50,6 +55,9 @@ export function guardPublicFailure(
   refusals: readonly PublicRefusal[],
 ): ProviderError {
   if (error.kind !== 'transient' && error.kind !== 'rate_limited') return error;
-  if (refusals.some((entry) => matches(entry, error.kind, answer))) return error;
+  const refusal = refusals.find((entry) => matches(entry, error.kind, answer));
+  if (refusal !== undefined) {
+    return provesNotSent(refusal) ? error : { ...error, unproven: true };
+  }
   return { kind: 'ambiguous', detail: detailOf(error, answer) };
 }

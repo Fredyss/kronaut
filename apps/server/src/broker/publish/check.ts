@@ -189,7 +189,8 @@ async function saveAbsent(trx: TenantDb, input: Input, part: LockedPart): Promis
     await row.set({ send_id: randomUUID(), refusal, settled_at }).execute();
     return;
   }
-  await row.set({ state: 'ready', basis: 'absent', refusal: null, settled_at }).execute();
+  const refusal = sql<never>`refusal - 'unproven'`;
+  await row.set({ state: 'ready', basis: 'absent', refusal, settled_at }).execute();
 }
 
 function settle(

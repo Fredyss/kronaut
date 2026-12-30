@@ -1,10 +1,12 @@
 import { Temporal } from 'temporal-polyfill';
+import { errorOf, type ProviderFault } from '../../../base/broker/provider-fault.ts';
 import type { SendRow } from '../../../records/sends/read.ts';
-import type { SendTarget } from '../../../records/sends/standing.ts';
+import { isUnproven, refusalOf } from '../../../records/sends/refusal.ts';
+import { type SendTarget, standingOf } from '../../../records/sends/standing.ts';
 import { backoffMs, type RandomInt } from '../backoff.ts';
 import { witnessSendRecord } from '../evidence.ts';
 import { LOST, type NextFacts, nextState } from '../next-state.ts';
-import { type AttemptOutcome, type Plan, retry, verifiedAbsent } from '../plan.ts';
+import { type AttemptOutcome, type Plan, plan, retry, verifiedAbsent } from '../plan.ts';
 import type { Checked, VerifyRun } from './verify-run.ts';
 
 const STILL_RUNNING_MS = 60_000;
@@ -33,16 +35,27 @@ export function factsOf(
     asyncElapsedMs: null,
     asyncGiveUpAfterMs: null,
     channelBlock: null,
+    cancelRequested: false,
   };
+}
+
+// The check settled the doubt that a refusal left, so that refusal decides now.
+function refusedBefore(refusal: ProviderFault, facts: NextFacts): Plan {
+  const error = witnessSendRecord(errorOf(refusal));
+  const planned = plan({ kind: 'failure', error }, { ...facts, afterPublic: false });
+  return { ...planned, outcome: 'verify_absent' };
 }
 
 // What the record says by itself. Null while it can only say that the part may be live.
 export function recordedPlan(checked: CheckedPart, facts: NextFacts): Plan | null {
   const { part } = checked;
   if (part?.state === 'ready' && part.basis === 'absent') {
+    const refusal = refusalOf(part.refusal);
+    if (refusal !== null && refusal.kind !== 'absent') return refusedBefore(refusal, facts);
     const record = witnessSendRecord({ basis: part.basis } as const);
     return retry('absent_verified', 'verify_absent', verifiedAbsent(facts, record));
   }
+  if (part !== undefined && standingOf(part, checked.target) === 'retry') return null;
   const planned = nextState({ ...checked, answer: LOST }, facts);
   if (planned.state === 'verifying') return null;
   const open = part?.state === 'open' && planned.state === 'failed';
@@ -57,7 +70,9 @@ export function attemptOutcome(part: SendRow | undefined): AttemptOutcome {
   if (part?.state === 'confirmed') return 'verify_found';
   if (part?.state === 'ready' && part.basis === 'absent') return 'verify_absent';
   // Absent as well, but the part was sent before that too.
-  if (part?.state === 'open' && part.refusal !== null) return 'verify_absent';
+  if (part?.state === 'open' && part.refusal !== null && !isUnproven(part.refusal)) {
+    return 'verify_absent';
+  }
   return 'verify_inconclusive';
 }
 

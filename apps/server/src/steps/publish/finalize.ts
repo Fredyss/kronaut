@@ -86,7 +86,7 @@ async function planFor(
   deps: PublishDeps,
   trx: TenantDb,
   claimed: Claimed,
-  view: SendView,
+  { view, requested }: { readonly view: SendView; readonly requested: boolean },
 ): Promise<Plan> {
   const now = deps.now();
   const giveUpAfterMs = claimed.postType.async?.giveUpAfterMs ?? null;
@@ -99,6 +99,7 @@ async function planFor(
     random: deps.randomInt,
     asyncElapsedMs: pending ? await asyncElapsedMs(trx, claimed, now) : null,
     asyncGiveUpAfterMs: giveUpAfterMs,
+    cancelRequested: requested,
     channelBlock: await channelBlock(trx, claimed.job.workspaceId, view.target.social_account_id),
   });
 }
@@ -144,7 +145,14 @@ function lockForResult(trx: TenantDb, { workspaceId, id }: Claimed['job']) {
   return trx
     .selectFrom('post_destinations')
     .select(['state', 'claimed_attempt_id', 'version', 'cancel_requested_at'])
-    .select(['social_account_id', 'provider', 'publish_type', 'content_hash', 'resend_send_id'])
+    .select([
+      'social_account_id',
+      'provider',
+      'publish_type',
+      'content_hash',
+      'frozen_at',
+      'resend_send_id',
+    ])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', id)
     .forUpdate()
@@ -176,7 +184,8 @@ async function finalizeIn(
   // The post was deleted meanwhile, and its attempts with it. What was sent stays in the send record.
   if (dest === undefined) return;
   const view = await viewOf(trx, claimed, dest, answer);
-  const planned = await planFor(deps, trx, claimed, view);
+  const asked = dest.cancel_requested_at !== null;
+  const planned = await planFor(deps, trx, claimed, { view, requested: asked });
   await recordAttempt(trx, claimed, planned);
 
   if (movedOn(deps, claimed, dest, planned)) return;
@@ -188,7 +197,7 @@ async function finalizeIn(
     socialAccountId: claimed.socialAccountId,
     version: dest.version,
   };
-  const requested = dest.cancel_requested_at !== null && !sentByAttempt(view);
+  const requested = asked && !sentByAttempt(view);
   await applyPlan(trx, claimed, ref, await honourCancel(trx, workspaceId, planned, requested));
 }
 

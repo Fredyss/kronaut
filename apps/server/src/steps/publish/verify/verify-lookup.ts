@@ -37,6 +37,7 @@ function selectVerifying(trx: TenantDb, job: DestinationJob) {
       'deadline_at',
       'claimed_attempt_id',
       'content_hash',
+      'frozen_at',
       'resend_send_id',
       sql<boolean>`run_at is null or run_at <= now()`.as('due'),
       sql<boolean>`instance_paused()`.as('paused'),

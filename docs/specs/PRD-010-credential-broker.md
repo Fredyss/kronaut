@@ -55,7 +55,7 @@ The [Glossary](../../GLOSSARY.md) gains these in slice 1:
 - **Broker:** the separate piece of Kronaut that alone can use the stored secrets of workspaces and people. The rest of Kronaut asks it for a result and never gets a stored secret.
 - **Part:** the main post of a destination, or one of its replies or comments. Parts go out in order, each on its own.
 - **Send record:** what the broker knows about each part it sent: that it is live, that it may be live, or that it isn't.
-- **Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which follows a send that is known not to have arrived.
+- **Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which the same schedule makes by itself after a refusal or a check.
 
 In this plan **broker action**, or action for short, is one named request from the app to the broker. It isn't the action of a route in `defineRoute`. What people read keeps the Glossary's words: Settings → System and `kronaut broker-review` say network app and server app, not provider app and instance app.
 
@@ -209,7 +209,8 @@ What that function says when there is no answer, first match first:
 | `confirmed` or `open`, for another channel, provider or type; or `confirmed` with other content | `snapshot_invalid` |
 | `confirmed` | published, or on to the next part |
 | `open`, and its `send_id` is the confirmed one in `resend_send_id` | `retry_wait`: the re-send hasn't started |
-| `open`, with a `refusal` | `unconfirmed` |
+| `open`, with an `unproven` refusal, for the same schedule | as the answer or the refusal says, but `verifying` where it would fail or a cancel was asked for, and `unconfirmed` where it would be blocked |
+| `open`, with another `refusal` | `unconfirmed` |
 | `open` | `verifying` |
 | `ready`, `refused` by this attempt | failed or `retry_wait`, as the refusal says |
 | `ready` otherwise, also with a refusal from an earlier attempt | `retry_wait` |
@@ -225,16 +226,17 @@ The worker renews the lease while it waits, at most until the action's deadline.
 | State | Meaning | May a `public` step start? |
 | --- | --- | --- |
 | `ready` | nothing was sent, or the last send is known not to have arrived | yes |
-| `open` | a send started and its result isn't known | no, except the run that opened it and one confirmed "Send again" |
+| `open` | a send started and its result isn't known | no, except the run that opened it, the next try of the same schedule after an `unproven` refusal, and one confirmed "Send again" |
 | `confirmed` | it is live | never |
 
 - `basis` says why a row is `ready`: `new`, `refused` or `absent`. `refusal` keeps the error's kind, code, message and retry time, so a retry can be planned from the record alone.
-- **One run at a time writes:** a run puts its `run_id` on a `ready` row when it starts, and on an `open` one only when it re-sends that part. Each later write of that run, working state included, needs the same `run_id`, and after a send the same `send_id`. The app picks the attempt id, so that never serves as proof. Only one run per destination is alive at a time.
+- **One run at a time writes:** a run puts its `run_id` on a `ready` row when it starts, and on an `open` one only when it re-sends that part or goes on after an `unproven` refusal. Each later write of that run, working state included, needs the same `run_id`, and after a send the same `send_id`. The app picks the attempt id, so that never serves as proof. Only one run per destination is alive at a time.
 - **A re-send waits outside the record.** Until its write-ahead commits, the broker keeps its new text, hash, settings, media and working state apart from those of the open send, in `destination_resends`, bound to the confirmed `send_id` and the new content hash. The write-ahead swaps them in together with the new `send_id`. A run that stops before it because the network is still processing leaves them, and the next run with the same `send_id` and hash takes them over. When either differs, or the re-send is withdrawn or given up, they are dropped. So a check still asks about the send that happened.
 - **A re-sent part never becomes `ready` again.** The write-ahead of a re-send sets `resent` for good, because the send before it may be live whatever happens to this one. When the re-send is refused or found absent, the record stays `open` with a new `send_id`, and `refusal` says why. Another send needs a person's new confirmation.
+- **A refusal can be `unproven`.** Some answers on the refusal lists count only because the next try asks the network first (the upload limits of YouTube, a temporary error of Instagram), or don't say whether a post was made (a video LinkedIn still waits for). Such a part stays `open`, with `unproven` in its `refusal`. The next try of the same schedule goes on with its working state. A new schedule has none, so a person is asked. A later refusal that proves itself says nothing about the send before it, so the part stays `open` then too. Only a check, a confirmed send or a person ends the doubt.
 - **It has no foreign key to the destination,** only to the workspace. Deleting a post and making it again under the same id doesn't make its record forget.
 - **It belongs to one channel.** When the destination names another channel, provider or type than the record, an `open` or `confirmed` record, or a `ready` one with the basis `absent`, refuses every send and every check, and stays as it is. A `ready` one with `new` or `refused` takes over the new channel, with new text and empty working state, in one write.
-- **Only the broker's own evidence makes an `open` row `ready` again:** a clear refusal (`permanent`, or `transient` and `rate_limited` for an answer on the call's refusal list), or a check that found the post absent under the manifest's `verify` rules. The app's `Witnessed` types stay, and the broker's answer becomes one of their sources. A record with `resent` is the exception above.
+- **Only the broker's own evidence makes an `open` row `ready` again:** a clear refusal (`permanent`, or `transient` and `rate_limited` for an answer on the call's refusal list that isn't `unproven`), or a check that found the post absent under the manifest's `verify` rules. The app's `Witnessed` types stay, and the broker's answer becomes one of their sources. A record with `resent` or an `unproven` refusal is an exception, as above.
 - **The network's working state** (upload sessions, container ids, record keys) moves here from `post_destinations.provider_state`. It is cleared when a part is confirmed, when the content changes, and, on a `ready` row, when the destination is scheduled anew. A re-send starts with an empty one, also with the same content, so it never depends on the first send's upload session.
 - **A chain** sends a part only when the record of the part before it is `confirmed`, and replies to the id in that record. The part before is the nearest earlier one that isn't skipped: the broker works out from the frozen content and the manifest which parts the network can't take, as the claim does today (ADR-0055). A skipped part gets no record, is never sent and doesn't hold up the next one.
 
@@ -245,7 +247,7 @@ It replaces the one of ADR-0008 and keeps its checks. In one transaction the bro
 - the destination is `publishing`, this attempt holds it, the lease is live and nobody asked to cancel;
 - the instance isn't paused, and the workspace isn't closed (ADR-0107), which counts as a cancel;
 - the channel is `active`, belongs to this destination and is the one in the record, and its provider app is `active`;
-- the record is `ready`, or this same run opened its present `send_id`, or a re-send is allowed (below).
+- the record is `ready`, or `open` after an `unproven` refusal of the same schedule, or this same run opened its present `send_id`, or a re-send is allowed (below).
 
 Then it sets the record to `open` with a new `send_id` and this `attempt_id`, empties `refusal`, and as before writes `publish_attempts.public_send_at` and the item's `sending`. The step starts after the commit.
 
@@ -266,15 +268,19 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | Event | Send record | Answer and what the app does |
 | --- | --- | --- |
 | Nothing `public` started, the run fails | stays `ready` | as today for each error kind |
-| Write-ahead refused: cancelled, lease lost, paused or not this attempt's | unchanged | `refused` with the reason; as today. Paused: `retry_wait`, sent only after the release |
+| Write-ahead refused: cancelled, lease lost, paused or not this attempt's | unchanged | `refused` with the reason; as today, but `verifying` for one that was cancelled after an `unproven` refusal. Paused: `retry_wait`, sent only after the release |
 | The channel or provider app isn't active | unchanged | `refused`; the destination becomes `blocked` |
-| The record is `open` | unchanged, nothing sent | `unknown`; the destination goes to `verifying`, never to a retry |
+| The record is `open`, without an `unproven` refusal of this schedule | unchanged, nothing sent | `unknown`; the destination goes to `verifying`, never to a retry |
 | The record is `confirmed` with this content | unchanged, nothing sent | the recorded id and link; the part is published |
 | The record is `confirmed` with other content | unchanged, nothing sent | `snapshot_invalid`. An edit of a live destination is refused earlier, as today |
 | The network accepts | `confirmed` with id and link | published, or on to the next part |
 | It names an existing post as the duplicate | `confirmed` with that id | published |
 | It reports a duplicate without an id | stays `open` | `verifying` |
 | It clearly refuses, as defined above, and the part was never re-sent | `ready`, `refused` | retry or failed, as today |
+| Its refusal is `unproven`, or an earlier one of the same schedule was | stays `open` with the `refusal`, working state kept | retry; `verifying` when no try is left or it refuses for good |
+| The next try after that ends before its `public` step: still processing for too long, a file that is gone, a crash in the last try | stays `open` | `verifying`, never `failed` |
+| The same, because of the token or the app | stays `open` | `unconfirmed`, never `blocked` |
+| The claim or a person stops the post while it waits for that try | stays `open` | `blocked`, `failed`, `canceled` or draft, as today; scheduling it anew asks a person |
 | It refuses for the token or the app after the `public` step | stays `open` and keeps the `refusal`; the channel or app is flagged | `unconfirmed`, as today |
 | Timeout, cut connection, unreadable answer, a server error off the list | stays `open` | `verifying` |
 | It is still processing, before a `public` step | stays `ready`, working state kept | `retry_wait/provider_processing`, not counted, with the give-up time as today |
@@ -313,7 +319,7 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | --- | --- | --- |
 | Found, and the destination still has the content that was sent | `confirmed` | published |
 | Found, but the destination has other content by now | stays `open` | `unconfirmed`, never published: the older version is live, and sending the new one needs the confirmation |
-| Absent, where the manifest's rules allow that conclusion, and the part was never re-sent | `ready`, `absent` | retry |
+| Absent, where the manifest's rules allow that conclusion, and the part was never re-sent | `ready`, `absent`; an `unproven` refusal stays, without that mark | retry; after a refusal, what it says |
 | The same, but the part was re-sent | `open` with a new `send_id` | `unconfirmed` |
 | The destination names another channel, provider or type than the record | unchanged, nothing is asked | `unconfirmed` |
 | A re-send started or finished while the check was asking | unchanged by the check | its result is dropped; asked again later |
@@ -335,6 +341,7 @@ The first matching line counts for each part. An attempt without an `item_positi
 | The part is `sending` or `unconfirmed`, or it is the current part of a destination that is `verifying` or `unconfirmed`. Not the current part in `sending` while its destination is in `retry_wait`: the old version leaves it so after a refusal, and the lines below decide | `open` |
 | Before the newest attempt with a `public_send_at` there is another one that didn't end `permanent`, `rate_limited` or `retry_not_sent` | `open`, `resent` |
 | The destination waits in `retry_wait` because a check found the post absent | `ready`, `absent` |
+| The newest attempt with a `public_send_at` ended `permanent`, `rate_limited` or `retry_not_sent`, and any of them `rate_limited` on YouTube or `retry_not_sent` on Instagram or LinkedIn | `open`, with an `unproven` refusal |
 | The newest attempt with a `public_send_at` ended `permanent`, `rate_limited` or `retry_not_sent` | `ready`, `refused` |
 | Any other attempt with a `public_send_at` | `open` |
 | The part is `skipped` | none |

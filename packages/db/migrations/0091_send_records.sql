@@ -113,6 +113,7 @@ SELECT a.workspace_id, a.destination_id, coalesce(a.item_position, 0::smallint) 
        a.public_send_at, a.outcome, a.error_code, a.error_message, a.retry_after, a.finished_at,
        coalesce(a.outcome IN ('permanent','rate_limited','retry_not_sent'), false) AS refused,
        row_number() OVER part AS back,
+       array_agg(a.outcome) OVER (PARTITION BY a.workspace_id, a.destination_id, coalesce(a.item_position, 0::smallint)) AS outcomes,
        bool_or(coalesce(a.outcome NOT IN ('permanent','rate_limited','retry_not_sent'), true))
          OVER (part ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS unclear_before
   FROM publish_attempts a
@@ -120,6 +121,7 @@ SELECT a.workspace_id, a.destination_id, coalesce(a.item_position, 0::smallint) 
 WINDOW part AS (PARTITION BY a.workspace_id, a.destination_id, coalesce(a.item_position, 0::smallint)
                 ORDER BY a.attempt_no DESC);
 
+-- These refusals don't prove that nothing went out: the next try asks YouTube and Instagram first, and LinkedIn doesn't say.
 CREATE TEMP TABLE judged AS
 SELECT p.*, s.id AS attempt_id, s.post_version AS sent_version, s.public_send_at, s.outcome, s.error_code,
        s.error_message, s.retry_after, s.finished_at, coalesce(s.unclear_before, false) AS unclear_before,
@@ -132,6 +134,8 @@ SELECT p.*, s.id AS attempt_id, s.post_version AS sent_version, s.public_send_at
            OR (p.is_current AND p.dest_state IN ('verifying','unconfirmed')) THEN 'open'
          WHEN s.unclear_before THEN 'open'
          WHEN p.is_current AND p.dest_state = 'retry_wait' AND p.state_reason = 'absent_verified' THEN 'absent'
+         WHEN s.refused AND ((p.provider = 'youtube' AND 'rate_limited' = ANY (s.outcomes))
+           OR (p.provider IN ('instagram','linkedin') AND 'retry_not_sent' = ANY (s.outcomes))) THEN 'unproven'
          WHEN s.refused THEN 'refused'
          WHEN s.id IS NOT NULL THEN 'open'
          WHEN p.item_state = 'skipped' THEN 'skipped'
@@ -151,24 +155,25 @@ SELECT j.workspace_id, j.destination_id, j.position,
        h.content_hash, CASE WHEN of.version = j.frozen_post_version THEN j.frozen_at END,
        CASE WHEN of.version = j.frozen_post_version THEN j.rendered_text END,
        CASE WHEN of.version = j.frozen_post_version THEN j.rendered_sha256 END,
-       CASE WHEN j.verdict IN ('open','refused','absent') AND j.is_current THEN j.provider_state ELSE '{}' END,
-       CASE WHEN j.verdict IN ('confirmed','open') THEN j.verdict ELSE 'ready' END,
-       CASE WHEN j.verdict NOT IN ('confirmed','open') THEN j.verdict END,
-       CASE WHEN j.verdict = 'refused' THEN jsonb_strip_nulls(jsonb_build_object(
+       CASE WHEN j.verdict IN ('open','unproven','refused','absent') AND j.is_current THEN j.provider_state ELSE '{}' END,
+       CASE WHEN j.verdict = 'unproven' THEN 'open' WHEN j.verdict IN ('confirmed','open') THEN j.verdict ELSE 'ready' END,
+       CASE WHEN j.verdict NOT IN ('confirmed','open','unproven') THEN j.verdict END,
+       CASE WHEN j.verdict IN ('refused','unproven') THEN jsonb_strip_nulls(jsonb_build_object(
          'kind', CASE j.outcome WHEN 'retry_not_sent' THEN 'transient' ELSE j.outcome END,
-         'code', j.error_code, 'message', j.error_message, 'retryAt', j.retry_after)) END,
+         'code', j.error_code, 'message', j.error_message, 'retryAt', j.retry_after,
+         'unproven', CASE WHEN j.verdict = 'unproven' THEN true END)) END,
        j.verdict = 'open' AND j.unclear_before,
-       CASE WHEN j.verdict IN ('confirmed','open') THEN gen_random_uuid() END,
+       CASE WHEN j.verdict IN ('confirmed','open','unproven') THEN gen_random_uuid() END,
        j.attempt_id,
        CASE WHEN j.verdict IN ('confirmed','open')
             THEN coalesce(j.public_send_at, j.send_started_at, j.published_at, now())
-            WHEN j.verdict IN ('refused','absent') THEN j.public_send_at END,
+            WHEN j.verdict IN ('refused','unproven','absent') THEN j.public_send_at END,
        CASE WHEN j.verdict <> 'open' THEN coalesce(j.confirmed_at, j.published_at, j.finished_at) END,
        CASE WHEN j.verdict = 'confirmed' THEN j.remote_id END,
        CASE WHEN j.verdict = 'confirmed' THEN j.remote_url END,
        CASE WHEN j.verdict = 'confirmed' THEN j.anchor END
   FROM judged j
-  CROSS JOIN LATERAL (SELECT CASE WHEN j.verdict = 'open' AND j.sent_version IS NOT NULL THEN j.sent_version
+  CROSS JOIN LATERAL (SELECT CASE WHEN j.verdict IN ('open','unproven') AND j.sent_version IS NOT NULL THEN j.sent_version
                                   ELSE j.frozen_post_version END AS version) of
   LEFT JOIN revision_destinations h ON h.workspace_id = j.workspace_id AND h.post_id = j.post_id
         AND h.post_version = of.version AND h.social_account_id = j.social_account_id

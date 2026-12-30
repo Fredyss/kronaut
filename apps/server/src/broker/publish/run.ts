@@ -114,7 +114,7 @@ async function settleError(
   if (sendId !== null) {
     await withTries(() =>
       inWorkspace(deps, workspaceId, async (trx) => {
-        await saveRefusal(trx, begun.part, sendId, error);
+        await saveRefusal(trx, begun, sendId, error);
         await flagRefused(trx, flagTarget(begun), error);
       }),
     );

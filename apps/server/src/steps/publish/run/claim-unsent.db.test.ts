@@ -142,7 +142,18 @@ describe('an item that may be live, when the next claim stops the destination', 
     },
   );
 
-  it('is failed when the network refused every send', async () => {
+  it('stays in flight when a rate limit follows a refusal that proves nothing', async () => {
+    const seeded = await seed();
+    const error = { kind: 'transient', unproven: true } as const;
+    fake.script({ kind: 'fail', error, at: 'after_public' }, REFUSED);
+    await publish(seeded);
+    await claimAgain(seeded);
+    await disconnect(seeded);
+    await claimAgain(seeded);
+    expect(await states(seeded)).toEqual({ state: 'blocked', items: ['sending'] });
+  });
+
+  it('is failed when every refusal proves that nothing went out', async () => {
     const seeded = await seed();
     fake.script({ kind: 'fail', error: { kind: 'transient' }, at: 'after_public' }, REFUSED);
     await publish(seeded);

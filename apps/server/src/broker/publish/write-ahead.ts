@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { inWorkspace, type NetworkDeps } from '../../broker-steps/network/deps.ts';
-import { sameChannel, sameContent } from '../../records/sends/standing.ts';
+import { sameChannel, sameContent, standingOf } from '../../records/sends/standing.ts';
 import type { Begun, PartRef } from './begin.ts';
 import {
   channelState,
@@ -27,6 +27,9 @@ export function partRow(trx: TenantDb, part: Omit<PartRef, 'runId'>) {
     .where('destination_id', '=', part.destinationId)
     .where('position', '=', part.position);
 }
+
+// What a run may still send without a person: a part that isn't live, or one whose refusal didn't prove that.
+export const NOT_SENT_YET = sql<boolean>`(state = 'ready' or (state = 'open' and not resent and refusal ->> 'unproven' = 'true'))`;
 
 function resendRow(trx: TenantDb, part: PartRef) {
   return trx
@@ -98,7 +101,9 @@ function mayOpen(
       row.state === 'open' && row.send_id === begun.resends && dest.resend_send_id === begun.resends
     );
   }
-  return row.state === 'ready' && row.run_id === begun.part.runId && sameContent(row, dest);
+  const standing = standingOf(row, dest);
+  const sendable = standing === 'free' || standing === 'retry';
+  return sendable && row.run_id === begun.part.runId && sameContent(row, dest);
 }
 
 async function open(trx: TenantDb, begun: Begun, earlier: string | null): Promise<string> {

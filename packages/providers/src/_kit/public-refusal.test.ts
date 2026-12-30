@@ -9,7 +9,7 @@ const limited: ProviderError = {
   resetAt: TEST_NOW.add({ minutes: 5 }),
 };
 const busy: ProviderError = { kind: 'transient', detail: 'busy' };
-const basis = { kind: 'unverified', question: 'test' } as const;
+const basis = { kind: 'documented', fact: 'test' } as const;
 const at429: PublicRefusal = { kind: 'rate_limited', status: 429, basis };
 
 describe('guardPublicFailure', () => {
@@ -33,6 +33,24 @@ describe('guardPublicFailure', () => {
     const nonce: PublicRefusal = { kind: 'transient', status: 401, code: 'use_dpop_nonce', basis };
     expect(guardPublicFailure(busy, { status: 401, code: 'use_dpop_nonce' }, [nonce])).toBe(busy);
   });
+
+  it.each([
+    ['transient', 'resend_rechecks', true],
+    ['transient', 'unverified', true],
+    ['transient', 'documented', false],
+    ['rate_limited', 'resend_rechecks', true],
+    ['rate_limited', 'unverified', false],
+    ['rate_limited', 'documented', false],
+  ] as const)(
+    'says whether a listed %s with the basis %s leaves a doubt',
+    (kind, name, unproven) => {
+      const listed = { kind, status: 400, basis: { kind: name, fact: 'x', question: 'x' } };
+      const error = kind === 'transient' ? busy : limited;
+      expect(guardPublicFailure(error, { status: 400 }, [listed as PublicRefusal])).toEqual(
+        unproven ? { ...error, unproven: true } : error,
+      );
+    },
+  );
 
   it('needs the kind and every named field to match', () => {
     expect(guardPublicFailure(busy, { status: 429 }, [at429]).kind).toBe('ambiguous');
