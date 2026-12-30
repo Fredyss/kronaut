@@ -693,7 +693,7 @@ export const compose_video_ai_label = /** @type {(inputs: Compose_Video_Ai_Label
 };
 
 export const compose_video_ai_marked = /** @type {(inputs: Compose_Video_Ai_MarkedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This video is marked as AI-generated in this workspace, and the label can't be removed.`)
+	return /** @type {LocalizedString} */ (`This video is marked as AI-generated in the whole workspace. You can remove the label in the media library, unless an API key or agent set it.`)
 };
 
 export const compose_video_alt_hint = /** @type {(inputs: Compose_Video_Alt_HintInputs) => LocalizedString} */ (i) => {

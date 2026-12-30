@@ -3,10 +3,11 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { reencodeImage } from '@kronaut/media';
+import { MEDIA_IMAGE_MAX_BYTES, reencodeImage } from '@kronaut/media';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { expectError } from '../../base/http/testing.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import type { MediaAssetDto } from './dto.ts';
 import { runMediaImport } from './import/import.ts';
@@ -21,6 +22,7 @@ import {
   uuidOf,
 } from './testing/db.ts';
 import { importDeps, importRow, scriptedHttp, startImport } from './testing/import.ts';
+import { noisyPng } from './testing/noisy-png.ts';
 import { jpegFixture, NOISY_JPEG, pngFixture } from './testing.ts';
 
 let test: TestDatabase;
@@ -42,9 +44,13 @@ afterAll(async () => {
   await test?.stop();
 });
 
-async function upload(data: Uint8Array): Promise<MediaAssetDto> {
+function send(data: Uint8Array): Promise<Response> {
   const body = { dataBase64: Buffer.from(data).toString('base64') };
-  const response = await fx.call(a, 'POST', 'media', { body });
+  return fx.call(a, 'POST', 'media', { body });
+}
+
+async function upload(data: Uint8Array): Promise<MediaAssetDto> {
+  const response = await send(data);
   expect(response.status).toBe(201);
   return mediaUploadRoute.response.parse(await response.json());
 }
@@ -88,6 +94,15 @@ describe('uploading the stored file of an image', () => {
     expect((await stored(first)).bytes).toEqual(bytes);
     expect(await actions(first)).toEqual([]);
   });
+
+  it('gives the same image when a plain conversion would be larger than an upload may be', async () => {
+    const image = noisyPng({ width: 2800, height: 2800, bits: 8, kind: 'palette' });
+    const plain = await reencodeImage(image, 'png', Number.POSITIVE_INFINITY);
+    expect(plain.bytes.byteLength).toBeGreaterThan(MEDIA_IMAGE_MAX_BYTES);
+    const first = await upload(image);
+    const { bytes } = await stored(first);
+    expect((await upload(bytes)).id).toBe(first.id);
+  }, 60_000);
 
   it('puts the file of a cleared one back', async () => {
     const first = await upload(jpegFixture({ width: 41, height: 24 }));
@@ -134,6 +149,12 @@ describe('uploading the stored file of an image', () => {
 });
 
 describe('uploading another file', () => {
+  it('is refused when no conversion of it is small enough to be uploaded again', async () => {
+    const image = noisyPng({ width: 6000, height: 5400, bits: 2, kind: 'gray' });
+    expect(image.byteLength).toBeLessThan(MEDIA_IMAGE_MAX_BYTES);
+    await expectError(await send(image), 413, 'payload_too_large');
+  }, 60_000);
+
   it('leaves a cleared image cleared and adds a new one', async () => {
     const first = await upload(pngFixture({ width: 45, height: 24 }));
     await mark(first, 'original_purged_at');

@@ -1,16 +1,21 @@
 import { createHash } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
-import { type MediaStore, ReencodeError, reencodeImage, storageKey } from '@kronaut/media';
+import {
+  MEDIA_IMAGE_MAX_BYTES,
+  type MediaStore,
+  ReencodeError,
+  reencodeImage,
+  storageKey,
+} from '@kronaut/media';
 import { sql } from 'kysely';
 import { originalOf } from '../../records/original-availability/original.ts';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from './dto.ts';
-import { MediaError } from './errors.ts';
+import { MediaError, type MediaErrorCode } from './errors.ts';
 import { lockStorageKeys } from './key-lock.ts';
 import { type MediaRecorder, recordMedia, recordReupload } from './media-audit.ts';
 import type { IsStored } from './same-file.ts';
 import { type ImageFormat, type SniffedImage, sniffImage } from './sniff/sniff.ts';
 
-export const MEDIA_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 const ORIGINAL_NAME_MAX = 255;
 
 export interface PrepareImageInput {
@@ -42,14 +47,18 @@ export function originalName(filename: string | undefined): string | null {
   return name;
 }
 
+const UNUSABLE: Readonly<Record<ReencodeError['kind'], readonly [MediaErrorCode, string]>> = {
+  too_many_pixels: ['invalid_request', 'image exceeds 50 megapixels'],
+  undecodable: ['invalid_request', 'image is corrupt or truncated'],
+  too_large: ['payload_too_large', 'image exceeds 8 MiB once it is encoded for publishing'],
+};
+
 async function reencode(bytes: Uint8Array, format: ImageFormat): Promise<Uint8Array> {
   try {
     return (await reencodeImage(bytes, format)).bytes;
   } catch (error) {
     if (!(error instanceof ReencodeError)) throw error;
-    throw error.kind === 'too_many_pixels'
-      ? new MediaError('invalid_request', 'image exceeds 50 megapixels')
-      : new MediaError('invalid_request', 'image is corrupt or truncated');
+    throw new MediaError(...UNUSABLE[error.kind]);
   }
 }
 

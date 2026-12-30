@@ -64,7 +64,7 @@
   "compose_video_retry": "Skúsiť znova",
   "compose_video_ai_label": "Video je vytvorené pomocou AI",
   "compose_video_alt_label": "Alternatívny text k videu",
-  "compose_video_ai_marked": "Video je v tomto pracovnom priestore označené ako vytvorené pomocou AI a toto označenie sa nedá odstrániť.",
+  "compose_video_ai_marked": "Video je v celom pracovnom priestore označené ako vytvorené pomocou AI. Označenie môžete odstrániť v knižnici médií, ak ho nepridal API kľúč ani agent.",
   "compose_channel_video_unsupported": "Video v tejto sieti zatiaľ nie je podporované.",
   "compose_channels_title": "Kanály",
   "compose_no_channels": "Zatiaľ nemáte pripojený žiadny kanál.",

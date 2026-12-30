@@ -1,6 +1,6 @@
 import { defineRoute } from '@kronaut/contract';
 import { decodePublicId, type IdKind } from '@kronaut/core';
-import type { MediaStore } from '@kronaut/media';
+import { MEDIA_IMAGE_MAX_BYTES, type MediaStore } from '@kronaut/media';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
@@ -8,7 +8,7 @@ import { createTurns, type TurnLimits } from '../../base/http/turns.ts';
 import type { MediaSigner } from './access.ts';
 import { type MediaAssetDto, MediaAssetSchema } from './dto.ts';
 import { MediaError } from './errors.ts';
-import { ingestImage, MEDIA_IMAGE_MAX_BYTES, prepareImage } from './ingest.ts';
+import { ingestImage, prepareImage } from './ingest.ts';
 import { markAiGenerated } from './library/mark-ai.ts';
 import { recorderOf } from './media-audit.ts';
 import { findPlayableAsset, PlayableAssetSchema } from './preview.ts';
@@ -44,7 +44,7 @@ export const mediaUploadRoute = defineRoute({
   idempotency: true,
   summary: 'Upload an image',
   description:
-    'Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark. At most two images per workspace are processed at once; past that, or while the server is busy, the answer is 503 `unavailable` with `Retry-After` and the same request can be sent again.',
+    "Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. The stored image is encoded anew and is at most 8 MiB too: a lower quality is used where needed, and 413 `payload_too_large` is the answer if that isn't enough. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark. At most two images per workspace are processed at once; past that, or while the server is busy, the answer is 503 `unavailable` with `Retry-After` and the same request can be sent again.",
   tags: ['media'],
 });
 

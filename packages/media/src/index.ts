@@ -19,7 +19,7 @@ export { createLocalStore, MediaHashError, readObject } from './local-store.ts';
 export { removeFilesBefore } from './old-files.ts';
 export { ReencodeError, reencodeImage } from './reencode.ts';
 export type { ReencodedImage, ReencodeErrorKind, ReencodeFormat } from './reencode-protocol.ts';
-export { MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';
+export { MEDIA_IMAGE_MAX_BYTES, MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';
 export type { MediaRequestVerification } from './signed-url.ts';
 export {
   deriveMediaSigningKey,

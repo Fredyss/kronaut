@@ -315,7 +315,7 @@ describe('composer video', () => {
     expect((box as HTMLInputElement).checked).toBe(true);
     expect(mutations().filter((c) => c.path.endsWith('/ai-generated'))).toHaveLength(1);
     expect(mutations().at(-1)?.path).toBe(`${MEDIA}/${VIDEO_ID}/ai-generated`);
-    expect(screen.getByText(/the label can't be removed/)).toBeDefined();
+    expect(screen.getByText(/You can remove the label in the media library/)).toBeDefined();
   });
 
   it('keeps a Reel back until a failed AI label is saved', async () => {

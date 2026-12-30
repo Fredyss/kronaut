@@ -1676,7 +1676,7 @@ export const mediaList = <ThrowOnError extends boolean = true>(options: Options<
 /**
  * Upload an image
  *
- * Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark. At most two images per workspace are processed at once; past that, or while the server is busy, the answer is 503 `unavailable` with `Retry-After` and the same request can be sent again.
+ * Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. The stored image is encoded anew and is at most 8 MiB too: a lower quality is used where needed, and 413 `payload_too_large` is the answer if that isn't enough. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark. At most two images per workspace are processed at once; past that, or while the server is busy, the answer is 503 `unavailable` with `Retry-After` and the same request can be sent again.
  */
 export const mediaUpload = <ThrowOnError extends boolean = true>(options: Options<MediaUploadData, ThrowOnError>): RequestResult<MediaUploadResponses, MediaUploadErrors, ThrowOnError> => (options.client ?? client).post<MediaUploadResponses, MediaUploadErrors, ThrowOnError>({
     security: [{

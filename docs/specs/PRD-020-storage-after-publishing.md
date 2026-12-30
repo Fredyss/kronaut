@@ -207,7 +207,7 @@ One rule for videos and images, wherever they are uploaded:
 
 ### Every outcome of an upload
 
-Of a video, unless the row says otherwise. An image follows the same rows; what it is compared by is the file made from it at the upload.
+Of a video, unless the row says otherwise. An image follows the same rows; what it is compared by is the file made from it at the upload. That file is never larger than an upload may be, 8 MiB for an image and 300 MB for a video, so what "Download" gives can always be uploaded again. Only an image stored before slice 1a can be larger.
 
 | What is uploaded | Result |
 | --- | --- |
@@ -219,6 +219,8 @@ Of a video, unless the row says otherwise. An image follows the same rows; what 
 | The same file while an upload of it is still being converted | Both are converted, or the second matches the first one's result; one video stays |
 | The first source of a cleared video, with the converter that made it | The converted result is the same file, so the original is back |
 | The first source after a converter update, or another file of the same scene | A new video. The cleared one stays cleared; in the composer the new one takes its place in that post, and a message says that it is another video |
+| An image that converting makes larger than 8 MiB | It is converted anew with a lower quality, or a PNG with tighter packing. One that still doesn't fit is refused as too large |
+| Another file in place of a cleared video with an AI label | The new video gets the label too; the library can remove it, unless an API key or agent set it |
 | A file whose bytes don't match the hash named for it while it is stored | It fails, nothing is replaced, and the job tries again |
 | The video is deleted from the library while the upload is stored | The upload brings it back, or it is a new video; the storage-key lock puts one before the other, and a file that a row names is never removed |
 | The server stops while the file is written | The temporary file stays behind and goes after a day; the job tries again |

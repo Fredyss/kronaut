@@ -2123,7 +2123,7 @@ export const compose_video_ai_label = /** @type {((inputs?: Compose_Video_Ai_Lab
 /**
 * | output |
 * | --- |
-* | "This video is marked as AI-generated in this workspace, and the label can't be removed." |
+* | "This video is marked as AI-generated in the whole workspace. You can remove the label in the media library, unless an API key or agent set it." |
 *
 * @param {Compose_Video_Ai_MarkedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

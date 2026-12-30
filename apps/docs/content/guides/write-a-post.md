@@ -21,7 +21,7 @@ A post has either up to 10 images or one video.
 | Images | JPEG, PNG or WebP, up to 8 MiB each |
 | Video | one MP4, QuickTime or WebM file, up to 300 MB and 15 minutes |
 
-Kronaut converts each video to an MP4 that the networks accept. A network may take less than this; the composer says so next to the channel. The exact numbers are on each [network's page](/networks).
+Kronaut encodes each image anew, which removes its metadata, and lowers the quality of one that would end up larger than 8 MiB. It converts each video to an MP4 that the networks accept. A network may take less than this; the composer says so next to the channel. The exact numbers are on each [network's page](/networks).
 
 - **Alt text:** describe each image for people who can't see it. The description is kept with the file and used again in new posts.
 - **AI label:** mark media made with AI. Kronaut passes the mark to the networks that have such a label. When an agent uploads or labels a file, only the label stays: nobody can remove it.

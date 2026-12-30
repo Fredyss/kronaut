@@ -65,7 +65,7 @@ export function useMedia(target: MediaTarget) {
     if (file.size > MAX_VIDEO_BYTES) {
       return composeText.compose_video_too_big({ name: file.name, max: maxVideoSize });
     }
-    const added = videos.add(file, replaces);
+    const added = videos.add(file, current);
     if (video === null) setVideo(added);
     else replaceVideo(video, added);
     return null;

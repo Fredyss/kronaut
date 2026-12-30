@@ -81,15 +81,17 @@ const DRAFT = {
 
 type Uploaded = Partial<typeof VIDEO> & { readonly state?: string };
 
-function server(uploads: readonly Uploaded[]) {
+function server(uploads: readonly Uploaded[], old: Uploaded = {}) {
   let started = 0;
   return (call: Call): Response | undefined => {
     if (call.path.endsWith('/channels')) return Response.json({ items: CHANNELS });
-    if (call.path === `${MEDIA}/${OLD}`) return Response.json(VIDEO);
+    if (call.path === `${MEDIA}/${OLD}`) return Response.json({ ...VIDEO, ...old });
     if (call.path === POST_PATH) return Response.json(DRAFT);
     if (call.path === `${MEDIA}/uploads`) {
       started++;
-      const media = { ...VIDEO, id: `upload_${started}`, state: 'uploading', original: null };
+      const { aiGenerated = false } = call.body as { aiGenerated?: boolean };
+      const id = `upload_${started}`;
+      const media = { ...VIDEO, id, state: 'uploading', original: null, aiGenerated };
       const body = { media, partSize: 100, partCount: 1, expiresAt: '2026-10-28T08:00:00.000Z' };
       return Response.json(body, { status: 201 });
     }
@@ -107,10 +109,18 @@ function mp4(name = 'clip.mp4'): File {
 
 const DELETED = /^The file of this video was deleted after publishing\./;
 
-async function open(...uploads: Uploaded[]) {
-  const mounted = mount(server(uploads), `/compose?post=${POST_ID}`);
+async function openWith(respond: ReturnType<typeof server>) {
+  const mounted = mount(respond, `/compose?post=${POST_ID}`);
   await screen.findByText(DELETED, {}, COLD);
   return mounted;
+}
+
+const open = (...uploads: Uploaded[]) => openWith(server(uploads));
+
+function labelsSent(calls: readonly Call[]) {
+  return calls
+    .filter((call) => call.path === `${MEDIA}/uploads`)
+    .map((call) => (call.body as { aiGenerated?: boolean }).aiGenerated);
 }
 
 function sent(calls: readonly Call[]): unknown {
@@ -187,6 +197,28 @@ describe('a video that was deleted after publishing', () => {
     await screen.findByText(/^This is the same file/);
     pickFiles([mp4('third.mp4')]);
     await screen.findByText('A post can have only one video.');
+  });
+
+  it('hands its AI label to the video that takes its place, also at a second try', async () => {
+    const broken = { id: NEW, state: 'rejected', original: null } as never;
+    const old = { aiGenerated: true };
+    const { mutations } = await openWith(server([broken, { id: NEW, ...old }], old));
+    pickFiles([mp4('broken.mp4')]);
+    await screen.findByRole('alert');
+    pickFiles([mp4()]);
+    await screen.findByText(/^This isn't the same file/);
+    expect(labelsSent(mutations())).toEqual([true, true]);
+    expect(screen.getByRole('checkbox', { name: 'The video is AI-generated' })).toMatchObject({
+      checked: true,
+    });
+    screen.getByText(/You can remove the label in the media library/);
+  });
+
+  it("doesn't label the new video when the old one had no label", async () => {
+    const { mutations } = await open({ id: NEW });
+    pickFiles([mp4()]);
+    await screen.findByText(/^This isn't the same file/);
+    expect(labelsSent(mutations())).toEqual([undefined]);
   });
 
   it("doesn't mix with images", async () => {

@@ -701,7 +701,7 @@ export const compose_video_ai_label = /** @type {(inputs: Compose_Video_Ai_Label
 };
 
 export const compose_video_ai_marked = /** @type {(inputs: Compose_Video_Ai_MarkedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Video je v tomto pracovnom priestore označené ako vytvorené pomocou AI a toto označenie sa nedá odstrániť.`)
+	return /** @type {LocalizedString} */ (`Video je v celom pracovnom priestore označené ako vytvorené pomocou AI. Označenie môžete odstrániť v knižnici médií, ak ho nepridal API kľúč ani agent.`)
 };
 
 export const compose_video_alt_hint = /** @type {(inputs: Compose_Video_Alt_HintInputs) => LocalizedString} */ (i) => {

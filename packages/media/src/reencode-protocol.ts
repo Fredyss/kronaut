@@ -1,6 +1,7 @@
 export type ReencodeFormat = 'jpeg' | 'png' | 'webp';
-export type ReencodeErrorKind = 'undecodable' | 'too_many_pixels';
+export type ReencodeErrorKind = 'undecodable' | 'too_many_pixels' | 'too_large';
 
+export const MEDIA_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 export const MEDIA_IMAGE_MAX_PIXELS = 50_000_000;
 
 export interface ReencodedImage {
@@ -12,6 +13,7 @@ export interface ReencodedImage {
 export interface ReencodeJob {
   readonly bytes: Uint8Array;
   readonly format: ReencodeFormat;
+  readonly maxBytes: number;
 }
 
 export type ReencodeReply =

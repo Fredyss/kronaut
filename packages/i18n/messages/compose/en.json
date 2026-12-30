@@ -58,7 +58,7 @@
   "compose_video_retry": "Retry",
   "compose_video_ai_label": "The video is AI-generated",
   "compose_video_alt_label": "Alt text for the video",
-  "compose_video_ai_marked": "This video is marked as AI-generated in this workspace, and the label can't be removed.",
+  "compose_video_ai_marked": "This video is marked as AI-generated in the whole workspace. You can remove the label in the media library, unless an API key or agent set it.",
   "compose_channel_video_unsupported": "Video isn't supported on this network yet.",
   "compose_channels_title": "Channels",
   "compose_no_channels": "No channels are connected yet.",

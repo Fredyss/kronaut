@@ -166,18 +166,19 @@ export function useVideos(workspaceId: string, inUse: readonly string[], seed?: 
     [slots],
   );
 
-  const add = (file: File, replaces: string | null = null): string => {
+  const add = (file: File, instead?: VideoEntry): string => {
     const id = crypto.randomUUID();
-    const slot = newSlot(URL.createObjectURL(file), false);
+    const aiGenerated = instead !== undefined && (instead.aiGenerated || isMarked(instead));
+    const slot = newSlot(URL.createObjectURL(file), aiGenerated);
     const phase: VideoPhase = { kind: 'uploading', sent: 0, total: file.size };
     const entry: VideoEntry = {
       file,
       url: slot.url,
       poster: null,
-      aiGenerated: false,
+      aiGenerated,
       aiFailed: false,
       phase,
-      replaces,
+      replaces: instead === undefined ? null : replaceable(instead),
     };
     setEntries((current) => new Map(current).set(id, entry));
     start(u, id, file, slot);
