@@ -65,6 +65,16 @@ export async function readPasskey(
   return { id, publicKey, counter: Number(counter), synced };
 }
 
+export async function countingPasskeys(trx: TenantDb, userId: string, rpId: string) {
+  return await trx
+    .selectFrom('user_passkeys')
+    .select(['credential_id', 'transports'])
+    .where('user_id', '=', userId)
+    .where('rp_id', '=', rpId)
+    .orderBy('id')
+    .execute();
+}
+
 export async function storeUse(
   trx: TenantDb,
   id: string,

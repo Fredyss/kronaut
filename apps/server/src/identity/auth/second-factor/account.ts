@@ -104,7 +104,10 @@ export async function readAppState(trx: TenantDb, userId: string): Promise<AppSt
 }
 
 // The newest event has the highest id: uuidv7() reads the clock on insert, under the lock on the user's row.
-export async function accountBinding(trx: TenantDb, account: LockedAccount): Promise<Buffer> {
+export async function accountBinding(
+  trx: TenantDb,
+  account: Pick<LockedAccount, 'userId' | 'passwordHash'>,
+): Promise<Buffer> {
   const event = await trx
     .selectFrom('security_events')
     .select('id')

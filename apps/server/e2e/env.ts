@@ -12,6 +12,12 @@ export const CODED_PERSON = {
   workspace: 'Coded Studio',
 } as const;
 
+export const KEYED_PERSON = {
+  email: 'keyed@kronaut.test',
+  name: 'Kay Keyed',
+  workspace: 'Keyed Studio',
+} as const;
+
 export const NEWCOMER = {
   email: 'newcomer@kronaut.test',
   name: 'Nela Newcomer',
@@ -32,7 +38,8 @@ type EnvName =
   | 'E2E_SETUP_LINK'
   | 'E2E_NEWCOMER_LINK'
   | 'E2E_CODED_PASSWORD'
-  | 'E2E_CODED_TOTP_SEED';
+  | 'E2E_CODED_TOTP_SEED'
+  | 'E2E_KEYED_SECRETS';
 
 export function fromEnv(name: EnvName): string {
   const value = process.env[name];
