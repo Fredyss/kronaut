@@ -11,7 +11,11 @@ const LATE =
   'YouTube reports watch time 2 to 3 days late. It counts views up to about Dec 20, 2026.';
 const LIVE = { state: 'published', publishedAt: '2026-12-20T10:00:00.000Z' };
 
-function mount(values: Readonly<Record<string, number | null>>, provider = 'youtube') {
+function mount(
+  values: Readonly<Record<string, number | null>>,
+  provider = 'youtube',
+  readAt: Readonly<Record<string, string>> = {},
+) {
   const post = waitingPost('post_1', 'Main text', {
     publishSummary: 'completed',
     approval: null,
@@ -19,7 +23,10 @@ function mount(values: Readonly<Record<string, number | null>>, provider = 'yout
     items: [{ position: 0, role: 'main', doc: docOf('Main text'), media: [], delayMinutes: null }],
   });
   const latest = Object.fromEntries(
-    Object.entries(values).map(([metric, value]) => [metric, { value, observedAt: OBSERVED }]),
+    Object.entries(values).map(([metric, value]) => [
+      metric,
+      { value, observedAt: readAt[metric] ?? OBSERVED },
+    ]),
   );
   const metrics = {
     destinations: [
@@ -65,6 +72,15 @@ describe('the watch time of a published video', () => {
 
   it('says up to which day the watch time of YouTube counts', async () => {
     mount({ views: 3, watch_ms: null, avg_watch_ms: 9000 });
+    expect(await screen.findByText(LATE)).toBeDefined();
+  });
+
+  it('goes by the later of the two reads, since a number is stored only when it changes', async () => {
+    const earlier = '2026-12-03T11:00:00.000Z';
+    mount({ watch_ms: 60_000, avg_watch_ms: 9000 }, 'youtube', { watch_ms: earlier });
+    expect(await screen.findByText(LATE)).toBeDefined();
+    cleanup();
+    mount({ watch_ms: 60_000, avg_watch_ms: 9000 }, 'youtube', { avg_watch_ms: earlier });
     expect(await screen.findByText(LATE)).toBeDefined();
   });
 

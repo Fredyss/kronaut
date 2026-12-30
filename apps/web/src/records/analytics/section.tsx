@@ -67,11 +67,11 @@ const DAY_MS = 86_400_000;
 function WatchTimeUntil({ row, provider }: Pick<RowProps, 'row' | 'provider'>) {
   const date = useDateFormat();
   const late = provider === undefined ? undefined : providerUi(provider).watchTimeDaysLate;
-  const watch = [row.latest.watch_ms, row.latest.avg_watch_ms].find(
-    (latest) => latest !== undefined && latest.value !== null,
+  const readAt = [row.latest.watch_ms, row.latest.avg_watch_ms].flatMap((latest) =>
+    latest === undefined || latest.value === null ? [] : [Date.parse(latest.observedAt)],
   );
-  if (late === undefined || watch === undefined) return null;
-  const until = new Date(Date.parse(watch.observedAt) - late * DAY_MS);
+  if (late === undefined || readAt.length === 0) return null;
+  const until = new Date(Math.max(...readAt) - late * DAY_MS);
   return (
     <span className="text-muted-foreground text-xs">
       {m.analytics_watch_until({ day: date(until.toISOString().slice(0, 10)) })}
