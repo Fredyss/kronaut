@@ -63,6 +63,7 @@
 /** @typedef {{ status: NonNullable<unknown> }} Key_Not_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, kid: NonNullable<unknown> }} Key_Recently_RetiredInputs */
 /** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown> }} Keyring_MissingInputs */
+/** @typedef {{ option: NonNullable<unknown>, locales: NonNullable<unknown> }} Locale_InvalidInputs */
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
@@ -346,7 +347,7 @@ export const factor_mail_failed = /** @type {(inputs: Factor_Mail_FailedInputs) 
 };
 
 export const first_password_mail = /** @type {(inputs: First_Password_MailInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`pokud tento server umí posílat e-maily, tato osoba dostane i vlastní odkaz e-mailem, platný 3 dny; pokud ne, pošlete jí tento, funguje jednou a platí 15 minut`)
+	return /** @type {LocalizedString} */ (`pokud tento server umí posílat e-maily, tato osoba dostane i vlastní odkaz e-mailem, platný 3 dny; pokud ne, nebo pokud je její adresa v KRONAUT_INSTANCE_ADMINS, pošlete jí tento, funguje jednou a platí 15 minut`)
 };
 
 export const identity_empty = /** @type {(inputs: Identity_EmptyInputs) => LocalizedString} */ () => {
@@ -396,6 +397,10 @@ export const keyring_missing = /** @type {(inputs: Keyring_MissingInputs) => Loc
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`v sadě klíčů chybí verze KEK ${i?.versions}; před importem nastavte KRONAUT_KEK_<n>`);
 	return /** @type {LocalizedString} */ (`v sadě klíčů chybí verze KEK ${i?.versions}; před importem nastavte KRONAUT_KEK_<n> pro každou z nich`)
+};
+
+export const locale_invalid = /** @type {(inputs: Locale_InvalidInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.option} musí být jedna z hodnot ${i?.locales}`)
 };
 
 export const manifest_invalid_json = /** @type {(inputs: Manifest_Invalid_JsonInputs) => LocalizedString} */ () => {

@@ -1,4 +1,5 @@
 import { actorSetting, type Database, type TenantDb } from '@kronaut/db';
+import { locales } from '@kronaut/i18n/runtime';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -24,6 +25,7 @@ export interface CreateOwnerInput {
   readonly workspace: string;
   readonly timezone: string;
   readonly slug?: string | undefined;
+  readonly locale?: string | undefined;
 }
 
 export interface IssuedLink {
@@ -99,6 +101,13 @@ function slug(value: string | undefined, workspace: string): string {
   return chosen;
 }
 
+function locale(value = 'en'): string {
+  if (locales.some((known) => known === value)) return value;
+  throw new UsageError((m) =>
+    m.locale_invalid({ option: '--locale', locales: locales.join(', ') }),
+  );
+}
+
 function uniqueViolation(err: unknown, constraint: string): boolean {
   if (typeof err !== 'object' || err === null) return false;
   const pgError = err as { code?: unknown; constraint?: unknown };
@@ -133,13 +142,14 @@ export async function createOwner(
   const name = text('--name', input.name);
   const workspace = text('--workspace', input.workspace);
   const zone = timezone(input.timezone);
+  const language = locale(input.locale);
   const workspaceSlug = slug(input.slug, workspace);
 
   let created: CreatedOwnerRow;
   try {
     created = await deps.db.withActor({ kind: 'system' }, async (trx) => {
       const user = await sql<{ id: string }>`
-        select auth_create_user(${address}, ${normalizeEmail(address)}, ${name}, null, 'en') as id
+        select auth_create_user(${address}, ${normalizeEmail(address)}, ${name}, null, ${language}) as id
       `.execute(trx);
       const userId = user.rows[0]?.id;
       if (userId === undefined) throw new Error('auth_create_user returned no id');

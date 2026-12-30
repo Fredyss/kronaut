@@ -17,6 +17,7 @@ import { createOwner, resetPassword, type UserCommandDeps } from './users.ts';
 
 const PASSWORD = 'canary-41ce passphrase';
 const PAUSED_MINUTES = 15;
+const ADMIN = 'admin@example.test';
 
 let test: TestDatabase;
 let root: Database;
@@ -45,10 +46,10 @@ function commandDeps(): UserCommandDeps {
   return { db, resetKey, publicUrl: new URL(BASE), now: Temporal.Now.instant(), logger };
 }
 
-async function newOwner() {
+async function newOwner(locale?: string) {
   const label = `new-${++people}`;
   const email = `${label}@example.test`;
-  const input = { email, name: label, workspace: label, timezone: 'Europe/Bratislava' };
+  const input = { email, name: label, workspace: label, timezone: 'Europe/Bratislava', locale };
   return { email, ...(await createOwner(commandDeps(), input)) };
 }
 
@@ -60,7 +61,11 @@ function jobs() {
 }
 
 async function work(using: Mailer | null = mailer): Promise<void> {
-  const firstPassword = { resetKey: instance.deps.keys.reset, publicUrl: new URL(BASE) };
+  const firstPassword = {
+    resetKey: instance.deps.keys.reset,
+    publicUrl: new URL(BASE),
+    instanceAdmins: [ADMIN],
+  };
   await runOnce({
     connectionString: test.appUrl,
     logger: jobLogger(logger),
@@ -130,8 +135,7 @@ describe('the mailed link for a first password (AUTH-08)', () => {
     ['sk', sk],
     ['cs', cs],
   ])('goes to a new owner once, in %s', async (locale, messages) => {
-    const { email, userId } = await newOwner();
-    await asOwner(sql`update users set ui_locale = ${locale} where id = ${userId}`);
+    const { email } = await newOwner(locale);
     await work();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ to: email, subject: messages.first_password_subject({}) });
@@ -177,6 +181,22 @@ describe('the mailed link for a first password (AUTH-08)', () => {
     await work();
     expect(sent).toEqual([]);
     expect(await jobs()).toEqual([]);
+  });
+
+  it('is in English when no language is chosen, and an unknown one is refused', async () => {
+    await expect(newOwner('de')).rejects.toThrow('--locale');
+    await newOwner();
+    await work();
+    expect(sent.map(({ subject }) => subject)).toEqual([en.first_password_subject({})]);
+  });
+
+  it('is never mailed to an instance admin', async () => {
+    const input = { email: 'Admin@Example.test', name: 'Admin', workspace: 'Admin space' };
+    const { link } = await createOwner(commandDeps(), { ...input, timezone: 'UTC' });
+    await work();
+    expect(sent).toEqual([]);
+    expect(await jobs()).toEqual([]);
+    expect(await setPassword(new URL(link).hash.slice('#token='.length))).toBe(200);
   });
 
   it('is mailed again by reset-password only while there is no password', async () => {

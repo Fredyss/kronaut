@@ -133,7 +133,11 @@ async function settled(): Promise<{ due: boolean }> {
 }
 
 async function work(using: Mailer | null = mailer): Promise<void> {
-  const firstPassword = { resetKey: instance.deps.keys.reset, publicUrl: new URL(BASE) };
+  const firstPassword = {
+    resetKey: instance.deps.keys.reset,
+    publicUrl: new URL(BASE),
+    instanceAdmins: [],
+  };
   const taskList = {
     [JOBS.securityNotice]: securityNoticeTask({ db, mailer: using, logger, firstPassword }),
   };

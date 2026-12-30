@@ -25,6 +25,7 @@
       }
     }
   ],
+  "locale_invalid": "{option} must be one of {locales}",
   "timezone_invalid": "{option} must be an IANA time zone",
   "expected_one_email": "expected one email",
   "email_invalid": "--email must be an email address",
@@ -131,7 +132,7 @@
   "media_copy_failed": "the database is restored and quarantined (restore epoch {epoch}), but copying media failed: {reason}",
   "factor_cleared": "the second factor is cleared and every session of this person has ended; their password alone now opens the account",
   "factor_guessed": "someone has been guessing this person's codes, so they know the password; nothing was changed. Run `kronaut user reset-password <email>`, wait until the person has set a new password, then run this command again",
-  "first_password_mail": "if this server can send email, they also get a link of their own by email, valid for 3 days; if not, send them this one, it works once, for 15 minutes",
+  "first_password_mail": "if this server can send email, they also get a link of their own by email, valid for 3 days; if not, or if their address is in KRONAUT_INSTANCE_ADMINS, send them this one, it works once, for 15 minutes",
   "factor_mail_failed": "no email could be queued; tell this person yourself that their second factor was cleared",
   "admin_without_account": "no account: {email}",
   "release_marked_copy": "this database belonged to another installation, so it now counts as restored and nothing was released yet",

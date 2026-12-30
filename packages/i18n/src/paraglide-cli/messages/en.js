@@ -63,6 +63,7 @@
 /** @typedef {{ status: NonNullable<unknown> }} Key_Not_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, kid: NonNullable<unknown> }} Key_Recently_RetiredInputs */
 /** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown> }} Keyring_MissingInputs */
+/** @typedef {{ option: NonNullable<unknown>, locales: NonNullable<unknown> }} Locale_InvalidInputs */
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
@@ -346,7 +347,7 @@ export const factor_mail_failed = /** @type {(inputs: Factor_Mail_FailedInputs) 
 };
 
 export const first_password_mail = /** @type {(inputs: First_Password_MailInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`if this server can send email, they also get a link of their own by email, valid for 3 days; if not, send them this one, it works once, for 15 minutes`)
+	return /** @type {LocalizedString} */ (`if this server can send email, they also get a link of their own by email, valid for 3 days; if not, or if their address is in KRONAUT_INSTANCE_ADMINS, send them this one, it works once, for 15 minutes`)
 };
 
 export const identity_empty = /** @type {(inputs: Identity_EmptyInputs) => LocalizedString} */ () => {
@@ -395,6 +396,10 @@ export const keyring_missing = /** @type {(inputs: Keyring_MissingInputs) => Loc
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`the keyring lacks KEK version ${i?.versions}; set KRONAUT_KEK_<n> before importing`);
 	return /** @type {LocalizedString} */ (`the keyring lacks KEK versions ${i?.versions}; set KRONAUT_KEK_<n> for each before importing`)
+};
+
+export const locale_invalid = /** @type {(inputs: Locale_InvalidInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.option} must be one of ${i?.locales}`)
 };
 
 export const manifest_invalid_json = /** @type {(inputs: Manifest_Invalid_JsonInputs) => LocalizedString} */ () => {

@@ -123,6 +123,7 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
       firstPassword: {
         resetKey: purposeKey(config.secret, 'reset-token/v1'),
         publicUrl: config.publicUrl,
+        instanceAdmins: config.instanceAdmins,
       },
     }),
     [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),

@@ -45,17 +45,18 @@ async function createCommand(rest: string[]): Promise<void> {
       workspace: { type: 'string' },
       timezone: { type: 'string' },
       slug: { type: 'string' },
+      locale: { type: 'string' },
     },
   });
   if (values.owner !== true) throw new UsageError((m) => m.option_required({ option: '--owner' }));
-  const { email, name, workspace, timezone } = values;
+  const { email, name, workspace, timezone, slug, locale } = values;
   if (email === undefined || name === undefined || workspace === undefined) {
     throw new UsageError((m) => m.owner_options_required({}));
   }
   if (timezone === undefined)
     throw new UsageError((m) => m.option_required({ option: '--timezone' }));
   const created = await withUserDeps((deps) =>
-    createOwner(deps, { email, name, workspace, timezone, slug: values.slug }),
+    createOwner(deps, { email, name, workspace, timezone, slug, locale }),
   );
   process.stdout.write(`${created.link}\n`);
   process.stderr.write(`${messages.first_password_mail({})}\n`);

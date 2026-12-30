@@ -8,7 +8,7 @@ const CLI_PATH = join(SRC, 'cli.ts');
 
 const EN_USAGE = `usage:
   kronaut migrate
-  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
+  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>] [--locale <en|sk|cs>]
   kronaut user reset-password <email>
   kronaut user clear-second-factor <email>
   kronaut user second-factor-link <email>
@@ -44,7 +44,7 @@ const EN_USAGE = `usage:
 
 const SK_USAGE = `použitie:
   kronaut migrate
-  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
+  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>] [--locale <en|sk|cs>]
   kronaut user reset-password <email>
   kronaut user clear-second-factor <email>
   kronaut user second-factor-link <email>
