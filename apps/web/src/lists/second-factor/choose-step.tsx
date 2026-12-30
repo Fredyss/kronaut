@@ -1,5 +1,5 @@
 import { Button } from '@kronaut/ui';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 import { browserHasPasskeys } from '../../records/auth/passkey-support.ts';
 import { usePasskeys } from './passkey-requests.ts';
 

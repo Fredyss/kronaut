@@ -165,7 +165,7 @@ describe('the setup page (AUTH-06)', () => {
     });
     await prove('Continue');
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The current password or the code is incorrect.',
+      'The password or the code is incorrect.',
     );
     expect(sent).toEqual([{ path: 'totp/start', body: PROOF }]);
     await click('Cancel');

@@ -4,7 +4,7 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { AppStart, PasskeyStart } from './add-start.tsx';
 import { ChooseStep, type Kind, useWhyNoPasskey } from './choose-step.tsx';

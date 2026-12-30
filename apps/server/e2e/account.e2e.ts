@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import * as accountEn from '@kronaut/i18n/account/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
-import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page, test } from '@playwright/test';
 import { AUTH_FILE, fromEnv, OWNER } from './env.ts';
 
@@ -24,8 +24,8 @@ test('sets a password, signs out, rejects a wrong password and signs in', async 
   await page.getByLabel(en.reset_confirm({}), { exact: true }).fill(password);
   await page.getByRole('button', { name: en.reset_submit({}) }).click();
 
-  await expect(page.getByRole('heading', { name: settingsEn.factor_title({}) })).toBeVisible();
-  await page.getByRole('button', { name: settingsEn.factor_later({}) }).click();
+  await expect(page.getByRole('heading', { name: accountEn.factor_title({}) })).toBeVisible();
+  await page.getByRole('button', { name: accountEn.factor_later({}) }).click();
   await expectSignedIn(page);
 
   await page.getByRole('button', { name: OWNER.name }).click();

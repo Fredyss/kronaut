@@ -19,7 +19,7 @@ const CATALOG_LIMITS = [
   ['calendar', '8 KB'],
   ['media', '8 KB'],
   ['inbox', '8 KB'],
-  ['settings', '13 KB'],
+  ['settings', '12 KB'],
   ['integrations', '9 KB'],
   ['system', '8 KB'],
   ['analytics', '8 KB'],
@@ -27,6 +27,7 @@ const CATALOG_LIMITS = [
   ['post', '8 KB'],
   ['channels', '8 KB'],
   ['workspace', '8 KB'],
+  ['account', '8 KB'],
 ] as const;
 
 const ROUTE_CATALOGS = CATALOG_LIMITS.flatMap(([group, limit]) =>

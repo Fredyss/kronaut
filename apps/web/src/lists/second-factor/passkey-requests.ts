@@ -11,7 +11,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
 import { type Codes, PASSKEYS_KEY, useRefresh } from './requests.ts';
 

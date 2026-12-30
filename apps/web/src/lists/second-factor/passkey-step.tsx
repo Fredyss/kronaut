@@ -1,6 +1,6 @@
 import { Button, Input, Label } from '@kronaut/ui';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 import {
   isExpired,
   makeProblem,

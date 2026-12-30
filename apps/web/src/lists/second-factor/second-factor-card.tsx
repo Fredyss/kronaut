@@ -1,7 +1,7 @@
 import { Button, SettingsCard, SettingsRow, toast } from '@kronaut/ui';
 import { useState } from 'react';
 import type { Me } from '../../base/api/me.ts';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 import { MailLink } from './mail-link.tsx';
 import { Panel, SetUpLinkTo } from './panel.tsx';
 import { PasskeyRows } from './passkey-rows.tsx';

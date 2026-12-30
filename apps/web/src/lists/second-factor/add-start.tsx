@@ -1,7 +1,7 @@
 import { Button } from '@kronaut/ui';
 import { errorCode } from '../../base/api/errors.ts';
 import type { Me } from '../../base/api/me.ts';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 import { type NewPasskeyOptions, useNewPasskeyOptions } from './passkey-requests.ts';
 import { ProofForm } from './proof-form.tsx';
 import { proofProblem, type StartedSetup, useStart } from './requests.ts';

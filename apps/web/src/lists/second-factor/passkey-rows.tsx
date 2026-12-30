@@ -2,7 +2,7 @@ import { Button, Input, Label, SettingsRow, toast } from '@kronaut/ui';
 import { useId, useState } from 'react';
 import type { Me } from '../../base/api/me.ts';
 import { useDateFormat } from '../../base/locale/format.ts';
-import { m } from '../../i18n/settings.ts';
+import { m } from '../../i18n/account.ts';
 import { useWhyNoPasskey } from './choose-step.tsx';
 import { Panel, SetUpLinkTo } from './panel.tsx';
 import {

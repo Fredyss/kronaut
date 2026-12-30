@@ -27,7 +27,8 @@
       "!packages/i18n/src/paraglide-review",
       "!packages/i18n/src/paraglide-post",
       "!packages/i18n/src/paraglide-channels",
-      "!packages/i18n/src/paraglide-workspace"
+      "!packages/i18n/src/paraglide-workspace",
+      "!packages/i18n/src/paraglide-account"
     ]
   },
   "plugins": [
