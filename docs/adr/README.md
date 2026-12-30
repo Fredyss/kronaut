@@ -54,7 +54,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0100](0100-agent-content-stays-agent-content.md) | A post an agent wrote in stays agent-written for good, whatever a person edits later, copies included (amends 0012); amended by 0105 (brand images) |
 | [0101](0101-standing-approval-for-a-sign-in-agent.md) | A connected agent (OAuth) can hold a standing approval on the same terms as an API key, granted after the sign-in and ending with the connection; several channels can be granted in one step (amends 0084, 0088); proposed; amended by 0106 (team invites); amended by 0111 (restore pause) |
 | [0105](0105-brand-style-and-ready-layouts.md) | A brand stores its logo, colours, fonts and tone, and ready layouts drawn by code turn them into images; one more MCP tool, `make_brand_image` (amends 0030, 0086, 0100) |
-| [0130](0130-people-answer-comments-from-the-networks.md) | Kronaut reads comments under posts it published and only a person sends an answer, one at a time and under the channel's approval policy; comments are emptied 48 hours after the network last showed them (amends 0020, 0027, 0096); proposed |
+| [0130](0130-people-answer-comments-from-the-networks.md) | Kronaut reads comments under posts it published and only a person sends an answer, one at a time and under the channel's approval policy; comments are emptied 48 hours after the network last showed them (amends 0020, 0027, 0096, 0108); proposed |
 
 ## Publishing pipeline
 
@@ -68,7 +68,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0031](0031-outgoing-webhooks.md) | Outgoing webhooks; extended by 0069; amended by 0095 (the credential broker) |
 | [0032](0032-providererror-contract.md) | ProviderError contract |
 | [0034](0034-delivery-mode-and-manual-reminders.md) | Delivery mode and manual reminders |
-| [0058](0058-short-links-swapped-in-at-the-first-claim.md) | Short links swapped in at the first claim; amended by 0095 (the credential broker) and 0096 (passkey sign-offs) |
+| [0058](0058-short-links-swapped-in-at-the-first-claim.md) | Short links swapped in at the first claim; amended by 0095 (the credential broker) and 0096 (passkey sign-offs); to be amended by 0131 (an agent's links wait for the approval; proposed) |
 | [0069](0069-outgoing-webhook-delivery.md) | Outgoing webhook delivery: claim lease, retries, auto-disable, session-only management (extends 0031; supersedes in part 0056 and 0040); amended by 0115 (webhooks wait after a restore) |
 | [0104](0104-replies-and-comments-can-wait.md) | A reply or first comment can wait up to 24 hours after the part before it; the delay is approved with the text, and what stops a scheduled post stops a waiting part (amends 0011, 0055, 0085, 0096) |
 
@@ -110,7 +110,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0118](0118-people-bring-their-own-agent.md) | No built-in assistant: AI writing comes from a person's own agent, at their own cost; the server calls no language model (supersedes 0099) |
 | [0103](0103-the-audit-log-records-what-went-through.md) | The audit log records changes; a refused action writes no row and a read needs none (amends 0029) |
 | [0106](0106-team-members-join-by-invite.md) | Team members join by a mailed one-time invite, with their second factor set up first; admins manage members who cannot approve, only owners give owner, admin and approval rights; removing someone revokes what acts in their name (amends 0028, 0056, 0084, 0090, 0098, 0101); amended by 0107 (deletion and erasure) |
-| [0108](0108-send-again-until-signed-publishing.md) | Until 0096 enforces sign-offs, the broker sends a part that may already be live once more when a person confirms it with "Send again" (amends 0095) |
+| [0108](0108-send-again-until-signed-publishing.md) | Until 0096 enforces sign-offs, the broker sends a part that may already be live once more when a person confirms it with "Send again" (amends 0095); to be amended by 0130 (answers to audience comments; proposed) |
 | [0109](0109-the-brokers-global-tables.md) | Authenticator secrets get a global table only the broker reads, and the broker role's access to global tables is a fixed list (amends 0056, 0095) |
 | [0111](0111-agents-wait-after-a-restore.md) | After a restore, API keys, connected agents and standing approvals do nothing until an owner or admin confirms each one (amends 0020, 0070, 0084, 0088, 0101); amended by 0115 (webhooks) and 0116 (a copy under a new id); amended by 0125 (a copy key also asks about its earlier copies) |
 | [0112](0112-how-the-audit-log-is-sealed.md) | The database seals each workspace's audit rows every hour in a chain that outlives them, a copy of each seal leaves the database, and an operator command checks both (amends 0015, 0045, 0056) |
@@ -120,7 +120,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0119](0119-refused-api-keys-are-limited-per-address.md) | Refused API keys and agent access tokens are limited per client address, 600 a minute, counted in memory (amends 0070) |
 | [0124](0124-stored-media-files-are-encrypted.md) | Stored media files are encrypted with a key of their own, and videos are converted in a container without secrets, database or network (amends 0054, 0056, 0095) |
 | [0125](0125-a-program-copies-published-posts-to-the-customers-disk.md) | A program on the customer's computer copies published posts to their disk, with a key that can only list them and confirm copies (amends 0027, 0070, 0078, 0088, 0111) |
-| [0131](0131-an-agent-that-reads-strangers-changes-nothing-by-itself.md) | An agent that reads audience comments may draft, but holds no right that takes effect before a person looks; two scopes and two MCP tools (amends 0027, 0030, 0086, 0088); proposed |
+| [0131](0131-an-agent-that-reads-strangers-changes-nothing-by-itself.md) | An agent that reads audience comments may draft, but holds no right that takes effect before a person looks; two scopes and two MCP tools (amends 0027, 0030, 0058, 0086, 0088); proposed |
 
 ## Providers & product
 

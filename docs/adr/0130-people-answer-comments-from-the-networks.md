@@ -4,8 +4,8 @@
 - **Date:** 2026-12-30
 - **Deciders:** Frederik Schlentc
 - **Area:** Content & approval
-- **Amends:** [ADR-0020](0020-restore-quarantine-and-instance-fencing.md) (answers wait after a restore), [ADR-0027](0027-frozen-scope-vocabulary.md) (one more action no key can hold, `answers:send`), [ADR-0096](0096-signed-publishing.md) (an answer needs a sign-off of its own)
-- **Enforced by:** nothing yet. Planned with the build ([PRD-021](../specs/PRD-021-answering-comments.md)): database tests for every row of its outcome tables, a database guard that refuses sending for any actor that isn't a person, and a test that nothing of a comment stays past its time.
+- **Amends:** [ADR-0020](0020-restore-quarantine-and-instance-fencing.md) (answers wait after a restore), [ADR-0027](0027-frozen-scope-vocabulary.md) (one more action no key can hold, `answers:send`), [ADR-0096](0096-signed-publishing.md) (an answer needs a sign-off of its own), [ADR-0108](0108-send-again-until-signed-publishing.md) (a person may send an unclear answer again)
+- **Enforced by:** nothing yet. Planned with the build ([PRD-021](../specs/PRD-021-answering-comments.md)): database tests for every row of its outcome tables, a database guard that refuses sending for any actor that isn't a person, and an agent's text for a person who may not approve, and a test that nothing of a comment stays past its time.
 
 ## Decision
 
@@ -25,7 +25,7 @@ Kronaut reads the comments under posts it published, and a person answers them t
   So whoever rewrites an agent's draft and sends it fits two rows: under `required` they also need a policy that allows approving one's own work.
 
   Sending counts as one approval and needs the same recent sign-in. Where the policy asks for more than one, answers can't be sent from Kronaut, and the page links to the network instead.
-- **It is never sent twice by itself.** After an unclear reply from the network an answer is `unconfirmed`. A person looks at the network and decides. Kronaut may find out by itself that it is live, never that it isn't.
+- **It is never sent twice by itself.** After an unclear reply from the network an answer is `unconfirmed`. A person looks at the network and decides. If they send it again, ADR-0108's terms hold: a person in a session who confirmed that it may appear twice, one more send, bound to the one send it follows, not after a restore, and only until signed publishing is enforced. Kronaut may find out by itself that it is live, never that it isn't.
 - **After a restore,** an answer that was a draft in the backup may have gone out since. It can be sent only once its comment has been read again and the person saw the answers already there.
 - **With signed publishing,** an answer needs a sign-off that names the channel, the comment and the text. Until the broker can check that, enforcing signed publishing switches answering off.
 
