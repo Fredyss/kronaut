@@ -530,7 +530,7 @@ export const export_ready_body = /** @type {((inputs: Export_Ready_BodyInputs, o
 /**
 * | output |
 * | --- |
-* | "Kronaut deletes the file 3 days after it was made, or when a newer export is ready. Only owners of the workspace can download it." |
+* | "Kronaut deletes the file 3 days after it was made, or earlier: when a newer export is ready, or when data in it has to be deleted. Only owners of the workspa..." |
 *
 * @param {Export_Ready_ExpiryInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -1,4 +1,4 @@
-import type { Actor, Database } from '@kronaut/db';
+import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
 import { type SweepDeps, sweepCron } from '../../../infrastructure/jobs/workspace-sweep.ts';
@@ -31,8 +31,17 @@ function expiredPage(db: Database, workspaceId: string, after: string | null, pa
   });
 }
 
+// A deleted post takes its comments and votes with it in an order that Postgres picks. Erasing a reviewer changes the same
+// rows, so whoever does either takes this lock before any post, review link, comment or vote.
+export async function lockErasing(trx: TenantDb, workspaceId: string): Promise<void> {
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`erasing:${workspaceId}`}, 0))`.execute(
+    trx,
+  );
+}
+
 async function erasePost(db: Database, workspaceId: string, postId: string): Promise<number> {
   return await db.withTenant(workspaceId, SYSTEM, async (trx) => {
+    await lockErasing(trx, workspaceId);
     const result = await trx
       .deleteFrom('posts')
       .where('workspace_id', '=', workspaceId)

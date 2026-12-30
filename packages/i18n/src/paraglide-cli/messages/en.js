@@ -35,6 +35,9 @@
 /** @typedef {{}} Deletions_NoneInputs */
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
+/** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
+/** @typedef {{}} Deletions_Reviewer_ClosedInputs */
+/** @typedef {{}} Deletions_ReviewersInputs */
 /** @typedef {{}} Deletions_Since_InvalidInputs */
 /** @typedef {{}} Deletions_UnconfirmedInputs */
 /** @typedef {{}} Deletions_UndoneInputs */
@@ -275,6 +278,18 @@ export const deletions_receipts = /** @type {(inputs: Deletions_ReceiptsInputs) 
 
 export const deletions_repeat = /** @type {(inputs: Deletions_RepeatInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`To repeat them after a restore, run these in this order. Each one says what it would do until you add --yes:`)
+};
+
+export const deletions_reviewer = /** @type {(inputs: Deletions_ReviewerInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.address} in ${i?.id}, erased on ${i?.date}`)
+};
+
+export const deletions_reviewer_closed = /** @type {(inputs: Deletions_Reviewer_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`the workspace is closed, so only if it is opened again`)
+};
+
+export const deletions_reviewers = /** @type {(inputs: Deletions_ReviewersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Erased reviewers who are back. An owner or admin of the workspace erases them again under Settings → Review links:`)
 };
 
 export const deletions_since_invalid = /** @type {(inputs: Deletions_Since_InvalidInputs) => LocalizedString} */ () => {

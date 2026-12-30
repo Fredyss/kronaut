@@ -40,6 +40,7 @@ export const ROUTE_GROUPS = [
   'post',
   'channels',
   'workspace',
+  'sharing',
   'account',
 ] as const;
 
@@ -58,5 +59,6 @@ export const PARAGLIDE_GROUPS: Readonly<Record<RouteGroup, ReturnType<typeof pro
   post: project('post', 'paraglide-post'),
   channels: project('channels', 'paraglide-channels'),
   workspace: project('workspace', 'paraglide-workspace'),
+  sharing: project('sharing', 'paraglide-sharing'),
   account: project('account', 'paraglide-account'),
 };

@@ -81,6 +81,8 @@ function outcomeOf(read: Exclude<PostRead, { kind: 'paused' }>): PullOutcome {
 async function settle(trx: TenantDb, run: Run, channel: Channel, results: Results) {
   const { workspaceId, manifest } = channel;
   const scope = { workspaceId, now: run.deps.now() };
+  const { purgeOnMissing } = analyticsScheduleOf(manifest);
+  const missing: string[] = [];
   for (const [row, read] of results) {
     if (read.kind === 'paused') {
       await deferPulls(trx, workspaceId, [row], new Date(read.until));
@@ -90,12 +92,11 @@ async function settle(trx: TenantDb, run: Run, channel: Channel, results: Result
     const plan = pullPlanOf(manifest, row.postType);
     const settled = await settlePull(trx, { ...scope, plan }, row, outcomeOf(read));
     // Only a post the network itself reported missing; a failed request must never wipe a whole channel's history.
-    if (read.kind === 'missing' && analyticsScheduleOf(manifest).purgeOnMissing) {
-      await purgeSnapshots(trx, workspaceId, row.destinationId);
-    }
+    if (read.kind === 'missing' && purgeOnMissing) missing.push(row.destinationId);
     if (settled === 'done') run.counts.done++;
     if (settled === 'transient') run.counts.retried++;
   }
+  await purgeSnapshots(trx, workspaceId, missing);
 }
 
 async function write(run: Run, channel: Channel, results: Results, apiVersion: string) {
