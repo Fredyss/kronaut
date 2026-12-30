@@ -28,7 +28,7 @@ export function proofProblem(error: unknown): string | null {
   // The page then asks for the proof, or says why none works, so there is nothing to add.
   if (codes.includes('proof_needed')) return null;
   if (codes.includes('passkey_refused')) return shell.reauth_passkey_failed();
-  if (codes.includes('incorrect')) return m.factor_proof_incorrect();
+  if (codes.includes('incorrect')) return m.account_password_or_code_incorrect();
   if (codes.includes('second_factor_needed')) return m.factor_needed();
   if (codes.includes('setup_link_needed')) return m.factor_right_over();
   return apiErrorMessage(errorCode(error));

@@ -71,7 +71,7 @@ const setupLinkRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/setup-link',
   component: lazyRouteComponent(
-    () => import('./routes/settings/settings-setup-link.tsx'),
+    () => import('./routes/settings/account-setup-link.tsx'),
     'SetupLinkPage',
   ),
 });
@@ -140,7 +140,7 @@ const secondFactorRoute = createRoute({
   validateSearch: ({ add }: Record<string, unknown>): { readonly add?: 'passkey' | 'app' } =>
     add === 'passkey' || add === 'app' ? { add } : {},
   component: lazyRouteComponent(
-    () => import('./routes/settings/settings-second-factor.tsx'),
+    () => import('./routes/settings/account-second-factor.tsx'),
     'SecondFactorPage',
   ),
 });

@@ -2171,7 +2171,7 @@
     },
     "/v1/auth/password": {
       "post": {
-        "description": "Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up an authenticator app. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.",
+        "description": "Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up a passkey or an authenticator app. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.",
         "operationId": "auth.password_reset",
         "requestBody": {
           "content": {
@@ -2770,7 +2770,7 @@
     },
     "/v1/auth/setup-link/open": {
       "post": {
-        "description": "Opens a session that may set up an authenticator app for 15 minutes. The link works once. 400 when it is used, expired, or older than a password or second factor change; 422 at `body.password` with `incorrect` for a wrong password, which counts like one at sign-in (429 with `Retry-After`).",
+        "description": "Opens a session that may set up a passkey or an authenticator app for 15 minutes. The link works once. 400 when it is used, expired, or older than a password or second factor change; 422 at `body.password` with `incorrect` for a wrong password, which counts like one at sign-in (429 with `Retry-After`).",
         "operationId": "auth.setup_link_open",
         "requestBody": {
           "content": {

@@ -162,7 +162,7 @@
 - **Budgets** (gzipped, CI `size-limit`):
   - shell + calendar ≤ 150 KB
   - shell message catalogs (en, sk, cs) lazy, ≤ 12 KB for en and ≤ 14 KB for sk and cs; en is preloaded
-  - each route catalog (per group and locale) ≤ 8 KB, except integrations ≤ 9 KB, which holds the keys, agents, their check and webhooks, and settings ≤ 12 KB, which holds the texts of most settings pages, the brand style among them; the second factor and passkeys have the group `account`, and the next page with many texts gets a group of its own too
+  - each route catalog (per group and locale) ≤ 8 KB, except integrations ≤ 9 KB, which holds the keys, agents, their check and webhooks, and settings ≤ 12 KB, which holds the texts of most settings pages, the brand style among them; the account page, the second factor and passkeys have the group `account`, and the next page with many texts gets a group of its own too
   - CSS ≤ 25 KB
   - route chunks ≤ 40 KB
   - editor ≤ 130 KB (preloaded on hover)

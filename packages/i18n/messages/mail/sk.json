@@ -52,7 +52,7 @@
   "factor_added_notice_expected": "Ak ste to boli vy, odložte si záložné kódy na bezpečné miesto. Budete ich potrebovať, ak stratíte telefón.",
   "factor_added_notice_unexpected": "Ak ste to neboli vy, vaše prihlásenie má v rukách niekto iný. Hneď sa ozvite správcovi tohto Kronautu.",
   "app_added_notice_subject": "K vášmu účtu Kronaut pribudla overovacia aplikácia",
-  "app_added_notice_body": "Do účtu Kronaut sa odteraz môžete prihlásiť aj heslom a kódom z overovacej aplikácie. Záložné kódy fungujú ďalej.",
+  "app_added_notice_body": "Do účtu Kronaut sa odteraz môžete prihlásiť aj heslom a kódom z overovacej aplikácie. Záložné kódy sa nezmenili.",
   "app_added_notice_expected": "Ak ste to boli vy, nemusíte robiť nič.",
   "app_added_notice_unexpected": "Ak ste to neboli vy, do vášho účtu sa vie dostať niekto iný. Hneď sa ozvite správcovi tohto Kronautu.",
   "factor_replaced_notice_subject": "Overovacia aplikácia vo vašom účte Kronaut sa zmenila",

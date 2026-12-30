@@ -1,4 +1,24 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Account_Display_NameInputs */
+/** @typedef {{}} Account_Name_FailedInputs */
+/** @typedef {{}} Account_Name_SavedInputs */
+/** @typedef {{}} Account_Not_SetInputs */
+/** @typedef {{}} Account_Page_TitleInputs */
+/** @typedef {{}} Account_Password_ChangeInputs */
+/** @typedef {{}} Account_Password_ChangedInputs */
+/** @typedef {{}} Account_Password_CurrentInputs */
+/** @typedef {{}} Account_Password_FailedInputs */
+/** @typedef {{}} Account_Password_IncorrectInputs */
+/** @typedef {{}} Account_Password_Or_Code_IncorrectInputs */
+/** @typedef {{}} Account_Password_RepeatInputs */
+/** @typedef {{}} Account_Password_Save_PasskeyInputs */
+/** @typedef {{}} Account_Preferences_TitleInputs */
+/** @typedef {{}} Account_Profile_TitleInputs */
+/** @typedef {{}} Account_SavingInputs */
+/** @typedef {{}} Account_ThemeInputs */
+/** @typedef {{}} Account_Theme_DarkInputs */
+/** @typedef {{}} Account_Theme_LightInputs */
+/** @typedef {{}} Account_Theme_SystemInputs */
 /** @typedef {{}} Factor_AppInputs */
 /** @typedef {{}} Factor_App_AbsentInputs */
 /** @typedef {{}} Factor_App_AddedInputs */
@@ -39,7 +59,6 @@
 /** @typedef {{}} Factor_Pick_App_HintInputs */
 /** @typedef {{}} Factor_Pick_PasskeyInputs */
 /** @typedef {{}} Factor_Pick_Passkey_HintInputs */
-/** @typedef {{}} Factor_Proof_IncorrectInputs */
 /** @typedef {{}} Factor_Prove_AppInputs */
 /** @typedef {{}} Factor_Prove_PasskeyInputs */
 /** @typedef {{}} Factor_Qr_LabelInputs */
@@ -95,6 +114,86 @@
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const account_display_name = /** @type {(inputs: Account_Display_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Meno`)
+};
+
+export const account_name_failed = /** @type {(inputs: Account_Name_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Meno sa neuložilo. Skúste to znova.`)
+};
+
+export const account_name_saved = /** @type {(inputs: Account_Name_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Meno je uložené.`)
+};
+
+export const account_not_set = /** @type {(inputs: Account_Not_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nenastavené`)
+};
+
+export const account_page_title = /** @type {(inputs: Account_Page_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Účet`)
+};
+
+export const account_password_change = /** @type {(inputs: Account_Password_ChangeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zmeniť heslo`)
+};
+
+export const account_password_changed = /** @type {(inputs: Account_Password_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Heslo je zmenené. Ostatné zariadenia boli odhlásené.`)
+};
+
+export const account_password_current = /** @type {(inputs: Account_Password_CurrentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súčasné heslo`)
+};
+
+export const account_password_failed = /** @type {(inputs: Account_Password_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Heslo sa nezmenilo. Skúste to znova.`)
+};
+
+export const account_password_incorrect = /** @type {(inputs: Account_Password_IncorrectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súčasné heslo nie je správne.`)
+};
+
+export const account_password_or_code_incorrect = /** @type {(inputs: Account_Password_Or_Code_IncorrectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súčasné heslo alebo kód nie je správny.`)
+};
+
+export const account_password_repeat = /** @type {(inputs: Account_Password_RepeatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zopakujte nové heslo`)
+};
+
+export const account_password_save_passkey = /** @type {(inputs: Account_Password_Save_PasskeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložiť s prístupovým kľúčom`)
+};
+
+export const account_preferences_title = /** @type {(inputs: Account_Preferences_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Predvoľby`)
+};
+
+export const account_profile_title = /** @type {(inputs: Account_Profile_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Profil`)
+};
+
+export const account_saving = /** @type {(inputs: Account_SavingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ukladá sa…`)
+};
+
+export const account_theme = /** @type {(inputs: Account_ThemeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vzhľad`)
+};
+
+export const account_theme_dark = /** @type {(inputs: Account_Theme_DarkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tmavý`)
+};
+
+export const account_theme_light = /** @type {(inputs: Account_Theme_LightInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Svetlý`)
+};
+
+export const account_theme_system = /** @type {(inputs: Account_Theme_SystemInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Podľa systému`)
+};
 
 export const factor_app = /** @type {(inputs: Factor_AppInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Overovacia aplikácia`)
@@ -177,7 +276,7 @@ export const factor_download = /** @type {(inputs: Factor_DownloadInputs) => Loc
 };
 
 export const factor_intro = /** @type {(inputs: Factor_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut si pri prihlásení vyžiada aj kód z aplikácie vo vašom telefóne. Pripravte si overovaciu aplikáciu. Potrvá to asi dve minúty.`)
+	return /** @type {LocalizedString} */ (`Pri prihlásení heslom si Kronaut vyžiada aj kód z aplikácie vo vašom telefóne. Pripravte si overovaciu aplikáciu. Potrvá to asi dve minúty.`)
 };
 
 export const factor_later = /** @type {(inputs: Factor_LaterInputs) => LocalizedString} */ () => {
@@ -258,10 +357,6 @@ export const factor_pick_passkey = /** @type {(inputs: Factor_Pick_PasskeyInputs
 
 export const factor_pick_passkey_hint = /** @type {(inputs: Factor_Pick_Passkey_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odtlačok, tvár alebo PIN vášho zariadenia. Na falošnej stránke ho z vás nikto nevyláka.`)
-};
-
-export const factor_proof_incorrect = /** @type {(inputs: Factor_Proof_IncorrectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Heslo alebo kód nie sú správne.`)
 };
 
 export const factor_prove_app = /** @type {(inputs: Factor_Prove_AppInputs) => LocalizedString} */ () => {

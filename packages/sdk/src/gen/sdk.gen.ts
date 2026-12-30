@@ -262,7 +262,7 @@ export const authPasskeyRemove = <ThrowOnError extends boolean = true>(options: 
 /**
  * Set a new password with a one-time link
  *
- * Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up an authenticator app. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.
+ * Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up a passkey or an authenticator app. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.
  */
 export const authPasswordReset = <ThrowOnError extends boolean = true>(options: Options<AuthPasswordResetData, ThrowOnError>): RequestResult<AuthPasswordResetResponses, AuthPasswordResetErrors, ThrowOnError> => (options.client ?? client).post<AuthPasswordResetResponses, AuthPasswordResetErrors, ThrowOnError>({
     url: '/v1/auth/password',
@@ -348,7 +348,7 @@ export const authSetupLink = <ThrowOnError extends boolean = true>(options?: Opt
 /**
  * Open a setup link with the password
  *
- * Opens a session that may set up an authenticator app for 15 minutes. The link works once. 400 when it is used, expired, or older than a password or second factor change; 422 at `body.password` with `incorrect` for a wrong password, which counts like one at sign-in (429 with `Retry-After`).
+ * Opens a session that may set up a passkey or an authenticator app for 15 minutes. The link works once. 400 when it is used, expired, or older than a password or second factor change; 422 at `body.password` with `incorrect` for a wrong password, which counts like one at sign-in (429 with `Retry-After`).
  */
 export const authSetupLinkOpen = <ThrowOnError extends boolean = true>(options: Options<AuthSetupLinkOpenData, ThrowOnError>): RequestResult<AuthSetupLinkOpenResponses, AuthSetupLinkOpenErrors, ThrowOnError> => (options.client ?? client).post<AuthSetupLinkOpenResponses, AuthSetupLinkOpenErrors, ThrowOnError>({
     url: '/v1/auth/setup-link/open',

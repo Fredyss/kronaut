@@ -86,7 +86,7 @@ import * as __paraglideRegistry from "../registry.js"
 
 
 export const app_added_notice_body = /** @type {(inputs: App_Added_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes still work.`)
+	return /** @type {LocalizedString} */ (`You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes stay the same.`)
 };
 
 export const app_added_notice_expected = /** @type {(inputs: App_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {

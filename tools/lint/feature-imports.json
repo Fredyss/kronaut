@@ -408,6 +408,7 @@
   "web/pages/post-page -> views/comments/comment-queries.ts",
   "web/pages/post-page -> views/comments/post-comments.tsx",
   "web/pages/post-page -> views/evergreen/section.tsx",
+  "web/pages/settings -> i18n/account.ts",
   "web/pages/settings -> i18n/settings.ts",
   "web/pages/settings -> lists/second-factor/second-factor-card.tsx",
   "web/pages/settings -> lists/system/provider-apps/network-menu.tsx",

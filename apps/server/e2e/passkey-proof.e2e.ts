@@ -1,5 +1,5 @@
+import * as accountEn from '@kronaut/i18n/account/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
-import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import * as workspaceEn from '@kronaut/i18n/workspace/messages/en';
 import { expect, type Page, test } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
@@ -62,11 +62,11 @@ test('confirms with a passkey, and sets a new password without the old one (AUTH
 
   await page.goto(appUrl('/settings/account'));
   const card = page.getByRole('region', { name: en.login_password({}) });
-  await card.getByRole('button', { name: settingsEn.settings_password_change({}) }).click();
-  await expect(card.getByLabel(settingsEn.settings_password_current({}))).toHaveCount(0);
+  await card.getByRole('button', { name: accountEn.account_password_change({}) }).click();
+  await expect(card.getByLabel(accountEn.account_password_current({}))).toHaveCount(0);
   await card.getByLabel(en.reset_password({}), { exact: true }).fill(NEXT_PASSWORD);
-  await card.getByLabel(settingsEn.settings_password_repeat({})).fill(NEXT_PASSWORD);
-  await card.getByRole('button', { name: settingsEn.settings_password_save_passkey({}) }).click();
-  await expect(page.getByText(settingsEn.settings_password_changed({}))).toBeVisible();
+  await card.getByLabel(accountEn.account_password_repeat({})).fill(NEXT_PASSWORD);
+  await card.getByRole('button', { name: accountEn.account_password_save_passkey({}) }).click();
+  await expect(page.getByText(accountEn.account_password_changed({}))).toBeVisible();
   await expect(page.getByRole('button', { name: KEYED_PERSON.name })).toBeVisible();
 });

@@ -52,7 +52,7 @@
   "factor_added_notice_expected": "Pokud jste to byli vy, uložte si záložní kódy na bezpečné místo. Budete je potřebovat, když ztratíte telefon.",
   "factor_added_notice_unexpected": "Pokud jste to nebyli vy, má vaše přihlášení v rukou někdo jiný. Hned se ozvěte správci tohoto Kronautu.",
   "app_added_notice_subject": "K vašemu účtu Kronaut přibyla ověřovací aplikace",
-  "app_added_notice_body": "Do účtu Kronaut se teď můžete přihlásit i heslem a kódem z ověřovací aplikace. Záložní kódy fungují dál.",
+  "app_added_notice_body": "Do účtu Kronaut se teď můžete přihlásit i heslem a kódem z ověřovací aplikace. Záložní kódy se nezměnily.",
   "app_added_notice_expected": "Pokud jste to byli vy, nemusíte dělat nic.",
   "app_added_notice_unexpected": "Pokud jste to nebyli vy, do vašeho účtu se umí dostat někdo jiný. Hned se ozvěte správci tohoto Kronautu.",
   "factor_replaced_notice_subject": "Ověřovací aplikace ve vašem účtu Kronaut se změnila",

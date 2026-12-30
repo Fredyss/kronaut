@@ -86,7 +86,7 @@ import * as __paraglideRegistry from "../registry.js"
 
 
 export const app_added_notice_body = /** @type {(inputs: App_Added_Notice_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Do účtu Kronaut sa odteraz môžete prihlásiť aj heslom a kódom z overovacej aplikácie. Záložné kódy fungujú ďalej.`)
+	return /** @type {LocalizedString} */ (`Do účtu Kronaut sa odteraz môžete prihlásiť aj heslom a kódom z overovacej aplikácie. Záložné kódy sa nezmenili.`)
 };
 
 export const app_added_notice_expected = /** @type {(inputs: App_Added_Notice_ExpectedInputs) => LocalizedString} */ () => {

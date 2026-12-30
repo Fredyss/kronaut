@@ -50,7 +50,7 @@
   "factor_added_notice_expected": "If you did this, keep your recovery codes in a safe place. You need one if you lose your phone.",
   "factor_added_notice_unexpected": "If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away.",
   "app_added_notice_subject": "An authenticator app was added to your Kronaut account",
-  "app_added_notice_body": "You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes still work.",
+  "app_added_notice_body": "You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes stay the same.",
   "app_added_notice_expected": "If you did this, you don't need to do anything.",
   "app_added_notice_unexpected": "If it wasn't you, someone else can get into your account. Tell the person who runs this Kronaut right away.",
   "factor_replaced_notice_subject": "The authenticator app on your Kronaut account was replaced",

@@ -90,7 +90,7 @@ import * as __cs from "./cs.js"
 /**
 * | output |
 * | --- |
-* | "You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes still work." |
+* | "You can now also sign in to your Kronaut account with your password and a code from an authenticator app. Your recovery codes stay the same." |
 *
 * @param {App_Added_Notice_BodyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

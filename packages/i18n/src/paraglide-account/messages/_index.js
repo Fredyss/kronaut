@@ -1,6 +1,26 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Account_Display_NameInputs */
+/** @typedef {{}} Account_Name_FailedInputs */
+/** @typedef {{}} Account_Name_SavedInputs */
+/** @typedef {{}} Account_Not_SetInputs */
+/** @typedef {{}} Account_Page_TitleInputs */
+/** @typedef {{}} Account_Password_ChangeInputs */
+/** @typedef {{}} Account_Password_ChangedInputs */
+/** @typedef {{}} Account_Password_CurrentInputs */
+/** @typedef {{}} Account_Password_FailedInputs */
+/** @typedef {{}} Account_Password_IncorrectInputs */
+/** @typedef {{}} Account_Password_Or_Code_IncorrectInputs */
+/** @typedef {{}} Account_Password_RepeatInputs */
+/** @typedef {{}} Account_Password_Save_PasskeyInputs */
+/** @typedef {{}} Account_Preferences_TitleInputs */
+/** @typedef {{}} Account_Profile_TitleInputs */
+/** @typedef {{}} Account_SavingInputs */
+/** @typedef {{}} Account_ThemeInputs */
+/** @typedef {{}} Account_Theme_DarkInputs */
+/** @typedef {{}} Account_Theme_LightInputs */
+/** @typedef {{}} Account_Theme_SystemInputs */
 /** @typedef {{}} Factor_AppInputs */
 /** @typedef {{}} Factor_App_AbsentInputs */
 /** @typedef {{}} Factor_App_AddedInputs */
@@ -41,7 +61,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Pick_App_HintInputs */
 /** @typedef {{}} Factor_Pick_PasskeyInputs */
 /** @typedef {{}} Factor_Pick_Passkey_HintInputs */
-/** @typedef {{}} Factor_Proof_IncorrectInputs */
 /** @typedef {{}} Factor_Prove_AppInputs */
 /** @typedef {{}} Factor_Prove_PasskeyInputs */
 /** @typedef {{}} Factor_Qr_LabelInputs */
@@ -98,6 +117,306 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | output |
+* | --- |
+* | "Name" |
+*
+* @param {Account_Display_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_display_name = /** @type {((inputs?: Account_Display_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Display_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_display_name(inputs)
+	if (locale === "cs") return __cs.account_display_name(inputs)
+	return __en.account_display_name(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your name wasn't saved. Try again." |
+*
+* @param {Account_Name_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_name_failed = /** @type {((inputs?: Account_Name_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Name_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_name_failed(inputs)
+	if (locale === "cs") return __cs.account_name_failed(inputs)
+	return __en.account_name_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Name saved." |
+*
+* @param {Account_Name_SavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_name_saved = /** @type {((inputs?: Account_Name_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Name_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_name_saved(inputs)
+	if (locale === "cs") return __cs.account_name_saved(inputs)
+	return __en.account_name_saved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not set" |
+*
+* @param {Account_Not_SetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_not_set = /** @type {((inputs?: Account_Not_SetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Not_SetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_not_set(inputs)
+	if (locale === "cs") return __cs.account_not_set(inputs)
+	return __en.account_not_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Account" |
+*
+* @param {Account_Page_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_page_title = /** @type {((inputs?: Account_Page_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Page_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_page_title(inputs)
+	if (locale === "cs") return __cs.account_page_title(inputs)
+	return __en.account_page_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Change password" |
+*
+* @param {Account_Password_ChangeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_change = /** @type {((inputs?: Account_Password_ChangeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_ChangeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_change(inputs)
+	if (locale === "cs") return __cs.account_password_change(inputs)
+	return __en.account_password_change(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Password changed. Other devices were signed out." |
+*
+* @param {Account_Password_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_changed = /** @type {((inputs?: Account_Password_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_changed(inputs)
+	if (locale === "cs") return __cs.account_password_changed(inputs)
+	return __en.account_password_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Current password" |
+*
+* @param {Account_Password_CurrentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_current = /** @type {((inputs?: Account_Password_CurrentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_CurrentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_current(inputs)
+	if (locale === "cs") return __cs.account_password_current(inputs)
+	return __en.account_password_current(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your password wasn't changed. Try again." |
+*
+* @param {Account_Password_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_failed = /** @type {((inputs?: Account_Password_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_failed(inputs)
+	if (locale === "cs") return __cs.account_password_failed(inputs)
+	return __en.account_password_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The current password is incorrect." |
+*
+* @param {Account_Password_IncorrectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_incorrect = /** @type {((inputs?: Account_Password_IncorrectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_IncorrectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_incorrect(inputs)
+	if (locale === "cs") return __cs.account_password_incorrect(inputs)
+	return __en.account_password_incorrect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The current password or the code is incorrect." |
+*
+* @param {Account_Password_Or_Code_IncorrectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_or_code_incorrect = /** @type {((inputs?: Account_Password_Or_Code_IncorrectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_Or_Code_IncorrectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_or_code_incorrect(inputs)
+	if (locale === "cs") return __cs.account_password_or_code_incorrect(inputs)
+	return __en.account_password_or_code_incorrect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Repeat new password" |
+*
+* @param {Account_Password_RepeatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_repeat = /** @type {((inputs?: Account_Password_RepeatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_RepeatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_repeat(inputs)
+	if (locale === "cs") return __cs.account_password_repeat(inputs)
+	return __en.account_password_repeat(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save with a passkey" |
+*
+* @param {Account_Password_Save_PasskeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_save_passkey = /** @type {((inputs?: Account_Password_Save_PasskeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_Save_PasskeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_save_passkey(inputs)
+	if (locale === "cs") return __cs.account_password_save_passkey(inputs)
+	return __en.account_password_save_passkey(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Preferences" |
+*
+* @param {Account_Preferences_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_preferences_title = /** @type {((inputs?: Account_Preferences_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Preferences_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_preferences_title(inputs)
+	if (locale === "cs") return __cs.account_preferences_title(inputs)
+	return __en.account_preferences_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Profile" |
+*
+* @param {Account_Profile_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_profile_title = /** @type {((inputs?: Account_Profile_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Profile_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_profile_title(inputs)
+	if (locale === "cs") return __cs.account_profile_title(inputs)
+	return __en.account_profile_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Saving…" |
+*
+* @param {Account_SavingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_saving = /** @type {((inputs?: Account_SavingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_SavingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_saving(inputs)
+	if (locale === "cs") return __cs.account_saving(inputs)
+	return __en.account_saving(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Theme" |
+*
+* @param {Account_ThemeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_theme = /** @type {((inputs?: Account_ThemeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_ThemeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_theme(inputs)
+	if (locale === "cs") return __cs.account_theme(inputs)
+	return __en.account_theme(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Dark" |
+*
+* @param {Account_Theme_DarkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_theme_dark = /** @type {((inputs?: Account_Theme_DarkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Theme_DarkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_theme_dark(inputs)
+	if (locale === "cs") return __cs.account_theme_dark(inputs)
+	return __en.account_theme_dark(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Light" |
+*
+* @param {Account_Theme_LightInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_theme_light = /** @type {((inputs?: Account_Theme_LightInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Theme_LightInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_theme_light(inputs)
+	if (locale === "cs") return __cs.account_theme_light(inputs)
+	return __en.account_theme_light(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "System" |
+*
+* @param {Account_Theme_SystemInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_theme_system = /** @type {((inputs?: Account_Theme_SystemInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Theme_SystemInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_theme_system(inputs)
+	if (locale === "cs") return __cs.account_theme_system(inputs)
+	return __en.account_theme_system(inputs)
+});
 /**
 * | output |
 * | --- |
@@ -387,7 +706,7 @@ export const factor_download = /** @type {((inputs?: Factor_DownloadInputs, opti
 /**
 * | output |
 * | --- |
-* | "Kronaut will ask for a code from an app on your phone when you sign in. Have an authenticator app ready. It takes about two minutes." |
+* | "Kronaut will ask for a code from an app on your phone when you sign in with your password. Have an authenticator app ready. It takes about two minutes." |
 *
 * @param {Factor_IntroInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -698,21 +1017,6 @@ export const factor_pick_passkey_hint = /** @type {((inputs?: Factor_Pick_Passke
 	if (locale === "sk") return __sk.factor_pick_passkey_hint(inputs)
 	if (locale === "cs") return __cs.factor_pick_passkey_hint(inputs)
 	return __en.factor_pick_passkey_hint(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The password or the code is incorrect." |
-*
-* @param {Factor_Proof_IncorrectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const factor_proof_incorrect = /** @type {((inputs?: Factor_Proof_IncorrectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Proof_IncorrectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.factor_proof_incorrect(inputs)
-	if (locale === "cs") return __cs.factor_proof_incorrect(inputs)
-	return __en.factor_proof_incorrect(inputs)
 });
 /**
 * | output |

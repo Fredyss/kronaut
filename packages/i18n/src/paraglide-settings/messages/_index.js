@@ -38,7 +38,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Brands_TitleInputs */
 /** @typedef {{}} Settings_ConflictInputs */
 /** @typedef {{}} Settings_DefaultsInputs */
-/** @typedef {{}} Settings_Display_NameInputs */
 /** @typedef {{}} Settings_Email_ApprovalsInputs */
 /** @typedef {{}} Settings_Email_Approvals_HintInputs */
 /** @typedef {{}} Settings_Email_ChannelsInputs */
@@ -145,23 +144,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Groups_IntroInputs */
 /** @typedef {{}} Settings_Groups_TitleInputs */
 /** @typedef {{}} Settings_In_App_NoteInputs */
-/** @typedef {{}} Settings_Name_FailedInputs */
-/** @typedef {{}} Settings_Name_SavedInputs */
 /** @typedef {{}} Settings_Nav_LabelInputs */
 /** @typedef {{}} Settings_Networks_NavInputs */
 /** @typedef {{}} Settings_Not_RequiredInputs */
-/** @typedef {{}} Settings_Not_SetInputs */
-/** @typedef {{}} Settings_Password_ChangeInputs */
-/** @typedef {{}} Settings_Password_ChangedInputs */
-/** @typedef {{}} Settings_Password_CurrentInputs */
-/** @typedef {{}} Settings_Password_FailedInputs */
-/** @typedef {{}} Settings_Password_IncorrectInputs */
-/** @typedef {{}} Settings_Password_Or_Code_IncorrectInputs */
-/** @typedef {{}} Settings_Password_RepeatInputs */
-/** @typedef {{}} Settings_Password_Save_PasskeyInputs */
 /** @typedef {{}} Settings_Policy_TitleInputs */
-/** @typedef {{}} Settings_Preferences_TitleInputs */
-/** @typedef {{}} Settings_Profile_TitleInputs */
 /** @typedef {{}} Settings_Provider_Guides_HintInputs */
 /** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
@@ -350,7 +336,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Tags_EmptyInputs */
 /** @typedef {{}} Settings_Tags_IntroInputs */
 /** @typedef {{}} Settings_Tags_TitleInputs */
-/** @typedef {{}} Settings_ThemeInputs */
 /** @typedef {{}} Settings_ToleranceInputs */
 /** @typedef {{}} Settings_Webhooks_NavInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Active_NoteInputs */
@@ -402,9 +387,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Workspace_Apps_Status_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_TitleInputs */
 /** @typedef {{}} Settings_Workspace_Data_NavInputs */
-/** @typedef {{}} Theme_Option_DarkInputs */
-/** @typedef {{}} Theme_Option_LightInputs */
-/** @typedef {{}} Theme_Option_SystemInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
@@ -964,21 +946,6 @@ export const settings_defaults = /** @type {((inputs?: Settings_DefaultsInputs, 
 	if (locale === "sk") return __sk.settings_defaults(inputs)
 	if (locale === "cs") return __cs.settings_defaults(inputs)
 	return __en.settings_defaults(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Name" |
-*
-* @param {Settings_Display_NameInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_display_name = /** @type {((inputs?: Settings_Display_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Display_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_display_name(inputs)
-	if (locale === "cs") return __cs.settings_display_name(inputs)
-	return __en.settings_display_name(inputs)
 });
 /**
 * | output |
@@ -2582,36 +2549,6 @@ export const settings_in_app_note = /** @type {((inputs?: Settings_In_App_NoteIn
 /**
 * | output |
 * | --- |
-* | "Your name wasn't saved. Try again." |
-*
-* @param {Settings_Name_FailedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_name_failed = /** @type {((inputs?: Settings_Name_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Name_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_name_failed(inputs)
-	if (locale === "cs") return __cs.settings_name_failed(inputs)
-	return __en.settings_name_failed(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Name saved." |
-*
-* @param {Settings_Name_SavedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_name_saved = /** @type {((inputs?: Settings_Name_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Name_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_name_saved(inputs)
-	if (locale === "cs") return __cs.settings_name_saved(inputs)
-	return __en.settings_name_saved(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Settings sections" |
 *
 * @param {Settings_Nav_LabelInputs} inputs
@@ -2657,141 +2594,6 @@ export const settings_not_required = /** @type {((inputs?: Settings_Not_Required
 /**
 * | output |
 * | --- |
-* | "Not set" |
-*
-* @param {Settings_Not_SetInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_not_set = /** @type {((inputs?: Settings_Not_SetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Not_SetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_not_set(inputs)
-	if (locale === "cs") return __cs.settings_not_set(inputs)
-	return __en.settings_not_set(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Change password" |
-*
-* @param {Settings_Password_ChangeInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_change = /** @type {((inputs?: Settings_Password_ChangeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_ChangeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_change(inputs)
-	if (locale === "cs") return __cs.settings_password_change(inputs)
-	return __en.settings_password_change(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Password changed. Other devices were signed out." |
-*
-* @param {Settings_Password_ChangedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_changed = /** @type {((inputs?: Settings_Password_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_changed(inputs)
-	if (locale === "cs") return __cs.settings_password_changed(inputs)
-	return __en.settings_password_changed(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Current password" |
-*
-* @param {Settings_Password_CurrentInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_current = /** @type {((inputs?: Settings_Password_CurrentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_CurrentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_current(inputs)
-	if (locale === "cs") return __cs.settings_password_current(inputs)
-	return __en.settings_password_current(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Your password wasn't changed. Try again." |
-*
-* @param {Settings_Password_FailedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_failed = /** @type {((inputs?: Settings_Password_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_failed(inputs)
-	if (locale === "cs") return __cs.settings_password_failed(inputs)
-	return __en.settings_password_failed(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The current password is incorrect." |
-*
-* @param {Settings_Password_IncorrectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_incorrect = /** @type {((inputs?: Settings_Password_IncorrectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_IncorrectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_incorrect(inputs)
-	if (locale === "cs") return __cs.settings_password_incorrect(inputs)
-	return __en.settings_password_incorrect(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The current password or the code is incorrect." |
-*
-* @param {Settings_Password_Or_Code_IncorrectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_or_code_incorrect = /** @type {((inputs?: Settings_Password_Or_Code_IncorrectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_Or_Code_IncorrectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_or_code_incorrect(inputs)
-	if (locale === "cs") return __cs.settings_password_or_code_incorrect(inputs)
-	return __en.settings_password_or_code_incorrect(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Repeat new password" |
-*
-* @param {Settings_Password_RepeatInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_repeat = /** @type {((inputs?: Settings_Password_RepeatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_RepeatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_repeat(inputs)
-	if (locale === "cs") return __cs.settings_password_repeat(inputs)
-	return __en.settings_password_repeat(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Save with a passkey" |
-*
-* @param {Settings_Password_Save_PasskeyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_save_passkey = /** @type {((inputs?: Settings_Password_Save_PasskeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_Save_PasskeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_save_passkey(inputs)
-	if (locale === "cs") return __cs.settings_password_save_passkey(inputs)
-	return __en.settings_password_save_passkey(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Approval rules" |
 *
 * @param {Settings_Policy_TitleInputs} inputs
@@ -2803,36 +2605,6 @@ export const settings_policy_title = /** @type {((inputs?: Settings_Policy_Title
 	if (locale === "sk") return __sk.settings_policy_title(inputs)
 	if (locale === "cs") return __cs.settings_policy_title(inputs)
 	return __en.settings_policy_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Preferences" |
-*
-* @param {Settings_Preferences_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_preferences_title = /** @type {((inputs?: Settings_Preferences_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Preferences_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_preferences_title(inputs)
-	if (locale === "cs") return __cs.settings_preferences_title(inputs)
-	return __en.settings_preferences_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Profile" |
-*
-* @param {Settings_Profile_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_profile_title = /** @type {((inputs?: Settings_Profile_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Profile_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_profile_title(inputs)
-	if (locale === "cs") return __cs.settings_profile_title(inputs)
-	return __en.settings_profile_title(inputs)
 });
 /**
 * | output |
@@ -5671,21 +5443,6 @@ export const settings_tags_title = /** @type {((inputs?: Settings_Tags_TitleInpu
 /**
 * | output |
 * | --- |
-* | "Theme" |
-*
-* @param {Settings_ThemeInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_theme = /** @type {((inputs?: Settings_ThemeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_ThemeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_theme(inputs)
-	if (locale === "cs") return __cs.settings_theme(inputs)
-	return __en.settings_theme(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Allowed shift after approval (minutes)" |
 *
 * @param {Settings_ToleranceInputs} inputs
@@ -6447,49 +6204,4 @@ export const settings_workspace_data_nav = /** @type {((inputs?: Settings_Worksp
 	if (locale === "sk") return __sk.settings_workspace_data_nav(inputs)
 	if (locale === "cs") return __cs.settings_workspace_data_nav(inputs)
 	return __en.settings_workspace_data_nav(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Dark" |
-*
-* @param {Theme_Option_DarkInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const theme_option_dark = /** @type {((inputs?: Theme_Option_DarkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Theme_Option_DarkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.theme_option_dark(inputs)
-	if (locale === "cs") return __cs.theme_option_dark(inputs)
-	return __en.theme_option_dark(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Light" |
-*
-* @param {Theme_Option_LightInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const theme_option_light = /** @type {((inputs?: Theme_Option_LightInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Theme_Option_LightInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.theme_option_light(inputs)
-	if (locale === "cs") return __cs.theme_option_light(inputs)
-	return __en.theme_option_light(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "System" |
-*
-* @param {Theme_Option_SystemInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const theme_option_system = /** @type {((inputs?: Theme_Option_SystemInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Theme_Option_SystemInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.theme_option_system(inputs)
-	if (locale === "cs") return __cs.theme_option_system(inputs)
-	return __en.theme_option_system(inputs)
 });
