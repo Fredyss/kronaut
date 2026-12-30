@@ -4,7 +4,7 @@
 - **Date:** 2026-12-30
 - **Deciders:** Frederik Schlentc
 - **Area:** Tenancy & data
-- **Amends:** [ADR-0020](0020-restore-quarantine-and-instance-fencing.md) (clearing also waits after a restore)
+- **Amends:** [ADR-0020](0020-restore-quarantine-and-instance-fencing.md) (clearing also waits after a restore), [ADR-0056](0056-least-privilege-global-tables-third-revision.md) (`sweep_media_gc` also returns cleared videos)
 - **Enforced by:** nothing yet. Planned with the build ([PRD-020](../specs/PRD-020-storage-after-publishing.md)): database tests for every row of its outcome table, and a structure rule that only one module decides whether an original is available.
 
 ## Decision
@@ -13,11 +13,13 @@ A workspace can let Kronaut delete the original of a video some days after every
 
 - **Off until someone turns it on.** Only an owner or admin does, in a signed-in session with recent authentication, for the whole workspace. They choose 1 to 365 days; 30 is filled in. No key or agent changes the setting.
 - **Cleared is final.** Kronaut doesn't fetch a video back from a network and never says it can. Until then every member who may see the video can download it.
-- **Only when nothing needs it.** The video was published at least once, and in every post that uses it, each destination is published or canceled. No draft, evergreen post or unfinished series uses it. The rule is checked again under a lock right before the original goes.
-- **The wait is never cut short.** It starts when Kronaut sees that nothing needs the video any more, and starts again in full whenever something did in between: a draft, an evergreen mark, a series, a "Keep", another upload, the setting being off. Kronaut looks once a day, so the wait can be up to a day longer, never shorter. After any change of the setting, nothing is cleared for 24 hours.
+- **Only when nothing needs it.** This very video went out at least once; that another video of the same post did isn't enough. In every post that uses it, each destination is published or canceled. No draft, evergreen post or unfinished series uses it, and its thumbnail can be read.
+- **Decided under a lock.** The rule is checked again right before the original goes, and whatever can change the answer, the setting and a withdrawn copy included, takes the same lock.
+- **The wait is never cut short.** It starts when Kronaut sees that nothing needs the video any more, and starts again in full whenever something needed it in between, however briefly, or clearing was off. Kronaut looks once a day, so the wait can be up to a day longer, never shorter. After any change of the setting, nothing is cleared for 24 hours.
 - **A person can keep a video.** A kept one is never cleared.
 - **With cold storage required, a confirmed copy is needed too** ([ADR-0125](0125-a-program-copies-published-posts-to-the-customers-disk.md)). The days alone are then never enough.
 - **A cleared video can't be published again.** A post that uses one can be edited as a draft. Scheduling it, asking for approval and marking it evergreen are refused until someone adds the video again.
+- **A deleted video is cleaned up whether it was cleared or not.** ADR-0056 limits `sweep_media_gc` to deleted media whose original is still there. From now on it returns every media asset deleted over 30 days ago, so a cleared video's row and thumbnail go too. It still returns ids only.
 - **Videos only.** An image has no thumbnail of its own today, and it is small.
 - **After a restore, clearing waits for a person.** A backup doesn't know which videos were marked "Keep" or whether clearing was turned off after it was made. So in every workspace it stops until an owner or admin confirms it, and then every wait starts again. Nothing is cleared while publishing is paused either.
 
@@ -38,6 +40,7 @@ Deleting can't be undone, so the rules for it have to be fixed here and not in a
 ## Consequences
 
 - Backups made before the clearing still hold the original until they rotate out, about a month with the default settings.
+- A video that was planned but never went out is never cleared, for example when its channel was canceled.
 - One destination that failed and that nobody retries or cancels keeps its video. The settings page lists what is held back and why.
 
 ## Revisit when
