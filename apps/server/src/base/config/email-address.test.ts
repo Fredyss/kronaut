@@ -3,6 +3,7 @@ import { normalizeEmail, storedSpellings } from './email-address.ts';
 
 const TWO_PART_CAPITALS = ['J\u030C', 'H\u0331', 'T\u0308', 'W\u030A', 'Y\u030A'];
 
+const GREEK = /\p{Script=Greek}/u;
 const MARKS = Array.from({ length: 0x70 }, (_, index) => String.fromCodePoint(0x300 + index));
 
 function capitals(): string[] {
@@ -12,9 +13,29 @@ function capitals(): string[] {
   return all.filter((letter) => letter.toLowerCase() !== letter);
 }
 
+function before(email: string): string {
+  return email.trim().normalize('NFC').toLowerCase();
+}
+
+function isFound(email: string): boolean {
+  const [now, stored] = [normalizeEmail(email), before(email)];
+  return now === stored || storedSpellings(now).includes(stored);
+}
+
+// Hangul is left out: it has no capitals, and its syllables never change.
+function lettersAndMarks() {
+  const all = Array.from({ length: 0x30000 }, (_, code) =>
+    code >= 0xac00 && code < 0xe000 ? '' : String.fromCodePoint(code),
+  ).filter((letter) => /^\p{L}$/u.test(letter));
+  const letters = all.filter(
+    (letter) => letter.toLowerCase() !== letter || letter.toUpperCase() !== letter,
+  );
+  const marks = new Set(all.flatMap((letter) => letter.normalize('NFD').match(/\p{M}/gu) ?? []));
+  return { letters, marks: [...marks] };
+}
+
 describe('normalizeEmail', () => {
   it('gives every capital with every mark a spelling that stays, and keeps those that stayed before', () => {
-    const before = (email: string) => email.normalize('NFC').toLowerCase();
     const wrong = capitals().flatMap((letter) =>
       ['', ...MARKS]
         .map((mark) => `${letter}${mark}@example.test`)
@@ -71,11 +92,31 @@ describe('storedSpellings', () => {
     ]);
   });
 
-  it.each(TWO_PART_CAPITALS)('finds an account that was stored with %s in two parts', (letter) => {
-    for (const address of [`${letter}ana@example.test`, `jan@${letter}ana.test`]) {
-      const stored = address.normalize('NFC').toLowerCase();
-      expect(storedSpellings(normalizeEmail(stored))).toContain(stored);
-    }
+  it('finds what was stored before for every letter with every mark, however it was typed', () => {
+    const { letters, marks } = lettersAndMarks();
+    const missed = letters.flatMap((letter) =>
+      ['', ...marks].flatMap((mark) =>
+        (GREEK.test(letter) ? [mark, `${mark}\u0345`] : [mark])
+          .map((ending) => `${letter}${ending}@example.test`)
+          .filter((email) => !isFound(email)),
+      ),
+    );
+    expect(letters.length).toBeGreaterThan(2_000);
+    expect(marks.length).toBeGreaterThan(50);
+    expect(missed).toEqual([]);
+  });
+
+  it('finds such letters in the domain, and beside the same letter in one part', () => {
+    const missed = TWO_PART_CAPITALS.flatMap((letter) => [
+      `jan@${letter}ana.test`,
+      `${letter}a${letter.toLowerCase().normalize('NFC')}@example.test`,
+    ]).filter((email) => !isFound(email));
+    expect(missed).toEqual([]);
+  });
+
+  it('gives a short list for an address full of such letters', () => {
+    const email = normalizeEmail(`${'\u01F0'.repeat(200)}@žilina.test`);
+    expect(storedSpellings(email).length).toBeLessThanOrEqual(32);
   });
 
   it.each([

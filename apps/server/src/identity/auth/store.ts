@@ -22,13 +22,12 @@ interface PasswordChange {
 }
 
 export async function lookupLogin(trx: TenantDb, email: string, rpId: string) {
-  for (const spelling of storedSpellings(email)) {
-    const result = await sql<LoginRow>`
-      select * from auth_login_lookup(${spelling}, ${rpId})
-    `.execute(trx);
-    if (result.rows[0] !== undefined) return result.rows[0];
-  }
-  return undefined;
+  const result = await sql<LoginRow>`
+    select login.* from unnest(${storedSpellings(email)}::text[]) with ordinality as spelling (email, place),
+      lateral auth_login_lookup(spelling.email, ${rpId}) as login
+     order by spelling.place limit 1
+  `.execute(trx);
+  return result.rows[0];
 }
 
 export async function readUserWorkspaces(trx: TenantDb, userId: string) {

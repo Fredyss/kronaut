@@ -219,6 +219,8 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
   it.each([
     ['jan@čadca.test', 'jan@čadca.test'],
     ['T\u0308ana@example.test', 't\u0308ana@example.test'],
+    ['MA\u03AA\u0301OS@example.test', 'ma\u03CA\u0301os@example.test'],
+    ['J\u030Ca\u01F0@example.test', 'j\u030Ca\u01F0@example.test'],
   ])(
     'finds the account of %s that was stored before addresses had one spelling',
     async (typed, stored) => {

@@ -1,6 +1,7 @@
 import { domainToASCII, domainToUnicode } from 'node:url';
 
 export const EMAIL_MAX_LENGTH = 320;
+const SPELLINGS_MAX = 16;
 
 function splitAddress(email: string): readonly [name: string, domain: string] {
   const at = email.lastIndexOf('@');
@@ -20,17 +21,28 @@ export function normalizeEmail(email: string): string {
   return domain === '' ? small : `${name}@${technicalDomain(domain)}`;
 }
 
-function twoPart(text: string): string {
-  return text.replace(/[ẖẗẘẙǰ]/g, (letter) => letter.normalize('NFD'));
+// Before, NFC ran only ahead of the small letters. A capital that has no character with all its marks then left some of them apart.
+function writtenBefore(letter: string): string {
+  const [base = '', ...marks] = letter.normalize('NFD');
+  const before = [base.toUpperCase(), ...marks].join('').normalize('NFC').toLowerCase();
+  return before.normalize('NFC') === letter ? before : letter;
+}
+
+function spellingsOf(text: string): readonly string[] {
+  let all = [''];
+  for (const letter of text.match(/\P{M}\p{M}*|^\p{M}+/gu) ?? []) {
+    const before = writtenBefore(letter);
+    const ways = before === letter || all.length >= SPELLINGS_MAX ? [letter] : [letter, before];
+    all = all.flatMap((start) => ways.map((way) => start + way));
+  }
+  return all;
 }
 
 // Accounts made before normalizeEmail did all of this are stored in one of the other spellings.
 export function storedSpellings(normalized: string): readonly string[] {
-  const [name, domain] = splitAddress(normalized);
-  if (domain === '') return [normalized];
+  const [, domain] = splitAddress(normalized);
   const readable = domainToUnicode(domain);
-  const domains = technicalDomain(readable) === domain ? [domain, readable] : [domain];
-  const hosts = domains.flatMap((host) => [host, twoPart(host)]);
-  const names = [name, twoPart(name)];
-  return [...new Set(hosts.flatMap((host) => names.map((local) => `${local}@${host}`)))];
+  if (domain === '' || technicalDomain(readable) !== domain) return spellingsOf(normalized);
+  const name = normalized.slice(0, -domain.length);
+  return [...new Set([domain, readable].flatMap((host) => spellingsOf(name + host)))];
 }

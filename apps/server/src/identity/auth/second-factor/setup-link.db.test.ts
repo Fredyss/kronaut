@@ -142,6 +142,22 @@ describe('opening a setup link (AUTH-06)', () => {
     expect((await openLink(rig, token)).status).toBe(204);
   });
 
+  it('counts a wrong password together with sign-in when the address was stored in an older spelling', async () => {
+    const who = await newPerson(rig, 'older-spelling');
+    const stored = 'jan@žilina.test';
+    await rig.rows(
+      sql`update users set email = ${stored}, email_normalized = ${stored} where id = ${who.id}`,
+    );
+    const token = await mailedLink(rig, who.cookie);
+    await rig.rows(sql`delete from rate_buckets`);
+    expect((await openLink(rig, token, 'not the right password')).status).toBe(422);
+    const login = { email: 'jan@xn--ilina-tib.test', password: 'not the right password' };
+    expect((await post(rig, 'login', login)).status).toBe(401);
+    const counters = await rig.rows(sql`
+      select tokens::int as wrong from rate_buckets where key like 'endpoint:login:account:%'`);
+    expect(counters).toEqual([{ wrong: 2 }]);
+  });
+
   it('answers a used link without looking at the password or counting it', async () => {
     const who = await newPerson(rig, 'used-link');
     const token = await mailedLink(rig, who.cookie);
