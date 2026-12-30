@@ -26,6 +26,7 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   'access/channels/connect.db.test.ts': {
     'channels.connect_callback': 'channel.reconnected',
+    'channels.connect_server_callback': 'channel.reconnected',
   },
   'access/channels/disconnect.db.test.ts': {
     'channels.disconnect': 'channel.disconnected',
@@ -238,7 +239,7 @@ const NOT_RECORDED: Readonly<Record<string, string>> = {
   'posts.import_check': 'checks a file and saves no post',
 };
 
-const WRITING_GETS = ['channels.connect_callback'];
+const WRITING_GETS = ['channels.connect_callback', 'channels.connect_server_callback'];
 
 function writingRoutes(): string[] {
   const { paths } = JSON.parse(renderOpenApi()) as {

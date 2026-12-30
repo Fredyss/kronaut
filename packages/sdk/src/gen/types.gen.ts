@@ -1075,6 +1075,34 @@ export type ChannelsConnectCallbackResponses = {
 
 export type ChannelsConnectCallbackResponse = ChannelsConnectCallbackResponses[keyof ChannelsConnectCallbackResponses];
 
+export type ChannelsConnectServerCallbackData = {
+    body?: never;
+    path: {
+        provider: string;
+        instance: string;
+    };
+    query?: never;
+    url: '/v1/oauth/{provider}/callback/{instance}';
+};
+
+export type ChannelsConnectServerCallbackErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ChannelsConnectServerCallbackError = ChannelsConnectServerCallbackErrors[keyof ChannelsConnectServerCallbackErrors];
+
+export type ChannelsConnectServerCallbackResponses = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ChannelsConnectServerCallbackResponse = ChannelsConnectServerCallbackResponses[keyof ChannelsConnectServerCallbackResponses];
+
 export type ReviewDecideData = {
     body: {
         decision: 'approve' | 'reject' | 'request_changes';

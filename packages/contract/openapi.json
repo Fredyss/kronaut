@@ -2995,6 +2995,54 @@
         ]
       }
     },
+    "/v1/oauth/{provider}/callback/{instance}": {
+      "get": {
+        "operationId": "channels.connect_server_callback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "instance",
+            "required": true,
+            "schema": {
+              "maxLength": 253,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "See Other"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Finish connecting a channel of a network with many servers",
+        "tags": [
+          "channels"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      }
+    },
     "/v1/review/approval-requests/{requestId}/decisions": {
       "post": {
         "description": "Needs a deciding link, a code verified in the last 12 hours, and the request's post in the link's set; a request on any other post is 404, as is an unknown one. Each decision checks again that the link is live, its creator may still approve every destination, the policy allows reviewer approvals now and when the request was made, and the invitee is not a member (403 with the reason at authorization). An approval counts as the link creator's vote; it can't approve a request that holds a destination needing a person's consent (403 consent_required). One address decides a request once (409). For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",

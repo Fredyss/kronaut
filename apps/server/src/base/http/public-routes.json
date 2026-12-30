@@ -6,6 +6,7 @@
   "GET /readyz",
   "GET /v1/meta/deletion/:code",
   "GET /v1/oauth/:provider/callback",
+  "GET /v1/oauth/:provider/callback/:instance",
   "POST /v1/agent-auth/register",
   "POST /v1/agent-auth/revoke",
   "POST /v1/agent-auth/token",

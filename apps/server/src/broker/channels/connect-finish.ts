@@ -7,6 +7,7 @@ import {
   type ProviderState,
   TOO_MANY_ACCOUNTS,
 } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import { ConnectFailure, loggable, providerReason } from '../../access/channels/connect-failure.ts';
 import { oauthEntry, redirectUri } from '../../access/channels/deps.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
@@ -23,13 +24,28 @@ type Input = BrokerInput<'channel.connect_finish'>;
 type Answer = BrokerAnswer<'channel.connect_finish'>;
 type Accounts = readonly ConnectedAccount<unknown>[];
 
+async function hostOf(trx: TenantDb, { providerAppId }: PendingConnect): Promise<string | null> {
+  const app = await trx
+    .selectFrom('provider_apps')
+    .select('instance_host')
+    .where('id', '=', providerAppId)
+    .executeTakeFirst();
+  return app === undefined || app.instance_host === '' ? null : app.instance_host;
+}
+
+// A callback on the address of another server is refused before any server gets the code.
 async function claim(deps: ChannelDeps, input: Input): Promise<PendingConnect> {
   const { workspaceId, provider, params, who } = input;
   const { state } = params;
   if (state === undefined) throw new ConnectFailure('state_invalid');
   const ref = { step: 'callback', workspaceId, token: state } as const;
-  const pending = await inWorkspace(deps, workspaceId, (trx) => takePending(trx, deps, ref));
-  if (pending === null || pending.provider !== provider) throw new ConnectFailure('state_invalid');
+  const { pending, host } = await inWorkspace(deps, workspaceId, async (trx) => {
+    const taken = await takePending(trx, deps, ref);
+    return { pending: taken, host: taken === null ? null : await hostOf(trx, taken) };
+  });
+  if (pending === null || pending.provider !== provider || host !== input.instanceHost) {
+    throw new ConnectFailure('state_invalid');
+  }
   const sameSession = constantTimeEqual(
     Buffer.from(pending.sessionHash ?? ''),
     Buffer.from(input.sessionHash),
@@ -78,7 +94,7 @@ async function exchange(
   try {
     return await entry.runtime.connectFinish(networkContext(deps, entry, signal), {
       app,
-      redirectUri: redirectUri(deps, pending.provider),
+      redirectUri: redirectUri(deps, pending.provider, input.instanceHost),
       pending: pending.content as ProviderState,
       params: input.params,
     });

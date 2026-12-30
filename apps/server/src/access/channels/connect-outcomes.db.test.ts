@@ -174,6 +174,7 @@ describe('the callback of a connect', () => {
       askForPerson(permitted, broker, 'channel.connect_finish', {
         workspaceId,
         provider: FAKE_PROVIDER,
+        instanceHost: null,
         params: { state, code: CODE },
         sessionHash,
         who: { userId: ownerId, requestId: crypto.randomUUID() },

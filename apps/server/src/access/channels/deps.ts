@@ -21,9 +21,13 @@ export function oauthEntry(providers: ProviderRegistry, id: string): ProviderEnt
   return entry?.manifest.auth.connect === 'redirect' ? entry : undefined;
 }
 
+// A person can name any server, so each one gets an address of its own. A server that passes the person on to another
+// one can't change where that one sends them back (ADR-0114).
 export function redirectUri(
   { publicBaseUrl }: Pick<ChannelRouteDeps, 'publicBaseUrl'>,
   provider: string,
+  instanceHost: string | null,
 ): string {
-  return new URL(`/v1/oauth/${provider}/callback`, publicBaseUrl).toString();
+  const server = instanceHost === null ? '' : `/${instanceHost}`;
+  return new URL(`/v1/oauth/${provider}/callback${server}`, publicBaseUrl).toString();
 }

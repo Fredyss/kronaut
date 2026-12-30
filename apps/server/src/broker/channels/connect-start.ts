@@ -56,7 +56,7 @@ async function appIdFor(
       connectAppId(trx, entry.manifest, workspaceId),
     );
   }
-  const target = { entry, workspaceId, host, redirectUri: redirectUri(deps, input.provider) };
+  const target = { entry, workspaceId, host, redirectUri: redirectUri(deps, input.provider, host) };
   const registered = await registeredAppId(deps, target);
   if (registered !== null) return registered;
   if (!input.mayRegister) return 'registration_needed';
@@ -97,7 +97,7 @@ export async function startConnect(
   try {
     started = await entry.runtime.connectStart(networkContext(deps, entry, signal), {
       app,
-      redirectUri: redirectUri(deps, provider),
+      redirectUri: redirectUri(deps, provider, input.instanceHost),
       state,
       ...(loginHint === null ? {} : { loginHint }),
     });
