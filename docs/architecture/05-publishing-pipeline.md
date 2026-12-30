@@ -103,7 +103,7 @@
 - A re-send is prepared in `destination_resends`, from an empty working state, and takes the place of the record at its write-ahead. Until then the record still describes the first send.
 - The row outlives its destination. A destination that is deleted and made again under the same id, or that changes its channel, meets its old record.
 - `publish_attempts.public_send_at` stays as the time of the send, for people to read. The broker writes it, and nothing decides by it.
-- `workspace.tidy` empties the text, settings, media and working state of a part whose post is gone, an `open` one after 7 days, and deletes the row 180 days after its last send.
+- `workspace.tidy` empties the text, settings, media and working state of a part whose post is gone, an `open` one after 7 days, and deletes the row 180 days after its last send, or at once when no send ever started. The daily `webhook_retention` task calls it.
 
 ## Errors
 
@@ -331,7 +331,7 @@ The approval events are written in the transaction that opens or decides the req
   - **Request:** `POST` of the stored payload text with `content-type: application/json`, `webhook-id` (event id), `webhook-timestamp` (Unix seconds) and `webhook-signature` (`v1,` + base64 HMAC-SHA256 of `id.timestamp.body` keyed with the decoded secret). Through egress: no redirects, 15 s, 1 MiB cap, every resolved address public.
   - **Finish,** fenced by `state = 'delivering'` and the claimed attempt count: a 2xx is `delivered`; otherwise `last_http_status` and `last_error` (`http_status` or the egress code, never a message or the body) and `retry_wait` after 1 min, 5 min, 30 min, 2 h, 5 h, 10 h, 10 h, then `dead` after the 8th attempt.
   - **Endpoint health:** a success resets `consecutive_failures` and `failing_since`; a failure counts up and sets `failing_since` once. A failure while `failing_since` is over 5 days old disables the endpoint (`disabled_reason = 'failing'`, audit `webhook_endpoint.auto_disabled`). Enabling it again clears both.
-- **Retention:** `webhook_retention` deletes events older than 30 days each day, per workspace through `sweep_workspaces`, and their deliveries with them. Then it asks the broker (`workspace.tidy`) to empty previous secrets whose 24 h are over and to delete expired `channel_connects` and old short links.
+- **Retention:** `webhook_retention` deletes events older than 30 days each day, per workspace through `sweep_workspaces`, and their deliveries with them. Then it asks the broker (`workspace.tidy`) to empty previous secrets whose 24 h are over, to delete expired `channel_connects`, old short links and prepared re-sends that no longer count, and to clean up the [send records](#send-record) of posts that are gone.
 
 ## Rate limits (ADR-0022)
 

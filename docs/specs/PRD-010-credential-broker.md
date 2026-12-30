@@ -432,7 +432,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | Meta asks for deletion | credential and profile at once through `meta.apply`; the provider's subject id with them |
 | A connect or picker isn't finished | the row is useless after 10 or 15 minutes and deleted by `workspace.tidy` |
 | A shortener, webhook or provider app is removed | its secret goes with the row |
-| A post is deleted | drafts, versions and destinations as today. Its send record stays 180 days after the last send, then `workspace.tidy` removes it; while the destination exists, the record does too. The next run empties the final text in it, with the settings, the media list and the working state, unless the send is still `open` |
+| A post is deleted | drafts, versions and destinations as today. Its send record stays 180 days after the last send, then `workspace.tidy` removes it, or in its next run when no send ever started; while the destination exists, the record does too. The next run empties the final text in it, with the settings, the media list and the working state, unless the send is still `open` |
 | A send is still `open` when the post goes | the record is kept 180 days like any other; the same content goes after 7 days |
 | A workspace is deleted | `channel.end` disconnects each channel once the 7 days are over, which the broker checks itself, and the network's grant is revoked; then every row the broker owns goes with it through the foreign keys, whichever role deletes the workspace |
 | A person is erased | their authenticator secret goes with their row, or, when the row is kept, through the daily purge once its seed id is emptied; unfinished connects expire. The send record names no person |
