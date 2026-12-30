@@ -23,7 +23,7 @@ import { ME_KEY, meQuery } from './base/api/me.ts';
 import { resendCrossedRequests } from './base/api/resend.ts';
 import { recallChanges, sessionEnded } from './base/api/session-change.ts';
 import { watchSession } from './base/api/session-watch.ts';
-import { loadLocale, m } from './base/locale/i18n.ts';
+import { loadNextLocale, m } from './base/locale/i18n.ts';
 import { browserLanguages, pickLocale } from './base/locale/pick-locale.ts';
 import { runOnceFree, useKeepPage } from './base/ui/use-stay.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
@@ -101,7 +101,7 @@ function lostReason(): LoginReason | undefined {
 async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
     const me = await context.queryClient.ensureQueryData(meQuery(context.client));
-    await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
+    await loadNextLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
   } catch (error) {
     if (isUnauthenticated(error)) {
       const reason = lostReason();

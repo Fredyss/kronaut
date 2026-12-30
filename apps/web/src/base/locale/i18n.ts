@@ -28,6 +28,7 @@ const english = messages(await import('@kronaut/i18n/messages/en'));
 const catalogs = new Map<Locale, Messages>([[baseLocale, english]]);
 const routeCatalogs = new Set<RouteCatalogs>();
 let active: Locale = baseLocale;
+let coming: Locale = baseLocale;
 
 export let m: Messages = english;
 
@@ -51,15 +52,22 @@ export async function loadLocale(locale: Locale): Promise<void> {
   await Promise.all([...routeCatalogs].map((group) => group.load(locale)));
 }
 
-// The page needs only the language it is in. When another one can't be loaded, that one just counts as not loaded.
+// For the language of the account: the page that is loading can turn to it, so its own texts are waited for too.
+export function loadNextLocale(locale: Locale): Promise<void> {
+  coming = locale;
+  return loadLocale(locale);
+}
+
+// The page needs only the language it is in. Without another one, that one just counts as not loaded.
 export async function registerRouteCatalogs(group: RouteCatalogs): Promise<void> {
-  for (let known = 0; known < catalogs.size; ) {
-    known = catalogs.size;
-    await Promise.allSettled([...catalogs.keys()].map(group.load));
+  let tried: Locale | undefined;
+  while (tried !== coming || !group.has(active)) {
+    tried = coming;
+    await Promise.all([group.load(active), group.load(tried).catch(() => undefined)]);
   }
-  while (!group.has(active)) await group.load(active);
   routeCatalogs.add(group);
   group.apply(active);
+  for (const locale of catalogs.keys()) group.load(locale).catch(() => undefined);
 }
 
 export function applyLocale(locale: Locale): void {

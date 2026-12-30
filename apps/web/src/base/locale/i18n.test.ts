@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locale } from './i18n.ts';
 
-function group(offline: readonly Locale[], onLoad: () => Promise<unknown> = async () => undefined) {
+function group(offline: readonly Locale[], first: () => Promise<unknown> = async () => undefined) {
   const loaded = new Set<Locale>();
+  let onLoad = first;
   return {
     has: (locale: Locale) => loaded.has(locale),
     load: async (locale: Locale) => {
-      await onLoad();
+      const run = onLoad;
+      onLoad = async () => undefined;
+      await run();
       if (offline.includes(locale)) throw new Error('offline');
       loaded.add(locale);
     },
@@ -40,9 +43,39 @@ describe('i18n', () => {
   });
 
   it('gives a page the texts of a language that comes while the page loads', async () => {
-    const { loadLocale, registerRouteCatalogs } = await start();
-    const page = group([], () => loadLocale('sk'));
+    const { loadNextLocale, registerRouteCatalogs } = await start();
+    const page = group([], () => loadNextLocale('sk'));
     await registerRouteCatalogs(page);
     expect(page.has('sk')).toBe(true);
+  });
+
+  it('waits for the texts of the language of the account, and not for those of another', async () => {
+    const { isLoaded, loadLocale, loadNextLocale, registerRouteCatalogs } = await start();
+    await loadLocale('cs');
+    await loadNextLocale('sk');
+    const late = { sk: Promise.withResolvers<void>(), cs: Promise.withResolvers<void>() };
+    const page = group([]);
+    const load = async (locale: Locale) => {
+      if (locale !== 'en') await late[locale].promise;
+      await page.load(locale);
+    };
+    let isOpen = false;
+    const opened = registerRouteCatalogs({ ...page, load }).then(() => {
+      isOpen = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isOpen).toBe(false);
+    late.sk.resolve();
+    await opened;
+    expect([isLoaded('sk'), isLoaded('cs')]).toEqual([true, false]);
+    late.cs.resolve();
+    await vi.waitFor(() => expect(isLoaded('cs')).toBe(true));
+  });
+
+  it('opens a page also when the texts of the language of the account are missing', async () => {
+    const { isLoaded, loadNextLocale, registerRouteCatalogs } = await start();
+    await loadNextLocale('sk');
+    await registerRouteCatalogs(group(['sk']));
+    expect([isLoaded('en'), isLoaded('sk')]).toEqual([true, false]);
   });
 });

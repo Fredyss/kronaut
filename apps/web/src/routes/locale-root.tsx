@@ -11,17 +11,19 @@ interface LocaleRootProps {
   readonly client: Client;
 }
 
-// The path of the page that is shown, not of the one that is loading. A store and not a state, because the router shows
-// a page in a transition: a state that is set in one could wait until long after the page is there.
-function useShownPath(router: AppRouter): string | undefined {
-  const path = useRef<string>(undefined);
+// The page that is shown, not the one that is loading, by its route: the next post in the same page is no new page. An
+// address that doesn't exist is one, although it has the route of the page above it. A store and not a state, because
+// the router shows a page in a transition: a state that is set in one could wait until long after the page is there.
+function useShownPage(router: AppRouter): string | undefined {
+  const page = useRef<string>(undefined);
   return useSyncExternalStore(
     (tell) =>
       router.subscribe('onLoad', ({ toLocation }) => {
-        path.current = toLocation.pathname;
+        const last = router.state.matches.at(-1);
+        page.current = `${last?.routeId} ${last?.pathname === toLocation.pathname}`;
         tell();
       }),
-    () => path.current,
+    () => page.current,
   );
 }
 
@@ -29,12 +31,12 @@ function useShownPath(router: AppRouter): string | undefined {
 // that. One from another tab, or the way back when the picked one can't be saved, comes with the next page.
 export function LocaleRoot({ router, client }: LocaleRootProps) {
   const { wanted, choose } = useLocaleChoice(client);
-  const path = useShownPath(router);
+  const page = useShownPage(router);
   const [locale, setLocale] = useState(isLoaded(wanted) ? wanted : null);
   const [first] = useState(wanted);
-  const [shown, setShown] = useState(path);
-  if (shown !== path) {
-    setShown(path);
+  const [shown, setShown] = useState(page);
+  if (shown !== page) {
+    setShown(page);
     // The router loads the language of the account before it shows a page. If it couldn't, the page keeps the old one.
     if (isLoaded(wanted)) setLocale(wanted);
   }

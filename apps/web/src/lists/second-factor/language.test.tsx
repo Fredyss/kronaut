@@ -109,9 +109,13 @@ const STATES: Readonly<Record<string, State>> = {
   },
 };
 
-function mount(answers: State['answers'], saving: () => Response | Promise<Response>) {
+function mount(
+  answers: State['answers'],
+  saving: () => Response | Promise<Response>,
+  path = '/settings/account',
+) {
   let theirs = 'en';
-  const page = openPage('/settings/account', {
+  const page = openPage(path, {
     ...{ factor: BOTH, items: [PHONE], me: () => meIn(theirs, BOTH) },
     replies: { ...answers, '/v1/me': saving },
   });
@@ -217,6 +221,16 @@ describe('a language beside a change that a reload interrupted (AUTH-07)', () =>
     const text = await screen.findByText(UNSURE);
     await fromAnotherTab('sk');
     expect(text.isConnected).toBe(true);
+  });
+
+  it('says the text on the page that a language comes with', async () => {
+    await interrupt('passkeys/pky_1/remove', removePhone);
+    const { history, fromAnotherTab } = mount({}, never, '/settings/approvals');
+    await screen.findByRole('button', { name: 'Ada' });
+    await fromAnotherTab('sk');
+    act(() => history.push('/settings/account'));
+    expect(await screen.findByText(UNSURE)).toBeTruthy();
+    expect(document.documentElement.lang).toBe('sk');
   });
 });
 
