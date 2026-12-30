@@ -2,6 +2,7 @@ import type { Actor, Database, DB, TenantDb } from '@kronaut/db';
 import type { ExpressionBuilder } from 'kysely';
 import { askBroker } from '../../base/broker/ask.ts';
 import type { BrokerClient } from '../../base/broker/client.ts';
+import { outdateExports } from '../../infrastructure/exports/outdate.ts';
 import { type Accounts, dataDue, type RetentionRule } from './retention-rules.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -109,6 +110,7 @@ async function deleteMetrics(trx: TenantDb, workspaceId: string, accountId: stri
     .where('workspace_id', '=', workspaceId)
     .where('destination_id', 'in', destinations)
     .execute();
+  await outdateExports(trx, workspaceId);
 }
 
 // The numbers go last, and only for a channel the broker found due: one that was connected again meanwhile keeps

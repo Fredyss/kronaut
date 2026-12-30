@@ -2,6 +2,7 @@ import { type PostMetric, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
+import { outdateExports } from '../../infrastructure/exports/outdate.ts';
 import { type PullPlan, pullSteps } from './seed.ts';
 
 export const MAX_ATTEMPTS = 3;
@@ -252,11 +253,13 @@ export async function deferPulls(
 export async function purgeSnapshots(
   trx: TenantDb,
   workspaceId: string,
-  destinationId: string,
+  destinationIds: readonly string[],
 ): Promise<void> {
-  await trx
+  if (destinationIds.length === 0) return;
+  const { numDeletedRows } = await trx
     .deleteFrom('post_metric_snapshots')
     .where('workspace_id', '=', workspaceId)
-    .where('destination_id', '=', destinationId)
-    .execute();
+    .where('destination_id', 'in', destinationIds)
+    .executeTakeFirstOrThrow();
+  if (numDeletedRows > 0n) await outdateExports(trx, workspaceId);
 }

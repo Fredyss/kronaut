@@ -131,7 +131,7 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | Request after 10 in 24 hours | nothing | 429 `rate_limited` |
 | The job finishes | `ready`, size and expiry stored, the older `ready` export becomes `expired`, email queued; after the commit the older file is deleted | "Ready", size and end date |
 | The file is gone before the email goes out | the email says an export was made and has been deleted | an email |
-| A channel's profile is wiped (ADR-0057, ADR-0060) or a reviewer is erased while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
+| A channel's profile or statistics are wiped (ADR-0057, ADR-0060, ADR-0068) or a reviewer is erased while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
 | The same while one is `ready` | it ends at once; the hourly cleanup deletes the file | "Expired" |
 | The job fails with an error | the part file is deleted, tried again up to 3 times from the start | still "Being made" |
 | The third try fails | `failed` with `internal` | "Failed", with a button to try again |

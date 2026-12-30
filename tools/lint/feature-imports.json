@@ -1,5 +1,6 @@
 [
   "server/access/channels -> identity/auth/session.ts",
+  "server/access/channels -> infrastructure/exports/outdate.ts",
   "server/access/channels -> infrastructure/jobs/cron-tasks.ts",
   "server/access/channels -> infrastructure/jobs/jobs.ts",
   "server/access/channels -> infrastructure/jobs/workspace-sweep.ts",
@@ -213,6 +214,7 @@
   "server/records/analytics -> access/channels/channel-ref.ts",
   "server/records/analytics -> access/post-access/reads.ts",
   "server/records/analytics -> access/post-access/units.ts",
+  "server/records/analytics -> infrastructure/exports/outdate.ts",
   "server/records/analytics -> infrastructure/jobs/workspace-sweep.ts",
   "server/records/comments -> access/audit/write.ts",
   "server/records/comments -> access/post-access/units.ts",

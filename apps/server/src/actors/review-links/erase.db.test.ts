@@ -62,6 +62,7 @@ beforeAll(async () => {
   await startPosts(test);
   root = await mkdtemp(join(tmpdir(), 'kronaut-erase-'));
   log = deletionLogIn(root, pino({ level: 'silent' }));
+  await log.ensure();
   app = createTestInstance({ db, deletionLog: log }).app;
   auth = await loginAs(app, 'owner');
   maker = await addMember('maker', true);
