@@ -2,7 +2,13 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createLocalStore, type MediaStore, signMediaPath, storageKey } from '@kronaut/media';
+import {
+  createLocalStore,
+  type MediaStore,
+  signDownloadPath,
+  signMediaPath,
+  storageKey,
+} from '@kronaut/media';
 import type { Hono } from 'hono';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -24,8 +30,12 @@ const png = pngFixture();
 const mp4 = Uint8Array.from({ length: 8192 }, (_, index) => index % 251);
 mp4.set([0, 0, 0, 0x18, ...new TextEncoder().encode('ftypisom')]);
 
+function sha256(data: Uint8Array): Buffer {
+  return createHash('sha256').update(data).digest();
+}
+
 function keyFor(data: Uint8Array): string {
-  return storageKey(randomUUID(), createHash('sha256').update(data).digest());
+  return storageKey(randomUUID(), sha256(data));
 }
 
 function signed(storage: string, exp = NOW + 600): string {
@@ -44,10 +54,10 @@ beforeAll(async () => {
   store = createLocalStore(root);
   jpegKey = keyFor(jpeg);
   pngKey = keyFor(png);
-  await store.put(jpegKey, jpeg);
-  await store.put(pngKey, png);
+  await store.put(jpegKey, jpeg, sha256(jpeg));
+  await store.put(pngKey, png, sha256(png));
   mp4Key = keyFor(mp4);
-  await store.put(mp4Key, mp4);
+  await store.put(mp4Key, mp4, sha256(mp4));
   app = createMediaServer({
     store,
     signingKey: key,
@@ -113,6 +123,33 @@ describe('createMediaServer', () => {
     await expectBareNotFound(await app.request(otherKey));
   });
 
+  it('sends a download with its name, in full and in parts', async () => {
+    const link = (name: string) => `${ORIGIN}${signDownloadPath(key, mp4Key, NOW + 600, name)}`;
+    const whole = await app.request(link('Leto "50 %" (1).mp4'));
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get('content-type')).toBe('video/mp4');
+    expect(whole.headers.get('content-disposition')).toBe(
+      'attachment; filename="Leto _50 __ (1).mp4"; filename*=UTF-8\'\'Leto%20%2250%20%25%22%20%281%29.mp4',
+    );
+    expect(new Uint8Array(await whole.arrayBuffer())).toEqual(mp4);
+    const part = await app.request(link('žltý.mp4'), { headers: { range: 'bytes=0-3' } });
+    expect(part.status).toBe(206);
+    expect(part.headers.get('content-disposition')).toBe(
+      'attachment; filename="_lt_.mp4"; filename*=UTF-8\'\'%C5%BElt%C3%BD.mp4',
+    );
+    expect(new Uint8Array(await part.arrayBuffer())).toEqual(mp4.slice(0, 4));
+  });
+
+  it("can't be asked to send a normal link as a download, nor a download under another name", async () => {
+    await expectBareNotFound(await app.request(`${signed(mp4Key)}&name=evil.html`));
+    const download = `${ORIGIN}${signDownloadPath(key, mp4Key, NOW + 600, 'a.mp4')}`;
+    await expectBareNotFound(await app.request(download.replace('a.mp4', 'b.mp4')));
+    await expectBareNotFound(await app.request(download.replace('&name=a.mp4', '')));
+    const plain = await app.request(signed(mp4Key));
+    await plain.body?.cancel();
+    expect(plain.headers.get('content-disposition')).toBeNull();
+  });
+
   it('rejects malformed or extended queries', async () => {
     const url = signed(jpegKey);
     const query = url.slice(url.indexOf('?'));
@@ -167,7 +204,7 @@ describe('createMediaServer', () => {
   it('refuses to serve stored bytes that are not an allowlisted image (FILE-01)', async () => {
     const html = new TextEncoder().encode('<!doctype html><script>alert(1)</script>');
     const htmlKey = keyFor(html);
-    await store.put(htmlKey, html);
+    await store.put(htmlKey, html, sha256(html));
     await expectBareNotFound(await app.request(signed(htmlKey)));
     await expectBareNotFound(await app.request(signed(htmlKey), { method: 'HEAD' }));
   });

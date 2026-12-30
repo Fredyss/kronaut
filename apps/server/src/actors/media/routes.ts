@@ -12,6 +12,7 @@ import { ingestImage, MEDIA_IMAGE_MAX_BYTES, prepareImage } from './ingest.ts';
 import { markAiGenerated } from './library/mark-ai.ts';
 import { recorderOf } from './media-audit.ts';
 import { findPlayableAsset, PlayableAssetSchema } from './preview.ts';
+import { hasConverted } from './same-file.ts';
 
 export const MEDIA_UPLOAD_ROUTE_ID = 'media.upload';
 export const MEDIA_UPLOAD_BODY_LIMIT = 12 * 1024 * 1024;
@@ -93,10 +94,13 @@ async function storeUpload(
   workspaceId: string,
   body: z.output<typeof mediaUploadRoute.body>,
 ): Promise<MediaAssetDto> {
-  const prepared = await prepareImage({
+  const input = {
     bytes: Buffer.from(body.dataBase64, 'base64'),
     ...(body.filename === undefined ? {} : { filename: body.filename }),
-  });
+  };
+  const prepared = await prepareImage(input, (sha256) =>
+    ctx.tenant((trx) => hasConverted(trx, { workspaceId, kind: 'image' }, sha256)),
+  );
   const aiGenerated = body.aiGenerated ?? false;
   return await ctx.tenant(async (trx) => {
     const recorder = await recorderOf(trx, workspaceId, ctx);

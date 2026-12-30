@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { toDate } from '@kronaut/core';
+import { removeFilesBefore } from '@kronaut/media';
 import { Temporal } from 'temporal-polyfill';
 
 export interface Staging {
@@ -21,26 +23,6 @@ const PART_FILE = /^([1-9][0-9]*)\.part$/;
 
 function isErrno(error: unknown, code: string): boolean {
   return error instanceof Error && (error as NodeJS.ErrnoException).code === code;
-}
-
-async function sweepOlderThan(dir: string, olderThanMs: number): Promise<number> {
-  let entries: string[];
-  try {
-    entries = await readdir(dir);
-  } catch (error) {
-    if (isErrno(error, 'ENOENT')) return 0;
-    throw error;
-  }
-  const cutoff = Temporal.Now.instant().epochMilliseconds - olderThanMs;
-  let removed = 0;
-  for (const entry of entries) {
-    const path = join(dir, entry);
-    const stats = await stat(path).catch(() => null);
-    if (stats === null || !stats.isFile() || stats.mtimeMs >= cutoff) continue;
-    await rm(path, { force: true });
-    removed++;
-  }
-  return removed;
 }
 
 export function stagingIn(dataDir: string): Staging {
@@ -107,6 +89,10 @@ export function createStaging(root: string): Staging {
     async remove(key) {
       await rm(directory(key), { recursive: true, force: true });
     },
-    sweepIncoming: (olderThanMs) => sweepOlderThan(incoming, olderThanMs),
+    sweepIncoming: (olderThanMs) =>
+      removeFilesBefore(
+        incoming,
+        toDate(Temporal.Now.instant().subtract({ milliseconds: olderThanMs })),
+      ),
   };
 }

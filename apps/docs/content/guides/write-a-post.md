@@ -25,6 +25,7 @@ Kronaut converts each video to an MP4 that the networks accept. A network may ta
 
 - **Alt text:** describe each image for people who can't see it. The description is kept with the file and used again in new posts.
 - **AI label:** mark media made with AI. Kronaut passes the mark to the networks that have such a label. When an agent uploads or labels a file, only the label stays: nobody can remove it.
+- **Download:** each image and video has a **Download** button on the post's page and in the media library. You get the file as Kronaut publishes it. If you upload that file again, Kronaut recognizes it and doesn't store it twice.
 
 ## Threads and first comments
 

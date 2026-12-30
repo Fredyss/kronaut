@@ -93,6 +93,13 @@ const ROUTES: readonly Probe[] = [
     path: (id) => `media/${id}/ai-generated`,
     fresh: freshImage,
   },
+  {
+    id: 'media.download',
+    method: 'GET',
+    write: false,
+    grants: true,
+    path: (id) => `media/${id}/download`,
+  },
   { id: 'media.list', method: 'GET', write: false, grants: true, path: () => 'media' },
   {
     id: 'media.usage',
@@ -231,7 +238,7 @@ describe('authentication and authorization', () => {
       ({ id, method, path }) =>
         `${id} ${method} /v1/workspaces/:workspaceId/${path(':mediaId', ':part')}`,
     ).sort();
-    expect(served).toHaveLength(13);
+    expect(served).toHaveLength(14);
     expect(probed).toEqual(served);
   });
 

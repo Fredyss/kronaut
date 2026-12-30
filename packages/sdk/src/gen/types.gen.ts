@@ -1591,6 +1591,10 @@ export type ReviewPostsResponses = {
                         id: string;
                         kind: 'image' | 'video';
                         /**
+                         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+                         */
+                        original: 'stored' | 'cleared' | null;
+                        /**
                          * A video file the page can play, while its original is kept; null for an image.
                          */
                         playUrl: string | null;
@@ -1601,6 +1605,7 @@ export type ReviewPostsResponses = {
                 }>;
                 network: string;
                 publishType: string;
+                remoteUrl: string | null;
                 scheduledAt: string | null;
                 state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             }>;
@@ -2504,6 +2509,10 @@ export type BrandImagesMakeResponses = {
         id: string;
         kind: 'image' | 'video';
         mime: string | null;
+        /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
         sha256: string | null;
         state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
@@ -4487,6 +4496,10 @@ export type MediaListResponses = {
             id: string;
             kind: 'image' | 'video';
             mime: string | null;
+            /**
+             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+             */
+            original: 'stored' | 'cleared' | null;
             previewUrl: string | null;
             rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
             sha256: string | null;
@@ -4541,6 +4554,10 @@ export type MediaUploadResponses = {
         id: string;
         kind: 'image' | 'video';
         mime: string | null;
+        /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
         sha256: string | null;
         state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
@@ -4593,6 +4610,10 @@ export type MediaImportCreateResponses = {
             id: string;
             kind: 'image' | 'video';
             mime: string | null;
+            /**
+             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+             */
+            original: 'stored' | 'cleared' | null;
             rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
             sha256: string | null;
             state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
@@ -4642,6 +4663,10 @@ export type MediaImportGetResponses = {
             id: string;
             kind: 'image' | 'video';
             mime: string | null;
+            /**
+             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+             */
+            original: 'stored' | 'cleared' | null;
             rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
             sha256: string | null;
             state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
@@ -4698,6 +4723,10 @@ export type MediaVideoUploadResponses = {
             id: string;
             kind: 'image' | 'video';
             mime: string | null;
+            /**
+             * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+             */
+            original: 'stored' | 'cleared' | null;
             rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
             sha256: string | null;
             state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
@@ -4777,6 +4806,10 @@ export type MediaGetResponses = {
         kind: 'image' | 'video';
         mime: string | null;
         /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | null;
+        /**
          * A video file the page can play, while its original is kept; null for an image.
          */
         playUrl: string | null;
@@ -4830,6 +4863,10 @@ export type MediaUpdateResponses = {
         id: string;
         kind: 'image' | 'video';
         mime: string | null;
+        /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | null;
         previewUrl: string | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
         sha256: string | null;
@@ -4878,6 +4915,10 @@ export type MediaClearAiResponses = {
         id: string;
         kind: 'image' | 'video';
         mime: string | null;
+        /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | null;
         previewUrl: string | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
         sha256: string | null;
@@ -4926,6 +4967,10 @@ export type MediaMarkAiResponses = {
         id: string;
         kind: 'image' | 'video';
         mime: string | null;
+        /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
         sha256: string | null;
         state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
@@ -4973,6 +5018,10 @@ export type MediaVideoCompleteResponses = {
         id: string;
         kind: 'image' | 'video';
         mime: string | null;
+        /**
+         * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+         */
+        original: 'stored' | 'cleared' | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
         sha256: string | null;
         state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
@@ -4981,6 +5030,36 @@ export type MediaVideoCompleteResponses = {
 };
 
 export type MediaVideoCompleteResponse = MediaVideoCompleteResponses[keyof MediaVideoCompleteResponses];
+
+export type MediaDownloadData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        mediaId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/media/{mediaId}/download';
+};
+
+export type MediaDownloadErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type MediaDownloadError = MediaDownloadErrors[keyof MediaDownloadErrors];
+
+export type MediaDownloadResponses = {
+    /**
+     * OK
+     */
+    200: {
+        url: string;
+    };
+};
+
+export type MediaDownloadResponse = MediaDownloadResponses[keyof MediaDownloadResponses];
 
 export type MediaVideoPartData = {
     body: Blob | File;
@@ -5040,6 +5119,10 @@ export type MediaUsageResponses = {
     200: {
         items: Array<{
             excerpt: string;
+            links: Array<{
+                provider: string;
+                url: string;
+            }>;
             postId: string;
             publishSummary: 'draft' | 'in_review' | 'scheduled' | 'in_progress' | 'needs_action' | 'completed_all' | 'completed_partial' | 'completed_failed' | 'canceled';
             scheduledAt: string | null;
@@ -5506,6 +5589,10 @@ export type PostsListResponses = {
             thumbnail: {
                 durationMs: number | null;
                 kind: 'image' | 'video';
+                /**
+                 * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+                 */
+                original: 'stored' | 'cleared' | null;
                 url: string;
             } | null;
             title: string | null;

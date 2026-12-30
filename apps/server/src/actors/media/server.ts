@@ -119,6 +119,16 @@ interface ServeRequest {
   readonly method: string;
   readonly rangeHeader: string | undefined;
   readonly maxAge: number;
+  readonly downloadName: string | undefined;
+}
+
+function attachment(name: string): string {
+  const plain = name.replace(/[^ !#-$&-[\]-~]/gu, '_');
+  const encoded = encodeURIComponent(name).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${plain}"; filename*=UTF-8''${encoded}`;
 }
 
 function objectHeaders(mime: string, range: ByteRange | null, request: ServeRequest) {
@@ -130,6 +140,9 @@ function objectHeaders(mime: string, range: ByteRange | null, request: ServeRequ
     'Content-Security-Policy': "default-src 'none'; sandbox",
     'Cross-Origin-Resource-Policy': 'cross-origin',
     'Cache-Control': `private, max-age=${request.maxAge}`,
+    ...(request.downloadName === undefined
+      ? {}
+      : { 'Content-Disposition': attachment(request.downloadName) }),
   };
 }
 
@@ -182,6 +195,7 @@ export function createMediaServer(deps: MediaServerDeps): Hono {
       opened,
       method: c.req.method,
       rangeHeader: c.req.header('range'),
+      downloadName: verified.downloadName,
       maxAge: Math.min(Math.max(Math.floor(exp - nowSeconds), 0), MAX_CACHE_SECONDS),
     });
   });

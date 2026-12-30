@@ -35,7 +35,7 @@ After this PRD:
 | PRD-010 slice 4 on `main` before slice 3 here | It moves uploading files to networks into the broker, which then reads the encrypted store |
 | The three ADRs accepted | They fix when a file is deleted, what the files look like, and what the new key may do |
 
-Workspace deletion (#441), which slice 2 builds on, is on `main`, and so is erasing deleted posts (#518). That lets the library delete a medium that only deleted posts use; slice 1 takes this over.
+Workspace deletion (#441), which slice 2 builds on, is on `main`, and so is erasing deleted posts (#518). That lets the library delete a medium that only deleted posts use; slice 1a takes this over.
 
 ## Terms
 
@@ -190,7 +190,7 @@ The [check of a file](#damaged-files) is a transaction of its own and runs befor
 
 ## One place that knows
 
-Seven places decide today whether an original can be used, and three of them don't look at `original_purged_at`. Nothing sets it yet, so nothing is broken. Slice 1 replaces them with one module in `records/`, `original-availability`, with one question for reading and one that locks for use. A structure test refuses `original_purged_at` anywhere else in production code, apart from the clearing itself, the upload, `media_check` and the export.
+Before slice 1a seven places decided on their own whether an original can be used, and three of them didn't look at `original_purged_at`. Nothing sets it yet, so nothing was broken. Slice 1a replaces them with one module in `records/`, `original-availability`, with one question for reading and one that locks for use. A structure test refuses `original_purged_at` anywhere else in production code, apart from the clearing itself, the upload, `media_check` and the export.
 
 `sweep_media_gc` keeps its name and result ([ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows ids only). [ADR-0123](../adr/0123-published-videos-can-be-cleared.md) amends which rows it returns: a migration drops its condition `original_purged_at IS NULL`, so that a deleted, cleared video is cleaned up like any other, with a matching index. Clearing is a task of its own and isn't one more case in that job.
 
@@ -200,10 +200,28 @@ Seven places decide today whether an original can be used, and three of them don
 
 One rule for videos and images, wherever they are uploaded:
 
-- **The same file** is an upload whose own SHA-256, or the one of its converted result, is the `sha256` of a video or image this workspace has. Today only the converted result is compared. But what people get from "Download" and from the copy program is that result, and converting it once more gives other bytes, so it would become a second video. So the upload's own hash is looked up first, and a match isn't converted.
+- **The same file** is an upload whose own SHA-256, or the one of its converted result, is the `sha256` of a video or image this workspace has. Before slice 1a only the converted result was compared. But what people get from "Download" and from the copy program is that result, and converting it once more gives other bytes, so it would become a second video. So the upload's own hash is looked up first, and a match isn't converted.
 - **Then, under the storage-key lock,** the file is put in its place if none is there or the one there is damaged, `original_purged_at`, `original_removed_at`, `damaged_at` and `free_since` are emptied, and a damaged thumbnail is made anew. A video deleted from the library less than 30 days ago comes back this way, as today.
-- **Any other file is a new video,** also the first source once a converter update changes the result. Its row can't stand for the old one, because approvals and sent posts hold the old hash. The message then says that it was added as a new video and has to be chosen in the post.
-- **The store replaces a damaged file, and only by the right one.** Today `put` keeps whatever already lies at a storage key. From slice 1 on whoever stores a video, image, thumbnail or logo also gives the SHA-256 it must have. `put` compares its temporary file with that before anything else. If they differ, it fails and nothing is replaced. If they match, the new file takes the place of a missing or damaged one, and a good one stays. From slice 3 on, one that is plain or under an older key version is replaced too. `kronaut import` only writes into an empty folder, so nothing changes for it here.
+- **Any other file is a new video,** also the first source once a converter update changes the result. Its row can't stand for the old one, because approvals and sent posts hold the old hash. In the composer it takes the old one's place in that post, and the message says that it is another video. Other posts keep the old one until someone changes it there too.
+- **The store replaces a damaged file, and only by the right one.** Whoever stores a video, image, thumbnail or logo also gives the SHA-256 it must have. `put` compares its temporary file with that before anything else. If they differ, it fails and nothing is replaced. If they match, the new file takes the place of a missing or damaged one, and a good one stays. From slice 3 on, one that is plain or under an older key version is replaced too. `kronaut import` only writes into an empty folder, so nothing changes for it here.
+
+### Every outcome of an upload
+
+Of a video, unless the row says otherwise. An image follows the same rows; what it is compared by is the file made from it at the upload.
+
+| What is uploaded | Result |
+| --- | --- |
+| The file from "Download", while the video is stored | No second video; the upload names the one that is there |
+| The same, after the video was cleared | The original is back in its place, the posts show it again, and `media.restored` is in the audit log |
+| The same, less than 30 days after the video was deleted from the library | It is back in the library, as before |
+| The same, once the clean-up has removed the video | A new video, converted like any other |
+| The same bytes in another workspace | A new video there. One workspace never learns what another one has |
+| The same file while an upload of it is still being converted | Both are converted, or the second matches the first one's result; one video stays |
+| The first source of a cleared video, with the converter that made it | The converted result is the same file, so the original is back |
+| The first source after a converter update, or another file of the same scene | A new video. The cleared one stays cleared; in the composer the new one takes its place in that post, and a message says that it is another video |
+| A file whose bytes don't match the hash named for it while it is stored | It fails, nothing is replaced, and the job tries again |
+| The video is deleted from the library while the upload is stored | The upload brings it back, or it is a new video; the storage-key lock puts one before the other, and a file that a row names is never removed |
+| The server stops while the file is written | The temporary file stays behind and goes after a day; the job tries again |
 
 ### Damaged files
 
@@ -223,7 +241,7 @@ One rule for videos and images, wherever they are uploaded:
 
 ### Long jobs
 
-Three jobs read many or all stored files: `media_check`, the [change-over](#every-outcome-of-the-change-over) and the check for [files nobody owns](#one-door). They share one named queue, `stored-files`, so only one of them runs at a time. Each works for at most an hour, then goes to the end of the queue and goes on later where it stopped. `media_check` keeps that place in `media_checks`, the other two in the job itself. A start of the app lets the change-over begin from the first file again, so it does after an import or a [lost key](#the-key). The worker gets a fifth slot with this queue, so publishing keeps as many as today. Slice 1 adds both, and corrects the numbers in [Media](../architecture/07-media.md) and [Operations](../architecture/11-operations.md).
+Three jobs read many or all stored files: `media_check`, the [change-over](#every-outcome-of-the-change-over) and the check for [files nobody owns](#one-door). They share one named queue, `stored-files`, so only one of them runs at a time. Each works for at most an hour, then goes to the end of the queue and goes on later where it stopped. `media_check` keeps that place in `media_checks`, the other two in the job itself. A start of the app lets the change-over begin from the first file again, so it does after an import or a [lost key](#the-key). The worker gets a fifth slot with this queue, so publishing keeps as many as today. Slice 1b adds both, and corrects the numbers in [Media](../architecture/07-media.md) and [Operations](../architecture/11-operations.md).
 
 ## Encrypted files
 
@@ -238,7 +256,7 @@ Three jobs read many or all stored files: `media_check`, the [change-over](#ever
 ### One door
 
 - `packages/media` alone reads and writes stored files. It gains `list()`, which the backup uses instead of walking the folders, a way to read and write a file as it lies, without opening or sealing it, which only the backup and the import may use, and a place for the parts of an upload, which hands out one joined, plain stream.
-- **Temporary files:** a stop in the middle of writing can leave one of the store's own behind. From slice 1 on the library's clean-up, `media_gc`, removes those older than a day, as it already does for those of uploads.
+- **Temporary files:** a stop in the middle of writing can leave one of the store's own behind. From slice 1a on the library's clean-up, `media_gc`, removes those older than a day, as it already does for those of uploads.
 - **A check for files nobody owns:** once a week it asks `unowned_media_keys` about every stored file, and every folder with parts of an upload, older than 7 days. One that no row names is asked about again under the storage-key lock and then removed. It stays off for 7 days after a release, and an error ends the run without removing more.
 
 ### The converter
@@ -384,7 +402,7 @@ Settings → Storage has a page "Copies" for owners and admins: each confirmed p
 One migration per slice; the numbers are given at build time. Every new table and column is entered in the workspace export's lists.
 
 - **`workspace_media_settings`:** `workspace_id`, `clear_after_days` (1 to 365, null means off), `changed_at`, `paused_at` (set by `instance_mark_restored()`, as for keys and webhooks), `visited_at`, `require_cold_copy`, `copy_waiting_since`, and `copy_stopped_at`, when the notification was sent; `instance_mark_restored()` empties the last two. Making the first key for copying adds the row if there is none, with clearing off.
-- **`media_checks`,** from slice 1 on, a row for every workspace that `media_check` has visited: `workspace_id`, `checked_at` of the last full look, and `next_key`, where the present one goes on.
+- **`media_checks`,** from slice 1b on, a row for every workspace that `media_check` has visited: `workspace_id`, `checked_at` of the last full look, and `next_key`, where the present one goes on.
 - **`media_assets`:** `kept_at`, `free_since`, `original_removed_at`, `damaged_at`, and from slice 4 on `conversion_attempts`; `original_purged_at` exists. **`media_renditions`** and **`brand_logos`:** `damaged_at`; the app may only read, add and delete logos today, so it needs the right to change that column.
 - **`cold_copies`:** workspace, grant, post, asset, kind, size, `sha256`, `confirmed_at`; and **`cold_copy_posts`:** workspace, grant, post, `completed_at`. Both also have `held_at`, set by `instance_mark_restored()` and emptied by a person's yes, and `withdrawn_at` with `withdrawn_by`, set by a No or by "Don't count these copies". A row counts while neither is set.
   - Rows are never deleted and only these marks change, so the history stays. A unique index over the rows that aren't withdrawn allows one for each key and post, and for each key, post and file. So a new confirmation after a withdrawal is a new row, and a repeated one changes nothing.
@@ -399,7 +417,9 @@ One migration per slice; the numbers are given at build time. Every new table an
 
 Each is its own PR. They go in this order.
 
-**Slice 1: one place that knows, and the download.** The module, the structure test, the `sweep_media_gc` migration, one answer to whether a post uses a medium, putting a file back, `media_check`, `original` in the API, "Download" on the post page and in the library. Done when a test sets `original_purged_at` by hand and every row of [Using a cleared video](#using-a-cleared-video) holds, a download link can't be made from a normal media link by changing it, a medium that only deleted posts use can be deleted and is gone once those posts are erased, and these hold for a cleared and for a damaged video: uploading the downloaded file puts it back without a second video, another file becomes a new one and the message says so, a damaged thumbnail is made anew, also when the new picture has other bytes, and is shown and deleted like the first one, a thumbnail made while the final delete of its workspace runs leaves no file behind, a post whose marked file is back goes out without waiting for the daily task, and one whose file is damaged but not marked yet ends with `media_damaged` before that part is sent, on a network that takes uploads and on one that fetches by link; and one whose file is missing at the first attempt and back at the second goes out, while one whose file stays away ends with `media_damaged` after the last. An export with a damaged video holds everything else and lists that one. Wrong bytes never replace a good file, and a cleared video whose file is there again isn't cleared any more. With an empty media folder `media_check` marks nothing and the system page says so, on a new server without media it says nothing, the parts that a rejected video left behind are gone after the look, a temporary file that a stop left behind is gone after a day, a look that was stopped goes on where it was, one from before a restore starts anew, an evergreen post and a series whose file is missing while their next post is scheduled and back before it is due publish it, and when the file stays away that post fails with the usual notification and both go on, and while a long job, a conversion, an import by link and an export all run, a due post still goes out on time.
+**Slice 1a: one place that knows, and the download.** The module, the structure test, the `sweep_media_gc` migration, one answer to whether a post uses a medium, putting a file back, `original` in the API with `stored` and `cleared`, "Download" on the post page and in the library. Done when a test sets `original_purged_at` by hand and every row of [Using a cleared video](#using-a-cleared-video) holds, a download link can't be made from a normal media link by changing it, a medium that only deleted posts use can be deleted and is gone once those posts are erased, every row of [Every outcome of an upload](#every-outcome-of-an-upload) about a stored, cleared or deleted file has a test, wrong bytes never replace a good file, and a temporary file that a stop left behind is gone after a day.
+
+**Slice 1b: missing and damaged files.** `media_check`, `damaged_at`, `original: damaged`, the check before each publish and in the export, the queue `stored-files` with the fifth slot. It is a slice of its own because it changes how a post goes out. Done when these hold for a damaged video: uploading the downloaded file puts it back without a second video, another file becomes a new one, and the message says so; a damaged thumbnail is made anew, also when the new picture has other bytes, and is shown and deleted like the first one, a thumbnail made while the final delete of its workspace runs leaves no file behind, a post whose marked file is back goes out without waiting for the daily task, and one whose file is damaged but not marked yet ends with `media_damaged` before that part is sent, on a network that takes uploads and on one that fetches by link; and one whose file is missing at the first attempt and back at the second goes out, while one whose file stays away ends with `media_damaged` after the last. An export with a damaged video holds everything else and lists that one. A cleared video whose file is there again isn't cleared any more. With an empty media folder `media_check` marks nothing and the system page says so, on a new server without media it says nothing, the parts that a rejected video left behind are gone after the look, a look that was stopped goes on where it was, one from before a restore starts anew, an evergreen post and a series whose file is missing while their next post is scheduled and back before it is due publish it, and when the file stays away that post fails with the usual notification and both go on, and while a long job, a conversion, an import by link and an export all run, a due post still goes out on time.
 
 **Slice 2: clearing.** The setting, the hourly task, "Keep", the page, the export. Done when every row of [Every outcome](#every-outcome) about clearing without a copy has a test, one with two variants of which only one went out, one with a thumbnail that exists but doesn't open, one with a deleted post that is still marked evergreen, one whose only post was erased, one with an export that ends after the video was due, one with a database restored alone, one with a database from between the two steps of a clearing and an upload after it, where the file is damaged at the first look, a good one takes its place, and that one is still there after both jobs ran, one with a workspace closed until after a video was due and opened again, one closed in the middle of a run, one with a task that didn't run for 10 days in which a video would have come due, one with a setting that was changed an hour before those days, and one with a setting that was changed while publishing was paused; when a CSV import, the evergreen task, the series task and a person's request that use the same two videos in opposite order all go through; and when every row of [the list of events](#what-changes-whether-a-video-is-due) that has a lock and exists by then has two database tests with two open transactions, one for each side coming first.
 
@@ -411,7 +431,7 @@ Each is its own PR. They go in this order.
 
 **Slice 6: the copy program.** With its guide in en, sk and cs. Done when it passes against a test server that sends wrong sizes, types, hashes, names, links to another host, redirects and endless answers and refuses copies that are already there, without losing one of them, and when it has run for a week on Windows, macOS and Linux with a disk that was unplugged in between, and when its guide shows how to check the signed proof of a release.
 
-Slices 1 and 2 free the space, so they don't wait for the rest.
+Slices 1a, 1b and 2 free the space, so they don't wait for the rest.
 
 ## Decisions
 
@@ -431,9 +451,9 @@ Slices 1 and 2 free the space, so they don't wait for the rest.
 
 ## Rollout
 
-- Slices 2, 5 and 6 are off until someone turns them on. Slice 1 adds "Download", `media_check` and the check before each publish. Slice 4 sends every new video through the converter; its release notes name the new container, its memory and that it starts as root with one right.
+- Slices 2, 5 and 6 are off until someone turns them on. Slice 1a adds "Download", slice 1b `media_check` and the check before each publish. Slice 4 sends every new video through the converter; its release notes name the new container, its memory and that it starts as root with one right.
 - Slice 3 changes files for good. Its release notes give this order: make a backup, `git pull`, run `init-secrets.sh`, which makes the first media key, copy the secrets to the safe place again, and only then build and start.
 
 ## Open questions
 
-- **The program's name and where it is published.** It doesn't block slices 1 to 5.
+- **The program's name and where it is published.** It doesn't block slices 1a to 5.

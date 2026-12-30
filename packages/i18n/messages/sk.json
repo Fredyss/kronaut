@@ -43,6 +43,7 @@
   "error_not_editable": "Už sa to nedá zmeniť.",
   "error_destination_live": "Už je to uverejnené alebo sa to práve uverejňuje, preto sa to nedá zmeniť.",
   "error_in_use": "Ešte sa to používa, preto sa to nedá odstrániť.",
+  "error_media_cleared": "Súbor bol po uverejnení vymazaný. Ak ho chcete použiť, nahrajte ho znova.",
   "error_limit_reached": "Dosiahli ste limit. Pred pridaním ďalšej položky jednu odstráňte.",
   "error_try_again": "Neprešlo to. Skúste to znova.",
   "error_too_large": "Je to príliš veľké.",
@@ -210,6 +211,7 @@
   "issue_post_type_unavailable": "Tento typ príspevku nie je pre kanál dostupný.",
   "issue_provider_unavailable": "Táto sieť nie je na tomto serveri momentálne dostupná.",
   "issue_not_ready": "Obrázok sa ešte spracúva. Skúste to o chvíľu.",
+  "issue_media_cleared": "Video bolo po uverejnení vymazané. Ak chcete príspevok uverejniť, pridajte ho znova.",
   "issue_unknown_post_type": "Tento typ príspevku sieť nepozná.",
   "issue_too_large": "Príspevok je príliš veľký.",
   "issue_generic": "Niečo sa pokazilo. Viac prezradia technické podrobnosti.",
@@ -238,6 +240,9 @@
   "destination_state_canceled": "Zrušený",
   "post_scheduled_at": "Termín: {when}",
   "post_view": "Zobraziť príspevok",
+  "post_view_on": "Zobraziť na sieti {network}",
+  "video_cleared": "Video bolo po uverejnení vymazané",
+  "media_download": "Stiahnuť",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

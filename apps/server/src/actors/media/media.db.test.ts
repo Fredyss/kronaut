@@ -130,6 +130,7 @@ describe('ingestImage', () => {
       createdAt: expect.any(String),
       rejectedReason: null,
       duplicateOf: null,
+      original: 'stored',
     });
     const row = await rowOf(a, asset);
     const key = storageKey(a.workspaceId, sha256(master));

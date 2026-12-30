@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { POSTER_TRANSFORM } from '../../../actors/media/video/process-finish.ts';
@@ -118,7 +119,20 @@ describe('the thumbnail in posts.list', () => {
     const poster = key();
     const post = await withMedia(await insertVideo(poster));
     const thumbnail = await thumbnailOf(post.id);
-    expect(thumbnail).toMatchObject({ kind: 'video', durationMs: 6000 });
+    expect(thumbnail).toMatchObject({ kind: 'video', durationMs: 6000, original: 'stored' });
+    expect(thumbnail?.url).toContain(poster);
+  });
+
+  it("stays a cleared video's poster and says that the file is gone", async () => {
+    const poster = key();
+    const video = await insertVideo(poster);
+    const post = await withMedia(video);
+    await owner.withActor(CLI, (trx) =>
+      sql`update media_assets set original_purged_at = now()
+           where id = ${decodePublicId('media', video)}`.execute(trx),
+    );
+    const thumbnail = await thumbnailOf(post.id);
+    expect(thumbnail).toMatchObject({ kind: 'video', original: 'cleared' });
     expect(thumbnail?.url).toContain(poster);
   });
 

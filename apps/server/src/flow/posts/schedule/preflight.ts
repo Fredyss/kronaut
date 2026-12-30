@@ -10,7 +10,7 @@ import {
 } from '../../../records/frozen-content/snapshot.ts';
 import { frozenSkips } from '../../../steps/publish/chain.ts';
 import { type Accounts, loadAccounts, shortenField, signatureField } from './accounts.ts';
-import { loadContent, mediaSnapshot } from './content.ts';
+import { clearedMedia, loadContent, mediaSnapshot } from './content.ts';
 import type { FreezeInput, FreezeTarget } from './freeze.ts';
 
 // compose reports no warning severity yet, so every issue blocks; acknowledgements only ever clear codes listed here.
@@ -174,5 +174,7 @@ export async function inspect(
   if (blocked.length > 0) return { kind: 'blocked', details: blocked };
   const accounts = await loadAccounts(trx, input);
   const snapshot = snapshotOf(input, content, prepared, accounts);
-  return { kind: 'checked', snapshot, ...preflight(input, snapshot, prepared, accounts) };
+  const { checked, details } = preflight(input, snapshot, prepared, accounts);
+  const cleared = clearedMedia(content, input.targets);
+  return { kind: 'checked', snapshot, checked, details: [...cleared, ...details] };
 }

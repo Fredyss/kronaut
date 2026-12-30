@@ -1,3 +1,4 @@
+import { m } from '../../base/locale/i18n.ts';
 import { m as mediaText } from '../../i18n/media.ts';
 import type { LibraryAsset } from './queries.ts';
 
@@ -21,7 +22,8 @@ export function kindLabel(asset: Pick<LibraryAsset, 'kind'>): string {
   return asset.kind === 'video' ? mediaText.media_kind_video() : mediaText.media_kind_image();
 }
 
-export function stateLabel(asset: Pick<LibraryAsset, 'state'>): string | null {
+export function stateLabel(asset: Pick<LibraryAsset, 'state' | 'original'>): string | null {
+  if (asset.original === 'cleared') return m.video_cleared();
   switch (asset.state) {
     case 'ready':
       return null;

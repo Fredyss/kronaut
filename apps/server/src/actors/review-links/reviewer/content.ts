@@ -24,6 +24,7 @@ const ReviewDestinationSchema = z.object({
   publishType: z.string(),
   state: z.enum(DESTINATION_STATES),
   scheduledAt: z.iso.datetime().nullable(),
+  remoteUrl: z.string().nullable(),
   items: z.array(ReviewItemSchema),
 });
 
@@ -76,7 +77,7 @@ function loadDestinations(trx: TenantDb, workspaceId: string, postIds: readonly 
     )
     .select(['d.id', 'd.post_id', 'd.variant_id', 'v.is_default', 'a.display_name'])
     .select(['d.provider', 'd.publish_type', 'd.state', 'd.scheduled_at'])
-    .select('d.frozen_signature')
+    .select(['d.frozen_signature', 'd.remote_url'])
     .where('d.workspace_id', '=', workspaceId)
     .where('d.post_id', 'in', postIds)
     .orderBy('a.created_at')
@@ -168,6 +169,7 @@ export async function reviewPosts(
           publishType: d.publish_type,
           state: d.state,
           scheduledAt: iso(d.scheduled_at),
+          remoteUrl: d.remote_url,
           items: itemsFor(d, { items, media, signature: signatureOf(d, request) }),
         })),
       approval: request?.shown ?? null,

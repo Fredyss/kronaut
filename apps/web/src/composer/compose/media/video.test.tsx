@@ -110,6 +110,7 @@ function asset(patch: Record<string, unknown> = {}) {
     frameRate: 30,
     sha256: null,
     state: 'ready',
+    original: 'stored',
     aiGenerated: false,
     rejectedReason: null,
     duplicateOf: null,

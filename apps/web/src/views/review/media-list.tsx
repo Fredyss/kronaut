@@ -1,13 +1,33 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { m } from '../../i18n/review.ts';
+import { m } from '../../base/locale/i18n.ts';
+import { m as reviewText } from '../../i18n/review.ts';
 import { type ReviewMedia, refreshPosts } from './reviewer-queries.ts';
+
+function Cleared({ poster, alt }: { readonly poster: string | null; readonly alt: string }) {
+  return (
+    <figure className="flex flex-col gap-1">
+      {poster === null ? null : (
+        <img
+          src={poster}
+          alt={alt}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="max-h-80 w-auto self-start rounded-md object-contain"
+        />
+      )}
+      <figcaption className="text-muted-foreground text-sm">{m.video_cleared()}</figcaption>
+    </figure>
+  );
+}
 
 function Shown({ media }: { readonly media: ReviewMedia }) {
   const alt = media.altText ?? '';
   if (media.kind === 'image') {
     if (media.previewUrl === null) {
-      return <p className="text-muted-foreground text-sm">{m.review_image_unavailable()}</p>;
+      return (
+        <p className="text-muted-foreground text-sm">{reviewText.review_image_unavailable()}</p>
+      );
     }
     return (
       <img
@@ -21,14 +41,15 @@ function Shown({ media }: { readonly media: ReviewMedia }) {
       />
     );
   }
+  if (media.original === 'cleared') return <Cleared poster={media.previewUrl} alt={alt} />;
   if (media.playUrl === null) {
-    return <p className="text-muted-foreground text-sm">{m.review_video_unavailable()}</p>;
+    return <p className="text-muted-foreground text-sm">{reviewText.review_video_unavailable()}</p>;
   }
   return (
     <Video
       url={media.playUrl}
       poster={media.previewUrl}
-      label={alt === '' ? m.review_video() : alt}
+      label={alt === '' ? reviewText.review_video() : alt}
     />
   );
 }
@@ -96,7 +117,7 @@ export function MediaList({ media }: { readonly media: readonly ReviewMedia[] })
           <Shown media={item} />
           {item.altText === null || item.altText === '' ? null : (
             <p className="mt-1 text-muted-foreground text-xs">
-              {m.review_alt_text({ text: item.altText })}
+              {reviewText.review_alt_text({ text: item.altText })}
             </p>
           )}
         </li>

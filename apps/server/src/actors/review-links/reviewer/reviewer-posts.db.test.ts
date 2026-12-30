@@ -159,17 +159,25 @@ describe('a reviewer reading the posts of a link', () => {
     const post = await create(ownerAuth, draft());
     const kept = await attachVideo(post.id, 0, null);
     await attachVideo(post.id, 1, new Date());
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ remote_url: 'https://social.example.test/@a/1' })
+        .where('post_id', '=', internal(post.id))
+        .execute(),
+    );
     const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
     const [shown] = await postsOf(await opened(link.token));
 
     const [playable, purged] = shown?.destinations[0]?.items[0]?.media ?? [];
-    expect(playable).toMatchObject({ kind: 'video', previewUrl: null });
+    expect(playable).toMatchObject({ kind: 'video', previewUrl: null, original: 'stored' });
     expect(playable?.playUrl).toContain(kept);
     expect(playable?.id).toMatch(/^media_/);
     expect(playable?.id).not.toBe(purged?.id);
     const exp = Number(new URL(playable?.playUrl ?? 'http://x').searchParams.get('exp'));
     expect(exp - Date.now() / 1000).toBeLessThanOrEqual(600);
-    expect(purged).toMatchObject({ kind: 'video', playUrl: null });
+    expect(purged).toMatchObject({ kind: 'video', playUrl: null, original: 'cleared' });
+    expect(shown?.destinations[0]?.remoteUrl).toBe('https://social.example.test/@a/1');
   });
 
   it('leaves out deleted posts and never shows a post outside the set', async () => {

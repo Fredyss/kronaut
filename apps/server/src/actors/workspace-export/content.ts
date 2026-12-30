@@ -1,8 +1,9 @@
 import { Readable } from 'node:stream';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
-import type { MediaStore } from '@kronaut/media';
+import { fileExtension, type MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
+import { ORIGINAL_COLUMNS, originalOf } from '../../records/original-availability/original.ts';
 import type { Archive } from './archive.ts';
 import { type Counter, tableAsJson } from './rows.ts';
 import { EXPORTED_TABLES } from './tables.ts';
@@ -18,65 +19,79 @@ export interface ContentDeps {
 }
 
 interface StoredFile {
-  readonly folder: 'media' | 'logos';
+  readonly folder: 'media' | 'thumbnails' | 'logos';
   readonly id: string;
   readonly storage_key: string;
   readonly mime: string | null;
+  readonly bytes: string | number | bigint | null;
 }
 
 const LOGO_MIME = 'image/png';
-const EXTENSIONS: ReadonlyMap<string | null, string> = new Map([
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-  ['image/webp', '.webp'],
-  ['video/mp4', '.mp4'],
-]);
-
-// A purged or unfinished file has no master, so it is no missing file either.
-function masters(trx: TenantDb, workspaceId: string) {
-  return trx
-    .selectFrom('media_assets')
-    .where('workspace_id', '=', workspaceId)
-    .where('state', '=', 'ready')
-    .where('original_purged_at', 'is', null);
-}
 
 function logos(trx: TenantDb, workspaceId: string) {
-  return trx.selectFrom('brand_logos').where('workspace_id', '=', workspaceId);
-}
-
-async function storedFiles(trx: TenantDb, workspaceId: string): Promise<StoredFile[]> {
-  const columns = ['id', 'storage_key'] as const;
-  const media = await masters(trx, workspaceId)
-    .select([...columns, 'mime'])
+  return trx
+    .selectFrom('brand_logos')
+    .select(['id', 'storage_key', 'bytes'])
+    .where('workspace_id', '=', workspaceId)
     .orderBy('id')
     .execute();
-  const ofBrands = await logos(trx, workspaceId).select(columns).orderBy('id').execute();
-  return [
-    ...media.map((file) => ({ ...file, folder: 'media' as const })),
+}
+
+function thumbnails(trx: TenantDb, workspaceId: string, videoIds: readonly string[]) {
+  if (videoIds.length === 0) return Promise.resolve([]);
+  return trx
+    .selectFrom('media_renditions')
+    .select(['media_asset_id as id', 'storage_key', 'mime', 'bytes'])
+    .where('workspace_id', '=', workspaceId)
+    .where('media_asset_id', 'in', videoIds)
+    .where('purpose', '=', 'thumb_768')
+    .orderBy('media_asset_id')
+    .execute();
+}
+
+interface Stored {
+  readonly files: readonly StoredFile[];
+  readonly cleared: readonly string[];
+}
+
+// An unfinished upload has no original, so it is no missing file either. Of a cleared video the
+// thumbnail is what is left.
+async function storedFiles(trx: TenantDb, workspaceId: string): Promise<Stored> {
+  const media = await trx
+    .selectFrom('media_assets')
+    .select(['id', 'storage_key', 'mime', 'bytes', ...ORIGINAL_COLUMNS])
+    .where('workspace_id', '=', workspaceId)
+    .orderBy('id')
+    .execute();
+  const kept = media.filter((file) => originalOf(file) === 'stored');
+  const cleared = media.filter((file) => originalOf(file) === 'cleared').map((file) => file.id);
+  const left = await thumbnails(trx, workspaceId, cleared);
+  const ofBrands = await logos(trx, workspaceId);
+  const files = [
+    ...kept.map((file) => ({ ...file, folder: 'media' as const })),
+    ...left.map((file) => ({ ...file, folder: 'thumbnails' as const })),
     ...ofBrands.map((file) => ({ ...file, folder: 'logos' as const, mime: LOGO_MIME })),
   ];
+  return { files, cleared };
 }
 
 export async function storedBytes(db: Database, workspaceId: string): Promise<number> {
-  const total = sql<string>`coalesce(sum(bytes), 0)`.as('bytes');
-  return await db.withTenant(workspaceId, SYSTEM, async (trx) => {
-    const media = await masters(trx, workspaceId).select(total).executeTakeFirstOrThrow();
-    const ofBrands = await logos(trx, workspaceId).select(total).executeTakeFirstOrThrow();
-    return Number(media.bytes) + Number(ofBrands.bytes);
-  });
+  const { files } = await db.withTenant(workspaceId, SYSTEM, (trx) =>
+    storedFiles(trx, workspaceId),
+  );
+  return files.reduce((total, { bytes }) => total + Number(bytes ?? 0), 0);
 }
 
 interface Data {
   readonly takenAt: Temporal.Instant;
   readonly rows: Readonly<Record<string, number>>;
-  readonly files: readonly StoredFile[];
+  readonly stored: Stored;
 }
 
 function addData(deps: ContentDeps, workspaceId: string, archive: Archive): Promise<Data> {
   const snapshot = async (trx: TenantDb): Promise<Data> => {
     await sql`set local time zone 'UTC'`.execute(trx);
-    const files = await storedFiles(trx, workspaceId);
+    const stored = await storedFiles(trx, workspaceId);
     const takenAt = deps.now();
     const rows: Record<string, number> = {};
     for (const table of EXPORTED_TABLES) {
@@ -86,14 +101,14 @@ function addData(deps: ContentDeps, workspaceId: string, archive: Archive): Prom
       await archive.add(name, source, { compress: true });
       rows[name] = counter.rows;
     }
-    return { takenAt, rows, files };
+    return { takenAt, rows, stored };
   };
   return deps.db.withTenant(workspaceId, SYSTEM, snapshot, { snapshot: true });
 }
 
 // The storage key of a photo or video has no extension.
 function fileName({ folder, id, mime }: StoredFile): string {
-  return `${folder}/${id}${EXTENSIONS.get(mime) ?? ''}`;
+  return `${folder}/${id}${fileExtension(mime)}`;
 }
 
 async function addFiles(
@@ -119,8 +134,8 @@ export async function writeContent(
   workspaceId: string,
   archive: Archive,
 ): Promise<void> {
-  const { takenAt, rows, files } = await addData(deps, workspaceId, archive);
-  const missing = await addFiles(deps.store, files, archive);
+  const { takenAt, rows, stored } = await addData(deps, workspaceId, archive);
+  const missing = await addFiles(deps.store, stored.files, archive);
   const manifest = {
     format: FORMAT,
     version: FORMAT_VERSION,
@@ -128,6 +143,7 @@ export async function writeContent(
     takenAt: takenAt.toString(),
     rows,
     missing,
+    cleared: stored.cleared,
   };
   const text = `${JSON.stringify(manifest, null, 2)}\n`;
   await archive.add('manifest.json', Readable.from([text]), { compress: true });
