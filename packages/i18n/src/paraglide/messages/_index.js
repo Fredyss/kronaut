@@ -348,7 +348,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reauth_Passkey_ConfirmInputs */
 /** @typedef {{}} Reauth_Passkey_FailedInputs */
 /** @typedef {{}} Reauth_Passkey_StaleInputs */
+/** @typedef {{}} Reauth_Passkey_Stale_Set_UpInputs */
 /** @typedef {{}} Reauth_Passkey_TitleInputs */
+/** @typedef {{}} Reauth_Set_UpInputs */
 /** @typedef {{}} Reauth_Use_PasskeyInputs */
 /** @typedef {{}} Reauth_Use_PasswordInputs */
 /** @typedef {{}} Repeat_AfterInputs */
@@ -5697,6 +5699,21 @@ export const reauth_passkey_stale = /** @type {((inputs?: Reauth_Passkey_StaleIn
 /**
 * | output |
 * | --- |
+* | "Your passkeys were made for another address and don't work here. You signed in with a recovery code, so you can set up a new second step for signing in now." |
+*
+* @param {Reauth_Passkey_Stale_Set_UpInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_passkey_stale_set_up = /** @type {((inputs?: Reauth_Passkey_Stale_Set_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Passkey_Stale_Set_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_passkey_stale_set_up(inputs)
+	if (locale === "cs") return __cs.reauth_passkey_stale_set_up(inputs)
+	return __en.reauth_passkey_stale_set_up(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Confirm that it's you" |
 *
 * @param {Reauth_Passkey_TitleInputs} inputs
@@ -5708,6 +5725,21 @@ export const reauth_passkey_title = /** @type {((inputs?: Reauth_Passkey_TitleIn
 	if (locale === "sk") return __sk.reauth_passkey_title(inputs)
 	if (locale === "cs") return __cs.reauth_passkey_title(inputs)
 	return __en.reauth_passkey_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set it up" |
+*
+* @param {Reauth_Set_UpInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reauth_set_up = /** @type {((inputs?: Reauth_Set_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reauth_Set_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reauth_set_up(inputs)
+	if (locale === "cs") return __cs.reauth_set_up(inputs)
+	return __en.reauth_set_up(inputs)
 });
 /**
 * | output |

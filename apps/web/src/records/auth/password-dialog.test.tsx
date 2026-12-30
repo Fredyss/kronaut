@@ -2,6 +2,7 @@
 import { ApiRequestError, createApiClient } from '@kronaut/sdk';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
@@ -45,14 +46,16 @@ function mount(
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <ApiClientContext value={client}>
-        <PasswordDialog
-          pending={false}
-          error={error}
-          onConfirm={(proof) => proofs.push(proof)}
-          onClose={() => undefined}
-        />
-      </ApiClientContext>
+      <RouterContextProvider router={createRouter({ routeTree: createRootRoute() })}>
+        <ApiClientContext value={client}>
+          <PasswordDialog
+            pending={false}
+            error={error}
+            onConfirm={(proof) => proofs.push(proof)}
+            onClose={() => undefined}
+          />
+        </ApiClientContext>
+      </RouterContextProvider>
     </QueryClientProvider>,
   );
   return proofs;
@@ -61,6 +64,20 @@ function mount(
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const confirm = () => screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement;
+
+it.each([
+  [null, /Sign out, then sign in with a recovery code/, null],
+  ['2099-01-01T00:00:00Z', /You signed in with a recovery code/, '/second-factor'],
+])(
+  'names the next step when every passkey is stale (AUTH-07): right until %s',
+  (setupUntil, text, link) => {
+    mount({ state: 'stuck', totp: 'none', passkeys: { counting: 0, stale: 2 }, setupUntil });
+    expect(screen.getByText(text)).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Set it up' })?.getAttribute('href') ?? null).toBe(
+      link,
+    );
+  },
+);
 
 describe('confirming a password in the app (AUTH-06)', () => {
   it('asks only for the password without an authenticator app', () => {

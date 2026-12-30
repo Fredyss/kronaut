@@ -12,6 +12,8 @@ export type PasskeyProof = Extract<Proof, { passkey: unknown }>;
 export interface ProofWays {
   readonly passkey: boolean;
   readonly typed: 'password' | 'code' | 'app_off' | 'none';
+  // This session may set up a new second factor, because a recovery code or a setup link opened it.
+  readonly setUp: boolean;
 }
 
 function useSecondFactor(): SecondFactor | undefined {
@@ -26,7 +28,8 @@ export function useTotpState(): SecondFactor['totp'] {
 export function useProofWays(): ProofWays {
   const factor = useSecondFactor();
   const passkey = (factor?.passkeys?.counting ?? 0) > 0;
-  if (factor?.totp === 'on') return { passkey, typed: 'code' };
-  if (factor?.totp === 'off') return { passkey, typed: passkey ? 'none' : 'app_off' };
-  return { passkey, typed: (factor?.state ?? 'none') === 'none' ? 'password' : 'none' };
+  const setUp = (factor?.setupUntil ?? null) !== null;
+  if (factor?.totp === 'on') return { passkey, setUp, typed: 'code' };
+  if (factor?.totp === 'off') return { passkey, setUp, typed: passkey ? 'none' : 'app_off' };
+  return { passkey, setUp, typed: (factor?.state ?? 'none') === 'none' ? 'password' : 'none' };
 }

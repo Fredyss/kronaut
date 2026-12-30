@@ -346,7 +346,9 @@
 /** @typedef {{}} Reauth_Passkey_ConfirmInputs */
 /** @typedef {{}} Reauth_Passkey_FailedInputs */
 /** @typedef {{}} Reauth_Passkey_StaleInputs */
+/** @typedef {{}} Reauth_Passkey_Stale_Set_UpInputs */
 /** @typedef {{}} Reauth_Passkey_TitleInputs */
+/** @typedef {{}} Reauth_Set_UpInputs */
 /** @typedef {{}} Reauth_Use_PasskeyInputs */
 /** @typedef {{}} Reauth_Use_PasswordInputs */
 /** @typedef {{}} Repeat_AfterInputs */
@@ -1905,8 +1907,16 @@ export const reauth_passkey_stale = /** @type {(inputs: Reauth_Passkey_StaleInpu
 	return /** @type {LocalizedString} */ (`Vaše prístupové kľúče vznikli pre inú adresu a tu nefungujú. Odhláste sa a prihláste sa so záložným kódom.`)
 };
 
+export const reauth_passkey_stale_set_up = /** @type {(inputs: Reauth_Passkey_Stale_Set_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše prístupové kľúče vznikli pre inú adresu a tu nefungujú. Prihlásili ste sa so záložným kódom, takže si teraz môžete nastaviť nový druhý krok prihlásenia.`)
+};
+
 export const reauth_passkey_title = /** @type {(inputs: Reauth_Passkey_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Potvrďte, že ste to vy`)
+};
+
+export const reauth_set_up = /** @type {(inputs: Reauth_Set_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastaviť`)
 };
 
 export const reauth_use_passkey = /** @type {(inputs: Reauth_Use_PasskeyInputs) => LocalizedString} */ () => {

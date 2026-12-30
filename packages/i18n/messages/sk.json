@@ -385,6 +385,8 @@
   "reauth_passkey_confirm": "Potvrdiť prístupovým kľúčom",
   "reauth_passkey_failed": "S prístupovým kľúčom sa to nepodarilo. Skúste to znova.",
   "reauth_passkey_stale": "Vaše prístupové kľúče vznikli pre inú adresu a tu nefungujú. Odhláste sa a prihláste sa so záložným kódom.",
+  "reauth_passkey_stale_set_up": "Vaše prístupové kľúče vznikli pre inú adresu a tu nefungujú. Prihlásili ste sa so záložným kódom, takže si teraz môžete nastaviť nový druhý krok prihlásenia.",
+  "reauth_set_up": "Nastaviť",
   "reauth_use_password": "Použiť heslo a kód",
   "reauth_use_passkey": "Použiť prístupový kľúč",
   "compose_request_approval": "Požiadať o schválenie",

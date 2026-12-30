@@ -17,6 +17,7 @@ import {
   policyMessage,
 } from '../../records/auth/password-policy.ts';
 import { type ProofWays, useProofWays } from '../../records/auth/second-factor.ts';
+import { SetUpLink, stalePasskeysText } from '../../records/auth/stale-passkeys.tsx';
 
 interface Problems {
   readonly current?: string;
@@ -253,13 +254,16 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
   );
 }
 
-function StaleNote({ onDone }: { readonly ways: ProofWays; onDone(): void }) {
+function StaleNote({ ways, onDone }: { readonly ways: ProofWays; onDone(): void }) {
   return (
     <div className="flex max-w-sm flex-col items-start gap-4 px-6 py-4">
-      <p className="text-sm">{m.reauth_passkey_stale()}</p>
-      <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-        {m.inbox_cancel()}
-      </Button>
+      <p className="text-sm">{stalePasskeysText(ways)}</p>
+      <div className="flex flex-wrap gap-2">
+        <SetUpLink setUp={ways.setUp} />
+        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+          {m.inbox_cancel()}
+        </Button>
+      </div>
     </div>
   );
 }

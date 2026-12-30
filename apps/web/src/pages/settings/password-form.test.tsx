@@ -2,6 +2,7 @@
 import { createApiClient } from '@kronaut/sdk';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
@@ -46,9 +47,11 @@ function mount(factor: object, reply: () => Response = DONE): unknown[] {
   vi.mocked(startAuthentication).mockResolvedValue({ ...ANSWER, clientExtensionResults: {} });
   render(
     <QueryClientProvider client={queryClient}>
-      <ApiClientContext value={client}>
-        <PasswordCard />
-      </ApiClientContext>
+      <RouterContextProvider router={createRouter({ routeTree: createRootRoute() })}>
+        <ApiClientContext value={client}>
+          <PasswordCard />
+        </ApiClientContext>
+      </RouterContextProvider>
     </QueryClientProvider>,
   );
   fireEvent.click(button('Change password'));
@@ -127,5 +130,14 @@ describe('changing the password with a passkey (AUTH-07)', () => {
     mount({ state: 'stuck', totp: 'none', passkeys: { counting: 0, stale: 1 } });
     expect(screen.getByText(/were made for another address/)).toBeDefined();
     expect(screen.queryByLabelText('New password')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Set it up' })).toBeNull();
+  });
+
+  it('leads to the setup instead after signing in with a recovery code', () => {
+    const stale = { state: 'stuck', totp: 'none', passkeys: { counting: 0, stale: 1 } };
+    mount({ ...stale, setupUntil: '2099-01-01T00:00:00Z' });
+    expect(screen.getByText(/You signed in with a recovery code/)).toBeDefined();
+    const link = screen.getByRole('link', { name: 'Set it up' });
+    expect(link.getAttribute('href')).toBe('/second-factor');
   });
 });

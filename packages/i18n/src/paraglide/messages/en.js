@@ -346,7 +346,9 @@
 /** @typedef {{}} Reauth_Passkey_ConfirmInputs */
 /** @typedef {{}} Reauth_Passkey_FailedInputs */
 /** @typedef {{}} Reauth_Passkey_StaleInputs */
+/** @typedef {{}} Reauth_Passkey_Stale_Set_UpInputs */
 /** @typedef {{}} Reauth_Passkey_TitleInputs */
+/** @typedef {{}} Reauth_Set_UpInputs */
 /** @typedef {{}} Reauth_Use_PasskeyInputs */
 /** @typedef {{}} Reauth_Use_PasswordInputs */
 /** @typedef {{}} Repeat_AfterInputs */
@@ -1885,8 +1887,16 @@ export const reauth_passkey_stale = /** @type {(inputs: Reauth_Passkey_StaleInpu
 	return /** @type {LocalizedString} */ (`Your passkeys were made for another address and don't work here. Sign out, then sign in with a recovery code.`)
 };
 
+export const reauth_passkey_stale_set_up = /** @type {(inputs: Reauth_Passkey_Stale_Set_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your passkeys were made for another address and don't work here. You signed in with a recovery code, so you can set up a new second step for signing in now.`)
+};
+
 export const reauth_passkey_title = /** @type {(inputs: Reauth_Passkey_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Confirm that it's you`)
+};
+
+export const reauth_set_up = /** @type {(inputs: Reauth_Set_UpInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Set it up`)
 };
 
 export const reauth_use_passkey = /** @type {(inputs: Reauth_Use_PasskeyInputs) => LocalizedString} */ () => {

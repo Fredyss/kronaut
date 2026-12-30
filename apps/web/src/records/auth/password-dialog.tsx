@@ -5,6 +5,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { CodeField } from './code-field.tsx';
 import { usePasskeyPrompt } from './passkey-prompt.ts';
 import { type Proof, type ProofWays, useProofWays } from './second-factor.ts';
+import { SetUpLink, stalePasskeysText } from './stale-passkeys.tsx';
 
 interface PasswordDialogProps {
   readonly body?: string;
@@ -106,16 +107,17 @@ function TypedPart({ typed, pending, error, onConfirm, onClose, children }: Part
   );
 }
 
-function wordsOf(way: Way, typed: ProofWays['typed'], body: string | undefined) {
+function wordsOf(way: Way, { typed, setUp }: ProofWays, body: string | undefined) {
   if (way === 'passkey') return { title: m.reauth_passkey_title(), text: m.reauth_passkey_body() };
   const title = m.approval_reauth_title();
   if (typed === 'password') return { title, text: body ?? m.approval_reauth_body() };
   if (typed !== 'none') return { title, text: m.approval_reauth_body_code() };
-  return { title: m.reauth_passkey_title(), text: m.reauth_passkey_stale() };
+  return { title: m.reauth_passkey_title(), text: stalePasskeysText({ setUp }) };
 }
 
 export function PasswordDialog({ body, error, onConfirm, onClose, ...rest }: PasswordDialogProps) {
-  const { passkey, typed } = useProofWays();
+  const ways = useProofWays();
+  const { passkey, typed } = ways;
   const [picked, setPicked] = useState<Way | null>(null);
   const [sent, setSent] = useState<Way | null>(null);
   const way = picked ?? (passkey ? 'passkey' : 'typed');
@@ -124,7 +126,7 @@ export function PasswordDialog({ body, error, onConfirm, onClose, ...rest }: Pas
   // Read while rendering: by the time an effect runs here, the part below has taken the focus.
   const [opener] = useState(() => document.activeElement);
   useEffect(() => () => (opener instanceof HTMLElement ? opener.focus() : undefined), [opener]);
-  const words = wordsOf(way, typed, body);
+  const words = wordsOf(way, ways, body);
   const part = {
     ...rest,
     typed,
@@ -157,9 +159,12 @@ export function PasswordDialog({ body, error, onConfirm, onClose, ...rest }: Pas
           {words.text}
         </p>
         {way === 'typed' && typed === 'none' ? (
-          <Button autoFocus type="button" className="self-end" variant="ghost" onClick={onClose}>
-            {m.inbox_confirm_back()}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button autoFocus type="button" variant="ghost" onClick={onClose}>
+              {m.inbox_confirm_back()}
+            </Button>
+            <SetUpLink setUp={ways.setUp} />
+          </div>
         ) : (
           <Part {...part}>
             {passkey && typed !== 'none' ? (
