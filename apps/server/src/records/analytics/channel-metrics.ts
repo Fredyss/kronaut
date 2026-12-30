@@ -1,5 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
-import { analyticsScheduleOf, type ProviderManifest } from '@kronaut/core';
+import type { ProviderManifest } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { requireChannel } from '../../access/channels/channel-ref.ts';
@@ -27,19 +27,18 @@ const channelMetricsRoute = defineRoute({
   query: z.object({ from: z.string().optional(), to: z.string().optional() }),
   response: ChannelMetricsSchema,
   summary: "Read a channel's metrics",
-  description: `The daily follower counts in [from, to] (UTC dates, both included; default from ${DEFAULT_DAYS} days before today up to today; at most ${MAX_DAYS} days). A day is listed only when the count changed; a null value means the network did not report it. \`before\` is the last count before \`from\`, the value in effect at the start of the range. \`bestTimes\` names up to three times that did better than usual for this channel, whatever the range: it compares the posts of the last 180 days whose numbers are a week old by weekday or weekend and by hour in the workspace's time zone. \`ratio\` is the median of a time's posts against the channel's usual number (\`measure\`: views, or engagements where the network reports too few views), \`posts\` how many posts it rests on, \`minute\` the middle of their minutes in steps of five, \`nextAt\` the next such time. A time is named only when its posts beat the others too clearly for chance. \`times\` stays empty below \`postsNeeded\` posts or when no time stands out. It is null for a network that reports no numbers, or whose rules forbid comparing them (YouTube). A restricted key counts only the posts it may read whole. Nothing is scheduled by it.`,
+  description: `The daily follower counts in [from, to] (UTC dates, both included; default from ${DEFAULT_DAYS} days before today up to today; at most ${MAX_DAYS} days). A day is listed only when the count changed; a null value means the network did not report it. \`before\` is the last count before \`from\`, the value in effect at the start of the range. \`bestTimes\` names up to three times whose posts did better than the channel's others, whatever the range: it compares the posts of the last 180 days whose numbers were read a week after publishing by weekday or weekend and by hour in the workspace's time zone. \`ratio\` is the median of a time's posts, each against the median of the channel's posts of its type at all other times (\`measure\`: views, or engagements where the network reports too few views), \`posts\` how many posts it rests on, \`minute\` the middle of their minutes in steps of five, \`nextAt\` the next such time. A time is named only from 5 posts and 1.2 times on, and when its posts beat the others too clearly for chance. \`times\` stays empty below \`postsNeeded\` posts or when no time stands out. It is null for a network that reports no numbers, or whose rules forbid comparing them (YouTube). A restricted key counts only the posts it may read whole. Nothing is scheduled by it.`,
   tags: ['analytics'],
 });
 
 async function bestTimesOf(
   trx: TenantDb,
-  request: Omit<BestTimesRequest, 'pullHours'>,
+  request: BestTimesRequest,
   manifest: ProviderManifest | undefined,
 ) {
   if (manifest?.capabilities.analytics !== true) return null;
   if (manifest.analytics?.noDerivedMetrics === true) return null;
-  const { pullHours } = analyticsScheduleOf(manifest);
-  return await readBestTimes(trx, { ...request, pullHours });
+  return await readBestTimes(trx, request);
 }
 
 export function bindChannelMetrics(providers: ProviderRegistry): BoundRoute {

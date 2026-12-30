@@ -4,12 +4,11 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { visibleIn } from '../../../access/post-access/reads.ts';
+import { type Counts, engagementsOf } from './engagements.ts';
 import { DAY_KINDS, MEASURES, type MeasuredPost, POSTS_NEEDED, rankTimes } from './rank.ts';
+import { SETTLED_HOURS } from './week-read.ts';
 
 const DAYS_BACK = 180;
-const WEEK_HOURS = 7 * 24;
-// The read after a week has come in by then, so every post is compared at the same age.
-const SETTLED_DAYS = 8;
 const MOST_POSTS = 1000;
 
 const Count = z.number().int().nonnegative();
@@ -34,19 +33,13 @@ export const BestTimes = z.object({
 export interface BestTimesRequest {
   readonly workspaceId: string;
   readonly accountId: string;
-  readonly pullHours: readonly number[];
   readonly scope: AccessScope | null;
   readonly now: Temporal.Instant;
 }
 
-function hoursAfter(hours: number) {
-  return sql<Date>`dest.published_at + make_interval(hours => ${hours})`;
-}
-
 function settledPosts(trx: TenantDb, request: BestTimesRequest) {
-  const { workspaceId, accountId, pullHours, scope, now } = request;
-  const weekRead = pullHours.findLastIndex((hours) => hours <= WEEK_HOURS);
-  const daysAgo = (days: number) => toDate(now.subtract({ hours: 24 * days }));
+  const { workspaceId, accountId, scope, now } = request;
+  const ago = (hours: number) => toDate(now.subtract({ hours }));
   const query = trx
     .selectFrom('post_destinations as d')
     .innerJoin('posts as p', (join) =>
@@ -55,13 +48,13 @@ function settledPosts(trx: TenantDb, request: BestTimesRequest) {
     .innerJoin('destination_metric_pulls as r', (join) =>
       join.onRef('r.workspace_id', '=', 'd.workspace_id').onRef('r.destination_id', '=', 'd.id'),
     )
-    .select(['d.id', 'd.published_at', 'd.publish_type'])
-    .where('r.step', '>', weekRead)
+    .select(['d.id', 'd.published_at', 'd.publish_type', 'r.week_read_at'])
+    .where('r.week_read_at', 'is not', null)
     .where('d.workspace_id', '=', workspaceId)
     .where('d.social_account_id', '=', accountId)
     .where('d.state', '=', sql.lit('published'))
-    .where('d.published_at', '>=', daysAgo(DAYS_BACK + SETTLED_DAYS))
-    .where('d.published_at', '<=', daysAgo(SETTLED_DAYS))
+    .where('d.published_at', '>=', ago(24 * DAYS_BACK + SETTLED_HOURS))
+    .where('d.published_at', '<=', ago(SETTLED_HOURS))
     .where('p.deleted_at', 'is', null)
     .orderBy('d.published_at', 'desc')
     .limit(MOST_POSTS);
@@ -78,49 +71,39 @@ async function measuredPosts(trx: TenantDb, request: BestTimesRequest): Promise<
         .distinctOn(['s.destination_id', 's.metric'])
         .select(['s.destination_id', 's.metric', 's.value'])
         .where('s.workspace_id', '=', request.workspaceId)
-        .where('s.observed_at', '<=', hoursAfter(24 * SETTLED_DAYS))
+        .whereRef('s.observed_at', '<=', 'dest.week_read_at')
         .orderBy('s.destination_id')
         .orderBy('s.metric')
         .orderBy('s.observed_at', 'desc'),
     )
-    // Only changes are stored. A change after the first week with no row from the week read means that read came late or never, and an older count would stand in for it.
-    .with('unread', (qb) =>
-      qb
-        .selectFrom('post_metric_snapshots as s')
-        .innerJoin('dest', 'dest.id', 's.destination_id')
-        .select('s.destination_id')
-        .where('s.workspace_id', '=', request.workspaceId)
-        .where('s.observed_at', '>=', hoursAfter(WEEK_HOURS))
-        .groupBy(['s.destination_id', 'dest.published_at'])
-        .having((eb) => eb(eb.fn.min('s.observed_at'), '>', hoursAfter(24 * SETTLED_DAYS))),
-    )
     .selectFrom('dest')
     .innerJoin('settled', 'settled.destination_id', 'dest.id')
-    .select((eb) => [
+    .select([
       'dest.published_at',
       'dest.publish_type',
-      eb.fn.max('settled.value').filterWhere('settled.metric', '=', 'views').as('views'),
-      eb.fn
-        .sum('settled.value')
-        .filterWhere('settled.metric', 'in', ENGAGEMENT_METRICS)
-        .as('engagements'),
+      sql<Counts>`jsonb_object_agg(settled.metric, settled.value)`.as('counts'),
     ])
-    .where('dest.id', 'not in', (eb) => eb.selectFrom('unread').select('unread.destination_id'))
+    .where('settled.metric', 'in', ['views', ...ENGAGEMENT_METRICS])
+    .where('settled.value', 'is not', null)
     .groupBy(['dest.id', 'dest.published_at', 'dest.publish_type'])
     .execute();
-  const count = (value: string | number | bigint | null) => (value === null ? null : Number(value));
-  return rows.flatMap((row) =>
-    row.published_at === null
+  const posts = rows.flatMap(({ published_at, publish_type, counts }) =>
+    published_at === null
       ? []
       : [
           {
-            publishedAt: Temporal.Instant.fromEpochMilliseconds(row.published_at.getTime()),
-            publishType: row.publish_type,
-            views: count(row.views),
-            engagements: count(row.engagements),
+            publishedAt: Temporal.Instant.fromEpochMilliseconds(published_at.getTime()),
+            publishType: publish_type,
+            counts,
           },
         ],
   );
+  const engagements = engagementsOf(posts);
+  return posts.map((post) => ({
+    ...post,
+    views: post.counts.views ?? null,
+    engagements: engagements(post),
+  }));
 }
 
 export async function readBestTimes(

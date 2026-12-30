@@ -145,8 +145,8 @@
       "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} post, about {ratio}× your usual views",
-        "countPlural=*": "{count} posts, about {ratio}× your usual views"
+        "countPlural=one": "{count} post, about {ratio}× the views of your other posts",
+        "countPlural=*": "{count} posts, about {ratio}× the views of your other posts"
       }
     }
   ],
@@ -155,8 +155,8 @@
       "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} post, about {ratio}× your usual engagements",
-        "countPlural=*": "{count} posts, about {ratio}× your usual engagements"
+        "countPlural=one": "{count} post, about {ratio}× the engagements of your other posts",
+        "countPlural=*": "{count} posts, about {ratio}× the engagements of your other posts"
       }
     }
   ],
@@ -166,8 +166,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "No time stands out yet in {count} measured post. The differences so far could be chance.",
-        "countPlural=*": "No time stands out yet in {count} measured posts. The differences so far could be chance."
+        "countPlural=one": "No time stands out clearly yet in {count} measured post. It needs at least 5 posts with clearly better numbers than your other posts.",
+        "countPlural=*": "No time stands out clearly yet in {count} measured posts. It needs at least 5 posts with clearly better numbers than your other posts."
       }
     }
   ],

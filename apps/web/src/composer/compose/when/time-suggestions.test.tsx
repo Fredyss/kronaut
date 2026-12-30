@@ -57,7 +57,7 @@ describe('best times in the composer', () => {
   it('fills in the date and time only when a person picks one', async () => {
     const { mutations } = await schedule(metrics({ acct_bsky: BEST }));
     const button = await within(await suggestions()).findByRole('button');
-    expect(button.textContent).toContain('12 posts, about 2.1× your usual views');
+    expect(button.textContent).toContain('12 posts, about 2.1× the views of your other posts');
     const time = screen.getByLabelText<HTMLInputElement>('Time');
     expect(time.value).toBe('');
     expect(button.getAttribute('aria-pressed')).toBe('false');
@@ -79,7 +79,7 @@ describe('best times in the composer', () => {
     expect(within(list).queryByRole('button')).toBeNull();
     expect(list.textContent).toContain('Ada on Bluesky: Posts counted so far: 8 of 20 needed.');
     expect(list.textContent).toContain(
-      'Ada on LinkedIn: No time stands out yet in 25 measured posts. The differences so far could be chance.',
+      'Ada on LinkedIn: No time stands out clearly yet in 25 measured posts. It needs at least 5 posts with clearly better numbers than your other posts.',
     );
   });
 

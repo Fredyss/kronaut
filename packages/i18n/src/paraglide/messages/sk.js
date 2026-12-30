@@ -676,10 +676,10 @@ export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) =>
 
 export const best_times_engagements = /** @type {(inputs: Best_Times_EngagementsInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} príspevok, asi ${i?.ratio}× vaše bežné interakcie`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} príspevky, asi ${i?.ratio}× vaše bežné interakcie`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} príspevku, asi ${i?.ratio}× vaše bežné interakcie`);
-	return /** @type {LocalizedString} */ (`${i?.count} príspevkov, asi ${i?.ratio}× vaše bežné interakcie`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} príspevok, asi ${i?.ratio}-násobok interakcií vašich ostatných príspevkov`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} príspevky, asi ${i?.ratio}-násobok interakcií vašich ostatných príspevkov`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} príspevku, asi ${i?.ratio}-násobok interakcií vašich ostatných príspevkov`);
+	return /** @type {LocalizedString} */ (`${i?.count} príspevkov, asi ${i?.ratio}-násobok interakcií vašich ostatných príspevkov`)
 };
 
 export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) => LocalizedString} */ (i) => {
@@ -688,10 +688,10 @@ export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) 
 
 export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`V ${i?.count} zmeranom príspevku zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraného príspevku zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.`);
-	return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas nevyniká. Rozdiely zatiaľ môžu byť náhoda.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`V ${i?.count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Potrebuje aspoň 5 príspevkov s jasne lepšími číslami, než majú ostatné.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Potrebuje aspoň 5 príspevkov s jasne lepšími číslami, než majú ostatné.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Potrebuje aspoň 5 príspevkov s jasne lepšími číslami, než majú ostatné.`);
+	return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Potrebuje aspoň 5 príspevkov s jasne lepšími číslami, než majú ostatné.`)
 };
 
 export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {
@@ -700,10 +700,10 @@ export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => L
 
 export const best_times_views = /** @type {(inputs: Best_Times_ViewsInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} príspevok, asi ${i?.ratio}× vaše bežné zobrazenia`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} príspevky, asi ${i?.ratio}× vaše bežné zobrazenia`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} príspevku, asi ${i?.ratio}× vaše bežné zobrazenia`);
-	return /** @type {LocalizedString} */ (`${i?.count} príspevkov, asi ${i?.ratio}× vaše bežné zobrazenia`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} príspevok, asi ${i?.ratio}-násobok zobrazení vašich ostatných príspevkov`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} príspevky, asi ${i?.ratio}-násobok zobrazení vašich ostatných príspevkov`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} príspevku, asi ${i?.ratio}-násobok zobrazení vašich ostatných príspevkov`);
+	return /** @type {LocalizedString} */ (`${i?.count} príspevkov, asi ${i?.ratio}-násobok zobrazení vašich ostatných príspevkov`)
 };
 
 export const brand_filter = /** @type {(inputs: Brand_FilterInputs) => LocalizedString} */ () => {

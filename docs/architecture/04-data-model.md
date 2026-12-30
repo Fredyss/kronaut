@@ -54,6 +54,7 @@
 - `0089_reviewer_erasure`: erasing a reviewer (ADR-0107).
   - **Function:** `erase_reviewer(p_email_normalized)` works for the acting member in the current workspace, once every link to the address is revoked (KR001 otherwise). In `review_links`, `comments` and `approval_decisions` the address becomes `erased-<id of their oldest link>@erased.invalid` and the name goes; their sessions and stored idempotent answers are deleted. It returns the ids of the links.
   - **Guards:** `trg_review_link_guard` and the update guard of `approval_decisions`, now `trg_decision_guard`, let only the table's owner, as whom the function runs, change an address to such a placeholder, with nothing else in the row but the link's invitee name. No link can be made for a placeholder (KR005).
+- `0090_week_read`: `destination_metric_pulls.week_read_at`, when a read between 7 and 8 days after publishing succeeded. Snapshots hold only changes, so nothing else tells a read that found the same numbers from a missed one. For older rows it is taken from a number that changed in that time; the others stay NULL.
 
 **Conventions**
 
@@ -95,7 +96,7 @@
 | Rate + inbound | `rate_buckets` (logged), `inbound_events` (provider webhooks, deduped) |
 | Outbound | `webhook_endpoints` (secret + `previous_secret`, sealed together under one KEK; failure counters; ADR-0069), `webhook_events`, `webhook_deliveries` (claim lease in `next_attempt_at` while `delivering`, from migration 42), `notifications` |
 | Audit (ADR-0015) | `audit_events` (monthly partitions, insert-only; `maintain_audit_partitions`, ADR-0045), `audit_seals` |
-| Analytics (Phase 2) | `post_metric_snapshots` (per destination and metric: `value` bigint or NULL, `observed_at`, provider + API version), `account_daily_metrics` (per channel, UTC day and metric), `destination_metric_pulls` (`next_pull_at`, step, attempts), `account_metric_pulls` (`checked_on`, attempts, `retry_after`). Written only when a value changes; NULL means missing, never 0 (ADR-0037). A provider's `dataRetention` purge deletes a lapsed channel's rows (ADR-0060) |
+| Analytics (Phase 2) | `post_metric_snapshots` (per destination and metric: `value` bigint or NULL, `observed_at`, provider + API version), `account_daily_metrics` (per channel, UTC day and metric), `destination_metric_pulls` (`next_pull_at`, step, attempts, `week_read_at`), `account_metric_pulls` (`checked_on`, attempts, `retry_after`). Written only when a value changes; NULL means missing, never 0 (ADR-0037). A provider's `dataRetention` purge deletes a lapsed channel's rows (ADR-0060) |
 
 **DB-enforced invariants** (triggers or constraints, each covered by a CI test):
 

@@ -289,6 +289,17 @@ export function pullOf(target: Published) {
   );
 }
 
+export async function weekReadOf(target: Published): Promise<Date | null> {
+  const pull = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('destination_metric_pulls')
+      .select('week_read_at')
+      .where('destination_id', '=', target.destinationId)
+      .executeTakeFirstOrThrow(),
+  );
+  return pull.week_read_at;
+}
+
 export function snapshotsOf(target: Published) {
   return owner.withActor(SYSTEM, (trx) =>
     trx

@@ -147,10 +147,10 @@
       "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} příspěvek, asi {ratio}× vaše běžná zobrazení",
-        "countPlural=few": "{count} příspěvky, asi {ratio}× vaše běžná zobrazení",
-        "countPlural=many": "{count} příspěvku, asi {ratio}× vaše běžná zobrazení",
-        "countPlural=*": "{count} příspěvků, asi {ratio}× vaše běžná zobrazení"
+        "countPlural=one": "{count} příspěvek, asi {ratio}násobek zobrazení vašich ostatních příspěvků",
+        "countPlural=few": "{count} příspěvky, asi {ratio}násobek zobrazení vašich ostatních příspěvků",
+        "countPlural=many": "{count} příspěvku, asi {ratio}násobek zobrazení vašich ostatních příspěvků",
+        "countPlural=*": "{count} příspěvků, asi {ratio}násobek zobrazení vašich ostatních příspěvků"
       }
     }
   ],
@@ -159,10 +159,10 @@
       "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} příspěvek, asi {ratio}× vaše běžné interakce",
-        "countPlural=few": "{count} příspěvky, asi {ratio}× vaše běžné interakce",
-        "countPlural=many": "{count} příspěvku, asi {ratio}× vaše běžné interakce",
-        "countPlural=*": "{count} příspěvků, asi {ratio}× vaše běžné interakce"
+        "countPlural=one": "{count} příspěvek, asi {ratio}násobek interakcí vašich ostatních příspěvků",
+        "countPlural=few": "{count} příspěvky, asi {ratio}násobek interakcí vašich ostatních příspěvků",
+        "countPlural=many": "{count} příspěvku, asi {ratio}násobek interakcí vašich ostatních příspěvků",
+        "countPlural=*": "{count} příspěvků, asi {ratio}násobek interakcí vašich ostatních příspěvků"
       }
     }
   ],
@@ -172,10 +172,10 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "V {count} změřeném příspěvku zatím žádný čas nevyniká. Rozdíly zatím mohou být náhoda.",
-        "countPlural=few": "Ve {count} změřených příspěvcích zatím žádný čas nevyniká. Rozdíly zatím mohou být náhoda.",
-        "countPlural=many": "V {count} změřeného příspěvku zatím žádný čas nevyniká. Rozdíly zatím mohou být náhoda.",
-        "countPlural=*": "V {count} změřených příspěvcích zatím žádný čas nevyniká. Rozdíly zatím mohou být náhoda."
+        "countPlural=one": "V {count} změřeném příspěvku zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
+        "countPlural=few": "Ve {count} změřených příspěvcích zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
+        "countPlural=many": "V {count} změřeného příspěvku zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
+        "countPlural=*": "V {count} změřených příspěvcích zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní."
       }
     }
   ],

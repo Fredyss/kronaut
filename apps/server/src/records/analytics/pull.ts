@@ -12,6 +12,7 @@ import type { BrokerAnswer } from '../../base/broker/actions.ts';
 import { MAX_POSTS_READ } from '../../base/broker/analytics-actions.ts';
 import { askBroker } from '../../base/broker/ask.ts';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
+import { markWeekRead } from './best-times/week-read.ts';
 import { deferFollowerRead, pullFollowers } from './followers.ts';
 import { errorFields, inAnHour, type PullDeps, type Run } from './run.ts';
 import { pullPlanOf, stepInside } from './seed.ts';
@@ -96,6 +97,8 @@ async function settle(trx: TenantDb, run: Run, channel: Channel, results: Result
     if (settled === 'done') run.counts.done++;
     if (settled === 'transient') run.counts.retried++;
   }
+  const read = [...results].filter(([, { kind }]) => kind === 'metrics').map(([row]) => row);
+  await markWeekRead(trx, scope, read);
   await purgeSnapshots(trx, workspaceId, missing);
 }
 

@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { decodePublicId, encodePublicId, type ProviderError } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -30,6 +32,7 @@ import {
   snapshotsOf,
   startAnalytics,
   stopAnalytics,
+  weekReadOf,
 } from './testing.ts';
 
 let test: TestDatabase;
@@ -118,6 +121,52 @@ describe('analytics pulls', () => {
       attempts: 0,
       next_pull_at: new Date(late.publishedAt.add({ hours: 168 }).epochMilliseconds),
     });
+  });
+
+  it('marks the read after the first week, also when it finds the same numbers', async () => {
+    const [same, late, failed] = [
+      await publishOne('week-same'),
+      await publishOne('week-late'),
+      await publishOne('week-failed'),
+    ];
+    const all = [same, late, failed];
+    for (const { remoteId } of all) replies.set(remoteId, { likes: 3 });
+    await pullAt(hoursAfter(same, 72));
+    expect(await Promise.all(all.map(weekReadOf))).toEqual([null, null, null]);
+    const transient: ProviderError = { kind: 'transient' };
+    replies.set(failed.remoteId, transient);
+    replies.set(late.remoteId, transient);
+    const read = hoursAfter(same, 168);
+    await pullAt(read);
+    expect(await snapshotsOf(same)).toHaveLength(1);
+    expect(await weekReadOf(same)).toEqual(new Date(read.epochMilliseconds));
+    expect(await weekReadOf(failed)).toBeNull();
+    replies.set(late.remoteId, { likes: 3 });
+    await pullAt(hoursAfter(late, 192));
+    expect(await weekReadOf(late)).toBeNull();
+  });
+
+  it('takes the week read of older posts from a number that changed at that time', async () => {
+    const [changed, later] = [await publishOne('older-week'), await publishOne('older-later')];
+    const all = [changed, later];
+    const read = hoursAfter(changed, 170);
+    for (const { remoteId } of all) replies.set(remoteId, { likes: 3 });
+    await pullAt(hoursAfter(changed, 72));
+    replies.set(changed.remoteId, { likes: 4 });
+    await pullAt(read);
+    replies.set(later.remoteId, { likes: 4 });
+    await pullAt(hoursAfter(later, 720));
+    const file = new URL(
+      '../../../../../packages/db/migrations/0090_week_read.sql',
+      import.meta.url,
+    );
+    const [, backfill = ''] = (await readFile(file, 'utf8')).split(';');
+    await owner.withActor(SYSTEM, async (trx) => {
+      await trx.updateTable('destination_metric_pulls').set({ week_read_at: null }).execute();
+      await sql.raw(backfill).execute(trx);
+    });
+    expect(await weekReadOf(changed)).toEqual(new Date(read.epochMilliseconds));
+    expect(await weekReadOf(later)).toBeNull();
   });
 
   it('stops a post type with an analytics window after the last step inside it', async () => {

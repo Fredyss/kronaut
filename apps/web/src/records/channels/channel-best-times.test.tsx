@@ -69,7 +69,7 @@ describe('best times on the Channels page', () => {
     const section = (await heading()).parentElement as HTMLElement;
     expect(within(section).getAllByRole('listitem')).toHaveLength(2);
     expect(section.textContent).toMatch(
-      /Weekdays at 6:00\sPM12 posts, about 2\.1× your usual views/,
+      /Weekdays at 6:00\sPM12 posts, about 2\.1× the views of your other posts/,
     );
     expect(section.textContent).toMatch(/Weekends at 9:00\sAM5 posts, about 1\.5×/);
     expect(section.textContent).toContain('Time zone: Europe/Bratislava');
@@ -78,7 +78,7 @@ describe('best times on the Channels page', () => {
   it('names engagements where the network reports too few views', async () => {
     mount({ ...BEST, measure: 'engagements' });
     const section = (await heading()).parentElement;
-    expect(section?.textContent).toContain('about 2.1× your usual engagements');
+    expect(section?.textContent).toContain('about 2.1× the engagements of your other posts');
   });
 
   it('says how many posts are needed instead of a time', async () => {
@@ -91,7 +91,7 @@ describe('best times on the Channels page', () => {
     mount({ ...BEST, posts: 20, times: [] });
     await heading();
     expect(
-      screen.getByText(/^No time stands out yet in 20 measured posts\. The differences/),
+      screen.getByText(/^No time stands out clearly yet in 20 measured posts\. It needs/),
     ).toBeDefined();
   });
 

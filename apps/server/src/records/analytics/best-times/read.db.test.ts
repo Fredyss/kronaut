@@ -36,17 +36,19 @@ function localTime(weeksBack: number, day: number, hour: number): Temporal.Insta
   return date.toZonedDateTime({ timeZone: TZ, plainTime: { hour, minute: 20 } }).toInstant();
 }
 
-type Counts = readonly (readonly [hours: number, views: number])[];
+type Metric = 'views' | 'likes' | 'comments' | 'shares';
+type Counts = readonly (readonly [hours: number, value: number, metric?: Metric])[];
+const WEEK = 7 * 24;
 
 const usual = (views: number): Counts => [
   [1, 1],
-  [7 * 24, views],
+  [WEEK, views],
   [9 * 24, 1_000_000 - views],
 ];
 
-async function counted(target: Published, at: Temporal.Instant, counts: Counts, step = 5) {
+async function counted(target: Published, at: Temporal.Instant, counts: Counts, weekRead = true) {
   const after = (hours: number) => new Date(at.add({ hours }).epochMilliseconds);
-  const origin = { provider: REPORTS, api_version: 'v-test', metric: 'views' };
+  const origin = { provider: REPORTS, api_version: 'v-test' };
   const ids = { workspace_id: workspaceId, destination_id: target.destinationId };
   await owner.withActor(SYSTEM, async (trx) => {
     await trx
@@ -57,12 +59,15 @@ async function counted(target: Published, at: Temporal.Instant, counts: Counts, 
     await trx
       .insertInto('post_metric_snapshots')
       .values(
-        counts.map(([hours, value]) => ({ ...ids, ...origin, observed_at: after(hours), value })),
+        counts.map(([hours, value, metric = 'views']) => ({
+          ...{ ...ids, ...origin, metric, value },
+          observed_at: after(hours),
+        })),
       )
       .execute();
     await trx
       .updateTable('destination_metric_pulls')
-      .set({ step })
+      .set({ week_read_at: weekRead ? after(WEEK) : null })
       .where('destination_id', '=', target.destinationId)
       .execute();
   });
@@ -176,9 +181,9 @@ describe('best times to post', () => {
   it('counts a post only when its first week was read in time', async () => {
     const at = localTime(1, 3, 15);
     const own = await insertAccount('age');
-    const extra = async (counts: Counts, step?: number) => {
+    const extra = async (counts: Counts, weekRead: boolean) => {
       await setProvider(own, 'fake');
-      await counted(await publishOne('age', own), at, counts, step);
+      await counted(await publishOne('age', own), at, counts, weekRead);
       await setProvider(own, REPORTS);
       return (await bestTimes(own))?.posts;
     };
@@ -186,10 +191,25 @@ describe('best times to post', () => {
       [1, 5],
       [20 * 24, 100],
     ];
-    expect(await extra(late)).toBe(0);
-    expect(await extra([[1, 5]], 4)).toBe(0);
-    expect(await extra([[1, 5]])).toBe(1);
-    expect(await extra([...late, [7 * 24, 90]])).toBe(2);
+    expect(await extra(late, false)).toBe(0);
+    expect(await extra([[1, 5]], false)).toBe(0);
+    expect(await extra([[1, 5]], true)).toBe(1);
+    expect(await extra(late, true)).toBe(2);
+  });
+
+  it('compares engagements by the metrics all posts report, not by how many they report', async () => {
+    const own = await insertAccount('metrics');
+    const add = async (at: Temporal.Instant, counts: Counts) =>
+      counted(await publishOne('metrics', own), at, counts);
+    for (let week = 0; week < 14; week++) await add(localTime(week, 1, 9), [[1, 10, 'likes']]);
+    for (let week = 0; week < 6; week++) {
+      await add(localTime(week, 2, 18), [
+        [1, 10, 'likes'],
+        [1, 90, 'shares'],
+      ]);
+    }
+    await setProvider(own, REPORTS);
+    expect(await bestTimes(own)).toMatchObject({ measure: 'engagements', posts: 20, times: [] });
   });
 
   it('is null for YouTube, whose rules forbid new numbers made from its own', async () => {

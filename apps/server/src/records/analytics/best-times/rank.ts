@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import { chanceOf, median } from './chance.ts';
+import { type Comparison, chanceOf, median } from './chance.ts';
 
 export const POSTS_NEEDED = 20;
 const POSTS_AT_A_TIME = 5;
@@ -53,15 +53,6 @@ function measured(posts: readonly MeasuredPost[], measure: Measure): Scored[] {
   });
 }
 
-// A reel gets more views than an image whatever the hour, so each post counts against the usual number of its own type.
-function againstUsual(posts: readonly Scored[]): Scored[] {
-  return [...Map.groupBy(posts, (post) => post.type).values()].flatMap((group) => {
-    const usual = median(group.map((post) => post.value));
-    if (group.length < POSTS_AT_A_TIME || usual === 0) return [];
-    return group.map((post) => ({ ...post, value: post.value / usual }));
-  });
-}
-
 function dayKind(date: { readonly dayOfWeek: number }): DayKind {
   return date.dayOfWeek > 5 ? 'weekend' : 'weekdays';
 }
@@ -83,47 +74,66 @@ function nextAt({ days, hour, minute }: Slot, { timezone, now }: Clock): Tempora
   }
 }
 
+interface Placed extends Scored {
+  readonly days: DayKind;
+  readonly hour: number;
+  readonly minute: number;
+  readonly key: string;
+}
+
 interface Group extends Slot {
-  readonly values: readonly number[];
-  readonly rest: readonly number[];
+  readonly posts: number;
+  readonly exact: number;
+  readonly comparisons: readonly Comparison[];
+}
+
+interface TypeComparison extends Comparison {
+  readonly type: string;
+  readonly usual: number;
+}
+
+// A reel gets more views than an image whatever the hour, so each post is compared with the other posts of its own type.
+function comparisonsOf(key: string, placed: readonly Placed[]): TypeComparison[] {
+  return [...Map.groupBy(placed, (post) => post.type)].flatMap(([type, posts]) => {
+    const values = (inside: boolean) =>
+      posts.filter((post) => (post.key === key) === inside).map((post) => post.value);
+    const [group, rest] = [values(true), values(false)];
+    const usual = median(rest);
+    if (group.length === 0 || rest.length < POSTS_AT_A_TIME || usual === 0) return [];
+    return [{ type, group, rest, usual }];
+  });
 }
 
 function groupsOf(posts: readonly Scored[], timezone: string): Group[] {
-  const placed = againstUsual(posts).map(({ at, value }) => {
-    const local = at.toZonedDateTimeISO(timezone);
+  const placed = posts.map((post): Placed => {
+    const local = post.at.toZonedDateTimeISO(timezone);
+    const { hour, minute } = local;
     const days = dayKind(local);
-    return { days, hour: local.hour, minute: local.minute, value, key: `${days} ${local.hour}` };
+    return { ...post, days, hour, minute, key: `${days} ${hour}` };
   });
   return [...Map.groupBy(placed, ({ key }) => key)].flatMap(([key, group]) => {
-    const [first] = group;
-    if (first === undefined || group.length < POSTS_AT_A_TIME) return [];
+    const comparisons = comparisonsOf(key, placed);
+    const compared = group.filter((post) => comparisons.some(({ type }) => type === post.type));
+    const [first] = compared;
+    const ratios = comparisons.flatMap(({ group: values, usual }) =>
+      values.map((value) => value / usual),
+    );
+    if (first === undefined || ratios.length < POSTS_AT_A_TIME) return [];
     // The minute most of its posts went out at, in steps of five: posts of 18:55 don't speak for 18:00.
-    const minute = Math.floor(median(group.map((post) => post.minute)) / 5) * 5;
-    const rest = placed.filter((post) => post.key !== key);
-    return [
-      {
-        days: first.days,
-        hour: first.hour,
-        minute,
-        values: group.map(({ value }) => value),
-        rest: rest.map(({ value }) => value),
-      },
-    ];
+    const minute = Math.floor(median(compared.map((post) => post.minute)) / 5) * 5;
+    const { days, hour } = first;
+    return [{ days, hour, minute, posts: ratios.length, exact: median(ratios), comparisons }];
   });
 }
 
 function ranked(posts: readonly Scored[], clock: Clock): BestTime[] {
   const groups = groupsOf(posts, clock.timezone);
   return groups
-    .filter(({ values, rest }) => chanceOf(values, rest) * groups.length <= CHANCE)
-    .map(({ days, hour, minute, values }) => ({
-      ...{ days, hour, minute, posts: values.length },
-      exact: median(values),
-    }))
     .filter(({ exact }) => exact >= BETTER_BY)
+    .filter(({ comparisons }) => chanceOf(comparisons) * groups.length <= CHANCE)
     .sort((a, b) => b.exact - a.exact || b.posts - a.posts)
     .slice(0, MAX_TIMES)
-    .map(({ exact, ...time }) => ({
+    .map(({ exact, comparisons: _, ...time }) => ({
       ...time,
       ratio: Math.round(exact * 10) / 10,
       nextAt: nextAt(time, clock),

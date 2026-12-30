@@ -15,14 +15,28 @@ function upperTail(z: number): number {
   return (sum * Math.exp(-x * x)) / 2;
 }
 
-// The Mann-Whitney test: how often the group would beat the rest this clearly if both did equally well. Ties make it stricter, never looser.
-export function chanceOf(group: readonly number[], rest: readonly number[]): number {
-  if (group.length === 0 || rest.length === 0) return 1;
+export interface Comparison {
+  readonly group: readonly number[];
+  readonly rest: readonly number[];
+}
+
+function winsOf({ group, rest }: Comparison): number {
   let wins = 0;
   for (const value of group) {
     for (const other of rest) wins += value > other ? 1 : value === other ? 0.5 : 0;
   }
-  const pairs = group.length * rest.length;
-  const spread = Math.sqrt((pairs * (group.length + rest.length + 1)) / 12);
-  return upperTail((wins - pairs / 2 - 0.5) / spread);
+  return wins;
+}
+
+// The Mann-Whitney test, added up over the post types: how often the group would beat the rest this clearly if both did equally well. Ties make it stricter, never looser.
+export function chanceOf(comparisons: readonly Comparison[]): number {
+  let lead = 0;
+  let variance = 0;
+  for (const comparison of comparisons) {
+    const { group, rest } = comparison;
+    const pairs = group.length * rest.length;
+    lead += winsOf(comparison) - pairs / 2;
+    variance += (pairs * (group.length + rest.length + 1)) / 12;
+  }
+  return variance === 0 ? 1 : upperTail((lead - 0.5) / Math.sqrt(variance));
 }

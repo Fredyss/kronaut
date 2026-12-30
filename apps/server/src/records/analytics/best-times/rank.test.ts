@@ -38,7 +38,7 @@ function batch({
 const rank = (...posts: MeasuredPost[][]) => rankTimes(posts.flat(), { timezone: TZ, now: NOW });
 
 describe('rankTimes', () => {
-  it('names a time that did better than usual, with its posts and the next chance', () => {
+  it('names a time that did better than the others, with its posts and the next chance', () => {
     const { times, ...rest } = rank(
       batch({ count: 12, hour: 9, views: 100 }),
       batch({ count: 8, hour: 18, views: 210 }),
@@ -133,7 +133,30 @@ describe('rankTimes', () => {
     expect([measure, posts, times.length]).toEqual(['engagements', 20, 1]);
   });
 
-  it('gives no ratio against a usual number of 0', () => {
+  it('names an hour most posts already go out at, compared with the posts at other times', () => {
+    const at = (evenings: number, mornings: number) =>
+      rank(
+        batch({ count: evenings, hour: 18, views: 300 }),
+        batch({ count: mornings, hour: 9, views: 100 }),
+      ).times.map(({ hour, posts, ratio }) => ({ hour, posts, ratio }));
+    expect(at(12, 8)).toEqual([{ hour: 18, posts: 12, ratio: 3 }]);
+    expect(at(10, 10)).toEqual([{ hour: 18, posts: 10, ratio: 3 }]);
+  });
+
+  it('names nothing when all posts went out at one time', () => {
+    expect(rank(batch({ count: 25, hour: 18, views: 300 })).times).toEqual([]);
+  });
+
+  it('rests only on posts of a type that also went out at other times', () => {
+    const { times } = rank(
+      batch({ count: 14, hour: 9, type: 'image', views: 100 }),
+      batch({ count: 6, hour: 18, type: 'image', views: 200 }),
+      batch({ count: 9, hour: 18, minute: 50, type: 'reel', views: 5000 }),
+    );
+    expect(times).toMatchObject([{ hour: 18, minute: 0, posts: 6, ratio: 2 }]);
+  });
+
+  it('gives no ratio against other posts with a median of 0', () => {
     const quiet = batch({ count: 20, hour: 9, engagements: 0 });
     expect(rank(quiet, batch({ count: 5, hour: 18, engagements: 4 })).times).toEqual([]);
   });
