@@ -19,6 +19,7 @@ describe('status table', () => {
     ['not_editable', 409],
     ['destination_live', 409],
     ['media_in_use', 409],
+    ['media_cleared', 409],
     ['tag_exists', 409],
     ['tag_limit', 409],
     ['saved_text_exists', 409],

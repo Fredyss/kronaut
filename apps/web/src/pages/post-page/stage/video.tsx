@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { m } from '../../../i18n/post.ts';
+import { m } from '../../../base/locale/i18n.ts';
+import { m as postText } from '../../../i18n/post.ts';
 import { type MediaAsset, refreshPostMedia } from '../../../records/posts/post-media.ts';
 
 const SWAP_LIMIT = 2;
@@ -91,7 +92,7 @@ export function Unplayable({ asset }: { readonly asset: MediaAsset }) {
         <img src={asset.previewUrl} alt="" className="max-h-[32rem] w-full object-contain" />
       )}
       <figcaption className="px-4 py-3 text-muted-foreground text-sm">
-        {m.media_unplayable()}
+        {asset.original === 'cleared' ? m.video_cleared() : postText.media_unplayable()}
       </figcaption>
     </figure>
   );

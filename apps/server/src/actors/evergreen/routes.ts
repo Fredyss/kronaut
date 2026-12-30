@@ -53,7 +53,7 @@ const evergreenMarkRoute = defineRoute({
   idempotency: true,
   summary: 'Add a post to the evergreen pool',
   description:
-    'Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing.',
+    'Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing. 422 `preflight_failed` with `media_cleared` when the file of its video was deleted after publishing.',
   tags: ['posts'],
 });
 

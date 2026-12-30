@@ -16,6 +16,7 @@ import { m } from '../../../base/locale/i18n.ts';
 import type { SlotSearch } from '../../../composer/compose/search.ts';
 import { m as calendarText } from '../../../i18n/calendar.ts';
 import { ANALYTICS_ROLES } from '../../../records/analytics/roles.ts';
+import { NetworkLink } from '../../../records/posts/network-link.tsx';
 import {
   canDelete,
   canDuplicate,
@@ -176,11 +177,22 @@ interface MenuItemsProps {
 }
 
 function MenuItems({ post, actions, pick }: MenuItemsProps) {
+  const cleared = post.thumbnail?.original === 'cleared';
   return (
     <>
       <Link to="/posts/$postId" params={{ postId: post.id }} role="menuitem" className={ITEM}>
         {calendarText.calendar_entry_open()}
       </Link>
+      {(cleared ? post.destinations : []).map((destination) => (
+        <NetworkLink
+          key={destination.id}
+          provider={destination.provider}
+          url={destination.remoteUrl}
+          role="menuitem"
+          className={ITEM}
+          onClick={pick(() => undefined)}
+        />
+      ))}
       {ANALYTICS_ROLES.has(actions.role) && published(post) ? (
         <Link
           to="/posts/$postId"

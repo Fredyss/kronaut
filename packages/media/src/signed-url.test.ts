@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   deriveMediaSigningKey,
   MEDIA_URL_MAX_TTL_SECONDS,
+  signDownloadPath,
   signMediaPath,
   verifyMediaRequest,
 } from './signed-url.ts';
@@ -90,6 +91,37 @@ describe('signMediaPath', () => {
       expect(() => signMediaPath(KEY, storageKey, EXP)).toThrow(TypeError);
     },
   );
+});
+
+describe('signDownloadPath', () => {
+  const NAME = 'Náš výlet & 100 %.mp4';
+  const download = signDownloadPath(KEY, STORAGE_KEY, EXP, NAME);
+
+  it('round-trips with the name the file is saved under', () => {
+    expect(verifyUrl(download)).toEqual({
+      ok: true,
+      storageKey: STORAGE_KEY,
+      downloadName: NAME,
+    });
+    expect(verifyUrl(download, EXP + 1)).toEqual({ ok: false, reason: 'expired' });
+  });
+
+  it("can't be made from a normal link, nor a normal link from it", () => {
+    const name = `name=${encodeURIComponent(NAME)}`;
+    const refused = { ok: false, reason: 'bad_signature' };
+    expect(verifyUrl(`${validUrl}&${name}`)).toEqual(refused);
+    expect(verifyUrl(download.replace(`&${name}`, ''))).toEqual(refused);
+    expect(verifyUrl(download.replace(name, 'name=other.mp4'))).toEqual(refused);
+  });
+
+  it.each(['', '%', '%0A.mp4', `${'a'.repeat(256)}`])('refuses the name %j', (name) => {
+    const url = `/m/${STORAGE_KEY}?exp=${EXP}&name=${name}&sig=${validSig}`;
+    expect(verifyUrl(url)).toEqual({ ok: false, reason: 'malformed' });
+  });
+
+  it.each(['', 'a\nb', 'a'.repeat(256)])("doesn't sign the name %j", (name) => {
+    expect(() => signDownloadPath(KEY, STORAGE_KEY, EXP, name)).toThrow(TypeError);
+  });
 });
 
 describe('verifyMediaRequest', () => {

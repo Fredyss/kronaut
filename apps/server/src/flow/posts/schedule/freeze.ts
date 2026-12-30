@@ -6,6 +6,7 @@ import { enqueueShortLinks } from '../../../infrastructure/jobs/destination-jobs
 import type { ContentProof } from '../../../policy/approval-policy/content-proof.ts';
 import { type Proven, proveFrozen } from '../../../records/frozen-content/proof.ts';
 import { SNAPSHOT_V } from '../../../records/frozen-content/snapshot.ts';
+import { holdPostOriginals } from './content.ts';
 import { type Checked, inspect, preflightFailed, type Snapshot } from './preflight.ts';
 
 export { FRESH_PUBLISH, UNFROZEN } from '../../../steps/publish/unfrozen.ts';
@@ -88,6 +89,7 @@ export async function freeze(
   providers: ProviderRegistry,
   input: FreezeInput,
 ): Promise<Frozen[]> {
+  await holdPostOriginals(trx, input);
   const inspection = await inspect(trx, providers, input);
   if (inspection.details.length > 0) throw preflightFailed(inspection.details);
   if (inspection.kind === 'blocked') throw new Error('a blocked inspection always has details');

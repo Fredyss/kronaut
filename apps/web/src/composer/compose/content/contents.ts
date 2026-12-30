@@ -92,6 +92,14 @@ export function editImages(
   return { base: apply(contents.base), customized };
 }
 
+export function replaceVideo(contents: Contents, id: string, by: string): Contents {
+  const apply = (content: Content): Content =>
+    content.video?.id === id ? { ...content, video: { ...content.video, id: by } } : content;
+  const customized = new Map<string, Content>();
+  for (const [key, content] of contents.customized) customized.set(key, apply(content));
+  return { base: apply(contents.base), customized };
+}
+
 export interface FirstUse<T> {
   readonly image: T;
   readonly content: number;

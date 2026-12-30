@@ -18,7 +18,8 @@ async function loadOpened({ client, queryClient, workspaceId }: OpenScope, postI
     queryClient.fetchQuery(channelsQuery(client, workspaceId)),
     queryClient.prefetchQuery(approvalPolicyQuery(client, workspaceId)),
   ]);
-  const assets = await queryClient.fetchQuery(postMediaQuery(client, workspaceId, post));
+  const media = postMediaQuery(client, workspaceId, post);
+  const assets = await queryClient.fetchQuery({ ...media, staleTime: 0 });
   const byId = new Map(assets.map((asset) => [asset.id, asset]));
   return { post, channels, result: fromPost(post, byId, channels) };
 }

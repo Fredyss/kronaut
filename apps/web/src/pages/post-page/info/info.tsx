@@ -90,7 +90,7 @@ export function Info(props: InfoProps) {
         post={post}
         role={role}
         channels={channels}
-        shared={{ assets, loading, stats, format }}
+        shared={{ workspaceId, assets, loading, stats, format }}
       />
       {post.approval?.state === 'open' ? (
         <Checks workspaceId={workspaceId} post={post} channels={channels} />

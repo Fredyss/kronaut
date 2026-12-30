@@ -7,7 +7,13 @@ import type { ExportRef } from './store.ts';
 import { EXPORTED_TABLES } from './tables.ts';
 import { TABLES_LEFT_OUT } from './tables-left-out.ts';
 import { type Filled, fillTenantTables } from './testing/fill.ts';
-import { addMediaFile, type ExportsDb, startExports, type Tenant } from './testing/setup.ts';
+import {
+  addMediaFile,
+  type ExportsDb,
+  putFile,
+  startExports,
+  type Tenant,
+} from './testing/setup.ts';
 import { readZip, type ZipContent } from './testing/zip.ts';
 
 interface Side {
@@ -33,7 +39,7 @@ async function side(label: string): Promise<Side> {
   const file = Buffer.from(`${label} file ${randomBytes(48).toString('hex')}`);
   const mediaId = await addMediaFile(exports, tenant.workspaceId, file);
   const logo = Buffer.from(`${label} logo ${randomBytes(48).toString('hex')}`);
-  await exports.store.put(String(rows.get('brand_logos')?.storage_key), logo);
+  await putFile(exports, String(rows.get('brand_logos')?.storage_key), logo);
   return { tenant, rows, file, mediaId, logo };
 }
 

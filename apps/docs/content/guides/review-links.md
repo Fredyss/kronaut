@@ -16,7 +16,7 @@ Let one person outside the workspace read posts, comment and, if you allow it, a
 
 ## What the person sees
 
-Only the posts you picked: the text, the media, the channel names, the planned time and the comments. They never see other posts, your settings or your numbers.
+Only the posts you picked: the text, the media, the channel names, the planned time and the comments. If the file of a published video was deleted from Kronaut, they see its thumbnail and a link to the post on the network. They never see other posts, your settings or your numbers.
 
 ## When approving is allowed
 

@@ -74,6 +74,7 @@
   "media_no_alt": "No alt text",
   "media_unavailable": "This file can't be shown. Don't rely on this preview.",
   "media_unplayable": "This video can't be played here. You see only its cover.",
+  "media_download_named": "Download: {name}",
   "video_play": "Play video",
   "video_pause": "Pause video",
   "video_sound_on": "Turn sound on",

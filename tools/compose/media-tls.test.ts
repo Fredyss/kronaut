@@ -3,9 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
-const file = parse(
-  readFileSync(join(import.meta.dirname, '../../infra/compose/compose.media.yaml'), 'utf8'),
-);
+function compose(path: string): string {
+  return readFileSync(join(import.meta.dirname, '../../infra/compose', path), 'utf8');
+}
+
+const file = parse(compose('compose.media.yaml'));
+const caddyfile = compose('media/Caddyfile');
 
 describe('the media proxy that faces the internet', () => {
   it('reaches only the media container, with no secret and no rights on the server', () => {
@@ -24,6 +27,14 @@ describe('the media proxy that faces the internet', () => {
       volumes: ['./media:/etc/caddy/media:ro', 'media-tls:/data/caddy'],
       networks: ['media', 'media-public'],
     });
+  });
+
+  it('keeps the signature and the file name of a link out of its logs', () => {
+    const query = caddyfile.match(/request>uri query \{([^}]*)\}/)?.[1];
+    expect(query?.trim().split(/\s*\n\s*/)).toEqual([
+      'replace name REDACTED',
+      'replace sig REDACTED',
+    ]);
   });
 
   it('changes nothing else in the stack but the memory of media', () => {

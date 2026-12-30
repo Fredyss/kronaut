@@ -16,6 +16,7 @@ import {
   editImages,
   effective,
   type PickedImage,
+  replaceVideo,
   reset,
   startingWith,
 } from './contents.ts';
@@ -51,6 +52,7 @@ function useContentMedia(
     videoAlt: content.video?.altText ?? '',
     videos,
     setVideo: (id) => edit((c) => ({ ...c, video: id === null ? null : { id, altText: '' } })),
+    replaceVideo: (id, by) => setContents((current) => replaceVideo(current, id, by)),
     setVideoAlt: (altText) =>
       edit((c) => (c.video === null ? c : { ...c, video: { ...c.video, altText } })),
   });
