@@ -12,6 +12,13 @@ export interface ImageLimits {
   readonly maxAspect?: Ratio;
 }
 
+export interface CoverLimits {
+  readonly mimes: readonly string[];
+  readonly maxBytes: number;
+  // The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.
+  readonly shows: readonly Ratio[];
+}
+
 export interface VideoLimits {
   readonly mimes: readonly string[];
   readonly maxBytes: number;
@@ -21,6 +28,8 @@ export interface VideoLimits {
   readonly maxAspect?: Ratio;
   readonly maxFrameRate?: number;
   readonly maxPixels?: number;
+  // Missing where Kronaut sends no cover to the network.
+  readonly cover?: CoverLimits;
 }
 
 export interface MediaLimits {

@@ -19,10 +19,21 @@ export interface Reply extends LaterPart {
   readonly id: string;
 }
 
+// The source is kept with the moment, so its picture can be shown before Kronaut has taken it out of the video.
+export type Cover =
+  | { readonly kind: 'image'; readonly image: PickedImage }
+  | { readonly kind: 'moment'; readonly atMs: number; readonly source: string };
+
+export interface PickedVideo {
+  readonly id: string;
+  readonly altText: string;
+  readonly cover?: Cover | null;
+}
+
 export interface Content {
   readonly doc: Doc;
   readonly images: readonly PickedImage[];
-  readonly video: { readonly id: string; readonly altText: string } | null;
+  readonly video: PickedVideo | null;
   readonly replies: readonly Reply[];
   readonly comment: LaterPart | null;
 }
@@ -82,11 +93,23 @@ export function editContent(
   return { ...contents, customized: new Map(contents.customized).set(key, edit(current)) };
 }
 
+function editCover(
+  video: PickedVideo | null,
+  edit: (image: PickedImage) => PickedImage,
+): PickedVideo | null {
+  if (video?.cover?.kind !== 'image') return video;
+  return { ...video, cover: { ...video.cover, image: edit(video.cover.image) } };
+}
+
 export function editImages(
   contents: Contents,
   edit: (image: PickedImage) => PickedImage,
 ): Contents {
-  const apply = (content: Content): Content => ({ ...content, images: content.images.map(edit) });
+  const apply = (content: Content): Content => ({
+    ...content,
+    images: content.images.map(edit),
+    video: editCover(content.video, edit),
+  });
   const customized = new Map<string, Content>();
   for (const [key, content] of contents.customized) customized.set(key, apply(content));
   return { base: apply(contents.base), customized };

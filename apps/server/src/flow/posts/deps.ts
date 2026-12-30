@@ -1,9 +1,29 @@
 import type { TenantDb } from '@kronaut/db';
 import type { IssueDetail } from '../../base/http/errors.ts';
+import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 
 export interface PostRouteDeps {
   readonly providers: ProviderRegistry;
+}
+
+export interface Moment {
+  readonly videoId: string;
+  readonly atMs: number;
+}
+
+export interface TakenStills {
+  // Null when no picture could be taken at that moment.
+  save(trx: TenantDb, moment: Moment): Promise<string | null>;
+}
+
+export interface Stills {
+  // Takes the pictures before the draft's transaction starts, because that can take seconds.
+  take(ctx: RequestContext, workspaceId: string, moments: readonly Moment[]): Promise<TakenStills>;
+}
+
+export interface DraftRouteDeps extends PostRouteDeps {
+  readonly stills: Stills;
 }
 
 export interface MediaPreview {
@@ -25,4 +45,6 @@ export interface Resolving {
   readonly trx: TenantDb;
   readonly workspaceId: string;
   readonly details: IssueDetail[];
+  // Missing where drafts are made in bulk or by a job: there a cover can only be an image.
+  readonly stills?: TakenStills | undefined;
 }

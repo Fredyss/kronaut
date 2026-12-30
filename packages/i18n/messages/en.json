@@ -685,5 +685,18 @@
   "warning_links": "Links lead to:",
   "no_workspace_title": "You have no open workspace",
   "no_workspace_body": "You aren't a member of any open workspace. If you own one that was closed in the last 7 days, you can undo that in your account settings.",
-  "no_workspace_account": "Account settings"
+  "no_workspace_account": "Account settings",
+  "cover_title": "Cover",
+  "cover_parts": "What {network} shows of it:",
+  "cover_part": "Cover cut to {ratio}",
+  "cover_unused": "{network} gets the video without this cover.",
+  "cover_by_hand": "This post is published by hand in {network}, and the cover is set there too.",
+  "cover_unavailable": "This picture can't be shown.",
+  "compose_cover_issue_type": "{channel}: the cover's image format isn't accepted there. Use a JPEG or a moment of the video.",
+  "compose_cover_issue_too_large": "{channel}: the cover can have at most {max}.",
+  "issue_cover_type_unsupported": "This network doesn't accept the cover's image format.",
+  "issue_cover_too_large": "The cover's file is too large for this network.",
+  "issue_cover_after_the_end": "The moment for the cover is after the end of the video. Choose another one.",
+  "issue_cover_unreadable": "Kronaut couldn't take this moment out of the video. Choose another one or upload an image.",
+  "issue_cover_too_many_moments": "Too many different moments were chosen as covers at once."
 }

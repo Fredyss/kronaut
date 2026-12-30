@@ -9,9 +9,10 @@ import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { formatDuration } from '../../composer/compose/media/video-text.ts';
 import { m as mediaText } from '../../i18n/media.ts';
+import type { LibraryAsset } from '../../records/media/library.ts';
 import { summaryLabel } from '../../records/posts/summary.ts';
 import { formatBytes, kindLabel } from './format.ts';
-import { type LibraryAsset, type UsagePost, usageQuery } from './queries.ts';
+import { type UsagePost, usageQuery } from './queries.ts';
 import { AiBadge } from './tile.tsx';
 import type { AssetActions } from './use-asset-actions.ts';
 

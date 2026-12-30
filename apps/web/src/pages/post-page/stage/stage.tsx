@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useLocale } from '../../../base/locale/context.ts';
+import { providerUi } from '../../../base/providers/ui.ts';
+import { VideoCover } from '../../../base/ui/video-cover.tsx';
 import { m } from '../../../i18n/post.ts';
 import { PostCard } from './card.tsx';
 import { MediaFacts } from './media.tsx';
@@ -17,6 +19,19 @@ function Below({ items }: { readonly items: readonly Item[] }) {
       {m.content_below({ parts })}
     </p>
   );
+}
+
+interface MainCoverProps {
+  readonly version: Version;
+  readonly assets: Assets;
+}
+
+function MainCover({ version, assets }: MainCoverProps) {
+  const cover = version.items[0]?.media.find((media) => media.cover)?.cover;
+  if (!cover) return null;
+  const url = assets.get(cover.mediaId)?.previewUrl ?? null;
+  const network = version.provider === null ? null : providerUi(version.provider).name();
+  return <VideoCover picture={{ kind: 'image', url }} use={version.cover} network={network} />;
 }
 
 interface StageProps {
@@ -49,6 +64,7 @@ export function Stage({ versions, assets, loading }: StageProps) {
             <MediaFacts item={main} assets={assets} loading={loading} />
           </div>
         )}
+        {loading ? null : <MainCover version={version} assets={assets} />}
         <Parts items={rest} assets={assets} loading={loading} />
       </article>
     </div>

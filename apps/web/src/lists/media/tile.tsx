@@ -1,9 +1,9 @@
 import { cn } from '@kronaut/ui';
 import { useLocale } from '../../base/locale/context.ts';
 import { m as mediaText } from '../../i18n/media.ts';
+import type { LibraryAsset } from '../../records/media/library.ts';
 import { kindLabel, stateLabel } from './format.ts';
 import { KindIcon } from './kind-icon.tsx';
-import type { LibraryAsset } from './queries.ts';
 
 interface TileProps {
   readonly asset: LibraryAsset;

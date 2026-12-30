@@ -3,7 +3,13 @@ import { toDoc } from '../../records/posts/doc.ts';
 import type { MediaAsset } from '../../records/posts/post-media.ts';
 import type { Destination, Post } from '../../records/posts/queries.ts';
 import { choiceFor } from './content/choice.ts';
-import { type Content, type Contents, effective, type PickedImage } from './content/contents.ts';
+import {
+  type Content,
+  type Contents,
+  type Cover,
+  effective,
+  type PickedImage,
+} from './content/contents.ts';
 import { isPlainDoc } from './content/plain-doc.ts';
 import type { VideoEntry, VideoRegistry } from './media/use-video.ts';
 import { upcoming, type WhenStart } from './when/when.ts';
@@ -25,6 +31,7 @@ export interface OpenedForm {
   readonly selected: ReadonlySet<string>;
   readonly canceled: readonly string[];
   readonly stored: ReadonlySet<string>;
+  readonly byHand: ReadonlySet<string>;
   readonly skipSignature: ReadonlySet<string>;
   readonly settings: ReadonlyMap<string, Destination['settings']>;
   readonly videos: VideoRegistry;
@@ -38,9 +45,11 @@ export type FromPost =
 type Item = Post['items'][number];
 type Media = Item['media'][number];
 type Assets = ReadonlyMap<string, MediaAsset>;
-type KnownAsset = MediaAsset & { readonly bytes: number; readonly mime: string };
+type FileFacts = Pick<MediaAsset, 'bytes' | 'mime' | 'kind' | 'state'>;
+type Known = { readonly bytes: number; readonly mime: string };
+type KnownAsset = Omit<MediaAsset, 'playUrl'> & Known;
 
-function isKnown(asset: MediaAsset | undefined): asset is KnownAsset {
+function isKnown<T extends FileFacts>(asset: T | undefined): asset is T & Known {
   if (asset === undefined || asset.bytes === null || asset.mime === null) return false;
   return asset.kind === 'image' || asset.state === 'ready';
 }
@@ -61,6 +70,8 @@ function mediaProblem(media: readonly Media[], assets: Assets): Refusal | null {
   if (new Set(ids).size !== ids.length) return 'repeated_media';
   const found = ids.map((id) => assets.get(id));
   if (!found.every(isKnown)) return 'media_unavailable';
+  const covers = media.flatMap(({ cover }) => (cover ? [assets.get(cover.mediaId)] : []));
+  if (!covers.every(isKnown)) return 'media_unavailable';
   const videos = found.filter((asset) => asset.kind === 'video').length;
   if (videos > 1) return 'many_videos';
   return videos === 1 && found.length > 1 ? 'mixed_media' : null;
@@ -80,9 +91,15 @@ function toImage(
   };
 }
 
-export function libraryImage(asset: MediaAsset): PickedImage | null {
+export function libraryImage(asset: Omit<MediaAsset, 'playUrl'>): PickedImage | null {
   if (asset.kind !== 'image' || asset.state !== 'ready' || !isKnown(asset)) return null;
   return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
+}
+
+function toCover(cover: Media['cover'], assets: Assets): Cover | null {
+  const asset = cover ? assets.get(cover.mediaId) : undefined;
+  if (!isKnown(asset)) return null;
+  return { kind: 'image', image: toImage({ mediaId: asset.id, altText: null }, asset) };
 }
 
 function toLaterPart({ doc, delayMinutes }: Item) {
@@ -103,7 +120,13 @@ function toContent(items: readonly Item[], assets: Assets): Content | Refusal {
     doc: toDoc(main.doc),
     images: video === undefined ? known.map(({ media, asset }) => toImage(media, asset)) : [],
     video:
-      video === undefined ? null : { id: video.media.mediaId, altText: video.media.altText ?? '' },
+      video === undefined
+        ? null
+        : {
+            id: video.media.mediaId,
+            altText: video.media.altText ?? '',
+            cover: toCover(video.media.cover, assets),
+          },
     replies: items
       .filter((item) => item.role === 'thread')
       .map((item) => ({ id: crypto.randomUUID(), ...toLaterPart(item) })),
@@ -192,6 +215,9 @@ export function fromPost(post: Post, assets: Assets, channels: readonly Channel[
     selected: sent,
     canceled: accounts.filter((accountId) => !sent.has(accountId)),
     stored: new Set(accounts),
+    byHand: new Set(
+      post.destinations.filter((d) => d.deliveryMode === 'reminder').map((d) => d.accountId),
+    ),
     skipSignature: new Set(
       post.destinations.filter((d) => d.skipSignature).map((d) => d.accountId),
     ),

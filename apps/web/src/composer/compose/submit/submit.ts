@@ -8,6 +8,7 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import { errorCode, isAmbiguous } from '../../../base/api/errors.ts';
 import { idempotency } from '../../../base/api/idempotency.ts';
+import { freshPatience } from '../../../base/api/when-free.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { hasPassed } from '../when/passed.ts';
 import { approvalBody } from './approval-body.ts';
@@ -21,6 +22,7 @@ import {
   type PendingCreate,
   refresh,
   type SaveSession,
+  sendDraft,
 } from './save-session.ts';
 import { PastTimeError, SubmitError, type SubmitTarget } from './submit-error.ts';
 import { uploadMedia } from './submit-media.ts';
@@ -75,12 +77,12 @@ async function createDraft(
   replay: boolean,
 ): Promise<Post | null> {
   try {
-    const { data } = await postsCreate({
-      client: s.client,
-      path: { workspaceId: s.workspaceId },
-      body: entry.body,
-      headers: idempotency(entry),
-    });
+    const { body } = entry;
+    const path = { workspaceId: s.workspaceId };
+    const headers = idempotency(entry);
+    const { data } = await sendDraft(s, body, () =>
+      postsCreate({ client: s.client, path, body, headers }),
+    );
     s.draft = { fingerprint: entry.fingerprint, post: data };
     s.create = null;
     return data;
@@ -111,7 +113,8 @@ async function patchDraft(s: SaveSession, current: Post, next: NextDraft): Promi
         JSON.stringify({ postId: post.id, patch }),
         async (keyed) => {
           const headers = idempotency(keyed);
-          return (await postsUpdate({ client: s.client, path, body: patch, headers })).data;
+          const send = () => postsUpdate({ client: s.client, path, body: patch, headers });
+          return (await sendDraft(s, next.body, send)).data;
         },
       );
       s.draft = { fingerprint: next.fingerprint, post: data };
@@ -196,6 +199,7 @@ async function publish(s: SaveSession, input: ComposeInput): Promise<Post> {
 export function createSubmitter(client: Client, workspaceId: string, opened?: OpenedPost): Submit {
   const s = openSession(client, workspaceId, opened);
   return async function submit(input) {
+    s.patience = freshPatience();
     try {
       return await publish(s, input);
     } catch (error) {

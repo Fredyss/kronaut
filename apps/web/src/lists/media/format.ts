@@ -1,5 +1,5 @@
 import { m as mediaText } from '../../i18n/media.ts';
-import type { LibraryAsset } from './queries.ts';
+import type { LibraryAsset } from '../../records/media/library.ts';
 
 const UNITS = [
   { unit: 'gigabyte', size: 1e9 },

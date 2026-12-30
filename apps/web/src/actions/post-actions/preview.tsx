@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { videoCoverUse } from '../../base/ui/video-cover.tsx';
 import type { PreviewTarget } from '../../composer/compose/preview/preview.tsx';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
 import { toDoc } from '../../records/posts/doc.ts';
@@ -33,6 +34,20 @@ function useThumbs(workspaceId: string, post: Post): ReadonlyMap<string, Thumb> 
   );
 }
 
+function coverOf(
+  { cover }: Item['media'][number],
+  destination: Post['destinations'][number],
+  channel: Channel,
+  thumbs: ReadonlyMap<string, Thumb>,
+): NonNullable<PreviewTarget['cover']> | null {
+  if (!cover) return null;
+  const postType = channel.postTypes.find(({ id }) => id === destination.publishType);
+  return {
+    picture: { kind: 'image', url: thumbs.get(cover.mediaId)?.url ?? null },
+    use: videoCoverUse(postType, destination.deliveryMode === 'reminder'),
+  };
+}
+
 function targetsOf(
   post: Post,
   channels: readonly Channel[],
@@ -59,6 +74,7 @@ function targetsOf(
         images,
         video: null,
         poster,
+        cover: video === undefined ? null : coverOf(video, destination, channel, thumbs),
         publishType: destination.publishType,
       },
     ];

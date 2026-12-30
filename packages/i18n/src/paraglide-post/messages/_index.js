@@ -1163,7 +1163,7 @@ export const media_unavailable = /** @type {((inputs?: Media_UnavailableInputs, 
 /**
 * | output |
 * | --- |
-* | "This video can't be played here. You see only its cover." |
+* | "This video can't be played here. You see only a picture from it." |
 *
 * @param {Media_UnplayableInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

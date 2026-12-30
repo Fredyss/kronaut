@@ -1,5 +1,11 @@
 import { accountPostType } from '@kronaut/compose';
-import type { ImageLimits, MediaLimits, TextCounting, VideoLimits } from '@kronaut/core';
+import type {
+  CoverLimits,
+  ImageLimits,
+  MediaLimits,
+  TextCounting,
+  VideoLimits,
+} from '@kronaut/core';
 import * as z from 'zod';
 import type { ProviderEntry } from './providers.ts';
 
@@ -13,6 +19,21 @@ const TEXT_COUNTINGS = [
 ] as const satisfies readonly TextCounting[];
 
 const RatioSchema = z.object({ width: z.number().int(), height: z.number().int() });
+
+export const CoverUseSchema = z.object({
+  setBy: z
+    .enum(['kronaut', 'person', 'nobody'])
+    .describe(
+      'Who sets the cover on this channel: Kronaut, the person who publishes the post by hand, or nobody, because the network gets the video without it.',
+    ),
+  shows: z
+    .array(RatioSchema)
+    .describe(
+      'The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.',
+    ),
+});
+
+export type CoverUse = z.input<typeof CoverUseSchema>;
 
 const TextLimitSchema = z.object({
   counting: z.enum(TEXT_COUNTINGS),
@@ -42,6 +63,20 @@ export const PostTypeRulesSchema = z.object({
       aspect: z.object({ min: RatioSchema, max: RatioSchema }).nullable(),
       maxFrameRate: z.number().nullable(),
       maxPixels: z.number().int().nullable(),
+      cover: z
+        .object({
+          mimes: z.array(z.string()),
+          maxBytes: z.number().int(),
+          shows: z
+            .array(RatioSchema)
+            .describe(
+              'The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.',
+            ),
+        })
+        .nullable()
+        .describe(
+          "The rules for a video's cover; null when the channel gets the video without it.",
+        ),
     })
     .nullable(),
   thread: z.object({ maxItems: z.number().int() }).nullable(),
@@ -71,6 +106,27 @@ function mediaRules(media: MediaLimits) {
   };
 }
 
+function coverRules(cover: CoverLimits | undefined) {
+  if (cover === undefined) return null;
+  const { mimes, maxBytes, shows } = cover;
+  return { mimes: [...mimes], maxBytes, shows: shows.map((part) => ({ ...part })) };
+}
+
+interface CoverTarget {
+  readonly publishType: string;
+  readonly deliveryMode: string;
+  readonly capabilities: unknown;
+}
+
+export function coverUse(entry: ProviderEntry | undefined, target: CoverTarget): CoverUse {
+  const postType =
+    entry && accountPostType(entry.manifest, target.publishType, target.capabilities);
+  const rules = coverRules(postType?.media.video?.cover);
+  const shows = rules?.shows ?? [];
+  if (target.deliveryMode === 'reminder') return { setBy: 'person', shows };
+  return { setBy: rules === null ? 'nobody' : 'kronaut', shows };
+}
+
 function videoRules(video: VideoLimits | undefined) {
   if (video === undefined) return null;
   const aspect =
@@ -86,6 +142,7 @@ function videoRules(video: VideoLimits | undefined) {
     aspect,
     maxFrameRate: video.maxFrameRate ?? null,
     maxPixels: video.maxPixels ?? null,
+    cover: coverRules(video.cover),
   };
 }
 

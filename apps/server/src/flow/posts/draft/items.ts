@@ -12,6 +12,7 @@ import { sql } from 'kysely';
 import * as z from 'zod';
 import type { PostRef } from '../../../access/post-access/locks.ts';
 import type { Resolving } from '../deps.ts';
+import { CoverInput, resolveCover } from './cover.ts';
 
 const DOC_MAX_BYTES = 65536;
 const DELAY_MAX_MINUTES = 1440;
@@ -20,7 +21,13 @@ const ItemInput = z.object({
   role: z.enum(['main', 'thread', 'comment']).optional(),
   doc: z.record(z.string(), z.unknown()),
   media: z
-    .array(z.object({ mediaId: z.string(), altText: z.string().max(1500).nullable().optional() }))
+    .array(
+      z.object({
+        mediaId: z.string(),
+        altText: z.string().max(1500).nullable().optional(),
+        cover: CoverInput,
+      }),
+    )
     .max(35)
     .optional(),
   delayMinutes: z
@@ -40,10 +47,16 @@ export const ItemsInput = z.array(ItemInput).min(1).max(MAX_ITEMS);
 type ItemBody = z.output<typeof ItemInput>;
 type ItemsBody = z.output<typeof ItemsInput>;
 
+interface ResolvedMedia {
+  readonly assetId: string;
+  readonly altText: string | null;
+  readonly coverId: string | null;
+}
+
 export interface ResolvedItem {
   readonly role: ItemRole;
   readonly doc: DocJson;
-  readonly media: readonly { readonly assetId: string; readonly altText: string | null }[];
+  readonly media: readonly ResolvedMedia[];
   readonly delayMinutes: number | null;
 }
 
@@ -77,10 +90,11 @@ async function resolveDoc(
 }
 
 async function resolveMedia(
-  { trx, workspaceId, details }: Resolving,
+  resolving: Resolving,
   item: ItemBody,
   path: string,
 ): Promise<ResolvedItem['media']> {
+  const { trx, workspaceId, details } = resolving;
   const refs = item.media ?? [];
   const ids = refs.map((ref) => decodePublicId('media', ref.mediaId));
   const known = ids.filter((id) => id !== null);
@@ -89,7 +103,7 @@ async function resolveMedia(
       ? []
       : await trx
           .selectFrom('media_assets')
-          .select(['id', 'state'])
+          .select(['id', 'kind', 'state', 'duration_ms'])
           .where('workspace_id', '=', workspaceId)
           .where('id', 'in', known)
           .where('deleted_at', 'is', null)
@@ -97,14 +111,17 @@ async function resolveMedia(
           .forKeyShare()
           .execute();
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const media: { assetId: string; altText: string | null }[] = [];
+  const media: ResolvedMedia[] = [];
   for (const [index, ref] of refs.entries()) {
     const id = ids[index];
     const row = id === null || id === undefined ? undefined : byId.get(id);
-    const at = `${path}.media.${index}.mediaId`;
-    if (row === undefined) details.push({ path: at, code: 'not_found' });
-    else if (row.state !== 'ready') details.push({ path: at, code: 'not_ready' });
-    else media.push({ assetId: row.id, altText: ref.altText?.normalize('NFC') ?? null });
+    const at = `${path}.media.${index}`;
+    if (row === undefined) details.push({ path: `${at}.mediaId`, code: 'not_found' });
+    else if (row.state !== 'ready') details.push({ path: `${at}.mediaId`, code: 'not_ready' });
+    else {
+      const coverId = await resolveCover(resolving, ref.cover, row, `${at}.cover`);
+      media.push({ assetId: row.id, altText: ref.altText?.normalize('NFC') ?? null, coverId });
+    }
   }
   return media;
 }
@@ -120,6 +137,11 @@ function checkRoles({ details }: Resolving, items: ItemsBody, path: string): voi
     if (role === 'comment' && (items[index]?.media?.length ?? 0) > 0) {
       details.push({ path: `${path}.${index}.media`, code: 'media_not_allowed' });
     }
+    if (role === 'main') return;
+    items[index]?.media?.forEach(({ cover }, at) => {
+      if (cover == null) return;
+      details.push({ path: `${path}.${index}.media.${at}.cover`, code: 'cover_not_allowed' });
+    });
   });
 }
 
@@ -190,6 +212,7 @@ async function insertItem(
         media_asset_id: m.assetId,
         position,
         alt_text: m.altText,
+        cover_asset_id: m.coverId,
       })),
     )
     .execute();

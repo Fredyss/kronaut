@@ -5,8 +5,8 @@ import { useApiClient } from '../../base/api/client.ts';
 import { errorCode } from '../../base/api/errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as mediaText } from '../../i18n/media.ts';
+import { type LibraryKind, libraryQuery } from '../../records/media/library.ts';
 import { AssetPanel } from './panel.tsx';
-import { type LibraryKind, libraryQuery } from './queries.ts';
 import { MediaTile } from './tile.tsx';
 
 const MakeDialog = lazy(async () => ({

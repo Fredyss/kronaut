@@ -1,4 +1,4 @@
-import type { MediaRef, PublishContext, StepEffect } from '@kronaut/core';
+import type { CoverRef, MediaRef, PublishContext, StepEffect } from '@kronaut/core';
 import { holdLinks, secretFreeLogger } from '../../base/broker/secrets.ts';
 import { createBaseContext } from '../../base/providers/providers.ts';
 import { inWorkspace } from '../../broker-steps/network/deps.ts';
@@ -47,8 +47,9 @@ function mediaFor(
   let room: Promise<() => void> | null = null;
   let changed = false;
 
-  function named(mediaId: string): MediaRef {
-    const found = media.find((one) => one.id === mediaId);
+  function named(mediaId: string): MediaRef | CoverRef {
+    const covers = media.flatMap(({ cover }) => (cover === undefined ? [] : [cover]));
+    const found = [...media, ...covers].find((one) => one.id === mediaId);
     if (found === undefined) throw new Error('media is not part of this destination');
     return found;
   }
@@ -79,7 +80,7 @@ function mediaFor(
         const ref = named(mediaId);
         const key = await storageKey(deps, workspaceId, ref.id);
         room ??= files.room.take(
-          media.reduce((sum, one) => sum + one.bytes, 0),
+          media.reduce((sum, one) => sum + one.bytes + (one.cover?.bytes ?? 0), 0),
           signal,
         );
         await room;

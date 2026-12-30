@@ -718,5 +718,18 @@
   "warning_links": "Odkazy vedú na:",
   "no_workspace_title": "Nemáte otvorený pracovný priestor",
   "no_workspace_body": "Nie ste členom žiadneho otvoreného priestoru. Ak vlastníte priestor zatvorený za posledných 7 dní, jeho odstránenie môžete zrušiť v nastaveniach účtu.",
-  "no_workspace_account": "Nastavenia účtu"
+  "no_workspace_account": "Nastavenia účtu",
+  "cover_title": "Titulný obrázok",
+  "cover_parts": "Čo z neho ukáže {network}:",
+  "cover_part": "Titulný obrázok orezaný na {ratio}",
+  "cover_unused": "{network} dostane video bez tohto titulného obrázka.",
+  "cover_by_hand": "Tento príspevok sa v sieti {network} uverejní ručne a titulný obrázok sa nastaví tam.",
+  "cover_unavailable": "Tento obrázok sa nedá zobraziť.",
+  "compose_cover_issue_type": "{channel}: formát titulného obrázka tam neprijmú. Použite JPEG alebo moment z videa.",
+  "compose_cover_issue_too_large": "{channel}: titulný obrázok môže mať najviac {max}.",
+  "issue_cover_type_unsupported": "Táto sieť neprijíma formát titulného obrázka.",
+  "issue_cover_too_large": "Súbor titulného obrázka je pre túto sieť priveľký.",
+  "issue_cover_after_the_end": "Moment pre titulný obrázok je až za koncom videa. Vyberte iný.",
+  "issue_cover_unreadable": "Tento moment sa z videa nepodarilo vybrať. Vyberte iný alebo nahrajte obrázok.",
+  "issue_cover_too_many_moments": "Naraz ste vybrali priveľa rôznych momentov na titulné obrázky."
 }

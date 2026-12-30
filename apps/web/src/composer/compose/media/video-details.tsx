@@ -2,6 +2,7 @@ import { Button } from '@kronaut/ui';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
+import { type CoverChannels, CoverField } from './cover/cover-field.tsx';
 import { MAX_ALT_TEXT } from './media.ts';
 import { AiField, AltField } from './media-fields.tsx';
 import type { VideoSlot } from './use-media.ts';
@@ -79,13 +80,16 @@ function AiFailed({ disabled, onRetry }: { readonly disabled: boolean; onRetry()
 }
 
 interface VideoDetailsProps {
+  readonly workspaceId: string;
+  readonly coverChannels: CoverChannels;
   readonly video: VideoSlot;
   readonly name: string;
   readonly disabled: boolean;
   onRemove(): void;
 }
 
-export function VideoDetails({ video, name, disabled, onRemove }: VideoDetailsProps) {
+export function VideoDetails(props: VideoDetailsProps) {
+  const { workspaceId, coverChannels, video, name, disabled, onRemove } = props;
   const { entry } = video;
   const marked = isMarked(entry);
   return (
@@ -100,6 +104,12 @@ export function VideoDetails({ video, name, disabled, onRemove }: VideoDetailsPr
         value={video.altText}
         disabled={disabled}
         onChange={video.setAlt}
+      />
+      <CoverField
+        workspaceId={workspaceId}
+        video={video}
+        channels={coverChannels}
+        disabled={disabled}
       />
       <AiField
         label={composeText.compose_video_ai_label()}

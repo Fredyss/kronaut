@@ -67,6 +67,8 @@
 /** @typedef {{}} Compose_Add_To_QueueInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
+/** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Cover_Issue_Too_LargeInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Cover_Issue_TypeInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
 /** @typedef {{}} Compose_Error_ConflictInputs */
@@ -120,6 +122,12 @@
 /** @typedef {{}} Compose_When_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown>, channel: NonNullable<unknown>, cost: NonNullable<unknown> }} Compose_X_CostInputs */
 /** @typedef {{ price: NonNullable<unknown>, linkPrice: NonNullable<unknown> }} Compose_X_Cost_RatesInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_By_HandInputs */
+/** @typedef {{ ratio: NonNullable<unknown> }} Cover_PartInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_PartsInputs */
+/** @typedef {{}} Cover_TitleInputs */
+/** @typedef {{}} Cover_UnavailableInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Cover_UnusedInputs */
 /** @typedef {{}} Destination_State_Awaiting_ManualInputs */
 /** @typedef {{}} Destination_State_BlockedInputs */
 /** @typedef {{}} Destination_State_CanceledInputs */
@@ -175,6 +183,11 @@
 /** @typedef {{}} Issue_Aspect_Out_Of_RangeInputs */
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
+/** @typedef {{}} Issue_Cover_After_The_EndInputs */
+/** @typedef {{}} Issue_Cover_Too_LargeInputs */
+/** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
+/** @typedef {{}} Issue_Cover_Type_UnsupportedInputs */
+/** @typedef {{}} Issue_Cover_UnreadableInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_Delay_Not_AllowedInputs */
@@ -761,6 +774,14 @@ export const compose_comment_too_long = /** @type {(inputs: Compose_Comment_Too_
 	return /** @type {LocalizedString} */ (`Prvý komentár je pre ${i?.channel} príliš dlhý (${i?.count}/${i?.max})`)
 };
 
+export const compose_cover_issue_too_large = /** @type {(inputs: Compose_Cover_Issue_Too_LargeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: titulný obrázok môže mať najviac ${i?.max}.`)
+};
+
+export const compose_cover_issue_type = /** @type {(inputs: Compose_Cover_Issue_TypeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: formát titulného obrázka tam neprijmú. Použite JPEG alebo moment z videa.`)
+};
+
 export const compose_date = /** @type {(inputs: Compose_DateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Dátum`)
 };
@@ -979,6 +1000,30 @@ export const compose_x_cost = /** @type {(inputs: Compose_X_CostInputs) => Local
 
 export const compose_x_cost_rates = /** @type {(inputs: Compose_X_Cost_RatesInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Ceny X API: ${i?.price} za príspevok, ${i?.linkPrice} za príspevok s odkazom.`)
+};
+
+export const cover_by_hand = /** @type {(inputs: Cover_By_HandInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tento príspevok sa v sieti ${i?.network} uverejní ručne a titulný obrázok sa nastaví tam.`)
+};
+
+export const cover_part = /** @type {(inputs: Cover_PartInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok orezaný na ${i?.ratio}`)
+};
+
+export const cover_parts = /** @type {(inputs: Cover_PartsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Čo z neho ukáže ${i?.network}:`)
+};
+
+export const cover_title = /** @type {(inputs: Cover_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok`)
+};
+
+export const cover_unavailable = /** @type {(inputs: Cover_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento obrázok sa nedá zobraziť.`)
+};
+
+export const cover_unused = /** @type {(inputs: Cover_UnusedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.network} dostane video bez tohto titulného obrázka.`)
 };
 
 export const destination_state_awaiting_manual = /** @type {(inputs: Destination_State_Awaiting_ManualInputs) => LocalizedString} */ () => {
@@ -1204,6 +1249,26 @@ export const issue_board_gone = /** @type {(inputs: Issue_Board_GoneInputs) => L
 
 export const issue_business_account_required = /** @type {(inputs: Issue_Business_Account_RequiredInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pinterest dovoľuje Kronautu uverejňovať len za firemné účty. Prepnite tento účet na Pintereste na firemný a potom ho znova pripojte.`)
+};
+
+export const issue_cover_after_the_end = /** @type {(inputs: Issue_Cover_After_The_EndInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Moment pre titulný obrázok je až za koncom videa. Vyberte iný.`)
+};
+
+export const issue_cover_too_large = /** @type {(inputs: Issue_Cover_Too_LargeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbor titulného obrázka je pre túto sieť priveľký.`)
+};
+
+export const issue_cover_too_many_moments = /** @type {(inputs: Issue_Cover_Too_Many_MomentsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Naraz ste vybrali priveľa rôznych momentov na titulné obrázky.`)
+};
+
+export const issue_cover_type_unsupported = /** @type {(inputs: Issue_Cover_Type_UnsupportedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Táto sieť neprijíma formát titulného obrázka.`)
+};
+
+export const issue_cover_unreadable = /** @type {(inputs: Issue_Cover_UnreadableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento moment sa z videa nepodarilo vybrať. Vyberte iný alebo nahrajte obrázok.`)
 };
 
 export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_DepletedInputs) => LocalizedString} */ () => {

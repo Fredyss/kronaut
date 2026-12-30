@@ -65,7 +65,7 @@ async function prepare(
 ): Promise<Execution | Replay> {
   const { bound, input, ctx } = execution;
   const ready = bound.prepare;
-  if (ready === undefined) return execution;
+  if (ready === undefined || bound.preparesFor?.(input) === false) return execution;
   const stored = () =>
     db.withTenant(target.workspaceId, target.actor, (trx) => findReplay(trx, slot, hash, now));
   const replay = await stored();

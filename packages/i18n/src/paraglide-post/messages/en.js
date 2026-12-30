@@ -390,7 +390,7 @@ export const media_unavailable = /** @type {(inputs: Media_UnavailableInputs) =>
 };
 
 export const media_unplayable = /** @type {(inputs: Media_UnplayableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This video can't be played here. You see only its cover.`)
+	return /** @type {LocalizedString} */ (`This video can't be played here. You see only a picture from it.`)
 };
 
 export const media_video = /** @type {(inputs: Media_VideoInputs) => LocalizedString} */ (i) => {

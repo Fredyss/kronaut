@@ -75,7 +75,7 @@
   "media_alt": "Alternatívny text: {text}",
   "media_no_alt": "Bez alternatívneho textu",
   "media_unavailable": "Tento súbor sa nedá zobraziť. Na tento náhľad sa nespoliehajte.",
-  "media_unplayable": "Toto video sa tu nedá prehrať. Vidíte len jeho titulný obrázok.",
+  "media_unplayable": "Toto video sa tu nedá prehrať. Vidíte len obrázok z neho.",
   "video_play": "Prehrať video",
   "video_pause": "Pozastaviť video",
   "video_sound_on": "Zapnúť zvuk",

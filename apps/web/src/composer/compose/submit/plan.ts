@@ -5,14 +5,20 @@ import type { Channel } from '../../../records/channels/queries.ts';
 import { isBlank } from '../../../records/posts/doc.ts';
 import type { Destination } from '../../../records/posts/queries.ts';
 import { choiceFor } from '../content/choice.ts';
-import { type Content, effective } from '../content/contents.ts';
+import { type Content, type Cover, effective, type PickedImage } from '../content/contents.ts';
 import { invalidPin } from '../content/pinterest.ts';
 import type { ContentsState } from '../content/use-contents.ts';
 import { invalidYoutube } from '../content/youtube/youtube.ts';
 import { delaysProblem, issueMessage, itemProblem } from '../issues.ts';
 import type { VideoRegistry } from '../media/use-video.ts';
 import { waitProblem } from '../media/video-text.ts';
-import type { ComposeContent, ComposeDestination, ComposeInput } from './compose-input.ts';
+import type {
+  ComposeContent,
+  ComposeCover,
+  ComposeDestination,
+  ComposeImage,
+  ComposeInput,
+} from './compose-input.ts';
 
 export interface Plan {
   readonly destinations: ComposeDestination[];
@@ -151,23 +157,32 @@ export function settingProblem({ channel, field }: MissingSetting): string {
   return composeText.compose_error_title_missing({ network, channel: name });
 }
 
+function toImage({ id, file, altText, aiGenerated }: PickedImage): ComposeImage {
+  return { id, file, altText, aiGenerated };
+}
+
+// A browser may count a video as slightly longer than Kronaut measured it.
+function toCover(cover: Cover, durationMs: number | null): ComposeCover {
+  if (cover.kind === 'image') return { kind: 'image', image: toImage(cover.image) };
+  return { kind: 'moment', atMs: Math.min(cover.atMs, durationMs ?? cover.atMs) };
+}
+
+function toVideo(video: Content['video'], videos: VideoRegistry): ComposeContent['video'] {
+  const phase = video === null ? undefined : videos.get(video.id)?.phase;
+  if (video === null || phase?.kind !== 'ready') return null;
+  const { id, durationMs } = phase.asset;
+  const cover = video.cover ? { cover: toCover(video.cover, durationMs) } : {};
+  return { id, altText: video.altText, ...cover };
+}
+
 function toCompose(content: Content, videos: VideoRegistry): ComposeContent {
   const { doc, images, video, replies, comment } = content;
-  const phase = video === null ? undefined : videos.get(video.id)?.phase;
   return {
     doc,
     replies: replies.map(({ doc: text, delayMinutes = null }) => ({ doc: text, delayMinutes })),
     comment,
-    images: images.map(({ id, file, altText, aiGenerated }) => ({
-      id,
-      file,
-      altText,
-      aiGenerated,
-    })),
-    video:
-      video !== null && phase?.kind === 'ready'
-        ? { id: phase.asset.id, altText: video.altText }
-        : null,
+    images: images.map(toImage),
+    video: toVideo(video, videos),
   };
 }
 

@@ -14,7 +14,7 @@ import type { ProviderHttp } from './provider-http.ts';
 import type { ProviderRegistration } from './provider-registration.ts';
 import type { SetupCaveat } from './setup-caveats.ts';
 
-export type { ImageLimits, MediaLimits, Ratio, VideoLimits } from './media-limits.ts';
+export type { CoverLimits, ImageLimits, MediaLimits, Ratio, VideoLimits } from './media-limits.ts';
 export type { ProviderHttp, ProviderHttpRequest, ProviderHttpResponse } from './provider-http.ts';
 
 export type StepEffect = 'none' | 'private' | 'public';
@@ -154,6 +154,15 @@ export interface BaseContext {
   now(): Temporal.Instant;
 }
 
+export interface CoverRef {
+  readonly id: string;
+  readonly sha256: string;
+  readonly mime: string;
+  readonly bytes: number;
+  readonly aiGenerated: boolean;
+  readonly atMs?: number;
+}
+
 export interface MediaRef {
   readonly id: string;
   readonly sha256: string;
@@ -164,6 +173,7 @@ export interface MediaRef {
   readonly durationMs?: number;
   readonly altText?: string;
   readonly aiGenerated: boolean;
+  readonly cover?: CoverRef;
 }
 
 export interface PublishItem {

@@ -4,9 +4,9 @@ import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as mediaText } from '../../i18n/media.ts';
+import type { LibraryAsset } from '../../records/media/library.ts';
 import { kindLabel } from './format.ts';
 import { AiLabel, AltTextForm, Details, Usage } from './panel-sections.tsx';
-import type { LibraryAsset } from './queries.ts';
 import { Preview } from './tile.tsx';
 import { type AssetActions, useAssetActions } from './use-asset-actions.ts';
 

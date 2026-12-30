@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
+import type { Cover, PickedVideo } from '../content/contents.ts';
+import { type CoverState, useCover } from './cover/use-cover.ts';
 import { MAX_VIDEO_BYTES, VIDEO_TYPES } from './media.ts';
-import type { ImagesState } from './use-images.ts';
+import type { FilePatch, ImagesState } from './use-images.ts';
 import type { VideoEntry, VideosState } from './use-video.ts';
 import { formatMegabytes } from './video-text.ts';
 
@@ -14,41 +16,47 @@ export interface VideoSlot {
   readonly altText: string;
   readonly setAlt: (altText: string) => void;
   readonly retry: () => void;
+  readonly cover: CoverState;
 }
 
 interface MediaTarget {
+  readonly channelId: string | null;
   readonly images: ImagesState;
-  readonly video: string | null;
-  readonly videoAlt: string;
+  readonly video: PickedVideo | null;
   readonly videos: VideosState;
   readonly setVideo: (id: string | null) => void;
-  readonly setVideoAlt: (altText: string) => void;
+  readonly editVideo: (patch: Partial<Pick<PickedVideo, 'altText' | 'cover'>>) => void;
+  readonly patchFile: (id: string, patch: FilePatch) => void;
 }
 
 const isVideo = (file: File) => file.type.startsWith('video/');
 
-function slotFor({
-  video,
-  videoAlt,
-  videos,
-  setVideo,
-  setVideoAlt,
-}: MediaTarget): VideoSlot | null {
-  const entry = video === null ? undefined : videos.entries.get(video);
+function slotFor(target: MediaTarget, cover: CoverState): VideoSlot | null {
+  const { video, videos, setVideo, editVideo } = target;
+  const entry = video === null ? undefined : videos.entries.get(video.id);
   if (video === null || entry === undefined) return null;
+  const { id, altText } = video;
   return {
-    id: video,
+    id,
     entry,
     remove: () => setVideo(null),
-    setAi: (aiGenerated) => videos.setAi(video, aiGenerated),
-    altText: videoAlt,
-    setAlt: setVideoAlt,
-    retry: () => videos.retry(video),
+    setAi: (aiGenerated) => videos.setAi(id, aiGenerated),
+    altText,
+    setAlt: (value) => editVideo({ altText: value }),
+    retry: () => videos.retry(id),
+    cover,
   };
 }
 
 export function useMedia(target: MediaTarget) {
-  const { images, video, videos, setVideo } = target;
+  const { channelId, images, video, videos, setVideo, editVideo, patchFile } = target;
+  const cover = useCover({
+    owner: `${channelId ?? ''}:${video?.id ?? ''}`,
+    cover: video?.cover ?? null,
+    setCover: (next: Cover | null) => editVideo({ cover: next }),
+    patchFile,
+    maxSize: images.maxSize,
+  });
   const { locale } = useLocale();
   const [problems, setProblems] = useState<readonly string[]>([]);
   const maxVideoSize = formatMegabytes(MAX_VIDEO_BYTES, locale);
@@ -76,7 +84,7 @@ export function useMedia(target: MediaTarget) {
       setProblems([composeText.compose_media_exclusive()]);
     else setProblems(images.pick(stills));
   };
-  return { images, problems, maxVideoSize, pick, video: slotFor(target) };
+  return { images, problems, maxVideoSize, pick, video: slotFor(target, cover) };
 }
 
 export type MediaState = ReturnType<typeof useMedia>;

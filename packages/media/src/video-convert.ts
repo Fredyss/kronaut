@@ -10,6 +10,7 @@ import {
 } from './video-run.ts';
 
 export const POSTER_MAX_SIDE = 768;
+const STILL_TIMEOUT_MS = 20_000;
 
 export async function convertVideo(
   input: string,
@@ -44,4 +45,34 @@ export async function extractPoster(
     .webp({ quality: 80 })
     .toBuffer();
   return new Uint8Array(poster);
+}
+
+// Where to look when nothing is left at the moment asked for: the last frame, or one near the end of a video
+// whose sound goes on without a picture.
+const NEAR_THE_END = [
+  ['-sseof', '-0.2', '-vf', 'reverse'],
+  ['-sseof', '-2'],
+  ['-sseof', '-20'],
+] as const;
+
+export async function extractStill(
+  master: string,
+  atMs: number,
+  options: VideoToolOptions = {},
+): Promise<Uint8Array> {
+  const deadline = performance.now() + (options.timeoutMs ?? STILL_TIMEOUT_MS);
+  for (const [seek, at, ...filter] of [['-ss', (atMs / 1000).toFixed(3)], ...NEAR_THE_END]) {
+    const frame = await runTool(
+      options.ffmpeg ?? 'ffmpeg',
+      [
+        ...['-hide_banner', '-nostdin', seek as string, at as string, '-i', master],
+        ...['-map', '0:v:0', ...filter, '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', '-'],
+      ],
+      Math.max(1, deadline - performance.now()),
+    );
+    if (frame.byteLength > 0) {
+      return new Uint8Array(await sharp(frame).jpeg({ quality: 90 }).toBuffer());
+    }
+  }
+  throw new VideoToolError('failed', 'ffmpeg produced no frame');
 }

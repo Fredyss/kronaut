@@ -52,6 +52,8 @@
 
 **Kept video:** a video a person marked so that it is never cleared.
 
+**Cover:** the picture people see on a network before they play a video, either a moment of the video or an image from the media library. It belongs to the video in one post. Avoid: thumbnail, which is the small picture Kronaut shows of a file. Some decisions also call the permission of a standing approval its cover; that has nothing to do with a picture, and code says video cover for this one.
+
 **Cold storage:** a copy of published posts, with their files, texts and links, that the copy program saves on the customer's own disk. Avoid: backup, which is a copy of the whole server, and workspace export.
 
 **Copy program:** the small program on a customer's computer that fetches published posts for cold storage.
@@ -90,7 +92,7 @@
 
 **Agent:** a program outside Kronaut, usually an AI, that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in.
 
-**Agent-written content:** a post an agent wrote or changed, or that uses a brand image with an agent's words, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
+**Agent-written content:** a post an agent wrote or changed, or that uses a brand image with an agent's words, also as a cover, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
 
 **Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
 

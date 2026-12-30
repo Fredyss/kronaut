@@ -70,7 +70,12 @@ const GRANT_TOKEN = `kro_${'a'.repeat(16)}_${'b'.repeat(32)}`;
 export const TZ = 'Europe/Bratislava';
 export const MANUAL_PROVIDER = 'fake_manual';
 export const NO_REPEAT_PROVIDER = 'fake_no_repeat';
-const PRESET_PROVIDERS: ReadonlySet<string> = new Set(['pinterest', 'youtube']);
+const PRESET_PROVIDERS: ReadonlySet<string> = new Set([
+  'instagram',
+  'pinterest',
+  'threads',
+  'youtube',
+]);
 
 export let keyring: Keyring;
 export let fake: FakeProvider;

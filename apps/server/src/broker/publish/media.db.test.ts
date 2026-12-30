@@ -121,6 +121,30 @@ describe('a link to a file of a post', () => {
     expect(seen).toEqual([`${TEST_MEDIA_ORIGIN}/m/${storage_key}?s=1`]);
   });
 
+  it('is handed to the network for the cover of a video too', async () => {
+    const video = await fixture.storeImage(PICTURE);
+    const picture = await fixture.storeImage(OTHER);
+    const { assetId, sha256, mime, bytes, aiGenerated } = picture;
+    const cover = { assetId, sha256, mime, bytes, aiGenerated };
+    const seeded = await seed({ media: [{ ...video, cover }] });
+    const { storage_key: key } = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('media_assets')
+        .select('storage_key')
+        .where('id', '=', assetId)
+        .executeTakeFirstOrThrow(),
+    );
+    const seen: string[] = [];
+    const broker = brokerUsing(async (ctx) => {
+      seen.push(await ctx.media.signedUrl(assetId));
+      expect(await ctx.media.read(assetId)).toEqual(OTHER);
+    }, {});
+    const url = `${TEST_MEDIA_ORIGIN}/m/${key}?s=1`;
+    expect(await run(seeded, { broker, media: [{ id: assetId, url }] })).toEqual(SETTLED);
+    expect(seen).toEqual([url]);
+    expect((await record(seeded))?.media).toMatchObject([{ cover: { id: assetId, sha256 } }]);
+  });
+
   it('is never handed over when the app sent one to somewhere else', async () => {
     const { answer, seen } = await linked((key) => `https://evil.example.test/m/${key}`);
     expect(answer).toEqual(invalid);

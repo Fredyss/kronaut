@@ -128,7 +128,7 @@ function withVariants() {
   };
 }
 
-const withAlt = (altText: string) => [{ mediaId: readyMedia, position: 0, altText }];
+const withAlt = (altText: string) => [{ mediaId: readyMedia, position: 0, altText, cover: null }];
 
 function expected() {
   return {

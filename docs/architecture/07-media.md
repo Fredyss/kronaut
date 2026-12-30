@@ -13,7 +13,7 @@
   - `PULL_FROM_URL` from a **verified domain** (required for photo posts). `FILE_UPLOAD` is not used from servers.
   - The `init` call is the public step. SELF_ONLY posts never return a post id (`verify.mode=none`).
 - **Video** (ADR-0054): chunked upload in 8 MiB parts, at most 300 MB; a background job converts each video with ffmpeg into one H.264/AAC MP4 master that every network publishes unchanged. Range requests are served for video.
-- **Upload** (ADR-0054): images are one JSON request. A server process takes in at most 2 images per workspace and 4 in all at once; the next upload gets 503 `unavailable` and can be sent again; the web app does that by itself after the server's `Retry-After` (5 s without one) and waits at most 20 s in all per save. It does the same for a brand's logo and for making a brand image, unless the answer says `took_too_long`; leaving the dialog or the page ends that wait. A video goes through `POST …/media/uploads`, one raw `PUT …/media/:mediaId/parts/:n` per 8 MiB part and `POST …/media/:mediaId/complete`, which queues the conversion. Parts are staged as files under `<data>/media/.staging/<key>/`, and an unfinished upload expires after 24 h.
+- **Upload** (ADR-0054): images are one JSON request. A server process takes in at most 2 images per workspace and 4 in all at once; the next upload gets 503 `unavailable` and can be sent again; the web app does that by itself after the server's `Retry-After` (5 s without one) and waits at most 20 s in all per save. It does the same for a brand's logo, for making a brand image and for saving a post whose cover is a moment, unless the answer says `took_too_long`; leaving the dialog or the page ends that wait. A video goes through `POST …/media/uploads`, one raw `PUT …/media/:mediaId/parts/:n` per 8 MiB part and `POST …/media/:mediaId/complete`, which queues the conversion. Parts are staged as files under `<data>/media/.staging/<key>/`, and an unfinished upload expires after 24 h.
 - **Import from a link:** `POST …/media/imports` with an `https` URL answers 202 at once, and `GET …/media/imports/:importId` reports `pending`, `fetching`, `done` or `failed` plus the asset.
   - A job downloads the file through `packages/egress` (any public host, port 443, 5 redirects, 300 MB, 10 minutes in all) and reads the type from the bytes, never from the file name or `Content-Type`.
   - An image goes through the same re-encode and 8 MiB limit as an upload. A video is staged in 8 MiB parts and queued for the same conversion, so `done` can show an asset that is still `processing`.
@@ -35,6 +35,11 @@
   - Masters are immutable once ready and identified by sha256, which approval hashes reference.
   - Per-provider renditions (resize, transcode, crop in per-mille) are derived and cached.
   - A video's poster is stored per video, so two videos that open on the same picture each keep their own.
+- **Covers ([ADR-0129](../adr/0129-a-video-can-have-a-cover.md)):**
+  - The cover of a video is a library image, referenced by the video's `item_media` row. Which part of it a network shows, and which files it takes, is in the post type's `video.cover` limits; a post type without them gets the video without the cover.
+  - A draft may name a moment (`cover: {atMs}`) instead of an image. Kronaut then takes that frame out of the converted video as a JPEG before it opens the transaction, and stores it in the library when the draft is saved. `media_stills` keeps the video and the time. The same moment gives the same picture, so it is stored once.
+  - It needs `media:write` for the whole workspace, a video that is `ready` and whose original is kept. One request takes at most 10 moments and 30 seconds for all of them. A server process works on 2 such requests at once, 1 per workspace; the next gets 503 `unavailable` with `Retry-After`.
+  - The picture has the AI label of its video, also when the video gets the label later.
 - **GC:**
   - originals 30 d after their last reference
   - renditions 7 d after last use
@@ -42,11 +47,11 @@
   - videos still `processing` an hour after they were queued with no job left: rejected, staged parts included
   - imports 7 d after they ended
   - Thumbnails at 256/768 px AVIF/WebP are kept for the library.
-  - Deleted assets: the job re-checks inside `withTenant()` that no `item_media` or `destination_media` row references the asset, then removes the original, its renditions and the row. A re-upload of the same file within the 30 days revives the soft-deleted row instead.
+  - Deleted assets: the job re-checks inside `withTenant()` that no `item_media` or `destination_media` row references the asset, as a cover or not, then removes the original, its renditions and the row. A re-upload of the same file within the 30 days revives the soft-deleted row instead.
 - **Library** (Phase 1.1):
   - Lists the workspace's assets with `in_library`, not deleted and not `uploading`, newest first (keyset on the uuidv7 `id`), filterable by `kind`.
   - Editing sets the asset's default `alt_text`. Alt text already copied into a post's `item_media` doesn't change.
-  - Usage lists the posts whose items or destinations reference the asset. A deleted post doesn't count, here or for deleting the asset.
+  - Usage lists the posts whose items or destinations reference the asset, as the cover of a video too. A deleted post doesn't count, here or for deleting the asset.
   - Delete is soft (`deleted_at = now()`) and refused with 409 `media_in_use` while a post that isn't deleted uses the asset. The GC purges it 30 days later, and not before the last deleted post that used it is erased.
   - The AI label can be cleared only by a member in a session, never by an API key or agent. A grant setting or confirming the label (upload, mark, or a duplicate of the asset) sets `media_assets.ai_locked`, and a locked label can't be cleared: agent-generated media stay labelled.
   - Usage shows post text, so it needs `posts:read` as well as `media:read`.

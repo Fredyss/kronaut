@@ -5,8 +5,8 @@ import { useApiClient } from '../../../base/api/client.ts';
 import { useLocale } from '../../../base/locale/context.ts';
 import { LoadState } from '../../../base/ui/load-state.tsx';
 import { m as mediaText } from '../../../i18n/media.ts';
+import { type LibraryAsset, libraryQuery } from '../../../records/media/library.ts';
 import { KindIcon } from '../kind-icon.tsx';
-import { type LibraryAsset, libraryQuery } from '../queries.ts';
 import { Preview } from '../tile.tsx';
 import { PhotoUpload, type PhotoUploadState } from './photo-upload.tsx';
 

@@ -1,0 +1,101 @@
+import { cn } from '@kronaut/ui';
+import { m } from '../locale/i18n.ts';
+
+interface Ratio {
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface VideoCoverUse {
+  readonly setBy: 'kronaut' | 'person' | 'nobody';
+  readonly shows: readonly Ratio[];
+}
+
+interface CoverRules {
+  readonly video: { readonly cover: { readonly shows: readonly Ratio[] } | null } | null;
+}
+
+export function videoCoverUse(postType: CoverRules | undefined, byHand: boolean): VideoCoverUse {
+  const rules = postType?.video?.cover ?? null;
+  const shows = rules?.shows ?? [];
+  if (byHand) return { setBy: 'person', shows };
+  return { setBy: rules === null ? 'nobody' : 'kronaut', shows };
+}
+
+export type VideoCoverPicture =
+  | { readonly kind: 'image'; readonly url: string | null }
+  | { readonly kind: 'moment'; readonly atMs: number; readonly source: string };
+
+interface PictureProps {
+  readonly picture: VideoCoverPicture;
+  readonly label: string;
+  readonly className: string;
+}
+
+export function VideoCoverImage({ picture, label, className }: PictureProps) {
+  if (picture.kind === 'moment') {
+    const src = `${picture.source}#t=${picture.atMs / 1000}`;
+    return (
+      <video key={src} src={src} muted playsInline aria-label={label} className={className}>
+        <track kind="captions" />
+      </video>
+    );
+  }
+  if (picture.url === null) {
+    return (
+      <p className={cn('grid place-items-center p-1 text-center text-muted-foreground', className)}>
+        {m.cover_unavailable()}
+      </p>
+    );
+  }
+  return <img src={picture.url} alt={label} referrerPolicy="no-referrer" className={className} />;
+}
+
+function noteFor({ setBy, shows }: VideoCoverUse, network: string | null): string | null {
+  if (network === null) return null;
+  if (setBy === 'nobody') return m.cover_unused({ network });
+  if (setBy === 'person') return m.cover_by_hand({ network });
+  return shows.length === 0 ? null : m.cover_parts({ network });
+}
+
+interface CoverProps {
+  readonly picture: VideoCoverPicture;
+  readonly use: VideoCoverUse;
+  readonly network: string | null;
+}
+
+export function VideoCover({ picture, use, network }: CoverProps) {
+  const note = noteFor(use, network);
+  const label = m.cover_title();
+  const look = 'h-36 bg-muted text-xs';
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="text-[13px] text-muted-foreground">
+        <span className="font-medium">{label}</span>
+        {note === null ? null : <span className="block">{note}</span>}
+      </figcaption>
+      <div className="flex flex-wrap gap-2">
+        {use.shows.length === 0 ? (
+          <VideoCoverImage
+            picture={picture}
+            label={label}
+            className={cn(look, 'max-w-full rounded-md object-contain')}
+          />
+        ) : null}
+        {use.shows.map(({ width, height }) => (
+          <div
+            key={`${width}:${height}`}
+            style={{ aspectRatio: `${width} / ${height}` }}
+            className="h-36 overflow-hidden rounded-md"
+          >
+            <VideoCoverImage
+              picture={picture}
+              label={m.cover_part({ ratio: `${width}:${height}` })}
+              className={cn(look, 'w-full object-cover')}
+            />
+          </div>
+        ))}
+      </div>
+    </figure>
+  );
+}

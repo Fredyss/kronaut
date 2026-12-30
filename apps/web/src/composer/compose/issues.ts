@@ -42,6 +42,11 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   missing_access: () => m.issue_missing_access(),
   business_account_required: () => m.issue_business_account_required(),
   board_gone: () => m.issue_board_gone(),
+  cover_type_unsupported: () => m.issue_cover_type_unsupported(),
+  cover_too_large: () => m.issue_cover_too_large(),
+  after_the_end: () => m.issue_cover_after_the_end(),
+  moment_unreadable: () => m.issue_cover_unreadable(),
+  too_many_moments: () => m.issue_cover_too_many_moments(),
   credits_depleted: () => m.issue_credits_depleted(),
 };
 

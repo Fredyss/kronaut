@@ -392,7 +392,7 @@ export const media_unavailable = /** @type {(inputs: Media_UnavailableInputs) =>
 };
 
 export const media_unplayable = /** @type {(inputs: Media_UnplayableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Toto video sa tu nedá prehrať. Vidíte len jeho titulný obrázok.`)
+	return /** @type {LocalizedString} */ (`Toto video sa tu nedá prehrať. Vidíte len obrázok z neho.`)
 };
 
 export const media_video = /** @type {(inputs: Media_VideoInputs) => LocalizedString} */ (i) => {

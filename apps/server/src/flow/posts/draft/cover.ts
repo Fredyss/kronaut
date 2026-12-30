@@ -1,0 +1,99 @@
+import { decodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
+import * as z from 'zod';
+import type { Moment, Resolving } from '../deps.ts';
+
+// atMs has no use beside mediaId, so a cover that was read from a post can be sent back as it is.
+export const CoverInput = z
+  .union([
+    z.object({ mediaId: z.string() }),
+    z.object({
+      atMs: z.number().int().min(0).describe('A moment of the video, in milliseconds.'),
+    }),
+  ])
+  .nullable()
+  .optional()
+  .describe(
+    'The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.',
+  );
+
+type CoverBody = z.output<typeof CoverInput>;
+
+interface Coverable {
+  readonly id: string;
+  readonly kind: string;
+  readonly duration_ms: number | null;
+}
+
+interface MediaWithCover {
+  readonly mediaId: string;
+  readonly cover?: CoverBody;
+}
+
+type ItemList = readonly { readonly media?: readonly MediaWithCover[] | undefined }[];
+
+interface DraftContent {
+  readonly items?: ItemList | undefined;
+  readonly variants?: readonly { readonly items: ItemList }[] | undefined;
+}
+
+export function momentsIn({ items = [], variants = [] }: DraftContent): Moment[] {
+  return [...items, ...variants.flatMap((variant) => variant.items)].flatMap(({ media = [] }) =>
+    media.flatMap(({ mediaId, cover }) => {
+      const videoId = decodePublicId('media', mediaId);
+      if (cover == null || 'mediaId' in cover || videoId === null) return [];
+      return [{ videoId, atMs: cover.atMs }];
+    }),
+  );
+}
+
+export function takesMoments({ body }: { readonly body: DraftContent }): boolean {
+  return momentsIn(body).length > 0;
+}
+
+async function libraryImage(trx: TenantDb, workspaceId: string, mediaId: string) {
+  const id = decodePublicId('media', mediaId);
+  const row =
+    id === null
+      ? undefined
+      : await trx
+          .selectFrom('media_assets')
+          .select(['id', 'kind', 'state'])
+          .where('workspace_id', '=', workspaceId)
+          .where('id', '=', id)
+          .where('deleted_at', 'is', null)
+          // Waits out a concurrent library delete, which holds FOR UPDATE until it commits.
+          .forKeyShare()
+          .executeTakeFirst();
+  if (row === undefined) return { code: 'not_found' };
+  if (row.kind !== 'image') return { code: 'not_an_image' };
+  return row.state === 'ready' ? { id: row.id } : { code: 'not_ready' };
+}
+
+async function pictureOf({ trx, stills }: Resolving, video: Coverable, atMs: number) {
+  if (video.duration_ms === null || atMs > video.duration_ms) return { code: 'after_the_end' };
+  if (stills === undefined) return { code: 'moment_not_supported_here' };
+  const id = await stills.save(trx, { videoId: video.id, atMs });
+  return id === null ? { code: 'moment_unreadable' } : { id };
+}
+
+export async function resolveCover(
+  resolving: Resolving,
+  cover: CoverBody,
+  video: Coverable,
+  path: string,
+): Promise<string | null> {
+  if (cover == null) return null;
+  const { trx, workspaceId, details } = resolving;
+  if (video.kind !== 'video') {
+    details.push({ path, code: 'cover_needs_video' });
+    return null;
+  }
+  const found =
+    'mediaId' in cover
+      ? { at: 'mediaId', ...(await libraryImage(trx, workspaceId, cover.mediaId)) }
+      : { at: 'atMs', ...(await pictureOf(resolving, video, cover.atMs)) };
+  if ('id' in found) return found.id;
+  details.push({ path: `${path}.${found.at}`, code: found.code });
+  return null;
+}

@@ -3,10 +3,17 @@ import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { iso, plainLocal } from '../../../base/http/time.ts';
+import { type CoverUse, coverUse } from '../../../base/providers/channel-rules.ts';
 import { signedDoc } from '../../../records/frozen-content/snapshot.ts';
 import type { AssetPreviews } from '../../media/preview.ts';
 import { loadOpenRequests, type OpenRequest, ReviewRequestSchema } from './content-approval.ts';
-import { loadItemMedia, type ReviewMedia, ReviewMediaSchema } from './content-media.ts';
+import {
+  loadItemMedia,
+  type ReviewMedia,
+  ReviewMediaSchema,
+  type StoredMedia,
+  shownOn,
+} from './content-media.ts';
 import type { ReviewerDecideDeps } from './decide.ts';
 import { actingReviewer } from './session.ts';
 
@@ -76,7 +83,7 @@ function loadDestinations(trx: TenantDb, workspaceId: string, postIds: readonly 
     )
     .select(['d.id', 'd.post_id', 'd.variant_id', 'v.is_default', 'a.display_name'])
     .select(['d.provider', 'd.publish_type', 'd.state', 'd.scheduled_at'])
-    .select('d.frozen_signature')
+    .select(['d.frozen_signature', 'd.delivery_mode', 'a.capabilities'])
     .where('d.workspace_id', '=', workspaceId)
     .where('d.post_id', 'in', postIds)
     .orderBy('a.created_at')
@@ -110,12 +117,14 @@ function signatureOf(destination: DestinationRow, request: OpenRequest | undefin
 
 interface Shown {
   readonly items: readonly ItemRow[];
-  readonly media: ReadonlyMap<string, readonly ReviewMedia[]>;
+  readonly media: ReadonlyMap<string, readonly StoredMedia[]>;
   readonly signature: unknown;
+  readonly cover: CoverUse;
 }
 
 // An approval binds the text with the channel's signature, so the reviewer reads it with the signature too.
-function itemsFor(destination: DestinationRow, { items, media, signature }: Shown): LooseItem[] {
+function itemsFor(destination: DestinationRow, shown: Shown): LooseItem[] {
+  const { items, media, signature, cover } = shown;
   const own = destination.is_default === false ? destination.variant_id : null;
   return items
     .filter((item) =>
@@ -129,7 +138,7 @@ function itemsFor(destination: DestinationRow, { items, media, signature }: Show
         item.role === 'main' && signature !== null
           ? signedDoc(item.doc, item.doc_schema_v, signature)
           : item.doc,
-      media: media.get(item.id) ?? [],
+      media: shownOn(media.get(item.id) ?? [], cover),
       delayMinutes: item.delay_minutes,
     }));
 }
@@ -168,7 +177,16 @@ export async function reviewPosts(
           publishType: d.publish_type,
           state: d.state,
           scheduledAt: iso(d.scheduled_at),
-          items: itemsFor(d, { items, media, signature: signatureOf(d, request) }),
+          items: itemsFor(d, {
+            items,
+            media,
+            signature: signatureOf(d, request),
+            cover: coverUse(deps.providers.get(d.provider), {
+              publishType: d.publish_type,
+              deliveryMode: d.delivery_mode,
+              capabilities: d.capabilities,
+            }),
+          }),
         })),
       approval: request?.shown ?? null,
     });
