@@ -9,6 +9,7 @@ import {
   type TestPasskey,
   type Tweaks,
 } from '../../../infrastructure/passkeys/testing.ts';
+import { whileHeld } from '../../../testing/lock-wait.ts';
 import { uuidBytes } from '../one-time-tokens/signed-token.ts';
 import {
   begin,
@@ -27,7 +28,7 @@ import {
   withRight,
 } from '../second-factor/testing/setup-rig.ts';
 import { codeCounts } from '../second-factor/testing.ts';
-import { addTestPasskey, namesOf, ownAnswer, passkeysOf, SITE } from './testing.ts';
+import { addTestPasskey, holdAccount, namesOf, ownAnswer, passkeysOf, SITE } from './testing.ts';
 
 const OTHER_HOST = 'old.example.test';
 const CODE = /^([0-9A-HJKMNP-TV-Z]{4}-){3}[0-9A-HJKMNP-TV-Z]{4}$/;
@@ -324,6 +325,25 @@ describe('what adding a passkey refuses (AUTH-07)', () => {
     await expectRefused(await add(other, { challenge }), 'body.passkey', 'setup_expired');
     rig.tick({ minutes: 5 });
     await expectRefused(await add(who.cookie, { challenge }), 'body.passkey', 'setup_expired');
+    expect(await passkeysOf(rig.root, who.id)).toEqual([]);
+  });
+
+  it.each([
+    ['proof', 'its own five minutes', { minutes: 5 }],
+    ['the right to set up', 'that right', { minutes: 4 }],
+  ])('a challenge on %s when %s end while it waits for the account', async (on, _ends, wait) => {
+    const onProof = on === 'proof';
+    const who = onProof ? await withFactor(rig, label()) : await withRight(rig, label());
+    if (!onProof) rig.tick({ minutes: 12 });
+    const proof = 'secret' in who ? typed(who.secret) : {};
+    const { challenge } = await options(who.cookie, proof);
+    const response = await whileHeld(
+      rig.root,
+      holdAccount(who.id),
+      () => add(who.cookie, { challenge }),
+      () => rig.tick(wait),
+    );
+    await expectRefused(response, 'body.passkey', 'setup_expired');
     expect(await passkeysOf(rig.root, who.id)).toEqual([]);
   });
 

@@ -2,7 +2,7 @@
 import { createApiClient } from '@kronaut/sdk';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import type { Me } from '../../base/api/me.ts';
@@ -39,7 +39,7 @@ const PHONE = {
 };
 const OLD = { ...PHONE, id: 'pky_2', name: 'Old', lastUsedAt: null, state: 'other_host' };
 
-type Replies = Readonly<Record<string, () => Response>>;
+type Replies = Readonly<Record<string, () => Response | Promise<Response>>>;
 
 interface Mounted {
   readonly factor: Factor;
@@ -71,7 +71,7 @@ function mount(path: string, { factor, items = [], host = 'k.example.test', ...r
       if (request.method !== 'GET') {
         const text = await request.text();
         sent.push({ path: url, body: text === '' ? null : JSON.parse(text) });
-        return { ...ASKED, ...replies }[url]?.() ?? failure(500, 'internal');
+        return (await { ...ASKED, ...replies }[url]?.()) ?? failure(500, 'internal');
       }
       if (url === 'passkeys') return await list();
       if (url !== '/v1/me') return failure(404, 'not_found');
@@ -223,6 +223,63 @@ describe('adding a passkey beside another second factor (AUTH-07)', () => {
     await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
     expect(sent.map(({ path }) => path)).toEqual(['passkeys/options', 'passkeys']);
     expect(sent[0]?.body).toEqual({ password: 'secret', code: '123456' });
+  });
+
+  it('starts again with a new challenge when the answer may have got lost', async () => {
+    const answers: (() => Response)[] = [
+      () => {
+        throw new TypeError('gone');
+      },
+      () => failure(502, 'internal'),
+      () => Response.json({ id: 'pky_1', recoveryCodes: null }),
+    ];
+    const passkeys = () => (answers.shift() as () => Response)();
+    let asked = 0;
+    const options = () => Response.json({ options: { challenge: `number ${++asked}` } });
+    const { history } = mount('/second-factor?add=passkey', {
+      ...{ factor: KEY, items: [PHONE], replies: { passkeys, 'passkeys/options': options } },
+    });
+    for (const text of [/can't be reached/, /went wrong/]) {
+      await click('Continue');
+      await click('Create the passkey');
+      expect(await alertText()).toMatch(text);
+    }
+    await click('Continue');
+    await click('Create the passkey');
+    await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
+    const used = vi.mocked(startRegistration).mock.calls.map(([{ optionsJSON }]) => optionsJSON);
+    expect(used.map(({ challenge }) => challenge)).toEqual(['number 1', 'number 2', 'number 3']);
+  });
+
+  it('keeps the challenge after a closed window, so that nobody proves it twice', async () => {
+    vi.mocked(startRegistration).mockRejectedValueOnce(new Error('closed'));
+    const passkeys = () => Response.json({ id: 'pky_1', recoveryCodes: null });
+    const { sent, history } = mount('/second-factor?add=passkey', {
+      ...{ factor: KEY, items: [PHONE], replies: { passkeys } },
+    });
+    await click('Continue');
+    await click('Create the passkey');
+    expect(await alertText()).toBe("The passkey wasn't created. Try again.");
+    await click('Create the passkey');
+    await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
+    expect(sent.filter(({ path }) => path === 'passkeys/options')).toHaveLength(1);
+  });
+
+  it("can't be left while the passkey is being stored, and never pulls a person back", async () => {
+    const held = Promise.withResolvers<Response>();
+    const { history, sent } = mount('/second-factor?add=passkey', {
+      ...{ factor: KEY, items: [PHONE], replies: { passkeys: () => held.promise } },
+    });
+    await click('Continue');
+    await click('Create the passkey');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys'));
+    const later = screen.getByRole('button', { name: 'Not now' });
+    expect((later as HTMLButtonElement).disabled).toBe(true);
+    act(() => history.push('/'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull());
+    await act(async () => held.resolve(Response.json({ id: 'pky_1', recoveryCodes: null })));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(history.location.pathname).toBe('/');
   });
 
   it('takes a passkey as proof, and says when there are ten', async () => {

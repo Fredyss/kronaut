@@ -79,7 +79,7 @@ function type(label: string, value: string): void {
   fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), { target: { value } });
 }
 
-async function click(name: string): Promise<void> {
+async function click(name: string | RegExp): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name }));
 }
 
@@ -126,6 +126,22 @@ describe('the setup page (AUTH-06)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
     fireEvent.click(done);
     await waitFor(() => expect(history.location.pathname).toBe('/'));
+  });
+
+  it('goes back from the QR code to the choice, and forward to the same one', async () => {
+    const { history } = mount(
+      '/second-factor',
+      { ...NONE, ...RIGHT },
+      { 'totp/start': () => Response.json(STARTED) },
+    );
+    await click(/^Authenticator app/);
+    await click('Continue');
+    await screen.findByText(SECRET);
+    act(() => history.back());
+    expect(await screen.findByRole('button', { name: /^Authenticator app/ })).toBeTruthy();
+    expect(screen.queryByText(SECRET)).toBeNull();
+    act(() => history.forward());
+    expect(await screen.findByText(SECRET)).toBeTruthy();
   });
 
   it('keeps the setup after a wrong code and starts again after an expired one', async () => {

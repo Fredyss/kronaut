@@ -2,10 +2,10 @@ import { Button, Input, Label } from '@kronaut/ui';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../i18n/account.ts';
 import {
-  isExpired,
   makeProblem,
   type NewPasskeyOptions,
   type Passkey,
+  restartReason,
   useMakePasskey,
   usePasskeys,
 } from './passkey-requests.ts';
@@ -32,11 +32,11 @@ export function nextName(items: readonly Pick<Passkey, 'name'>[]): string {
 interface PasskeyStepProps {
   readonly options: NewPasskeyOptions | null;
   onMade(codes: Codes): void;
-  onExpired(): void;
+  onRestart(reason: string): void;
   onLeave(): void;
 }
 
-export function PasskeyStep({ options, onMade, onExpired, onLeave }: PasskeyStepProps) {
+export function PasskeyStep({ options, onMade, onRestart, onLeave }: PasskeyStepProps) {
   const passkeys = usePasskeys().data;
   const [typed, setTyped] = useState<string | null>(null);
   const make = useMakePasskey(onMade);
@@ -50,10 +50,13 @@ export function PasskeyStep({ options, onMade, onExpired, onLeave }: PasskeyStep
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (make.isPending || name.trim() === '') return;
-    make.mutate(
-      { name, options },
-      { onError: (error) => (isExpired(error) ? onExpired() : undefined) },
-    );
+    const wanted = { name, options };
+    make.mutate(wanted, {
+      onError: (error) => {
+        const reason = restartReason(error, wanted);
+        if (reason !== null) onRestart(reason);
+      },
+    });
   };
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
@@ -82,7 +85,7 @@ export function PasskeyStep({ options, onMade, onExpired, onLeave }: PasskeyStep
       <Button type="submit" aria-disabled={make.isPending} disabled={name.trim() === ''}>
         {m.passkey_make()}
       </Button>
-      <Button type="button" variant="ghost" onClick={onLeave}>
+      <Button type="button" variant="ghost" disabled={make.isPending} onClick={onLeave}>
         {m.factor_later()}
       </Button>
     </form>

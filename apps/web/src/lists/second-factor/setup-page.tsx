@@ -1,7 +1,7 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, toast } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 import { m } from '../../i18n/account.ts';
@@ -18,11 +18,31 @@ import { ScanStep } from './scan-step.tsx';
 const route = getRouteApi('/signed-in/second-factor');
 
 type Step =
-  | { readonly name: 'start'; readonly expired: boolean }
+  | { readonly name: 'start'; readonly reason: string | null }
   | { readonly name: 'scan'; readonly started: StartedSetup }
   | { readonly name: 'passkey'; readonly options: NewPasskeyOptions }
   | { readonly name: 'codes'; readonly codes: readonly string[] }
   | { readonly name: 'lost' };
+
+const START: Step = { name: 'start', reason: null };
+
+// Going back in the browser changes the kind in the address, and a step belongs to one kind.
+function shownStep(step: Step, add: Kind | undefined): Step {
+  if (step.name === 'scan') return add === 'app' ? step : START;
+  return step.name === 'passkey' && add !== 'passkey' ? START : step;
+}
+
+// A request that ends after the person has left must not take them away from where they are.
+function useIsOpen() {
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+  return isOpen;
+}
 
 function titleOf(kind: Kind | undefined, before: Me['secondFactor']): string {
   if (kind === 'passkey') return m.passkey_title();
@@ -54,29 +74,48 @@ function LostDevice({ onDone }: { onDone(): void }) {
   );
 }
 
+function useSteps(before: Me['secondFactor'], add: Kind | undefined) {
+  const navigate = useNavigate();
+  const [kept, setStep] = useState(START);
+  const isOpen = useIsOpen();
+  const leave = () =>
+    void navigate({ to: before.state === 'none' ? '/' : '/settings/account', replace: true });
+  const restart = (reason: string) => setStep({ name: 'start', reason });
+  const finish = (kind: Kind, codes: Codes) => {
+    if (!isOpen.current) return;
+    if (codes !== null) return setStep({ name: 'codes', codes });
+    if (before.setupUntil !== null) return setStep({ name: 'lost' });
+    toast(kind === 'app' ? m.factor_app_added() : m.passkey_added());
+    return leave();
+  };
+  return { step: shownStep(kept, add), setStep, restart, finish, leave };
+}
+
 function Steps({ before }: { readonly before: Me['secondFactor'] }) {
   const client = useApiClient();
   const factor = useQuery(meQuery(client)).data?.secondFactor ?? before;
   const navigate = useNavigate();
   const { add } = route.useSearch();
-  const [step, setStep] = useState<Step>({ name: 'start', expired: false });
+  const { step, setStep, restart, finish, leave } = useSteps(before, add);
   const place = usePasskeyPlace();
   const hasRight = factor.setupUntil !== null;
-  const leave = () =>
-    void navigate({ to: before.state === 'none' ? '/' : '/settings/account', replace: true });
-  const expired = () => setStep({ name: 'start', expired: true });
-  const finish = (codes: Codes) => {
-    if (codes !== null) return setStep({ name: 'codes', codes });
-    if (before.setupUntil !== null) return setStep({ name: 'lost' });
-    toast(add === 'app' ? m.factor_app_added() : m.passkey_added());
-    return leave();
-  };
   const passkeyStep = (options: NewPasskeyOptions | null) => (
-    <PasskeyStep options={options} onMade={finish} onExpired={expired} onLeave={leave} />
+    <PasskeyStep
+      options={options}
+      onMade={(codes) => finish('passkey', codes)}
+      onRestart={restart}
+      onLeave={leave}
+    />
   );
   switch (step.name) {
     case 'scan':
-      return <ScanStep started={step.started} onCodes={finish} onExpired={expired} />;
+      return (
+        <ScanStep
+          started={step.started}
+          onCodes={(codes) => finish('app', codes)}
+          onExpired={() => restart(m.factor_setup_expired())}
+        />
+      );
     case 'passkey':
       return passkeyStep(step.options);
     case 'codes':
@@ -109,11 +148,11 @@ function Steps({ before }: { readonly before: Me['secondFactor'] }) {
   };
   return (
     <>
-      {step.expired ? (
+      {step.reason === null ? null : (
         <p role="alert" className="mb-4 text-destructive text-sm">
-          {m.factor_setup_expired()}
+          {step.reason}
         </p>
-      ) : null}
+      )}
       {start()}
     </>
   );

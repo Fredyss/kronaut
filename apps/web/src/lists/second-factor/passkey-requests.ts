@@ -9,7 +9,13 @@ import {
 } from '@kronaut/sdk';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
+import {
+  detailCodes,
+  errorCode,
+  errorStatus,
+  isAmbiguous,
+  isUnauthenticated,
+} from '../../base/api/errors.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../i18n/account.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
@@ -33,11 +39,19 @@ export function addConflict(error: unknown): string | null {
   return codes.includes('passkey_no_host') ? m.factor_no_host() : null;
 }
 
-export function isExpired(error: unknown): boolean {
+function isExpired(error: unknown): boolean {
   const codes = detailCodes(error);
   return ['setup_expired', 'proof_needed', 'setup_link_needed'].some((code) =>
     codes.includes(code),
   );
+}
+
+// Why the page has to start again, or null when the same challenge is still good. After a lost answer the passkey may be
+// stored, and the challenge doesn't name it: the device would replace it with a key that Kronaut then refuses.
+export function restartReason(error: unknown, { options }: Pick<Wanted, 'options'>) {
+  if (isExpired(error)) return m.factor_setup_expired();
+  const isLost = options !== null && errorStatus(error) !== null && isAmbiguous(error);
+  return isLost ? apiErrorMessage(errorCode(error)) : null;
 }
 
 export function makeProblem(error: unknown): string | null {

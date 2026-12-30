@@ -1,4 +1,4 @@
-import type { Database } from '@kronaut/db';
+import type { Database, TenantDb } from '@kronaut/db';
 import {
   answerWith,
   makeTestPasskey,
@@ -93,4 +93,9 @@ export function ownAnswer(passkey: Owned, challenge: string, tweaks: Tweaks = {}
     { site: SITE, challenge, userHandle: uuidBytes(passkey.userId) },
     tweaks,
   );
+}
+
+export function holdAccount(id: string) {
+  return (trx: TenantDb) =>
+    trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute();
 }

@@ -157,7 +157,7 @@
   - **Channels that stop working:** a stored destination that becomes unusable while the post is open blocks Save until it's unticked, so a save never drops one silently.
   - **Conflicts:** an edit is based on the version that was opened. A `version_conflict` is never retried, because that would overwrite someone else's change: the composer says the post changed and offers to reload it. Unchanged content isn't sent.
   - **Approvals:** on a post in review, a line says that saving changed content withdraws the open request. The server voids it (04).
-- **New session cookie:** a password or factor change gives the session a new cookie. A request of another tab that crosses it is refused, so the app sends it once more after half a second and shows the sign-in page only when that is refused too. Uploads and requests under `/v1/auth/` other than signing out aren't sent again.
+- **New session cookie:** a password change gives the session a new cookie, and so does a change of the second factor, except when another one joins it. A request of another tab that crosses it is refused, so the app sends it once more after half a second and shows the sign-in page only when that is refused too. Uploads aren't sent again, and under `/v1/auth/` only reads, signing out and the request for a passkey's challenge are, because a wrong proof would count twice.
 - **Autosave:** IndexedDB on every change (1 s debounce) + server revision; a multi-tab conflict banner.
 - **Budgets** (gzipped, CI `size-limit`):
   - shell + calendar ≤ 150 KB

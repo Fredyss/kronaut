@@ -156,6 +156,17 @@ describe('removing a passkey (AUTH-07)', () => {
     expect((await use(codes?.[0])).status).toBe(200);
   });
 
+  it('ends the right to set up that a recovery code gave', async () => {
+    const who = await withBoth();
+    const code = who.codes[0] ?? '';
+    const cookie = cookieOf(await signIn(rig, who.label, { method: 'recovery_code', code }));
+    expect((await post(rig, 'passkeys/options', {}, cookie)).status).toBe(200);
+    await codesOf(await remove(cookie, who.passkey, typed(who.secret)));
+    expect(await me(rig, cookie)).toMatchObject({ state: 'working', setupUntil: null });
+    const response = await post(rig, 'passkeys/options', {}, cookie);
+    expect((await errorOf(response)).details).toEqual([{ path: 'body', code: 'proof_needed' }]);
+  });
+
   it('takes the codes and both counts along when nothing stays', async () => {
     const who = await withPasskey();
     await rig.rows(sql`update users set recovery_failures = 100, recovery_off_at = now()

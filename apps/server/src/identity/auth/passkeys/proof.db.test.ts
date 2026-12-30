@@ -26,7 +26,7 @@ import {
   withFactor,
 } from '../second-factor/testing/setup-rig.ts';
 import { codeCounts } from '../second-factor/testing.ts';
-import { addTestPasskey, type Owned, ownAnswer, passkeysOf, SITE } from './testing.ts';
+import { addTestPasskey, holdAccount, type Owned, ownAnswer, passkeysOf, SITE } from './testing.ts';
 
 const NEW_PASSWORD = 'a brand new passphrase';
 const OTHER_HOST = 'old.example.test';
@@ -98,11 +98,6 @@ async function expectNothingUsed({ id }: Holder): Promise<void> {
   expect(await eventsOf(id, 'auth.passkey_used')).toEqual([]);
   expect(await eventsOf(id, 'auth.reauth_failed')).toEqual([]);
   expect((await passkeysOf(rig.root, id))[0]).toMatchObject({ last_used_at: null });
-}
-
-function holdAccount(id: string) {
-  return (trx: TenantDb) =>
-    trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute();
 }
 
 describe('asking for a passkey as proof (AUTH-07)', () => {
