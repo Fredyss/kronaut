@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { askBroker } from '../../base/broker/ask.ts';
 import type { BrokerClient } from '../../base/broker/client.ts';
 import { insertAccount, owner, SYSTEM, workspaceId } from '../../flow/posts/testing.ts';
+import { addReadyExport } from '../../testing/ready-export.ts';
 import {
   analyticsBroker,
   analyticsCalls,
@@ -64,10 +65,13 @@ describe('a provider pull schedule', () => {
     replies.set(gone.remoteId, { likes: 3 }).set(kept.remoteId, { likes: 2 });
     await pullAt(hoursAfter(gone, 24));
     expect(await snapshotsOf(gone)).toHaveLength(1);
+    const holding = await addReadyExport(owner, workspaceId);
     replies.set(gone.remoteId, { kind: 'permanent', code: 'not_found' });
     await pullAt(hoursAfter(gone, 168));
     expect(await pullOf(gone)).toMatchObject({ step: 1, next_pull_at: null });
     expect(await snapshotsOf(gone)).toEqual([]);
+    expect(await holding.ended()).toBe(true);
+    const later = await addReadyExport(owner, workspaceId);
     scenario.thrown = { kind: 'permanent', code: 'not_found' };
     try {
       await pullAt(hoursAfter(kept, 696));
@@ -76,6 +80,7 @@ describe('a provider pull schedule', () => {
     }
     expect(await pullOf(kept)).toMatchObject({ step: 2, next_pull_at: null });
     expect(await snapshotsOf(kept)).toHaveLength(1);
+    expect(await later.ended()).toBe(false);
   });
 
   it('spent credits pause the channel for a day, follower read included, and keep its pulls', async () => {

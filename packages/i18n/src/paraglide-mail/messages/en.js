@@ -207,7 +207,7 @@ export const export_ready_body = /** @type {(inputs: Export_Ready_BodyInputs) =>
 };
 
 export const export_ready_expiry = /** @type {(inputs: Export_Ready_ExpiryInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut deletes the file 3 days after it was made, or when a newer export is ready. Only owners of the workspace can download it.`)
+	return /** @type {LocalizedString} */ (`Kronaut deletes the file 3 days after it was made, or earlier: when a newer export is ready, or when data in it has to be deleted. Only owners of the workspace can download it.`)
 };
 
 export const export_ready_open = /** @type {(inputs: Export_Ready_OpenInputs) => LocalizedString} */ (i) => {

@@ -18,6 +18,7 @@ import { MEDIA_BODY_LIMITS, uploadRoutes } from './actors/media/video/upload-rou
 import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';
 import { onboardingRoutes } from './actors/onboarding/routes.ts';
 import { postImportRoutes } from './actors/post-import/routes.ts';
+import { reviewerErasureRoutes } from './actors/review-links/erase-routes.ts';
 import { reviewerRoutes } from './actors/review-links/reviewer/routes.ts';
 import { reviewLinkRoutes } from './actors/review-links/routes.ts';
 import { rssFeedRoutes } from './actors/rss-feeds/routes.ts';
@@ -102,12 +103,14 @@ interface ReviewRouteDeps {
   readonly providers: ProviderRegistry;
   readonly signer: MediaSigner;
   readonly mailer: Mailer | null;
+  readonly deletionLog: DeletionLog;
 }
 
-function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
+function reviewRoutes({ http, providers, signer, mailer, deletionLog }: ReviewRouteDeps) {
   const deps = { reviewKey: http.keys.review, mailer, publicBaseUrl: http.publicBaseUrl };
   return [
     ...reviewLinkRoutes(deps),
+    ...reviewerErasureRoutes(deletionLog),
     ...reviewerRoutes({ ...deps, db: http.db, providers, previews: assetPreviews(signer) }),
   ];
 }
@@ -202,7 +205,7 @@ export function apiRoutes({
     ...consentRoutes({ db: http.db, grantKey: http.keys.grant, origin, http: metadataHttp }),
     ...connectedAgentRoutes({ grantKey: http.keys.grant }),
     ...standingApprovalRoutes({ providers }),
-    ...reviewRoutes({ http, providers, signer, mailer }),
+    ...reviewRoutes({ http, providers, signer, mailer, deletionLog }),
     ...onboardingRoutes(),
     ...webhookRoutes({ broker }),
     ...workspaceExportRoutes(exportFiles),

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "review_links_title": "Odkazy k posouzení",
+  "review_links_intro": "Odkazy, přes které si jeden člověk mimo pracovní prostor přečte příspěvky, komentuje je a, pokud jste to povolili, schvaluje. Vytvoříte je v seznamu kalendáře.",
+  "review_links_empty": "Zatím žádné odkazy k posouzení. Vyberte příspěvky v seznamu kalendáře a pošlete je k posouzení.",
+  "review_links_not_allowed": "Vaše role nemůže vytvářet ani vidět odkazy k posouzení.",
+  "review_links_active": "Aktivní",
+  "review_links_expired": "Platnost skončila",
+  "review_links_revoked": "Zrušený",
+  "review_links_can_decide": "Může schvalovat a komentovat",
+  "review_links_can_decide_only": "Může schvalovat",
+  "review_links_can_comment": "Může komentovat",
+  "review_links_read_only": "Jen ke čtení",
+  "review_links_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} příspěvek",
+        "countPlural=few": "{count} příspěvky",
+        "countPlural=*": "{count} příspěvků"
+      }
+    }
+  ],
+  "review_links_until": "Platí do {when}",
+  "review_links_revoked_at": "Zrušený {when}",
+  "review_links_never_opened": "Zatím neotevřený",
+  "review_links_last_opened": "Naposledy otevřený {when}",
+  "review_links_revoke": "Zrušit",
+  "review_links_revoke_title": "Zrušit odkaz pro {who}?",
+  "review_links_revoke_body": "Odkaz hned přestane fungovat a schválení, která přes něj přišla k otevřeným žádostem, se přestanou počítat. Nejde to vrátit.",
+  "review_links_keep": "Ponechat",
+  "review_links_revoked_toast": "Odkaz pro {who} je zrušený",
+  "review_links_ended": "Platnost skončila {when}",
+  "review_links_more": "Načíst další",
+  "review_links_erased": "Vymazaný recenzent",
+  "erase_reviewer_open": "Vymazat recenzenta",
+  "erase_reviewer_title": "Vymazat {who}?",
+  "erase_reviewer_links": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Odkaz k posouzení přestane fungovat. Jméno a adresa z něj zmizí, stejně jako z komentářů a rozhodnutí tohoto recenzenta. Nejde to vrátit.",
+        "countPlural=few": "Všechny {count} odkazy k posouzení pro tuto adresu přestanou fungovat. Jméno a adresa z nich zmizí, stejně jako z komentářů a rozhodnutí tohoto recenzenta. Nejde to vrátit.",
+        "countPlural=*": "Všech {count} odkazů k posouzení pro tuto adresu přestane fungovat. Jméno a adresa z nich zmizí, stejně jako z komentářů a rozhodnutí tohoto recenzenta. Nejde to vrátit."
+      }
+    }
+  ],
+  "erase_reviewer_votes": "Jeho schválení otevřených žádostí se přestanou počítat. Dokončená schválení zůstanou, jen bez údaje, kdo je dal.",
+  "erase_reviewer_typed": "Texty příspěvků a komentářů se neprohledávají, takže jméno napsané v nich zůstane. O svých odkazech rozhodují jiné pracovní prostory samy.",
+  "erase_reviewer_backups": "V zálohách serveru jméno a adresa zůstanou, dokud je nenahradí novější. Hotový export se hned ukončí a rozpracovaný se začne vytvářet znovu.",
+  "erase_reviewer_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} naplánovaný příspěvek se přesto zveřejní na základě schválení od tohoto recenzenta. Pokud to nechcete, zrušte ho:",
+        "countPlural=few": "{count} naplánované příspěvky se přesto zveřejní na základě schválení od tohoto recenzenta. Pokud to nechcete, zrušte je:",
+        "countPlural=*": "{count} naplánovaných příspěvků se přesto zveřejní na základě schválení od tohoto recenzenta. Pokud to nechcete, zrušte je:"
+      }
+    }
+  ],
+  "erase_reviewer_no_text": "Příspěvek bez textu",
+  "erase_reviewer_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "a ještě {count}",
+        "countPlural=few": "a ještě {count}",
+        "countPlural=*": "a ještě {count}"
+      }
+    }
+  ],
+  "erase_reviewer_confirm": "Vymazat",
+  "erase_reviewer_password": "K vymazání recenzenta je potřeba zadat heslo.",
+  "erase_reviewer_new_link": "Někdo právě vytvořil pro tohoto recenzenta nový odkaz. Zkuste to znovu, ať se vymaže i ten.",
+  "erase_reviewer_done": "Recenzent je vymazaný"
+}

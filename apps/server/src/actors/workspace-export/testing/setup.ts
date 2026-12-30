@@ -82,6 +82,7 @@ export async function startExports(urls: {
   const logged: string[] = [];
   const logger = pino({ level: 'info' }, { write: (line: string) => logged.push(line) });
   const deletionLog = deletionLogIn(root, logger);
+  await deletionLog.ensure();
   const broker = startTestBroker(urls.brokerUrl, {
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
   });

@@ -458,7 +458,7 @@ export const workspace_data_retry = /** @type {((inputs?: Workspace_Data_RetryIn
 /**
 * | output |
 * | --- |
-* | "When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or when a newer export is ready." |
+* | "When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or earlier: when a newer export is ready, or wh..." |
 *
 * @param {Workspace_Data_RulesInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -4,6 +4,7 @@ import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
+import { lockExports } from '../../infrastructure/exports/outdate.ts';
 import { enqueueWorkspaceNotice } from '../../infrastructure/jobs/workspace-jobs.ts';
 import { createArchive } from './archive.ts';
 import { type ContentDeps, storedBytes, writeContent } from './content.ts';
@@ -121,6 +122,7 @@ async function finish(
   bytes: number,
 ): Promise<readonly string[] | null> {
   return await deps.db.withTenant(ref.workspaceId, SYSTEM, async (trx) => {
+    await lockExports(trx, ref.workspaceId);
     const updated = await trx
       .updateTable('workspace_exports')
       .set({
@@ -136,7 +138,7 @@ async function finish(
       .returning('outdated')
       .executeTakeFirst();
     if (updated === undefined) return null;
-    if (updated.outdated) throw new Error('channel data was wiped while the export was made');
+    if (updated.outdated) throw new Error('data was wiped or erased while the export was made');
     await deps.files.finish(ref.id, runId);
     const older = await expireOlder(trx, ref);
     await tellOwners(trx, ref);

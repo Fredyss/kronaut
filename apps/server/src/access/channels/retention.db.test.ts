@@ -14,6 +14,7 @@ import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
 import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
+import { addReadyExport, type ReadyExport } from '../../testing/ready-export.ts';
 import { purgeDisconnectedCredentials } from './retention.ts';
 import { DISCONNECTED_CREDENTIAL_DAYS } from './retention-rules.ts';
 
@@ -355,6 +356,25 @@ describe('provider data retention', () => {
     });
     expect(await stateOf(id, destination)).toMatchObject({ data: [1, 1, 1], audits: 0 });
     expect(await withCredentials()).toContain(id);
+  });
+
+  it('ends an export that was made before the numbers were gone', async () => {
+    const id = await account('needs_reauth', 31, RETAINED);
+    const destination = await withData(id, RETAINED);
+    const made: ReadyExport[] = [];
+    const between: BrokerClient = {
+      call: async (name, input) => {
+        const answer = await broker.client.call(name, input);
+        made.push(await addReadyExport(fixture.owner, fixture.workspaceId));
+        return answer;
+      },
+    };
+    const run = { ...fixture.deps, broker: between, providers };
+    expect(JSON.parse(await purgeDisconnectedCredentials(run))).toMatchObject({
+      purgedAccounts: 1,
+    });
+    expect(await stateOf(id, destination)).toMatchObject({ data: [0, 0, 0] });
+    expect(await Promise.all(made.map((one) => one.ended()))).toEqual([true]);
   });
 
   it('deletes nothing while the broker is down, and everything on the next run', async () => {

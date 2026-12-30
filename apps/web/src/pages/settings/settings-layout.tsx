@@ -40,7 +40,7 @@ const SAVED_TEXTS_SECTION = {
 
 const REVIEW_LINKS_SECTION = {
   to: '/settings/review-links',
-  label: () => settingsText.settings_review_links_title(),
+  label: () => settingsText.settings_review_links_nav(),
 } as const;
 
 const FEEDS_SECTION = {

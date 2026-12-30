@@ -1,5 +1,5 @@
 import { type Client, type ReviewLinksListResponse, reviewLinksList } from '@kronaut/sdk';
-import { queryOptions } from '@tanstack/react-query';
+import { cursorPagesQuery } from '../../base/api/cursor-pages.ts';
 
 export type ReviewLink = ReviewLinksListResponse['items'][number];
 
@@ -8,8 +8,8 @@ export function reviewLinksKey(workspaceId: string) {
 }
 
 export function reviewLinksQuery(client: Client, workspaceId: string) {
-  return queryOptions({
-    queryKey: reviewLinksKey(workspaceId),
-    queryFn: async () => (await reviewLinksList({ client, path: { workspaceId } })).data.items,
-  });
+  return cursorPagesQuery(
+    reviewLinksKey(workspaceId),
+    async (query) => (await reviewLinksList({ client, path: { workspaceId }, query })).data,
+  );
 }

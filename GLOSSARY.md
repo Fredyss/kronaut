@@ -44,7 +44,7 @@
 
 **Workspace:** the space one team works in, with its own channels, posts, members and settings. Nothing is shared between workspaces; an agency uses one workspace per client.
 
-**Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days. Avoid: backup, which is a copy of the whole server.
+**Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days at most. Avoid: backup, which is a copy of the whole server.
 
 **Original:** the full-quality photo or video file Kronaut publishes from, made from what a member uploaded. Avoid: master (the code's word).
 
@@ -64,13 +64,15 @@
 
 **Deletion receipt:** the lasting record that something was deleted for good: what kind of thing, its id, when it was asked for and done, and how many rows went. It holds no name.
 
-**Deletion log:** a file on the server with one line per deletion requested, undone or finished. After a restore it says what to delete again. Avoid: audit log, which goes with its workspace.
+**Deletion log:** a file on the server with one line per deletion requested, undone or finished, and per erased reviewer. It holds ids, never a name or address. After a restore it says what to delete again. Avoid: audit log, which goes with its workspace.
 
 **Role:** what a member may do in a workspace: owner, admin, editor, contributor, viewer or client. The right to approve is given to a member separately, on top of the role.
 
 **Review link:** a link a member sends to someone outside the workspace, such as a client, to read a fixed set of posts and comment on them. A deciding link also lets that person approve, after a code sent to their email. Revoking a link withdraws its approvals on open requests; a link that expires keeps them.
 
 **Reviewer:** the person a review link was sent to. A reviewer has no account, never edits a post, and approves only when the link and the approval policy allow it.
+
+**Erase:** remove what identifies a reviewer for good, while what they decided stays. A workspace is deleted, not erased.
 
 **Step-up:** confirming who you are before approving, when your last sign-in is more than 12 hours old or used a recovery code. A passkey does it alone; otherwise it takes your password, with a code when an authenticator app is set up.
 

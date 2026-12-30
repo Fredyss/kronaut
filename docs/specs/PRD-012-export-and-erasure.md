@@ -40,7 +40,7 @@ It matters before Kronaut hosts anyone else's data. The first self-hosted releas
 
 The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 
-- **Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days. Avoid: backup, which is a copy of the whole server.
+- **Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days at most. Avoid: backup, which is a copy of the whole server.
 - **Closed workspace:** a workspace that is going to be deleted. Nobody gets in and nothing new is sent.
 - **Grace period:** the 7 days in which an owner can undo the deletion of a closed workspace.
 - **Deletion receipt:** the lasting record that a workspace, an organization or an account holder was removed, with an id, two times and counts, never a name.
@@ -70,7 +70,7 @@ The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 2. A job builds the zip. The page shows its state. One export per workspace is made at a time.
 3. When it is ready, every owner gets an email with a link to the page, never to the file. So a second owner learns of it too. Without mail set up the page is the only sign.
 4. "Download" asks to confirm, then the browser downloads the file.
-5. The file is deleted after 3 days, or earlier: with "Delete now", when a newer export is ready, or when a channel's data has to be wiped. The list keeps the row for 30 days.
+5. The file is deleted after 3 days, or earlier: with "Delete now", when a newer export is ready, when a channel's data or a post's statistics have to be wiped, or when a reviewer is erased. The list keeps the row for 30 days.
 
 ### What the zip holds
 
@@ -131,7 +131,7 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | Request after 10 in 24 hours | nothing | 429 `rate_limited` |
 | The job finishes | `ready`, size and expiry stored, the older `ready` export becomes `expired`, email queued; after the commit the older file is deleted | "Ready", size and end date |
 | The file is gone before the email goes out | the email says an export was made and has been deleted | an email |
-| A channel's profile is wiped (ADR-0057, ADR-0060) while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
+| A channel's profile or statistics are wiped (ADR-0057, ADR-0060, ADR-0068) or a reviewer is erased while one is made | the run fails and is tried again, so the file never holds what was wiped or erased | still "Being made" |
 | The same while one is `ready` | it ends at once; the hourly cleanup deletes the file | "Expired" |
 | The job fails with an error | the part file is deleted, tried again up to 3 times from the start | still "Being made" |
 | The third try fails | `failed` with `internal` | "Failed", with a button to try again |
@@ -273,7 +273,7 @@ A review link holds the address and name of someone without an account. In Setti
 
 The decision itself stays with its time and link id, so the log still shows that a reviewer approved. The placeholder keeps the CHECKs and the "one person, one vote" index valid: one address with several links gets the placeholder of its oldest link everywhere. `trg_review_link_guard` and the update guard of `approval_decisions` get one exception each: from a real address to such a placeholder, with no other column changed, except the invitee's name on the link. A placeholder can't be typed into a new link.
 
-An export made before still holds the address, for 3 days at most. Running it again finds nothing and changes nothing. Erasing a reviewer writes `reviewer.erased` with the link ids and no address, and no receipt, because `deletion_receipts` has no such kind and the audit row says the same.
+A finished export ends at once and one being made starts over, as when a channel is wiped. Asking for an export, finishing one and ending them take one lock per workspace, so an export asked for at that very moment waits and is made without the address. A copy someone downloaded is theirs to handle. Running it again finds nothing and changes nothing. Erasing a reviewer writes `reviewer.erased` with the link ids and no address, and no receipt, because `deletion_receipts` has no such kind and the audit row says the same.
 
 ## Backups and restores
 
@@ -284,7 +284,7 @@ An export made before still holds the address, for 3 days at most. Running it ag
 - **A new log never looks complete.** The server creates the file at start when it is missing, and `logged` does so too. Its first line holds a random log id, and `instance_state.deletion_log_id` keeps the id of the first log. The server fills that column only while it is empty. `deletions list` compares the two. If they differ or the live file is missing, it says that earlier deletions may stand only in the copy and names `--file`, until it is given a file with that id. So the operator is warned also after a new deletion has filled the new file, and an intact server never shows the note. A backup from before slice 2 has no id to compare. So when `import` finds no live file, it creates and syncs one, marked "after import" in its first line, before the restore commits. The server never stores the id of a marked log, and `deletions list` shows the note for one until `--file` is given, or the file with the stored id if there is one.
 - **Unfinished lines:** `logged` first ends a last line that a crash cut off, so the next line stays readable. `readLog` reports a line it can't read instead of skipping it.
 - **After a restore** the operator runs it, in this order: `workspace undo-deletion` for each workspace marked "undone", `workspace delete` for each one that was deleted or whose deletion was requested, then `user erase`. The other way round, an erasure could leave an "undone" workspace without an owner, and it could never be opened again. `deletions list` prints the commands in this order. `import` and `restore-complete` both print this as a reminder, with the date until which an undo is still possible: 7 days after the restore, also while publishing is paused, with the need for `--file` on a new data volume. If someone handed a workspace over after the backup, `user erase` refuses them as its only owner again. The restored account can sign in and hand it over; see [Open questions](#open-questions) for when nobody can reach that person.
-- **Reviewers have no receipt.** Their line in the file holds the workspace and link ids, and an owner or admin repeats it in the app.
+- **Reviewers have no receipt.** Their line in the file holds the workspace and link ids, and an owner or admin repeats it in the app. `deletions list` reads the address of a link that came back from the database, since the page lists links by address.
 
 ## Data
 
@@ -304,7 +304,7 @@ Each slice adds one migration with the next free number.
 | `delete_workspace(p_workspace)` | app | step 5 of the final delete, counts included | the same, and no channel still connected |
 | `erase_person(p_user, p_surface)` | app | the table under [Erasing a person](#erasing-a-person); `p_surface` is `ui` or `cli`, for the audit rows | the acting user is that person; the command acts as them, as `reset-password` does today |
 | `workspace_erased_people()` | app | ids of erased people that rows of the current workspace point to | the current workspace only, ids only |
-| `erase_reviewer(p_email_normalized)` | app | step 2 of [Erasing a reviewer](#erasing-a-reviewer) | the current workspace only, every link to the address revoked |
+| `erase_reviewer(p_email_normalized)` | app | step 2 of [Erasing a reviewer](#erasing-a-reviewer) | the current workspace and an acting member only, every link to the address revoked |
 
 The five decisions behind these functions, with their alternatives, are in [ADR-0107](../adr/0107-deleting-workspaces-and-erasing-people.md).
 
@@ -335,8 +335,8 @@ The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change 
 | `POST /v1/me/closed-workspaces/:closedWorkspaceId/undo-deletion` | `self` | `{canceledPosts, evergreenPosts}`, which the page shows; 404 unless they own it; 409 after 7 days |
 | `GET /v1/me/erasure` | `self` | what erasing would do, and which workspaces block it |
 | `POST /v1/me/erasure` | `self` | `{email}` → 204 and the session cookie cleared; 422 for a wrong address; 409 as the only owner |
-| `GET /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | the links to that address and the scheduled posts that rest on an approval through them |
-| `POST /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | 204 |
+| `GET /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | `{reviewLinkIds, scheduledPosts, posts}`: the links to that address, and the number and the next 50 of the scheduled posts that rest on an approval through them |
+| `POST /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | 204; 409 when a new link to the address was made at that moment |
 
 - **Undoing a deletion is a `self` route** because the caller is no longer bound to the closed workspace, and `registry.ts` allows no `:workspaceId` on such a route. The handler checks that they own it.
 - **The zip needs a new response encoding.** `ResponseEncoding` in `packages/contract` knows `json` and `text`. Slice 1 adds `zip`: a stream with its length, `Content-Type: application/zip`, `Content-Disposition: attachment` and `Cache-Control: no-store`. A download writes `workspace.export_downloaded` before the first byte.

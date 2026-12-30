@@ -6,7 +6,7 @@
   "workspace_data_contents": "An export is one zip file with the posts, channels, approvals, comments, statistics and audit log of this workspace, and its media files. It holds no passwords, keys or channel sign-ins.",
   "workspace_data_addresses": "The addresses of webhooks and feeds go in as they were entered. Such an address can contain a token.",
   "workspace_data_personal": "It does hold personal data, such as the names and email addresses of members and reviewers. Keep it somewhere safe.",
-  "workspace_data_rules": "When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or when a newer export is ready.",
+  "workspace_data_rules": "When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or earlier: when a newer export is ready, or when data in it has to be deleted.",
   "workspace_data_make": "Make an export",
   "workspace_data_list": "Exports of the last 30 days",
   "workspace_data_being_made": "Being made",

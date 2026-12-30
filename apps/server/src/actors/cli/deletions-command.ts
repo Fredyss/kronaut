@@ -64,6 +64,21 @@ function backLine({ id, was, at, confirmed }: DeletionsReview['back'][number]): 
   return noted(line, confirmed ? null : messages.deletions_unconfirmed({}));
 }
 
+function reviewerLine({
+  workspaceId,
+  address,
+  closed,
+  at,
+  confirmed,
+}: DeletionsReview['reviewers'][number]) {
+  const line = messages.deletions_reviewer({ id: workspaceId, address, date: moment(locale, at) });
+  const notes = [
+    ...(confirmed ? [] : [messages.deletions_unconfirmed({})]),
+    ...(closed ? [messages.deletions_reviewer_closed({})] : []),
+  ];
+  return noted(line, notes.length === 0 ? null : notes.join(', '));
+}
+
 // Reopening comes first: once an only owner is erased, nobody can open the workspace again.
 function commands({ closed, back }: DeletionsReview): string[] {
   const undone = closed.filter(({ undo }) => undo !== null);
@@ -78,7 +93,7 @@ function commands({ closed, back }: DeletionsReview): string[] {
 }
 
 function report(review: DeletionsReview, { unreadable }: Logs): string {
-  const { receipts, closed, back, logIncomplete } = review;
+  const { receipts, closed, back, reviewers, logIncomplete } = review;
   const parts = [
     section(
       messages.deletions_receipts({}),
@@ -94,6 +109,9 @@ function report(review: DeletionsReview, { unreadable }: Logs): string {
   ];
   const repeat = commands(review);
   if (repeat.length > 0) parts.push(section(messages.deletions_repeat({}), repeat));
+  if (reviewers.length > 0) {
+    parts.push(section(messages.deletions_reviewers({}), reviewers.map(reviewerLine)));
+  }
   if (unreadable.length > 0) {
     parts.push(unreadable.map((line) => messages.deletions_line_unreadable(line)).join('\n'));
   }

@@ -392,7 +392,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
      docker compose run --rm cli kronaut deletions list
      ```
 
-     It names each workspace that is back and prints the commands to run, in order; put `docker compose run --rm cli` in front of each. A command only says what it would do until you add `--yes`. If it says that the deletion log doesn't go back to the first deletion, add `--file /backup/deletions.jsonl`: that copy lies beside the archives, so copy it off the host with them and put it back into `data/backups/` first.
+     It names each workspace that is back and prints the commands to run, in order; put `docker compose run --rm cli` in front of each. A command only says what it would do until you add `--yes`. It also names each erased reviewer who is back, with their address and workspace: an owner or admin erases them again under **Settings → Review links**. If it says that the deletion log doesn't go back to the first deletion, add `--file /backup/deletions.jsonl`: that copy lies beside the archives, so copy it off the host with them and put it back into `data/backups/` first.
   2. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again. Then **Settings → Webhooks**: confirm the endpoints still in use and delete the rest. If a receiver has a newer signing secret than the backup, rotate the secret before you confirm. Events wait for that and for the release in step 4.
   3. Review the posts that were due, and cancel those that had gone out already. If time zone rules changed since the backup, a post due within the next day can be among them. Posts that were being sent show up in the inbox after the release.
   4. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
@@ -416,7 +416,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
 ### Workspace export
 
-An owner can take a copy of one workspace: **Settings → Workspace data → Make an export**. It is no backup: Kronaut can't import it. The file stays in `exports/` in the server's data directory for 3 days, or until a newer export is ready. It goes earlier when Kronaut has to delete a channel's data, for example after a disconnect. Making one needs as much free disk space as the workspace's media plus 1 GiB.
+An owner can take a copy of one workspace: **Settings → Workspace data → Make an export**. It is no backup: Kronaut can't import it. The file stays in `exports/` in the server's data directory for 3 days, or until a newer export is ready. It goes earlier when data in it has to be deleted: a channel's, for example after a disconnect, or a reviewer's when you erase them. Making one needs as much free disk space as the workspace's media plus 1 GiB.
 
 The zip holds:
 
@@ -445,6 +445,8 @@ docker compose run --rm cli kronaut workspace undo-deletion <workspace id>
 ```
 
 Both only say what they would do until you add `--yes`. Backups hold a deleted workspace until they rotate out, about 5 weeks. Before you go back to a Kronaut version without this feature, undo the open deletions or let them finish.
+
+An owner or admin erases a reviewer, someone outside the workspace who got a review link, under **Settings → Review links → Erase this reviewer**. It ends every review link to that address in the workspace and removes the name and address from the links, comments and decisions. It can't be undone. Backups keep both until they rotate out.
 
 ## 7. Troubleshooting
 
