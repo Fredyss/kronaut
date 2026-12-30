@@ -28,7 +28,6 @@ import { type EmailDeps, emailNotifications } from './records/notifications/emai
 import { purgeNotifications } from './records/notifications/retention.ts';
 import { pullClicks } from './records/short-links/click-sweep.ts';
 import { removeUnusedLogos } from './steps/brands/style/unused-logos.ts';
-import { flagAccount } from './steps/publish/incidents.ts';
 import type { RefreshDeps } from './steps/publish/refresh/refresh.ts';
 import { refreshExpiring } from './steps/publish/refresh/sweep.ts';
 import { reapLeases, reconcile, type SweepDeps, sweepDue } from './steps/publish/sweeps.ts';
@@ -242,9 +241,7 @@ export function cronTaskList(
       );
     },
     [CRON_TASKS.analyticsPull]: async () => {
-      await recordCronRun(db, CRON_TASKS.analyticsPull, () =>
-        pullAnalytics({ ...sweeps, flagAccount }),
-      );
+      await recordCronRun(db, CRON_TASKS.analyticsPull, () => pullAnalytics(sweeps));
     },
     [CRON_TASKS.apiVersionSunset]: async () => {
       await recordCronRun(db, CRON_TASKS.apiVersionSunset, async () =>

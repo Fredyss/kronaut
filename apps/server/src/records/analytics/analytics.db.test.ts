@@ -29,7 +29,7 @@ import {
   scenario,
   snapshotsOf,
   startAnalytics,
-  stopPosts,
+  stopAnalytics,
 } from './testing.ts';
 
 let test: TestDatabase;
@@ -40,7 +40,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await stopPosts();
+  await stopAnalytics();
   await test?.stop();
 });
 
@@ -265,7 +265,7 @@ describe('analytics pulls', () => {
       ids.push(decodePublicId('socialAccount', await insertAccount(`dead-${name}`)) ?? '');
       if (failure !== null) followerFailures.set(`fake-dead-${name}`, failure);
     }
-    await pullAt(Temporal.Instant.from('2027-04-01T10:00:00Z'), true);
+    await pullAt(Temporal.Instant.from('2027-04-01T10:00:00Z'), { retainData: true });
     followerFailures.set('fake-dead-plain', gone);
     await pullAt(Temporal.Instant.from('2027-04-02T10:00:00Z'));
     followerFailures.clear();

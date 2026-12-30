@@ -13,6 +13,8 @@ import type { BrokerConfig } from './base/config/broker-config.ts';
 import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
 import { createProviderRegistry, type ProviderRegistry } from './base/providers/providers.ts';
+import { readAccount } from './broker/analytics/account.ts';
+import { readPosts } from './broker/analytics/posts.ts';
 import { botTokens } from './broker/channels/bot-tokens.ts';
 import { capabilitiesReader } from './broker/channels/capabilities.ts';
 import { connectChat } from './broker/channels/connect-chat.ts';
@@ -77,6 +79,8 @@ function channelHandlers(deps: ChannelDeps): ChannelHandlers {
     'channel.live_options': (input, signal) => liveOptions(deps, input, signal),
     'channel.capabilities': capabilitiesReader(deps),
     'credential.refresh': credentialRefresher(deps),
+    'analytics.post': (input, signal) => readPosts(deps, input, signal),
+    'analytics.account': (input, signal) => readAccount(deps, input, signal),
     'app.register': (input) => registerApp(deps, input),
     'app.replace_secret': (input) => replaceSecret(deps, input),
     'app.check_bot_token': bots.check,

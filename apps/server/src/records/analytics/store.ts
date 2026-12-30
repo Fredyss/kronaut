@@ -1,17 +1,17 @@
-import { type PostMetric, type ProviderError, toDate } from '@kronaut/core';
+import { type PostMetric, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { type PullOutcome, resumeAt } from './failure-policy.ts';
 import { type PullPlan, pullSteps } from './seed.ts';
 
 export const MAX_ATTEMPTS = 3;
+
+export type PullOutcome = 'advance' | 'transient' | 'done';
 
 export interface DueRow {
   readonly destinationId: string;
   readonly accountId: string;
   readonly provider: string;
-  readonly remoteId: string;
   readonly postType: string;
   readonly publishedAt: Temporal.Instant;
   readonly step: number;
@@ -63,7 +63,6 @@ function rankedDue(trx: TenantDb, workspaceId: string, now: Date) {
       'p.next_pull_at',
       'd.social_account_id',
       'd.provider',
-      'd.remote_id',
       'd.publish_type',
       'd.published_at',
       eb.fn
@@ -98,7 +97,6 @@ export async function dueRows(
       'attempts',
       'social_account_id',
       'provider',
-      'remote_id',
       'publish_type',
       'published_at',
     ])
@@ -108,14 +106,13 @@ export async function dueRows(
     .limit(limits.total)
     .execute();
   return rows.flatMap((row) =>
-    row.remote_id === null || row.published_at === null
+    row.published_at === null
       ? []
       : [
           {
             destinationId: row.destination_id,
             accountId: row.social_account_id,
             provider: row.provider,
-            remoteId: row.remote_id,
             postType: row.publish_type,
             publishedAt: instant(row.published_at),
             step: row.step,
@@ -171,12 +168,9 @@ export async function insertSnapshots(
   return Number(result.numInsertedOrUpdatedRows ?? 0n);
 }
 
-export interface PullScope {
+export interface SettleScope {
   readonly workspaceId: string;
   readonly now: Temporal.Instant;
-}
-
-export interface SettleScope extends PullScope {
   readonly plan: PullPlan;
 }
 
@@ -237,15 +231,15 @@ export async function endPulls(
 
 export async function deferPulls(
   trx: TenantDb,
-  scope: PullScope,
+  workspaceId: string,
   rows: readonly DueRow[],
-  error: ProviderError | null,
+  until: Date,
 ): Promise<void> {
   if (rows.length === 0) return;
   await trx
     .updateTable('destination_metric_pulls')
-    .set({ next_pull_at: resumeAt(scope.now, error) })
-    .where('workspace_id', '=', scope.workspaceId)
+    .set({ next_pull_at: until })
+    .where('workspace_id', '=', workspaceId)
     .where(
       'destination_id',
       'in',

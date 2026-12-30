@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { ProviderRuntime } from '@kronaut/core';
 import type { Actor } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import type { HttpClient } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { auditsAbout } from '../../../access/audit/testing.ts';
 import { activateKey, createKey } from '../../../actors/cli/provider-apps.ts';
+import { createProviderRegistry } from '../../../base/providers/providers.ts';
 import {
   loadCredential,
   sealWorkspaceAppSecret,
@@ -444,5 +447,72 @@ describe('credential refresh', () => {
     await sweep();
 
     expect(await credential(accountId)).toMatchObject({ version: 2, value: { token: 'late' } });
+  });
+});
+
+describe('a refresh beside something else', () => {
+  function dueAccount(): Promise<string> {
+    fixture.fake.configureAuth({ refresh: 'reusable', warnLeadMs: 0 });
+    return fixture.connectAccount(fixture.appId, {
+      value: { token: 'old' },
+      accessExpiresAt: inMinutes(5),
+    });
+  }
+
+  it('gives a new token back when the channel is disconnected meanwhile', async () => {
+    const accountId = await dueAccount();
+    const { fake } = fixture;
+    const revoked: unknown[] = [];
+    const runtime: ProviderRuntime = {
+      ...fake.runtime,
+      refresh: async () => {
+        await fixture.owner.withActor(SYSTEM, (trx) =>
+          trx
+            .updateTable('social_accounts')
+            .set({ status: 'disconnected' })
+            .where('id', '=', accountId)
+            .execute(),
+        );
+        return { credentials: { token: 'new' }, grantedScopes: [], accessExpiresAt: inMinutes(60) };
+      },
+      revoke: async (_ctx, { credentials }) => {
+        revoked.push(credentials);
+      },
+    };
+    const providers = createProviderRegistry([fake.manifest], [runtime], () => ({}) as HttpClient);
+    const other = startTestBroker(test.brokerUrl, { keyring: fixture.keyring, providers });
+    try {
+      const counts = await refreshExpiring({ ...fixture.deps, broker: other.client });
+      expect(JSON.parse(counts)).toMatchObject({ due: 1, refreshed: 0, skipped: 1, failed: 0 });
+    } finally {
+      await other.stop();
+    }
+    expect(revoked).toEqual([{ token: 'new' }]);
+    expect(await credential(accountId)).toMatchObject({ version: 1, value: { token: 'old' } });
+  });
+
+  it.each([
+    ['is down', { call: async () => ({ kind: 'not_started' as const }) }, { broker: 'down' }],
+    [
+      'goes away',
+      {
+        call: async (name: string) =>
+          name === 'ping'
+            ? { kind: 'answer' as const, answer: { version: 'test' } as never }
+            : { kind: 'unknown' as const },
+      },
+      { due: 0, failed: 1 },
+    ],
+  ])('leaves a due token for the next run while the broker %s', async (_name, client, counts) => {
+    const accountId = await dueAccount();
+    const detail = await refreshExpiring({ ...fixture.deps, broker: client });
+    expect(JSON.parse(detail)).toMatchObject(counts);
+    expect(await credential(accountId)).toMatchObject({ version: 1, refresh_lease_until: null });
+    fixture.fake.scriptRefresh({
+      kind: 'issue',
+      issued: { credentials: { token: 'new' }, grantedScopes: [], accessExpiresAt: inMinutes(60) },
+    });
+    expect(JSON.parse(await sweep())).toMatchObject({ refreshed: 1, failed: 0 });
+    expect(await credential(accountId)).toMatchObject({ version: 2, value: { token: 'new' } });
   });
 });

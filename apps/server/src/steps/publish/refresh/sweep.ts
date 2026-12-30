@@ -70,6 +70,8 @@ export async function refreshExpiring(
   deps: RefreshSweepDeps,
   window: number = SWEEP_WINDOW,
 ): Promise<string> {
+  const { kind } = await deps.broker.call('ping', {});
+  if (kind !== 'answer') return JSON.stringify({ broker: 'down' });
   const entries = deps.providers.list();
   const refreshable = entries.filter(canRefresh);
   const unrefreshable = entries.filter((entry) => !canRefresh(entry));
