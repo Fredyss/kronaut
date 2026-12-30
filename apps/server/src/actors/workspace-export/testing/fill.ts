@@ -85,6 +85,8 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     reviewer_verified_at: null,
   },
   destination_items: { position: 1, role: 'comment' },
+  destination_resends: { position: 1, media: '[]' },
+  destination_sends: { position: 1, state: 'open', basis: null, media: '[]' },
   evergreen_posts: { owner_grant_id: null, state: 'removed' },
   grant_tokens: { family_id: null, key_id: () => randomBytes(8).toString('hex') },
   link_shorteners: { base_url: 'https://api.dub.co' },

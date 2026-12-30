@@ -455,6 +455,52 @@ export interface DestinationMetricPulls {
   workspace_id: string;
 }
 
+export interface DestinationResends {
+  content_hash: Buffer;
+  created_at: Generated<Timestamp>;
+  destination_id: string;
+  frozen_at: Timestamp;
+  media: Json;
+  position: number;
+  provider_state: Generated<Json>;
+  rendered_sha256: Buffer;
+  rendered_text: string;
+  run_id: string;
+  send_id: string;
+  settings: Json;
+  workspace_id: string;
+}
+
+export interface DestinationSends {
+  anchor: Json | null;
+  attempt_id: string | null;
+  basis: string | null;
+  content_hash: Buffer | null;
+  created_at: Generated<Timestamp>;
+  destination_id: string;
+  frozen_at: Timestamp | null;
+  media: Json | null;
+  opened_at: Timestamp | null;
+  position: number;
+  provider: string;
+  provider_state: Generated<Json>;
+  publish_type: string;
+  refusal: Json | null;
+  remote_id: string | null;
+  remote_url: string | null;
+  rendered_sha256: Buffer | null;
+  rendered_text: string | null;
+  resent: Generated<boolean>;
+  run_id: string | null;
+  send_id: string | null;
+  settings: Json | null;
+  settled_at: Timestamp | null;
+  social_account_id: string;
+  state: string;
+  updated_at: Generated<Timestamp>;
+  workspace_id: string;
+}
+
 export interface DestinationStateReasons {
   code: string;
   state: string;
@@ -769,6 +815,7 @@ export interface PostDestinations {
   published_at: Timestamp | null;
   remote_id: string | null;
   remote_url: string | null;
+  resend_send_id: string | null;
   resolution: string | null;
   restore_held: Generated<boolean>;
   run_at: Timestamp | null;
@@ -1359,6 +1406,8 @@ export interface DB {
   destination_items: DestinationItems;
   destination_media: DestinationMedia;
   destination_metric_pulls: DestinationMetricPulls;
+  destination_resends: DestinationResends;
+  destination_sends: DestinationSends;
   destination_state_reasons: DestinationStateReasons;
   destination_transitions: DestinationTransitions;
   entitlement_overrides: EntitlementOverrides;

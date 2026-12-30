@@ -108,13 +108,22 @@ INSERT INTO expected_broker VALUES
   ('channel_connects', 'DELETE,INSERT,SELECT'),
   ('channel_incidents', 'INSERT,SELECT,UPDATE(last_seen_at),UPDATE(notified_at),UPDATE(occurrences),'
                        'UPDATE(resolved_at)'),
+  ('destination_items', 'SELECT,UPDATE(send_started_at),UPDATE(state)'),
+  ('destination_resends', 'DELETE,INSERT,SELECT,UPDATE(provider_state),UPDATE(run_id)'),
+  ('destination_sends', 'INSERT,SELECT,UPDATE(anchor),UPDATE(attempt_id),UPDATE(basis),UPDATE(content_hash),'
+                       'UPDATE(frozen_at),UPDATE(media),UPDATE(opened_at),UPDATE(provider),UPDATE(provider_state),'
+                       'UPDATE(publish_type),UPDATE(refusal),UPDATE(remote_id),UPDATE(remote_url),'
+                       'UPDATE(rendered_sha256),UPDATE(rendered_text),UPDATE(resent),UPDATE(run_id),UPDATE(send_id),'
+                       'UPDATE(settings),UPDATE(settled_at),UPDATE(social_account_id),UPDATE(state)'),
+  ('instance_state', 'SELECT'),
   ('link_shorteners', 'DELETE,INSERT,SELECT,UPDATE(aad_v),UPDATE(base_url),UPDATE(domain),UPDATE(kek_version),'
                       'UPDATE(key_ciphertext),UPDATE(key_nonce),UPDATE(key_wrapped_dek)'),
   ('memberships', 'SELECT(can_approve),SELECT(resource_scope),SELECT(role),SELECT(user_id),'
                  'SELECT(workspace_id)'),
   ('notifications', 'INSERT,SELECT(dedupe_key),SELECT(user_id),SELECT(workspace_id)'),
-  ('post_destinations', 'SELECT'),
+  ('post_destinations', 'SELECT,UPDATE(updated_at)'),
   ('post_revisions', 'SELECT'),
+  ('posts', 'SELECT(deleted_at),SELECT(id),SELECT(workspace_id),UPDATE(updated_at)'),
   ('provider_app_incidents', 'INSERT,SELECT,UPDATE(detail_code),UPDATE(last_seen_at),UPDATE(occurrences)'),
   ('provider_app_keys', 'SELECT'),
   ('provider_apps', 'INSERT,SELECT,UPDATE(bot_token_ciphertext),UPDATE(bot_token_kek_version),'
@@ -122,6 +131,7 @@ INSERT INTO expected_broker VALUES
                    'UPDATE(client_secret_ciphertext),UPDATE(client_secret_nonce),'
                    'UPDATE(client_secret_wrapped_dek),UPDATE(kek_version),UPDATE(last_verified_at),'
                    'UPDATE(status)'),
+  ('publish_attempts', 'SELECT,UPDATE(public_send_at)'),
   ('revision_destinations', 'SELECT'),
   ('short_links', 'DELETE,INSERT,SELECT,UPDATE(attempts),UPDATE(clicks),UPDATE(clicks_due_at),UPDATE(clicks_read_at),'
                   'UPDATE(error_code),UPDATE(link_id),UPDATE(short_url),UPDATE(state)'),
@@ -145,13 +155,28 @@ SELECT pg_temp.must('TEN-04 broker grant on ' || coalesce(g.relname, e.relname) 
 SELECT pg_temp.must('TEN-04 broker table ' || e.relname || ' is held to one workspace', c.relrowsecurity
     AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation'))
   FROM expected_broker e JOIN pg_class c ON c.oid = e.relname::text::regclass
- WHERE e.relname NOT IN ('provider_apps', 'provider_app_keys', 'provider_app_incidents');
+ WHERE e.relname NOT IN ('provider_apps', 'provider_app_keys', 'provider_app_incidents', 'instance_state');
 SELECT pg_temp.must('TEN-04 ' || relname || ' is held by policies', relrowsecurity)
   FROM pg_class WHERE oid IN ('provider_apps'::regclass, 'provider_app_keys'::regclass);
 SELECT pg_temp.must('TEN-04 only the broker reads channel_connects, not ' || rolname,
   NOT has_any_column_privilege(rolname, 'channel_connects', 'SELECT,INSERT,UPDATE,REFERENCES')
   AND NOT has_table_privilege(rolname, 'channel_connects', 'DELETE,TRUNCATE,TRIGGER'))
   FROM pg_roles WHERE rolname IN ('kronaut_app', 'kronaut_operator');
+SELECT pg_temp.must('TEN-04 only the broker reads destination_resends, not ' || rolname,
+  NOT has_any_column_privilege(rolname, 'destination_resends', 'SELECT,INSERT,UPDATE,REFERENCES')
+  AND NOT has_table_privilege(rolname, 'destination_resends', 'DELETE,TRUNCATE,TRIGGER'))
+  FROM pg_roles WHERE rolname IN ('kronaut_app', 'kronaut_operator');
+SELECT pg_temp.must('TEN-04 the app reads the send record except its working state, and never writes it',
+  NOT has_any_column_privilege('kronaut_app', 'destination_sends', 'INSERT,UPDATE,REFERENCES')
+  AND NOT has_table_privilege('kronaut_app', 'destination_sends', 'SELECT,DELETE,TRUNCATE,TRIGGER')
+  AND (SELECT string_agg(attname, ',') FROM pg_attribute
+        WHERE attrelid = 'destination_sends'::regclass AND attnum > 0 AND NOT attisdropped
+          AND NOT has_column_privilege('kronaut_app', attrelid, attnum, 'SELECT')) = 'provider_state');
+SELECT pg_temp.must('TEN-04 the app can''t say that a send started',
+  (SELECT string_agg(attname, ',') FROM pg_attribute
+    WHERE attrelid = 'publish_attempts'::regclass AND attnum > 0 AND NOT attisdropped AND attname <> 'created_at'
+      AND NOT has_column_privilege('kronaut_app', attrelid, attnum, 'INSERT')) = 'public_send_at'
+  AND NOT has_column_privilege('kronaut_app', 'publish_attempts', 'public_send_at', 'UPDATE'));
 SELECT pg_temp.must('TEN-04 broker has no privilege on ' || c.relname, false)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE n.nspname = 'public' AND c.relname NOT IN (SELECT relname FROM expected_broker)
@@ -356,6 +381,7 @@ INSERT INTO expected_definer VALUES
   ('instance_mark_restored()', false, true),
   ('restore_end_review_links()', false, false),
   ('restore_pause_access()', false, false),
+  ('restore_end_resends()', false, false),
   ('restore_hold_posts()', false, false),
   ('restore_hold_feeds()', false, false),
   ('restore_pause_webhooks()', false, false),

@@ -1,0 +1,347 @@
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { migrate } from './migrate.ts';
+import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
+import { POSTGRES_IMAGE } from './testing.ts';
+
+const W = '01900000-0000-7000-8000-000000000ab1';
+const ACCOUNT = '01900000-0000-7000-8000-000000000900';
+const VARIANT = '01900000-0000-7000-8000-000000000901';
+const ASSET = '01900000-0000-7000-8000-000000000902';
+const id = (n: number) => `01900000-0000-7000-8000-000000000${n}`;
+const attemptId = (n: number, no: number) => `01900000-0000-7000-8000-${n}00000000${no}`;
+
+interface Item {
+  readonly state: string;
+  readonly remoteId?: string;
+}
+
+interface Attempt {
+  readonly outcome: string | null;
+  readonly kind?: 'publish' | 'verify';
+  readonly sent?: boolean;
+  readonly position?: number | null;
+  readonly version?: number;
+}
+
+interface Seed {
+  readonly n: number;
+  readonly state: string;
+  readonly reason?: string;
+  readonly remoteId?: string;
+  readonly items?: readonly Item[];
+  readonly attempts?: readonly Attempt[];
+}
+
+const text = (value: string | null | undefined) =>
+  value === null || value === undefined ? 'null' : `'${value}'`;
+
+function snapshot(version: number): string {
+  const media = {
+    assetId: ASSET,
+    sha256: 'ab'.repeat(32),
+    kind: 'image',
+    mime: 'image/png',
+    bytes: 7,
+    altText: null,
+    aiGenerated: false,
+    transform: null,
+  };
+  return JSON.stringify({
+    variants: [
+      {
+        id: VARIANT,
+        items: [
+          { position: 0, media: [media] },
+          { position: 1, media: [] },
+        ],
+      },
+    ],
+    destinations: [
+      {
+        socialAccountId: ACCOUNT,
+        publishType: 'post',
+        variantId: VARIANT,
+        settings: { revision: version },
+      },
+    ],
+  });
+}
+
+function revision(n: number, version: number): string {
+  const hash = `decode(repeat('0${version}', 32), 'hex')`;
+  return `insert into post_revisions (workspace_id, post_id, post_version, snapshot, snapshot_v, content_hash,
+        content_hash_v, reason)
+      values ('${W}', '${id(n)}', ${version}, '${snapshot(version)}', 1, ${hash}, 1, 'schedule');
+    insert into revision_destinations (workspace_id, post_id, post_version, social_account_id, publish_type,
+        variant_id, content_hash)
+      values ('${W}', '${id(n)}', ${version}, '${ACCOUNT}', 'post', '${VARIANT}', ${hash});`;
+}
+
+function item(n: number, { state, remoteId }: Item, position: number): string {
+  return `insert into destination_items (workspace_id, destination_id, position, role, state, rendered_text,
+        rendered_sha256, send_started_at, remote_id)
+      values ('${W}', '${id(n + 100)}', ${position}, '${position === 0 ? 'main' : 'thread'}', '${state}',
+        'Part ${position}', decode(repeat('ee', 32), 'hex'), now(), ${text(remoteId)});`;
+}
+
+function attempt(n: number, a: Attempt, index: number): string {
+  const position = a.position === undefined ? 0 : a.position;
+  return `insert into publish_attempts (workspace_id, id, destination_id, attempt_no, kind, worker_id, post_version,
+        public_send_at, finished_at, outcome, item_position, error_code)
+      values ('${W}', '${attemptId(n, index + 1)}', '${id(n + 100)}', ${index + 1}, '${a.kind ?? 'publish'}', 'w',
+        ${a.version ?? 2}, ${a.sent === false ? 'null' : 'now()'}, ${a.outcome === null ? 'null' : 'now()'},
+        ${text(a.outcome)}, ${position ?? 'null'}, ${a.outcome === 'ok' ? 'null' : `'E'`});`;
+}
+
+function seeded({ n, state, reason, remoteId, items = [], attempts = [] }: Seed): string {
+  return `insert into posts (workspace_id, id, origin) values ('${W}', '${id(n)}', 'ui');
+    ${revision(n, 1)} ${revision(n, 2)}
+    insert into post_destinations (workspace_id, id, post_id, social_account_id, provider, account_label,
+        publish_type, selection_source, state, state_reason, frozen_post_version, frozen_at, remote_id, provider_state)
+      values ('${W}', '${id(n + 100)}', '${id(n)}', '${ACCOUNT}', 'mastodon', 'X', 'post', 'manual', '${state}',
+        ${text(reason)}, 2, now(), ${text(remoteId)}, '{"upload":"u"}');
+    ${items.map((entry, position) => item(n, entry, position)).join('\n')}
+    ${attempts.map((entry, index) => attempt(n, entry, index)).join('\n')}`;
+}
+
+const SEEDS: readonly Seed[] = [
+  {
+    n: 101,
+    state: 'published',
+    remoteId: 'r1',
+    items: [{ state: 'confirmed', remoteId: 'r1' }],
+    attempts: [{ outcome: 'ok' }],
+  },
+  { n: 102, state: 'published', remoteId: 'r2' },
+  {
+    n: 103,
+    state: 'publishing',
+    items: [{ state: 'confirmed', remoteId: 'r3' }, { state: 'sending' }, { state: 'pending' }],
+    attempts: [{ outcome: 'ok' }, { outcome: null, position: 1 }],
+  },
+  {
+    n: 104,
+    state: 'unconfirmed',
+    reason: 'verify_inconclusive',
+    items: [{ state: 'pending' }],
+    attempts: [
+      { outcome: 'unconfirmed', position: null },
+      { kind: 'verify', outcome: 'permanent' },
+    ],
+  },
+  { n: 105, state: 'verifying', reason: 'timeout' },
+  {
+    n: 106,
+    state: 'retry_wait',
+    items: [{ state: 'pending' }],
+    attempts: [{ outcome: 'unconfirmed' }, { outcome: 'rate_limited' }],
+  },
+  {
+    n: 107,
+    state: 'retry_wait',
+    reason: 'absent_verified',
+    items: [{ state: 'pending' }],
+    attempts: [{ outcome: 'unconfirmed' }, { kind: 'verify', outcome: 'verify_absent' }],
+  },
+  {
+    n: 108,
+    state: 'failed',
+    reason: 'rejected',
+    items: [{ state: 'failed' }],
+    attempts: [{ outcome: 'retry_not_sent' }, { outcome: 'permanent' }],
+  },
+  {
+    n: 109,
+    state: 'retry_wait',
+    items: [{ state: 'pending' }],
+    attempts: [{ outcome: 'interrupted' }],
+  },
+  {
+    n: 110,
+    state: 'scheduled',
+    items: [{ state: 'pending' }, { state: 'skipped' }],
+    attempts: [{ outcome: 'retry_not_sent', sent: false }],
+  },
+  { n: 111, state: 'scheduled' },
+  { n: 112, state: 'draft', attempts: [{ outcome: 'unconfirmed', version: 1 }] },
+  {
+    n: 113,
+    state: 'unconfirmed',
+    reason: 'verify_inconclusive',
+    items: [{ state: 'unconfirmed' }],
+    attempts: [{ outcome: 'unconfirmed', version: 1 }],
+  },
+  {
+    n: 114,
+    state: 'published',
+    items: [{ state: 'pending' }],
+    attempts: [{ outcome: 'unconfirmed' }],
+  },
+  {
+    n: 115,
+    state: 'draft',
+    items: [{ state: 'pending' }],
+    attempts: [{ outcome: 'unconfirmed', position: 3 }],
+  },
+  {
+    n: 116,
+    state: 'verifying',
+    reason: 'timeout',
+    items: [{ state: 'unconfirmed' }],
+    attempts: [{ outcome: 'unconfirmed' }, { outcome: 'interrupted' }],
+  },
+];
+
+interface Row {
+  readonly n: number;
+  readonly position: number;
+  readonly state: string;
+  readonly basis: string | null;
+  readonly resent: boolean;
+  readonly has_send: boolean;
+  readonly remote_id: string | null;
+  readonly refusal: unknown;
+  readonly rendered_text: string | null;
+  readonly provider_state: unknown;
+  readonly settings: unknown;
+  readonly media: unknown;
+  readonly hash: string | null;
+  readonly attempt_id: string | null;
+}
+
+let container: StartedPostgreSqlContainer;
+let url: string;
+let rows: Row[];
+
+beforeAll(async () => {
+  container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
+  url = await createDatabaseIn(container, 'send_records');
+  await recordThrough(url, 85);
+  await query(
+    url,
+    `begin; set local session_replication_role = replica;
+     do $$ declare c record; begin
+       for c in select conname from pg_constraint
+                 where conrelid = 'post_destinations'::regclass and (contype = 'c' or conname like 'fk_dest%') loop
+         execute format('alter table post_destinations drop constraint %I', c.conname);
+       end loop;
+     end $$;
+     insert into workspaces (id, organization_id, slug, name, timezone, default_language)
+       values ('${W}', '${id(990)}', 'w', 'W', 'UTC', 'en');
+     insert into social_accounts (workspace_id, id, provider, provider_app_id, provider_account_id, account_kind,
+         handle, display_name)
+       values ('${W}', '${ACCOUNT}', 'mastodon', '${id(991)}', 'a', 'user', 'x', 'X');
+     ${SEEDS.map(seeded).join('\n')} commit;`,
+  );
+  await migrate({ connectionString: url });
+  rows = await query<Row>(
+    url,
+    `select right(destination_id::text, 3)::int - 100 as n, position, state, basis, resent, send_id is not null as has_send,
+            remote_id, refusal, rendered_text, provider_state, settings, media, encode(content_hash, 'hex') as hash,
+            attempt_id
+       from destination_sends order by 1, 2`,
+  );
+}, 120_000);
+
+afterAll(async () => {
+  await container.stop();
+});
+
+const verdicts = (n: number) =>
+  rows
+    .filter((row) => row.n === n)
+    .map((row) => [row.position, row.state, row.basis, row.resent] as const);
+const only = (n: number, position = 0) => {
+  const row = rows.find((r) => r.n === n && r.position === position);
+  if (row === undefined) throw new Error(`no record for ${n}`);
+  return row;
+};
+
+describe('a part gets the record its history allows', () => {
+  it.each([
+    ['confirmed with its id', 101, [[0, 'confirmed', null, false]]],
+    ['a published main post without items', 102, [[0, 'confirmed', null, false]]],
+    [
+      'a chain in the middle of its second part',
+      103,
+      [
+        [0, 'confirmed', null, false],
+        [1, 'open', null, false],
+        [2, 'ready', 'new', false],
+      ],
+    ],
+    ['the current part of an unconfirmed destination', 104, [[0, 'open', null, false]]],
+    ['a destination being checked that has no item', 105, [[0, 'open', null, false]]],
+    ['a refusal after a send nobody settled', 106, [[0, 'open', null, true]]],
+    ['a send that a check found absent', 107, [[0, 'ready', 'absent', false]]],
+    ['a send whose attempts were all refused', 108, [[0, 'ready', 'refused', false]]],
+    ['a send that was cut off', 109, [[0, 'open', null, false]]],
+    ['an attempt that never sent, and a skipped part', 110, [[0, 'ready', 'new', false]]],
+    ['a post that was never tried', 111, []],
+    ['a draft whose earlier send is unsettled', 112, [[0, 'open', null, false]]],
+    ['a post published by hand', 114, [[0, 'open', null, false]]],
+    [
+      'an attempt for a part an edit took away',
+      115,
+      [
+        [0, 'ready', 'new', false],
+        [3, 'open', null, false],
+      ],
+    ],
+    ['two sends that may both be live', 116, [[0, 'open', null, true]]],
+  ])('%s', (_title, n, expected) => {
+    expect(verdicts(n)).toEqual(expected);
+  });
+});
+
+it('gives every open and confirmed part a send that a person can confirm', () => {
+  expect(rows.filter((row) => row.has_send !== (row.state !== 'ready'))).toEqual([]);
+});
+
+it('keeps the id of a live part and the reason of a refusal', () => {
+  expect(only(101).remote_id).toBe('r1');
+  expect(only(108).refusal).toEqual({ kind: 'permanent', code: 'E' });
+});
+
+it('hands the working state only to the part that is still being sent', () => {
+  expect(only(103, 1).provider_state).toEqual({ upload: 'u' });
+  expect([only(103, 0), only(103, 2), only(107)].map((row) => row.provider_state)).toEqual([
+    {},
+    {},
+    {},
+  ]);
+});
+
+it('describes an open part by the revision that was sent, without the text of a later one', () => {
+  expect(only(104)).toMatchObject({
+    settings: { revision: 2 },
+    hash: '02'.repeat(32),
+    rendered_text: 'Part 0',
+    attempt_id: attemptId(104, 1),
+    media: [
+      {
+        id: ASSET,
+        sha256: 'ab'.repeat(32),
+        mime: 'image/png',
+        bytes: 7,
+        aiGenerated: false,
+      },
+    ],
+  });
+  expect(only(113)).toMatchObject({
+    settings: { revision: 1 },
+    hash: '01'.repeat(32),
+    rendered_text: null,
+  });
+});
+
+it('no longer lets the app say that a send started', async () => {
+  await expect(
+    query(
+      url,
+      `set app.workspace_id = '${W}'; set role kronaut_app;
+       update publish_attempts set public_send_at = now()`,
+    ),
+  ).rejects.toThrow(/permission denied/);
+});
