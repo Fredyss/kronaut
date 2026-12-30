@@ -89,11 +89,11 @@ Most MCP clients take a remote server as an address plus headers. In a client th
 
 **Chat apps sign in instead of using a key.** Give the app the MCP address and choose OAuth. It sends you to Kronaut, where a workspace owner or admin ticks what it may do, the same permissions as a key, and selects **Allow** ([ADR-0088](../adr/0088-oauth-sign-in-for-mcp-clients.md)). The server needs the setup in [Self-hosting guide, Chat apps](self-hosting.md#chat-apps-oauth-sign-in). **Settings → API keys → Connected agents** lists and revokes connected apps, and the first-run checklist counts a connected app as its key step. A chat app can't hold a standing approval, so its posts always wait for a person's approval.
 
-**Connect an agent** on **Settings → API keys** shows the steps or the configuration for each of these (official docs checked 2026-12-21):
+**Connect an agent** on **Settings → API keys** shows the steps or the configuration for each of these (official docs checked 2026-12-21; the Claude app 2026-12-30):
 
 | App | How it connects | Where you add Kronaut |
 |---|---|---|
-| Claude app (web, desktop, mobile) | sign-in | claude.ai/customize/connectors → **Add** → **Add custom connector**, sign-in method OAuth. On Team and Enterprise an owner adds it under Organization settings → Connectors first (support.claude.com/en/articles/11175166). |
+| Claude app (web, desktop, mobile) | sign-in | **Add to Claude** on the card opens Claude's **Add custom connector** window with the name and address filled in; the person confirms there (claude.com/docs/connectors/building/directory-vs-custom). By hand: claude.ai/customize/connectors → **Add** → **Add custom connector**, sign-in method **OAuth** or **Sign in now**, whichever Claude shows. On Team and Enterprise an owner adds it under Organization settings → Connectors, and members select **Connect** among their connectors instead of using the button (claude.com/docs/connectors/custom/add-unlisted, support.claude.com/en/articles/11175166). |
 | Claude Desktop | key | `claude_desktop_config.json` (Settings → Developer → Edit Config), running `mcp-remote` with the `Authorization` header. Use it behind Cloudflare Access while `ACCESS_EXEMPT_AGENT_AUTH` is off, where the Claude app can't sign in. |
 | ChatGPT | sign-in | chatgpt.com/plugins → **+** → **Add custom MCP server**, authentication OAuth (developers.openai.com/api/docs/guides/developer-mode). |
 | Gemini app | sign-in | gemini.google.com → Settings → **Connected Apps** → **Add a custom app**. Only personal Google accounts in the US, aged 18 or over (support.google.com/gemini/answer/17209137). |
