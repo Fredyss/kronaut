@@ -129,18 +129,22 @@ describe('analytics pulls', () => {
       await publishOne('week-late'),
       await publishOne('week-failed'),
     ];
-    const all = [same, late, failed];
+    const partial = await publishOne('week-partial');
+    const all = [same, late, failed, partial];
     for (const { remoteId } of all) replies.set(remoteId, { likes: 3 });
+    replies.set(partial.remoteId, { likes: 3, views: 50 });
     await pullAt(hoursAfter(same, 72));
-    expect(await Promise.all(all.map(weekReadOf))).toEqual([null, null, null]);
+    expect(await Promise.all(all.map(weekReadOf))).toEqual([null, null, null, null]);
     const transient: ProviderError = { kind: 'transient' };
     replies.set(failed.remoteId, transient);
     replies.set(late.remoteId, transient);
+    replies.set(partial.remoteId, { likes: 4 });
     const read = hoursAfter(same, 168);
     await pullAt(read);
     expect(await snapshotsOf(same)).toHaveLength(1);
     expect(await weekReadOf(same)).toEqual(new Date(read.epochMilliseconds));
     expect(await weekReadOf(failed)).toBeNull();
+    expect(await weekReadOf(partial)).toBeNull();
     replies.set(late.remoteId, { likes: 3 });
     await pullAt(hoursAfter(late, 192));
     expect(await weekReadOf(late)).toBeNull();

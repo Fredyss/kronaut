@@ -54,7 +54,7 @@
 - `0089_reviewer_erasure`: erasing a reviewer (ADR-0107).
   - **Function:** `erase_reviewer(p_email_normalized)` works for the acting member in the current workspace, once every link to the address is revoked (KR001 otherwise). In `review_links`, `comments` and `approval_decisions` the address becomes `erased-<id of their oldest link>@erased.invalid` and the name goes; their sessions and stored idempotent answers are deleted. It returns the ids of the links.
   - **Guards:** `trg_review_link_guard` and the update guard of `approval_decisions`, now `trg_decision_guard`, let only the table's owner, as whom the function runs, change an address to such a placeholder, with nothing else in the row but the link's invitee name. No link can be made for a placeholder (KR005).
-- `0090_week_read`: `destination_metric_pulls.week_read_at`, when a read between 7 and 8 days after publishing succeeded. Snapshots hold only changes, so nothing else tells a read that found the same numbers from a missed one. For older rows it is taken from a number that changed in that time; the others stay NULL.
+- `0090_week_read`: `destination_metric_pulls.week_read_at`, when a read between 7 and 8 days after publishing succeeded with every metric the post had before. Snapshots hold only changes, so nothing else tells a read that found the same numbers from a missed one. For older rows it is taken from a number that changed in that time; the others stay NULL.
 
 **Conventions**
 

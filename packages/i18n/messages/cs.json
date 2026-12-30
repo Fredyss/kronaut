@@ -172,10 +172,10 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "V {count} změřeném příspěvku zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
-        "countPlural=few": "Ve {count} změřených příspěvcích zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
-        "countPlural=many": "V {count} změřeného příspěvku zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
-        "countPlural=*": "V {count} změřených příspěvcích zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní."
+        "countPlural=one": "{count} změřený příspěvek a zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
+        "countPlural=few": "{count} změřené příspěvky a zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
+        "countPlural=many": "{count} změřeného příspěvku a zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.",
+        "countPlural=*": "{count} změřených příspěvků a zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní."
       }
     }
   ],

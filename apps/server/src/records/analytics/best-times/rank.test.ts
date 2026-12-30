@@ -143,6 +143,13 @@ describe('rankTimes', () => {
     expect(at(10, 10)).toEqual([{ hour: 18, posts: 10, ratio: 3 }]);
   });
 
+  it('needs 5 posts of the type at other times to compare with', () => {
+    const against = (count: number) =>
+      rank(batch({ count: 20, hour: 18, views: 300 }), batch({ count, hour: 9, views: 100 })).times;
+    expect(against(4)).toEqual([]);
+    expect(against(5)).toHaveLength(1);
+  });
+
   it('names nothing when all posts went out at one time', () => {
     expect(rank(batch({ count: 25, hour: 18, views: 300 })).times).toEqual([]);
   });

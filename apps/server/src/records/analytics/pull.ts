@@ -62,15 +62,41 @@ function changed(
   });
 }
 
-async function changedSnapshots(
+// A network can leave out a metric it gave before, for example when its insights fail; that read doesn't hold the post's numbers at that age.
+function complete(
+  row: DueRow,
+  metrics: PostMetrics,
+  latest: ReadonlyMap<string, number | null>,
+): boolean {
+  return POST_METRICS.every(
+    (metric) =>
+      metrics[metric] !== undefined || !latest.has(snapshotKey(row.destinationId, metric)),
+  );
+}
+
+async function writeSnapshots(
   trx: TenantDb,
-  { workspaceId, rows }: Channel,
-  results: Results,
-): Promise<Snapshot[]> {
+  run: Run,
+  { workspaceId, manifest, rows }: Channel,
+  { results, apiVersion }: { readonly results: Results; readonly apiVersion: string },
+) {
   const ids = rows.map((row) => row.destinationId);
   const latest = await latestSnapshots(trx, workspaceId, ids);
-  return [...results].flatMap(([row, read]) =>
-    read.kind === 'metrics' ? changed(row, read.metrics, latest) : [],
+  const reads = [...results].flatMap(([row, read]) =>
+    read.kind === 'metrics' ? [{ row, metrics: read.metrics }] : [],
+  );
+  const now = run.deps.now();
+  const snapshots = reads.flatMap(({ row, metrics }) => changed(row, metrics, latest));
+  run.counts.snapshots += await insertSnapshots(trx, workspaceId, snapshots, {
+    provider: manifest.id,
+    apiVersion,
+    observedAt: toDate(now),
+  });
+  const whole = reads.filter(({ row, metrics }) => complete(row, metrics, latest));
+  await markWeekRead(
+    trx,
+    { workspaceId, now },
+    whole.map(({ row }) => row),
   );
 }
 
@@ -97,19 +123,12 @@ async function settle(trx: TenantDb, run: Run, channel: Channel, results: Result
     if (settled === 'done') run.counts.done++;
     if (settled === 'transient') run.counts.retried++;
   }
-  const read = [...results].filter(([, { kind }]) => kind === 'metrics').map(([row]) => row);
-  await markWeekRead(trx, scope, read);
   await purgeSnapshots(trx, workspaceId, missing);
 }
 
 async function write(run: Run, channel: Channel, results: Results, apiVersion: string) {
   await run.deps.db.withTenant(channel.workspaceId, SYSTEM, async (trx) => {
-    const snapshots = await changedSnapshots(trx, channel, results);
-    run.counts.snapshots += await insertSnapshots(trx, channel.workspaceId, snapshots, {
-      provider: channel.manifest.id,
-      apiVersion,
-      observedAt: toDate(run.deps.now()),
-    });
+    await writeSnapshots(trx, run, channel, { results, apiVersion });
     await settle(trx, run, channel, results);
   });
 }

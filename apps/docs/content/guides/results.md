@@ -31,7 +31,7 @@ The bell shows failures, posts whose remaining replies or comment were stopped, 
 
 Once a channel has enough posts, Kronaut shows up to three times when its posts did better than your others. You see them on the **Channels** page, and in the composer when you choose **Schedule**. Selecting one only fills in the date and time.
 
-- **What a time rests on** is written next to it, for example "12 posts, about 2× the views of your other posts". Images are compared with images and reels with reels. Where a network reports too few views, Kronaut compares engagements.
+- **What a time rests on** is written next to it, for example "12 posts, about 2× the views of your other posts". Posts are compared with posts of the same type, for example reels with reels. Where a network reports too few views, Kronaut compares engagements.
 - **20 posts are needed.** A post counts once Kronaut has read its numbers a week after it went out, and for 180 days. Until then Kronaut says how many posts it has so far.
 - **Times are in your workspace's time zone,** and weekdays and weekends are looked at apart.
 - **No time may stand out.** Kronaut names a time only when its posts did better too clearly for chance. With few posts, or with results that jump up and down, that takes more posts: often 60 or more.

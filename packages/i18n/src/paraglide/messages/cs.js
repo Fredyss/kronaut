@@ -688,10 +688,10 @@ export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) 
 
 export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`V ${i?.count} změřeném příspěvku zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Ve ${i?.count} změřených příspěvcích zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`V ${i?.count} změřeného příspěvku zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.`);
-	return /** @type {LocalizedString} */ (`V ${i?.count} změřených příspěvcích zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} změřený příspěvek a zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} změřené příspěvky a zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} změřeného příspěvku a zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.`);
+	return /** @type {LocalizedString} */ (`${i?.count} změřených příspěvků a zatím žádný čas jasně nevyniká. Potřebuje aspoň 5 příspěvků s jasně lepšími čísly, než mají ostatní.`)
 };
 
 export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {
