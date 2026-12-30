@@ -33,7 +33,7 @@ interface Sent {
   readonly body: unknown;
 }
 
-type Replies = Readonly<Record<string, (body: unknown) => Response>>;
+type Replies = Readonly<Record<string, (body: unknown) => Response | Promise<Response>>>;
 
 function failure(status: number, code: string, path?: string, detail?: string): Response {
   const details = detail === undefined ? undefined : [{ path, code: detail }];
@@ -60,7 +60,7 @@ function mount(path: string, factor: Factor | null, replies: Replies = {}) {
       const text = await request.text();
       const body: unknown = text === '' ? null : JSON.parse(text);
       sent.push({ path: url.replace('/v1/auth/', ''), body });
-      return replies[url.replace('/v1/auth/', '')]?.(body) ?? failure(500, 'internal');
+      return (await replies[url.replace('/v1/auth/', '')]?.(body)) ?? failure(500, 'internal');
     },
   });
   const history = createMemoryHistory({ initialEntries: [path] });
@@ -142,6 +142,31 @@ describe('the setup page (AUTH-06)', () => {
     expect(screen.queryByText(SECRET)).toBeNull();
     act(() => history.forward());
     expect(await screen.findByText(SECRET)).toBeTruthy();
+  });
+
+  it('keeps the QR code while the app is being stored, and then shows the codes', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const { history, sent } = mount(
+      '/second-factor',
+      { ...NONE, ...RIGHT },
+      {
+        'totp/start': () => Response.json(STARTED),
+        'totp/confirm': () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      },
+    );
+    await click(/^Authenticator app/);
+    await click('Continue');
+    await screen.findByText(SECRET);
+    type('Authenticator code', '123456');
+    await click('Turn on');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('totp/confirm'));
+    await act(async () => history.back());
+    expect(screen.getByText(SECRET)).toBeTruthy();
+    answer(Response.json({ recoveryCodes: CODES }));
+    expect(await screen.findByText(CODES[9] ?? '')).toBeTruthy();
   });
 
   it('keeps the setup after a wrong code and starts again after an expired one', async () => {

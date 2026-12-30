@@ -92,6 +92,7 @@
   "passkey_added": "Passkey added",
   "passkey_exists": "This device already has a passkey for your account.",
   "passkey_not_made": "The passkey wasn't created. Try again.",
+  "passkey_maybe_made": "Kronaut couldn't confirm that the passkey was saved, so it may work already. Look for it in the settings, under Account. If it was your first one, make new recovery codes there.",
   "passkey_unsupported": "This device made a kind of passkey that Kronaut doesn't accept. Use another device or an authenticator app.",
   "passkey_refused": "That passkey can't be added. Try another device.",
   "passkey_limit": "You already have ten passkeys. Remove one first.",

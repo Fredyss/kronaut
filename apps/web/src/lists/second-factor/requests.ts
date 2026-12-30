@@ -6,7 +6,7 @@ import {
   authTotpRemove,
   authTotpStart,
 } from '@kronaut/sdk';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
 import { ME_KEY } from '../../base/api/me.ts';
@@ -19,6 +19,13 @@ import type { Proof } from '../../records/auth/second-factor.ts';
 export type Codes = readonly string[] | null;
 
 export const PASSKEYS_KEY = ['passkeys'] as const;
+
+// What stores a new factor, and may answer with recovery codes that are shown only once.
+export const STORES_FACTOR = ['stores-factor'] as const;
+
+export function useIsStoring(): boolean {
+  return useIsMutating({ mutationKey: STORES_FACTOR }) > 0;
+}
 
 export type StartedSetup = AuthTotpStartResponse;
 
@@ -67,6 +74,7 @@ export function useConfirm(onCodes: (codes: Codes) => void) {
   const refresh = useRefresh();
   return useMutation({
     gcTime: 0,
+    mutationKey: STORES_FACTOR,
     mutationFn: async (body: { readonly setup: string; readonly code: string }) =>
       (await authTotpConfirm({ client, body })).data.recoveryCodes,
     onSuccess: onCodes,

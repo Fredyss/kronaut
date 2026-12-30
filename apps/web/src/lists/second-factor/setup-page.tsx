@@ -12,7 +12,7 @@ import { MailLink } from './mail-link.tsx';
 import type { NewPasskeyOptions } from './passkey-requests.ts';
 import { PasskeyStep } from './passkey-step.tsx';
 import { RecoveryCodes } from './recovery-codes.tsx';
-import type { Codes, StartedSetup } from './requests.ts';
+import { type Codes, type StartedSetup, useIsStoring } from './requests.ts';
 import { ScanStep } from './scan-step.tsx';
 
 const route = getRouteApi('/signed-in/second-factor');
@@ -74,6 +74,16 @@ function LostDevice({ onDone }: { onDone(): void }) {
   );
 }
 
+// The kind in the address, except while a factor is being stored: its form stays until the answer is there, also when
+// the person goes back, because the recovery codes in it are shown only once.
+function useKind(): Kind | undefined {
+  const { add } = route.useSearch();
+  const isStoring = useIsStoring();
+  const [kind, setKind] = useState(add);
+  if (!isStoring && kind !== add) setKind(add);
+  return kind;
+}
+
 function useSteps(before: Me['secondFactor'], add: Kind | undefined) {
   const navigate = useNavigate();
   const [kept, setStep] = useState(START);
@@ -91,11 +101,15 @@ function useSteps(before: Me['secondFactor'], add: Kind | undefined) {
   return { step: shownStep(kept, add), setStep, restart, finish, leave };
 }
 
-function Steps({ before }: { readonly before: Me['secondFactor'] }) {
+interface StepsProps {
+  readonly before: Me['secondFactor'];
+  readonly add: Kind | undefined;
+}
+
+function Steps({ before, add }: StepsProps) {
   const client = useApiClient();
   const factor = useQuery(meQuery(client)).data?.secondFactor ?? before;
   const navigate = useNavigate();
-  const { add } = route.useSearch();
   const { step, setStep, restart, finish, leave } = useSteps(before, add);
   const place = usePasskeyPlace();
   const hasRight = factor.setupUntil !== null;
@@ -163,7 +177,7 @@ export function SecondFactorPage() {
   const factor = useQuery(meQuery(client)).data?.secondFactor;
   // What the account had when the page opened: finishing the setup changes it under the page.
   const [before, setBefore] = useState(factor);
-  const { add } = route.useSearch();
+  const add = useKind();
   if (before === undefined) {
     if (factor !== undefined) setBefore(factor);
     return null;
@@ -177,7 +191,7 @@ export function SecondFactorPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Steps before={before} />
+          <Steps before={before} add={add} />
         </CardContent>
       </Card>
     </AuthLayout>

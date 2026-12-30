@@ -93,6 +93,7 @@
 /** @typedef {{}} Passkey_ListInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_MadeInputs */
 /** @typedef {{}} Passkey_MakeInputs */
+/** @typedef {{}} Passkey_Maybe_MadeInputs */
 /** @typedef {{}} Passkey_NameInputs */
 /** @typedef {{}} Passkey_NoneInputs */
 /** @typedef {{}} Passkey_Not_MadeInputs */
@@ -491,6 +492,10 @@ export const passkey_made = /** @type {(inputs: Passkey_MadeInputs) => Localized
 
 export const passkey_make = /** @type {(inputs: Passkey_MakeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Create the passkey`)
+};
+
+export const passkey_maybe_made = /** @type {(inputs: Passkey_Maybe_MadeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut couldn't confirm that the passkey was saved, so it may work already. Look for it in the settings, under Account. If it was your first one, make new recovery codes there.`)
 };
 
 export const passkey_name = /** @type {(inputs: Passkey_NameInputs) => LocalizedString} */ () => {

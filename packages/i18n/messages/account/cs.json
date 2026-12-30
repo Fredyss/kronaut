@@ -94,6 +94,7 @@
   "passkey_added": "Přístupový klíč je přidaný",
   "passkey_exists": "Tohle zařízení už přístupový klíč k vašemu účtu má.",
   "passkey_not_made": "Přístupový klíč nevznikl. Zkuste to znovu.",
+  "passkey_maybe_made": "Nemůžeme potvrdit, zda se přístupový klíč uložil, takže už možná funguje. Podívejte se na něj v nastavení v části Účet. Pokud byl váš první, vytvořte si tam nové záložní kódy.",
   "passkey_unsupported": "Tohle zařízení vytvořilo druh přístupového klíče, který Kronaut nepřijímá. Použijte jiné zařízení nebo ověřovací aplikaci.",
   "passkey_refused": "Tento přístupový klíč přidat nejde. Zkuste jiné zařízení.",
   "passkey_limit": "Máte už deset přístupových klíčů. Nejdřív některý odeberte.",

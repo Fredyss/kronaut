@@ -93,6 +93,7 @@
 /** @typedef {{}} Passkey_ListInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_MadeInputs */
 /** @typedef {{}} Passkey_MakeInputs */
+/** @typedef {{}} Passkey_Maybe_MadeInputs */
 /** @typedef {{}} Passkey_NameInputs */
 /** @typedef {{}} Passkey_NoneInputs */
 /** @typedef {{}} Passkey_Not_MadeInputs */
@@ -493,6 +494,10 @@ export const passkey_made = /** @type {(inputs: Passkey_MadeInputs) => Localized
 
 export const passkey_make = /** @type {(inputs: Passkey_MakeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vytvoriť prístupový kľúč`)
+};
+
+export const passkey_maybe_made = /** @type {(inputs: Passkey_Maybe_MadeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nevieme potvrdiť, či sa prístupový kľúč uložil, takže už možno funguje. Pozrite sa naň v nastaveniach v časti Účet. Ak bol váš prvý, vytvorte si tam nové záložné kódy.`)
 };
 
 export const passkey_name = /** @type {(inputs: Passkey_NameInputs) => LocalizedString} */ () => {

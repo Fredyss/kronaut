@@ -329,9 +329,9 @@ describe('what adding a passkey refuses (AUTH-07)', () => {
   });
 
   it.each([
-    ['proof', 'its own five minutes', { minutes: 5 }],
-    ['the right to set up', 'that right', { minutes: 4 }],
-  ])('a challenge on %s when %s end while it waits for the account', async (on, _ends, wait) => {
+    ['proof', 'its five minutes end', { minutes: 5 }],
+    ['the right to set up', 'that right ends', { minutes: 4 }],
+  ])('a challenge on %s when %s while it waits for the account', async (on, _ends, wait) => {
     const onProof = on === 'proof';
     const who = onProof ? await withFactor(rig, label()) : await withRight(rig, label());
     if (!onProof) rig.tick({ minutes: 12 });

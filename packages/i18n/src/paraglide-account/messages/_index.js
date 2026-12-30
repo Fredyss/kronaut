@@ -95,6 +95,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Passkey_ListInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_MadeInputs */
 /** @typedef {{}} Passkey_MakeInputs */
+/** @typedef {{}} Passkey_Maybe_MadeInputs */
 /** @typedef {{}} Passkey_NameInputs */
 /** @typedef {{}} Passkey_NoneInputs */
 /** @typedef {{}} Passkey_Not_MadeInputs */
@@ -1527,6 +1528,21 @@ export const passkey_make = /** @type {((inputs?: Passkey_MakeInputs, options?: 
 	if (locale === "sk") return __sk.passkey_make(inputs)
 	if (locale === "cs") return __cs.passkey_make(inputs)
 	return __en.passkey_make(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut couldn't confirm that the passkey was saved, so it may work already. Look for it in the settings, under Account. If it was your first one, make new r..." |
+*
+* @param {Passkey_Maybe_MadeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const passkey_maybe_made = /** @type {((inputs?: Passkey_Maybe_MadeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Passkey_Maybe_MadeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.passkey_maybe_made(inputs)
+	if (locale === "cs") return __cs.passkey_maybe_made(inputs)
+	return __en.passkey_maybe_made(inputs)
 });
 /**
 * | output |

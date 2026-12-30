@@ -5,7 +5,6 @@ import {
   makeProblem,
   type NewPasskeyOptions,
   type Passkey,
-  restartReason,
   useMakePasskey,
   usePasskeys,
 } from './passkey-requests.ts';
@@ -39,7 +38,7 @@ interface PasskeyStepProps {
 export function PasskeyStep({ options, onMade, onRestart, onLeave }: PasskeyStepProps) {
   const passkeys = usePasskeys().data;
   const [typed, setTyped] = useState<string | null>(null);
-  const make = useMakePasskey(onMade);
+  const make = useMakePasskey({ onMade, onRestart });
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
@@ -50,13 +49,7 @@ export function PasskeyStep({ options, onMade, onRestart, onLeave }: PasskeyStep
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (make.isPending || name.trim() === '') return;
-    const wanted = { name, options };
-    make.mutate(wanted, {
-      onError: (error) => {
-        const reason = restartReason(error, wanted);
-        if (reason !== null) onRestart(reason);
-      },
-    });
+    make.mutate({ name, options });
   };
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
