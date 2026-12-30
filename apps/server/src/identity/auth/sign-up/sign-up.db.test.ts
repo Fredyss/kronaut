@@ -232,6 +232,16 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
     },
   );
 
+  it('opens an older account by its own address only, not with more behind the domain', async () => {
+    const stored = 'eva@žilina.test';
+    await asOwner(sql`select auth_create_user(${stored}, ${stored}, 'Made before', null, 'en')`);
+    expect((await signUp(stored)).status).toBe(204);
+    expect((await signIn('eva@xn--ilina-tib.test')).status).toBe(200);
+    for (const behind of ['/1', '?2', '%20']) {
+      expect((await signIn(`eva@xn--ilina-tib.test${behind}`)).status).toBe(401);
+    }
+  });
+
   it('makes nothing when the page showed another address', async () => {
     const [email, shown] = [newAddress(), newAddress()];
     const response = await signUp(email, { body: { email: shown } });

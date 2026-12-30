@@ -72,7 +72,21 @@ describe('storedSpellings', () => {
   });
 
   it.each(TWO_PART_CAPITALS)('finds an account that was stored with %s in two parts', (letter) => {
-    const stored = `${letter}ana@example.test`.normalize('NFC').toLowerCase();
-    expect(storedSpellings(normalizeEmail(stored))).toContain(stored);
+    for (const address of [`${letter}ana@example.test`, `jan@${letter}ana.test`]) {
+      const stored = address.normalize('NFC').toLowerCase();
+      expect(storedSpellings(normalizeEmail(stored))).toContain(stored);
+    }
+  });
+
+  it.each([
+    'jan@xn--ilina-tib.sk/1',
+    'jan@xn--ilina-tib.sk?2',
+    'jan@xn--ilina-tib.ｓk',
+    'jan@xn--ilina-tib.%73k',
+    'jan@xn--ilina-tib。sk',
+    'jan@xn--ilina\u00AD-tib.sk',
+    'jan@example.test/1',
+  ])('gives %j no spelling of another address', (email) => {
+    expect(storedSpellings(normalizeEmail(email))).toEqual([email]);
   });
 });

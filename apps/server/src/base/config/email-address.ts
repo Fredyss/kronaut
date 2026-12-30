@@ -20,11 +20,17 @@ export function normalizeEmail(email: string): string {
   return domain === '' ? small : `${name}@${technicalDomain(domain)}`;
 }
 
+function twoPart(text: string): string {
+  return text.replace(/[ẖẗẘẙǰ]/g, (letter) => letter.normalize('NFD'));
+}
+
 // Accounts made before normalizeEmail did all of this are stored in one of the other spellings.
 export function storedSpellings(normalized: string): readonly string[] {
   const [name, domain] = splitAddress(normalized);
   if (domain === '') return [normalized];
-  const names = [name, name.replace(/[ẖẗẘẙǰ]/g, (letter) => letter.normalize('NFD'))];
-  const domains = [domain, domain.includes('xn--') ? domainToUnicode(domain) || domain : domain];
-  return [...new Set(domains.flatMap((host) => names.map((local) => `${local}@${host}`)))];
+  const readable = domainToUnicode(domain);
+  const domains = technicalDomain(readable) === domain ? [domain, readable] : [domain];
+  const hosts = domains.flatMap((host) => [host, twoPart(host)]);
+  const names = [name, twoPart(name)];
+  return [...new Set(hosts.flatMap((host) => names.map((local) => `${local}@${host}`)))];
 }
