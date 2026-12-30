@@ -3,6 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import type { DestinationJob } from '../../../infrastructure/jobs/destination-jobs.ts';
 import type { ItemSnapshot } from '../../../records/frozen-content/snapshot.ts';
 import { frozenSkips } from '../chain.ts';
+import { markDoubted } from '../doubted-items.ts';
 
 export interface ItemPlan {
   readonly items: readonly PublishItem[];
@@ -10,7 +11,7 @@ export interface ItemPlan {
   readonly postType: PostTypeSpec;
 }
 
-export async function resetItems(
+async function resetOrAdd(
   trx: TenantDb,
   job: DestinationJob,
   { items, frozen, postType }: ItemPlan,
@@ -46,4 +47,13 @@ export async function resetItems(
       })),
     )
     .execute();
+}
+
+export async function resetItems(
+  trx: TenantDb,
+  job: DestinationJob,
+  plan: ItemPlan,
+): Promise<void> {
+  await resetOrAdd(trx, job, plan);
+  await markDoubted(trx, job.workspaceId, [job.id], 'sending');
 }

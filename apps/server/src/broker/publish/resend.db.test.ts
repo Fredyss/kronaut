@@ -107,10 +107,15 @@ describe('a re-send that a person confirmed', () => {
     expect(await record(seeded)).toMatchObject({ state: 'open', resent: true, refusal: null });
   });
 
-  it.each(['permanent', 'transient'])(
-    'stays in doubt when the network answers %s, and no later schedule sends it',
-    async (kind) => {
-      expect(await resend(failing(kind))).toMatchObject({ kind: 'settled', error: { kind } });
+  it.each([
+    ['permanent', {}],
+    ['transient', {}],
+    ['transient', { unproven: true }],
+  ])(
+    'stays in doubt when the network answers %s %j, and no later schedule sends it',
+    async (kind, more) => {
+      const answer = failing(kind, { error: { kind, message: 'said the network', ...more } });
+      expect(await resend(answer)).toMatchObject({ kind: 'settled', error: { kind } });
       expect(await record(seeded)).toMatchObject({
         state: 'open',
         resent: true,

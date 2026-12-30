@@ -296,6 +296,17 @@ async function answerOn(step: string, reply: readonly Answer[]): Promise<StepFai
 
 const isRefusal = (kind: Kind) => kind === 'transient' || kind === 'rate_limited';
 const allRows = [...statusRows, ...codeRows];
+const isUnproven = (error: ProviderError) => 'unproven' in error && error.unproven === true;
+
+// The next try asks the network first, or the network doesn't say whether a post was made.
+function leavesDoubt(key: string): boolean {
+  const refusal = PUBLIC_REFUSALS[key];
+  if (refusal === undefined) return false;
+  return (
+    refusal.basis === 'resend_rechecks' ||
+    (refusal.basis === 'unverified' && refusal.kind === 'transient')
+  );
+}
 
 describe('public-step refusals', () => {
   it('lists a documented basis or an open question for every resend after the send', () => {
@@ -327,6 +338,7 @@ describe('public-step refusals', () => {
   )('%s: HTTP %s%s, body {}', async (_step, _answer, _reset, r) => {
     const { error } = await answerOn(r.step, r.reply);
     expect(error.kind).toBe(r.expected.kind);
+    expect(isUnproven(error)).toBe(leavesDoubt(`${r.step}: ${r.answer}`));
     if (error.kind !== 'rate_limited') return;
     expect(Temporal.Instant.compare(error.resetAt, TEST_NOW)).toBeGreaterThanOrEqual(0);
     if (r.step === 'mastodon')
@@ -344,6 +356,7 @@ describe('public-step refusals', () => {
   it.each(codeRows.map((r) => [r.step, r.answer, r] as const))('%s: %s', async (_s, _a, r) => {
     const { error, checkpoints } = await answerOn(r.step, r.reply);
     expect(error).toMatchObject(r.expected);
+    expect(isUnproven(error)).toBe(leavesDoubt(`${r.step}: ${r.answer}`));
     if (r.container === 'dropped') expect(checkpoints.at(-1)).toEqual({});
     if (r.container === 'kept') expect(checkpoints.at(-1)).toHaveProperty('container');
   });

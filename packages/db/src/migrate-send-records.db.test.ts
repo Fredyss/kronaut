@@ -8,6 +8,11 @@ const W = '01900000-0000-7000-8000-000000000ab1';
 const ACCOUNT = '01900000-0000-7000-8000-000000000900';
 // A channel has one running send at a time.
 const SECOND_ACCOUNT = '01900000-0000-7000-8000-000000000903';
+const ACCOUNT_OF: Readonly<Record<string, string>> = {
+  youtube: '01900000-0000-7000-8000-000000000904',
+  instagram: '01900000-0000-7000-8000-000000000905',
+  linkedin: '01900000-0000-7000-8000-000000000906',
+};
 const VARIANT = '01900000-0000-7000-8000-000000000901';
 const ASSET = '01900000-0000-7000-8000-000000000902';
 const id = (n: number) => `01900000-0000-7000-8000-000000000${n}`;
@@ -32,6 +37,7 @@ interface Seed {
   readonly reason?: string;
   readonly remoteId?: string;
   readonly account?: string;
+  readonly provider?: string;
   readonly items?: readonly Item[];
   readonly attempts?: readonly Attempt[];
 }
@@ -39,7 +45,7 @@ interface Seed {
 const text = (value: string | null | undefined) =>
   value === null || value === undefined ? 'null' : `'${value}'`;
 
-function snapshot(version: number): string {
+function snapshot(version: number, account: string): string {
   const media = {
     assetId: ASSET,
     sha256: 'ab'.repeat(32),
@@ -62,7 +68,7 @@ function snapshot(version: number): string {
     ],
     destinations: [
       {
-        socialAccountId: ACCOUNT,
+        socialAccountId: account,
         publishType: 'post',
         variantId: VARIANT,
         settings: { revision: version },
@@ -71,14 +77,14 @@ function snapshot(version: number): string {
   });
 }
 
-function revision(n: number, version: number): string {
+function revision(n: number, version: number, account: string): string {
   const hash = `decode(repeat('0${version}', 32), 'hex')`;
   return `insert into post_revisions (workspace_id, post_id, post_version, snapshot, snapshot_v, content_hash,
         content_hash_v, reason)
-      values ('${W}', '${id(n)}', ${version}, '${snapshot(version)}', 1, ${hash}, 1, 'schedule');
+      values ('${W}', '${id(n)}', ${version}, '${snapshot(version, account)}', 1, ${hash}, 1, 'schedule');
     insert into revision_destinations (workspace_id, post_id, post_version, social_account_id, publish_type,
         variant_id, content_hash)
-      values ('${W}', '${id(n)}', ${version}, '${ACCOUNT}', 'post', '${VARIANT}', ${hash});`;
+      values ('${W}', '${id(n)}', ${version}, '${account}', 'post', '${VARIANT}', ${hash});`;
 }
 
 function item(n: number, { state, remoteId }: Item, position: number): string {
@@ -99,11 +105,12 @@ function attempt(n: number, a: Attempt, index: number): string {
 
 function seeded(seed: Seed): string {
   const { n, state, reason, remoteId, account = ACCOUNT, items = [], attempts = [] } = seed;
+  const { provider = 'mastodon' } = seed;
   return `insert into posts (workspace_id, id, origin) values ('${W}', '${id(n)}', 'ui');
-    ${revision(n, 1)} ${revision(n, 2)}
+    ${revision(n, 1, account)} ${revision(n, 2, account)}
     insert into post_destinations (workspace_id, id, post_id, social_account_id, provider, account_label,
         publish_type, selection_source, state, state_reason, frozen_post_version, frozen_at, remote_id, provider_state)
-      values ('${W}', '${id(n + 100)}', '${id(n)}', '${account}', 'mastodon', 'X', 'post', 'manual', '${state}',
+      values ('${W}', '${id(n + 100)}', '${id(n)}', '${account}', '${provider}', 'X', 'post', 'manual', '${state}',
         ${text(reason)}, 2, now(), ${text(remoteId)}, '{"upload":"u"}');
     ${items.map((entry, position) => item(n, entry, position)).join('\n')}
     ${attempts.map((entry, index) => attempt(n, entry, index)).join('\n')}`;
@@ -240,6 +247,31 @@ const SEEDS: readonly Seed[] = [
       { outcome: null, sent: false },
     ],
   },
+  {
+    n: 126,
+    provider: 'instagram',
+    account: ACCOUNT_OF['instagram'] as string,
+    state: 'scheduled',
+    items: [{ state: 'pending' }],
+    attempts: [{ outcome: 'retry_not_sent', version: 1 }],
+  },
+  ...(
+    [
+      [121, 'youtube', 'retry_wait', ['rate_limited']],
+      [122, 'instagram', 'failed', ['retry_not_sent', 'permanent']],
+      [123, 'linkedin', 'retry_wait', ['retry_not_sent', 'rate_limited']],
+      [124, 'youtube', 'failed', ['permanent']],
+      [125, 'instagram', 'retry_wait', ['rate_limited']],
+    ] as const
+  ).map(([n, provider, state, outcomes]) => ({
+    n,
+    provider,
+    account: ACCOUNT_OF[provider] as string,
+    state,
+    reason: 'x',
+    items: [{ state: state === 'failed' ? 'failed' : 'sending' }],
+    attempts: outcomes.map((outcome) => ({ outcome })),
+  })),
 ];
 
 interface Row {
@@ -283,7 +315,13 @@ beforeAll(async () => {
      insert into social_accounts (workspace_id, id, provider, provider_app_id, provider_account_id, account_kind,
          handle, display_name)
        values ('${W}', '${ACCOUNT}', 'mastodon', '${id(991)}', 'a', 'user', 'x', 'X'),
-              ('${W}', '${SECOND_ACCOUNT}', 'mastodon', '${id(991)}', 'b', 'user', 'y', 'Y');
+              ('${W}', '${SECOND_ACCOUNT}', 'mastodon', '${id(991)}', 'b', 'user', 'y', 'Y')
+         ${Object.entries(ACCOUNT_OF)
+           .map(
+             ([provider, account]) =>
+               `, ('${W}', '${account}', '${provider}', '${id(991)}', 'c', 'user', 'z', 'Z')`,
+           )
+           .join('')};
      ${SEEDS.map(seeded).join('\n')} commit;`,
   );
   await migrate({ connectionString: url });
@@ -356,8 +394,38 @@ describe('a part gets the record its history allows', () => {
     ['a send that waits after two temporary refusals', 118, [[0, 'ready', 'refused', false]]],
     ['a send the old version left in flight when it was blocked', 119, [[0, 'open', null, false]]],
     ['a run that was stopped before its send', 120, [[0, 'ready', 'new', false]]],
+    ['a refusal of YouTube for good', 124, [[0, 'ready', 'refused', false]]],
+    ['a rate limit of Instagram', 125, [[0, 'ready', 'refused', false]]],
   ])('%s', (_title, n, expected) => {
     expect(verdicts(n)).toEqual(expected);
+  });
+});
+
+// The app asks a person before such a part is scheduled anew, and the retry of the same schedule goes on.
+it.each([
+  ['the upload limit of YouTube', 121, { kind: 'rate_limited', code: 'E', unproven: true }],
+  ['a temporary error of Instagram', 122, { kind: 'permanent', code: 'E', unproven: true }],
+  ['a video LinkedIn still waits for', 123, { kind: 'rate_limited', code: 'E', unproven: true }],
+])('keeps in doubt what was refused with %s', (_, n, refusal) => {
+  expect(only(n)).toMatchObject({
+    state: 'open',
+    basis: null,
+    resent: false,
+    refusal,
+    provider_state: { upload: 'u' },
+    hash: '02'.repeat(32),
+    as_frozen: true,
+  });
+});
+
+// Its schedule isn't the one that was sent, so the next claim checks it instead of sending it.
+it('keeps in doubt what was refused before the post was scheduled anew', () => {
+  expect(only(126)).toMatchObject({
+    state: 'open',
+    refusal: { unproven: true },
+    hash: '01'.repeat(32),
+    settings: { revision: 1 },
+    as_frozen: false,
   });
 });
 

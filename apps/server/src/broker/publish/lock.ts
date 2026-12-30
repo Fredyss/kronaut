@@ -83,6 +83,7 @@ export function lockParts(trx: TenantDb, key: SendKey) {
       'provider_state',
       'state',
       'basis',
+      'refusal',
       'resent',
       'run_id',
       'send_id',

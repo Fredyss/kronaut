@@ -20,6 +20,7 @@ import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/h
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { dequeuePublish } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { postPolicy } from '../../../policy/approval-policy/policy.ts';
+import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
 import { transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, refuseLive } from '../draft/progress.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
@@ -40,7 +41,7 @@ const postUnscheduleRoute = defineRoute({
   idempotency: true,
   summary: 'Unschedule a post',
   description:
-    'Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying, and 409 destination_live for one that may have gone out before a restore: send it again or cancel it.',
+    'Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying, and 409 destination_live for one that may have gone out before a restore: send it again or cancel it. For a key or agent it is 403 forbidden while one may already be live.',
   tags: ['posts'],
 });
 
@@ -121,10 +122,9 @@ export function unscheduleRoutes(): BoundRoute[] {
         authorizeUnschedule(ctx, workspaceId, postId, units);
         checkVersion(locked, body.expectedVersion);
         const rows = await lockDestinations(trx, workspaceId, postId);
-        refuseAskedCancel(
-          ctx.principal,
-          rows.filter((row) => UNSCHEDULABLE.has(row.state)),
-        );
+        const waiting = rows.filter((row) => UNSCHEDULABLE.has(row.state));
+        refuseAskedCancel(ctx.principal, waiting);
+        await refuseKeyInDoubt(trx, workspaceId, ctx.principal, waiting);
         const moved = await unscheduleLocked(trx, workspaceId, postId, rows);
         const changed = rows.filter((row) => moved.has(row.id));
         await auditUnscheduled(trx, ctx, { workspaceId, postId }, changed);

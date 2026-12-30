@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import type { DestinationJob } from '../../infrastructure/jobs/destination-jobs.ts';
 import { chainBefore, currentItem, type ItemRow, isTimed, jsonb, selectItems } from './chain.ts';
+import { cancelItems, markDoubted } from './doubted-items.ts';
 import type { Plan } from './plan.ts';
 
 export interface ChainStep {
@@ -86,6 +87,7 @@ export async function failLaterItem(
     .where('destination_id', '=', job.id)
     .where('position', '=', later.position)
     .execute();
+  await markDoubted(trx, job.workspaceId, [job.id], 'sending');
 }
 
 async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promise<void> {
@@ -134,7 +136,7 @@ export async function chainStep(
     const next =
       item === undefined
         ? undefined
-        : rows.find((row) => row.position > item.position && row.state === 'pending');
+        : currentItem(rows.filter((row) => row.position > item.position));
     const plan = next === undefined ? planned : continued(planned, dest, rows, next);
     const hold = next !== undefined && plan.state === 'unconfirmed';
     return { ...base, plan, confirm: planned, hold };
@@ -186,6 +188,6 @@ export async function settleChainItems(
   } else if (plan.state === 'unconfirmed') {
     await items.set({ state: 'unconfirmed' }).where('state', '=', 'sending').execute();
   } else if (plan.state === 'canceled') {
-    await items.set({ state: 'skipped' }).where('state', '=', 'pending').execute();
+    await cancelItems(trx, job.workspaceId, [job.id]);
   }
 }

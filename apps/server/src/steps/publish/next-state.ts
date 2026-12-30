@@ -3,7 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import type { BrokerAnswer } from '../../base/broker/actions.ts';
 import { errorOf, type ProviderFault } from '../../base/broker/provider-fault.ts';
 import type { SendRow } from '../../records/sends/read.ts';
-import { type Refusal, refusalOf } from '../../records/sends/refusal.ts';
+import { isUnproven, type Refusal, refusalOf } from '../../records/sends/refusal.ts';
 import { type SendTarget, standingOf } from '../../records/sends/standing.ts';
 import { anchorOf } from './chain.ts';
 import { witnessBrokerAnswer, witnessSendRecord } from './evidence.ts';
@@ -38,6 +38,7 @@ export interface NextFacts extends AttemptFacts {
   readonly counted: boolean;
   // Why the channel can't publish now, or null when it can.
   readonly channelBlock: StateReason | null;
+  readonly cancelRequested: boolean;
 }
 
 const SNAPSHOT_INVALID = 'snapshot_invalid';
@@ -54,11 +55,11 @@ const OUTCOME_OF: Readonly<Record<Refusal['kind'], AttemptOutcome>> = {
   auth_revoked: 'auth_revoked',
 };
 
-// Whether this attempt can have reached the public, whatever its answer said.
-export function sentByAttempt({ part, target, attemptId }: SendView): boolean {
+// Whether this attempt, or a send before it, can have reached the public, whatever its answer said.
+export function mayHaveSent({ part, target, attemptId }: SendView): boolean {
   if (part === undefined) return false;
-  const standing = standingOf(part, target);
-  return standing === 'held' || standing === 'invalid' || part.attempt_id === attemptId;
+  const mayBeLive = standingOf(part, target) !== 'free';
+  return mayBeLive || part.attempt_id === attemptId;
 }
 
 function invalid(code: string, facts: AttemptFacts): Plan {
@@ -167,8 +168,30 @@ function published(part: SendRow, facts: PlanFacts): Plan {
   );
 }
 
+// A schedule with an earlier send in doubt ends with a check or a person, never as not sent.
+function stillInDoubt(planned: Plan, facts: NextFacts & { readonly afterPublic: true }): Plan {
+  const { state, outcome, errorCode, errorMessage, lastError } = planned;
+  const stops = state === 'retry_wait' && facts.cancelRequested;
+  if (!stops && state !== 'failed' && state !== 'canceled' && state !== 'blocked') return planned;
+  return {
+    ...(state === 'blocked'
+      ? { state: 'unconfirmed', reason: 'ambiguous_response', outcome }
+      : verifying('ambiguous_response', outcome, facts)),
+    ...(errorCode === undefined ? {} : { errorCode }),
+    ...(errorMessage === undefined ? {} : { errorMessage }),
+    ...(lastError === undefined ? {} : { lastError }),
+  };
+}
+
+// A re-send that is stopped before it starts leaves the send before it as unsettled as it was.
+function stoppedResend(planned: Plan, facts: NextFacts): Plan {
+  const stopped = planned.state === 'canceled' || facts.cancelRequested;
+  if (!stopped) return planned;
+  return { state: 'unconfirmed', reason: 'ambiguous_response', outcome: planned.outcome };
+}
+
 function refusedNow({ part, attemptId }: SendView): ProviderFault | null {
-  if (part?.state !== 'ready' || part.basis !== 'refused') return null;
+  if (part === undefined || (part.basis !== 'refused' && !isUnproven(part.refusal))) return null;
   if (part.attempt_id !== attemptId) return null;
   const refusal = refusalOf(part.refusal);
   return refusal === null || refusal.kind === 'absent' ? null : refusal;
@@ -185,6 +208,10 @@ export function nextState(view: SendView, facts: NextFacts): Plan {
     return part.state === 'confirmed' ? published(part, after) : mayBeLive(part, answer, after);
   }
   const refused = refusedNow(view);
-  if (refused === null) return byAnswer(answer, facts);
-  return plan({ kind: 'failure', error: witnessSendRecord(errorOf(refused)) }, after);
+  const planned =
+    refused === null
+      ? byAnswer(answer, facts)
+      : plan({ kind: 'failure', error: witnessSendRecord(errorOf(refused)) }, after);
+  if (standing === 'resend') return stoppedResend(planned, facts);
+  return standing === 'retry' ? stillInDoubt(planned, after) : planned;
 }

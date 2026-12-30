@@ -8,7 +8,7 @@ import { selectSends } from '../../records/sends/read.ts';
 import { applyPlan } from './apply.ts';
 import { stopReason } from './cancel.ts';
 import { currentItem, hasLateLimit, selectItems } from './chain.ts';
-import { LOST, nextState, type SendView, sentByAttempt } from './next-state.ts';
+import { LOST, mayHaveSent, nextState, type SendView } from './next-state.ts';
 import type { Plan } from './plan.ts';
 import type { PublishDeps } from './task.ts';
 import { type DestinationRef, holdAfterRestore } from './transition.ts';
@@ -37,6 +37,7 @@ async function lockDestination(trx: TenantDb, row: SweepRow) {
       'provider',
       'publish_type',
       'content_hash',
+      'frozen_at',
       'resend_send_id',
       'frozen_post_version',
       'attempt_count',
@@ -160,8 +161,9 @@ async function planOf(
     asyncElapsedMs: null,
     asyncGiveUpAfterMs: null,
     channelBlock: null,
+    cancelRequested: dest.cancel_requested_at !== null,
   });
-  return { plan, sent: sentByAttempt(view) };
+  return { plan, sent: mayHaveSent(view) };
 }
 
 // A part that may be live keeps its attempt open, so that a worker which is only slow can still close it.
@@ -187,7 +189,7 @@ async function reap(deps: SweepDeps, trx: TenantDb, locked: Locked): Promise<Rea
   }
   const { plan, sent } = await planOf(deps, trx, locked, attemptId);
   await closeAttempt(trx, ref, attemptId, plan);
-  if (!sent && dest.restore_held) {
+  if (dest.restore_held && (!sent || plan.state === 'retry_wait')) {
     await holdAfterRestore(trx, ref, attemptId);
     return 'held';
   }

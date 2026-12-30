@@ -118,4 +118,4 @@
 
 **Send record:** what the broker knows about each part it sent: that it is live, that it may be live, or that it isn't.
 
-**Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which follows a send that is known not to have arrived.
+**Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which the same schedule makes by itself after a refusal or a check.

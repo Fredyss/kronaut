@@ -16,6 +16,7 @@ import {
 import { isOpen } from '../../base/workspaces/open.ts';
 import { recordPostSettlement } from '../../identity/webhooks/events.ts';
 import { dequeuePublish } from '../../infrastructure/jobs/destination-jobs.ts';
+import { cancelItems } from './doubted-items.ts';
 import { transition } from './transition.ts';
 
 export const IN_FLIGHT: ReadonlySet<string> = new Set(['publishing', 'verifying']);
@@ -51,13 +52,11 @@ export async function cancelLocked(
       ...(args === undefined ? {} : { args }),
     });
   }
-  const ids = targets.map(({ row }) => row.id);
-  const items = trx
-    .updateTable('destination_items')
-    .where('workspace_id', '=', workspaceId)
-    .where('destination_id', 'in', ids);
-  await items.set({ state: 'failed' }).where('state', '=', 'sending').execute();
-  await items.set({ state: 'skipped' }).where('state', '=', 'pending').execute();
+  await cancelItems(
+    trx,
+    workspaceId,
+    targets.map(({ row }) => row.id),
+  );
   await recordPostSettlement(trx, workspaceId, postId);
 }
 

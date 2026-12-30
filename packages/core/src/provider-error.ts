@@ -2,12 +2,13 @@ import type { Temporal } from 'temporal-polyfill';
 
 export type RateLimitScope = 'account' | 'app' | 'instance';
 
+// `unproven`: a refusal that doesn't prove by itself that nothing went out. The next try of the same send asks the network.
 export type ProviderError =
-  | { kind: 'transient'; detail?: string }
+  | { kind: 'transient'; detail?: string; unproven?: true }
   | { kind: 'ambiguous'; detail?: string }
   | { kind: 'permanent'; code: string; detail?: string }
   | { kind: 'duplicate'; remoteId?: string }
-  | { kind: 'rate_limited'; scope: RateLimitScope; resetAt: Temporal.Instant }
+  | { kind: 'rate_limited'; scope: RateLimitScope; resetAt: Temporal.Instant; unproven?: true }
   | { kind: 'auth_expired' }
   | { kind: 'auth_revoked' }
   | { kind: 'app_config'; code: string; detail?: string };

@@ -105,8 +105,9 @@ function pastRestWindow({ dest, deadlineAt }: ClaimScope): boolean {
 
 // The cancel comes first: any other end could be scheduled again, which drops the request.
 async function dropCanceled(scope: ClaimScope): Promise<ClaimResult> {
+  const result = await settle(scope, 'canceled', 'user_canceled');
   await skipOpenItems(scope.trx, scope.ref);
-  return await settle(scope, 'canceled', 'user_canceled');
+  return result;
 }
 
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {

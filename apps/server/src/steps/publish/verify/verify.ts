@@ -48,7 +48,14 @@ function lockForSettling(trx: TenantDb, { workspaceId, id }: VerifyRun['ref']) {
   return trx
     .selectFrom('post_destinations')
     .select(['state', 'version', sql<boolean>`instance_paused()`.as('paused')])
-    .select(['social_account_id', 'provider', 'publish_type', 'content_hash', 'resend_send_id'])
+    .select([
+      'social_account_id',
+      'provider',
+      'publish_type',
+      'content_hash',
+      'frozen_at',
+      'resend_send_id',
+    ])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', id)
     .forUpdate()

@@ -23,6 +23,7 @@ import {
   stopPosts,
   TZ,
 } from '../../flow/posts/testing.ts';
+import { insertSend } from '../../records/sends/testing.ts';
 import { ok } from './testing.ts';
 
 let test: TestDatabase;
@@ -111,6 +112,17 @@ describe('stopping one channel of a post', () => {
     await ok(await cancel(post, accountB));
     expect((await rowOf(post, accountB)).state).toBe('canceled');
     expect((await rowOf(post, accountA)).state).toBe('retry_wait');
+  });
+
+  it('leaves a channel that may be live to a person', async () => {
+    const post = await onBoth();
+    await move(post, accountA, [CLAIM, WAIT]);
+    const { id } = await rowOf(post, accountB);
+    await owner.withActor(SYSTEM, (trx) => insertSend(trx, id, { state: 'open' }));
+    const key = await insertGrant({ scopes: ['posts:cancel'] });
+    expect((await cancel(post, accountB, key)).status).toBe(403);
+    expect((await rowOf(post, accountB)).state).toBe('scheduled');
+    await ok(await cancel(post, accountB));
   });
 
   it('is refused while the post is live nowhere, in any state', async () => {

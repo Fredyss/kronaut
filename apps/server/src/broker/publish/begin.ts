@@ -13,6 +13,7 @@ import type { PublishRunDeps } from './deps.ts';
 import { channelState, fenceRefusal, type LockedPart, lockDestination, lockParts } from './lock.ts';
 import { type Preparing, prepareParts, prepareResend, unprepared } from './prepare.ts';
 import { renderedTexts } from './render.ts';
+import { NOT_SENT_YET } from './write-ahead.ts';
 
 export type RunInput = BrokerInput<'publish.run'>;
 export type RunAnswer = BrokerAnswer<'publish.run'>;
@@ -34,8 +35,10 @@ export interface SentBefore {
 export interface Begun {
   readonly kind: 'begun';
   readonly part: PartRef;
-  // The send a person confirmed to repeat, or null for a part that is known not to be live.
+  // The send a person confirmed to repeat, or null for a part that this schedule may still send.
   readonly resends: string | null;
+  // An earlier send of this schedule was refused without a proof that it isn't live.
+  readonly inDoubt: boolean;
   readonly attemptId: string;
   readonly attemptNo: number;
   readonly content: Content;
@@ -107,7 +110,7 @@ async function markRunning(trx: TenantDb, part: PartRef): Promise<LockedPart> {
     .where('workspace_id', '=', part.workspaceId)
     .where('destination_id', '=', part.destinationId)
     .where('position', '=', part.position)
-    .where('state', '=', 'ready')
+    .where(NOT_SENT_YET)
     .execute();
   const row = (await lockParts(trx, part)).find((one) => one.position === part.position);
   if (row?.run_id !== part.runId) throw new Error('a part to send has no record');
@@ -212,6 +215,7 @@ async function beginIn(
     kind: 'begun',
     part,
     resends: ready.resends,
+    inDoubt: standing === 'retry',
     attemptId: input.attemptId,
     attemptNo: checked.attemptNo,
     content,

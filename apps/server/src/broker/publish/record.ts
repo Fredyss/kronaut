@@ -8,7 +8,7 @@ import { inWorkspace, type NetworkDeps } from '../../broker-steps/network/deps.t
 import { flagAccount, flagApp } from '../../broker-steps/refresh/incidents.ts';
 import { jsonb } from '../../steps/publish/chain.ts';
 import type { Begun, PartRef } from './begin.ts';
-import { partRow, swapInResend } from './write-ahead.ts';
+import { NOT_SENT_YET, partRow, swapInResend } from './write-ahead.ts';
 
 type Db = Pick<NetworkDeps, 'db'>;
 
@@ -42,7 +42,7 @@ export async function saveState(
     const row = partRow(trx, part).set({ provider_state }).where('run_id', '=', part.runId);
     return (
       sendId === null
-        ? row.where('state', '=', 'ready')
+        ? row.where(NOT_SENT_YET)
         : row.where('state', '=', 'open').where('send_id', '=', sendId)
     ).executeTakeFirst();
   });
@@ -66,7 +66,7 @@ export function confirmed(live: Live) {
 function ownRow(trx: TenantDb, part: PartRef, sendId: string | null) {
   const row = partRow(trx, part).where('run_id', '=', part.runId);
   return sendId === null
-    ? row.where('state', '=', 'ready')
+    ? row.where(NOT_SENT_YET)
     : row.where('state', '=', 'open').where('send_id', '=', sendId);
 }
 
@@ -104,33 +104,33 @@ const VERDICT: ByKind<Verdict> = {
   duplicate: () => 'unknown',
 };
 
-// Whatever isn't a clear refusal leaves the part open: it may be live. So does a clear one for a part that was sent
-// more than once.
+// Whatever isn't a clear refusal leaves the part open: it may be live. So does a clear one for a part that was sent more
+// than once, and one that proves nothing about this send or an earlier one of the same schedule.
 export async function saveRefusal(
   trx: TenantDb,
-  part: PartRef,
+  { part, inDoubt }: Pick<Begun, 'part' | 'inDoubt'>,
   sendId: string,
   error: ProviderError,
 ): Promise<void> {
   const verdict = byKind(error, VERDICT);
   if (verdict === 'unknown') return;
   const own = ownRow(trx, part, sendId);
-  const refusal = jsonb(faultOf(error));
+  const fault = faultOf(error);
   if (verdict === 'doubt') {
-    changedOne(await own.set({ refusal }).executeTakeFirst());
+    changedOne(await own.set({ refusal: jsonb(fault) }).executeTakeFirst());
     return;
   }
   const settled_at = sql<Date>`now()`;
   const again = await own
     .where('resent', '=', true)
-    .set({ refusal, send_id: randomUUID(), settled_at })
+    .set({ refusal: jsonb(fault), send_id: randomUUID(), settled_at })
     .executeTakeFirst();
   if (again.numUpdatedRows === 1n) return;
-  changedOne(
-    await ownRow(trx, part, sendId)
-      .set({ state: 'ready', basis: 'refused', refusal, settled_at })
-      .executeTakeFirst(),
-  );
+  const settled =
+    inDoubt || fault.unproven === true
+      ? { refusal: jsonb({ ...fault, unproven: true }), settled_at }
+      : { state: 'ready', basis: 'refused', refusal: jsonb(fault), settled_at };
+  changedOne(await ownRow(trx, part, sendId).set(settled).executeTakeFirst());
 }
 
 export interface FlagTarget {

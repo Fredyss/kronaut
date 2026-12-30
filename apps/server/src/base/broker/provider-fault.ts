@@ -24,6 +24,7 @@ export const ProviderFaultSchema = z.object({
   code: Code.optional(),
   message: Text.optional(),
   retryAt: z.string().max(64).optional(),
+  unproven: z.literal(true).optional(),
 });
 
 export type ProviderFault = z.infer<typeof ProviderFaultSchema>;
@@ -40,6 +41,7 @@ export function faultOf(error: ProviderError): ProviderFault {
     ...(code === undefined ? {} : { code }),
     ...(message === undefined ? {} : { message }),
     ...(error.kind === 'rate_limited' ? { retryAt: error.resetAt.toString() } : {}),
+    ...('unproven' in error && error.unproven === true ? { unproven: true } : {}),
   };
 }
 

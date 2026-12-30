@@ -7,10 +7,10 @@ import type { SendTarget } from '../../records/sends/standing.ts';
 import {
   type Answered,
   LOST,
+  mayHaveSent,
   type NextFacts,
   nextState,
   type SendView,
-  sentByAttempt,
 } from './next-state.ts';
 import type { Plan } from './plan.ts';
 
@@ -21,12 +21,14 @@ const SEND = '01900000-0000-7000-8000-00000000000a';
 const ATTEMPT = '01900000-0000-7000-8000-00000000000b';
 const EARLIER = '01900000-0000-7000-8000-00000000000c';
 const NOT_STARTED: Answered = { kind: 'not_started' };
+const PENDING: Answered = { kind: 'pending', pollAfterMs: 1000 };
 
 const target: SendTarget = {
   social_account_id: 'channel-1',
   provider: 'fake',
   publish_type: 'post',
   content_hash: HASH,
+  frozen_at: null,
   resend_send_id: null,
 };
 
@@ -39,6 +41,7 @@ const facts: NextFacts = {
   asyncGiveUpAfterMs: null,
   counted: true,
   channelBlock: null,
+  cancelRequested: false,
 };
 
 function part(row: Partial<SendRow>): SendRow {
@@ -140,10 +143,13 @@ describe('what the record says without an answer (PUB-01)', () => {
       answer: LOST,
     };
     expect(nextState(view, facts)).toMatchObject(safeRetry);
-    expect(sentByAttempt(view)).toBe(false);
+    expect(nextState(view, { ...facts, cancelRequested: true })).toMatchObject({
+      state: 'unconfirmed',
+    });
+    expect(mayHaveSent(view)).toBe(true);
     const foreign = { ...view, target: { ...target, resend_send_id: EARLIER } };
     expect(nextState(foreign, facts)).toMatchObject({ state: 'verifying' });
-    expect(sentByAttempt(foreign)).toBe(true);
+    expect(mayHaveSent(foreign)).toBe(true);
   });
 
   it('waits for the reset the network named, at most a day', () => {
@@ -253,5 +259,64 @@ describe('an answer never outweighs the record (PUB-01)', () => {
     const settled_at = new Date(NOW.epochMilliseconds - 3_600_000);
     expect(next(confirmed({ settled_at })).liveAt).toEqual(NOW.subtract({ hours: 1 }));
     expect(next(confirmed()).liveAt).toEqual(NOW);
+  });
+});
+
+describe('a part whose refusal needs a recheck', () => {
+  const recheck = open({ refusal: { kind: 'transient', unproven: true } });
+
+  it.each<[string, Answered, Partial<NextFacts>, Partial<Plan>]>([
+    ['is tried again', { kind: 'settled' }, {}, { state: 'retry_wait' }],
+    [
+      'is checked after the last try',
+      { kind: 'settled' },
+      { attemptCount: 6 },
+      { state: 'verifying' },
+    ],
+  ])('%s', (_, answer, given, expected) => {
+    expect(next(recheck, answer, given)).toMatchObject(expected);
+  });
+
+  it.each<[string, Answered, Partial<NextFacts>, Partial<Plan>]>([
+    ['waits for a network that still processes', PENDING, {}, { state: 'retry_wait' }],
+    [
+      'is checked when that takes too long',
+      PENDING,
+      { asyncElapsedMs: 2, asyncGiveUpAfterMs: 1 },
+      { state: 'verifying' },
+    ],
+    ['is tried again after a crash', LOST, {}, { state: 'retry_wait' }],
+    [
+      'is checked after a crash when a cancel was asked for',
+      LOST,
+      { cancelRequested: true },
+      { state: 'verifying' },
+    ],
+    ['is checked after a crash of the last try', LOST, { attemptCount: 6 }, { state: 'verifying' }],
+    [
+      'is checked when it is canceled',
+      { kind: 'refused', reason: 'canceled' },
+      {},
+      { state: 'verifying' },
+    ],
+    [
+      'goes to a person when the app is off',
+      { kind: 'refused', reason: 'app' },
+      {},
+      { state: 'unconfirmed' },
+    ],
+    [
+      'is checked when its content is invalid',
+      { kind: 'invalid', code: 'x' },
+      {},
+      { state: 'verifying' },
+    ],
+  ])('%s, in a later try that sent nothing', (_, answer, given, expected) => {
+    expect(next({ ...recheck, attempt_id: EARLIER }, answer, given)).toMatchObject(expected);
+  });
+
+  it('goes to a person once it is scheduled anew', () => {
+    const scheduled = { ...recheck, frozen_at: new Date(1) };
+    expect(next(scheduled, { kind: 'settled' })).toMatchObject({ state: 'unconfirmed' });
   });
 });
