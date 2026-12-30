@@ -346,7 +346,7 @@ export const integrations_agent_hint_chatgpt = /** @type {(inputs: Integrations_
 };
 
 export const integrations_agent_hint_claude_app = /** @type {(inputs: Integrations_Agent_Hint_Claude_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Add to Claude opens Claude with the name and this address filled in. Check them and add the connector. If Claude asks how to sign in, choose Sign in now. Claude then sends you here to choose what it may do. If the window doesn't open, select Add custom connector on claude.ai/customize/connectors and paste this address. On a Team or Enterprise plan, an owner first adds the connector with this address under Organization settings → Connectors.`)
+	return /** @type {LocalizedString} */ (`Add to Claude opens Claude with the name and this address filled in. Check them and add the connector. If Claude asks how to sign in, choose OAuth or Sign in now, whichever it shows. Claude then sends you here to choose what it may do. If the window doesn't open, go to claude.ai/customize/connectors, select Add, then Add custom connector, and paste this address. On a Team or Enterprise plan, an owner adds the connector with this address under Organization settings → Connectors. Members don't use the button: they find Kronaut among their connectors in Claude and select Connect.`)
 };
 
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {

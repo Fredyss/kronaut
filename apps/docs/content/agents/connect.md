@@ -46,9 +46,11 @@ Use the public address of your Kronaut. A local address or `localhost` is refuse
 
 ### Claude
 
-Under **Connect an agent**, choose **Claude app** and select **Add to Claude**. Claude opens with the name and the address filled in; check them and add the connector. If Claude asks how to sign in, choose **Sign in now**.
+Under **Connect an agent**, choose **Claude app** and select **Add to Claude**. Claude opens with the name and the address filled in; check them and add the connector. If Claude asks how to sign in, choose **OAuth** or **Sign in now**, whichever it shows.
 
-If the window doesn't open, select **Add custom connector** on claude.ai/customize/connectors and paste the address. On a Team or Enterprise plan, an owner first adds the connector with this address under **Organization settings → Connectors**.
+If the window doesn't open, go to claude.ai/customize/connectors, select **Add**, then **Add custom connector**, and paste the address.
+
+On a Team or Enterprise plan, an owner adds the connector with this address under **Organization settings → Connectors**. Members don't use the button: they find Kronaut among their connectors in Claude and select **Connect**.
 
 If Cloudflare Access protects your Kronaut, Claude can sign in only after [the operator opens the sign-in paths](/self-hosting/cloudflare#chat-apps-oauth-sign-in).
 

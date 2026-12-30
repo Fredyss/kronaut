@@ -346,7 +346,7 @@ export const integrations_agent_hint_chatgpt = /** @type {(inputs: Integrations_
 };
 
 export const integrations_agent_hint_claude_app = /** @type {(inputs: Integrations_Agent_Hint_Claude_AppInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Přidat do Claude otevře Claude s vyplněným názvem a touto adresou. Zkontrolujte je a konektor přidejte. Pokud se Claude zeptá na způsob přihlášení, zvolte Sign in now. Claude vás pak pošle sem, abyste zvolili, co smí dělat. Pokud se okno neotevře, na claude.ai/customize/connectors vyberte Add custom connector a vložte tuto adresu. U plánu Team nebo Enterprise musí konektor s touto adresou nejdřív přidat vlastník v Organization settings → Connectors.`)
+	return /** @type {LocalizedString} */ (`Přidat do Claude otevře Claude s vyplněným názvem a touto adresou. Zkontrolujte je a konektor přidejte. Pokud se Claude zeptá na způsob přihlášení, zvolte OAuth nebo Sign in now, podle toho, co nabídne. Claude vás pak pošle sem, abyste zvolili, co smí dělat. Pokud se okno neotevře, přejděte na claude.ai/customize/connectors, vyberte Add, pak Add custom connector a vložte tuto adresu. U plánu Team nebo Enterprise přidá konektor s touto adresou vlastník v Organization settings → Connectors. Členové tlačítko nepoužijí: Kronaut najdou v Claude mezi svými konektory a vyberou Connect.`)
 };
 
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {

@@ -548,7 +548,7 @@ export const integrations_agent_hint_chatgpt = /** @type {((inputs?: Integration
 /**
 * | output |
 * | --- |
-* | "Add to Claude opens Claude with the name and this address filled in. Check them and add the connector. If Claude asks how to sign in, choose Sign in now. Cla..." |
+* | "Add to Claude opens Claude with the name and this address filled in. Check them and add the connector. If Claude asks how to sign in, choose OAuth or Sign in..." |
 *
 * @param {Integrations_Agent_Hint_Claude_AppInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
