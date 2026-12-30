@@ -38,7 +38,7 @@ CREATE FUNCTION pg_temp.grants(r regrole) RETURNS TABLE (relname name, privs tex
                       WHERE a.attrelid = g.oid AND a.attname = 'workspace_id' AND NOT a.attisdropped)
 $$;
 
--- TEN-04: every global table is default-deny; only the grants ADR-0056 lists exist.
+-- TEN-04: every global table is default-deny; only the grants ADR-0056 and ADR-0117 list exist.
 CREATE TEMP TABLE expected_app (relname name, privs text);
 INSERT INTO expected_app VALUES
   ('cron_runs', 'INSERT,SELECT,UPDATE'),
@@ -81,6 +81,7 @@ INSERT INTO expected_operator VALUES
   ('provider_app_incidents', 'SELECT,UPDATE(resolved_at)'),
   ('provider_app_keys', 'DELETE,INSERT,SELECT,UPDATE'),
   ('provider_apps', 'DELETE,INSERT,SELECT,UPDATE'),
+  ('security_events', 'INSERT(detail),INSERT(kind)'),
   ('worker_heartbeats', 'SELECT');
 
 SELECT pg_temp.must('TEN-04 app grant on ' || coalesce(g.relname, e.relname) || ': got ' || coalesce(g.privs, '')
@@ -586,6 +587,16 @@ SELECT pg_temp.must_fail('TEN-07 operator cannot sweep', $$SELECT * FROM sweep_d
 SELECT set_config('app.workspace_id', :B1, false);
 SELECT pg_temp.must_fail('TEN-07 operator cannot read tenant data', $$SELECT * FROM posts$$, '42501');
 SELECT set_config('app.workspace_id', '', false);
+INSERT INTO security_events (kind, detail) VALUES ('cli.provider_app_registered', '{}'), ('cli.signing_key_created', '{}');
+SELECT pg_temp.must_fail('TEN-04 operator cannot write a user command''s event', $$INSERT INTO security_events (kind) VALUES ('cli.second_factor_cleared')$$, '42501');
+SELECT pg_temp.must_fail('TEN-04 operator cannot write another kind of security event', $$INSERT INTO security_events (kind) VALUES ('auth.login')$$, '42501');
+SELECT pg_temp.must_fail('TEN-04 operator cannot write an event about a person', $$INSERT INTO security_events (kind, user_id) VALUES ('cli.signing_key_x', gen_random_uuid())$$, '42501');
+SELECT pg_temp.must_fail('TEN-04 operator cannot write an event with an address', $$INSERT INTO security_events (kind, ip_prefix) VALUES ('cli.signing_key_x', '192.0.2.0/24')$$, '42501');
+SELECT pg_temp.must_fail('TEN-04 operator cannot choose an event''s id', $$INSERT INTO security_events (kind, id) VALUES ('cli.signing_key_x', gen_random_uuid())$$, '42501');
+SELECT pg_temp.must_fail('TEN-04 operator cannot date an event', $$INSERT INTO security_events (kind, occurred_at) VALUES ('cli.signing_key_x', now())$$, '42501');
+SELECT pg_temp.must_fail('TEN-04 operator cannot read security events', $$SELECT kind FROM security_events$$, '42501');
+SELECT pg_temp.must_fail('TEN-04 operator cannot rewrite security events', $$UPDATE security_events SET kind = 'cli.x'$$, '42501');
+SELECT pg_temp.must_fail('TEN-04 operator cannot delete security events', $$DELETE FROM security_events$$, '42501');
 SELECT instance_pause();
 SELECT pg_temp.must('TEN-07 operator pause keeps the original reason',
   (SELECT paused_reason FROM instance_state) = 'instance_id_mismatch');

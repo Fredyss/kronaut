@@ -5,6 +5,7 @@ import { CONNECT_TTL_SECONDS } from '../../base/broker/channel-actions.ts';
 import { cliRegistration } from '../../base/providers/registration.ts';
 import { createSigningKey } from '../../infrastructure/credentials/signing-keys.ts';
 import { CommandError } from './errors.ts';
+import { writeOperatorEvent } from './operator-events.ts';
 import { refuseBesideActive, serverApps } from './provider-app-choice.ts';
 import {
   type AppSecrets,
@@ -55,21 +56,31 @@ async function insertKey(
       status,
     })
     .execute();
+  await writeOperatorEvent(trx, 'cli.signing_key_created', app.id, { kid: key.kid, status });
   return key.kid;
 }
 
-async function setKeyActive(trx: TenantDb, keyId: string): Promise<void> {
+async function setKeyActive(
+  trx: TenantDb,
+  appId: string,
+  key: { readonly id: string; readonly kid: string },
+  retiredKid: string | null,
+): Promise<void> {
   await trx
     .updateTable('provider_app_keys')
     .set({ status: 'active', updated_at: sql<Date>`now()` })
-    .where('id', '=', keyId)
+    .where('id', '=', key.id)
     .execute();
+  await writeOperatorEvent(trx, 'cli.signing_key_activated', appId, {
+    kid: key.kid,
+    retired_kid: retiredKid,
+  });
 }
 
 async function addedActiveKey(trx: TenantDb, keyring: Keyring, app: KeyedApp): Promise<boolean> {
   const keys = await trx
     .selectFrom('provider_app_keys')
-    .select(['id', 'status'])
+    .select(['id', 'kid', 'status'])
     .where('provider_app_id', '=', app.id)
     .orderBy('created_at', 'desc')
     .orderBy('id', 'desc')
@@ -78,7 +89,7 @@ async function addedActiveKey(trx: TenantDb, keyring: Keyring, app: KeyedApp): P
   if (keys.some((key) => key.status === 'active')) return false;
   const next = keys.find((key) => key.status === 'next');
   if (next === undefined) await insertKey(trx, keyring, app, 'active');
-  else await setKeyActive(trx, next.id);
+  else await setKeyActive(trx, app.id, next, null);
   return true;
 }
 
@@ -103,6 +114,8 @@ export async function registerMetadataApp(
     const keyAdded = await addedActiveKey(trx, deps.keyring, { id: existing.id, provider });
     if (existing.status === 'active' && !keyAdded) refuseExisting(existing, provider);
     await restoreApp(trx, existing.id, {});
+    if (existing.status !== 'active')
+      await writeOperatorEvent(trx, 'cli.provider_app_restored', existing.id, { provider });
     return existing.id;
   });
   deps.logger.info({ providerAppId: id, provider }, 'provider app registered');
@@ -176,13 +189,14 @@ export async function activateKey(
     if (status !== 'next') {
       throw new CommandError((m) => m.key_not_next({ status }));
     }
-    await trx
+    const retired = await trx
       .updateTable('provider_app_keys')
       .set({ status: 'retiring', updated_at: sql<Date>`now()` })
       .where('provider_app_id', '=', appId)
       .where('status', '=', 'active')
-      .execute();
-    await setKeyActive(trx, key.id);
+      .returning('kid')
+      .executeTakeFirst();
+    await setKeyActive(trx, appId, { id: key.id, kid }, retired?.kid ?? null);
   });
   deps.logger.info({ providerAppId: appId, kid }, 'signing key activated');
 }
@@ -214,6 +228,7 @@ export async function deleteKey(
         throw new CommandError((m) => m.key_recently_retired({ kid, count }));
       }
       await trx.deleteFrom('provider_app_keys').where('id', '=', key.id).execute();
+      await writeOperatorEvent(trx, 'cli.signing_key_deleted', appId, { kid });
     });
   } catch (err) {
     if (foreignKeyViolation(err)) {
@@ -262,6 +277,10 @@ export async function setReviewState(
       .returning('id')
       .executeTakeFirst();
     if (row === undefined) throw new CommandError((m) => m.provider_app_missing({ provider }));
+    await writeOperatorEvent(trx, 'cli.provider_app_review_set', row.id, {
+      provider,
+      review_state: state,
+    });
     return row.id;
   });
   deps.logger.info(
