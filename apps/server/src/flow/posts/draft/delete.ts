@@ -40,7 +40,7 @@ const postDeleteRoute = defineRoute({
   idempotency: true,
   summary: 'Delete a post',
   description:
-    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.',
+    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. A deleted post cannot be brought back, and its data is erased for good after 30 days. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.',
   tags: ['posts'],
 });
 
