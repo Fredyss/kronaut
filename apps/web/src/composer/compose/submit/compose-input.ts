@@ -53,4 +53,5 @@ export interface ComposeInput {
   readonly request: { readonly note: string } | null;
   readonly tags: readonly string[];
   readonly consent?: ReadonlyMap<string, TiktokConsent>;
+  readonly acknowledgeDuplicate?: boolean;
 }

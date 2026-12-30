@@ -1,27 +1,19 @@
-import { toDate } from '@kronaut/core';
 import type { SweepRow, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { lockPost, SYSTEM } from '../../access/post-access/lock.ts';
-import {
-  enqueuePublish,
-  enqueueVerify,
-  ensurePublishJob,
-  ensureVerifyJob,
-} from '../../infrastructure/jobs/destination-jobs.ts';
+import { ensurePublishJob, ensureVerifyJob } from '../../infrastructure/jobs/destination-jobs.ts';
+import { firstPullHours } from '../../records/analytics/seed.ts';
+import { selectSends } from '../../records/sends/read.ts';
+import { applyPlan } from './apply.ts';
 import { stopReason } from './cancel.ts';
 import { currentItem, hasLateLimit, selectItems } from './chain.ts';
-import { failedReason, failLaterItem, failUnsentItem, laterItem } from './chain-step.ts';
-import { firstCheckAt, retry } from './plan.ts';
+import { LOST, nextState, type SendView, sentByAttempt } from './next-state.ts';
+import type { Plan } from './plan.ts';
 import type { PublishDeps } from './task.ts';
-import {
-  auditTransition,
-  type DestinationRef,
-  holdAfterRestore,
-  transition,
-} from './transition.ts';
+import { type DestinationRef, holdAfterRestore } from './transition.ts';
 
-export type SweepDeps = Pick<PublishDeps, 'db' | 'logger' | 'now' | 'randomInt'>;
+export type SweepDeps = Pick<PublishDeps, 'db' | 'logger' | 'now' | 'providers' | 'randomInt'>;
 
 const SWEEP_LIMIT = 500;
 const WAITING = ['scheduled', 'retry_wait'];
@@ -42,6 +34,10 @@ async function lockDestination(trx: TenantDb, row: SweepRow) {
       'state',
       'version',
       'social_account_id',
+      'provider',
+      'publish_type',
+      'content_hash',
+      'resend_send_id',
       'frozen_post_version',
       'attempt_count',
       'deadline_at',
@@ -132,113 +128,85 @@ export async function sweepDue(deps: SweepDeps): Promise<string> {
   return `quarantined=${quarantined} enqueued=${enqueued}`;
 }
 
-async function reapSent(deps: SweepDeps, trx: TenantDb, ref: DestinationRef): Promise<'verifying'> {
-  const { workspaceId, id } = ref;
-  const runAt = firstCheckAt(deps.now(), deps.randomInt);
-  await transition(trx, ref, {
-    state: 'verifying',
-    reason: 'interrupted_after_send',
-    set: { lease_until: null, run_at: toDate(runAt) },
-  });
-  await enqueueVerify(trx, { workspaceId, id }, runAt);
-  return 'verifying';
-}
+type Reaped = 'retry' | 'verifying' | 'published' | 'failed' | 'canceled' | 'held';
 
-async function reap(
-  deps: SweepDeps,
-  trx: TenantDb,
-  { ref, dest }: Locked,
-): Promise<'retry' | 'verifying' | 'failed' | 'canceled' | 'held' | undefined> {
-  if (dest.state !== 'publishing' || dest.expired !== true || dest.paused === true) {
-    return undefined;
-  }
-  if (dest.claimed_attempt_id === null || dest.deadline_at === null) {
-    throw new Error('a publishing destination has no claimed attempt or deadline');
-  }
-  const { workspaceId, id } = ref;
-  const attemptId = dest.claimed_attempt_id;
-  const attempt = await trx
-    .selectFrom('publish_attempts')
-    .select(['public_send_at', 'finished_at'])
-    .where('workspace_id', '=', workspaceId)
-    .where('id', '=', attemptId)
-    .executeTakeFirst();
-  const sent = (attempt?.public_send_at ?? null) !== null;
-  if (sent) return await reapSent(deps, trx, ref);
-  if (attempt !== undefined && attempt.finished_at === null) {
-    await trx
-      .updateTable('publish_attempts')
-      .set({ outcome: 'interrupted', finished_at: sql<Date>`now()` })
-      .where('workspace_id', '=', workspaceId)
-      .where('id', '=', attemptId)
-      .where('finished_at', 'is', null)
-      .execute();
-  }
+const REAPED: Partial<Record<Plan['state'], Reaped>> = {
+  retry_wait: 'retry',
+  verifying: 'verifying',
+  published: 'published',
+  canceled: 'canceled',
+};
 
-  if (dest.restore_held) {
-    await holdAfterRestore(trx, ref, attemptId);
-    return 'held';
-  }
-  if (dest.cancel_requested_at !== null) {
-    const change = { state: 'canceled', reason: await stopReason(trx, workspaceId) } as const;
-    await transition(trx, ref, { ...change, set: { lease_until: null } });
-    await trx
-      .updateTable('destination_items')
-      .where('workspace_id', '=', workspaceId)
-      .where('destination_id', '=', id)
-      .set({ state: 'skipped' })
-      .where('state', '=', 'pending')
-      .execute();
-    await auditTransition(trx, ref, change, attemptId);
-    return 'canceled';
-  }
-
-  return await reapUnsent(deps, trx, { ref, dest }, attemptId);
-}
-
-async function reapUnsent(
+async function planOf(
   deps: SweepDeps,
   trx: TenantDb,
   { ref, dest }: Locked,
   attemptId: string,
-): Promise<'retry' | 'failed'> {
-  const { workspaceId, id } = ref;
-  const items = await selectItems(trx, { workspaceId, id });
-  const later = laterItem(currentItem(items));
+): Promise<{ readonly plan: Plan; readonly sent: boolean }> {
+  const job = { workspaceId: ref.workspaceId, id: ref.id };
+  const items = await selectItems(trx, job);
+  const part = await selectSends(trx, { workspaceId: ref.workspaceId, destinationId: ref.id })
+    .where('position', '=', currentItem(items)?.position ?? 0)
+    .executeTakeFirst();
+  const view: SendView = { part, target: dest, attemptId, answer: LOST };
   const deadline =
     dest.deadline_at === null || !hasLateLimit(items) ? null : dest.deadline_at.getTime();
-  const retried = retry('interrupted_safe', 'interrupted', {
-    afterPublic: false,
+  const plan = nextState(view, {
     attemptCount: dest.attempt_count,
+    counted: true,
     deadlineAt: deadline === null ? null : Temporal.Instant.fromEpochMilliseconds(deadline),
     now: deps.now(),
     random: deps.randomInt,
     asyncElapsedMs: null,
     asyncGiveUpAfterMs: null,
+    channelBlock: null,
   });
-  const planned =
-    retried.state === 'failed'
-      ? { ...retried, reason: failedReason(retried.reason, later) }
-      : retried;
-  await transition(trx, ref, {
-    state: planned.state,
-    reason: planned.reason,
-    set: {
-      lease_until: null,
-      ...(planned.runAt === undefined ? {} : { run_at: toDate(planned.runAt) }),
-    },
-  });
-  if (planned.state === 'retry_wait' && planned.runAt !== undefined) {
-    await enqueuePublish(trx, { workspaceId, id }, planned.runAt);
-    return 'retry';
+  return { plan, sent: sentByAttempt(view) };
+}
+
+// A part that may be live keeps its attempt open, so that a worker which is only slow can still close it.
+async function closeAttempt(trx: TenantDb, ref: DestinationRef, attemptId: string, plan: Plan) {
+  if (plan.state === 'verifying') return;
+  await trx
+    .updateTable('publish_attempts')
+    .set({ outcome: plan.outcome, finished_at: sql<Date>`now()` })
+    .where('workspace_id', '=', ref.workspaceId)
+    .where('id', '=', attemptId)
+    .where('finished_at', 'is', null)
+    .execute();
+}
+
+async function reap(deps: SweepDeps, trx: TenantDb, locked: Locked): Promise<Reaped | undefined> {
+  const { ref, dest } = locked;
+  if (dest.state !== 'publishing' || dest.expired !== true || dest.paused === true) {
+    return undefined;
   }
-  if (later === undefined) {
-    await failUnsentItem(trx, { workspaceId, id });
-  } else {
-    await failLaterItem(trx, { workspaceId, id }, later);
+  const attemptId = dest.claimed_attempt_id;
+  if (attemptId === null || dest.deadline_at === null) {
+    throw new Error('a publishing destination has no claimed attempt or deadline');
   }
-  await auditTransition(trx, ref, planned, attemptId);
-  return 'failed';
+  const { plan, sent } = await planOf(deps, trx, locked, attemptId);
+  await closeAttempt(trx, ref, attemptId, plan);
+  if (!sent && dest.restore_held) {
+    await holdAfterRestore(trx, ref, attemptId);
+    return 'held';
+  }
+  const stops = !sent && dest.cancel_requested_at !== null;
+  const manifest = deps.providers.get(dest.provider)?.manifest;
+  const context = {
+    job: { workspaceId: ref.workspaceId, id: ref.id },
+    attemptId,
+    firstPullHours: manifest === undefined ? null : firstPullHours(manifest, dest.publish_type),
+  };
+  const applied: Plan = stops
+    ? {
+        state: 'canceled',
+        reason: await stopReason(trx, ref.workspaceId),
+        outcome: plan.outcome,
+      }
+    : plan;
+  await applyPlan(trx, context, ref, applied);
+  return REAPED[applied.state] ?? 'failed';
 }
 
 export async function reapLeases(deps: SweepDeps): Promise<string> {
@@ -247,7 +215,7 @@ export async function reapLeases(deps: SweepDeps): Promise<string> {
     reap(deps, trx, locked),
   );
   const count = (kind: string) => reaped.filter((result) => result === kind).length;
-  return `retry=${count('retry')} verifying=${count('verifying')} failed=${count('failed')} canceled=${count('canceled')} held=${count('held')}`;
+  return `retry=${count('retry')} verifying=${count('verifying')} published=${count('published')} failed=${count('failed')} canceled=${count('canceled')} held=${count('held')}`;
 }
 
 export async function reconcile(deps: SweepDeps): Promise<string> {

@@ -136,6 +136,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Destination_State_VerifyingInputs */
 /** @typedef {{}} Dialog_CloseInputs */
 /** @typedef {{}} DismissInputs */
+/** @typedef {{}} Duplicate_AckInputs */
+/** @typedef {{}} Duplicate_BodyInputs */
+/** @typedef {{}} Duplicate_ConfirmInputs */
+/** @typedef {{}} Duplicate_TitleInputs */
 /** @typedef {{}} Error_Approval_RequiredInputs */
 /** @typedef {{}} Error_ChangedInputs */
 /** @typedef {{}} Error_Destination_LiveInputs */
@@ -2503,6 +2507,66 @@ export const dismiss = /** @type {((inputs?: DismissInputs, options?: { locale?:
 	if (locale === "sk") return __sk.dismiss(inputs)
 	if (locale === "cs") return __cs.dismiss(inputs)
 	return __en.dismiss(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This may post twice" |
+*
+* @param {Duplicate_AckInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const duplicate_ack = /** @type {((inputs?: Duplicate_AckInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Duplicate_AckInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.duplicate_ack(inputs)
+	if (locale === "cs") return __cs.duplicate_ack(inputs)
+	return __en.duplicate_ack(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network may have received it. Sending it again could publish it twice." |
+*
+* @param {Duplicate_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const duplicate_body = /** @type {((inputs?: Duplicate_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Duplicate_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.duplicate_body(inputs)
+	if (locale === "cs") return __cs.duplicate_body(inputs)
+	return __en.duplicate_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Send again anyway" |
+*
+* @param {Duplicate_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const duplicate_confirm = /** @type {((inputs?: Duplicate_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Duplicate_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.duplicate_confirm(inputs)
+	if (locale === "cs") return __cs.duplicate_confirm(inputs)
+	return __en.duplicate_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It may already be live" |
+*
+* @param {Duplicate_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const duplicate_title = /** @type {((inputs?: Duplicate_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Duplicate_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.duplicate_title(inputs)
+	if (locale === "cs") return __cs.duplicate_title(inputs)
+	return __en.duplicate_title(inputs)
 });
 /**
 * | output |

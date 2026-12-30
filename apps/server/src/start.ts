@@ -44,8 +44,7 @@ import { JOBS } from './infrastructure/jobs/jobs.ts';
 import { notRunning, type Running, stopAll } from './infrastructure/jobs/running.ts';
 import { type EmailDeps, emailDeps, mailerFor } from './records/notifications/email.ts';
 import { workspaceNoticeTask } from './records/notifications/workspace-notice.ts';
-import { SHORTENER_EGRESS } from './records/short-links/api.ts';
-import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
+import { shortLinksTask } from './steps/publish/short-links-task.ts';
 import { publishDeps, publishTask } from './steps/publish/task.ts';
 import { verifyTask } from './steps/publish/verify/verify.ts';
 
@@ -123,26 +122,23 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
 }
 
 async function startWorker(boot: Boot): Promise<void> {
-  const { config, options, db, clock, providers, keyring, state } = boot;
+  const { config, options, db, clock, providers, state } = boot;
   const { logger } = options;
   const store = createLocalStore(join(config.dataDir, 'media'));
   const staging = stagingIn(config.dataDir);
   const publishing = publishDeps({
     db,
+    broker: boot.broker,
     providers,
-    keyring,
     media: createMediaAccess({
       db,
-      store,
       signingKey: deriveMediaSigningKey(config.secret),
       mediaBaseUrl: config.mediaUrl,
       clock,
     }),
     logger,
     workerId: config.workerId,
-    publicBaseUrl: config.publicUrl.origin,
     now: clock,
-    shortLinks: { http: createHttpClient(SHORTENER_EGRESS) },
   });
   const email = emailDeps(config, db, logger);
   state.mailer = email?.mailer ?? null;

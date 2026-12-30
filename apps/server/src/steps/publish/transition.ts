@@ -55,9 +55,10 @@ export async function transition(
   ref: DestinationRef,
   { state, reason, set = {} }: TransitionTo,
 ): Promise<void> {
+  const ended = state === 'canceled' || state === 'draft' ? { resend_send_id: null } : {};
   const result = await trx
     .updateTable('post_destinations')
-    .set({ ...set, state, state_reason: reason, version: ref.version + 1 })
+    .set({ ...set, ...ended, state, state_reason: reason, version: ref.version + 1 })
     .where('workspace_id', '=', ref.workspaceId)
     .where('id', '=', ref.id)
     .where('version', '=', ref.version)
@@ -193,6 +194,6 @@ export async function holdAfterRestore(
   attemptId: string | null = null,
 ): Promise<void> {
   const held = { state: 'blocked', reason: 'restore_quarantine' } as const;
-  await transition(trx, ref, { ...held, set: { lease_until: null } });
+  await transition(trx, ref, { ...held, set: { lease_until: null, resend_send_id: null } });
   await auditTransition(trx, ref, held, attemptId);
 }

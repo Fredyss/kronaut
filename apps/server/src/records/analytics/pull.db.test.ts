@@ -4,7 +4,7 @@ import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { askBroker } from '../../base/broker/ask.ts';
 import type { BrokerClient } from '../../base/broker/client.ts';
-import { insertAccount, workspaceId } from '../../flow/posts/testing.ts';
+import { insertAccount, owner, SYSTEM, workspaceId } from '../../flow/posts/testing.ts';
 import {
   analyticsBroker,
   analyticsCalls,
@@ -23,6 +23,7 @@ import {
 } from './testing.ts';
 
 const CREDITS: ProviderError = { kind: 'permanent', code: 'credits_depleted' };
+const day = Temporal.Instant.from('2027-06-01T10:00:00Z');
 let test: TestDatabase;
 
 beforeAll(async () => {
@@ -97,8 +98,6 @@ describe('a provider pull schedule', () => {
 });
 
 describe('a provider follower cadence', () => {
-  const day = Temporal.Instant.from('2027-06-01T10:00:00Z');
-
   it('reads the follower count once every 7 days', async () => {
     await insertAccount('weekly');
     const calls = () => followerCalls.get('fake-weekly') ?? 0;
@@ -150,5 +149,24 @@ describe('numbers through the broker', () => {
       posts: [{ destinationId: mine.destinationId, read: { metrics: { likes: 1 } } }],
     });
     expect(await ask(crypto.randomUUID(), mine.channel)).toEqual({ kind: 'skipped' });
+  });
+
+  it('waits while the app is switched off, and reads the followers once it is back', async () => {
+    await insertAccount('app-off');
+    const calls = () => followerCalls.get('fake-app-off') ?? 0;
+    const later = day.add({ hours: 60 * 24 });
+    const setApps = (from: string, to: string) =>
+      owner.withActor(SYSTEM, (trx) =>
+        trx.updateTable('provider_apps').set({ status: to }).where('status', '=', from).execute(),
+      );
+    await setApps('active', 'disabled');
+    try {
+      await pullAt(later);
+    } finally {
+      await setApps('disabled', 'active');
+    }
+    expect(calls()).toBe(0);
+    await pullAt(later.add({ hours: 2 }));
+    expect(calls()).toBe(1);
   });
 });

@@ -9,6 +9,7 @@ CREATE TABLE destination_sends (
   workspace_id uuid NOT NULL REFERENCES workspaces ON DELETE CASCADE,
   destination_id uuid NOT NULL,
   position smallint NOT NULL CHECK (position BETWEEN 0 AND 99),
+  role text NOT NULL CHECK (role IN ('main','thread','comment')),
   social_account_id uuid NOT NULL,
   provider text NOT NULL,
   publish_type text NOT NULL,
@@ -28,6 +29,7 @@ CREATE TABLE destination_sends (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (workspace_id, destination_id, position),
+  CONSTRAINT ck_send_role CHECK ((position = 0) = (role = 'main')),
   CONSTRAINT ck_send_basis CHECK ((state = 'ready') = (basis IS NOT NULL)),
   CONSTRAINT ck_send_open CHECK (state <> 'open' OR (send_id IS NOT NULL AND opened_at IS NOT NULL)),
   CONSTRAINT ck_send_confirmed CHECK (state <> 'confirmed' OR remote_id IS NOT NULL),
@@ -82,7 +84,7 @@ $$;
 
 -- An attempt without a position belongs to the main post. A part that an edit took away may still have attempts.
 CREATE TEMP TABLE parts ON COMMIT DROP AS
-SELECT d.workspace_id, d.id AS destination_id, p.position, i.state AS item_state, d.state AS dest_state,
+SELECT d.workspace_id, d.id AS destination_id, p.position, i.role, i.state AS item_state, d.state AS dest_state,
        d.state_reason, d.post_id, d.social_account_id, d.provider, d.publish_type, d.frozen_post_version, d.frozen_at,
        d.published_at, d.provider_state,
        CASE WHEN p.position = 0 THEN coalesce(i.remote_id, d.remote_id) ELSE i.remote_id END AS remote_id,
@@ -134,10 +136,11 @@ SELECT p.*, s.id AS attempt_id, s.post_version AS sent_version, s.public_send_at
   LEFT JOIN sent s ON s.workspace_id = p.workspace_id AND s.destination_id = p.destination_id
                   AND s.position = p.position AND s.back = 1;
 
-INSERT INTO destination_sends (workspace_id, destination_id, position, social_account_id, provider, publish_type,
+INSERT INTO destination_sends (workspace_id, destination_id, position, role, social_account_id, provider, publish_type,
   settings, media, content_hash, frozen_at, rendered_text, rendered_sha256, provider_state, state, basis, refusal,
   resent, send_id, attempt_id, opened_at, settled_at, remote_id, remote_url, anchor)
-SELECT j.workspace_id, j.destination_id, j.position, j.social_account_id, j.provider, j.publish_type,
+SELECT j.workspace_id, j.destination_id, j.position,
+       coalesce(j.role, CASE WHEN j.position = 0 THEN 'main' ELSE 'thread' END), j.social_account_id, j.provider, j.publish_type,
        shown.destination -> 'settings',
        CASE WHEN shown.variant IS NOT NULL THEN pg_temp.media_refs(shown.variant -> 'items', j.position) END,
        h.content_hash, CASE WHEN of.version = j.frozen_post_version THEN j.frozen_at END,
@@ -183,11 +186,11 @@ GRANT INSERT (workspace_id, id, destination_id, attempt_no, kind, worker_id, pos
   outcome, counted, item_position, http_status, provider_request_id, error_code, error_message, retry_after, remote_id,
   remote_url, anchor), UPDATE (finished_at, outcome, counted, item_position, http_status, provider_request_id,
   error_code, error_message, retry_after, remote_id, remote_url, anchor) ON publish_attempts TO kronaut_app;
-GRANT SELECT (workspace_id, destination_id, position, social_account_id, provider, publish_type, settings, media,
+GRANT SELECT (workspace_id, destination_id, position, role, social_account_id, provider, publish_type, settings, media,
   content_hash, frozen_at, rendered_text, rendered_sha256, state, basis, refusal, resent, run_id, send_id, attempt_id,
   opened_at, settled_at, remote_id, remote_url, anchor, created_at, updated_at) ON destination_sends TO kronaut_app;
 
-GRANT SELECT, INSERT, UPDATE (social_account_id, provider, publish_type, settings, media, content_hash, frozen_at,
+GRANT SELECT, INSERT, DELETE, UPDATE (role, social_account_id, provider, publish_type, settings, media, content_hash, frozen_at,
   rendered_text, rendered_sha256, provider_state, state, basis, refusal, resent, run_id, send_id, attempt_id, opened_at,
   settled_at, remote_id, remote_url, anchor) ON destination_sends TO kronaut_broker;
 GRANT SELECT, INSERT, DELETE, UPDATE (provider_state, run_id) ON destination_resends TO kronaut_broker;
@@ -196,6 +199,7 @@ GRANT SELECT, UPDATE (state, send_started_at) ON destination_items TO kronaut_br
 GRANT SELECT (workspace_id, id, deleted_at), UPDATE (updated_at) ON posts TO kronaut_broker;
 GRANT UPDATE (updated_at) ON post_destinations TO kronaut_broker;
 GRANT SELECT ON instance_state TO kronaut_broker;
+GRANT SELECT (workspace_id, id, storage_key, state, original_purged_at) ON media_assets TO kronaut_broker;
 
 -- A confirmed re-send may have gone out after the backup was made (ADR-0108).
 CREATE FUNCTION restore_end_resends()

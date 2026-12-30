@@ -19,6 +19,7 @@ import {
   TZ,
   workspaceId,
 } from '../../flow/posts/testing.ts';
+import { insertSends } from '../../records/sends/testing.ts';
 import { act, auditsOf, destinationRow, type InState, ok, postIn } from './testing.ts';
 
 let test: TestDatabase;
@@ -37,8 +38,8 @@ function seedItems(
   target: InState,
   states: readonly ('confirmed' | 'failed' | 'sending' | 'pending')[],
 ) {
-  return owner.withActor(SYSTEM, (trx) =>
-    trx
+  return owner.withActor(SYSTEM, async (trx) => {
+    await trx
       .insertInto('destination_items')
       .values(
         states.map((state, position) => ({
@@ -53,8 +54,9 @@ function seedItems(
           remote_id: state === 'confirmed' ? `r-${position}` : null,
         })),
       )
-      .execute(),
-  );
+      .execute();
+    await insertSends(trx, target.destinationId, states);
+  });
 }
 
 function itemsOf(target: InState) {

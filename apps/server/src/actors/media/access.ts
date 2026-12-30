@@ -1,20 +1,13 @@
 import type { Database } from '@kronaut/db';
-import {
-  MEDIA_URL_MAX_TTL_SECONDS,
-  type MediaStore,
-  readObject,
-  signMediaPath,
-} from '@kronaut/media';
+import { MEDIA_URL_MAX_TTL_SECONDS, signMediaPath } from '@kronaut/media';
 import type { Temporal } from 'temporal-polyfill';
 
 export interface MediaAccess {
   signedUrl(workspaceId: string, assetId: string, ttlSeconds: number): Promise<string>;
-  read(workspaceId: string, assetId: string): Promise<Uint8Array>;
 }
 
 export interface MediaAccessDeps {
   readonly db: Database;
-  readonly store: MediaStore;
   readonly signingKey: Uint8Array;
   readonly mediaBaseUrl: URL;
   readonly clock: () => Temporal.Instant;
@@ -70,10 +63,6 @@ export function createMediaAccess(deps: MediaAccessDeps): MediaAccess {
     async signedUrl(workspaceId, assetId, ttlSeconds) {
       assertTtl(ttlSeconds);
       return signer.sign(await readyKey(workspaceId, assetId), ttlSeconds);
-    },
-
-    async read(workspaceId, assetId) {
-      return await readObject(deps.store, await readyKey(workspaceId, assetId));
     },
   };
 }

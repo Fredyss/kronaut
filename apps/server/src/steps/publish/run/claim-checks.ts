@@ -12,33 +12,19 @@ import {
 import { withinRestWindow } from '../../../policy/approval-policy/scheduling-permission/rest-window.ts';
 import { readFrozen } from '../../../records/frozen-content/read.ts';
 import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
+import { accountBlockOf } from '../account-block.ts';
 import { currentLaterItem, failedReason, failLaterItem, failRefusedItem } from '../chain-step.ts';
-import { prepareInput, type Ready } from '../input.ts';
+import { type Checked, checkInput } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
 import { endDestinationCover } from '../standing-cover.ts';
 import { skipOpenItems } from '../stop-waiting.ts';
 import { auditTransition, type DestinationUpdate, transition } from '../transition.ts';
 import type { ClaimResult, ClaimScope } from './claim.ts';
 
-const ACCOUNT_BLOCKS: Readonly<Record<string, StateReason>> = {
-  needs_reauth: 'account_needs_reauth',
-  disconnected: 'account_disconnected',
-  disabled: 'account_disabled',
-};
-
 function selectAccount(trx: TenantDb, workspaceId: string, socialAccountId: string) {
   return trx
     .selectFrom('social_accounts')
-    .select([
-      'id',
-      'status',
-      'provider_app_id',
-      'provider_account_id',
-      'handle',
-      'capabilities',
-      'brand_id',
-      'location_id',
-    ])
+    .select(['id', 'status', 'provider_app_id', 'capabilities', 'brand_id', 'location_id'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', socialAccountId)
     .executeTakeFirstOrThrow();
@@ -54,7 +40,7 @@ export interface Access {
 export interface Inputs {
   readonly kind: 'inputs';
   readonly entry: ProviderEntry;
-  readonly prepared: Ready;
+  readonly checked: Checked;
   readonly resolved: ResolvedDestination;
   readonly consent: unknown;
 }
@@ -75,8 +61,7 @@ async function settle(
   const reason = failedReason(planned, later);
   await transition(trx, scope.ref, { state, reason, set });
   if (later !== undefined) await failLaterItem(trx, job, later);
-  else if (state === 'failed' || state === 'blocked')
-    await failRefusedItem(trx, job, dest.state_reason);
+  else if (state === 'failed' || state === 'blocked') await failRefusedItem(trx, job);
   await auditTransition(trx, scope.ref, { state, reason }, null);
   return { kind: 'settled', state };
 }
@@ -108,7 +93,6 @@ async function voidStanding(scope: ClaimScope, standingId: string): Promise<Clai
     ref: scope.ref,
     provider: dest.provider,
     standingId,
-    waited: dest.state_reason,
   };
   const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed, attemptId: null } as const;
   return { kind: 'settled', state: await endDestinationCover(trx, destination, cause) };
@@ -133,8 +117,8 @@ export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Acce
   if (pastRestWindow(scope)) return settle(scope, 'blocked', 'policy_denied');
 
   const account = await selectAccount(trx, job.workspaceId, dest.social_account_id);
-  const accountBlock = ACCOUNT_BLOCKS[account.status];
-  if (accountBlock !== undefined) return settle(scope, 'blocked', accountBlock);
+  const accountBlock = accountBlockOf(account.status);
+  if (accountBlock !== null) return settle(scope, 'blocked', accountBlock);
   const providerApp = await trx
     .selectFrom('provider_apps')
     .select('status')
@@ -211,15 +195,13 @@ export async function checkContent(
   if (frozen === undefined || cover.kind === 'unproven') return fail(scope, 'snapshot_invalid');
   if (entry === undefined) return fail(scope, 'provider_unavailable');
   const { resolved } = frozen;
-  const prepared = await prepareInput(deps, trx, {
-    workspaceId: job.workspaceId,
+  const checked = checkInput({
     publishType: dest.publish_type,
-    account,
+    capabilities: account.capabilities,
     entry,
     resolved,
     acked: new Set(dest.preflight_acked_codes),
   });
-  if (prepared.kind === 'fail') return fail(scope, prepared.code, prepared.message);
-  if (prepared.kind === 'no_credential') return settle(scope, 'blocked', 'account_needs_reauth');
-  return { kind: 'inputs', entry, prepared, resolved, consent: cover.consent };
+  if (checked.kind === 'fail') return fail(scope, 'preflight_invalid', checked.issue);
+  return { kind: 'inputs', entry, checked, resolved, consent: cover.consent };
 }

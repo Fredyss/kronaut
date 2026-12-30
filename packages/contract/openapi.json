@@ -26646,7 +26646,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/reschedule": {
       "post": {
-        "description": "Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden.",
+        "description": "Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. A destination with a part that may already be live is sent again only with acknowledgeDuplicate from a session (422 duplicate_risk without it); an API key sending that field is 403 forbidden. Moving only the time keeps the acknowledgement a person gave.",
         "operationId": "posts.reschedule",
         "parameters": [
           {
@@ -26681,6 +26681,9 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "acknowledgeDuplicate": {
+                    "type": "boolean"
+                  },
                   "acknowledgedCodes": {
                     "items": {
                       "pattern": "^[a-z_]{1,64}$",
@@ -27312,7 +27315,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/schedule": {
       "post": {
-        "description": "Freezes every draft destination and schedules it, at a local time in a time zone, as soon as possible, or at the next free slot of each destination's channel queue (422 queue_empty or queue_full names the channel). With repeat (instant only) the post becomes occurrence 1 of a series that starts at that local time (422 invalid_repeat; 409 when the post is already in a series). A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden.",
+        "description": "Freezes every draft destination and schedules it, at a local time in a time zone, as soon as possible, or at the next free slot of each destination's channel queue (422 queue_empty or queue_full names the channel). With repeat (instant only) the post becomes occurrence 1 of a series that starts at that local time (422 invalid_repeat; 409 when the post is already in a series). A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. A destination with a part that may already be live is sent again only with acknowledgeDuplicate from a session (422 duplicate_risk without it); an API key sending that field is 403 forbidden.",
         "operationId": "posts.schedule",
         "parameters": [
           {
@@ -27349,6 +27352,9 @@
                 "oneOf": [
                   {
                     "properties": {
+                      "acknowledgeDuplicate": {
+                        "type": "boolean"
+                      },
                       "acknowledgedCodes": {
                         "items": {
                           "pattern": "^[a-z_]{1,64}$",
@@ -27449,6 +27455,9 @@
                   {
                     "additionalProperties": false,
                     "properties": {
+                      "acknowledgeDuplicate": {
+                        "type": "boolean"
+                      },
                       "acknowledgedCodes": {
                         "items": {
                           "pattern": "^[a-z_]{1,64}$",
@@ -27484,6 +27493,9 @@
                   {
                     "additionalProperties": false,
                     "properties": {
+                      "acknowledgeDuplicate": {
+                        "type": "boolean"
+                      },
                       "acknowledgedCodes": {
                         "items": {
                           "pattern": "^[a-z_]{1,64}$",

@@ -290,7 +290,7 @@ const PUBLISHING: readonly ExportedTable[] = [
   ),
   exported(
     'destination_sends',
-    `workspace_id destination_id position social_account_id provider publish_type settings media
+    `workspace_id destination_id position role social_account_id provider publish_type settings media
      content_hash frozen_at rendered_text rendered_sha256 state basis refusal resent opened_at
      settled_at remote_id remote_url anchor created_at updated_at`,
     { left: { 'internal state': 'provider_state run_id send_id attempt_id' } },

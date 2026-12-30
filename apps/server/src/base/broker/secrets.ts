@@ -28,10 +28,16 @@ const PUBLIC_FIELDS: ReadonlySet<string> = new Set([
   'y',
 ]);
 
-const held = new AsyncLocalStorage<Set<string>>();
+interface Held {
+  readonly secrets: Set<string>;
+  // Addresses that work without a token. The one a network then names as the post's own is public.
+  readonly links: Set<string>;
+}
+
+const held = new AsyncLocalStorage<Held>();
 
 export function keepingSecrets<T>(run: () => Promise<T>): Promise<T> {
-  return held.run(new Set(), run);
+  return held.run({ secrets: new Set(), links: new Set() }, run);
 }
 
 // Base64 of a longer text shows the secret in one of three ways, depending on where it starts. The characters that
@@ -50,8 +56,7 @@ function inForm(secret: string): string {
   return new URLSearchParams({ s: secret }).toString().slice(2);
 }
 
-export function holdSecret(secret: string): void {
-  const secrets = held.getStore();
+function hold(secret: string, secrets: Set<string> | undefined): void {
   if (secrets === undefined || secret.length < SHORTEST) return;
   secrets.add(secret);
   for (const encoded of [encodeURIComponent(secret), inForm(secret)]) {
@@ -59,6 +64,18 @@ export function holdSecret(secret: string): void {
     secrets.add(encoded.replace(/%[0-9A-F]{2}/g, (byte) => byte.toLowerCase()));
   }
   for (const encoded of inBase64(secret)) secrets.add(encoded);
+}
+
+export function holdSecret(secret: string): void {
+  hold(secret, held.getStore()?.secrets);
+}
+
+export function holdLinks(value: unknown): void {
+  if (typeof value === 'string' && value.startsWith('https://')) {
+    hold(value, held.getStore()?.links);
+  }
+  if (typeof value !== 'object' || value === null) return;
+  for (const inner of Object.values(value)) holdLinks(inner);
 }
 
 export function holdSecretsOf(value: unknown): void {
@@ -83,12 +100,24 @@ function cleanDeep(value: unknown, secrets: readonly string[]): unknown {
   );
 }
 
+function cleaned(value: unknown, secrets: readonly string[]): unknown {
+  if (secrets.length === 0) return value;
+  return cleanDeep(
+    value,
+    [...secrets].sort((a, b) => b.length - a.length),
+  );
+}
+
 // Takes every secret this action opened or received out of a text, or out of all texts in plain data.
 export function withoutSecrets<T>(value: T): T {
-  const secrets = held.getStore();
-  if (secrets === undefined || secrets.size === 0) return value;
-  const longestFirst = [...secrets].sort((a, b) => b.length - a.length);
-  return cleanDeep(value, longestFirst) as T;
+  const store = held.getStore();
+  return store === undefined ? value : (cleaned(value, [...store.secrets, ...store.links]) as T);
+}
+
+// For the address of a post that is live, which the network's working state may hold as well.
+export function publicAddress(url: string): string {
+  const store = held.getStore();
+  return store === undefined ? url : (cleaned(url, [...store.secrets]) as string);
 }
 
 export function secretFreeLogger(logger: ProviderLogger): ProviderLogger {

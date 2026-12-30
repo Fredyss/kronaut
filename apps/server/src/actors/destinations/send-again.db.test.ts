@@ -21,6 +21,7 @@ import {
   TZ,
   workspaceId,
 } from '../../flow/posts/testing.ts';
+import { insertSends } from '../../records/sends/testing.ts';
 import {
   addMember,
   decided,
@@ -28,6 +29,7 @@ import {
   openRequestOf,
   setPolicy,
 } from '../../steps/approvals/testing.ts';
+import { sendsOf } from '../../steps/publish/testing.ts';
 import {
   act,
   auditsOf,
@@ -120,8 +122,8 @@ async function coveredThen(
   await ok(await scheduleCall(post, { mode: 'instant', ...SLOT }, standingKey));
   const destinationId = await internalDestination(post);
   if (items.length > 0) {
-    await owner.withActor(SYSTEM, (trx) =>
-      trx
+    await owner.withActor(SYSTEM, async (trx) => {
+      await trx
         .insertInto('destination_items')
         .values(
           items.map((item, position) => ({
@@ -134,8 +136,9 @@ async function coveredThen(
             remote_id: item === 'confirmed' ? `r-${position}` : null,
           })),
         )
-        .execute(),
-    );
+        .execute();
+      await insertSends(trx, destinationId, items);
+    });
   }
   await moveTo(destinationId, state);
   const { version } = await destinationRow(destinationId);
@@ -194,6 +197,24 @@ describe('the duplicate acknowledgement comes from a person', () => {
     const target = await approvedThen('unconfirmed');
     await ok(await sendAgain(target, { acknowledgeDuplicate: true }));
     expect((await destinationRow(target.destinationId)).state).toBe('scheduled');
+  });
+
+  it('names the send that a person agreed to repeat, for an unconfirmed and a blocked one', async () => {
+    for (const items of [['unconfirmed'], ['confirmed', 'unconfirmed']] as const) {
+      const target = await approvedThen(items.length === 1 ? 'unconfirmed' : 'blocked');
+      await owner.withActor(SYSTEM, (trx) => insertSends(trx, target.destinationId, items));
+      const open = (await sendsOf(owner, target.destinationId)).find((s) => s.state === 'open');
+      await ok(await sendAgain(target, { acknowledgeDuplicate: true }));
+      const agreed = await owner.withActor(SYSTEM, (trx) =>
+        trx
+          .selectFrom('post_destinations')
+          .select('resend_send_id')
+          .where('id', '=', target.destinationId)
+          .executeTakeFirstOrThrow(),
+      );
+      expect(agreed.resend_send_id).toBe(open?.send_id);
+      expect(open?.send_id).toEqual(expect.any(String));
+    }
   });
 
   it('isn’t needed from a key when nothing may be live', async () => {

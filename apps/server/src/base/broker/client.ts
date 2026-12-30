@@ -22,6 +22,7 @@ export interface BrokerClient {
   call<N extends BrokerActionName>(
     name: N,
     input: BrokerInput<N>,
+    gone?: AbortSignal,
   ): Promise<BrokerOutcome<BrokerAnswer<N>>>;
 }
 
@@ -46,22 +47,22 @@ function readReply<N extends BrokerActionName>(
 
 export function createBrokerClient(exchange: Exchange): BrokerClient {
   return {
-    async call(name, input) {
+    async call(name, input, gone) {
       // The broker may need the rows this transaction holds, and the two would wait for each other.
       if (inTransaction()) {
         throw new Error(`broker action ${name} was called inside a database transaction`);
       }
       const line = requestLine(name, input);
       if (!fitsLine(line)) return { kind: 'refused', reason: 'too_large' };
-      const reply = await exchange(line, BROKER_ACTIONS[name].deadlineMs);
+      const reply = await exchange(line, BROKER_ACTIONS[name].deadlineMs, gone);
       return reply.kind === 'line' ? readReply(name, reply.line) : reply;
     },
   };
 }
 
 export function inProcess(dispatch: Dispatch): Exchange {
-  return async (line) => ({
+  return async (line, _deadlineMs, gone = new AbortController().signal) => ({
     kind: 'line',
-    line: await dispatch(line, new AbortController().signal),
+    line: await dispatch(line, gone),
   });
 }

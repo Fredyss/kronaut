@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { type Keyring, keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient, type HttpClient } from '@kronaut/egress';
+import { createLocalStore } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
 import { sql } from 'kysely';
@@ -32,12 +35,20 @@ import { countClicks, ensureLinks } from './broker/links/links.ts';
 import { checkShortener, removeShortener, saveShortener } from './broker/links/shortener.ts';
 import { applyRequest } from './broker/meta/apply.ts';
 import { signedRequestVerifier } from './broker/meta/verify.ts';
+import { createAlive } from './broker/publish/alive.ts';
+import { checkSend } from './broker/publish/check.ts';
+import type { PublishRunDeps } from './broker/publish/deps.ts';
+import { createMediaRoom, type MediaFiles } from './broker/publish/media.ts';
+import { runPublish } from './broker/publish/run.ts';
 import { tidyWorkspace } from './broker/upkeep/tidy.ts';
 import { deliverWebhook } from './broker/webhooks/deliver.ts';
 import { WEBHOOK_EGRESS } from './broker/webhooks/egress.ts';
 import { changeUrl, createEndpoint, removeEndpoint, rotateSecret } from './broker/webhooks/save.ts';
 import type { NetworkDeps } from './broker-steps/network/deps.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
+
+// Over all runs. A run that finds no room waits for it before its first public step.
+const MEDIA_ROOM_BYTES = 384 * 1024 * 1024;
 
 export interface BrokerOptions {
   readonly logger: Logger;
@@ -54,6 +65,8 @@ export interface HandlerDeps {
   readonly providers: ProviderRegistry;
   readonly publicBaseUrl: string;
   readonly logger: Logger;
+  readonly files: MediaFiles;
+  readonly stopping?: AbortSignal;
   readonly now?: () => Temporal.Instant;
   readonly webhookHttp?: HttpClient;
   readonly shortenerHttp?: HttpClient;
@@ -62,7 +75,12 @@ export interface HandlerDeps {
 
 type ChannelHandlers = Omit<
   BrokerHandlers,
-  'ping' | 'workspace.tidy' | `links.${string}` | `webhook.${string}` | `shortener.${string}`
+  | 'ping'
+  | 'workspace.tidy'
+  | `links.${string}`
+  | `publish.${string}`
+  | `webhook.${string}`
+  | `shortener.${string}`
 >;
 
 function channelHandlers(deps: NetworkDeps): ChannelHandlers {
@@ -93,12 +111,24 @@ function channelHandlers(deps: NetworkDeps): ChannelHandlers {
   };
 }
 
+function publishHandlers(
+  deps: Omit<PublishRunDeps, 'alive' | 'workerId'>,
+): Pick<BrokerHandlers, 'publish.run' | 'publish.check'> {
+  const publishing = { ...deps, alive: createAlive(), workerId: `broker:${randomUUID()}` };
+  return {
+    'publish.run': (input, signal) => runPublish(publishing, input, signal),
+    'publish.check': (input, signal) => checkSend(publishing, input, signal),
+  };
+}
+
 export function brokerHandlers({
   db,
   keyring,
   providers,
   publicBaseUrl,
   logger,
+  files,
+  stopping = new AbortController().signal,
   now = () => Temporal.Now.instant(),
   webhookHttp = createHttpClient(WEBHOOK_EGRESS),
   shortenerHttp = createHttpClient(SHORTENER_EGRESS),
@@ -107,7 +137,7 @@ export function brokerHandlers({
   const webhooks = { db, keyring, logger, now, http: webhookHttp };
   const channels = { db, keyring, providers, publicBaseUrl, logger, now };
   const links = { db, keyring, http: shortenerHttp };
-  const shortLinks = { http: shortenerHttp, jobBudgetMs: linkBudgetMs };
+  const shortLinks = { http: shortenerHttp, budgetMs: linkBudgetMs };
   return {
     ping: async () => ({ version: APP_VERSION }),
     'webhook.create': (input) => createEndpoint(webhooks, input),
@@ -118,10 +148,11 @@ export function brokerHandlers({
     'shortener.check': (input, signal) => checkShortener(links, input, signal),
     'shortener.save': (input) => saveShortener(links, input),
     'shortener.remove': (input) => removeShortener(links, input),
-    'links.ensure': (input) => ensureLinks({ db, keyring, providers, shortLinks }, input),
+    'links.ensure': (input) => ensureLinks({ ...links, providers, budgetMs: linkBudgetMs }, input),
     'links.clicks': (input) =>
       countClicks({ ...links, logger, now, budgetMs: linkBudgetMs }, input),
     'workspace.tidy': (input) => tidyWorkspace({ db }, input),
+    ...publishHandlers({ ...channels, files, shortLinks, stopping }),
     ...channelHandlers(channels),
   };
 }
@@ -181,8 +212,23 @@ export async function startBroker(
     await requireBrokerLogin(db);
     const providers = createProviderRegistry(manifests, runtimes);
     const publicBaseUrl = config.publicUrl.origin;
-    const handlers = brokerHandlers({ db, keyring, providers, publicBaseUrl, logger });
-    const dispatch = createDispatch(handlers, logger);
+    const files = {
+      store: createLocalStore(join(config.dataDir, 'media')),
+      room: createMediaRoom(MEDIA_ROOM_BYTES),
+      mediaOrigin: config.mediaUrl.origin,
+    };
+    const stopSends = new AbortController();
+    const running = new Set<Promise<unknown>>();
+    const handlers = brokerHandlers({
+      db,
+      keyring,
+      providers,
+      publicBaseUrl,
+      logger,
+      files,
+      stopping: stopSends.signal,
+    });
+    const dispatch = createDispatch(handlers, logger, running);
     const probe = await listenOnSocket(config.probeSocket, dispatch);
     const listener = await listenOnSocket(config.socket, dispatch).catch(async (err: unknown) => {
       await probe.stop();
@@ -190,9 +236,12 @@ export async function startBroker(
     });
     const watchdog = startWatchdog({ path: config.probeSocket });
     const stop = async (): Promise<void> => {
+      stopSends.abort(new Error('the broker is stopping'));
       await watchdog.stop();
       await listener.stop();
       await probe.stop();
+      // A send whose caller has gone still has its result to write down.
+      while (running.size > 0) await Promise.allSettled(running);
       await db.destroy();
     };
     let stopping: Promise<void> | null = null;

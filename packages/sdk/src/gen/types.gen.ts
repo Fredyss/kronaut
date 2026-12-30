@@ -7087,6 +7087,7 @@ export type PostsPreflightResponse = PostsPreflightResponses[keyof PostsPrefligh
 
 export type PostsRescheduleData = {
     body: {
+        acknowledgeDuplicate?: boolean;
         acknowledgedCodes?: Array<string>;
         consent?: {
             [key: string]: unknown;
@@ -7219,6 +7220,7 @@ export type PostsRescheduleResponse = PostsRescheduleResponses[keyof PostsResche
 
 export type PostsScheduleData = {
     body: {
+        acknowledgeDuplicate?: boolean;
         acknowledgedCodes?: Array<string>;
         consent?: {
             [key: string]: unknown;
@@ -7236,6 +7238,7 @@ export type PostsScheduleData = {
         scheduleLocal: string;
         scheduleTz: string;
     } | {
+        acknowledgeDuplicate?: boolean;
         acknowledgedCodes?: Array<string>;
         consent?: {
             [key: string]: unknown;
@@ -7243,6 +7246,7 @@ export type PostsScheduleData = {
         expectedVersion: number;
         mode: 'asap';
     } | {
+        acknowledgeDuplicate?: boolean;
         acknowledgedCodes?: Array<string>;
         consent?: {
             [key: string]: unknown;

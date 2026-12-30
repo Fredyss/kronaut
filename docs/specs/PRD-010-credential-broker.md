@@ -96,7 +96,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 | Upkeep | `workspace.tidy` | counts |
 
 - Every action except `ping`, `meta.verify` and `totp.*` names a workspace, and the broker works under `tenant_isolation` for it. `totp.*` names a person.
-- **Deadlines:** every action has one, 30 seconds by default. An action that makes one call to a network (`live_options`, `capabilities`, `app.check_bot_token`) has 45, so a silent network isn't taken for a silent broker. `credential.refresh`, `revoke`, the connect actions and `analytics.*` have 90, since a refresh may wait a minute for another one and a statistics read may ask for each post on its own, and `publish.run` has 30 minutes for the whole run. Client and broker both hold it. At the deadline the client closes the connection and answers "unknown". Slice 4 checks the 30 minutes against the largest allowed video.
+- **Deadlines:** every action has one, 30 seconds by default. An action that makes one call to a network (`live_options`, `capabilities`, `app.check_bot_token`) has 45, so a silent network isn't taken for a silent broker; so have `links.ensure` and `links.clicks`, which may ask for 30 seconds. `credential.refresh`, `revoke`, the connect actions and `analytics.*` have 90, since a refresh may wait a minute for another one and a statistics read may ask for each post on its own, and `publish.run` has 30 minutes for the whole run. Client and broker both hold it. At the deadline the client closes the connection and answers "unknown". The 30 minutes are enough for the largest allowed video (300 MB) on an upload line of 2 Mbit/s.
 - **Not a use of a secret:** the public OAuth documents (`/oauth/:provider/:name`, Bluesky's client metadata and keys). They need only `client_id` and `public_jwk`, so from slice 3 on the app builds them from those columns alone, also while the broker is down.
 - **The network comes from the channel.** For every action the broker takes the provider, its code and its host list only from `social_accounts.provider`, and `provider_apps.provider` must be the same. A destination that names another provider is refused as `snapshot_invalid`. A foreign key on workspace, channel and provider holds it in the database too.
 - **Nothing secret in an answer:** before the broker answers, logs or writes a column the app can read, it removes every secret it opened or received in that action, as plain text, URL-encoded, form-encoded and in base64. That covers authorization codes, PKCE verifiers and upload session links. An error text that held one becomes a fixed code. Secrets are removed before a text is cut. The only exceptions are the copy-once secrets in the table above and the `state` inside a connect link. Otherwise texts pass through as today, cut to the same lengths.
@@ -243,7 +243,7 @@ The worker renews the lease while it waits, at most until the action's deadline.
 It replaces the one of ADR-0008 and keeps its checks. In one transaction the broker locks the post, the destination and the record, in that order, and goes on only when all of this holds:
 
 - the destination is `publishing`, this attempt holds it, the lease is live and nobody asked to cancel;
-- the instance isn't paused;
+- the instance isn't paused, and the workspace isn't closed (ADR-0107), which counts as a cancel;
 - the channel is `active`, belongs to this destination and is the one in the record, and its provider app is `active`;
 - the record is `ready`, or this same run opened its present `send_id`, or a re-send is allowed (below).
 
@@ -319,8 +319,8 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | A re-send started or finished while the check was asking | unchanged by the check | its result is dropped; asked again later |
 | The record's text or working state is missing | stays `open` | counts as not clear, never as absent |
 | Not clear, or the check itself failed | stays `open` | asks again until the window ends, then `unconfirmed` |
-| The run that sent it is still alive in the broker | stays `open` | asks again later |
-| No credential or no active channel | stays `open` | as today, `unconfirmed` once the window ends |
+| The run that sent it is still alive in the broker | stays `open` | asks again later, also for a network that can't be asked |
+| No credential, or the channel or its app isn't active | stays `open` | as today, `unconfirmed` once the window ends |
 | The record is `ready` or `confirmed` already | unchanged | the recorded result |
 
 ### Publishing during the upgrade
@@ -432,8 +432,8 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | Meta asks for deletion | credential and profile at once through `meta.apply`; the provider's subject id with them |
 | A connect or picker isn't finished | the row is useless after 10 or 15 minutes and deleted by `workspace.tidy` |
 | A shortener, webhook or provider app is removed | its secret goes with the row |
-| A post is deleted | drafts, versions and destinations as today. Its send record stays 180 days after the last send, then `workspace.tidy` removes it; while the destination exists, the record does too. The next run empties the final text in it, unless the send is still `open` |
-| A send is still `open` when the post goes | the record is kept 180 days like any other; its text goes after 7 days |
+| A post is deleted | drafts, versions and destinations as today. Its send record stays 180 days after the last send, then `workspace.tidy` removes it; while the destination exists, the record does too. The next run empties the final text in it, with the settings, the media list and the working state, unless the send is still `open` |
+| A send is still `open` when the post goes | the record is kept 180 days like any other; the same content goes after 7 days |
 | A workspace is deleted | `channel.end` disconnects each channel once the 7 days are over, which the broker checks itself, and the network's grant is revoked; then every row the broker owns goes with it through the foreign keys, whichever role deletes the workspace |
 | A person is erased | their authenticator secret goes with their row, or, when the row is kept, through the daily purge once its seed id is emptied; unfinished connects expire. The send record names no person |
 | A webhook's replaced secret | emptied after its 24 hours by `workspace.tidy` |
@@ -473,7 +473,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 
 - Before slice 1 and after slice 6, on the same machine: start the stack, connect one channel, leave it alone for 10 minutes, then read `docker stats --no-stream` five times a minute apart. The result is the sum of the medians.
 - Both numbers go into the PR, with the machine and image named. The `< 250 MB` in the [architecture README](../architecture/README.md), the "about 400 MB" in the [self-hosting guide](../guides/self-hosting.md) and the container count (5 → 6) are set to what was measured, rounded up to the next 10 MB. The two documents must then say the same.
-- `mem_limit` of the broker starts at the app's 1 GB, because uploads read whole videos. Slice 4 measures the largest allowed video on a network that takes uploads, and sets both limits from it. The broker caps the media bytes it holds in memory over all runs; a run that finds no room waits before it starts a `public` step, and at its deadline ends as `retry_wait`. The limit is measured at that cap, so parallel videos can't get the broker killed in the middle of other sends.
+- `mem_limit` of the broker starts at the app's 1 GB, because uploads read whole videos. Slice 4 measures the largest allowed video on a network that takes uploads, and sets both limits from it. The broker caps the media bytes it holds in memory over all runs; a run that finds no room waits before it starts a `public` step, and at its deadline ends as `retry_wait`. The limit is measured at that cap, so parallel videos can't get the broker killed in the middle of other sends. Measured in slice 4: 384 MiB of media at once, a peak of about 800 MB, so 1 GB stays.
 - An action without a network call should add at most 10 ms at the 95th percentile. Slice 1 measures it with `ping`, slice 4 with a refused `publish.run`.
 
 ## Permissions and security
@@ -550,7 +550,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 - **Upgrading to slice 1:** run `init-secrets.sh` again, then the usual upgrade. Without the new secrets, compose stops and names the missing file; the guide's troubleshooting says to run the script.
 - **Upgrading to the second PR of slice 4 and to slices 5 and 6:** stop the app first with `docker compose stop app`, then upgrade as usual. The guide says why: nothing may be sending while the records are copied. Posts due in those minutes go out afterwards, within the late limit.
 - **Skipping releases** is fine: the migrations run in order with the app stopped.
-- **Going back:** before slice 4, by starting the older image. It can't read the revoke jobs of slice 3, so a channel whose job hasn't run by then keeps its access at the network until the person removes it there. From slice 4 on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.
+- **Going back:** before the second PR of slice 4, by starting the older image. It can't read the revoke jobs of slice 3, so a channel whose job hasn't run by then keeps its access at the network until the person removes it there. From that PR on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.
 
 ## Testing
 

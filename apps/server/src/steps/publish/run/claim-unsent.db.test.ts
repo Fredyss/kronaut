@@ -130,22 +130,25 @@ describe('an item that may be live, when the next claim stops the destination', 
     'stays in flight after %s',
     async (reason) => {
       const seeded = await seed();
-      fake.script(REFUSED);
+      fake.script({ kind: 'fail', error: { kind: 'ambiguous' }, at: 'after_public' });
       await publish(seeded);
-      await updateDestination(seeded, sql`state_reason = ${reason}`);
+      await updateDestination(
+        seeded,
+        sql`state = 'retry_wait', version = version + 1, state_reason = ${reason}`,
+      );
       await disconnect(seeded);
       await claimAgain(seeded);
       expect(await states(seeded)).toEqual({ state: 'blocked', items: ['sending'] });
     },
   );
 
-  it('stays in flight when a rate limit follows a send that ended otherwise', async () => {
+  it('is failed when the network refused every send', async () => {
     const seeded = await seed();
     fake.script({ kind: 'fail', error: { kind: 'transient' }, at: 'after_public' }, REFUSED);
     await publish(seeded);
     await claimAgain(seeded);
     await disconnect(seeded);
     await claimAgain(seeded);
-    expect(await states(seeded)).toEqual({ state: 'blocked', items: ['sending'] });
+    expect(await states(seeded)).toEqual({ state: 'blocked', items: ['failed'] });
   });
 });

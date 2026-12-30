@@ -1,6 +1,7 @@
 import type { Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { openSends } from '../../records/sends/open.ts';
 import { liveDestinations } from './live.ts';
 
 interface Row {
@@ -40,20 +41,13 @@ async function doubtful(
   held: ReadonlySet<string>,
 ): Promise<ReadonlySet<string>> {
   if (rows.length === 0) return NONE;
-  const items = await trx
-    .selectFrom('destination_items')
-    .select('destination_id')
-    .distinct()
-    .where('workspace_id', '=', workspaceId)
-    .where(
-      'destination_id',
-      'in',
-      rows.map((row) => row.id),
-    )
-    .where('state', 'in', ['sending', 'unconfirmed'])
-    .execute();
+  const open = await openSends(
+    trx,
+    workspaceId,
+    rows.map((row) => row.id),
+  );
   const doubted = rows.filter((row) => row.state === 'unconfirmed' || held.has(row.id));
-  return new Set([...doubted.map((row) => row.id), ...items.map((item) => item.destination_id)]);
+  return new Set([...doubted.map((row) => row.id), ...open.keys()]);
 }
 
 export async function maybeLive(

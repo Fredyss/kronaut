@@ -1,7 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database } from '@kronaut/db';
 import { sql } from 'kysely';
+import { insertSend } from '../../../records/sends/testing.ts';
 import { type PublishDeps, runPublish } from '../task.ts';
 import {
   type FakeProvider,
@@ -10,6 +11,7 @@ import {
   SEED_TEXT,
   type Seeded,
   type SeedOptions,
+  sendsOf,
   startPublishFixture,
 } from '../testing.ts';
 
@@ -26,8 +28,8 @@ export let fake: FakeProvider;
 export let deps: PublishDeps;
 export let workspaceId: string;
 
-export async function startHarness(test: FixtureUrls, slug: string): Promise<void> {
-  fixture = await startPublishFixture(test, slug);
+export async function startHarness(test: FixtureUrls, slug: string, keys?: Keyring): Promise<void> {
+  fixture = await startPublishFixture(test, slug, keys);
   ({ owner, db, keyring, fake, deps, workspaceId } = fixture);
 }
 
@@ -42,6 +44,8 @@ export const seed = (options?: SeedOptions) => fixture.seed(options);
 export function publish(seeded: Seeded): Promise<void> {
   return runPublish(deps, { workspaceId, id: seeded.destinationId });
 }
+
+export const sends = (seeded: Seeded) => sendsOf(owner, seeded.destinationId);
 
 export function audits(seeded: Seeded) {
   return owner.withActor(SYSTEM, (trx) =>
@@ -127,12 +131,17 @@ export async function strand(
         destination_id: seeded.destinationId,
         position: 0,
         role: 'main',
-        rendered_text: TEXT,
-        rendered_sha256: createHash('sha256').update(TEXT).digest(),
         state: options.sent === true ? 'sending' : 'pending',
         send_started_at: options.sent === true ? sql<Date>`now()` : null,
       })
       .execute();
+    if (options.sent !== true) return;
+    await insertSend(trx, seeded.destinationId, {
+      state: 'open',
+      text: TEXT,
+      attemptId,
+      ...(options.sentSecondsAgo === undefined ? {} : { sentSecondsAgo: options.sentSecondsAgo }),
+    });
   });
   return attemptId;
 }

@@ -26,7 +26,8 @@ export type Exchanged =
   | { readonly kind: 'not_started' }
   | { readonly kind: 'unknown' };
 
-export type Exchange = (line: string, deadlineMs: number) => Promise<Exchanged>;
+// `gone` lets a caller hang up before the deadline.
+export type Exchange = (line: string, deadlineMs: number, gone?: AbortSignal) => Promise<Exchanged>;
 
 export function requestLine(action: string, input: unknown): string {
   return JSON.stringify({ action, input });

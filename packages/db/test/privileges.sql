@@ -110,14 +110,15 @@ INSERT INTO expected_broker VALUES
                        'UPDATE(resolved_at)'),
   ('destination_items', 'SELECT,UPDATE(send_started_at),UPDATE(state)'),
   ('destination_resends', 'DELETE,INSERT,SELECT,UPDATE(provider_state),UPDATE(run_id)'),
-  ('destination_sends', 'INSERT,SELECT,UPDATE(anchor),UPDATE(attempt_id),UPDATE(basis),UPDATE(content_hash),'
+  ('destination_sends', 'DELETE,INSERT,SELECT,UPDATE(anchor),UPDATE(attempt_id),UPDATE(basis),UPDATE(content_hash),'
                        'UPDATE(frozen_at),UPDATE(media),UPDATE(opened_at),UPDATE(provider),UPDATE(provider_state),'
                        'UPDATE(publish_type),UPDATE(refusal),UPDATE(remote_id),UPDATE(remote_url),'
-                       'UPDATE(rendered_sha256),UPDATE(rendered_text),UPDATE(resent),UPDATE(run_id),UPDATE(send_id),'
+                       'UPDATE(rendered_sha256),UPDATE(rendered_text),UPDATE(resent),UPDATE(role),UPDATE(run_id),UPDATE(send_id),'
                        'UPDATE(settings),UPDATE(settled_at),UPDATE(social_account_id),UPDATE(state)'),
   ('instance_state', 'SELECT'),
   ('link_shorteners', 'DELETE,INSERT,SELECT,UPDATE(aad_v),UPDATE(base_url),UPDATE(domain),UPDATE(kek_version),'
                       'UPDATE(key_ciphertext),UPDATE(key_nonce),UPDATE(key_wrapped_dek)'),
+  ('media_assets', 'SELECT(id),SELECT(original_purged_at),SELECT(state),SELECT(storage_key),SELECT(workspace_id)'),
   ('memberships', 'SELECT(can_approve),SELECT(resource_scope),SELECT(role),SELECT(user_id),'
                  'SELECT(workspace_id)'),
   ('notifications', 'INSERT,SELECT(dedupe_key),SELECT(user_id),SELECT(workspace_id)'),

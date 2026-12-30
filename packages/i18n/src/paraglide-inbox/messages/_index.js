@@ -3,10 +3,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Inbox_CanceledInputs */
 /** @typedef {{}} Inbox_ChangedInputs */
-/** @typedef {{}} Inbox_Duplicate_AckInputs */
-/** @typedef {{}} Inbox_Duplicate_BodyInputs */
-/** @typedef {{}} Inbox_Duplicate_ConfirmInputs */
-/** @typedef {{}} Inbox_Duplicate_TitleInputs */
 /** @typedef {{}} Inbox_Empty_BodyInputs */
 /** @typedef {{}} Inbox_Empty_TitleInputs */
 /** @typedef {{}} Inbox_Mark_DoneInputs */
@@ -51,66 +47,6 @@ export const inbox_changed = /** @type {((inputs?: Inbox_ChangedInputs, options?
 	if (locale === "sk") return __sk.inbox_changed(inputs)
 	if (locale === "cs") return __cs.inbox_changed(inputs)
 	return __en.inbox_changed(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "This may post twice" |
-*
-* @param {Inbox_Duplicate_AckInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const inbox_duplicate_ack = /** @type {((inputs?: Inbox_Duplicate_AckInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Inbox_Duplicate_AckInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.inbox_duplicate_ack(inputs)
-	if (locale === "cs") return __cs.inbox_duplicate_ack(inputs)
-	return __en.inbox_duplicate_ack(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The network may have received it. Sending it again could publish it twice." |
-*
-* @param {Inbox_Duplicate_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const inbox_duplicate_body = /** @type {((inputs?: Inbox_Duplicate_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Inbox_Duplicate_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.inbox_duplicate_body(inputs)
-	if (locale === "cs") return __cs.inbox_duplicate_body(inputs)
-	return __en.inbox_duplicate_body(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Send again anyway" |
-*
-* @param {Inbox_Duplicate_ConfirmInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const inbox_duplicate_confirm = /** @type {((inputs?: Inbox_Duplicate_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Inbox_Duplicate_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.inbox_duplicate_confirm(inputs)
-	if (locale === "cs") return __cs.inbox_duplicate_confirm(inputs)
-	return __en.inbox_duplicate_confirm(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "It may already be live" |
-*
-* @param {Inbox_Duplicate_TitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const inbox_duplicate_title = /** @type {((inputs?: Inbox_Duplicate_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Inbox_Duplicate_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.inbox_duplicate_title(inputs)
-	if (locale === "cs") return __cs.inbox_duplicate_title(inputs)
-	return __en.inbox_duplicate_title(inputs)
 });
 /**
 * | output |

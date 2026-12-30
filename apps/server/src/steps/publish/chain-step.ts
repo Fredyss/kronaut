@@ -11,14 +11,13 @@ export interface ChainStep {
   readonly item: ItemRow | undefined;
   readonly confirm: Plan | undefined;
   readonly parentRemoteId: string | null;
-  readonly providerState: unknown;
   readonly hold: boolean;
 }
 
 function selectDestination(trx: TenantDb, job: DestinationJob) {
   return trx
     .selectFrom('post_destinations')
-    .select(['state', 'state_reason', 'provider_state', sql<Date>`now()`.as('now')])
+    .select(['state', 'state_reason', sql<Date>`now()`.as('now')])
     .where('workspace_id', '=', job.workspaceId)
     .where('id', '=', job.id)
     .executeTakeFirstOrThrow();
@@ -80,8 +79,7 @@ export async function failLaterItem(
     .execute();
 }
 
-// Only for an item whose last send the network refused, or that was never sent.
-export async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promise<void> {
+async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promise<void> {
   await trx
     .updateTable('destination_items')
     .set({ state: 'failed' })
@@ -91,29 +89,16 @@ export async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promis
     .execute();
 }
 
-// Any other wait, or an earlier send that ended otherwise, leaves the item in flight, so sending it again needs a person's acknowledgement.
-export async function failRefusedItem(
-  trx: TenantDb,
-  job: DestinationJob,
-  waited: string | null,
-): Promise<void> {
-  if (waited !== 'rate_limited') return;
-  const doubted = await trx
-    .selectFrom('publish_attempts as a')
-    .innerJoin('destination_items as i', (join) =>
-      join
-        .onRef('i.workspace_id', '=', 'a.workspace_id')
-        .onRef('i.destination_id', '=', 'a.destination_id')
-        .onRef('i.position', '=', 'a.item_position'),
-    )
-    .select('a.id')
-    .where('a.workspace_id', '=', job.workspaceId)
-    .where('a.destination_id', '=', job.id)
-    .where('a.public_send_at', 'is not', null)
-    .where('a.outcome', 'is distinct from', 'rate_limited')
-    .where('i.state', '=', 'sending')
+// A part whose send may have arrived stays in flight.
+export async function failRefusedItem(trx: TenantDb, job: DestinationJob): Promise<void> {
+  const open = await trx
+    .selectFrom('destination_sends')
+    .select('position')
+    .where('workspace_id', '=', job.workspaceId)
+    .where('destination_id', '=', job.id)
+    .where('state', '=', 'open')
     .executeTakeFirst();
-  if (doubted === undefined) await failUnsentItem(trx, job);
+  if (open === undefined) await failUnsentItem(trx, job);
 }
 
 export async function currentLaterItem(
@@ -135,7 +120,6 @@ export async function chainStep(
     item,
     parentRemoteId:
       item === undefined ? null : (chainBefore(rows, item.position).at(-1)?.remoteId ?? null),
-    providerState: dest.provider_state,
   };
   if (planned.state === 'published') {
     const next =
@@ -177,7 +161,6 @@ export async function settleChainItems(
         remote_url: confirm.remoteUrl ?? null,
         anchor: confirm.anchor === undefined ? null : jsonb(confirm.anchor),
         reply_to_remote_id: step.parentRemoteId,
-        provider_state: jsonb(step.providerState),
         send_started_at: sql<Date>`coalesce(send_started_at, now())`,
         confirmed_at: sql<Date>`now()`,
       })
@@ -189,7 +172,7 @@ export async function settleChainItems(
   if (plan.state === 'failed' && later !== undefined) {
     await failLaterItem(trx, job, later);
   } else if (plan.state === 'failed' || plan.state === 'blocked') {
-    await failUnsentItem(trx, job);
+    await failRefusedItem(trx, job);
   } else if (plan.state === 'unconfirmed') {
     await items.set({ state: 'unconfirmed' }).where('state', '=', 'sending').execute();
   } else if (plan.state === 'canceled') {

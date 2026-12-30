@@ -1,33 +1,26 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { publishDeps, runPublish } from '../../../steps/publish/task.ts';
 import type { PostDto } from '../read/dto.ts';
 import {
   accountA,
   accountB,
-  BASE,
   call,
   create,
-  db,
   doc,
   draft,
   fake,
   internal,
   jobRunAt,
-  keyring,
-  media,
   owner,
   ownerAuth,
   ownerId,
-  providers,
+  publishNow,
   SYSTEM,
   scheduleCall,
   scheduled,
   startPosts,
   stopPosts,
-  workspaceId,
 } from '../testing.ts';
 
 let test: TestDatabase;
@@ -56,24 +49,8 @@ describe('scheduling', () => {
   it('never cancels a destination that may already be live', async () => {
     const post = await scheduled(await create(ownerAuth, draft()));
     const row = await destinationOf(post);
-    await owner.withActor(SYSTEM, (trx) =>
-      sql`update post_destinations set run_at = now() - interval '1 second' where id = ${row.id}`.execute(
-        trx,
-      ),
-    );
     fake.script({ kind: 'fail', error: { kind: 'ambiguous' }, at: 'after_public' });
-    await runPublish(
-      publishDeps({
-        db,
-        providers,
-        keyring,
-        media,
-        logger: pino({ level: 'silent' }),
-        workerId: 'posts-test',
-        publicBaseUrl: BASE,
-      }),
-      { workspaceId, id: row.id },
-    );
+    await publishNow(row.id);
     await owner.withActor(SYSTEM, (trx) =>
       sql`update post_destinations set state = 'unconfirmed', state_reason = 'ambiguous_response',
           version = version + 1 where id = ${row.id}`.execute(trx),
@@ -107,24 +84,8 @@ describe('scheduling', () => {
         .execute(),
     );
     if (live === undefined || waiting === undefined) throw new Error('two destinations expected');
-    await owner.withActor(SYSTEM, (trx) =>
-      sql`update post_destinations set run_at = now() - interval '1 second' where id = ${live.id}`.execute(
-        trx,
-      ),
-    );
     fake.script({ kind: 'publish', remoteId: 'r-settle' });
-    await runPublish(
-      publishDeps({
-        db,
-        providers,
-        keyring,
-        media,
-        logger: pino({ level: 'silent' }),
-        workerId: 'posts-test',
-        publicBaseUrl: BASE,
-      }),
-      { workspaceId, id: live.id },
-    );
+    await publishNow(live.id);
     const response = await call('POST', `posts/${post.id}/cancel`, ownerAuth, {
       expectedVersion: post.version,
     });

@@ -8,29 +8,34 @@ import {
   type DestinationJob,
   enqueueVerify,
 } from '../../../infrastructure/jobs/destination-jobs.ts';
+import type { SendRow } from '../../../records/sends/read.ts';
 import { applyPlan } from '../apply.ts';
 import { jsonb } from '../chain.ts';
 import type { PublishDeps } from '../task.ts';
-import { attemptOutcome, settlement } from './verify-decision.ts';
-import { prepareIn } from './verify-lookup.ts';
-import { probe } from './verify-probe.ts';
-import type { Probed, VerifyRun } from './verify-run.ts';
+import { attemptOutcome, factsOf, recordedPlan, settlement } from './verify-decision.ts';
+import { partAt, prepareIn } from './verify-lookup.ts';
+import type { Checked, VerifyRun } from './verify-run.ts';
 
 const PayloadSchema = z.object({ workspaceId: z.uuid(), id: z.uuid() });
 
-async function finishCheck(trx: TenantDb, run: VerifyRun, probed: Probed): Promise<boolean> {
-  const found = probed.kind === 'found' ? probed : undefined;
-  const failed = probed.kind === 'inconclusive' ? probed : undefined;
+async function finishCheck(
+  trx: TenantDb,
+  run: VerifyRun,
+  checked: Checked,
+  part: SendRow | undefined,
+): Promise<boolean> {
+  const found = part?.state === 'confirmed' ? part : undefined;
+  const failed = checked.kind === 'unclear' ? checked : undefined;
   const finished = await trx
     .updateTable('publish_attempts')
     .set({
-      outcome: attemptOutcome(probed),
+      outcome: attemptOutcome(part),
       finished_at: sql<Date>`now()`,
-      error_code: failed?.errorCode ?? null,
-      error_message: failed?.errorMessage ?? null,
-      remote_id: found?.remoteId ?? null,
-      remote_url: found?.url ?? null,
-      anchor: found?.anchor === undefined ? null : jsonb(found.anchor),
+      error_code: failed?.code ?? null,
+      error_message: failed?.message ?? null,
+      remote_id: found?.remote_id ?? null,
+      remote_url: found?.remote_url ?? null,
+      anchor: found === undefined || found.anchor === null ? null : jsonb(found.anchor),
     })
     .where('workspace_id', '=', run.ref.workspaceId)
     .where('id', '=', run.context.attemptId)
@@ -39,22 +44,28 @@ async function finishCheck(trx: TenantDb, run: VerifyRun, probed: Probed): Promi
   return finished.numUpdatedRows === 1n;
 }
 
-async function settleIn(
-  deps: PublishDeps,
-  trx: TenantDb,
-  run: VerifyRun,
-  probed: Probed,
-): Promise<void> {
-  const { workspaceId, id } = run.ref;
-  await lockPost(trx, workspaceId, run.ref.postId);
-  const dest = await trx
+function lockForSettling(trx: TenantDb, { workspaceId, id }: VerifyRun['ref']) {
+  return trx
     .selectFrom('post_destinations')
     .select(['state', 'version', sql<boolean>`instance_paused()`.as('paused')])
+    .select(['social_account_id', 'provider', 'publish_type', 'content_hash', 'resend_send_id'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirst();
-  if (!(await finishCheck(trx, run, probed))) return;
+}
+
+async function settleIn(
+  deps: PublishDeps,
+  trx: TenantDb,
+  run: VerifyRun,
+  checked: Checked,
+): Promise<void> {
+  const { workspaceId, id } = run.ref;
+  await lockPost(trx, workspaceId, run.ref.postId);
+  const dest = await lockForSettling(trx, run.ref);
+  const part = await partAt(trx, run.context.job, run.position);
+  if (!(await finishCheck(trx, run, checked, part))) return;
   if (
     dest === undefined ||
     dest.state !== 'verifying' ||
@@ -64,7 +75,12 @@ async function settleIn(
     return;
   }
 
-  const settled = settlement(run, probed, deps.now(), deps.randomInt);
+  const clock = { now: deps.now(), random: deps.randomInt };
+  const recorded = recordedPlan(
+    { part, target: dest, attemptId: run.claimedAttemptId },
+    factsOf(run, clock.now, clock.random),
+  );
+  const settled = settlement(run, checked, recorded, clock);
   if (settled.kind === 'apply') {
     await applyPlan(trx, run.context, run.ref, settled.plan);
     return;
@@ -84,10 +100,15 @@ export async function runVerify(deps: PublishDeps, job: DestinationJob): Promise
     prepareIn(deps, trx, job),
   );
   if (prepared.kind !== 'run') return;
-  const probed = await probe(deps, prepared.run);
-  await deps.db.withTenant(job.workspaceId, SYSTEM, (trx) =>
-    settleIn(deps, trx, prepared.run, probed),
-  );
+  const { run } = prepared;
+  const outcome = await deps.broker.call('publish.check', {
+    workspaceId: job.workspaceId,
+    destinationId: job.id,
+    position: run.position,
+    poll: run.poll,
+  });
+  const checked: Checked = outcome.kind === 'answer' ? outcome.answer : { kind: 'lost' };
+  await deps.db.withTenant(job.workspaceId, SYSTEM, (trx) => settleIn(deps, trx, run, checked));
 }
 
 export function verifyTask(deps: PublishDeps): Task {

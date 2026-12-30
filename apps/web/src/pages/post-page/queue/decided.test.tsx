@@ -84,6 +84,26 @@ describe('an approved post without a schedule', () => {
     expect((await pressable(SCHEDULE)).disabled).toBe(false);
   });
 
+  it('asks before it schedules a post that may already be live', async () => {
+    const details = [{ path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' }];
+    const risk = { error: { code: 'unprocessable', message: '', details } };
+    const agreed = (body: unknown) =>
+      (body as { acknowledgeDuplicate?: boolean }).acknowledgeDuplicate === true;
+    const page = mount({
+      request: BOUND,
+      answer: ({ path, body }) =>
+        path.endsWith('/schedule') && !agreed(body)
+          ? Response.json(risk, { status: 422 })
+          : undefined,
+    });
+    await approve(page, 'post_2');
+    fireEvent.click(await pressable(SCHEDULE));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'This may post twice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send again anyway' }));
+    await notice(/^Scheduled for/);
+    expect(schedules(page).map(({ body }) => agreed(body))).toEqual([false, true]);
+  });
+
   it('links to the post for a time when none was asked for', async () => {
     const page = mount();
     await approve(page, 'post_2');

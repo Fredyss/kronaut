@@ -1,0 +1,185 @@
+import type { StateReason } from '@kronaut/core';
+import type { BrokerAnswer } from '../../base/broker/actions.ts';
+import { errorOf, type ProviderFault } from '../../base/broker/provider-fault.ts';
+import type { SendRow } from '../../records/sends/read.ts';
+import { type Refusal, refusalOf } from '../../records/sends/refusal.ts';
+import { type SendTarget, standingOf } from '../../records/sends/standing.ts';
+import { anchorOf } from './chain.ts';
+import { witnessBrokerAnswer, witnessSendRecord } from './evidence.ts';
+import {
+  type AttemptFacts,
+  type AttemptOutcome,
+  errorFields,
+  type Plan,
+  type PlanFacts,
+  plan,
+  retry,
+  retryUncounted,
+  verifying,
+} from './plan.ts';
+
+export type RunAnswer = BrokerAnswer<'publish.run'>;
+type RefusedReason = Extract<RunAnswer, { kind: 'refused' }>['reason'];
+
+// `lost` also stands for the reaper, which has no answer at all.
+export type Answered = RunAnswer | { readonly kind: 'not_started' | 'lost' };
+
+export const LOST: Answered = { kind: 'lost' };
+
+export interface SendView {
+  readonly part: SendRow | undefined;
+  readonly target: SendTarget;
+  readonly attemptId: string;
+  readonly answer: Answered;
+}
+
+export interface NextFacts extends AttemptFacts {
+  readonly counted: boolean;
+  // Why the channel can't publish now, or null when it can.
+  readonly channelBlock: StateReason | null;
+}
+
+const SNAPSHOT_INVALID = 'snapshot_invalid';
+
+const OUTCOME_OF: Readonly<Record<Refusal['kind'], AttemptOutcome>> = {
+  absent: 'verify_absent',
+  permanent: 'permanent',
+  rate_limited: 'rate_limited',
+  transient: 'retry_not_sent',
+  ambiguous: 'unconfirmed',
+  duplicate: 'duplicate',
+  app_config: 'app_config',
+  auth_expired: 'auth_expired',
+  auth_revoked: 'auth_revoked',
+};
+
+// Whether this attempt can have reached the public, whatever its answer said.
+export function sentByAttempt({ part, target, attemptId }: SendView): boolean {
+  if (part === undefined) return false;
+  const standing = standingOf(part, target);
+  return standing === 'held' || standing === 'invalid' || part.attempt_id === attemptId;
+}
+
+function invalid(code: string, facts: AttemptFacts): Plan {
+  const error = witnessBrokerAnswer({ kind: 'permanent', code } as const);
+  return plan({ kind: 'failure', error }, { ...facts, afterPublic: false });
+}
+
+function interrupted(facts: AttemptFacts): Plan {
+  return retry('interrupted_safe', 'interrupted', { ...facts, afterPublic: false });
+}
+
+function blocked(reason: StateReason, outcome: AttemptOutcome): Plan {
+  return { state: 'blocked', reason, outcome };
+}
+
+function notRun(reason: RefusedReason, facts: NextFacts): Plan {
+  switch (reason) {
+    case 'canceled':
+      return plan({ kind: 'canceled' }, { ...facts, afterPublic: false });
+    case 'app':
+      return blocked('app_credentials_invalid', 'app_config');
+    case 'no_credential':
+      return blocked('account_needs_reauth', 'auth_revoked');
+    case 'channel':
+      return facts.channelBlock === null
+        ? retryUncounted(facts)
+        : blocked(facts.channelBlock, 'auth_revoked');
+    case 'paused':
+    case 'running':
+    case 'stopping':
+      return retryUncounted(facts);
+    case 'fenced':
+    case 'lease_lost':
+      return interrupted(facts);
+  }
+}
+
+// Nothing of this attempt went out, so its answer decides.
+function byAnswer(answer: Answered, facts: NextFacts): Plan {
+  const before = { ...facts, afterPublic: false } as const;
+  switch (answer.kind) {
+    case 'pending':
+      return plan(answer, before);
+    case 'invalid':
+      return invalid(answer.code, facts);
+    case 'failed': {
+      const error = witnessBrokerAnswer(errorOf(answer.error));
+      const { refresh } = answer;
+      return plan(
+        { kind: 'failure', error, ...(refresh === undefined ? {} : { refresh }) },
+        before,
+      );
+    }
+    case 'refused':
+      return notRun(answer.reason, facts);
+    case 'not_started':
+      return retryUncounted(facts);
+    case 'settled':
+    case 'lost':
+      return interrupted(facts);
+  }
+}
+
+function refusalFields(refusal: Refusal): Pick<Plan, 'errorCode' | 'errorMessage' | 'lastError'> {
+  if (refusal.kind === 'absent') return {};
+  const fields = errorFields(errorOf(refusal));
+  const lastError = { code: fields.errorCode, message: fields.errorMessage ?? null };
+  return { ...fields, lastError };
+}
+
+function mayBeLive(part: SendRow, answer: Answered, facts: PlanFacts): Plan {
+  const refusal = refusalOf(part.refusal);
+  if (refusal !== null) {
+    return {
+      state: 'unconfirmed',
+      reason: 'ambiguous_response',
+      outcome: OUTCOME_OF[refusal.kind],
+      ...refusalFields(refusal),
+    };
+  }
+  if (answer.kind === 'pending') return plan(answer, facts);
+  if (answer.kind === 'settled' && answer.error !== undefined) {
+    const { error } = answer;
+    const planned = verifying('ambiguous_response', OUTCOME_OF[error.kind], facts);
+    return { ...planned, ...errorFields(errorOf(error)) };
+  }
+  const reason = answer.kind === 'lost' ? 'interrupted_after_send' : 'ambiguous_response';
+  return verifying(reason, 'unconfirmed', facts);
+}
+
+function published(part: SendRow, facts: PlanFacts): Plan {
+  if (part.remote_id === null) throw new Error('a confirmed part has no id');
+  const anchor = part.anchor === null ? undefined : anchorOf(part.anchor);
+  return plan(
+    {
+      kind: 'published',
+      remoteId: part.remote_id,
+      ...(part.remote_url === null ? {} : { url: part.remote_url }),
+      ...(anchor === undefined ? {} : { anchor }),
+    },
+    facts,
+  );
+}
+
+function refusedNow({ part, attemptId }: SendView): ProviderFault | null {
+  if (part?.state !== 'ready' || part.basis !== 'refused') return null;
+  if (part.attempt_id !== attemptId) return null;
+  const refusal = refusalOf(part.refusal);
+  return refusal === null || refusal.kind === 'absent' ? null : refusal;
+}
+
+// The one place that turns what the broker wrote and answered into the destination's next state (PRD-010). The worker,
+// the reaper and the check all use it.
+export function nextState(view: SendView, facts: NextFacts): Plan {
+  const { part, target, answer } = view;
+  const after = { ...facts, afterPublic: true } as const;
+  const standing = standingOf(part, target);
+  if (standing === 'invalid') return invalid(SNAPSHOT_INVALID, facts);
+  if (part !== undefined && standing === 'held') {
+    return part.state === 'confirmed' ? published(part, after) : mayBeLive(part, answer, after);
+  }
+  const refused = refusedNow(view);
+  if (refused === null) return byAnswer(answer, facts);
+  return plan({ kind: 'failure', error: witnessSendRecord(errorOf(refused)) }, after);
+}

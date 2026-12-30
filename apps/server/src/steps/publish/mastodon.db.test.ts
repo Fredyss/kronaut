@@ -12,11 +12,11 @@ import type { PublishDeps } from './task.ts';
 import { runPublish } from './task.ts';
 import {
   CLI,
-  deps as fakeDeps,
   fixture,
   owner,
   SYSTEM,
   seed,
+  sends,
   startHarness,
   stopHarness,
   updateDestination,
@@ -119,23 +119,11 @@ async function mastodonAccount(app: string, capabilities: unknown = {}): Promise
   return id;
 }
 
-async function mainItemState(seeded: Seeded) {
-  const item = await owner.withActor(SYSTEM, (trx) =>
-    trx
-      .selectFrom('destination_items')
-      .select('provider_state')
-      .where('destination_id', '=', seeded.destinationId)
-      .where('position', '=', 0)
-      .executeTakeFirstOrThrow(),
-  );
-  return item.provider_state;
-}
-
 function destination(seeded: Seeded) {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('post_destinations')
-      .select(['state', 'state_reason', 'resolution', 'remote_id', 'remote_url', 'provider_state'])
+      .select(['state', 'state_reason', 'resolution', 'remote_id', 'remote_url'])
       .select(['last_error_code', 'last_error_message'])
       .where('id', '=', seeded.destinationId)
       .executeTakeFirstOrThrow(),
@@ -144,20 +132,7 @@ function destination(seeded: Seeded) {
 
 async function seedMastodon(text: string, capabilities: unknown = {}, withImage = false) {
   const accountId = await mastodonAccount(appId, capabilities);
-  const media = withImage
-    ? [
-        {
-          assetId: randomUUID(),
-          sha256: 'b'.repeat(64),
-          kind: 'image',
-          mime: 'image/png',
-          bytes: IMAGE.byteLength,
-          altText: 'A small square',
-          aiGenerated: false,
-          transform: null,
-        },
-      ]
-    : [];
+  const media = withImage ? [await fixture.storeImage(IMAGE, 'A small square')] : [];
   return await seed({ text, provider: 'mastodon', accountId, media });
 }
 
@@ -166,14 +141,7 @@ beforeAll(async () => {
   await startHarness(test, 'ws-mastodon');
   const providers = createProviderRegistry(manifests, runtimes, () => http);
   broker = startTestBroker(test.brokerUrl, { keyring: fixture.keyring, providers });
-  deps = {
-    ...fakeDeps,
-    providers,
-    media: {
-      signedUrl: () => Promise.reject(new Error('mastodon uploads bytes')),
-      read: async () => IMAGE,
-    },
-  };
+  deps = fixture.publishWith({ providers });
   appId = await mastodonApp(HOST);
 });
 
@@ -216,12 +184,10 @@ describe('mastodon publishing end to end', () => {
       state: 'published',
       remote_id: '113000000000000001',
       remote_url: `${ORIGIN}/@alice/113000000000000001`,
-      provider_state: {},
     });
-    expect(await mainItemState(seeded)).toMatchObject({
-      media: expect.any(Object),
-      status: { id: '113000000000000001' },
-    });
+    expect(await sends(seeded)).toMatchObject([
+      { state: 'confirmed', remote_id: '113000000000000001', provider_state: {} },
+    ]);
     const post = calls.find((call) => call.url.endsWith('/api/v1/statuses'));
     expect(post?.headers['idempotency-key']).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(post?.headers.authorization).toBe(`Bearer ${TOKEN}`);

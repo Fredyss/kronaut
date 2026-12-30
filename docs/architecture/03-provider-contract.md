@@ -52,7 +52,7 @@ One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime
 
 **Runtime**
 
-Every call that connects a channel, asks for its live options or capabilities, reads its statistics, refreshes its token on schedule or revokes it runs in the credential broker ([Security](06-security.md)). Publishing still runs in the app, and so does a refresh in the middle of a publish run.
+Every call that connects a channel, asks for its live options or capabilities, reads its statistics, refreshes its token on schedule or revokes it runs in the credential broker ([Security](06-security.md)). So does every call that publishes or checks a post: `ctx` and everything below is the broker's, and the worker only asks for a run ([Publishing pipeline](05-publishing-pipeline.md#steps)).
 
 - `connect`, `refresh`.
 - `registerApp?(ctx, {instanceHost, redirectUri, clientName, website?})` → `{clientId, clientSecret}`: required when `auth.instanceScoped`. The broker calls it, seals the secret and stores the `provider_apps` row with `instance_host`.
@@ -76,8 +76,8 @@ Every call that connects a channel, asks for its live options or capabilities, r
 **ctx**
 
 - egress `http`: rate-limited, retry-aware, redacted logs. `request()` takes an optional `timeoutMs` for one slow call (a large upload); egress clamps it between the 30 s provider default and 10 minutes, and it never shortens the default.
-- `media.signedUrl()` / `media.stream()`.
-- `checkpoint()`, which persists `provider_state` after each step.
+- `media.signedUrl()` / `media.read()`. Only for the files the post names; `read()` checks each file against its frozen SHA-256.
+- `checkpoint()`, which stores the part's working state in the send record after each step. The app can't read it, since an upload address in it is as good as a secret.
 - `logger`.
 - Providers never touch the DB.
 

@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { EgressRequest, EgressResponse, HttpClient } from '@kronaut/egress';
 import { manifests } from '@kronaut/providers/manifests';
@@ -11,7 +11,6 @@ import type { PublishDeps } from './task.ts';
 import { runPublish } from './task.ts';
 import {
   CLI,
-  deps as fakeDeps,
   fixture,
   keyring,
   owner,
@@ -89,18 +88,7 @@ let test: TestDatabase;
 let deps: PublishDeps;
 let accountId: string;
 
-function image() {
-  return {
-    assetId: randomUUID(),
-    sha256: 'c'.repeat(64),
-    kind: 'image',
-    mime: 'image/png',
-    bytes: 4,
-    altText: null,
-    aiGenerated: false,
-    transform: null,
-  };
-}
+const BYTES = new Uint8Array([1, 2, 3, 4]);
 
 async function connectPage(): Promise<string> {
   const appId = await fixture.createApp('1234567890123456', 'facebook');
@@ -130,14 +118,16 @@ async function connectPage(): Promise<string> {
   return id;
 }
 
-const seedFacebook = (text: string, images = 0): Promise<Seeded> =>
-  seed({ text, provider: 'facebook', accountId, media: Array.from({ length: images }, image) });
+async function seedFacebook(text: string, images = 0): Promise<Seeded> {
+  const media = await Promise.all(Array.from({ length: images }, () => fixture.storeImage(BYTES)));
+  return await seed({ text, provider: 'facebook', accountId, media });
+}
 
 function destination(seeded: Seeded) {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('post_destinations')
-      .select(['state', 'state_reason', 'resolution', 'remote_id', 'remote_url', 'provider_state'])
+      .select(['state', 'state_reason', 'resolution', 'remote_id', 'remote_url'])
       .where('id', '=', seeded.destinationId)
       .executeTakeFirstOrThrow(),
   );
@@ -156,14 +146,9 @@ function feedForms(): Record<string, string>[] {
 beforeAll(async () => {
   test = await startTestDatabase();
   await startHarness(test, 'ws-facebook');
-  deps = {
-    ...fakeDeps,
+  deps = fixture.publishWith({
     providers: createProviderRegistry(manifests, runtimes, () => http),
-    media: {
-      signedUrl: () => Promise.reject(new Error('facebook uploads bytes')),
-      read: async () => new Uint8Array([1, 2, 3, 4]),
-    },
-  };
+  });
   accountId = await connectPage();
 });
 

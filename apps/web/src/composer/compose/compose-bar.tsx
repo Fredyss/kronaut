@@ -4,6 +4,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as composeText } from '../../i18n/compose.ts';
+import { DuplicateConfirm } from '../../records/posts/duplicate-confirm.tsx';
 import { coveredBy } from '../../records/standing-approvals/covered.ts';
 import { StandingNotice } from '../../records/standing-approvals/notice.tsx';
 import { ConsentStatus } from './consent/consent-section.tsx';
@@ -138,9 +139,10 @@ function WhenSection(props: WhenSectionProps) {
 }
 
 function Problems({
-  form: { formError, failure, list },
+  form: { formError, failure, list, pending, risk },
   onReload,
 }: Pick<WhenSectionProps, 'form' | 'onReload'>) {
+  if (formError === null && risk !== null) return <DuplicateConfirm pending={pending} {...risk} />;
   if (formError === null && failure === null) return null;
   return (
     <div className="flex max-h-40 shrink-0 flex-col gap-2 overflow-y-auto">

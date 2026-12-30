@@ -21,7 +21,6 @@ export interface CoverDestination {
   readonly ref: DestinationRef;
   readonly provider: string;
   readonly standingId: string;
-  readonly waited: string | null;
 }
 
 export type CoverCause =
@@ -89,7 +88,7 @@ export async function endDestinationCover(
   const live = await isLive(trx, ref, cause);
   const change = live ? BLOCKED : VOIDED;
   await transition(trx, ref, { ...change, set: live ? {} : VOIDED_RESET[cause.kind] });
-  if (live) await failRefusedItem(trx, ref, destination.waited);
+  if (live) await failRefusedItem(trx, ref);
   await recordEnd(trx, destination, { ...change, told }, cause);
   await notifyStanding(trx, {
     workspaceId: ref.workspaceId,

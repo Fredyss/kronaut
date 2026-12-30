@@ -4,6 +4,7 @@ import { constants } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
 import { link, lstat, mkdir, open as openFile, rm, unlink } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
+import { Readable } from 'node:stream';
 import { isStorageKey } from './storage-key.ts';
 
 export interface ByteRange {
@@ -203,14 +204,30 @@ export function createLocalStore(root: string): MediaStore {
   };
 }
 
-export async function readObject(store: MediaStore, key: string): Promise<Uint8Array> {
+export class MediaSizeError extends Error {}
+
+const changed = () => new Error('media object changed while reading');
+
+export async function readObject(
+  store: MediaStore,
+  key: string,
+  expectedBytes?: number,
+): Promise<Uint8Array> {
   const opened = await store.open(key);
   if (opened === null) throw new Error('media object is missing');
-  const chunks: Buffer[] = [];
-  for await (const chunk of opened.stream) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+  if (expectedBytes !== undefined && opened.size !== expectedBytes) {
+    if (opened.stream instanceof Readable) opened.stream.destroy();
+    throw new MediaSizeError();
   }
-  const bytes = Buffer.concat(chunks);
-  if (bytes.byteLength !== opened.size) throw new Error('media object changed while reading');
-  return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Filled in place: gathering the pieces first would hold a large video in memory twice.
+  const bytes = new Uint8Array(opened.size);
+  let read = 0;
+  for await (const chunk of opened.stream) {
+    const piece = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+    if (read + piece.byteLength > bytes.byteLength) throw changed();
+    bytes.set(piece, read);
+    read += piece.byteLength;
+  }
+  if (read !== bytes.byteLength) throw changed();
+  return bytes;
 }

@@ -491,6 +491,7 @@ export interface DestinationSends {
   rendered_sha256: Buffer | null;
   rendered_text: string | null;
   resent: Generated<boolean>;
+  role: string;
   run_id: string | null;
   send_id: string | null;
   settings: Json | null;
