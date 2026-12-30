@@ -13,7 +13,8 @@ import { withinRestWindow } from '../../../policy/approval-policy/scheduling-per
 import { readFrozen } from '../../../records/frozen-content/read.ts';
 import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
 import { accountBlockOf } from '../account-block.ts';
-import { currentLaterItem, failedReason, failLaterItem, failRefusedItem } from '../chain-step.ts';
+import { currentLaterItem, failedReason, failLaterItem } from '../chain-step.ts';
+import { failRefusedItem, markDoubted } from '../doubted-items.ts';
 import { type Checked, checkInput } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
 import { endDestinationCover } from '../standing-cover.ts';
@@ -160,6 +161,7 @@ async function voidApproval(scope: ClaimScope): Promise<ClaimResult> {
   const { trx, ref, dest } = scope;
   const change = { state: 'draft', reason: 'approval_voided' } as const;
   await transition(trx, ref, { ...change, set: APPROVAL_UNBOUND });
+  await markDoubted(trx, ref.workspaceId, [ref.id], 'sending');
   const lost =
     dest.standing_approval_id === null
       ? { requestId: dest.approval_request_id }

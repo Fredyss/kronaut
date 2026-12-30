@@ -3,9 +3,15 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { restartPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { openSends } from '../../records/sends/open.ts';
 import { reapLeases } from '../../steps/publish/sweeps.ts';
-import { allowParts, partStates, reply } from '../../steps/publish/testing/delayed.ts';
+import {
+  allowParts,
+  approveByPerson,
+  partStates,
+  reply,
+} from '../../steps/publish/testing/delayed.ts';
 import { type FakeBehaviour, fakeVerifyDefaults } from '../../steps/publish/testing/fake.ts';
 import {
   createApp,
@@ -20,7 +26,7 @@ import {
   updateDestination,
   workspaceId,
 } from '../../steps/publish/testing/harness.ts';
-import type { Seeded } from '../../steps/publish/testing.ts';
+import { type Seeded, sendsOf } from '../../steps/publish/testing.ts';
 import { runVerify } from '../../steps/publish/verify/verify.ts';
 import { publicSteps, record, setAccount, setApp } from './testing.ts';
 
@@ -296,23 +302,87 @@ it('a refusal that proves itself lets the post be scheduled anew without a quest
   expect(await asksPerson()).toBe(false);
 });
 
-it.each([
-  ['the step is refused', LIVE],
-  ['the try fails', beforeSend({ kind: 'transient' })],
-])('a confirmed re-send that is stopped before %s asks a person again', async (_, behaviour) => {
-  seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`) });
+const holdBack = () =>
+  owner.withActor({ kind: 'cli' }, (trx) =>
+    sql`update post_destinations set restore_held = true where id = ${seeded.destinationId}`.execute(
+      trx,
+    ),
+  );
+
+async function loseApproval(): Promise<void> {
+  await approveByPerson(seeded);
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await sql`update approval_request_destinations set content_hash = sha256('other')
+               where destination_id = ${seeded.destinationId}`.execute(trx);
+  });
+}
+
+async function confirmedResend(items: Parameters<typeof seed>[0] = {}): Promise<void> {
+  seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`), ...items });
+  if (items.items !== undefined) await again(LIVE);
   await again(refusal({ kind: 'ambiguous' }));
   await checkPastTheWindow();
-  const sendId = (await record(seeded))?.send_id as string;
+  const sends = await sendsOf(owner, seeded.destinationId);
+  const sendId = sends.find(({ state }) => state === 'open')?.send_id as string;
+  await owner.withActor(SYSTEM, (trx) =>
+    restartPublishProgress(trx, workspaceId, [seeded.destinationId]),
+  );
   await updateDestination(
     seeded,
     sql`state = 'scheduled', state_reason = null, attempt_count = 0, frozen_at = now(),
         resend_send_id = ${sendId}, version = version + 1`,
   );
+}
+
+it.each([
+  ['the step is refused', LIVE],
+  ['the try fails', beforeSend({ kind: 'transient' })],
+])('a confirmed re-send that is stopped before %s asks a person again', async (_, behaviour) => {
+  await confirmedResend();
   const before = publicSteps();
   await again({ ...behaviour, beforePublic: askToCancel } as unknown as FakeBehaviour);
   expect(publicSteps()).toBe(before);
   expect(await destination()).toMatchObject({ state: 'unconfirmed' });
   expect(await partStates(seeded)).toEqual(['unconfirmed']);
   expect(await asksPerson()).toBe(true);
+});
+
+// `pending` is what an item says when the version before scheduled the re-send.
+describe.each(['sending', 'pending'])('a confirmed re-send whose item is %s', (item) => {
+  const itemNow = () =>
+    owner.withActor(SYSTEM, (trx) =>
+      sql`update destination_items set state = ${item}
+           where destination_id = ${seeded.destinationId} and state = 'sending'`.execute(trx),
+    );
+
+  it.each([
+    ...WAYS_OUT.filter(([, , behaviour]) => behaviour === null),
+    ['a restore holds it', holdBack, null, 'blocked'] as const,
+    ['its approval no longer counts', loseApproval, null, 'draft'] as const,
+  ])('still says that it may be live once %s', async (_, change, _behaviour, state) => {
+    await confirmedResend();
+    await itemNow();
+    await change();
+    const before = publicSteps();
+    await tryNow();
+    expect(publicSteps()).toBe(before);
+    expect(await destination()).toMatchObject({ state });
+    expect(await partStates(seeded)).toEqual([state === 'canceled' ? 'unconfirmed' : 'sending']);
+    expect(await asksPerson()).toBe(true);
+  });
+
+  it.each([
+    ['the channel is disconnected', channel('disconnected'), 'blocked'],
+    ['it is too late', set(TOO_LATE), 'failed'],
+  ])('says so for a later part once %s', async (_, change, state) => {
+    allowParts();
+    await confirmedResend({ items: [reply('two', 5), reply('three')] });
+    await itemNow();
+    await change();
+    await tryNow();
+    fake.configureChain({});
+    expect(await destination()).toMatchObject({ state });
+    expect(await partStates(seeded)).toEqual(['confirmed', 'sending', 'pending']);
+  });
 });

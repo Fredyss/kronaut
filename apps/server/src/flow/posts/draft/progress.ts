@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { HttpError } from '../../../base/http/errors.ts';
+import { markDoubted } from '../../../steps/publish/doubted-items.ts';
 import { liveDestinations } from '../../../steps/publish/live.ts';
 
 export type ProgressReset = (
@@ -70,4 +71,5 @@ export async function restartPublishProgress(
     .where('destination_id', 'in', destinationIds)
     .where('state', 'not in', ['confirmed', 'skipped'])
     .execute();
+  await markDoubted(trx, workspaceId, destinationIds, 'sending');
 }
