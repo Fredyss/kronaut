@@ -132,7 +132,7 @@ describe('kronaut deletions list', () => {
   });
 
   it('names an erased reviewer who is back, by the address that came back', async () => {
-    const add = async (address: string) => {
+    const add = async (address: string, token = address) => {
       const [row] = await exports.db.withTenant(
         tenant.workspaceId,
         { kind: 'user', id: tenant.userId },
@@ -140,7 +140,7 @@ describe('kronaut deletions list', () => {
           (
             await sql<{ id: string }>`
             insert into review_links (workspace_id, token_hash, invitee_email, invitee_email_normalized, expires_at, created_by)
-            values (${tenant.workspaceId}, sha256(${address + count}::bytea), ${address}, ${address},
+            values (${tenant.workspaceId}, sha256(${token + count}::bytea), ${address}, ${address},
                     now() + interval '1 day', ${tenant.userId}) returning id`.execute(trx)
           ).rows,
       );
@@ -159,14 +159,14 @@ describe('kronaut deletions list', () => {
         await sql`select erase_reviewer('gone@outside.test')`.execute(trx);
       },
     );
-    await log.logged((record) =>
-      record({
-        kind: 'reviewer.erased',
-        workspaceId: tenant.workspaceId,
-        reviewLinkIds: [back, erased, randomUUID()],
-      }),
-    );
+    const again = await add('back@outside.test', 'again');
+    for (const reviewLinkIds of [[back, erased, randomUUID()], [again]]) {
+      await log.logged((record) =>
+        record({ kind: 'reviewer.erased', workspaceId: tenant.workspaceId, reviewLinkIds }),
+      );
+    }
     const { out } = await kronaut('deletions', 'list');
+    expect(out.split('back@outside.test')).toHaveLength(2);
     expect(out).toContain(`back@outside.test in ${tenant.workspaceId}, erased on`);
     expect(out).not.toContain('never-erased');
     expect(out).not.toContain('erased.invalid');

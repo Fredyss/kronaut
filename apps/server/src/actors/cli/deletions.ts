@@ -135,6 +135,14 @@ async function reviewersBack(db: Database, erasure: LoggedErasure): Promise<Revi
   );
 }
 
+// Someone erased, invited and erased again since the backup is one person to erase.
+function oncePerReviewer(found: readonly ReviewerBack[]): ReviewerBack[] {
+  const groups = Map.groupBy(found, ({ workspaceId, address }) => `${workspaceId} ${address}`);
+  return [...groups.values()].flatMap(
+    (same) => same.findLast(({ confirmed }) => confirmed) ?? same.slice(-1),
+  );
+}
+
 export async function reviewDeletions(
   { operator, app }: ReviewDeps,
   logs: ReadLogs & { readonly live: LogHead | null },
@@ -165,7 +173,7 @@ export async function reviewDeletions(
       undo: undoState(byWorkspace.get(id) ?? []),
     })),
     back,
-    reviewers,
+    reviewers: oncePerReviewer(reviewers),
     logIncomplete: incomplete(logs.heads, logs.live, logId),
   };
 }
