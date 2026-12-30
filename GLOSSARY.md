@@ -52,6 +52,8 @@
 
 **Kept video:** a video a person marked so that it is never cleared.
 
+**Cover:** the picture people see on a network before they play a video, either a moment of the video or an image from the media library. It belongs to the video in one post. Avoid: thumbnail, which is the small picture Kronaut shows of a file.
+
 **Cold storage:** a copy of published posts, with their files, texts and links, that the copy program saves on the customer's own disk. Avoid: backup, which is a copy of the whole server, and workspace export.
 
 **Copy program:** the small program on a customer's computer that fetches published posts for cold storage.
