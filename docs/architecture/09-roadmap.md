@@ -79,7 +79,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 - **Integrations:**
   - Webhooks UI: done.
   - Public API + API keys UI + per-key rate limits: done.
-  - MCP (20 tools, with the six planning tools of ADR-0086 and `make_brand_image` of ADR-0105): done.
+  - MCP (21 tools, with the six planning tools of ADR-0086, `make_brand_image` of ADR-0105 and `get_analytics_summary` of ADR-0128): done.
   - MCP OAuth sign-in for chat apps such as ChatGPT (grant kind `oauth`, ADR-0088): schema and token core, the public discovery, register, token and revoke endpoints, Client ID Metadata Documents, the consent page, Connected agents, the daily dead-grant sweep and OAuth grants in the first-run checklist, built; a live test with a chat app open.
   - AI (per-network rewrite, hashtags, alt text, image generation): dropped, a person's own agent does it (ADR-0118).
 - **Admin:**
