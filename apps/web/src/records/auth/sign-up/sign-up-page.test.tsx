@@ -109,6 +109,14 @@ describe('opening Kronaut', () => {
     expect(screen.queryByRole('link', { name: /New here/ })).toBeNull();
   });
 
+  it('lets someone sign in whose address has an accent, which browsers refuse as an email', async () => {
+    open('/', { state: 'ready' });
+    const field = (await screen.findByLabelText('Email')) as HTMLInputElement;
+    expect(field.type).toBe('text');
+    fireEvent.change(field, { target: { value: 'ján@example.test' } });
+    expect(field.checkValidity()).toBe(true);
+  });
+
   it('shows the empty sign-in form where nobody can sign up', async () => {
     open('/', { state: 'closed' });
     expect(await screen.findByLabelText('Email')).toHaveProperty('value', '');

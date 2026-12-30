@@ -173,6 +173,16 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
     },
   );
 
+  it.each(['o&m', 'jo/x', 'ján'])(
+    'takes the address of %s, as the command line does',
+    async (name) => {
+      const email = `${name}-${++people}@example.test`;
+      expect(await offered(email)).toEqual({ state: 'new', email });
+      expect((await signUp(email)).status).toBe(204);
+      expect(await accounts(email)).toHaveLength(1);
+    },
+  );
+
   it('makes nothing when the page showed another address', async () => {
     const [email, shown] = [newAddress(), newAddress()];
     const response = await signUp(email, { body: { email: shown } });

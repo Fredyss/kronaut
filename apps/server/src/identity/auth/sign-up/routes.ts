@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { defineRoute } from '@kronaut/contract';
 import type { TenantDb } from '@kronaut/db';
+import { isMailAddress } from '@kronaut/egress/smtp';
 import { locales } from '@kronaut/i18n/runtime';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
@@ -21,7 +22,6 @@ const NAME_SENT_MAX_LENGTH = 500;
 const CONTROL = /\p{Cc}/u;
 const SLUG_NAME_LENGTH = 40;
 const SLUG_SUFFIX_BYTES = 6;
-const EMAIL = z.email().max(EMAIL_MAX_LENGTH);
 
 const offerRoute = defineRoute({
   id: 'auth.sign_up_offer',
@@ -93,9 +93,9 @@ function workspaceName(value: string | undefined): string {
 
 function vouchedFor(deps: AuthDeps, ctx: RequestContext): string | null {
   if (deps.accessSignUp !== true || ctx.accessEmail === null) return null;
-  const email = EMAIL.safeParse(normalizeEmail(ctx.accessEmail));
-  if (!email.success || isInstanceAdmin(deps.instanceAdmins, email.data)) return null;
-  return email.data;
+  const email = normalizeEmail(ctx.accessEmail);
+  if (!isMailAddress(email)) return null;
+  return isInstanceAdmin(deps.instanceAdmins, email) ? null : email;
 }
 
 function slugFor(workspace: string): string {

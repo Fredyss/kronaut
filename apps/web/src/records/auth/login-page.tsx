@@ -79,7 +79,9 @@ function PasswordStep({ email, onSignedIn, onCodeRequired }: PasswordStepProps) 
         <Input
           id="login-email"
           name="email"
-          type="email"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="username"
           defaultValue={email}
           required
