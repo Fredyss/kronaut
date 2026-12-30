@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import type { Me } from '../../base/api/me.ts';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
+import { clearPage } from './testing.tsx';
 
 type Factor = Me['secondFactor'];
 
@@ -97,7 +98,7 @@ warmUp(async () => {
 });
 
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+afterEach(clearPage);
 
 describe('the setup page (AUTH-06)', () => {
   it('goes from the QR code to the recovery codes, which must be saved first', async () => {

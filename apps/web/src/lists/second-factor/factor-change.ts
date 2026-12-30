@@ -9,7 +9,7 @@ export type Codes = readonly string[] | null;
 export const PASSKEYS_KEY = ['passkeys'] as const;
 
 // Offline a request fails at once. Otherwise it would be sent later, also after its form was closed.
-export const ASK = { gcTime: 0, networkMode: 'always' } as const;
+export const ASK = { gcTime: 0, networkMode: 'always', meta: { isProof: true } } as const;
 
 // Nobody waits for it: a mutation that did would hide its own error until then.
 export function useRefresh(): () => void {

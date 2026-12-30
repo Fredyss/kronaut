@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadLocale } from '../../base/locale/i18n.ts';
 import {
   APP,
@@ -18,6 +18,7 @@ import {
   PHONE,
   proveByHand,
   RIGHT,
+  removePhone,
   withPasskeyBrowser,
 } from './testing.tsx';
 
@@ -28,7 +29,6 @@ vi.mock('@simplewebauthn/browser', () => ({
 }));
 
 withPasskeyBrowser();
-afterEach(() => onlineManager.setOnline(true));
 
 const UNSURE = /^You were signed out while your second step was being changed/;
 
@@ -43,8 +43,7 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
         },
       },
     });
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     expect(await screen.findByText(UNSURE, undefined, { timeout: 3000 })).toBeTruthy();
     expect(history.location.pathname).toBe('/login');
   });
@@ -65,27 +64,24 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
 
   it('is explained also when the server comes back only later', async () => {
     let isDown = false;
-    openPage('/settings/account', {
+    const { become, askAgain } = openPage('/settings/account', {
       ...{ factor: BOTH, items: [PHONE] },
       me: () => (isDown ? failure(502, 'internal') : undefined),
       replies: {
         'passkeys/pky_1/remove': () => {
-          const answer = isDown ? failure(401, 'unauthenticated') : failure(502, 'internal');
           isDown = true;
-          return answer;
+          return failure(502, 'internal');
         },
       },
     });
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     await alertText();
-    const again = screen.getByRole('button', { name: 'Remove' });
-    await waitFor(() => expect(again.getAttribute('aria-disabled')).toBe('false'), {
-      timeout: 8000,
-    });
-    await click('Remove');
+    await act(async () => void askAgain());
+    isDown = false;
+    become(null);
+    await act(askAgain);
     expect(await screen.findByText(UNSURE)).toBeTruthy();
-  }, 15_000);
+  });
 
   it('is explained after a change of the password, with its own text', async () => {
     const { become } = openPage('/settings/account', {
@@ -103,15 +99,15 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
   });
 
   it('is forgotten once the session has answered again', async () => {
-    const answers = [failure(502, 'internal'), failure(401, 'unauthenticated')];
-    openPage('/settings/account', {
+    const { become, askAgain } = openPage('/settings/account', {
       ...{ factor: BOTH, items: [PHONE] },
-      replies: { 'passkeys/pky_1/remove': () => answers.shift() ?? failure(500, 'internal') },
+      replies: { 'passkeys/pky_1/remove': () => failure(502, 'internal') },
     });
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     await alertText();
-    await click('Remove');
+    await act(askAgain);
+    become(null);
+    await act(askAgain);
     expect(await screen.findByText('Your session has expired. Sign in again.')).toBeTruthy();
   });
 
@@ -125,8 +121,7 @@ describe('an answer that got lost with the new cookie of the session (AUTH-07)',
         },
       },
     });
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     expect(await screen.findByText('Your session has expired. Sign in again.')).toBeTruthy();
   });
 });
@@ -159,8 +154,7 @@ describe('signing out (AUTH-07)', () => {
         logout: () => new Response(null, { status: 204 }),
       },
     });
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     await screen.findByText(CODES[9] ?? '');
     await click('Ada');
     await click('Sign out');
@@ -172,6 +166,22 @@ describe('signing out (AUTH-07)', () => {
   });
 });
 
+describe('signing out without a network (AUTH-07)', () => {
+  it('fails at once, and is never sent later', async () => {
+    const { sent, history } = openPage('/settings/account', {
+      ...{ factor: APP, replies: { logout: () => Promise.reject(new TypeError('no network')) } },
+    });
+    await click('Ada');
+    act(() => onlineManager.setOnline(false));
+    await click('Sign out');
+    expect(await screen.findByText("Signing out didn't work. Try again.")).toBeTruthy();
+    act(() => onlineManager.setOnline(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sent).toHaveLength(1);
+    expect(history.location.pathname).toBe('/settings/account');
+  });
+});
+
 describe('a change on its way (AUTH-07)', () => {
   it('makes signing out wait, with a text that fits', async () => {
     const held = Promise.withResolvers<Response>();
@@ -179,8 +189,7 @@ describe('a change on its way (AUTH-07)', () => {
       ...{ factor: { ...KEY, needed: false }, items: [PHONE] },
       replies: { 'passkeys/pky_1/remove': () => held.promise },
     });
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove'));
     await click('Ada');
     await click('Sign out');
@@ -233,8 +242,7 @@ describe('the language on the account page (AUTH-07)', () => {
     });
     const language = (await screen.findByLabelText('Language')) as HTMLSelectElement;
     expect(language.disabled).toBe(false);
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     await waitFor(() => expect(language.disabled).toBe(true));
     held.resolve(Response.json({ recoveryCodes: CODES }));
     await screen.findByText(CODES[9] ?? '');
@@ -257,8 +265,7 @@ describe('the language on the account page (AUTH-07)', () => {
         },
       },
     });
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     await screen.findByText(CODES[9] ?? '');
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.getByText(CODES[9] ?? '')).toBeTruthy();
@@ -276,8 +283,7 @@ describe('a change that failed (AUTH-07)', () => {
       ...{ factor: BOTH, list: () => lists.shift() ?? new Promise(() => undefined) },
       replies: { 'passkeys/pky_1/remove': () => failure(500, 'internal') },
     });
-    await click('Remove Phone');
-    await click('Remove');
+    await removePhone();
     expect(await alertText()).toMatch(/^Kronaut couldn't confirm this change/);
     await act(async () => history.push('/second-factor'));
     expect(history.location.pathname).toBe('/second-factor');

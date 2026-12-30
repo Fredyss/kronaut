@@ -32,6 +32,6 @@ export async function makePasskey(
   };
 }
 
-export function stopAsking(): void {
+export function closeWindow(): void {
   WebAuthnAbortService.cancelCeremony();
 }

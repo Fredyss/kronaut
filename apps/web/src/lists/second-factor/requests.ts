@@ -47,14 +47,13 @@ export function useSetupLink() {
   });
 }
 
-export function useStart(onStarted: (started: StartedSetup) => void) {
+export function useStart() {
   const client = useApiClient();
   const refresh = useRefresh();
   return useMutation({
     ...ASK,
     mutationFn: async (proof: Proof | null) =>
       (await authTotpStart({ client, body: proof ?? {} })).data,
-    onSuccess: onStarted,
     onError: refresh,
   });
 }

@@ -22,10 +22,15 @@ import { ApiClientContext } from './base/api/client.ts';
 import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
 import { resendCrossedRequests } from './base/api/resend.ts';
-import { lostChange, type SessionChange, sessionWorks } from './base/api/session-change.ts';
+import {
+  recallChange,
+  type SessionChange,
+  sessionEnded,
+  sessionWorks,
+} from './base/api/session-change.ts';
 import { loadLocale, m } from './base/locale/i18n.ts';
 import { browserLanguages, pickLocale } from './base/locale/pick-locale.ts';
-import { runOnceFree } from './base/ui/use-stay.ts';
+import { runOnceFree, useKeepPage } from './base/ui/use-stay.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
@@ -45,6 +50,7 @@ export type RouterContext = {
 };
 
 function Root() {
+  useKeepPage();
   return (
     <>
       <Outlet />
@@ -102,7 +108,7 @@ async function signedIn({ context, location }: OpenedPage): Promise<void> {
     await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
   } catch (error) {
     if (isUnauthenticated(error)) {
-      const lost = lostChange();
+      const lost = sessionEnded();
       const reason = lost === null ? {} : { reason: UNSURE[lost] };
       throw redirect({ to: '/login', search: { next: location.href, ...reason } });
     }
@@ -257,6 +263,7 @@ function retry(failures: number, error: unknown): boolean {
 }
 
 export function createApp(client: Client, history?: RouterHistory) {
+  recallChange();
   let router: AppRouter | null = null;
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({
@@ -278,7 +285,12 @@ export function createApp(client: Client, history?: RouterHistory) {
     if (!isUnauthenticated(error) || meta?.authAttempt === true) return;
     if (queryClient.getQueryData(ME_KEY) === undefined) return;
     if (runOnceFree(checkSession)) return;
-    const lost = lostChange();
+    // Such a request isn't sent again when it crossed a new cookie, so its 401 alone doesn't end the session.
+    if (meta?.isProof === true) {
+      checkSession();
+      return;
+    }
+    const lost = sessionEnded();
     const reason = lost === null ? 'expired' : UNSURE[lost];
     queryClient.clear();
     void router?.navigate({ to: '/login', search: { reason } });
@@ -311,8 +323,8 @@ declare module '@tanstack/react-router' {
 
 declare module '@tanstack/react-query' {
   interface Register {
-    queryMeta: { authAttempt?: boolean };
-    mutationMeta: { authAttempt?: boolean };
+    queryMeta: { authAttempt?: boolean; isProof?: boolean };
+    mutationMeta: { authAttempt?: boolean; isProof?: boolean };
   }
 }
 

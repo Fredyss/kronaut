@@ -3,25 +3,28 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 // `codes`: recovery codes on the screen that aren't saved yet. `change`: the answer to a sign-in change is on its way.
 // `shown`: saved codes that are still on the screen. `notice`: a text that a page built again would lose.
-const STRONGEST_FIRST = ['codes', 'change', 'shown', 'notice'] as const;
+// `leaving`: the person is signing out.
+const STRONGEST_FIRST = ['codes', 'change', 'shown', 'notice', 'leaving'] as const;
 export type Hold = (typeof STRONGEST_FIRST)[number];
 
-const holds = new Map<symbol, Hold>();
+const KEEPS_PAGE: readonly (Hold | null)[] = ['codes', 'change', 'shown'];
+const BLOCKS_LEAVING: readonly (Hold | null)[] = ['codes', 'change'];
+
+interface Held {
+  readonly hold: Hold;
+  onBlocked(): void;
+}
+
+const holds = new Set<Held>();
 const listeners = new Set<() => void>();
 const waiting = new Set<() => void>();
 
 function strongest(): Hold | null {
-  const now = new Set(holds.values());
-  return STRONGEST_FIRST.find((hold) => now.has(hold)) ?? null;
-}
-
-function isKept(): boolean {
-  const hold = strongest();
-  return hold !== null && hold !== 'notice';
+  return STRONGEST_FIRST.find((hold) => [...holds].some((held) => held.hold === hold)) ?? null;
 }
 
 function runDue(): void {
-  if (isKept()) return;
+  if (KEEPS_PAGE.includes(strongest())) return;
   const due = [...waiting];
   waiting.clear();
   for (const run of due) run();
@@ -33,12 +36,13 @@ function tell(): void {
   queueMicrotask(runDue);
 }
 
-function add(hold: Hold): () => void {
-  const own = Symbol(hold);
-  holds.set(own, hold);
+// Kept here and not in a component, so that a form that disappears can't let go of its change.
+export function startHold(hold: Hold, onBlocked: () => void = () => undefined): () => void {
+  const held = { hold, onBlocked };
+  holds.add(held);
   tell();
   return () => {
-    holds.delete(own);
+    holds.delete(held);
     tell();
   };
 }
@@ -53,32 +57,38 @@ export function useHeld(): Hold | null {
   return useSyncExternalStore(subscribe, strongest);
 }
 
-// Apart from useHeld, because unsaved codes hide a change there.
-export function useIsChanging(): boolean {
-  return useSyncExternalStore(subscribe, () => [...holds.values()].includes('change'));
+// Whether no sign-in change may start now. Apart from useHeld, because unsaved codes hide a change there.
+export function isBusy(): boolean {
+  return [...holds].some(({ hold }) => hold === 'change' || hold === 'leaving');
 }
 
-// False when nothing holds the page. Otherwise it runs once the codes are gone and the answer is there.
+export function useIsBusy(): boolean {
+  return useSyncExternalStore(subscribe, isBusy);
+}
+
+// False when nothing keeps the page. Otherwise it runs once the codes are gone and the answer is there.
 export function runOnceFree(run: () => void): boolean {
-  if (!isKept()) return false;
+  if (!KEEPS_PAGE.includes(strongest())) return false;
   waiting.add(run);
   return true;
 }
 
-export function useHold(hold: Hold | null): void {
-  useEffect(() => (hold === null ? undefined : add(hold)), [hold]);
+export function useHold(hold: Hold | null, onBlocked?: () => void): void {
+  const blocked = useRef(onBlocked);
+  blocked.current = onBlocked;
+  useEffect(() => (hold === null ? undefined : startHold(hold, () => blocked.current?.())), [hold]);
 }
 
-// Recovery codes are shown only once, so nobody leaves while they are on their way or not saved yet.
-export function useStayWhile(hold: 'codes' | 'change' | 'shown' | null, onBlocked: () => void) {
-  useHold(hold);
-  const blocks = useRef(false);
-  blocks.current = hold === 'codes' || hold === 'change';
+// Once for all pages. Recovery codes are shown only once, so nobody leaves while they are on their way or not saved.
+export function useKeepPage(): void {
+  const blocks = () => BLOCKS_LEAVING.includes(strongest());
   useBlocker({
     shouldBlockFn: () => {
-      if (blocks.current) onBlocked();
-      return blocks.current;
+      if (!blocks()) return false;
+      const hold = strongest();
+      for (const held of holds) if (held.hold === hold) held.onBlocked();
+      return true;
     },
-    enableBeforeUnload: () => blocks.current,
+    enableBeforeUnload: blocks,
   });
 }

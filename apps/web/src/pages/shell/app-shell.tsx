@@ -9,7 +9,7 @@ import { isUnauthenticated } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
-import { useHeld } from '../../base/ui/use-stay.ts';
+import { startHold, useHeld } from '../../base/ui/use-stay.ts';
 import { RestorePauseNotice } from '../../records/restore-pause/notice.tsx';
 import { ThemeToggle } from '../../records/theme/theme.tsx';
 import { NoWorkspace } from './no-workspace.tsx';
@@ -31,7 +31,12 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
   const logout = useMutation({
     // A session that has ended already is what this asks for.
     meta: { authAttempt: true },
+    // Offline it fails at once, and doesn't sign the person out later.
+    networkMode: 'always',
+    // No sign-in change starts now: its answer would find nobody.
+    onMutate: () => startHold('leaving'),
     mutationFn: () => authLogout({ client }),
+    onSettled: (_answer, _error, _values, letGo) => letGo?.(),
     onSuccess: leave,
     onError: async (error) => {
       if (isUnauthenticated(error)) await leave();

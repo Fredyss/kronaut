@@ -28,10 +28,7 @@ interface FormProps {
 
 function RenameForm({ passkey, onClose }: FormProps) {
   const [name, setName] = useState(passkey.name);
-  const rename = useRenamePasskey(passkey.id, () => {
-    toast(m.passkey_renamed());
-    onClose();
-  });
+  const rename = useRenamePasskey(passkey.id);
   const id = useId();
   return (
     <ProofForm
@@ -39,7 +36,7 @@ function RenameForm({ passkey, onClose }: FormProps) {
       pending={rename.isPending}
       problem={proofProblem(rename.error)}
       blocked={name.trim() === ''}
-      onSubmit={(proof) => rename.mutate({ ...proof, name })}
+      onSubmit={(proof) => rename.mutate({ ...proof, name }, { onSuccess: onClose })}
       onCancel={onClose}
     >
       <div className="flex flex-col gap-2">

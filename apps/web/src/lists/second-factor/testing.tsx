@@ -1,5 +1,6 @@
 import { createApiClient } from '@kronaut/sdk';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+import { onlineManager } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
@@ -135,7 +136,30 @@ export async function proveByHand(): Promise<void> {
   fireEvent.change(screen.getByLabelText('Authenticator code'), { target: { value: '123456' } });
 }
 
+export async function removePhone(): Promise<void> {
+  await click('Remove Phone');
+  await click('Remove');
+}
+
 export const alertText = async () => (await screen.findByRole('alert')).textContent;
+
+// The hold of a change lives outside the page, so a request that never ended would hold the page of the next test.
+const open: (() => void)[] = [];
+export const never = () =>
+  new Promise<Response>((resolve) => open.push(() => resolve(failure(502, 'internal'))));
+
+export async function endRequests(): Promise<void> {
+  for (const end of open.splice(0)) end();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+export async function clearPage(): Promise<void> {
+  cleanup();
+  clearToasts();
+  // A change that the test pressed last is only now on its way.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  sessionStorage.clear();
+}
 
 // The test file mocks '@simplewebauthn/browser' itself: vi.mock works only there.
 export function withPasskeyBrowser(): void {
@@ -154,10 +178,10 @@ export function withPasskeyBrowser(): void {
     });
     vi.mocked(startAuthentication).mockResolvedValue({ ...SIGNED, clientExtensionResults: {} });
   });
-  afterEach(() => {
-    cleanup();
-    clearToasts();
-    sessionStorage.clear();
+  afterEach(async () => {
+    onlineManager.setOnline(true);
+    await endRequests();
+    await clearPage();
     vi.unstubAllGlobals();
     vi.resetAllMocks();
   });

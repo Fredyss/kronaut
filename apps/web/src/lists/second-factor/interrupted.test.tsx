@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
-import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { startAuthentication } from '@simplewebauthn/browser';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadLocale } from '../../base/locale/i18n.ts';
-import { COLD } from '../../composer/compose/testing.tsx';
 import {
   APP,
   alertText,
@@ -13,13 +12,14 @@ import {
   click,
   failure,
   KEY,
-  MADE,
   meIn,
   NONE,
+  never,
   openPage,
   PHONE,
   proveByHand,
   RIGHT,
+  removePhone,
   SIGNED,
   withPasskeyBrowser,
 } from './testing.tsx';
@@ -36,16 +36,8 @@ withPasskeyBrowser();
 beforeEach(() => loadLocale('sk'));
 
 const EXPIRED = 'Your session has expired. Sign in again.';
-const UNSURE = /^You were signed out while your second step was being changed/;
-const NEW_CODES = CODES.map((code) => code.replace('ABCD', 'WXYZ'));
-const never = () => new Promise<never>(() => undefined);
 const button = (name: string, within_: HTMLElement = document.body) =>
   within(within_).getByRole('button', { name }) as HTMLButtonElement;
-
-async function removePhone(): Promise<void> {
-  await click('Remove Phone');
-  await click('Remove');
-}
 
 describe('a session that ends (AUTH-07)', () => {
   it('leaves unsaved codes on the screen, and asks to sign in after they are saved', async () => {
@@ -102,17 +94,22 @@ describe('a session that ends (AUTH-07)', () => {
     await waitFor(() => expect(history.location.pathname).toBe('/login'), { timeout: 3000 });
   });
 
-  it('is explained also after a reload in the middle of a change', async () => {
-    const { sent } = openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE], replies: { 'passkeys/pky_1/remove': never } },
+  it.each([
+    ['a new name', '/settings/account', 'passkeys/pky_1', 'Rename Phone', 'Rename'],
+    ['a proof by passkey', '/settings/account', 'passkey-proof/options', 'Rename Phone', 'Rename'],
+    ['a proof', '/second-factor?add=passkey', 'passkeys/options', null, 'Continue'],
+    ['the start of an app', '/second-factor?add=app', 'totp/start', null, 'Continue'],
+  ])('is asked again before a refusal of %s ends it', async (...given) => {
+    const [, path, refused, row, submit] = given;
+    const { history } = openPage(path, {
+      ...{ factor: KEY, items: [PHONE] },
+      replies: { [refused]: () => failure(401, 'unauthenticated') },
     });
-    await removePhone();
-    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove'));
-    cleanup();
-    openPage('/settings/account', {
-      ...{ factor: APP, me: () => failure(401, 'unauthenticated') },
-    });
-    expect(await screen.findByText(UNSURE)).toBeTruthy();
+    if (row !== null) await click(row);
+    await click(submit);
+    expect(await alertText()).toBe("That didn't go through. Try again.");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(history.location.pathname).toBe(path.replace(/\?.*/, ''));
   });
 
   it.each([
@@ -175,16 +172,11 @@ describe('a second change in the same tab (AUTH-07)', () => {
     expect(save.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true);
   });
 
-  it('waits its turn when its passkey was asked for already, and its codes need saving again', async () => {
-    const first = Promise.withResolvers<Response>();
-    const second = Promise.withResolvers<Response>();
+  it("isn't sent when its passkey comes while the first is on its way, and says so", async () => {
     const device = Promise.withResolvers<never>();
     const { sent } = openPage('/settings/account', {
       ...{ factor: BOTH, items: [PHONE, { ...PHONE, id: 'pky_3', name: 'Laptop' }] },
-      replies: {
-        'passkeys/pky_1/remove': () => first.promise,
-        'passkeys/pky_3/remove': () => second.promise,
-      },
+      replies: { 'passkeys/pky_1/remove': never },
     });
     vi.mocked(startAuthentication).mockReturnValueOnce(device.promise);
     await click('Remove Laptop');
@@ -194,15 +186,43 @@ describe('a second change in the same tab (AUTH-07)', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0] as HTMLElement);
     await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove'));
     await act(async () => device.resolve({ ...SIGNED, clientExtensionResults: {} } as never));
+    expect(await screen.findByText(/^Wait a moment, your change is still/)).toBeTruthy();
     expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove');
-    first.resolve(Response.json({ recoveryCodes: CODES }));
-    await screen.findByText(CODES[9] ?? '');
-    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_3/remove'));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
-    second.resolve(Response.json({ recoveryCodes: NEW_CODES }));
-    await screen.findByText(NEW_CODES[9] ?? '');
-    const saved = screen.getByRole('checkbox', { name: 'I saved them' }) as HTMLInputElement;
-    expect(saved.checked).toBe(false);
+  });
+
+  it('keeps the page also when the answer to a new name closes its form', async () => {
+    const rename = Promise.withResolvers<Response>();
+    const remove = Promise.withResolvers<Response>();
+    const { history, sent } = openPage('/settings/account', {
+      ...{ factor: BOTH, items: [PHONE] },
+      replies: {
+        'passkeys/pky_1': () => rename.promise,
+        'passkeys/pky_1/remove': () => remove.promise,
+      },
+    });
+    await click('Rename Phone');
+    await click('Rename');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_1'));
+    await click('Cancel');
+    await removePhone();
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('passkeys/pky_1/remove'));
+    rename.resolve(new Response(null, { status: 204 }));
+    await screen.findByText('Passkey renamed');
+    expect(button('Remove')).toBeTruthy();
+    await act(async () => history.push('/'));
+    expect(history.location.pathname).toBe('/settings/account');
+    remove.resolve(Response.json({ recoveryCodes: CODES }));
+    expect(await screen.findByText(CODES[9] ?? '')).toBeTruthy();
+  });
+
+  it("can't start while the person is signing out", async () => {
+    openPage('/settings/account', {
+      ...{ factor: BOTH, items: [PHONE], replies: { logout: never } },
+    });
+    await click('Remove Phone');
+    await click('Ada');
+    await click('Sign out');
+    await waitFor(() => expect(button('Remove').getAttribute('aria-disabled')).toBe('true'));
   });
 
   it('keeps its form beside unsaved codes, so that its lost answer is said', async () => {
@@ -223,6 +243,30 @@ describe('a second change in the same tab (AUTH-07)', () => {
     expect(await screen.findByText(/^Your new recovery codes aren't saved yet/)).toBeTruthy();
     held.resolve(failure(502, 'internal'));
     expect(await within(card).findByText(/^Kronaut couldn't confirm the change/)).toBeTruthy();
+  });
+});
+
+describe('a late answer (AUTH-07)', () => {
+  it("can't take new codes off the screen", async () => {
+    const start = Promise.withResolvers<Response>();
+    const { history, sent } = openPage('/second-factor', {
+      factor: { ...NONE, ...RIGHT },
+      replies: {
+        'totp/start': () => start.promise,
+        passkeys: () => Response.json({ id: 'pky_1', recoveryCodes: CODES }),
+      },
+    });
+    await screen.findByRole('button', { name: /passkey/i });
+    act(() => history.push('/second-factor?add=app'));
+    await click('Continue');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('totp/start'));
+    act(() => history.push('/second-factor?add=passkey'));
+    await click('Create the passkey');
+    await screen.findByText(CODES[9] ?? '');
+    const started = { setup: 'setup', secret: 'SECRET', uri: 'otpauth://totp/x' };
+    await act(async () => start.resolve(Response.json(started)));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByText(CODES[9] ?? '')).toBeTruthy();
   });
 });
 
@@ -265,6 +309,27 @@ describe('the text about a lost answer (AUTH-07)', () => {
     expect(screen.getByText(text)).toBeTruthy();
   });
 
+  it.each([
+    ['codes', () => Response.json({ recoveryCodes: CODES }), CODES[9] ?? ''],
+    ['the text', lost, /^Kronaut couldn't confirm this/],
+  ])('comes before a language that waits already: %s', async (_what, answer, text) => {
+    const held = Promise.withResolvers<Response>();
+    let isSlovak = false;
+    const { askAgain, sent } = openPage('/settings/account', {
+      ...{ factor: APP, me: () => (isSlovak ? meIn('sk', APP) : undefined) },
+      replies: { 'recovery-codes': () => held.promise },
+    });
+    await click('Make new codes');
+    await proveByHand();
+    await click('Make new codes');
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('recovery-codes'));
+    isSlovak = true;
+    await act(askAgain);
+    held.resolve(answer());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
   it('gives way to a language that the person picks here', async () => {
     openPage('/settings/account', {
       ...{ factor: BOTH, items: [PHONE], replies: { 'passkeys/pky_1/remove': lost } },
@@ -275,92 +340,5 @@ describe('the text about a lost answer (AUTH-07)', () => {
     await waitFor(() => expect(language.disabled).toBe(false));
     fireEvent.change(language, { target: { value: 'sk' } });
     expect(await screen.findByRole('heading', { name: 'Účet', level: 2 })).toBeTruthy();
-  });
-});
-
-describe("the browser's own passkey window (AUTH-07)", () => {
-  it('holds nobody: leaving closes it, and nothing is sent afterwards', async () => {
-    const device = Promise.withResolvers<never>();
-    vi.mocked(startRegistration).mockReturnValue(device.promise);
-    const { history, sent } = openPage('/second-factor?add=passkey', {
-      factor: { ...NONE, ...RIGHT },
-    });
-    await click('Create the passkey');
-    await waitFor(() => expect(startRegistration).toHaveBeenCalledOnce());
-    expect(cancelCeremony).not.toHaveBeenCalled();
-    await click('Not now');
-    await waitFor(() => expect(history.location.pathname).toBe('/'), COLD);
-    await waitFor(() => expect(cancelCeremony).toHaveBeenCalledOnce());
-    await act(async () => device.resolve({ ...MADE, clientExtensionResults: {} } as never));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(sent.map(({ path }) => path)).toEqual(['passkeys/options']);
-  });
-
-  it('is left alone when it is not open', async () => {
-    await import('../../records/auth/passkey-browser.ts');
-    const { history } = openPage('/second-factor?add=passkey', {
-      factor: { ...NONE, ...RIGHT },
-    });
-    await screen.findByRole('button', { name: 'Create the passkey' });
-    await click('Not now');
-    await waitFor(() => expect(history.location.pathname).toBe('/'), COLD);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(cancelCeremony).not.toHaveBeenCalled();
-  });
-});
-
-describe('a failure while the account loads slowly (AUTH-07)', () => {
-  it('is said at once after the window for a proof was closed', async () => {
-    vi.mocked(startAuthentication).mockRejectedValue(new Error('closed'));
-    let isSlow = false;
-    openPage('/settings/account', {
-      ...{ factor: BOTH, items: [PHONE], me: () => (isSlow ? never() : undefined) },
-      replies: {
-        'passkey-proof/options': () => {
-          isSlow = true;
-          return Response.json({ options: { challenge: 'proof' } });
-        },
-      },
-    });
-    await removePhone();
-    expect(await alertText()).toMatch(/passkey/);
-  });
-
-  it('is said at once after the passkey window was closed', async () => {
-    vi.mocked(startRegistration).mockRejectedValue(new Error('closed'));
-    let isSlow = false;
-    openPage('/second-factor?add=passkey', {
-      ...{ factor: { ...NONE, ...RIGHT }, me: () => (isSlow ? never() : undefined) },
-      replies: {
-        'passkeys/options': () => {
-          isSlow = true;
-          return Response.json({ options: { challenge: 'new one' } });
-        },
-      },
-    });
-    await click('Create the passkey');
-    expect(await alertText()).toMatch(/^The passkey wasn't created/);
-    expect(button('Not now').disabled).toBe(false);
-  });
-
-  it.each([
-    ['a change', 'Make new codes', 'Make new codes', 'recovery-codes'],
-    ['a new name', 'Rename Phone', 'Rename', 'passkeys/pky_1'],
-  ])('is said at once for %s with a wrong code', async (_what, open, submit, path) => {
-    let isSlow = false;
-    openPage('/settings/account', {
-      ...{ factor: APP, items: [PHONE], me: () => (isSlow ? never() : undefined) },
-      replies: {
-        [path]: () => {
-          isSlow = true;
-          return failure(422, 'unprocessable', 'body.code', 'incorrect');
-        },
-      },
-    });
-    await click(open);
-    await proveByHand();
-    await click(submit);
-    expect(await alertText()).toMatch(/incorrect/);
-    expect(button(submit).disabled).toBe(false);
   });
 });

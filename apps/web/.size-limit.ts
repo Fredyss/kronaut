@@ -50,7 +50,13 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'settings layout JS': ['settings-layout', '40 KB'],
   'account settings route JS': ['account', '40 KB'],
   'second factor route JS': [
-    ['account-second-factor', 'account-setup-link', 'recovery-codes', 'second-factor-bar'],
+    [
+      'account-second-factor',
+      'account-setup-link',
+      'factor-change',
+      'recovery-codes',
+      'second-factor-bar',
+    ],
     '15 KB',
   ],
   'reset password route JS': [['reset-password', 'link-token'], '3 KB'],

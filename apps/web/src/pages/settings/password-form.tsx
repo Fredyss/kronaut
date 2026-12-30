@@ -5,14 +5,14 @@ import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } fr
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
 import { ME_KEY } from '../../base/api/me.ts';
-import { LostAnswer } from '../../base/api/session-change.ts';
+import { LostAnswer, wasInterrupted } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useSignInChange } from '../../base/ui/sign-in-change.ts';
-import { useHold, useIsChanging } from '../../base/ui/use-stay.ts';
+import { useHold, useIsBusy } from '../../base/ui/use-stay.ts';
 import { m as accountText } from '../../i18n/account.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
-import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
+import { promptProblem, usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -137,7 +137,7 @@ function useChangePassword(
     }
     prompt.mutate(undefined, {
       onSuccess: (proof) => change.mutate({ newPassword, ...proof }),
-      onError: () => onProblems({ form: m.reauth_passkey_failed() }),
+      onError: (error) => onProblems({ form: promptProblem(error) }),
     });
   };
   return { isPending: change.isPending || prompt.isPending, send };
@@ -205,7 +205,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
   const way = { passkey: wayOf(ways, picked) === 'passkey', coded: ways.typed !== 'password' };
   const form = useTypedPassword(way, onDone);
   const { typed, problems, isPending } = form;
-  const isChanging = useIsChanging();
+  const isBusy = useIsBusy();
   useHold(problems.form === undefined ? null : 'notice');
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), []);
@@ -238,7 +238,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={!form.filled || isPending || isChanging}>
+        <Button type="submit" size="sm" disabled={!form.filled || isPending || isBusy}>
           {submitLabel(way.passkey, isPending)}
         </Button>
         {ways.passkey && ways.typed !== 'none' ? (
@@ -254,7 +254,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
             {way.passkey ? m.reauth_use_password() : m.reauth_use_passkey()}
           </Button>
         ) : null}
-        <Button type="button" size="sm" variant="ghost" disabled={isChanging} onClick={onDone}>
+        <Button type="button" size="sm" variant="ghost" disabled={isBusy} onClick={onDone}>
           {m.inbox_cancel()}
         </Button>
       </div>
@@ -280,9 +280,16 @@ export function PasswordCard() {
   const [open, setOpen] = useState(false);
   const ways = useProofWays();
   const close = () => setOpen(false);
+  const [isUnsure] = useState(() => wasInterrupted('password'));
+  useHold(isUnsure ? 'notice' : null);
   const Form = ways.passkey || ways.typed !== 'none' ? PasswordForm : StaleNote;
   return (
     <SettingsCard title={m.login_password()}>
+      {isUnsure && !open ? (
+        <p role="alert" className="px-6 py-4 text-destructive text-sm">
+          {accountText.account_password_unsure()}
+        </p>
+      ) : null}
       {open ? (
         <Form ways={ways} onDone={close} />
       ) : (

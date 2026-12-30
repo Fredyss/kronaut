@@ -4,6 +4,7 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
+import { wasInterrupted } from '../../base/api/session-change.ts';
 import { useHold } from '../../base/ui/use-stay.ts';
 import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
@@ -66,7 +67,9 @@ function LostDevice({ onDone }: { onDone(): void }) {
 
 function useSteps(before: Me['secondFactor'], add: Kind | undefined) {
   const navigate = useNavigate();
-  const [kept, setStep] = useState(START);
+  const [kept, setStep] = useState<Step>(() =>
+    wasInterrupted('factor') ? { name: 'start', reason: m.factor_change_unsure() } : START,
+  );
   const leave = () => {
     const to = before.state === 'none' ? '/' : '/settings/account';
     void navigate({ to, replace: true, ignoreBlocker: true });
@@ -92,7 +95,8 @@ function Steps({ before, add }: StepsProps) {
   const navigate = useNavigate();
   const { step, setStep, restart, finish, leave } = useSteps(before, add);
   const place = usePasskeyPlace();
-  useHold(step.name === 'start' && step.reason !== null ? 'notice' : null);
+  const hasReason = step.name === 'start' && step.reason !== null;
+  useHold(step.name === 'lost' || hasReason ? 'notice' : null);
   const hasRight = factor.setupUntil !== null;
   const passkeyStep = (options: NewPasskeyOptions | null) => (
     <PasskeyStep

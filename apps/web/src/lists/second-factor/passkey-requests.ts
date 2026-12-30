@@ -8,14 +8,15 @@ import {
   authPasskeyRename,
   authPasskeys,
 } from '@kronaut/sdk';
+import { toast } from '@kronaut/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
 import { LostAnswer } from '../../base/api/session-change.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as shell } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/account.ts';
+import { usePasskeyWindow } from '../../records/auth/passkey-window.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
 import {
   ASK,
@@ -71,14 +72,13 @@ export function makeProblem(error: unknown): string | null {
   return errorStatus(error) === null ? m.passkey_not_made() : apiErrorMessage(errorCode(error));
 }
 
-export function useNewPasskeyOptions(onOptions: (options: NewPasskeyOptions) => void) {
+export function useNewPasskeyOptions() {
   const client = useApiClient();
   const refresh = useRefresh();
   return useMutation({
     ...ASK,
     mutationFn: async (proof: Proof) =>
       (await authPasskeyOptions({ client, body: proof })).data.options,
-    onSuccess: onOptions,
     onError: refresh,
   });
 }
@@ -99,32 +99,25 @@ interface MakePasskey {
 export function useMakePasskey({ onMade, onRestart }: MakePasskey) {
   const client = useApiClient();
   const refresh = useRefresh();
+  const inWindow = usePasskeyWindow();
   const onFailed = (error: Error) => {
     const reason = restartReason(error);
     if (reason !== null) onRestart(reason);
   };
   const device = useMutation({
     ...ASK,
-    mutationFn: async ({ name, options }: Wanted) => {
-      const { makePasskey } = await import('../../records/auth/passkey-browser.ts');
-      const asked = options ?? (await authPasskeyOptions({ client, body: {} })).data.options;
-      return { name, passkey: await makePasskey(asked) };
-    },
+    mutationFn: async ({ name, options }: Wanted) => ({
+      name,
+      passkey: await inWindow(
+        async () => options ?? (await authPasskeyOptions({ client, body: {} })).data.options,
+        (browser, asked) => browser.makePasskey(asked),
+      ),
+    }),
     onError: (error) => {
       onFailed(error);
       refresh();
     },
   });
-  const isAsking = useRef(false);
-  isAsking.current = device.isPending;
-  // Leaving closes the browser's window too. Otherwise the device could keep a passkey that Kronaut never got.
-  useEffect(
-    () => () => {
-      if (!isAsking.current) return;
-      void import('../../records/auth/passkey-browser.ts').then(({ stopAsking }) => stopAsking());
-    },
-    [],
-  );
   const add = useFactorChange({
     send: async (body: { readonly name: string; readonly passkey: MadePasskey }) =>
       (await authPasskeyAdd({ client, body })).data.recoveryCodes,
@@ -140,7 +133,7 @@ export function useMakePasskey({ onMade, onRestart }: MakePasskey) {
   };
 }
 
-export function useRenamePasskey(id: string, onRenamed: () => void) {
+export function useRenamePasskey(id: string) {
   const client = useApiClient();
   const refresh = useRefresh();
   return useMutation({
@@ -148,7 +141,7 @@ export function useRenamePasskey(id: string, onRenamed: () => void) {
     mutationFn: async (body: Proof & { readonly name: string }) => {
       await authPasskeyRename({ client, path: { passkeyId: id }, body });
     },
-    onSuccess: onRenamed,
+    onSuccess: () => void toast(m.passkey_renamed()),
     onSettled: refresh,
   });
 }

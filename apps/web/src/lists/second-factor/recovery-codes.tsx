@@ -1,6 +1,7 @@
 import { Button, toast } from '@kronaut/ui';
 import { useEffect, useRef, useState } from 'react';
-import { useStayWhile } from '../../base/ui/use-stay.ts';
+import { codesAre } from '../../base/api/session-change.ts';
+import { useHold } from '../../base/ui/use-stay.ts';
 import { m } from '../../i18n/account.ts';
 
 const FILE_NAME = 'kronaut-recovery-codes.txt';
@@ -31,7 +32,8 @@ interface RecoveryCodesProps {
 export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
   const [saved, setSaved] = useState(false);
   const [wasHeld, setWasHeld] = useState(false);
-  useStayWhile(saved ? 'shown' : 'codes', () => setWasHeld(true));
+  useHold(saved ? 'shown' : 'codes', () => setWasHeld(true));
+  useEffect(() => codesAre(saved ? 'saved' : 'unsaved'), [saved]);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   const text = `${codes.join('\n')}\n`;
