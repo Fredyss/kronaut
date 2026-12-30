@@ -75,7 +75,7 @@ Checked on 2026-12-30; sources and details are in [Provider facts](../reference/
 |---|---|---|
 | 1 | Does an app with Standard Access return the comment of the second account? | Slice 1 works for the operator only after App Review, and Bluesky goes first |
 | 2 | Are `username` and `from` returned for it? | The page shows "Someone" |
-| 3 | Do `replies` hold the channel's own answers, those written in the Instagram app too? | "Answered" shows only for answers sent from Kronaut, and an unclear answer stays `unconfirmed` until a person settles it |
+| 3 | Do `replies` hold the channel's own answers, those written in the Instagram app too? | "Answered" shows only for answers sent from Kronaut, an unclear answer stays `unconfirmed` until a person settles it, and after a restore a draft from the backup can only be answered on Instagram |
 | 4 | What does a deleted comment, a hidden one and one of a blocked account look like in the next read? | Missing means emptied, so only a hidden one that still comes needs a mark |
 | 5 | Does a second read page work past 50 comments? | A read is complete only up to 50 |
 | 6 | Does a boosted post return the ad's comments, and can they be answered? | If they come and can't be answered, a refused answer says so and links to Instagram |
@@ -93,6 +93,7 @@ PRD-019 later moves Instagram to another login. Its permission list already has 
 | Settle an `unconfirmed` answer | the same as sending | the same |
 | Remove a comment from Kronaut | owner, admin, editor; session only | nothing, because it only takes data away |
 
+- **The post beside a comment** follows the rules for reading posts: its id, line and thumbnail are left out for whoever doesn't reach every channel of the post, and for a grant without `posts:read`. Tests: a post on two channels with access to one, and a key without `posts:read`.
 - `answers:send` joins `NEVER_GRANTABLE_ACTIONS`. A reviewer reaches none of this.
 - "May approve" is `memberships.can_approve`, so a contributor with that flag still can't send, because the role lacks `answers:send`.
 - The check is one function in `policy/approval-policy/answer-permission.ts`. The route and the send step both ask it, and a trigger refuses every change into `sending`, whatever the state before it, under any actor but a person who is a member with a role that may send. For an answer an agent wrote in, it also asks for `can_approve`, as the database does for posts. The finer rules of the policy stay in the function, also as for posts. So neither the clean-up nor a job can send an `unconfirmed` answer again.
@@ -181,7 +182,7 @@ When a comment is emptied for any other reason, a read, the 48 hours, a disconne
 
 1. A person writes in the box under a comment, or finds a draft there. "Draft by Claude (connected agent)" names who wrote it.
 2. Above "Send" stand the channel's name, the exact text, and the warnings of `content-warnings.ts`, applied to the answer: hidden characters, direction controls, suspicious links. For an agent's draft every link is listed with its host, also a harmless one.
-3. "Send" carries the version of the draft and a hash of the comment as the page showed it.
+3. "Send" carries the version of the draft, a hash of the comment as the page showed it, and the ids of the channel's answers the page showed under the target.
 4. The answer goes out once. The page shows it under the comment with its link.
 
 - **One open answer per comment.** A second person who starts sees the first draft. An agent can write a draft only where there is none, or change its own that no person has touched.
@@ -203,13 +204,15 @@ The broker action `answer.send` follows the write-ahead of [PRD-010](PRD-010-cre
 | The network accepts | `sent` with id and link | the answer under the comment |
 | The draft changed since the page showed it | stays `draft` | 409; the new text |
 | The comment's text changed since | stays `draft` | 409; the new comment |
+| An answer of the channel is there that the page didn't show | unchanged | 409; that answer. So nobody sends what is already live without seeing it, after a restore above all |
+| Signed publishing is enforced (ADR-0096) | unchanged; the broker itself refuses, a first send and "send again" alike, until it can check a sign-off for answers | the box is gone; "Answer on Instagram", with the link |
 | The comment or its target was emptied before the send, or the target was removed | stays `draft`; when the comment itself was removed, the draft is gone already | "This comment is no longer there" |
 | The sender may not send it | unchanged | 403 with the reason: who can |
 | The policy asks for two approvals or more | unchanged | "Answer on Instagram", with the link |
 | The last sign-in is too old | unchanged | the usual confirmation, then the same button |
 | The post was deleted | `discarded` with the post | 404, as for the post |
 | Publishing is paused, or the workspace is closed | unchanged | the usual notice |
-| After a restore, the comment wasn't read again yet | unchanged | "Checking Instagram first"; the read starts at once. If the read doesn't cover it: "Answer on Instagram", with the link |
+| After a restore, the comment wasn't read again yet | unchanged | "Checking Instagram first"; the read starts at once. If the read doesn't cover it, or the network doesn't return the channel's own answers (check 3): "Answer on Instagram", with the link |
 | The channel isn't active | unchanged | "Reconnect" |
 | The broker is down, so nothing started | back to `draft` | 503; try again |
 | The network clearly refuses (`permanent`, not `unproven`), such as a comment deleted a moment ago | `failed` with the reason | the reason; the text stays |
@@ -245,7 +248,7 @@ The broker action `answer.send` follows the write-ahead of [PRD-010](PRD-010-cre
 
 | Tool | Route | Scope | Gives or takes |
 |---|---|---|---|
-| `list_audience_comments` | `audience.list` | `audience:read` | per comment: id, channel, post id and excerpt, time, state, text, the author as "commenter 1", the id of the comment above, whether it is the channel's own; the open answer. Filter by channel, post and state; pages of 50 |
+| `list_audience_comments` | `audience.list` | `audience:read` | per comment: id, channel, post id and excerpt where the caller may read the post, time, state, text, the author as "commenter 1", the id of the comment above, whether it is the channel's own; the open answer. Filter by channel, post and state; pages of 50 |
 | `draft_answer` ★ | `answers.save` | `answers:draft` | comment id and text; ★ = idempotency key |
 
 - **What the agent gets of a comment:** the text in the envelope of [ADR-0030](../adr/0030-frozen-mcp-tool-set.md) with the source `audience`, NFC, without the characters `content-warnings.ts` calls hidden, cut at 2,000 characters with a mark. No author name, no network id, no link to a profile. An @mention inside the text stays, because it is part of it.
@@ -274,6 +277,7 @@ One migration each in slices 1, 2 and 3, numbered when their turn comes.
 - All four carry `workspace_id`, composite keys and `tenant_isolation`. No new function crosses workspaces; the tasks use `visitWorkspaces`.
 - A CHECK ties the parts of a comment together: an emptied row has no text, name, author id, remote id or `written_at`. A trigger clears the remote id when the text goes, so the app needs no right to change it.
 - **`remote_key`** is an HMAC of the network's id under a random key per post, which only the broker's role can read and which goes with the post. It is filled from slice 1 on for every network, and a comment is matched by it alone.
+- **Routes that change something return ids, states and versions,** never a comment's text or author, because `idempotency_keys` keeps an answer of the server for up to 7 days. The test that nothing of a comment stays past its time looks there too.
 - **Before or after a restore:** each restore raises `restore_epoch` in `instance_state`. A comment was read again when its epoch is the current one, and a send is from before the restore when its epoch, on the answer and in `answer_sends`, is older. Times can't tell, because a comment in the backup may have been seen an hour ago.
 - **Export:** `audience_comments`, `audience_reads` and `answer_sends` are left out: "borrowed from a network for a few days", and internal state. `answers` goes in.
 - **Erasing a member** (PRD-012 slice 3) keeps `writer` and `sender` as the bare id. **Erasing a post** takes all four along; `erase-leftovers.db.test.ts` checks it.
@@ -299,7 +303,7 @@ One migration each in slices 1, 2 and 3, numbered when their turn comes.
 Each is a pull request of its own, useful without the next.
 
 1. **Reading, Instagram.** The page with the list, "Open on Instagram", "Done", "Remove from Kronaut", emptying, `audience:read` for people; until slice 3 no key can hold it. This alone saves opening each account to see whether something is new.
-2. **Answering by a person.** The box, the check of who may send, `answer.send`, the ways out of `unconfirmed`, the restore rule. Needs PRD-010 slice 4.
+2. **Answering by a person.** The box, the check of who may send, `answer.send`, the ways out of `unconfirmed`, the restore rule, the broker's refusal under signed publishing with its test. Needs PRD-010 slice 4.
 3. **The agent.** The two scopes, the rule on scopes, the ban on deleting a post, short links with the approval, the two tools, the consent page, `INJ-03`.
 4. **Bluesky.** The same page for a second network. It uses a record key fixed before the send, as publishing does, so an unclear answer can be checked.
 
