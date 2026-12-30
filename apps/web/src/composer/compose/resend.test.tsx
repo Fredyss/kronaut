@@ -41,6 +41,7 @@ function stored(state: 'draft' | 'scheduled') {
   };
 }
 
+const NOW_DRAFT = 'The post is now a draft. Saving again continues from there.';
 const RISK = {
   error: {
     code: 'unprocessable',
@@ -59,6 +60,9 @@ function open(state: 'draft' | 'scheduled') {
       return acknowledgeDuplicate === true
         ? Response.json(stored('scheduled'))
         : Response.json(RISK, { status: 422 });
+    }
+    if (call.path.endsWith('/unschedule') || call.method === 'PATCH') {
+      return Response.json({ ...stored('draft'), version: 5 });
     }
     return call.path === POST_PATH ? Response.json(stored(state)) : undefined;
   }, `/compose?post=${POST_ID}`);
@@ -108,5 +112,24 @@ describe('scheduling a post that may already be live', () => {
       expect(screen.queryByRole('checkbox', { name: 'This may post twice' })).toBeNull(),
     );
     expect(mutations()).toHaveLength(1);
+    expect(screen.queryByText(NOW_DRAFT)).toBeNull();
+  });
+
+  it('says that an edited post is a draft now, with the question and after "Not now"', async () => {
+    const { mutations } = open('scheduled');
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Edited' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Schedule' }));
+    await screen.findByRole('checkbox', { name: 'This may post twice' });
+    screen.getByText(NOW_DRAFT);
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('checkbox', { name: 'This may post twice' })).toBeNull(),
+    );
+    screen.getByText(NOW_DRAFT);
+    expect(mutations().map((call) => call.path.replace(POST_PATH, ''))).toEqual([
+      '/unschedule',
+      '',
+      '/schedule',
+    ]);
   });
 });

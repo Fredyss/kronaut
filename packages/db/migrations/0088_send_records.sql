@@ -239,19 +239,3 @@ BEGIN
                              'resends_ended', resends) || paused);
   RETURN e;
 END $$;
-
--- Only instance_release() calls this, for a database that was restored or copied.
-CREATE OR REPLACE FUNCTION restore_hold_posts()
-RETURNS integer
-LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE held integer;
-BEGIN
-  PERFORM restore_end_resends();
-  PERFORM set_config('app.actor', 'cli', true);
-  UPDATE post_destinations SET restore_held = true
-   WHERE NOT restore_held
-     AND (state IN ('publishing','verifying') OR (state = 'blocked' AND state_reason = 'restore_quarantine')
-       OR (state IN ('scheduled','retry_wait') AND run_at <= now()));
-  GET DIAGNOSTICS held = ROW_COUNT;
-  RETURN held;
-END $$;

@@ -160,13 +160,18 @@ function prevented(run: () => void) {
   };
 }
 
-interface RiskChoice {
-  onConfirm(): void;
-  onClose(): void;
-}
-
-function riskOf(failure: SubmitError | null, choice: RiskChoice): RiskChoice | null {
-  return postRefusal(failure?.cause) === 'duplicate_risk' ? choice : null;
+// An edit takes a scheduled post back to draft before the question comes, so "Not now" leaves it a draft.
+function useRisk(failure: SubmitError | null, reset: () => void, onConfirm: () => void) {
+  const [leftDraft, setLeftDraft] = useState(false);
+  const unscheduled = failure?.unscheduled === true;
+  if (postRefusal(failure?.cause) !== 'duplicate_risk') {
+    return { risk: null, nowDraft: failure === null && leftDraft };
+  }
+  const onClose = () => {
+    setLeftDraft(unscheduled);
+    reset();
+  };
+  return { risk: { onConfirm, onClose }, nowDraft: unscheduled };
 }
 
 export interface OpenedCompose {
@@ -262,6 +267,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
       acknowledgeDuplicate,
     });
   };
+  const risk = useRisk(failure, run.reset, () => send(false, true));
   const requestInstead = () => {
     approval.force();
     send(true);
@@ -281,7 +287,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     flagged: [...flagged, ...settings.missing.map(({ channel }) => channel.id)],
     setLimitFlags,
     failure,
-    risk: riskOf(failure, { onConfirm: () => send(false, true), onClose: run.reset }),
+    ...risk,
     pending,
     onSubmit: prevented(() => send(requesting)),
     approval: { ...approval, requesting, offer: approval.offer && when.mode !== 'draft' },
