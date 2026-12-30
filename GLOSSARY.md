@@ -12,6 +12,12 @@
 
 **Waiting part:** a part of a live destination that isn't out yet because its delay is still running. Cancel, or a lost right, stops it like a scheduled post; the live post stays.
 
+**Comment:** a note on a post that members, agents and reviewers write to each other in Kronaut. It is never published. Not the first comment, which is a part, and not an audience comment.
+
+**Audience comment:** a comment someone wrote on the network under a live post. Kronaut shows it for a few weeks at most and empties it when the network no longer shows it. Avoid: reply, which is a part of a post.
+
+**Answer:** what a channel writes back to an audience comment. A person sends each one; an agent can only draft it. Avoid: reply.
+
 **Campaign:** in agent tools, one post with its destinations across channels. Not a series of posts.
 
 **Channel:** one connected account, page or board on a social network that posts are published to.
