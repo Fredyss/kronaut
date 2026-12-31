@@ -12,6 +12,7 @@ import {
   ON,
   PASSWORD,
   press,
+  refusal,
   show,
   typeDays,
 } from './testing.tsx';
@@ -27,6 +28,7 @@ warmUp(async () => {
 });
 
 const CHANGED = /^This setting was changed in the meantime, so nothing was saved/;
+const NOW = /^This is now set to \d+ days?/;
 const ASKED = 'Deleting video files needs your password.';
 
 type Shown = ReturnType<typeof show>;
@@ -36,6 +38,7 @@ const reads = ({ queryClient }: Shown) =>
 
 const isOn = () => screen.getByRole('switch').getAttribute('aria-checked');
 const page = async () => (await card('Video files')).parentElement;
+const setNow = () => screen.queryByText(NOW)?.textContent;
 const changedMeanwhile = async () =>
   within(await card('After publishing')).findByText(CHANGED, { selector: '[role="alert"]' });
 
@@ -70,12 +73,51 @@ describe('days saved on a page that someone else has overtaken', () => {
   it('stay while somebody is typing them, and are measured against the new ones', async () => {
     const shown = show({ ...ON, clearAfterDays: 7 });
     await typeDays('14');
+    expect(setNow()).toBeUndefined();
     shown.server.clearing = { ...ON, clearAfterDays: 60 };
     await reads(shown);
     await screen.findByText(/8 videos/, { selector: 'form [role="status"]' });
     expect(screen.getByRole('spinbutton')).toHaveProperty('value', '14');
+    expect(setNow()).toBe('This is now set to 60 days.');
+    await typeDays('21');
+    expect(setNow()).toBe('This is now set to 60 days.');
     await press('Save');
-    await screen.findByText('Video files are now deleted 14 days after publishing');
+    await screen.findByText('Video files are now deleted 21 days after publishing');
+    expect(setNow()).toBeUndefined();
+  });
+
+  it('count as typed only while they differ from the setting', async () => {
+    const shown = show(ON);
+    const field = await screen.findByRole('spinbutton');
+    await typeDays('7');
+    await typeDays('14');
+    shown.server.clearing = { ...ON, clearAfterDays: 60 };
+    await reads(shown);
+    await waitFor(() => expect(field).toHaveProperty('value', '60'));
+    expect(setNow()).toBeUndefined();
+    await typeDays('007');
+    shown.server.clearing = { ...ON, clearAfterDays: 7 };
+    await reads(shown);
+    await waitFor(() => expect(field).toHaveProperty('value', '7'));
+    shown.server.clearing = { ...ON, clearAfterDays: 90 };
+    await reads(shown);
+    await waitFor(() => expect(field).toHaveProperty('value', '90'));
+    expect(setNow()).toBeUndefined();
+  });
+
+  it('stay when one’s own save before them arrives', async () => {
+    const { server, writes } = show(ON);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    await typeDays('7');
+    server.wait = promise;
+    await press('Save');
+    await waitFor(() => expect(writes()).toEqual([CHANGE]));
+    await typeDays('21');
+    resolve();
+    server.wait = null;
+    await screen.findByText('Video files are now deleted 7 days after publishing');
+    expect(screen.getByRole('spinbutton')).toHaveProperty('value', '21');
+    expect(setNow()).toBe('This is now set to 7 days.');
   });
 
   it('stay when a lost change turns out to have worked', async () => {
@@ -90,9 +132,74 @@ describe('days saved on a page that someone else has overtaken', () => {
     shown.server.refuse = null;
     shown.server.clearing = { ...ON, clearAfterDays: 7 };
     await reads(shown);
+    await waitFor(() => expect(setNow()).toBe('This is now set to 7 days.'));
     await press('Save');
     await screen.findByText('Video files are now deleted 21 days after publishing');
     expect(shown.server.bodies.at(-1)).toEqual({ clearAfterDays: 21, expectedDays: 7 });
+  });
+
+  it('stay after a save that failed or was called off, with a word about the new setting', async () => {
+    const shown = show(ON);
+    const { server } = shown;
+    const field = await screen.findByRole('spinbutton');
+    await typeDays('7');
+    server.confirmed = false;
+    await press('Save');
+    await screen.findByText(ASKED);
+    await press('Not now');
+    server.clearing = { ...ON, clearAfterDays: 60 };
+    await reads(shown);
+    await waitFor(() => expect(setNow()).toBe('This is now set to 60 days.'));
+    expect(field).toHaveProperty('value', '7');
+    server.refuse = () => refusal(503, 'unavailable');
+    await press('Save');
+    await within(await card('After publishing')).findByRole('alert');
+    server.refuse = null;
+    server.clearing = { ...ON, clearAfterDays: 90 };
+    await reads(shown);
+    await waitFor(() => expect(setNow()).toBe('This is now set to 90 days.'));
+    expect(field).toHaveProperty('value', '7');
+  });
+
+  it('go when they are refused, so a second Enter doesn’t save them', async () => {
+    const shown = show(ON);
+    const { server, writes } = shown;
+    const { promise, resolve } = Promise.withResolvers<void>();
+    await typeDays('7');
+    server.wait = promise;
+    await press('Save');
+    await waitFor(() => expect(writes()).toEqual([CHANGE]));
+    server.clearing = { ...ON, clearAfterDays: 60 };
+    server.wait = null;
+    await reads(shown);
+    await waitFor(() => expect(setNow()).toBe('This is now set to 60 days.'));
+    resolve();
+    await changedMeanwhile();
+    expect(screen.getByRole('spinbutton')).toHaveProperty('value', '60');
+    expect(setNow()).toBeUndefined();
+    await press('Save');
+    expect(writes()).toEqual([CHANGE]);
+    await typeDays('7');
+    server.clearing = { ...ON, clearAfterDays: 90 };
+    await reads(shown);
+    await waitFor(() => expect(setNow()).toBe('This is now set to 90 days.'));
+    expect(screen.getByRole('spinbutton')).toHaveProperty('value', '7');
+  });
+
+  it('stay when only the ones before them are refused', async () => {
+    const { server, writes } = show(ON);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    await typeDays('7');
+    server.wait = promise;
+    await press('Save');
+    await waitFor(() => expect(writes()).toEqual([CHANGE]));
+    await typeDays('21');
+    server.clearing = { ...ON, clearAfterDays: 60 };
+    server.wait = null;
+    resolve();
+    await changedMeanwhile();
+    await waitFor(() => expect(setNow()).toBe('This is now set to 60 days.'));
+    expect(screen.getByRole('spinbutton')).toHaveProperty('value', '21');
   });
 
   it('are saved when they are the same as the other person’s', async () => {
@@ -166,12 +273,32 @@ describe('the question for the password', () => {
     server.clearing = { ...ON, clearAfterDays: 60 };
     await reads(shown);
     await changedMeanwhile();
+    expect(screen.getByRole('spinbutton')).toHaveProperty('value', '60');
     await typeDays('7');
     await press('Save');
     await screen.findByText(ASKED);
     expect(screen.queryByText(CHANGED)).toBeNull();
     await givePassword();
     await screen.findByText('Video files are now deleted 7 days after publishing');
+  });
+
+  it('leaves its message only until the next question', async () => {
+    const shown = show(OFF);
+    const { server } = shown;
+    server.confirmed = false;
+    await flip();
+    await dialog();
+    await press('Turn on');
+    await screen.findByText(ASKED);
+    server.clearing = { ...ON, clearAfterDays: 365 };
+    await reads(shown);
+    await changedMeanwhile();
+    server.clearing = OFF;
+    await reads(shown);
+    await waitFor(() => expect(isOn()).toBe('false'));
+    await flip();
+    await dialog();
+    expect(screen.queryByText(CHANGED)).toBeNull();
   });
 
   it('saves nothing when the page hasn’t seen the other person’s change yet', async () => {

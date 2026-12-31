@@ -12,6 +12,7 @@
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_Fewer_PausedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Storage_Days_NowInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{}} Storage_Days_SavedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
@@ -171,6 +172,14 @@ export const storage_days_fewer_paused = /** @type {(inputs: Storage_Days_Fewer_
 
 export const storage_days_hint = /** @type {(inputs: Storage_Days_HintInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Od 1 do ${i?.max}. Čekání začne, až bude každý příspěvek s videem zveřejněný na všech svých kanálech.`)
+};
+
+export const storage_days_now = /** @type {(inputs: Storage_Days_NowInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Teď je nastavený ${i?.count} den.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Teď jsou nastavené ${i?.count} dny.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Teď je nastaveno ${i?.count} dne.`);
+	return /** @type {LocalizedString} */ (`Teď je nastaveno ${i?.count} dní.`)
 };
 
 export const storage_days_save = /** @type {(inputs: Storage_Days_SaveInputs) => LocalizedString} */ () => {

@@ -110,6 +110,16 @@
       }
     }
   ],
+  "storage_days_now": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "This is now set to {count} day.",
+        "countPlural=*": "This is now set to {count} days."
+      }
+    }
+  ],
   "storage_days_wrong": "Enter a whole number from 1 to {max}.",
   "storage_days_save": "Save",
   "storage_days_saved": "The number of days is saved. Deleting is still paused.",

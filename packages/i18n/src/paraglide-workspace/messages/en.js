@@ -12,6 +12,7 @@
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_Fewer_PausedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Storage_Days_NowInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{}} Storage_Days_SavedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
@@ -165,6 +166,12 @@ export const storage_days_fewer_paused = /** @type {(inputs: Storage_Days_Fewer_
 
 export const storage_days_hint = /** @type {(inputs: Storage_Days_HintInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`From 1 to ${i?.max}. The wait starts once every post with the video is out on all its channels.`)
+};
+
+export const storage_days_now = /** @type {(inputs: Storage_Days_NowInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`This is now set to ${i?.count} day.`);
+	return /** @type {LocalizedString} */ (`This is now set to ${i?.count} days.`)
 };
 
 export const storage_days_save = /** @type {(inputs: Storage_Days_SaveInputs) => LocalizedString} */ () => {

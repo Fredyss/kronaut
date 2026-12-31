@@ -10,6 +10,7 @@ import {
 import { toast } from '@kronaut/ui';
 import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { errorCode } from '../../base/api/errors.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { stepOf } from '../../base/api/write-failure.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
@@ -102,6 +103,7 @@ export function useDaysChange(workspaceId: string, shown: number | null) {
     failed: change.isError,
     problem: overtaken === 'other' ? workspaceText.storage_changed() : problem,
     asksPassword: asksPassword && overtaken === null,
+    refused: overtaken === 'other' || errorCode(change.error) === 'version_conflict',
     save: (days: number) => send({ clearAfterDays: days, expectedDays: shown }),
     turnOff: () => send({ clearAfterDays: null }),
     retry: change.retry,
