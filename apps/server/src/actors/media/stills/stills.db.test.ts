@@ -268,6 +268,20 @@ describe.skipIf(!hasFfmpeg)('a moment of a video as its cover', () => {
     expect([await countOf('media_assets'), await storedFiles()]).toEqual(before);
   });
 
+  it('still says why the draft is refused when its picture can not be removed', async () => {
+    const spy = vi.spyOn(media.store, 'delete').mockRejectedValue(new Error('disk is gone'));
+    const content = {
+      ...body(await video(), { atMs: 1 }),
+      variants: [{ items: [{ doc: doc('unused') }] }],
+    };
+    try {
+      expect((await send('POST', 'posts', content)).status).toBe(422);
+      expect(spy).toHaveBeenCalledOnce();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('keeps the file of a picture that is there already when the draft is refused', async () => {
     const clip = await video();
     await draft(clip, { atMs: 600 });

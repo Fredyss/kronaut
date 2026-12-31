@@ -164,6 +164,18 @@ describe('a link to a file of a post', () => {
     expect(await record(seeded)).toMatchObject({ state: 'ready', send_id: null });
   });
 
+  it('needs no second room for a cover in a run that has its room already', async () => {
+    const { assetId, seeded, url } = await postWithCover();
+    const broker = brokerUsing(
+      async (ctx) => {
+        await ctx.media.read(assetId);
+        await ctx.media.signedUrl(assetId);
+      },
+      { room: createMediaRoom(SIZE) },
+    );
+    expect(await run(seeded, { broker, media: [{ id: assetId, url }] })).toEqual(SETTLED);
+  });
+
   it('leaves the room it took to check a cover', async () => {
     const { assetId, seeded, url } = await postWithCover();
     const room = createMediaRoom(SIZE);
