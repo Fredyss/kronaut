@@ -21,7 +21,6 @@ import { startServer } from './start.ts';
 
 const INSTANCE_ID = randomUUID();
 const logger = pino({ level: 'silent' });
-const env = { KRONAUT_KEK_1: randomBytes(32).toString('base64') };
 
 let test: TestDatabase;
 let owner: Database;
@@ -124,7 +123,7 @@ describe('startServer', () => {
   });
 
   it('serves the API with a live worker and adopts the instance id', async () => {
-    const server = await startServer(config('all', 'start-all'), { logger, onFailure, env });
+    const server = await startServer(config('all', 'start-all'), { logger, onFailure });
     try {
       expect(await send(server.port, '/healthz')).toBe(200);
       expect(await send(server.port, '/readyz')).toBe(200);
@@ -156,7 +155,7 @@ describe('startServer', () => {
     await owner.withActor({ kind: 'cli' }, (trx) =>
       trx.deleteFrom('cron_runs').where('task', '=', CRON_TASKS.tzRecompute).execute(),
     );
-    const server = await startServer(config('worker', 'start-times'), { logger, onFailure, env });
+    const server = await startServer(config('worker', 'start-times'), { logger, onFailure });
     try {
       await vi.waitFor(
         async () => expect(await lastRun(CRON_TASKS.tzRecompute)).toMatchObject({ outcome: 'ok' }),
@@ -168,7 +167,7 @@ describe('startServer', () => {
   });
 
   it('lets a media upload past the default body limit', async () => {
-    const server = await startServer(config('api', 'start-upload'), { logger, onFailure, env });
+    const server = await startServer(config('api', 'start-upload'), { logger, onFailure });
     try {
       const body = Buffer.alloc(2 * 1024 * 1024, 0x20);
       expect(await send(server.port, `/v1/workspaces/${randomUUID()}/media`, body)).toBe(401);
@@ -180,7 +179,7 @@ describe('startServer', () => {
 
   it('is not ready without a live worker heartbeat', async () => {
     await owner.withActor({ kind: 'cli' }, (trx) => trx.deleteFrom('worker_heartbeats').execute());
-    const server = await startServer(config('api', 'start-api'), { logger, onFailure, env });
+    const server = await startServer(config('api', 'start-api'), { logger, onFailure });
     try {
       expect(await send(server.port, '/readyz')).toBe(503);
     } finally {
@@ -207,7 +206,7 @@ describe('startServer', () => {
   });
 
   it('registers its job workers on a connection named for the session', async () => {
-    const server = await startServer(config('worker', 'start-jobs'), { logger, onFailure, env });
+    const server = await startServer(config('worker', 'start-jobs'), { logger, onFailure });
     try {
       const row = await owner.withActor({ kind: 'cli' }, (trx) =>
         trx
@@ -239,7 +238,6 @@ describe('startServer', () => {
     const failures: unknown[] = [];
     const server = await startServer(config('worker', 'start-worker'), {
       logger,
-      env,
       onFailure: (err) => failures.push(err),
     });
     try {
@@ -271,7 +269,6 @@ describe('startServer', () => {
     const server = await startServer(config('api', 'start-clone', randomUUID()), {
       logger,
       onFailure,
-      env,
     });
     await server.stop();
     expect(await instanceState()).toEqual({

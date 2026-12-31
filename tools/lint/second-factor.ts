@@ -1,7 +1,7 @@
 import { isTesting } from './structure.ts';
 
 const APP_ALONE =
-  /\baccount\??\.seed\b|\{[^{}]*\bseed\b[^{}]*\}\s*=\s*account\b|\btotp_(?:kek_version|secret_ciphertext|enabled)\b/;
+  /\baccount\??\.seedId\b|\{[^{}]*\bseedId\b[^{}]*\}\s*=\s*account\b|\btotp_seed_id\b/;
 const AUTH = 'apps/server/src/identity/auth/second-factor';
 const MAY_READ = new Set([`${AUTH}/account.ts`, `${AUTH}/codes.ts`, `${AUTH}/factor-store.ts`]);
 

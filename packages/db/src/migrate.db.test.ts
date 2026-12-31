@@ -103,9 +103,10 @@ const ALL = [
   '0095_send_records',
   '0096_watch_time_metrics',
   '0097_week_read',
-  '0098_video_covers',
-  '0099_video_cover_index',
-  '0100_cover_results',
+  '0098_authenticator_secrets',
+  '0099_video_covers',
+  '0100_video_cover_index',
+  '0101_cover_results',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -172,7 +173,7 @@ describe('migrate', () => {
       27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
       50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72,
       73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
-      96, 97, 98, 99, 100,
+      96, 97, 98, 99, 100, 101,
     ]);
     expect(rows[0]).toMatchObject({ version: 1, name: 'v1' });
     expect(rows[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);

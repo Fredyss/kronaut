@@ -18,6 +18,7 @@ import { APP_VERSION } from './base/config/version.ts';
 import { createProviderRegistry, type ProviderRegistry } from './base/providers/providers.ts';
 import { readAccount } from './broker/analytics/account.ts';
 import { readPosts } from './broker/analytics/posts.ts';
+import { checkTotp, startTotp } from './broker/authenticator/totp.ts';
 import { botTokens } from './broker/channels/bot-tokens.ts';
 import { capabilitiesReader } from './broker/channels/capabilities.ts';
 import { connectChat } from './broker/channels/connect-chat.ts';
@@ -82,6 +83,7 @@ type ChannelHandlers = Omit<
   | `publish.${string}`
   | `webhook.${string}`
   | `shortener.${string}`
+  | `totp.${string}`
 >;
 
 function channelHandlers(deps: NetworkDeps): ChannelHandlers {
@@ -154,6 +156,8 @@ export function brokerHandlers({
     'links.clicks': (input) =>
       countClicks({ ...links, logger, now, budgetMs: linkBudgetMs }, input),
     'workspace.tidy': (input) => tidyWorkspace({ db }, input),
+    'totp.start': (input) => startTotp({ db, keyring, now }, input),
+    'totp.check': (input) => checkTotp({ db, keyring, now }, input),
     ...publishHandlers({ ...channels, files, shortLinks, stopping }),
     ...channelHandlers(channels),
   };

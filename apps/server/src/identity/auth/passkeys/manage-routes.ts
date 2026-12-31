@@ -21,7 +21,7 @@ const PATH = '/v1/auth/passkeys';
 const Params = z.object({ passkeyId: z.string() });
 
 const COUNTED =
-  'Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, the current code of the authenticator app. Wrong ones count like failed confirmations, and too many end this session.';
+  'Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, the current code of the authenticator app. Wrong ones count like failed confirmations, and too many end this session. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed.';
 
 const listRoute = defineRoute({
   id: 'auth.passkeys',

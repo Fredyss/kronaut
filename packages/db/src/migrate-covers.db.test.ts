@@ -16,7 +16,7 @@ afterAll(async () => {
 
 async function restoredAfterUpgrade(name: string, reason: string | null): Promise<unknown> {
   const url = await createDatabaseIn(container, name);
-  await recordThrough(url, 99);
+  await recordThrough(url, 100);
   await query(
     url,
     `insert into instance_state (instance_id, publishing_paused, paused_reason)

@@ -5,6 +5,7 @@ import { constantTimeEqual } from '../../../base/crypto/crypto.ts';
 const STEP_SECONDS = 30;
 const DIGITS = 6;
 const COUNTER_BYTES = 8;
+const STEPS_AROUND = 1;
 const CODE = /^\d{6}$/;
 
 export function stepAt(now: Temporal.Instant): number {
@@ -20,19 +21,25 @@ export function totpCode(seed: Uint8Array, step: number): string {
   return String(value).padStart(DIGITS, '0');
 }
 
-interface TotpCheck {
-  readonly code: string;
-  readonly now: Temporal.Instant;
-  readonly lastStep: number | null;
-}
-
-export function matchingStep(seed: Uint8Array, { code, now, lastStep }: TotpCheck): number | null {
+// The newest one, so that a code that fits two steps isn't taken for the one used before.
+export function matchingStep(
+  seed: Uint8Array,
+  { code, now }: { readonly code: string; readonly now: Temporal.Instant },
+): number | null {
   const typed = code.replaceAll(/\s/g, '');
   if (!CODE.test(typed)) return null;
-  const current = stepAt(now);
-  for (const step of [current - 1, current, current + 1]) {
-    if (lastStep !== null && step <= lastStep) continue;
+  const newest = stepAt(now) + STEPS_AROUND;
+  for (let step = newest; step >= newest - 2 * STEPS_AROUND; step--) {
     if (constantTimeEqual(Buffer.from(totpCode(seed, step)), Buffer.from(typed))) return step;
   }
   return null;
+}
+
+// Judged again under the lock: the code may have run out, or been used, while its request waited for the account.
+export function stepCounts(
+  step: number,
+  { now, lastStep }: { readonly now: Temporal.Instant; readonly lastStep: number | null },
+): boolean {
+  if (lastStep !== null && step <= lastStep) return false;
+  return Math.abs(step - stepAt(now)) <= STEPS_AROUND;
 }

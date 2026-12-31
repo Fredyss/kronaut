@@ -1300,9 +1300,20 @@ export interface Users {
   totp_nonce: Buffer | null;
   totp_off_at: Timestamp | null;
   totp_secret_ciphertext: Buffer | null;
+  totp_seed_id: string | null;
   totp_wrapped_dek: Buffer | null;
   ui_locale: Generated<string>;
   updated_at: Generated<Timestamp>;
+}
+
+export interface UserTotpSeeds {
+  ciphertext: Buffer;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kek_version: number;
+  nonce: Buffer;
+  user_id: string;
+  wrapped_dek: Buffer;
 }
 
 export interface VariantItems {
@@ -1494,6 +1505,7 @@ export interface DB {
   usage_counters: UsageCounters;
   user_passkeys: UserPasskeys;
   user_recovery_codes: UserRecoveryCodes;
+  user_totp_seeds: UserTotpSeeds;
   users: Users;
   variant_items: VariantItems;
   webhook_deliveries: WebhookDeliveries;
