@@ -27,5 +27,4 @@ export interface Resolving {
   readonly trx: TenantDb;
   readonly workspaceId: string;
   readonly details: IssueDetail[];
-  readonly had?: ReadonlySet<string>;
 }

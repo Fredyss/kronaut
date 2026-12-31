@@ -34,6 +34,19 @@ export interface ProcessedVideo {
 const SYSTEM: Actor = { kind: 'system' };
 export const POSTER_TRANSFORM = createHash('sha256').update('poster:thumb_768:v1').digest();
 
+// The upload and the video it may turn out to be, in one statement and in the order in which a draft with both takes
+// them. Whoever needs their columns reads them after this.
+async function lockSame(trx: TenantDb, { workspaceId, id }: MediaJob, key: string): Promise<void> {
+  await trx
+    .selectFrom('media_assets')
+    .select('id')
+    .where('workspace_id', '=', workspaceId)
+    .where((eb) => eb.or([eb('id', '=', id), eb('storage_key', '=', key)]))
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+}
+
 function lockProcessing(trx: TenantDb, job: MediaJob) {
   return trx
     .selectFrom('media_assets')
@@ -168,13 +181,15 @@ interface Finishing {
 function withStored<T>(
   { db, store }: Finishing,
   job: MediaJob,
-  keys: readonly string[],
+  [key, ...others]: readonly [string, ...string[]],
   finish: (trx: TenantDb, row: Processing) => Promise<T>,
 ): Promise<T | 'skipped'> {
   return db.withTenant(job.workspaceId, SYSTEM, async (trx) => {
     // The media GC removes an object only under this lock, so a present object stays until commit.
+    const keys = [key, ...others];
     await lockStorageKeys(trx, keys);
-    for (const key of keys) if (!(await store.has(key))) throw new StoredObjectMissing();
+    for (const stored of keys) if (!(await store.has(stored))) throw new StoredObjectMissing();
+    await lockSame(trx, job, key);
     const row = await lockProcessing(trx, job);
     if (row === undefined || row.deleted_at !== null) return 'skipped';
     return await finish(trx, row);

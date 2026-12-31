@@ -71,6 +71,7 @@
   "server/actors/post-import -> flow/posts/schedule/approval-request.ts",
   "server/actors/post-import -> flow/posts/schedule/permission.ts",
   "server/actors/post-import -> flow/posts/schedule/schedule.ts",
+  "server/actors/post-import -> records/original-availability/original.ts",
   "server/actors/post-import -> steps/queue/slots.ts",
   "server/actors/review-links -> access/audit/write.ts",
   "server/actors/review-links -> access/post-access/reads.ts",

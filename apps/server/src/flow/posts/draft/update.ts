@@ -20,7 +20,7 @@ import { postPolicy } from '../../../policy/approval-policy/policy.ts';
 import { mediaOfPost } from '../../../records/original-availability/use.ts';
 import { closeRequest, type VoidReason } from '../../../steps/approvals/locked.ts';
 import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
-import type { PostRouteDeps, Resolving } from '../deps.ts';
+import type { PostRouteDeps } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { changedParts, type PostPart } from './changed-parts.ts';
 import {
@@ -31,13 +31,20 @@ import {
   replaceDestinations,
   resolveDestinations,
 } from './destinations.ts';
-import { ItemsInput, insertItems, type ResolvedItem, resolveItems } from './items.ts';
+import {
+  ItemsInput,
+  insertItems,
+  type ResolvedItem,
+  type ResolvingItems,
+  resolveItems,
+} from './items.ts';
 import {
   hasVariants,
   insertVariants,
   place,
   pruneVariants,
   resolveVariants,
+  resolvingContent,
   VariantsInput,
 } from './variants.ts';
 
@@ -181,7 +188,7 @@ async function applyChange(
 }
 
 async function variantsOf(
-  resolving: Resolving,
+  resolving: ResolvingItems,
   body: UpdateBody,
 ): Promise<(readonly ResolvedItem[])[]> {
   if (body.destinations !== undefined) {
@@ -201,8 +208,7 @@ export function updateRoutes(deps: PostRouteDeps): BoundRoute[] {
       const post = await ctx.tenant(async (trx) => {
         const locked = await lockCurrent(trx, workspaceId, postId);
         const details: IssueDetail[] = [];
-        const had = await mediaOfPost(trx, { workspaceId, postId });
-        const resolving = { trx, workspaceId, details, had };
+        const resolving = { trx, workspaceId, details };
         const resolved =
           body.destinations === undefined
             ? undefined
@@ -214,11 +220,13 @@ export function updateRoutes(deps: PostRouteDeps): BoundRoute[] {
         ctx.authorize('posts:draft', { workspaceId, postId, units });
         checkVersion(locked, body.expectedVersion);
         const existing = await editableDestinations(trx, workspaceId, postId);
+        const had = await mediaOfPost(trx, { workspaceId, postId });
+        const content = await resolvingContent(resolving, body, had);
         const items =
           body.items === undefined
             ? undefined
-            : await resolveItems(resolving, body.items, 'body.items');
-        const variants = await variantsOf(resolving, body);
+            : await resolveItems(content, body.items, 'body.items');
+        const variants = await variantsOf(content, body);
         if (items === null || details.length > 0) throw unprocessable(details);
 
         const change = { principal: ctx.principal, body, items, variants, existing, resolved };
