@@ -127,7 +127,7 @@ export function ChannelChoices({
   const described = channels.length > 0 ? `${hintId} ${imageHintId}` : hintId;
   return (
     <fieldset
-      className="flex flex-col gap-2 text-sm"
+      className="flex min-w-0 flex-col gap-2 text-sm"
       aria-describedby={errors.length > 0 ? `${described} ${errorId}` : described}
     >
       <legend className="mb-1 font-medium">{settingsText.settings_feed_channels()}</legend>

@@ -1,0 +1,141 @@
+import * as calendarEn from '@kronaut/i18n/calendar/messages/en';
+import * as composeEn from '@kronaut/i18n/compose/messages/en';
+import * as en from '@kronaut/i18n/messages/en';
+import { expect, type Page, test } from '@playwright/test';
+import { appUrl, CHANNEL } from './env.ts';
+import { expectFits, expectInside, expectReadable, NAME, routeChannels } from './long-names.ts';
+
+const DOC = {
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Starter' }] }],
+};
+const BEST = {
+  timezone: 'Europe/Bratislava',
+  measure: 'views',
+  posts: 31,
+  postsNeeded: 20,
+  times: [
+    { days: 'weekdays', hour: 18, minute: 0, posts: 12, ratio: 2, nextAt: '2099-01-05T17:00:00Z' },
+  ],
+};
+
+async function openComposer(page: Page): Promise<void> {
+  const text = { id: 'text', name: NAME.slice(0, 60), channelCount: 1, doc: DOC };
+  const signature = { id: text.id, name: text.name, doc: DOC };
+  const more = { savedTextId: text.id, channelSettings: [] };
+  await routeChannels(page, [
+    { signature, insights: true },
+    { id: 'tt', provider: 'tiktok', needsConsent: true },
+  ]);
+  const answers = {
+    brands: { items: [{ id: 'long', name: NAME, slug: 'long', archivedAt: null }] },
+    groups: { items: [{ id: 'long', name: NAME, channelIds: ['ch0', 'tt'], ...more }] },
+    'saved-texts': { items: [text] },
+    'channels/*/metrics': { followers: [], before: null, bestTimes: BEST },
+    'channels/*/queue': { slots: [], timezone: null, upcoming: [] },
+  };
+  for (const [path, json] of Object.entries(answers))
+    await page.route(`**/v1/workspaces/*/${path}*`, (route) => route.fulfill({ json }));
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(appUrl('/compose'));
+  await expect(
+    page.getByRole('button', { name: composeEn.compose_group_add_of({ name: NAME }) }),
+  ).toBeVisible();
+}
+
+test('keeps a long brand and group name of the composer on a small phone', async ({ page }) => {
+  await openComposer(page);
+  await expectReadable(page.getByRole('heading', { name: NAME }));
+  const all = page.getByRole('button', {
+    name: composeEn.compose_brand_select_all_of({ name: NAME }),
+  });
+  await expectReadable(all);
+  expect((await all.boundingBox())?.height).toBeLessThan(25);
+  const group = page.getByRole('button', { name: composeEn.compose_group_add_of({ name: NAME }) });
+  await expectInside(group);
+  await page.getByRole('textbox', { name: composeEn.compose_text_label({}) }).fill('Hello');
+  await group.click();
+  await expectReadable(page.getByText(composeEn.compose_starter_ask({ name: NAME })));
+});
+
+test('keeps long names in the content and the time of a post on a small phone', async ({
+  page,
+}) => {
+  await openComposer(page);
+  await page.getByRole('checkbox', { name: NAME }).first().check();
+  await page.getByRole('checkbox', { name: NAME }).nth(1).check();
+  await expectReadable(page.getByText(en.tiktok_panel_title({ channel: NAME })));
+  await page.getByRole('tab', { name: NAME }).first().click();
+  await expectReadable(
+    page.getByRole('button', { name: composeEn.compose_customize({ channel: NAME }) }),
+  );
+  const signature = composeEn.compose_add_signature({ name: NAME.slice(0, 60) });
+  await expectReadable(page.getByText(signature));
+  expect((await page.getByLabel(signature).boundingBox())?.width).toBe(16);
+  await page.getByRole('button', { name: composeEn.compose_out_label({}) }).click();
+  await page.getByRole('radio', { name: en.compose_schedule({}) }).check();
+  await expectReadable(
+    page
+      .getByRole('list', { name: en.best_times_title({}) })
+      .getByText(NAME)
+      .first(),
+  );
+  await expectReadable(page.getByText(en.compose_queue_empty({ channel: NAME })).first());
+});
+
+test('keeps a long tag name of the calendar on a small phone', async ({ page }) => {
+  await page.route('**/v1/workspaces/*/tags', (route) =>
+    route.fulfill({ json: { items: [{ id: 'long', name: NAME, color: 'red' }] } }),
+  );
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(appUrl('/'));
+  const filter = page.getByLabel(calendarEn.calendar_tag_filter({}));
+  await expect(filter.getByRole('option', { name: NAME })).toBeAttached();
+  await expectInside(filter);
+});
+
+test('keeps long names of a post inside a small phone', async ({ page }) => {
+  await page.goto(appUrl('/compose'));
+  await page.getByRole('textbox', { name: composeEn.compose_text_label({}) }).fill('Long names');
+  await page.getByRole('checkbox', { name: CHANNEL.displayName }).check();
+  await page.getByRole('radio', { name: composeEn.compose_keep_draft({}) }).check();
+  await page.getByRole('button', { name: en.compose_save_draft({}) }).click();
+  await expect(page).toHaveURL(/\/posts\/[^/]+$/);
+
+  const author = { kind: 'member', name: NAME, userId: 'u', reviewLinkId: null };
+  const comment = { id: 'c', postId: 'p', parentId: null, body: 'Hi', postVersion: 1, author };
+  const comments = [{ ...comment, verified: null, createdAt: '2026-12-20T10:00:00.000Z' }];
+  const covering = ['one', 'two'];
+  await page.route('**/v1/workspaces/*/posts/*/comments*', (route) =>
+    route.fulfill({ json: { items: comments, nextCursor: null } }),
+  );
+  await page.route('**/v1/workspaces/*/standing-approvals?*', (route) =>
+    route.fulfill({ json: { items: covering.map((id) => ({ id })) } }),
+  );
+  await page.route(/\/v1\/workspaces\/[^/]+\/posts\/[^/]+$/, async (route) => {
+    const response = await route.fetch();
+    const post = (await response.json()) as { destinations: readonly object[] };
+    const destinations = covering.map((id, index) => ({
+      ...post.destinations[0],
+      id,
+      accountId: `ch${index}`,
+      standingApprovalId: id,
+    }));
+    await route.fulfill({ response, json: { ...post, destinations } });
+  });
+  await routeChannels(page, [{}, {}]);
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.reload();
+  const row = page.getByText('Hi', { exact: true }).locator('..');
+  await expectReadable(row.getByText(NAME, { exact: true }));
+  await page.getByRole('link', { name: en.post_action_edit({}) }).click();
+  const dialog = page.getByRole('dialog', { name: en.post_edit_title({}) });
+  await dialog
+    .getByRole('button', { name: /\b(goes out|draft)\b/i })
+    .first()
+    .click();
+  const revoke = dialog.getByRole('button', {
+    name: en.standing_revoke_named({ channel: NAME }),
+  });
+  await expectFits(revoke.first());
+});

@@ -106,7 +106,7 @@ export function PickChannels(props: PickChannelsProps) {
                     onChange={(event) => toggle(item.id, event.currentTarget.checked)}
                     className="size-4 shrink-0 accent-primary"
                   />
-                  <span className="wrap-break-word flex min-w-0 flex-wrap gap-x-3">
+                  <span className="flex min-w-0 flex-wrap gap-x-3">
                     <span className="min-w-0 font-medium">{item.displayName}</span>
                     {item.handle === null ? null : (
                       <span className="min-w-0 text-muted-foreground">{item.handle}</span>

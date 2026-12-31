@@ -6,31 +6,17 @@ import * as settingsSk from '@kronaut/i18n/settings/messages/sk';
 import * as workspaceEn from '@kronaut/i18n/workspace/messages/en';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { appUrl } from './env.ts';
-
-interface Sized {
-  readonly scrollWidth: number;
-  readonly clientWidth: number;
-}
-
-const NAME = 'BakeryAndCoffeeRoasters'.repeat(5);
+import { expectFits, fill, NAME, routeChannels } from './long-names.ts';
 
 async function openGroups(page: Page): Promise<void> {
-  const group = { id: 'long', name: NAME, channelIds: [], channelSettings: [], savedTextId: null };
+  const more = { channelIds: ['ch0'], channelSettings: [], savedTextId: null };
+  const group = { id: 'long', name: NAME, ...more };
+  await routeChannels(page, [{ provider: 'pinterest' }]);
   await page.route('**/v1/workspaces/*/groups', (route) =>
     route.fulfill({ json: route.request().method() === 'GET' ? { items: [group] } : group }),
   );
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto(appUrl('/settings/groups'));
-}
-
-async function fill(page: Page, url: string, fields: RegExp, text: string): Promise<void> {
-  await page.route(url, async (route) => {
-    const response = await route.fetch();
-    const json: unknown = JSON.parse(await response.text(), (key, value: unknown) =>
-      fields.test(key) && typeof value === 'string' ? text : value,
-    );
-    await route.fulfill({ response, json });
-  });
 }
 
 async function openBrands(page: Page, name: string, path: string): Promise<void> {
@@ -52,19 +38,12 @@ async function expectChoice(page: Page): Promise<void> {
   expect((await box.boundingBox())?.width).toBe(16);
 }
 
-async function expectFits(dialog: Locator): Promise<void> {
-  await expect(dialog).toBeVisible();
-  for (const part of [dialog, dialog.page().locator('html')]) {
-    const hidden = await part.evaluate((node: Sized) => node.scrollWidth - node.clientWidth);
-    expect(hidden).toBe(0);
-  }
-}
-
 for (const label of [settingsEn.settings_group_members_of, settingsEn.settings_group_preset_of])
   test(`breaks a long name in the dialog "${label({ name: '…' })}"`, async ({ page }) => {
     await openGroups(page);
     const name = label({ name: NAME });
     await page.getByRole('button', { name }).click();
+    await expect(page.getByRole('dialog').getByText(NAME).nth(1)).toBeAttached();
     await expectFits(page.getByRole('dialog', { name }));
   });
 
@@ -98,7 +77,7 @@ test('breaks a long brand name in the titles of its settings', async ({ page }) 
 });
 
 test('breaks a long channel name in the dialogs that choose channels', async ({ page }) => {
-  await fill(page, '**/v1/workspaces/*/channels', /^displayName$/, NAME);
+  await routeChannels(page, [{ provider: 'tiktok', manualOnly: true }]);
   await page.route('**/v1/workspaces/*/channels/selections/*', (route) =>
     route.fulfill({ json: { items: [{ id: 'long', displayName: NAME, handle: NAME }] } }),
   );
