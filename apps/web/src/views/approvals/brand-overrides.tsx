@@ -51,7 +51,9 @@ function OverrideRow({ brand, stored, on, editable, pending, onToggle }: Overrid
     <SettingsRow label={brand.name} description={summary(stored)}>
       {switchable ? (
         <span className="flex items-center gap-2">
-          <span className="text-muted-foreground">{settingsText.settings_brand_override()}</span>
+          <span className="text-muted-foreground max-sm:hidden">
+            {settingsText.settings_brand_override()}
+          </span>
           <Switch
             aria-label={settingsText.settings_brand_override_of({ name: brand.name })}
             checked={on}

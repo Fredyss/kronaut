@@ -15,7 +15,7 @@ export function SettingsRow({ label, description, children }: SettingsRowProps) 
   const id = useId();
   const descriptionId = `${id}-description`;
   const ids = description === undefined ? { id } : { id, 'aria-describedby': descriptionId };
-  const labelClass = 'font-medium text-sm';
+  const labelClass = 'wrap-anywhere font-medium text-sm';
   return (
     <div className="group/row flex items-center justify-between gap-4 px-6 py-4">
       <div className="flex min-w-0 flex-col gap-0.5">
