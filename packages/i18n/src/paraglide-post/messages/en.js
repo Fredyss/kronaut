@@ -317,7 +317,7 @@ export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => Loc
 };
 
 export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.`)
+	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. If you still have the file, add it to any draft and save the draft. The video then comes back to this post too.`)
 };
 
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {

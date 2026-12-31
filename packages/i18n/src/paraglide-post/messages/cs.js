@@ -319,7 +319,7 @@ export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => Loc
 };
 
 export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.`)
+	return /** @type {LocalizedString} */ (`Video tohoto příspěvku bylo po zveřejnění smazáno. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Video se tak vrátí i do tohoto příspěvku.`)
 };
 
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
