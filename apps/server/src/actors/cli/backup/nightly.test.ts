@@ -95,7 +95,7 @@ async function night(day: number, last: Last = new Map(), options: Night = {}) {
     await staging.publish({ from, to: `${from}.media` }, run.replaced);
   }
   await staging.discard();
-  return { copies, counts };
+  return { copies, counts, replaced: run.replaced };
 }
 
 function only(copies: Last, key = KEY): MediaCopy {
@@ -173,6 +173,7 @@ describe('media copies', () => {
     await store(KEY, old);
     const third = await night(2, second.copies);
     expect(only(third.copies).name).toBe(only(first.copies).name);
+    expect([...third.replaced.keys()]).toEqual([only(first.copies).name]);
     expect(logs.map((log) => log.level)).toEqual([50, 30]);
   });
 

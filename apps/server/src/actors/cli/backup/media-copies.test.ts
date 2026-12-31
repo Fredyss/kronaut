@@ -27,13 +27,13 @@ async function files(): Promise<string[]> {
     .sort();
 }
 
-async function failAtTheSecond() {
+async function failAtTheSecond(replaced = new Map()) {
   const staging = await stageCopies(dir, pino({ level: 'silent' }));
   for (const name of [FIRST, SECOND]) await writeFile(join(staging.dir, `${name}.age`), 'x');
   await writeFile(join(dir, 'media-copies', 'bb'), 'in the way');
   await writeFile(join(dir, 'list'), 'list');
   const list = { from: join(dir, 'list'), to: join(dir, LIST) };
-  await expect(staging.publish(list, new Map())).rejects.toThrow('EEXIST');
+  await expect(staging.publish(list, replaced)).rejects.toThrow('EEXIST');
   expect(await files()).toEqual([`${FIRST}.age`, `${SECOND}.age`, 'bb', LIST, 'list'].sort());
   return staging;
 }
@@ -44,6 +44,13 @@ describe('stageCopies', () => {
     await staging.undo(async () => {});
     await staging.discard();
     expect(await files()).toEqual(['bb', 'list']);
+  });
+
+  it('never takes back a copy that took the place of another, as older backups list it', async () => {
+    const staging = await failAtTheSecond(new Map([[FIRST, { key: 'a', damaged: false }]]));
+    await staging.undo(async () => {});
+    await staging.discard();
+    expect(await files()).toEqual([`${FIRST}.age`, 'bb', 'list']);
   });
 
   it('leaves the copies and their list when the lock is lost, as another run may use them', async () => {

@@ -128,6 +128,12 @@ export async function writeSealedTar<T>(
   return filled.value;
 }
 
+// A network disk can report a failure for a link that is there, when it loses the answer and asks again.
+async function isSameFile(one: string, other: string): Promise<boolean> {
+  const [a, b] = await Promise.all([one, other].map((path) => lstat(path).catch(() => null)));
+  return a != null && b != null && a.ino === b.ino && a.dev === b.dev;
+}
+
 // The archive gets its name only once `write` has finished, so a named archive is always a whole one.
 export async function createArchiveFile<T>(
   out: string,
@@ -147,6 +153,7 @@ export async function createArchiveFile<T>(
     try {
       await link(partial, target);
     } catch (error) {
+      if (await isSameFile(partial, target)) return { path: target, result };
       if (isErrno(error, 'EEXIST')) throw new CommandError((m) => m.output_exists({}));
       throw error;
     }

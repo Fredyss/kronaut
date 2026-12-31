@@ -73,10 +73,6 @@ export async function unfinishedCopies(backupDir: string): Promise<string[]> {
   return names.filter((name) => name.startsWith(STAGING_PREFIX)).map((name) => join(root, name));
 }
 
-export async function clearUnfinishedCopies(backupDir: string, logger: Logger): Promise<void> {
-  for (const dir of await unfinishedCopies(backupDir)) await tryRemove(dir, logger);
-}
-
 // By the name of the copy: those that take the place of one an earlier list knows.
 export type Replaced = ReadonlyMap<string, { readonly key: string; readonly damaged: boolean }>;
 

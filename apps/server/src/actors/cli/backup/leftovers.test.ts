@@ -120,6 +120,20 @@ describe('clearLeftovers', () => {
     expect(await readdir(dir)).toEqual(['.kronaut-export-a']);
   });
 
+  it('leaves the copies of a backup that starts while it clears', async () => {
+    const copies = join(dir, 'media-copies');
+    await mkdir(copies);
+    await entry('media-copies/.new-old', 61, 'dir');
+    await entry('.kronaut-export-old', 61, 'dir');
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    vi.mocked(rm).mockImplementationOnce(async (path, options) => {
+      await mkdir(join(copies, '.new-live'));
+      await real.rm(path, options);
+    });
+    await clearLeftovers(dir, { now: NOW, logger });
+    expect(await readdir(copies)).toEqual(['.new-live']);
+  });
+
   it('goes on after a step that fails, but without the lock only once it knows that no run is on', async () => {
     await writeFile(join(dir, 'media-copies'), 'not a folder');
     await entry(partial, 61, 'file');
@@ -144,6 +158,12 @@ describe('clearLeftovers', () => {
       'keeps an archive while a work dir has one fresh date and one from a wrong clock',
       -9000,
       2,
+      true,
+    ],
+    [
+      'keeps an archive beside a work dir on a disk whose clock is two hours ahead',
+      -120,
+      -120,
       true,
     ],
     ['removes a dead archive beside a work dir from a wrong clock', -9000, -9000, false],

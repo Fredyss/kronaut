@@ -15,6 +15,7 @@ import { deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { exportArchive } from './backup/export.ts';
 import { importArchive } from './backup/import.ts';
 import { readMediaList } from './backup/media-list.ts';
+import { writeListedArchive } from './backup/nightly.ts';
 import { type PgTools, spawnPgTools } from './backup/pg-tools.ts';
 import { listNameOf } from './backup/rotation.ts';
 import { runBackup } from './backup/run.ts';
@@ -94,14 +95,29 @@ describe('a backup that fails', () => {
     expect(await readdir(join(dir, 'media-copies'))).toEqual([]);
   });
 
-  it('takes its list back when its copies cannot be put in place', async () => {
+  it.each([
+    ['takes its list back', false],
+    ['leaves its list, once the lock is lost,', true],
+  ])('%s when its copies cannot be put in place', async (_what, isLockLost) => {
     for (let shard = 0; shard < 256; shard += 1) {
       const name = shard.toString(16).padStart(2, '0');
       await mkdir(join(dir, 'media-copies'), { recursive: true });
       await writeFile(join(dir, 'media-copies', name), 'in the way');
     }
-    await expect(runBackup(await deps(), dir)).rejects.toThrow('EEXIST');
-    expect(await readdir(dir)).toEqual(['media-copies']);
+    const { migrationUrl, recipient, mediaDir, now } = await deps();
+    let checks = 0;
+    const beforeNaming = async () => {
+      checks += 1;
+      if (isLockLost && checks > 1) throw new Error('lost');
+    };
+    const options = { backupDir: dir, last: new Map(), lastRun: null, beforeNaming };
+    const written = writeListedArchive(
+      { migrationUrl, recipient, mediaDir, now, logger, pg },
+      { ...options, freeBytes: async () => 1e9 },
+    );
+    await expect(written).rejects.toThrow('EEXIST');
+    const lists = (await readdir(dir)).filter((name) => name.endsWith('.media'));
+    expect(lists).toHaveLength(isLockLost ? 1 : 0);
     expect(await readdir(join(dir, 'media-copies'))).toHaveLength(256);
   });
 

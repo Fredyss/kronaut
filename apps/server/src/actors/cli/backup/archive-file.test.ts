@@ -1,5 +1,5 @@
 import { createReadStream, existsSync } from 'node:fs';
-import { mkdtemp, open, readdir, readlink, rm, writeFile } from 'node:fs/promises';
+import { link, mkdtemp, open, readdir, readlink, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateIdentity, identityToRecipient } from 'age-encryption';
@@ -10,7 +10,7 @@ import { backupEncrypter } from './seal.ts';
 
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
-  return { ...real, rm: vi.fn(real.rm), mkdtemp: vi.fn(real.mkdtemp) };
+  return { ...real, rm: vi.fn(real.rm), mkdtemp: vi.fn(real.mkdtemp), link: vi.fn(real.link) };
 });
 
 const SIZE = 20 * 1024 * 1024;
@@ -112,6 +112,20 @@ describe('createArchiveFile', () => {
     );
     expect(result).toMatchObject({ code: 'ENOSPC' });
     expect(left).toEqual([]);
+  });
+
+  it('keeps an archive that has its name although the disk reports a failure', async () => {
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    const { result, left } = await make(
+      async () => 'done',
+      async () =>
+        void vi.mocked(link).mockImplementationOnce(async (from, to) => {
+          await real.link(from, to);
+          throw failure('EIO');
+        }),
+    );
+    expect(result).toMatchObject({ result: 'done' });
+    expect(left).toEqual(['a.age']);
   });
 
   it.each([

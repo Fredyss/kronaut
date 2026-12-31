@@ -2,24 +2,26 @@ import { readdir, rm, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
-import { clearUnfinishedCopies, unfinishedCopies } from './media-copies.ts';
+import { unfinishedCopies } from './media-copies.ts';
 import { tryRemove } from './removal.ts';
 import { isPartialArchive } from './rotation.ts';
 import { describeError } from './schedule.ts';
 
 const WORK_DIR = /^\.kronaut-export-/;
 const WORK_DIR_MAX_AGE_MS = 60 * 60 * 1000;
-const CLOSED_WORK_DIR_MAX_AGE_MS = 24 * WORK_DIR_MAX_AGE_MS;
+const DAY_MS = 24 * WORK_DIR_MAX_AGE_MS;
 const PARTIAL_SUFFIX = '.partial';
 
 type Fresh = (mtimeMs: number) => boolean;
 
-// A date far in the future comes from a wrong clock and says nothing about a run that is on.
+// A date more than a day ahead comes from a wrong clock and says nothing about a run that is on.
 
 const freshAt =
   (now: Temporal.Instant, maxAgeMs = WORK_DIR_MAX_AGE_MS): Fresh =>
-  (mtimeMs) =>
-    Math.abs(now.epochMilliseconds - mtimeMs) < maxAgeMs;
+  (mtimeMs) => {
+    const age = now.epochMilliseconds - mtimeMs;
+    return age < maxAgeMs && age > -DAY_MS;
+  };
 
 export async function listBackupNames(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -82,7 +84,7 @@ async function isInUse(workDir: string, now: Temporal.Instant): Promise<boolean>
     return await hasChanged(workDir, freshAt(now));
   } catch {
     const found = await stat(workDir).catch(() => null);
-    return found !== null && freshAt(now, CLOSED_WORK_DIR_MAX_AGE_MS)(found.mtimeMs);
+    return found !== null && freshAt(now, DAY_MS)(found.mtimeMs);
   }
 }
 
@@ -123,31 +125,31 @@ export interface Leftovers {
 }
 
 // Without the lock a backup may be on, and it always changes one of these.
-async function mayBeRunning(dir: string, now: Temporal.Instant): Promise<boolean> {
+async function mayBeRunning(
+  dir: string,
+  copies: readonly string[],
+  now: Temporal.Instant,
+): Promise<boolean> {
   if (await exportWriting(dir, await listBackupNames(dir), freshAt(now))) return true;
-  return await anyInUse([...(await workDirs(dir)), ...(await unfinishedCopies(dir))], now);
+  return await anyInUse([...(await workDirs(dir)), ...copies], now);
 }
 
 export async function clearLeftovers(
   dir: string,
   { now, logger, holdsLock }: Leftovers,
 ): Promise<void> {
-  const steps = [
-    () => removeStaleWorkDirs(dir, now, logger),
-    () => clearUnfinishedCopies(dir, logger),
-    () => removeDeadPartials(dir, now, logger),
-  ];
-  try {
-    if (!holdsLock && (await mayBeRunning(dir, now))) return;
-  } catch (err) {
+  const failed = (err: unknown) =>
     logger.error({ error: describeError(err) }, 'cannot clean up interrupted backups');
-    return;
+  // Listed before the check, so those of a run that starts after it are not among them.
+  let copies: string[] = [];
+  try {
+    copies = await unfinishedCopies(dir);
+    if (!holdsLock && (await mayBeRunning(dir, copies, now))) return;
+  } catch (err) {
+    failed(err);
+    if (!holdsLock) return;
   }
-  for (const clear of steps) {
-    try {
-      await clear();
-    } catch (err) {
-      logger.error({ error: describeError(err) }, 'cannot clean up interrupted backups');
-    }
-  }
+  await removeStaleWorkDirs(dir, now, logger);
+  for (const copy of copies) await tryRemove(copy, logger);
+  await removeDeadPartials(dir, now, logger).catch(failed);
 }

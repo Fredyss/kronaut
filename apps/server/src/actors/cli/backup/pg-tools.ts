@@ -46,9 +46,14 @@ function splitConnection(connection: string): { dbname: string; password?: strin
 }
 
 function errorLine(tool: PgTool, stderr: Buffer): string {
-  const markers = tool === 'psql' ? ['ERROR:', 'FATAL:', 'error: '] : [`${tool}: error: `];
-  const lines = stderr.toString('utf8').split('\n');
-  const marker = markers.find((candidate) => lines.some((text) => text.includes(candidate)));
+  // Other lines, such as CONTEXT, can quote the row that failed.
+  const lines = stderr
+    .toString('utf8')
+    .split('\n')
+    .filter((text) => text.startsWith(`${tool}:`));
+  const marker = ['ERROR:', 'FATAL:', 'error: '].find((candidate) =>
+    lines.some((text) => text.includes(candidate)),
+  );
   const line = lines.find((text) => marker !== undefined && text.includes(marker));
   if (marker === undefined || line === undefined) return '';
   const start = line.indexOf(marker) + marker.length;
