@@ -1,7 +1,11 @@
 import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
-import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
+import {
+  holdOriginals,
+  ORIGINAL_COLUMNS,
+  originalOf,
+} from '../../../records/original-availability/original.ts';
 import type { Moment, Resolving } from '../deps.ts';
 
 // atMs has no use beside mediaId, so a cover that was read from a post can be sent back as it is.
@@ -40,6 +44,18 @@ export function momentsIn({ items = [], variants = [] }: DraftContent): Moment[]
       return [{ videoId, atMs: cover.atMs }];
     }),
   );
+}
+
+// A saved moment holds its picture, and an AI label being set on any video of the draft may be waiting for that
+// picture. So the draft holds all its media first.
+export async function holdMedia({ trx, workspaceId }: Resolving, content: DraftContent) {
+  if (momentsIn(content).length === 0) return;
+  const { items = [], variants = [] } = content;
+  const all = [...items, ...variants.flatMap((variant) => variant.items)];
+  const ids = all.flatMap(({ media = [] }) =>
+    media.flatMap(({ mediaId }) => decodePublicId('media', mediaId) ?? []),
+  );
+  await holdOriginals(trx, workspaceId, ids);
 }
 
 export function takesMoments({ body }: { readonly body: DraftContent }): boolean {

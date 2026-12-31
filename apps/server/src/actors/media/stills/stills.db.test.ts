@@ -83,6 +83,17 @@ async function storedFiles(): Promise<string[]> {
   return entries.flatMap((entry) => (entry.isFile() ? [entry.name] : [])).sort();
 }
 
+function waitingForAKey() {
+  return owner.withActor({ kind: 'cli' }, async (trx) => {
+    const { rows } = await sql<{ n: number }>`
+      select count(*)::int as n from pg_locks
+      where locktype = 'advisory' and not granted
+        and database = (select oid from pg_database where datname = current_database())
+    `.execute(trx);
+    return rows[0]?.n;
+  });
+}
+
 function countOf(table: 'media_assets' | 'posts') {
   return owner.withActor({ kind: 'cli' }, async (trx) => {
     const row = await trx
@@ -365,6 +376,43 @@ describe.skipIf(!hasFfmpeg)('a moment of a video as its cover', () => {
     }
     expect(open).toEqual([0, 0]);
   });
+
+  it.each(['POST', 'PATCH'] as const)(
+    'is saved beside a draft that has the same picture from the library (%s)',
+    async (method) => {
+      const [clip, other] = [await video(), await video()];
+      const cover = coverOf(await draft(clip, { atMs: 600 }));
+      const edited = await draft(other, null);
+      const { put } = media.store;
+      const reached = Promise.withResolvers<void>();
+      const free = Promise.withResolvers<void>();
+      const spy = vi.spyOn(media.store, 'put').mockImplementationOnce(async (...args) => {
+        reached.resolve();
+        await free.promise;
+        return await put(...args);
+      });
+      const both = [
+        { mediaId: other, cover: { mediaId: cover?.mediaId } },
+        { mediaId: clip, cover: { atMs: 600 } },
+      ];
+      const items = [{ doc: doc('Both'), media: both }];
+      try {
+        const first = send('POST', 'posts', body(clip, { atMs: 600 }));
+        await reached.promise;
+        const second =
+          method === 'POST'
+            ? send(method, 'posts', { items })
+            : send(method, `posts/${edited.id}`, { items, expectedVersion: edited.version });
+        await vi.waitFor(async () => expect(await waitingForAKey()).toBe(1), { timeout: 5000 });
+        free.resolve();
+        const statuses = [(await first).status, (await second).status];
+        expect(statuses).toEqual([201, method === 'POST' ? 201 : 200]);
+      } finally {
+        free.resolve();
+        spy.mockRestore();
+      }
+    },
+  );
 
   it('refuses more than ten moments at once', async () => {
     const clip = await video();

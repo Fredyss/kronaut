@@ -116,23 +116,45 @@ interface Saving {
   readonly workspaceId: string;
 }
 
+interface Label {
+  readonly id: string;
+  readonly ai_generated: boolean;
+  readonly ai_locked: boolean;
+}
+
+// All at once and in order, or two drafts with the same moments could wait for each other. The videos are locked too,
+// so an AI label set on one meanwhile waits and then reaches its picture.
+async function lockAll(
+  trx: TenantDb,
+  workspaceId: string,
+  pictures: ReadonlyMap<string, Taken>,
+  moments: readonly Moment[],
+): Promise<ReadonlyMap<string, Label>> {
+  const keys = [...pictures.values()].flatMap((picture) =>
+    typeof picture === 'string' ? [] : [storageKey(workspaceId, picture.sha256)],
+  );
+  await lockStorageKeys(trx, keys);
+  const videos = await trx
+    .selectFrom('media_assets')
+    .select(['id', 'ai_generated', 'ai_locked'])
+    .where('workspace_id', '=', workspaceId)
+    .where(
+      'id',
+      'in',
+      moments.map(({ videoId }) => videoId),
+    )
+    .orderBy('id')
+    .forShare()
+    .execute();
+  return new Map(videos.map((video) => [video.id, video]));
+}
+
 async function saveStill(
   trx: TenantDb,
   { ctx, deps: { db, store }, workspaceId }: Saving,
-  { videoId, atMs }: Moment,
+  { video, atMs }: { readonly video: Label; readonly atMs: number },
   picture: PreparedImage,
 ): Promise<SavedStill> {
-  // The right can end while the picture is taken.
-  ctx.authorize('media:write', { workspaceId });
-  // Locked, so an AI label set on the video meanwhile waits and then reaches the picture too.
-  const video = await trx
-    .selectFrom('media_assets')
-    .select(['ai_generated', 'ai_locked'])
-    .where('workspace_id', '=', workspaceId)
-    .where('id', '=', videoId)
-    .forShare()
-    .executeTakeFirst();
-  if (video === undefined) return { code: 'moment_unreadable' };
   const target = {
     workspaceId,
     aiGenerated: video.ai_generated,
@@ -145,7 +167,7 @@ async function saveStill(
   const imageId = internalId('media', (await ingestImage(trx, store, target, picture)).id);
   await trx
     .insertInto('media_stills')
-    .values({ workspace_id: workspaceId, image_id: imageId, video_id: videoId, at_ms: atMs })
+    .values({ workspace_id: workspaceId, image_id: imageId, video_id: video.id, at_ms: atMs })
     // Two moments can look the same; the picture keeps the first.
     .onConflict((oc) => oc.doNothing())
     .execute();
@@ -168,19 +190,21 @@ export function createStills(deps: StillsDeps): Stills {
           await takeAll(deps, ctx, { asked, videos, deadline, pictures });
         });
       }
-      const keys = [...pictures.values()].flatMap((picture) =>
-        typeof picture === 'string' ? [] : [storageKey(workspaceId, picture.sha256)],
-      );
-      let lockedIn: TenantDb | null = null;
+      let locked: { trx: TenantDb; videos: ReadonlyMap<string, Label> } | null = null;
       return {
         async save(trx, moment) {
-          // All at once and in order, or two drafts with the same moments could wait for each other.
-          if (lockedIn !== trx) await lockStorageKeys(trx, keys);
-          lockedIn = trx;
           const picture = pictures.get(keyOf(moment));
           if (picture === undefined) return { code: 'moment_unreadable' };
           if (typeof picture === 'string') return { code: picture };
-          return await saveStill(trx, { ctx, deps, workspaceId }, moment, picture);
+          // The right can end while the picture is taken.
+          ctx.authorize('media:write', { workspaceId });
+          if (locked?.trx !== trx) {
+            locked = { trx, videos: await lockAll(trx, workspaceId, pictures, moments) };
+          }
+          const video = locked.videos.get(moment.videoId);
+          if (video === undefined) return { code: 'moment_unreadable' };
+          const { atMs } = moment;
+          return await saveStill(trx, { ctx, deps, workspaceId }, { video, atMs }, picture);
         },
       };
     },
