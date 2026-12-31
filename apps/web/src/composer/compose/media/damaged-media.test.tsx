@@ -196,6 +196,19 @@ describe('an image whose stored file is damaged', () => {
     expect(document.activeElement).toBe(document.querySelector('input[type=file]'));
   });
 
+  it('is open next when another damaged one is removed', async () => {
+    const next = { ...IMAGE, id: NEW, previewUrl: null, original: 'damaged' };
+    await openImage({
+      opened: draft([OLD, NEW, GOOD], 'post'),
+      stored: { ...STORED, [NEW]: next },
+    });
+    const remove = screen.getByRole('button', { name: 'Remove' });
+    act(() => remove.focus());
+    fireEvent.click(remove);
+    expect(screen.getByText(IMAGE_NOTE)).toBeDefined();
+    expect(screen.getByLabelText('Alt text for image 1')).toMatchObject({ value: 'Alt 1' });
+  });
+
   it('leaves no version of the post behind when it is added again', async () => {
     await openImage();
     addAgain(jpeg('cat.jpg'));
