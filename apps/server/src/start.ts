@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import { keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient } from '@kronaut/egress';
 import { createLocalStore, deriveMediaSigningKey, type MediaStore } from '@kronaut/media';
@@ -23,7 +22,7 @@ import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
 import { type BrokerClient, createBrokerClient } from './base/broker/client.ts';
 import { overSocket } from './base/broker/socket-exchange.ts';
 import type { ServerConfig, ServerRole } from './base/config/config.ts';
-import { ConfigError, type Env } from './base/config/env.ts';
+import { ConfigError } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
 import { bootAccess } from './base/http/caller/access.ts';
 import { drain, listen, type StartedServer, started } from './base/http/listen.ts';
@@ -56,7 +55,6 @@ const WORKER_CONCURRENCY = 4;
 
 export interface StartOptions {
   readonly logger: Logger;
-  readonly env?: Env;
   onFailure(err: unknown): void;
 }
 
@@ -79,7 +77,6 @@ interface Boot {
   readonly db: Database;
   readonly clock: Clock;
   readonly providers: ReturnType<typeof createProviderRegistry>;
-  readonly keyring: ReturnType<typeof keyringFromEnv>;
   readonly deletionLog: DeletionLog;
   readonly broker: BrokerClient;
   readonly state: Running;
@@ -183,7 +180,7 @@ async function startWorker(boot: Boot): Promise<void> {
 }
 
 async function startApi(boot: Boot): Promise<void> {
-  const { config, db, clock, providers, keyring, state } = boot;
+  const { config, db, clock, providers, state } = boot;
   const { logger } = boot.options;
   if (config.access !== null) state.access = await bootAccess(config.access, logger, clock);
   else logger.warn('per-IP rate limits are off behind a proxy until ACCESS_AUD is set');
@@ -221,7 +218,6 @@ async function startApi(boot: Boot): Promise<void> {
     staging,
     exportFiles: exportFilesIn(config.dataDir),
     deletionLog: boot.deletionLog,
-    keyring,
     providers,
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
@@ -262,12 +258,11 @@ export async function startServer(
     });
 
     const providers = createProviderRegistry(manifests, runtimes);
-    const keyring = keyringFromEnv(options.env ?? process.env);
     const deletionLog = deletionLogIn(config.dataDir, logger);
     await registerDeletionLog(db, deletionLog, logger);
     const broker = createBrokerClient(overSocket(config.brokerSocket));
     const base = { config, databaseUrl, options, db, clock };
-    const boot: Boot = { ...base, providers, keyring, deletionLog, broker, state };
+    const boot: Boot = { ...base, providers, deletionLog, broker, state };
 
     if (serves('worker')) await startWorker(boot);
     if (serves('api')) await startApi(boot);

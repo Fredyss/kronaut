@@ -15,7 +15,7 @@ import { deleteApp, replaceRecoveryCodes } from './factor-store.ts';
 import { provenChange } from './proven-change.ts';
 
 const COUNTED =
-  'Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.';
+  'Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed.';
 
 const removeRoute = defineRoute({
   id: 'auth.totp_remove',

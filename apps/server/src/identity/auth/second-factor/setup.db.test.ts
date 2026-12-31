@@ -446,12 +446,7 @@ describe('requests that check no password (AUTH-06)', () => {
       const who = await withFactor(rig, `gone-${path.replace('/', '-')}`);
       const before = await eventsOf(rig, who.id);
       const removeApp = (trx: TenantDb) =>
-        trx
-          .updateTable('users')
-          .set({ totp_secret_ciphertext: null, totp_nonce: null })
-          .set({ totp_wrapped_dek: null, totp_kek_version: null })
-          .where('id', '=', who.id)
-          .execute();
+        trx.updateTable('users').set({ totp_seed_id: null }).where('id', '=', who.id).execute();
       const send = () => post(rig, path, { password: PASSWORD }, who.cookie);
       expect((await whileHeld(rig.root, removeApp, send)).status).toBe(409);
       expect(await eventsOf(rig, who.id)).toEqual(before);

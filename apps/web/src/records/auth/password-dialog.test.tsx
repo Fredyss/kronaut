@@ -106,9 +106,13 @@ describe('confirming a password in the app (AUTH-06)', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/Check the password and the code/);
   });
 
-  it('asks to wait, not to check the password, when too many checks are waiting', () => {
-    mount('none', refusal(429, 'rate_limited'));
-    expect(screen.getByRole('alert').textContent).toMatch(/Too many attempts/);
+  it.each([
+    ['too many checks are waiting', 429, 'rate_limited', /Too many attempts/],
+    ['codes can not be checked at the moment', 503, 'unavailable', /can't be reached right now/],
+    ['the authenticator app has just changed', 409, 'conflict', /changed in the meantime/],
+  ])('does not blame the password when %s', (_, status, code, text) => {
+    mount('on', refusal(status, code));
+    expect(screen.getByRole('alert').textContent).toMatch(text);
     expect(screen.getByLabelText('Password').getAttribute('aria-invalid')).toBe('false');
   });
 
