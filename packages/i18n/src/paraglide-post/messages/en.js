@@ -60,6 +60,7 @@
 /** @typedef {{}} Fact_TitleInputs */
 /** @typedef {{}} Fact_UnlistedInputs */
 /** @typedef {{}} Fact_VisibilityInputs */
+/** @typedef {{}} Fact_Youtube_TagsInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Item_DelayInputs */
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
@@ -351,6 +352,10 @@ export const fact_unlisted = /** @type {(inputs: Fact_UnlistedInputs) => Localiz
 
 export const fact_visibility = /** @type {(inputs: Fact_VisibilityInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Visibility`)
+};
+
+export const fact_youtube_tags = /** @type {(inputs: Fact_Youtube_TagsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`YouTube tags`)
 };
 
 export const item_delay = /** @type {(inputs: Item_DelayInputs) => LocalizedString} */ (i) => {

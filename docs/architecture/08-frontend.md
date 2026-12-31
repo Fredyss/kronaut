@@ -63,6 +63,7 @@
   - **YouTube** (Developer Policies, [provider facts](../reference/provider-facts.md)):
     - per destination, a required title (≤100, no `<` or `>`) with a "Use first line" button that only suggests and never cuts
     - visibility: public (default), unlisted or private; audience: channel default, made for kids or not
+    - optional tags, separated by commas, with a counter for YouTube's 500 characters; a tag YouTube would drop or refuse blocks scheduling and saving a draft
     - links to the YouTube Terms of Service and Google Privacy Policy at connect, and to Google's permissions page per channel
     - disconnect revokes the Google grant at once (policy III.D.2.c), so its confirmation warns that other channels on the same Google account need to reconnect
     - a missing title blocks scheduling, not draft save (`requiredSettings`)

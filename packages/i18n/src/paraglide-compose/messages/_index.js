@@ -157,6 +157,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Youtube_PrivateInputs */
 /** @typedef {{}} Compose_Youtube_PublicInputs */
 /** @typedef {{}} Compose_Youtube_RequiredInputs */
+/** @typedef {{ tag: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Youtube_Tag_Too_LongInputs */
+/** @typedef {{ tag: NonNullable<unknown> }} Compose_Youtube_Tag_Too_ShortInputs */
+/** @typedef {{}} Compose_Youtube_TagsInputs */
+/** @typedef {{ chars: NonNullable<unknown> }} Compose_Youtube_Tags_CharsInputs */
+/** @typedef {{}} Compose_Youtube_Tags_HintInputs */
+/** @typedef {{}} Compose_Youtube_Tags_Too_LongInputs */
 /** @typedef {{}} Compose_Youtube_TitleInputs */
 /** @typedef {{ chars: NonNullable<unknown> }} Compose_Youtube_Title_CharsInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Youtube_Title_CountInputs */
@@ -2510,6 +2516,96 @@ export const compose_youtube_required = /** @type {((inputs?: Compose_Youtube_Re
 	if (locale === "sk") return __sk.compose_youtube_required(inputs)
 	if (locale === "cs") return __cs.compose_youtube_required(inputs)
 	return __en.compose_youtube_required(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The tag “{tag}” is longer than {max} characters." |
+*
+* @param {Compose_Youtube_Tag_Too_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_youtube_tag_too_long = /** @type {((inputs: Compose_Youtube_Tag_Too_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Youtube_Tag_Too_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_youtube_tag_too_long(inputs)
+	if (locale === "cs") return __cs.compose_youtube_tag_too_long(inputs)
+	return __en.compose_youtube_tag_too_long(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "YouTube leaves out tags with only one character, such as “{tag}”." |
+*
+* @param {Compose_Youtube_Tag_Too_ShortInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_youtube_tag_too_short = /** @type {((inputs: Compose_Youtube_Tag_Too_ShortInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Youtube_Tag_Too_ShortInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_youtube_tag_too_short(inputs)
+	if (locale === "cs") return __cs.compose_youtube_tag_too_short(inputs)
+	return __en.compose_youtube_tag_too_short(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "YouTube tags" |
+*
+* @param {Compose_Youtube_TagsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_youtube_tags = /** @type {((inputs?: Compose_Youtube_TagsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Youtube_TagsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_youtube_tags(inputs)
+	if (locale === "cs") return __cs.compose_youtube_tags(inputs)
+	return __en.compose_youtube_tags(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Tags can't contain {chars}." |
+*
+* @param {Compose_Youtube_Tags_CharsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_youtube_tags_chars = /** @type {((inputs: Compose_Youtube_Tags_CharsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Youtube_Tags_CharsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_youtube_tags_chars(inputs)
+	if (locale === "cs") return __cs.compose_youtube_tags_chars(inputs)
+	return __en.compose_youtube_tags_chars(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Separate tags with commas. They are published with the video, unlike the tags that sort posts in Kronaut." |
+*
+* @param {Compose_Youtube_Tags_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_youtube_tags_hint = /** @type {((inputs?: Compose_Youtube_Tags_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Youtube_Tags_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_youtube_tags_hint(inputs)
+	if (locale === "cs") return __cs.compose_youtube_tags_hint(inputs)
+	return __en.compose_youtube_tags_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The tags are too long together." |
+*
+* @param {Compose_Youtube_Tags_Too_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_youtube_tags_too_long = /** @type {((inputs?: Compose_Youtube_Tags_Too_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Youtube_Tags_Too_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_youtube_tags_too_long(inputs)
+	if (locale === "cs") return __cs.compose_youtube_tags_too_long(inputs)
+	return __en.compose_youtube_tags_too_long(inputs)
 });
 /**
 * | output |
