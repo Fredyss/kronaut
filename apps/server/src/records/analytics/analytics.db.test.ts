@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { decodePublicId, encodePublicId, type ProviderError } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -16,6 +18,7 @@ import {
   followerCalls,
   followerFailures,
   hoursAfter,
+  incomplete,
   lapseDuringRead,
   lastPublished,
   postTypesSeen,
@@ -30,6 +33,7 @@ import {
   snapshotsOf,
   startAnalytics,
   stopAnalytics,
+  weekReadOf,
 } from './testing.ts';
 
 let test: TestDatabase;
@@ -118,6 +122,78 @@ describe('analytics pulls', () => {
       attempts: 0,
       next_pull_at: new Date(late.publishedAt.add({ hours: 168 }).epochMilliseconds),
     });
+  });
+
+  it('marks no first week for a read that lacks a part, only the try that brings it', async () => {
+    const target = await publishOne('week-lacking');
+    replies.set(target.remoteId, { likes: 3 });
+    incomplete.add(target.remoteId);
+    await pullAt(hoursAfter(target, 168));
+    expect(await snapshotsOf(target)).toHaveLength(1);
+    expect(await weekReadOf(target)).toBeNull();
+    incomplete.delete(target.remoteId);
+    const read = hoursAfter(target, 169);
+    await pullAt(read);
+    expect(await weekReadOf(target)).toEqual(new Date(read.epochMilliseconds));
+  });
+
+  it('marks the read after the first week, also when it finds the same numbers', async () => {
+    const [same, late, failed] = [
+      await publishOne('week-same'),
+      await publishOne('week-late'),
+      await publishOne('week-failed'),
+    ];
+    const partial = await publishOne('week-partial');
+    const all = [same, late, failed, partial];
+    for (const { remoteId } of all) replies.set(remoteId, { likes: 3 });
+    replies.set(partial.remoteId, { likes: 3, views: 50 });
+    await pullAt(hoursAfter(same, 72));
+    expect(await Promise.all(all.map(weekReadOf))).toEqual([null, null, null, null]);
+    const transient: ProviderError = { kind: 'transient' };
+    replies.set(failed.remoteId, transient);
+    replies.set(late.remoteId, transient);
+    replies.set(partial.remoteId, { likes: 4 });
+    const read = hoursAfter(same, 168);
+    await pullAt(read);
+    expect(await snapshotsOf(same)).toHaveLength(1);
+    expect(await weekReadOf(same)).toEqual(new Date(read.epochMilliseconds));
+    expect(await weekReadOf(failed)).toBeNull();
+    expect(await weekReadOf(partial)).toBeNull();
+    replies.set(late.remoteId, { likes: 3 });
+    await pullAt(hoursAfter(late, 192));
+    expect(await weekReadOf(late)).toBeNull();
+  });
+
+  it('takes the week read of older posts from a number that changed at that time', async () => {
+    const changed = await publishOne('older-week');
+    const later = await publishOne('older-later');
+    const viewless = await publishOne('older-viewless');
+    const empty = await publishOne('older-empty');
+    const all = [changed, later];
+    const read = hoursAfter(changed, 170);
+    for (const { remoteId } of all) replies.set(remoteId, { likes: 3 });
+    replies.set(viewless.remoteId, { likes: 3, views: 50 });
+    replies.set(empty.remoteId, { likes: 3, views: null });
+    await pullAt(hoursAfter(changed, 72));
+    replies.set(changed.remoteId, { likes: 4 });
+    replies.set(viewless.remoteId, { likes: 4 });
+    replies.set(empty.remoteId, { likes: 4, views: null });
+    await pullAt(read);
+    replies.set(later.remoteId, { likes: 4 });
+    await pullAt(hoursAfter(later, 720));
+    const file = new URL(
+      '../../../../../packages/db/migrations/0097_week_read.sql',
+      import.meta.url,
+    );
+    const [, backfill = ''] = (await readFile(file, 'utf8')).split(';');
+    await owner.withActor(SYSTEM, async (trx) => {
+      await trx.updateTable('destination_metric_pulls').set({ week_read_at: null }).execute();
+      await sql.raw(backfill).execute(trx);
+    });
+    expect(await weekReadOf(changed)).toEqual(new Date(read.epochMilliseconds));
+    expect(await weekReadOf(later)).toBeNull();
+    expect(await weekReadOf(viewless)).toBeNull();
+    expect(await weekReadOf(empty)).toEqual(new Date(read.epochMilliseconds));
   });
 
   it('stops a post type with an analytics window after the last step inside it', async () => {
@@ -360,13 +436,21 @@ describe('analytics routes', () => {
     const range = 'from=2027-01-01&to=2027-01-31';
     const channel = await call('GET', `channels/${target.channel}/metrics?${range}`, ownerAuth);
     const day = hoursAfter(target, 1).toString().slice(0, 10);
-    expect(await channel.json()).toEqual({ followers: [{ day, value: 10 }], before: null });
+    expect(await channel.json()).toEqual({
+      followers: [{ day, value: 10 }],
+      before: null,
+      bestTimes: null,
+    });
     const later = await call(
       'GET',
       `channels/${target.channel}/metrics?from=2027-01-10&to=2027-01-31`,
       ownerAuth,
     );
-    expect(await later.json()).toEqual({ followers: [], before: { day, value: 10 } });
+    expect(await later.json()).toEqual({
+      followers: [],
+      before: { day, value: 10 },
+      bestTimes: null,
+    });
   });
 
   it('needs analytics:read', async () => {

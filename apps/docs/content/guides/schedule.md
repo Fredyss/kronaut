@@ -4,7 +4,7 @@ Pick a time, use a queue, repeat a post, or move it in the calendar.
 
 ## Pick a time
 
-In the composer, choose **Schedule** and set the date and the time. The time zone is written next to it.
+In the composer, choose **Schedule** and set the date and the time. The time zone is written next to it. Below it, Kronaut can suggest [times that worked well before](/guides/results#best-times-to-post).
 
 In the **Calendar**, drag a post to another day to move it. With the keyboard, hold Shift and press the arrow keys. All channels of the post move together.
 

@@ -108,6 +108,8 @@
   "channels_connect_bad_url": "The network returned an unsafe sign-in address, so connecting stopped.",
   "channels_followers": "Followers: {value}",
   "channels_followers_change": "{change} in 30 days",
+  "channels_best_times_weekdays": "Weekdays at {time}",
+  "channels_best_times_weekend": "Weekends at {time}",
   "channels_insights_reconnect": "Reconnect to add insights",
   "channels_signature": "Signature",
   "channels_signature_none": "None",
