@@ -181,13 +181,23 @@ The [check of a file](#damaged-files) before a publish is a transaction of its o
 | Adding it to a post that doesn't have it | Not offered in the picker; over the API 422 `media_cleared` |
 | Scheduling, asking for approval, marking evergreen, starting a series | 422 `preflight_failed` with `media_cleared` at that medium |
 | Workspace export | The thumbnail goes in, and the manifest lists the video under `cleared`, not under `missing`, also when the thumbnail can't be found |
-| API and MCP | A media asset gains `original`: `stored`, `cleared` or `damaged`, and `clearsOn`, a date or null |
+| API and MCP | A media asset gains `original`: `stored`, `cleared` or `damaged`, `clearsOn`, a date or null, and `clearingPaused`, true while publishing is paused on the whole server and the date doesn't count |
 
 ### What people see
 
 - **Settings → Storage:** the switch, the days, "Only after a cold copy", how much space videos take, how many would be cleared and how much space that frees, and the videos that are held back with the reason. Turning it on shows those numbers first.
-- **Post page and library:** "The video file will be deleted on 12 January", with "Keep" and "Download". The date is the earliest one: `free_since` and the days, and at least 24 hours after the setting last changed. There is none while the video doesn't wait, so also until the first run after its last post went out, while clearing is off, and while it waits for a confirmation. The next hourly run after that time deletes the file.
+- **Post page and library:** "The video file will be deleted on 12 January", with "Keep" and "Download". The date is the earliest one: `free_since` and the days, and at least 24 hours after the setting last changed. There is none while the video doesn't wait, so also until the first run after its last post went out, while clearing is off, and while it waits for a confirmation. While publishing is paused on the whole server the pages name no day, and "Keep" stays. The next hourly run after that time deletes the file.
 - **No mail for each video.** The date is visible beforehand, and the audit log records each clearing.
+
+"Keep", "Don't keep", the setting and "Go on deleting" each say what shall be so. So no press is ever answered with the result of an earlier one:
+
+| Event | The next press of the same button |
+| --- | --- |
+| It worked | A new request |
+| The answer was lost, whether the server had done it or not | A new request. If it is so already, the server changes nothing. If someone has changed it back since, it is set again |
+| It was refused, also for want of the password | A new request |
+| The server holds its key for another request | A new request |
+| It is pressed again later | A new request |
 
 ## One place that knows
 

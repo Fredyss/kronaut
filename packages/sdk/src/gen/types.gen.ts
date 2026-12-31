@@ -2592,6 +2592,10 @@ export type BrandImagesMakeResponses = {
         altText: string | null;
         bytes: number | null;
         /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
+        /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */
         clearsOn: string | null;
@@ -4615,6 +4619,10 @@ export type MediaListResponses = {
             brandImage: boolean;
             bytes: number | null;
             /**
+             * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+             */
+            clearingPaused: boolean;
+            /**
              * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
              */
             clearsOn: string | null;
@@ -4681,6 +4689,10 @@ export type MediaUploadResponses = {
         altText: string | null;
         bytes: number | null;
         /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
+        /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */
         clearsOn: string | null;
@@ -4740,7 +4752,7 @@ export type MediaClearingGetResponses = {
         held: Array<{
             bytes: number;
             count: number;
-            reason: 'kept' | 'damaged' | 'in_use' | 'repeats' | 'never_published' | 'thumbnail_damaged';
+            reason: 'kept' | 'damaged' | 'in_use' | 'repeats' | 'no_published_post' | 'thumbnail_damaged';
             videos: Array<{
                 mediaId: string;
                 name: string | null;
@@ -4864,6 +4876,10 @@ export type MediaImportCreateResponses = {
             altText: string | null;
             bytes: number | null;
             /**
+             * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+             */
+            clearingPaused: boolean;
+            /**
              * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
              */
             clearsOn: string | null;
@@ -4924,6 +4940,10 @@ export type MediaImportGetResponses = {
             aiGenerated: boolean;
             altText: string | null;
             bytes: number | null;
+            /**
+             * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+             */
+            clearingPaused: boolean;
             /**
              * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
              */
@@ -4992,6 +5012,10 @@ export type MediaVideoUploadResponses = {
             aiGenerated: boolean;
             altText: string | null;
             bytes: number | null;
+            /**
+             * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+             */
+            clearingPaused: boolean;
             /**
              * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
              */
@@ -5083,6 +5107,10 @@ export type MediaGetResponses = {
         altText: string | null;
         bytes: number | null;
         /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
+        /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */
         clearsOn: string | null;
@@ -5149,6 +5177,10 @@ export type MediaUpdateResponses = {
         altText: string | null;
         bytes: number | null;
         /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
+        /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */
         clearsOn: string | null;
@@ -5208,6 +5240,10 @@ export type MediaClearAiResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
         /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */
@@ -5269,6 +5305,10 @@ export type MediaMarkAiResponses = {
         altText: string | null;
         bytes: number | null;
         /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
+        /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */
         clearsOn: string | null;
@@ -5327,6 +5367,10 @@ export type MediaVideoCompleteResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
         /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */
@@ -5417,6 +5461,10 @@ export type MediaUnkeepResponses = {
         altText: string | null;
         bytes: number | null;
         /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
+        /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */
         clearsOn: string | null;
@@ -5476,6 +5524,10 @@ export type MediaKeepResponses = {
         aiGenerated: boolean;
         altText: string | null;
         bytes: number | null;
+        /**
+         * Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.
+         */
+        clearingPaused: boolean;
         /**
          * When the file of this video is deleted at the earliest, because nothing needs it any more. Null while it is needed or kept, up to an hour after that, in a workspace that deletes none, and after a restore until someone confirms it.
          */

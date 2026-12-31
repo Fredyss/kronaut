@@ -19,19 +19,27 @@ afterEach(() => {
 const DAY = '2030-01-14T10:00:00.000Z';
 type Asset = Parameters<typeof KeepButton>[0]['asset'];
 
-const WAITING: Asset = { id: 'media_1', original: 'stored', kept: false, clearsOn: DAY };
+const WAITING: Asset = {
+  id: 'media_1',
+  original: 'stored',
+  kept: false,
+  clearsOn: DAY,
+  clearingPaused: false,
+};
 const KEPT: Asset = { ...WAITING, kept: true, clearsOn: null };
 const NEITHER: Asset = { ...WAITING, clearsOn: null };
 const CLEARED: Asset = { ...NEITHER, original: 'cleared' };
 
-function show(first: Asset, answer: () => Response | Promise<Response> = () => Response.json({})) {
+type Answer = (request: Request) => Response | Promise<Response>;
+
+function show(first: Asset, answer: Answer = () => Response.json({})) {
   const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
-      const { method, url } = input as Request;
-      calls.push(`${method} ${new URL(url).pathname}`);
-      return answer();
+      const request = input as Request;
+      calls.push(`${request.method} ${new URL(request.url).pathname}`);
+      return answer(request);
     },
   });
   const queryClient = new QueryClient();
@@ -55,6 +63,12 @@ function show(first: Asset, answer: () => Response | Promise<Response> = () => R
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)));
 const button = (name: string) => screen.getByRole('button', { name });
+const pressWhenReady = async (name: string) => {
+  await waitFor(() => expect(button(name).getAttribute('aria-disabled')).toBe('false'), {
+    timeout: 3000,
+  });
+  fireEvent.click(button(name));
+};
 const MEDIA = expect.objectContaining({ queryKey: ['media', 'ws_1'] });
 const POSTS = expect.objectContaining({ queryKey: ['posts', 'ws_1'] });
 
@@ -73,6 +87,40 @@ describe('a video that is going to be deleted', () => {
     show(WAITING);
     expect(screen.getByText('The video file will be deleted on Feb 3, 2030.')).toBeDefined();
   });
+
+  it('names no day while publishing is paused on the server, and can be kept all the same', () => {
+    const { turn } = show({ ...WAITING, clearingPaused: true });
+    const text =
+      'The video file will be deleted, but not while publishing is paused on this server.';
+    expect(screen.getByRole('status').textContent).toBe(text);
+    expect(button('Keep')).toBeDefined();
+    turn({ ...KEPT, clearingPaused: true });
+    expect(screen.getByRole('status').textContent).toMatch(/^This video file is kept/);
+  });
+
+  it('is kept when "Keep" is pressed again, also when the answer to the first time was lost', async () => {
+    const server = { kept: false, lose: true, answers: new Map<string | null, unknown>() };
+    const { calls, turn } = show(WAITING, async ({ method, headers }) => {
+      const key = headers.get('idempotency-key');
+      if (!server.answers.has(key)) {
+        server.kept = method === 'POST';
+        server.answers.set(key, { ...WAITING, kept: server.kept, clearsOn: null });
+      }
+      if (!server.lose) return Response.json(server.answers.get(key));
+      server.lose = false;
+      throw new TypeError('Failed to fetch');
+    });
+    await pressWhenReady('Keep');
+    await screen.findByRole('alert');
+    turn(KEPT);
+    await pressWhenReady("Don't keep");
+    await screen.findByText("The video file isn't kept any more");
+    expect(server.kept).toBe(false);
+    turn(NEITHER);
+    await pressWhenReady('Keep');
+    await waitFor(() => expect(calls).toHaveLength(3));
+    expect(server.kept).toBe(true);
+  }, 10_000);
 
   it('drops a read that began before the change', async () => {
     const { queryClient } = show(WAITING);
@@ -129,10 +177,7 @@ describe('a kept video', () => {
     await screen.findByText("The video file isn't kept any more");
     turn(NEITHER);
     expect(document.activeElement).toBe(button('Keep'));
-    await waitFor(() => expect(button('Keep').getAttribute('aria-disabled')).toBe('false'), {
-      timeout: 3000,
-    });
-    fireEvent.click(button('Keep'));
+    await pressWhenReady('Keep');
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls[1]).toBe('POST /v1/workspaces/ws_1/media/media_1/keep');
   });

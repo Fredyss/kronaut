@@ -24,7 +24,7 @@ export function useKeep(workspaceId: string) {
   } as const;
   const keep = useKeyedWrite(
     {
-      kind: 'replace',
+      kind: 'set',
       failsOffline: true,
       request: request('keep'),
       route: (client, keyed) => mediaKeep({ client, ...keyed }),
@@ -33,7 +33,7 @@ export function useKeep(workspaceId: string) {
   );
   const unkeep = useKeyedWrite(
     {
-      kind: 'replace',
+      kind: 'set',
       failsOffline: true,
       request: request('unkeep'),
       route: (client, keyed) => mediaUnkeep({ client, ...keyed }),

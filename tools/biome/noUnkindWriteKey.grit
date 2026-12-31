@@ -15,7 +15,9 @@ or {
     `'copy'`,
     `"copy"`,
     `'delete'`,
-    `"delete"`
+    `"delete"`,
+    `'set'`,
+    `"set"`
   },
-  register_diagnostic(span=$call, message="Name the write's kind as a string literal: useWriteKey('create' | 'repeatable-create' | 'replace' | 'copy' | 'delete').", severity="error")
+  register_diagnostic(span=$call, message="Name the write's kind as a string literal: useWriteKey('create' | 'repeatable-create' | 'replace' | 'copy' | 'delete' | 'set').", severity="error")
 }

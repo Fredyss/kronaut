@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { idempotency, type Keyed, keyFor, stableJson } from './idempotency.ts';
 import { writeOutcome } from './write-failure.ts';
 
-export type WriteKind = 'create' | 'repeatable-create' | 'replace' | 'copy' | 'delete';
+export type WriteKind = 'create' | 'repeatable-create' | 'replace' | 'copy' | 'delete' | 'set';
 
 // operation names the route when one key serves routes that share a path and body (add and
 // remove, mark and unmark): it is fingerprinted, never sent.
@@ -30,12 +30,13 @@ export interface WriteKey {
 
 const RETRY_WINDOW_MS = 10 * 60 * 1000;
 
-const WINDOWED: Readonly<Record<WriteKind, boolean>> = {
-  create: false,
-  delete: false,
-  'repeatable-create': true,
-  replace: true,
-  copy: true,
+const REPLAYS: Readonly<Record<WriteKind, 'always' | 'for ten minutes' | 'never'>> = {
+  create: 'always',
+  delete: 'always',
+  'repeatable-create': 'for ten minutes',
+  replace: 'for ten minutes',
+  copy: 'for ten minutes',
+  set: 'never',
 };
 
 // A write whose answer was lost may have committed, so its key stays until done or the request
@@ -43,8 +44,10 @@ const WINDOWED: Readonly<Record<WriteKind, boolean>> = {
 // the server holds for a different request can never replay, so that refusal always drops it.
 // A replace or a copy can be sent again on purpose with the same body, so its key serves retries
 // only: ten minutes after the last attempt, the same request is a new one.
+// A set says what shall be so, whatever was before, so sending it twice does no harm. A replay would: the old answer says
+// that it is so, although somebody may have changed it back since, and the server changes nothing.
 export function writeKey(kind: WriteKind): WriteKey {
-  const windowed = WINDOWED[kind];
+  const replays = REPLAYS[kind];
   let keyed: Keyed | null = null;
   let uncertain = false;
   let last = 0;
@@ -53,7 +56,8 @@ export function writeKey(kind: WriteKind): WriteKey {
     uncertain = false;
   };
   const headers = (fingerprint: string) => {
-    if (windowed && Date.now() - last >= RETRY_WINDOW_MS) forget();
+    const over = replays === 'for ten minutes' && Date.now() - last >= RETRY_WINDOW_MS;
+    if (over || replays === 'never') forget();
     last = Date.now();
     const next = keyFor(keyed, fingerprint);
     if (next !== keyed) uncertain = false;

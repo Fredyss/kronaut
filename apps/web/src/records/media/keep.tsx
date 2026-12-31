@@ -8,7 +8,7 @@ import { handFocusOn } from './hand-focus-on.ts';
 import { useKeep } from './keep-writes.ts';
 import { usable } from './original.ts';
 
-type Kept = Pick<MediaGetResponse, 'id' | 'original' | 'kept' | 'clearsOn'>;
+type Kept = Pick<MediaGetResponse, 'id' | 'original' | 'kept' | 'clearsOn' | 'clearingPaused'>;
 
 const isNamed = ({ kept, clearsOn }: Kept) => kept || clearsOn !== null;
 
@@ -23,9 +23,10 @@ interface KeepNoteProps {
 // When the file of a published video is deleted, or that a person keeps it.
 export function KeepNote({ id, asset, otherwise, className }: KeepNoteProps) {
   const day = useClearingDay();
-  const { kept, clearsOn } = asset;
-  const dated = clearsOn === null ? otherwise : m.video_clears_on({ date: day(clearsOn) });
-  const text = kept ? m.video_kept() : dated;
+  const { kept, clearsOn, clearingPaused } = asset;
+  const goes = (on: string) =>
+    clearingPaused ? m.video_clears_paused() : m.video_clears_on({ date: day(on) });
+  const text = kept ? m.video_kept() : clearsOn === null ? otherwise : goes(clearsOn);
   if (text === undefined) return null;
   return (
     <span id={id} role="status" className={className}>

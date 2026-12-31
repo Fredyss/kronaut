@@ -8111,6 +8111,10 @@
                         }
                       ]
                     },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
+                    },
                     "clearsOn": {
                       "anyOf": [
                         {
@@ -8282,7 +8286,8 @@
                     "duplicateOf",
                     "original",
                     "kept",
-                    "clearsOn"
+                    "clearsOn",
+                    "clearingPaused"
                   ],
                   "type": "object"
                 }
@@ -14998,6 +15003,10 @@
                               }
                             ]
                           },
+                          "clearingPaused": {
+                            "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                            "type": "boolean"
+                          },
                           "clearsOn": {
                             "anyOf": [
                               {
@@ -15186,6 +15195,7 @@
                           "original",
                           "kept",
                           "clearsOn",
+                          "clearingPaused",
                           "previewUrl",
                           "usageCount",
                           "brandImage"
@@ -15322,6 +15332,10 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
                     },
                     "clearsOn": {
                       "anyOf": [
@@ -15494,7 +15508,8 @@
                     "duplicateOf",
                     "original",
                     "kept",
-                    "clearsOn"
+                    "clearsOn",
+                    "clearingPaused"
                   ],
                   "type": "object"
                 }
@@ -15605,7 +15620,7 @@
                               "damaged",
                               "in_use",
                               "repeats",
-                              "never_published",
+                              "no_published_post",
                               "thumbnail_damaged"
                             ],
                             "type": "string"
@@ -16025,6 +16040,10 @@
                                 }
                               ]
                             },
+                            "clearingPaused": {
+                              "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                              "type": "boolean"
+                            },
                             "clearsOn": {
                               "anyOf": [
                                 {
@@ -16196,7 +16215,8 @@
                             "duplicateOf",
                             "original",
                             "kept",
-                            "clearsOn"
+                            "clearsOn",
+                            "clearingPaused"
                           ],
                           "type": "object"
                         },
@@ -16334,6 +16354,10 @@
                                 }
                               ]
                             },
+                            "clearingPaused": {
+                              "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                              "type": "boolean"
+                            },
                             "clearsOn": {
                               "anyOf": [
                                 {
@@ -16505,7 +16529,8 @@
                             "duplicateOf",
                             "original",
                             "kept",
-                            "clearsOn"
+                            "clearsOn",
+                            "clearingPaused"
                           ],
                           "type": "object"
                         },
@@ -16663,6 +16688,10 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "clearingPaused": {
+                          "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                          "type": "boolean"
                         },
                         "clearsOn": {
                           "anyOf": [
@@ -16835,7 +16864,8 @@
                         "duplicateOf",
                         "original",
                         "kept",
-                        "clearsOn"
+                        "clearsOn",
+                        "clearingPaused"
                       ],
                       "type": "object"
                     },
@@ -17001,6 +17031,10 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
                     },
                     "clearsOn": {
                       "anyOf": [
@@ -17197,6 +17231,7 @@
                     "original",
                     "kept",
                     "clearsOn",
+                    "clearingPaused",
                     "previewUrl",
                     "playUrl"
                   ],
@@ -17317,6 +17352,10 @@
                         }
                       ]
                     },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
+                    },
                     "clearsOn": {
                       "anyOf": [
                         {
@@ -17500,6 +17539,7 @@
                     "original",
                     "kept",
                     "clearsOn",
+                    "clearingPaused",
                     "previewUrl"
                   ],
                   "type": "object"
@@ -17598,6 +17638,10 @@
                         }
                       ]
                     },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
+                    },
                     "clearsOn": {
                       "anyOf": [
                         {
@@ -17781,6 +17825,7 @@
                     "original",
                     "kept",
                     "clearsOn",
+                    "clearingPaused",
                     "previewUrl"
                   ],
                   "type": "object"
@@ -17872,6 +17917,10 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
                     },
                     "clearsOn": {
                       "anyOf": [
@@ -18044,7 +18093,8 @@
                     "duplicateOf",
                     "original",
                     "kept",
-                    "clearsOn"
+                    "clearsOn",
+                    "clearingPaused"
                   ],
                   "type": "object"
                 }
@@ -18142,6 +18192,10 @@
                         }
                       ]
                     },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
+                    },
                     "clearsOn": {
                       "anyOf": [
                         {
@@ -18313,7 +18367,8 @@
                     "duplicateOf",
                     "original",
                     "kept",
-                    "clearsOn"
+                    "clearsOn",
+                    "clearingPaused"
                   ],
                   "type": "object"
                 }
@@ -18484,6 +18539,10 @@
                         }
                       ]
                     },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
+                    },
                     "clearsOn": {
                       "anyOf": [
                         {
@@ -18667,6 +18726,7 @@
                     "original",
                     "kept",
                     "clearsOn",
+                    "clearingPaused",
                     "previewUrl"
                   ],
                   "type": "object"
@@ -18759,6 +18819,10 @@
                         }
                       ]
                     },
+                    "clearingPaused": {
+                      "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                      "type": "boolean"
+                    },
                     "clearsOn": {
                       "anyOf": [
                         {
@@ -18942,6 +19006,7 @@
                     "original",
                     "kept",
                     "clearsOn",
+                    "clearingPaused",
                     "previewUrl"
                   ],
                   "type": "object"

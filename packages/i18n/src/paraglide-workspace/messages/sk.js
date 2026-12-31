@@ -9,6 +9,7 @@
 /** @typedef {{}} Storage_DaysInputs */
 /** @typedef {{}} Storage_Days_ChangeInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_Fewer_PausedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{}} Storage_Days_SavedInputs */
@@ -21,8 +22,8 @@
 /** @typedef {{}} Storage_Held_IntroInputs */
 /** @typedef {{}} Storage_Held_KeptInputs */
 /** @typedef {{}} Storage_Held_Kept_HintInputs */
-/** @typedef {{}} Storage_Held_Never_PublishedInputs */
-/** @typedef {{}} Storage_Held_Never_Published_HintInputs */
+/** @typedef {{}} Storage_Held_No_Published_PostInputs */
+/** @typedef {{}} Storage_Held_No_Published_Post_HintInputs */
 /** @typedef {{}} Storage_Held_RepeatsInputs */
 /** @typedef {{}} Storage_Held_Repeats_HintInputs */
 /** @typedef {{}} Storage_Held_Thumbnail_DamagedInputs */
@@ -155,6 +156,14 @@ export const storage_days_fewer = /** @type {(inputs: Storage_Days_FewerInputs) 
 	return /** @type {LocalizedString} */ (`Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebných ${i?.shown} videí (${i?.size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa po 24 hodinách natrvalo vymažú.`)
 };
 
+export const storage_days_fewer_paused = /** @type {(inputs: Storage_Days_Fewer_PausedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebné ${i?.shown} video (${i?.size}). Ak už čakalo aspoň nový počet dní, jeho súbor sa natrvalo vymaže 24 hodín po tom, ako bude uverejňovanie pokračovať.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Dni, ktoré video už čakalo, sa počítajú. Už nie sú potrebné ${i?.shown} videá (${i?.size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa natrvalo vymažú 24 hodín po tom, ako bude uverejňovanie pokračovať.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebných ${i?.shown} videa (${i?.size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa natrvalo vymažú 24 hodín po tom, ako bude uverejňovanie pokračovať.`);
+	return /** @type {LocalizedString} */ (`Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebných ${i?.shown} videí (${i?.size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa natrvalo vymažú 24 hodín po tom, ako bude uverejňovanie pokračovať.`)
+};
+
 export const storage_days_hint = /** @type {(inputs: Storage_Days_HintInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Od 1 do ${i?.max}. Čakanie sa začne, keď je každý príspevok s videom uverejnený na všetkých svojich kanáloch.`)
 };
@@ -203,12 +212,12 @@ export const storage_held_kept_hint = /** @type {(inputs: Storage_Held_Kept_Hint
 	return /** @type {LocalizedString} */ (`Niekto pri nich zvolil „Ponechať“. Ak to chcete zmeniť, otvorte video a zvoľte „Neponechávať“.`)
 };
 
-export const storage_held_never_published = /** @type {(inputs: Storage_Held_Never_PublishedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nikdy neuverejnené`)
+export const storage_held_no_published_post = /** @type {(inputs: Storage_Held_No_Published_PostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V žiadnom uverejnenom príspevku`)
 };
 
-export const storage_held_never_published_hint = /** @type {(inputs: Storage_Held_Never_Published_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ak ich nepotrebujete, vymažte ich v knižnici. Príspevok, ktorý také video ešte používa, treba vymazať skôr.`)
+export const storage_held_no_published_post_hint = /** @type {(inputs: Storage_Held_No_Published_Post_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Buď s nimi nevyšiel žiadny príspevok, alebo ten, ktorý vyšiel, bol vymazaný pred viac ako 30 dňami. Ak ich nepotrebujete, vymažte ich v knižnici. Príspevok, ktorý také video ešte používa, treba vymazať skôr.`)
 };
 
 export const storage_held_repeats = /** @type {(inputs: Storage_Held_RepeatsInputs) => LocalizedString} */ () => {

@@ -64,7 +64,12 @@ function confirmed(endpoints: Row[]) {
   return new Response(null, { status: 204 });
 }
 
-function mount(endpoints: Row[]) {
+function reauthRequired() {
+  const details = [{ path: 'authorization', code: 'reauth_required' }];
+  return Response.json({ error: { code: 'forbidden', message: '', details } }, { status: 403 });
+}
+
+function mount(endpoints: Row[], confirm: (all: Row[]) => Response = confirmed) {
   const calls: string[] = [];
   const fetch = async (raw: Request | URL | string) => {
     const request = raw as Request;
@@ -74,7 +79,7 @@ function mount(endpoints: Row[]) {
     if (request.method === 'GET') return listed(path, endpoints);
     const text = await request.text();
     calls.push(`${request.method} ${path.replace(BASE, '')} ${text}`);
-    if (path.endsWith('/confirm')) return confirmed(endpoints);
+    if (path.endsWith('/confirm')) return confirm(endpoints);
     if (path.endsWith('/test')) {
       return Response.json(
         { error: { code: 'rate_limited', message: '', details: [] } },
@@ -214,5 +219,12 @@ describe('webhook settings', () => {
     await waitFor(() => expect(screen.queryByText(/^Came back with a backup/)).toBeNull());
     expect((test() as HTMLButtonElement).disabled).toBe(false);
     expect(calls).toEqual(['POST /whk_1/confirm ']);
+  });
+
+  it('says what the password is for when the sign-in is too old to confirm one', async () => {
+    mount([endpoint('whk_1', 'https://back.example.com/in', { paused: true })], reauthRequired);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm back.example.com' }));
+    const text = 'Confirming what came back with a backup needs your password.';
+    expect(await screen.findByText(text)).toBeDefined();
   });
 });

@@ -14,7 +14,12 @@ export function RestoredCard({ workspaceId }: { readonly workspaceId: string }) 
         title={workspaceText.storage_restored_title()}
         footer={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <StepUpButton label={label} named={label} write={confirm} />
+            <StepUpButton
+              label={label}
+              named={label}
+              body={workspaceText.storage_password()}
+              write={confirm}
+            />
           </div>
         }
       >

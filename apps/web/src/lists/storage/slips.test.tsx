@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 import {
+  afterTheSamePress,
   CHANGE,
   CONFIRM,
   card,
@@ -15,6 +16,7 @@ import {
   PASSWORD,
   press,
   show,
+  typeDays,
 } from './testing.tsx';
 
 afterEach(() => {
@@ -68,7 +70,18 @@ describe('a second press', () => {
     expect(await dialog()).toBeDefined();
   });
 
-  it('on "Not now" doesn’t ask again', async () => {
+  it('is greyed out for as long as it does nothing', async () => {
+    show(ON);
+    await flip();
+    await waitFor(() => expect(isOn()).toBe('false'));
+    expect(control().getAttribute('aria-disabled')).toBe('true');
+    expect(control().className).toContain('aria-disabled:opacity-50');
+    await waitFor(() => expect(control().getAttribute('aria-disabled')).toBe('false'), {
+      timeout: 3000,
+    });
+  });
+
+  it('on "Not now" doesn’t ask again, and half a second later the switch does', async () => {
     show(OFF);
     await flip();
     await dialog();
@@ -76,8 +89,27 @@ describe('a second press', () => {
     await waitFor(() => expect(document.activeElement).toBe(control()));
     fireEvent.click(control());
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(control().getAttribute('aria-disabled')).toBe('false');
+    await afterTheSamePress();
+    fireEvent.click(control());
+    expect(await dialog()).toBeDefined();
   });
 });
+
+it('turns it off after a lost answer, also when someone else has turned it on since', async () => {
+  const { server, queryClient } = show(ON);
+  await card('After publishing');
+  server.lose = true;
+  await flip();
+  await within(await card('After publishing')).findByRole('alert');
+  await waitFor(() => expect(isOn()).toBe('false'));
+  server.clearing = ON;
+  await queryClient.invalidateQueries({ queryKey: ['media', 'ws_1'] });
+  await waitFor(() => expect(isOn()).toBe('true'));
+  await flip();
+  await screen.findByText("Video files aren't deleted any more");
+  expect(server.clearing.clearAfterDays).toBeNull();
+}, 10_000);
 
 describe('without a connection', () => {
   function cut(server: ReturnType<typeof show>['server']): void {
@@ -163,6 +195,13 @@ describe('while publishing is paused on the server', () => {
     await press('Turn on');
     await screen.findByText(NOTHING);
     expect(isOn()).toBe('true');
+  });
+
+  it('says that fewer days count only once it goes on', async () => {
+    show({ ...ON, publishingPaused: true });
+    await typeDays('7');
+    const fewer = screen.getByText(/^The days a video has waited already count. 8 videos/);
+    expect(fewer.textContent).toContain('lose their files 24 hours after publishing goes on again');
   });
 
   it('doesn’t say that deleting goes on', async () => {

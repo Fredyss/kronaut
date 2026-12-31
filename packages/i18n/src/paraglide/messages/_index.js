@@ -483,6 +483,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Video_ClearedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Video_Clears_OnInputs */
+/** @typedef {{}} Video_Clears_PausedInputs */
 /** @typedef {{}} Video_KeepInputs */
 /** @typedef {{}} Video_KeptInputs */
 /** @typedef {{}} Video_UnkeepInputs */
@@ -7772,6 +7773,21 @@ export const video_clears_on = /** @type {((inputs: Video_Clears_OnInputs, optio
 	if (locale === "sk") return __sk.video_clears_on(inputs)
 	if (locale === "cs") return __cs.video_clears_on(inputs)
 	return __en.video_clears_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The video file will be deleted, but not while publishing is paused on this server." |
+*
+* @param {Video_Clears_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_clears_paused = /** @type {((inputs?: Video_Clears_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_Clears_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_clears_paused(inputs)
+	if (locale === "cs") return __cs.video_clears_paused(inputs)
+	return __en.video_clears_paused(inputs)
 });
 /**
 * | output |

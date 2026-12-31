@@ -42,6 +42,13 @@ describe('writeKey', () => {
     expect(sent(write, 'a')).not.toBe(first);
   });
 
+  it('never replays a write that sets a state, because somebody may have changed it back since', () => {
+    const write = writeKey('set');
+    const first = sent(write, 'a');
+    write.failed(answered(0));
+    expect(sent(write, 'a')).not.toBe(first);
+  });
+
   it('drops the key once the write is done', () => {
     const write = writeKey('create');
     const first = sent(write, 'a');

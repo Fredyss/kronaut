@@ -5055,6 +5055,10 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                     },
                   ],
                 },
+                "clearingPaused": {
+                  "description": "Publishing is paused on the whole server. Until it goes on, no file is deleted, whatever clearsOn says.",
+                  "type": "boolean",
+                },
                 "clearsOn": {
                   "anyOf": [
                     {
@@ -5243,6 +5247,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                 "original",
                 "kept",
                 "clearsOn",
+                "clearingPaused",
                 "previewUrl",
                 "usageCount",
                 "brandImage",

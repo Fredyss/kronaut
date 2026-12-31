@@ -109,7 +109,7 @@ function keysFor<V>(
   return keysOver(useAttempt, steps);
 }
 
-const WINDOWED: readonly WriteKind[] = ['repeatable-create', 'replace', 'copy'];
+const WINDOWED: readonly WriteKind[] = ['repeatable-create', 'replace', 'copy', 'set'];
 
 export function writeContract<V>(useAttempt: () => Attempt<V>, contract: WriteContract<V>): void {
   const { kind, input, success = ok } = contract;
@@ -119,9 +119,10 @@ export function writeContract<V>(useAttempt: () => Attempt<V>, contract: WriteCo
       cleanup();
       vi.useRealTimers();
     });
-    it('resends under the same key after a lost answer', async () => {
+    const replays = kind !== 'set';
+    it(`resends under ${replays ? 'the same' : 'a new'} key after a lost answer`, async () => {
       const [first, second] = await keys([lost, success]);
-      expect(second).toBe(first);
+      expect(second === first).toBe(replays);
     });
     it('sends the next write under a new key after a success', async () => {
       const [first, second] = await keys([success, success]);

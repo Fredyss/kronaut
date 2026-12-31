@@ -11,6 +11,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Storage_DaysInputs */
 /** @typedef {{}} Storage_Days_ChangeInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_Fewer_PausedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{}} Storage_Days_SavedInputs */
@@ -23,8 +24,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Storage_Held_IntroInputs */
 /** @typedef {{}} Storage_Held_KeptInputs */
 /** @typedef {{}} Storage_Held_Kept_HintInputs */
-/** @typedef {{}} Storage_Held_Never_PublishedInputs */
-/** @typedef {{}} Storage_Held_Never_Published_HintInputs */
+/** @typedef {{}} Storage_Held_No_Published_PostInputs */
+/** @typedef {{}} Storage_Held_No_Published_Post_HintInputs */
 /** @typedef {{}} Storage_Held_RepeatsInputs */
 /** @typedef {{}} Storage_Held_Repeats_HintInputs */
 /** @typedef {{}} Storage_Held_Thumbnail_DamagedInputs */
@@ -262,6 +263,22 @@ export const storage_days_fewer = /** @type {((inputs: Storage_Days_FewerInputs,
 	return __en.storage_days_fewer(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "The days a video has waited already count. {shown} video isn't needed any more ({size}). If it has waited long enough for the new number, its file goes 24 ho..." |
+* | * | "The days a video has waited already count. {shown} videos aren't needed any more ({size}). Those that have waited long enough for the new number lose their f..." |
+*
+* @param {Storage_Days_Fewer_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_fewer_paused = /** @type {((inputs: Storage_Days_Fewer_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_Fewer_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_fewer_paused(inputs)
+	if (locale === "cs") return __cs.storage_days_fewer_paused(inputs)
+	return __en.storage_days_fewer_paused(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "From 1 to {max}. The wait starts once every post with the video is out on all its channels." |
@@ -444,32 +461,32 @@ export const storage_held_kept_hint = /** @type {((inputs?: Storage_Held_Kept_Hi
 /**
 * | output |
 * | --- |
-* | "Never published" |
+* | "Not in any published post" |
 *
-* @param {Storage_Held_Never_PublishedInputs} inputs
+* @param {Storage_Held_No_Published_PostInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const storage_held_never_published = /** @type {((inputs?: Storage_Held_Never_PublishedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Never_PublishedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+export const storage_held_no_published_post = /** @type {((inputs?: Storage_Held_No_Published_PostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_No_Published_PostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.storage_held_never_published(inputs)
-	if (locale === "cs") return __cs.storage_held_never_published(inputs)
-	return __en.storage_held_never_published(inputs)
+	if (locale === "sk") return __sk.storage_held_no_published_post(inputs)
+	if (locale === "cs") return __cs.storage_held_no_published_post(inputs)
+	return __en.storage_held_no_published_post(inputs)
 });
 /**
 * | output |
 * | --- |
-* | "If you don't need them, delete them in the library. A post that still uses one has to be deleted first." |
+* | "Either no post with them went out, or the one that did was deleted more than 30 days ago. If you don't need them, delete them in the library. A post that sti..." |
 *
-* @param {Storage_Held_Never_Published_HintInputs} inputs
+* @param {Storage_Held_No_Published_Post_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const storage_held_never_published_hint = /** @type {((inputs?: Storage_Held_Never_Published_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Never_Published_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+export const storage_held_no_published_post_hint = /** @type {((inputs?: Storage_Held_No_Published_Post_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_No_Published_Post_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.storage_held_never_published_hint(inputs)
-	if (locale === "cs") return __cs.storage_held_never_published_hint(inputs)
-	return __en.storage_held_never_published_hint(inputs)
+	if (locale === "sk") return __sk.storage_held_no_published_post_hint(inputs)
+	if (locale === "cs") return __cs.storage_held_no_published_post_hint(inputs)
+	return __en.storage_held_no_published_post_hint(inputs)
 });
 /**
 * | output |
