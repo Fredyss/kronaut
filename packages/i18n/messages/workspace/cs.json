@@ -116,6 +116,18 @@
       }
     }
   ],
+  "storage_days_now": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Teď je nastavený {count} den.",
+        "countPlural=few": "Teď jsou nastavené {count} dny.",
+        "countPlural=many": "Teď je nastaveno {count} dne.",
+        "countPlural=*": "Teď je nastaveno {count} dní."
+      }
+    }
+  ],
   "storage_days_wrong": "Zadejte celé číslo od 1 do {max}.",
   "storage_days_save": "Uložit",
   "storage_days_saved": "Počet dní je uložený. Mazání je pořád pozastavené.",

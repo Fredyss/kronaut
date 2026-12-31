@@ -88,6 +88,7 @@ export function ClearingCard({ workspaceId, clearing, numbers, onAsk }: Clearing
           waiting={clearing.needsConfirmation ? NONE : clearing.clearable}
           publishingPaused={clearing.publishingPaused}
           pending={pending}
+          refused={change.refused}
           onSave={change.save}
         />
       )}

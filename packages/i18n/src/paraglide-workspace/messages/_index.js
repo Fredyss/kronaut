@@ -14,6 +14,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_Fewer_PausedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Storage_Days_NowInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{}} Storage_Days_SavedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
@@ -308,6 +309,22 @@ export const storage_days_hint = /** @type {((inputs: Storage_Days_HintInputs, o
 	if (locale === "sk") return __sk.storage_days_hint(inputs)
 	if (locale === "cs") return __cs.storage_days_hint(inputs)
 	return __en.storage_days_hint(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "This is now set to {count} day." |
+* | * | "This is now set to {count} days." |
+*
+* @param {Storage_Days_NowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_now = /** @type {((inputs: Storage_Days_NowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_NowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_now(inputs)
+	if (locale === "cs") return __cs.storage_days_now(inputs)
+	return __en.storage_days_now(inputs)
 });
 /**
 * | output |

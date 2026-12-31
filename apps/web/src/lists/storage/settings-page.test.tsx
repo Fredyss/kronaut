@@ -320,6 +320,11 @@ describe('while deleting is on', () => {
     fireEvent.click(save());
     await screen.findByText('Enter a whole number from 1 to 365.');
     expect(writes()).toEqual([]);
+    await typeDays('60');
+    fireEvent.click(save());
+    await screen.findByText('Video files are now deleted 60 days after publishing');
+    await typeDays('0');
+    expect(screen.queryByText('Enter a whole number from 1 to 365.')).toBeNull();
   });
 
   it('asks for the password for other days', async () => {
