@@ -28,7 +28,7 @@ const parse = (text: string) => parseMediaList(each([Buffer.from(text)]));
 
 describe('media list', () => {
   it('reads back what it wrote, also cut into single bytes and without any file', async () => {
-    const copies = [copy('a'), copy('b')];
+    const copies: MediaCopy[] = [copy('a'), { ...copy('b'), recheck: true }];
     const text = await format(copies);
     const bytes = [...Buffer.from(text)].map((byte) => Uint8Array.of(byte));
     const list = await parseMediaList(each(bytes));
