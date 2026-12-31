@@ -5,21 +5,18 @@ import type { MediaAsset } from '../../records/posts/post-media.ts';
 import type { Destination, Post } from '../../records/posts/queries.ts';
 import { choiceFor } from './content/choice.ts';
 import { type Content, type Contents, effective, type PickedImage } from './content/contents.ts';
-import { isPlainDoc } from './content/plain-doc.ts';
+import {
+  type Assets,
+  type ContentRefusal,
+  contentProblem,
+  type Item,
+  isKnown,
+  type KnownAsset,
+} from './content/problem.ts';
 import { readyVideo, type VideoEntry, type VideoRegistry } from './media/use-video.ts';
 import { upcoming, type WhenStart } from './when/when.ts';
 
-export type Refusal =
-  | 'channel_unavailable'
-  | 'channel_twice'
-  | 'reply_media'
-  | 'mixed_media'
-  | 'many_videos'
-  | 'repeated_media'
-  | 'media_unavailable'
-  | 'item_order'
-  | 'publish_type'
-  | 'rich_content';
+export type Refusal = ContentRefusal | 'channel_unavailable' | 'channel_twice' | 'publish_type';
 
 export interface OpenedForm {
   readonly contents: Contents;
@@ -36,39 +33,8 @@ export type FromPost =
   | { readonly ok: true; readonly form: OpenedForm }
   | { readonly ok: false; readonly reason: Refusal };
 
-type Item = Post['items'][number];
-type Media = Item['media'][number];
-type Assets = ReadonlyMap<string, MediaAsset>;
-type KnownAsset = MediaAsset & { readonly bytes: number; readonly mime: string };
-
-function isKnown(asset: MediaAsset | undefined): asset is KnownAsset {
-  if (asset === undefined || asset.bytes === null || asset.mime === null) return false;
-  return asset.kind === 'image' || asset.state === 'ready';
-}
-
-function itemsProblem([first, ...rest]: readonly Item[]): Refusal | null {
-  if (first?.role !== 'main') return 'item_order';
-  if (![first, ...rest].every((item) => isPlainDoc(item.doc))) return 'rich_content';
-  const last = rest.length - 1;
-  const misplaced = rest.some(
-    (item, index) => item.role === 'main' || (item.role === 'comment' && index !== last),
-  );
-  if (misplaced) return 'item_order';
-  return rest.some((item) => item.media.length > 0) ? 'reply_media' : null;
-}
-
-function mediaProblem(media: readonly Media[], assets: Assets): Refusal | null {
-  const ids = media.map((entry) => entry.mediaId);
-  if (new Set(ids).size !== ids.length) return 'repeated_media';
-  const found = ids.map((id) => assets.get(id));
-  if (!found.every(isKnown)) return 'media_unavailable';
-  const videos = found.filter((asset) => asset.kind === 'video').length;
-  if (videos > 1) return 'many_videos';
-  return videos === 1 && found.length > 1 ? 'mixed_media' : null;
-}
-
 function toImage(
-  { mediaId, altText }: Pick<Media, 'mediaId' | 'altText'>,
+  { mediaId, altText }: Pick<Item['media'][number], 'mediaId' | 'altText'>,
   asset: KnownAsset,
 ): PickedImage {
   return {
@@ -93,7 +59,7 @@ function toLaterPart({ doc, delayMinutes }: Item) {
 
 function toContent(items: readonly Item[], assets: Assets): Content | Refusal {
   const [main] = items;
-  const problem = itemsProblem(items) ?? mediaProblem(main?.media ?? [], assets);
+  const problem = contentProblem(items, assets);
   if (problem !== null || main === undefined) return problem ?? 'item_order';
   const known = main.media.flatMap((media) => {
     const asset = assets.get(media.mediaId);

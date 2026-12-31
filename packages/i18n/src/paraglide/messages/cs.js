@@ -1371,7 +1371,7 @@ export const issue_media_damaged_part = /** @type {(inputs: Issue_Media_Damaged_
 };
 
 export const issue_media_damaged_sent = /** @type {(inputs: Issue_Media_Damaged_SentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa je poškozený nebo chybí. Na stránce tohoto příspěvku vyberte Duplikovat a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i do tohoto příspěvku, který pak jde v sekci K řešení odeslat znovu. Pokud je to jiný soubor, použijte místo tohoto příspěvku kopii, ale jen na kanálech, na kterých tento příspěvek není zveřejněný.`)
+	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa je poškozený nebo chybí. Na stránce tohoto příspěvku vyberte Duplikovat, do kopie přidejte obrázek nebo video znovu a kopii uložte. Pokud je to stejný soubor, vrátí se i do tohoto příspěvku, který pak jde v sekci K řešení odeslat znovu. Pokud je to jiný soubor, použijte místo tohoto příspěvku kopii, ale jen na kanálech, na kterých tento příspěvek není zveřejněný.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {

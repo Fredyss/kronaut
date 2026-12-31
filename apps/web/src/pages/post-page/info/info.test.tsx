@@ -77,7 +77,7 @@ const IMAGE = {
 };
 const FACT = 'The stored file of an image or video is damaged or missing.';
 const COPY =
-  /missing\. Choose Duplicate on the page of this post .* If it's another file, use the copy/;
+  /missing\. Choose Duplicate on the page of this post, .* and save the copy\. .* If it's another file, use the copy/;
 const ANY_DRAFT =
   /missing\. If you still have the file, add it to any draft .* aren't sent again\.$/;
 const LIVE = { publishedAt: '2026-10-24T08:00:05.000Z' };
@@ -86,13 +86,19 @@ const PART = { ...FAILED, ...LIVE, stateReason: 'thread_incomplete' };
 const CANCELED = { ...FAILED, state: 'canceled', stateReason: 'user_canceled' };
 const PUBLISHED = { state: 'published', ...LIVE };
 
-function mountFailed(role: string, destinations: readonly object[]) {
+function mountFailed(
+  role: string,
+  destinations: readonly object[],
+  content: object = {},
+  media?: Promise<unknown>,
+) {
   const me = {
     user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
     workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: false }],
   };
   return openPage('/posts/post_1', () => ({
     '/v1/me': me,
+    [`${WS}/media/img_1`]: media,
     [`${WS}/posts`]: { items: [], truncated: false },
     [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
       publishSummary: 'failed',
@@ -100,6 +106,7 @@ function mountFailed(role: string, destinations: readonly object[]) {
       destinations: destinations.map((extra, index) =>
         destinationOf(`dest_${index}`, 'bluesky', extra),
       ),
+      ...content,
     }),
   }));
 }
@@ -138,6 +145,36 @@ describe('a channel that failed on its file', () => {
     expect(shown).toEqual(buttons);
   });
 
+  const IMAGE = { mediaId: 'img_1', altText: null, position: 0 };
+  const REPLY = { ...waitingPost('post_1', 'A reply').items[0], position: 1, role: 'thread' };
+  const BOLD = {
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Main', marks: [{ type: 'bold' }] }] },
+    ],
+  };
+  const [MAIN] = waitingPost('post_1', 'Main text').items;
+
+  it.each([
+    ['its reply has media', { items: [MAIN, { ...REPLY, media: [IMAGE] }] }],
+    [
+      'a version’s reply has media',
+      { variants: [{ items: [MAIN, { ...REPLY, media: [IMAGE] }] }] },
+    ],
+    ['its text has a format', { items: [{ ...MAIN, doc: BOLD }] }],
+    ['its image is gone', { items: [{ ...MAIN, media: [IMAGE] }] }],
+  ])('names any draft when the composer can’t open a copy, because %s', async (_, content) => {
+    mountFailed('editor', [FAILED], content);
+    await screen.findByText(ANY_DRAFT);
+    expect(screen.queryByText(COPY)).toBeNull();
+  });
+
+  it('names the copy at once, before its media are loaded', async () => {
+    const never = new Promise(() => {});
+    mountFailed('editor', [FAILED], { items: [{ ...MAIN, media: [IMAGE] }] }, never);
+    expect(await screen.findByText(COPY)).toBeDefined();
+  });
+
   it('opens the copy with the button', async () => {
     const { writes } = mountFailed('contributor', [FAILED]);
     fireEvent.click(await screen.findByRole('button', { name: 'Duplicate' }));
@@ -145,6 +182,13 @@ describe('a channel that failed on its file', () => {
       expect(writes().map(({ path }) => path)).toEqual([`${WS}/posts/post_1/duplicate`]),
     );
   });
+});
+
+it('offers no copy of a draft without a channel, which the composer can’t open', async () => {
+  mountFailed('editor', [], { publishSummary: 'draft' });
+  await screen.findByRole('article', {}, COLD);
+  await screen.findByRole('combobox', { name: 'Add a tag' }, COLD);
+  expect(screen.queryByRole('button', { name: 'Duplicate' })).toBeNull();
 });
 
 it('shows the note on the file when a channel failed on it after the page had read it as good', async () => {

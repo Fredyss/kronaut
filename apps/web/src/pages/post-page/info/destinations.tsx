@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
+import { contentProblem } from '../../../composer/compose/content/problem.ts';
 import { issueMessage, sentIssueMessage } from '../../../composer/compose/issues.ts';
 import { ShortLinks } from '../../../content/short-links/post-links.tsx';
 import { m as postText } from '../../../i18n/post.ts';
@@ -143,13 +144,24 @@ interface ProblemProps {
   readonly post: Post;
   readonly destination: Destination;
   readonly role: string;
+  readonly shared: Shared;
 }
 
-// The way out has to be one that this page has for this role: "Edit", "Duplicate" or none.
-function problemText({ post, destination, role }: ProblemProps, code: string): string {
+// Until the media are loaded, only their absence can't be told.
+function copyOpens({ items, variants }: Post, { assets, loading }: Shared): boolean {
+  const versions = [items, ...variants.map((variant) => variant.items)];
+  return versions.every((version) => {
+    const problem = contentProblem(version, assets);
+    return problem === null || (loading && problem === 'media_unavailable');
+  });
+}
+
+// The way out has to be one that this page has for this role: "Edit", "Duplicate" or none. A copy is none for a channel
+// where a part is live, because it would send that part again, and for a post that the composer can't open.
+function problemText({ post, destination, role, shared }: ProblemProps, code: string): string {
   if (code !== 'media_damaged' || editableBy(role, post)) return issueMessage(code);
   if (destination.state === 'canceled' || !canDuplicate(role)) return m.reason_media_damaged();
-  return sentIssueMessage(code, destination.publishedAt !== null);
+  return sentIssueMessage(code, destination.publishedAt === null && copyOpens(post, shared));
 }
 
 function Problem(props: ProblemProps) {
@@ -204,7 +216,7 @@ export function Destinations({ workspaceId, post, role, channels, shared }: Dest
             main={post.items[0]}
             custom={ownItems(post, destination)}
             deciding={post.approval?.state === 'open'}
-            problem={<Problem post={post} destination={destination} role={role} />}
+            problem={<Problem post={post} destination={destination} role={role} shared={shared} />}
             shared={shared}
             cancelRest={
               CANCEL_ROLES.has(role) ? (

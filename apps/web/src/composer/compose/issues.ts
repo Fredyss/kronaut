@@ -56,12 +56,11 @@ export function issueMessage(code: string): string {
   return knownIssue(code) ?? m.issue_generic();
 }
 
-// For a post that has no "Edit" any more, because it was sent: its file comes back through a copy or another draft.
-// A copy that is published would send the parts that are live again, and the composer opens no copy whose later part
-// has media.
-export function sentIssueMessage(code: string, laterPart: boolean): string {
+// For a post that has no "Edit" any more, because it was sent: its file comes back through a copy, or through any other
+// draft where a copy is no way. That way is always there, so it is the one to name when the caller doesn't know.
+export function sentIssueMessage(code: string, throughCopy: boolean): string {
   if (code !== 'media_damaged') return issueMessage(code);
-  return laterPart ? m.issue_media_damaged_part() : m.issue_media_damaged_sent();
+  return throughCopy ? m.issue_media_damaged_sent() : m.issue_media_damaged_part();
 }
 
 const DESTINATION_PATH = /(?:^|\.)destinations\.(\d+)(?:\.|$)/;

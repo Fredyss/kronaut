@@ -506,6 +506,7 @@
   "web/pages/groups-page -> records/posts/queries.ts",
   "web/pages/post-page -> actions/post-actions/entry-actions.tsx",
   "web/pages/post-page -> composer/compose/compose-page.tsx",
+  "web/pages/post-page -> composer/compose/content/problem.ts",
   "web/pages/post-page -> composer/compose/issues.ts",
   "web/pages/post-page -> content/series/section.tsx",
   "web/pages/post-page -> content/short-links/post-links.tsx",
