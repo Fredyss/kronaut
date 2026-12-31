@@ -152,6 +152,20 @@ describe('the task', () => {
     expect(await waiting()).toEqual([]);
   });
 
+  it('has nothing to do with a look that failed the day before', async () => {
+    await s.image(a);
+    const failed = 'too little free disk space for a temporary file';
+    await enqueue({ from: 'weekly', failed });
+    await work(mediaCheckTask(s.deps));
+    expect(await waiting()).toMatchObject([{ failed, attempts: 1 }]);
+    await s.query(sql`delete from media_checks`);
+    await mediaCheckTask({ ...s.deps, limitMs: 0 })(daily, helpers());
+    expect(await waiting()).toMatchObject([{ failed: null, attempts: 0 }]);
+    await work(mediaCheckTask(s.deps));
+    expect((await runs()).map(({ outcome }) => outcome)).toEqual(['error', 'ok', 'ok']);
+    expect(await waiting()).toEqual([]);
+  });
+
   it('has the damaged files counted once it is done, for the system page', async () => {
     await s.damage(await s.image(a));
     await s.image(a);

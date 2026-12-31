@@ -65,12 +65,12 @@ export async function enqueueMediaCheck(trx: TenantDb, run: MediaCheckRun): Prom
   `.execute(trx);
 }
 
-// Gives the reason that the dropped run carried.
+// Gives the reason that the dropped run would have gone on with. One that ran and failed also waits under this key, but
+// its look is over and has told its reason.
 export async function dropNextMediaCheck(trx: TenantDb): Promise<string | undefined> {
   const { rows } = await sql<{ failed: string | null }>`
-    select (graphile_worker.remove_job(${MEDIA_CHECK_NEXT_KEY})).payload->>'failed' as failed`.execute(
-    trx,
-  );
+    select case when attempts < max_attempts then payload->>'failed' end as failed
+      from graphile_worker.remove_job(${MEDIA_CHECK_NEXT_KEY})`.execute(trx);
   return rows[0]?.failed ?? undefined;
 }
 
