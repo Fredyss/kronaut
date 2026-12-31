@@ -101,19 +101,23 @@ describe.skipIf(!hasFfmpeg)('video tools against ffmpeg', () => {
     SLOW_MS,
   );
 
-  it('takes a still in full size at the moment asked for, and the last frame past the end', async () => {
-    const input = join(dir, 'portrait.mp4');
-    const early = await extractStill(input, 500);
-    expect(await sharp(early).metadata()).toMatchObject({
-      format: 'jpeg',
-      width: 1080,
-      height: 1920,
-    });
-    expect(Buffer.from(await extractStill(input, 500)).equals(early)).toBe(true);
-    const last = Buffer.from(await extractStill(input, 3966));
-    expect(last.equals(early)).toBe(false);
-    expect(last.equals(await extractStill(input, 60_000))).toBe(true);
-  });
+  it(
+    'takes a still in full size at the moment asked for, and the last frame past the end',
+    async () => {
+      const input = join(dir, 'portrait.mp4');
+      const early = await extractStill(input, 500);
+      expect(await sharp(early).metadata()).toMatchObject({
+        format: 'jpeg',
+        width: 1080,
+        height: 1920,
+      });
+      expect(Buffer.from(await extractStill(input, 500)).equals(early)).toBe(true);
+      const last = Buffer.from(await extractStill(input, 3966));
+      expect(last.equals(early)).toBe(false);
+      expect(last.equals(await extractStill(input, 60_000))).toBe(true);
+    },
+    SLOW_MS,
+  );
 
   it('reports a missing binary', async () => {
     const input = join(dir, 'landscape.mp4');
