@@ -176,7 +176,10 @@ const FOREIGN: Cases = {
       asks: async ({ bare, other }) => {
         const botToken = botTokenOf(other.name);
         await ask(other.name, 'app.check_bot_token', { ...appOf(other, 'telegram'), botToken });
-        return byBoth(bare, other, (who) => ({ ...appOf(who, 'telegram'), botToken }));
+        return byBoth(bare, other, (who) => ({
+          ...appOf(who, 'telegram'),
+          ...{ who: other.who, botToken },
+        }));
       },
       answer: { kind: 'not_checked' },
       ownAnswer: { kind: 'saved' },

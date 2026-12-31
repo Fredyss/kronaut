@@ -396,7 +396,7 @@ export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedStri
 };
 
 export const key_in_use = /** @type {(inputs: Key_In_UseInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`key ${i?.kid} still signs for connected credentials; they must reconnect or be disconnected before it can be deleted`)
+	return /** @type {LocalizedString} */ (`key ${i?.kid} still signs for the credentials of channels; they must reconnect, or stay disconnected for 30 days, before it can be deleted`)
 };
 
 export const key_not_found = /** @type {(inputs: Key_Not_FoundInputs) => LocalizedString} */ () => {

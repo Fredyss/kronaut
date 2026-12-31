@@ -18,8 +18,8 @@ const foreignOffers = <N extends BrokerActionName>(
       return byBoth(
         me,
         other,
-        ({ workspaceId, who }) =>
-          ({ ...{ workspaceId, who, offerId }, ...more }) as unknown as BrokerInput<N>,
+        ({ workspaceId }) =>
+          ({ ...{ workspaceId, who: other.who, offerId }, ...more }) as unknown as BrokerInput<N>,
       );
     },
     ...{ answer, ownAnswer },

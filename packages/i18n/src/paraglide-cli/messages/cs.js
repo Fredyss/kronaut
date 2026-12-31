@@ -396,7 +396,7 @@ export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedStri
 };
 
 export const key_in_use = /** @type {(inputs: Key_In_UseInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`klíč ${i?.kid} ještě podepisuje přístupové údaje připojených kanálů; před smazáním klíče je musíte znovu připojit nebo odpojit`)
+	return /** @type {LocalizedString} */ (`klíč ${i?.kid} ještě podepisuje přístupové údaje kanálů; smazat ho můžete, až tyto kanály znovu připojíte nebo až budou 30 dní odpojené`)
 };
 
 export const key_not_found = /** @type {(inputs: Key_Not_FoundInputs) => LocalizedString} */ () => {

@@ -373,6 +373,8 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   sh init-secrets.sh
   ```
 
+  If you have added a second main key, `infra/compose/compose.override.yaml` has to be back too, before the first `docker compose` command. A copy that holds it puts it there.
+
   If the restored `.env` sets another `KRONAUT_BACKUP_DIR`, prepare that directory as above and use it instead of `../../data/backups` in the commands below.
 
   Then put the archive and, briefly, the identity file into `data/backups/` and import:
@@ -468,6 +470,8 @@ The app container can't read the stored secrets: only `broker` can open them, an
    docker compose up -d --force-recreate app media
    ```
 
+   Then run `docker compose up -d`, so that the `backup` service runs the new version too. With [direct media](#direct-media), also run `docker compose restart media-tls`.
+
    The new secret ends everything the app had signed or handed out: every session, API key, connected agent, review link and password link, and every recovery code. `restore-complete` treats the database like a restored backup: until step 7 nothing is published, and API keys, agents, standing approvals and webhooks wait for an owner or admin to confirm each one. What it prints about deleted things is only for a real backup.
 
    If you use email, also change the SMTP password at your mail provider and save it as in [Notification email](#notification-email-optional). The database's passwords can stay, because it takes no connections from outside.
@@ -485,6 +489,14 @@ The app container can't read the stored secrets: only `broker` can open them, an
 
    Go on only when everyone has finished this. Whoever can't yet is removed from the workspaces for now.
 4. **Look through each workspace:** members and their email addresses, approval rules, feeds, what was published, and every scheduled, repeating and evergreen post. Remove or cancel what you don't know. Then make new API keys and review links for those who still need them, and revoke the old keys and agents. What a revoked key or agent had scheduled doesn't go out any more, so a person schedules the wanted posts again and resumes the repeating ones.
+
+   Somebody may also have closed a workspace, which nobody sees in the app any more. This names each one under "Closed, not deleted yet":
+
+   ```sh
+   docker compose run --rm cli kronaut deletions list
+   ```
+
+   Open one that shouldn't be closed within its 7 days, with `docker compose run --rm cli kronaut workspace undo-deletion <workspace id> --yes`.
 5. **See where the stored secrets go.** This lists every webhook host, link shortener address and network app, of every workspace, and shows no secret:
 
    ```sh
@@ -503,7 +515,7 @@ The app container can't read the stored secrets: only `broker` can open them, an
 **If the break-in was before you upgraded to this version, or somebody reached the server or a copy of its `secrets/`,** count every stored secret as known. Do this right after step 2, before anyone signs in:
 
 1. **Replace the tunnel token,** if `secrets/` or the server was reached. In Cloudflare, open the tunnel under **Networking > Tunnels**, select **Rotate token** on its **Overview** tab and turn on **Also disconnect existing replicas** ([Tunnel permissions](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/), checked 2026-12-31). Save the new one as in [Tunnel](#tunnel), then run `docker compose restart cloudflared`.
-2. **Add a second main key,** so that nothing new is locked with the known one:
+2. **Add a second main key,** so that nothing new is locked with the known one. If `kek_2` already exists, never overwrite it: use the next free number, such as `kek_3` and `KRONAUT_KEK_3_FILE`, everywhere below, and add its lines beside those of the older keys.
 
    ```sh
    (umask 077; openssl rand -base64 32 | tr -d '\n=' > ../../secrets/kek_2)
@@ -528,19 +540,19 @@ The app container can't read the stored secrets: only `broker` can open them, an
    ```
 
    Then run `docker compose up -d broker`. From now on everything you save is locked with the new key. Keep `kek_1` too: older backups and whatever you don't replace still need it.
-3. **Make a new [copy of `secrets/`](#2-install)** and keep `compose.override.yaml` with it.
+3. **Make a new [copy of `secrets/`](#2-install)** and add `infra/compose/compose.override.yaml` at the end of the list of files in that command. Without it, a later backup can't be imported.
 
 Then, on top of steps 3 to 6:
 
 - Disconnect every channel before you connect it again. Only some networks end the old access then, so also remove Kronaut under the connected apps in the account's settings at the network.
-- Make a new secret for each network app and a new key at the link shortener, and save them in Kronaut. Give Telegram and Discord bots a new token. Bluesky has a signing key instead: make a new one and activate it before you connect its channels again, then delete the old one ([Operations](../architecture/11-operations.md), Bluesky app setup). What Kronaut registered at a Mastodon server stays, and opens no account by itself.
+- Make a new secret for each network app and a new key at the link shortener, and save them in Kronaut. Give Telegram and Discord bots a new token. Bluesky has a signing key instead: make a new one and activate it before you connect its channels again. The old one can be deleted once every channel that used it is connected again, or 30 days after it was disconnected, and not in the first 15 minutes ([Operations](../architecture/11-operations.md), Bluesky app setup). What Kronaut registered at a Mastodon server stays, and opens no account by itself.
 - Delete every webhook and create it anew, and have everyone set up their authenticator app again.
 
 **If the server itself was reached,** move to a new one before you start with step 1:
 
-1. If you have no other copy of the newest archive from before the break-in and of `deletions.jsonl`, copy them off the old server. Then switch it off.
+1. If you have no other copy of `secrets/` and `.env`, of the newest archive from before the break-in, or of `deletions.jsonl`, copy them off the old server. Read through a `.env` from there before you use it. Then switch the old server off.
 2. Rotate the tunnel token in Cloudflare, as above. You save it in the next point.
-3. [Import that archive](#6-backups-upgrades-and-logs) on the new server. Once the old `secrets/` are unpacked there, save the new tunnel token in them. Before the last command, `docker compose up -d`, do step 2 of this section.
+3. [Import that archive](#6-backups-upgrades-and-logs) on the new server. Once the old `secrets/` are unpacked there, save the new tunnel token in them. With [direct media](#direct-media), point the DNS record of the media address at the new server and open its ports there. Before the last command, `docker compose up -d`, do step 2 of this section.
 4. After that command, add the second main key and make the new copy of `secrets/`, as above, and do only point 1 of the list that follows the import. Then go on here with step 3. Look at the posts of its point 3 in step 4, leave out its point 2, because the old API keys have ended and you make every webhook anew, and leave `release` for step 7.
 
 ## 7. Troubleshooting

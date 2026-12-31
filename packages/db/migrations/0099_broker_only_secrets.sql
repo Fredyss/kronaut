@@ -1,7 +1,8 @@
 SET LOCAL lock_timeout = '5s';
 
 -- What the broker reads to decide which secret is used and where it goes, only the broker writes, and no sealed column
--- can be read by the app (ADR-0095, PRD-010 slice 6). A new column on these tables needs a grant of its own.
+-- can be read by the app (ADR-0095, PRD-010 slice 6). A new column on these tables needs a grant of its own, except to
+-- read social_accounts and short_links.
 REVOKE ALL ON account_credentials, provider_apps, provider_app_keys, link_shorteners, short_links, webhook_endpoints
   FROM kronaut_app;
 REVOKE INSERT, UPDATE, DELETE ON social_accounts FROM kronaut_app;

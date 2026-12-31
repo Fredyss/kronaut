@@ -166,7 +166,7 @@ describe('provider app keys CLI', () => {
 
     const refused = await cli('provider-app', 'key', 'delete', appId, oldKid);
     expect(refused.code).toBe(1);
-    expect(output.at(-1)).toContain('still signs for connected credentials');
+    expect(output.at(-1)).toContain('still signs for the credentials of channels');
     expect(await keyRow(appId, oldKid)).toMatchObject({ status: 'retiring' });
 
     await fixture.owner.withActor(SYSTEM, (trx) =>

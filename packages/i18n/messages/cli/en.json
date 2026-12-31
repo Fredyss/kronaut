@@ -77,7 +77,7 @@
       }
     }
   ],
-  "key_in_use": "key {kid} still signs for connected credentials; they must reconnect or be disconnected before it can be deleted",
+  "key_in_use": "key {kid} still signs for the credentials of channels; they must reconnect, or stay disconnected for 30 days, before it can be deleted",
   "expected_one_archive": "expected one archive file",
   "backup_mode": "expected `backup run` or `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME must be HH:MM (24-hour)",

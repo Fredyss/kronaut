@@ -1093,7 +1093,7 @@ export const key_active = /** @type {((inputs?: Key_ActiveInputs, options?: { lo
 /**
 * | output |
 * | --- |
-* | "key {kid} still signs for connected credentials; they must reconnect or be disconnected before it can be deleted" |
+* | "key {kid} still signs for the credentials of channels; they must reconnect, or stay disconnected for 30 days, before it can be deleted" |
 *
 * @param {Key_In_UseInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

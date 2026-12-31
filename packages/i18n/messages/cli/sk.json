@@ -78,7 +78,7 @@
       }
     }
   ],
-  "key_in_use": "kľúč {kid} ešte podpisuje prístupové údaje pripojených kanálov; pred zmazaním kľúča ich musíte znova pripojiť alebo odpojiť",
+  "key_in_use": "kľúč {kid} ešte podpisuje prístupové údaje kanálov; zmazať ho môžete, až keď tieto kanály znova pripojíte alebo keď budú 30 dní odpojené",
   "expected_one_archive": "zadajte práve jeden súbor archívu",
   "backup_mode": "očakáva sa `backup run` alebo `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME musí mať tvar HH:MM (24-hodinový čas)",
