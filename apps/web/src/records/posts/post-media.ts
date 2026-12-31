@@ -9,7 +9,13 @@ type WithMedia = Pick<Post, 'items' | 'variants'>;
 
 function mediaIds(post: WithMedia): string[] {
   const items = [...post.items, ...post.variants.flatMap((variant) => variant.items)];
-  return [...new Set(items.flatMap((item) => item.media.map((media) => media.mediaId)))].sort();
+  return [
+    ...new Set(
+      items.flatMap((item) =>
+        item.media.flatMap(({ mediaId, cover }) => (cover ? [mediaId, cover.mediaId] : [mediaId])),
+      ),
+    ),
+  ].sort();
 }
 
 async function assetOf(client: Client, workspaceId: string, mediaId: string) {

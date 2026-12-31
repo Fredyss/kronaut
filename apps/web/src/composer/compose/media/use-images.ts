@@ -7,7 +7,7 @@ type ImageList = readonly PickedImage[];
 
 type NewImage = PickedImage & { readonly file: File };
 
-type FilePatch = Partial<Omit<PickedImage, 'id' | 'altText'>>;
+export type FilePatch = Partial<Omit<PickedImage, 'id' | 'altText'>>;
 
 export interface ImageTarget {
   readonly images: ImageList;
@@ -25,6 +25,18 @@ function swap(images: ImageList, index: number, offset: -1 | 1): ImageList {
   next[index] = b;
   next[target] = a;
   return next;
+}
+
+export function newImage(file: File): NewImage {
+  return {
+    id: crypto.randomUUID(),
+    file,
+    facts: file,
+    thumb: null,
+    altText: '',
+    aiGenerated: false,
+    damaged: false,
+  };
 }
 
 export function useImages({ images, edit, patchFile, replace: replaceId }: ImageTarget) {
@@ -57,16 +69,7 @@ export function useImages({ images, edit, patchFile, replace: replaceId }: Image
       else if (accepted.length >= room) {
         found.push(composeText.compose_images_limit({ count: MAX_IMAGES }));
         break;
-      } else
-        accepted.push({
-          id: crypto.randomUUID(),
-          file,
-          facts: file,
-          thumb: null,
-          altText: '',
-          aiGenerated: false,
-          damaged: false,
-        });
+      } else accepted.push(newImage(file));
     }
     if (accepted.length === 0) return found;
     edit((current) => [...current, ...accepted]);

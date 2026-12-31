@@ -11,11 +11,9 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import type { PostRef } from '../../../access/post-access/locks.ts';
-import {
-  holdOriginals,
-  type OriginalState,
-} from '../../../records/original-availability/original.ts';
-import type { Resolving } from '../deps.ts';
+import type { OriginalState } from '../../../records/original-availability/original.ts';
+import type { Resolving, ResolvingItems } from '../deps.ts';
+import { CoverInput, resolveCover } from './cover.ts';
 
 const DOC_MAX_BYTES = 65536;
 const DELAY_MAX_MINUTES = 1440;
@@ -24,7 +22,13 @@ const ItemInput = z.object({
   role: z.enum(['main', 'thread', 'comment']).optional(),
   doc: z.record(z.string(), z.unknown()),
   media: z
-    .array(z.object({ mediaId: z.string(), altText: z.string().max(1500).nullable().optional() }))
+    .array(
+      z.object({
+        mediaId: z.string(),
+        altText: z.string().max(1500).nullable().optional(),
+        cover: CoverInput,
+      }),
+    )
     .max(35)
     .optional(),
   delayMinutes: z
@@ -44,10 +48,25 @@ export const ItemsInput = z.array(ItemInput).min(1).max(MAX_ITEMS);
 type ItemBody = z.output<typeof ItemInput>;
 type ItemsBody = z.output<typeof ItemsInput>;
 
+interface ResolvedMedia {
+  readonly assetId: string;
+  readonly altText: string | null;
+  readonly coverId: string | null;
+}
+
+export function mediaIn(items: ItemsBody): string[] {
+  return items
+    .flatMap((item) => item.media ?? [])
+    .flatMap(({ mediaId, cover }) =>
+      cover != null && 'mediaId' in cover ? [mediaId, cover.mediaId] : [mediaId],
+    )
+    .flatMap((mediaId) => decodePublicId('media', mediaId) ?? []);
+}
+
 export interface ResolvedItem {
   readonly role: ItemRole;
   readonly doc: DocJson;
-  readonly media: readonly { readonly assetId: string; readonly altText: string | null }[];
+  readonly media: readonly ResolvedMedia[];
   readonly delayMinutes: number | null;
 }
 
@@ -88,22 +107,22 @@ function mediaIssue(original: OriginalState | null | undefined, has: boolean): s
 }
 
 async function resolveMedia(
-  { trx, workspaceId, details, had }: Resolving,
+  resolving: ResolvingItems,
   item: ItemBody,
   path: string,
 ): Promise<ResolvedItem['media']> {
-  const refs = item.media ?? [];
-  const ids = refs.map((ref) => decodePublicId('media', ref.mediaId));
-  const known = ids.filter((id) => id !== null);
-  const originals = await holdOriginals(trx, workspaceId, known);
-  const media: { assetId: string; altText: string | null }[] = [];
-  for (const [index, ref] of refs.entries()) {
-    const id = ids[index] ?? null;
+  const { details, had, originals } = resolving;
+  const media: ResolvedMedia[] = [];
+  for (const [index, ref] of (item.media ?? []).entries()) {
+    const id = decodePublicId('media', ref.mediaId);
+    const at = `${path}.media.${index}`;
     const original = id === null ? undefined : originals.get(id);
-    const code = mediaIssue(original, id !== null && had?.has(id) === true);
-    if (code !== null) details.push({ path: `${path}.media.${index}.mediaId`, code });
-    else if (id !== null)
-      media.push({ assetId: id, altText: ref.altText?.normalize('NFC') ?? null });
+    const code = mediaIssue(original, id !== null && had.has(id));
+    if (code !== null) details.push({ path: `${at}.mediaId`, code });
+    else if (id !== null) {
+      const coverId = await resolveCover(resolving, ref.cover, id, `${at}.cover`);
+      media.push({ assetId: id, altText: ref.altText?.normalize('NFC') ?? null, coverId });
+    }
   }
   return media;
 }
@@ -119,6 +138,11 @@ function checkRoles({ details }: Resolving, items: ItemsBody, path: string): voi
     if (role === 'comment' && (items[index]?.media?.length ?? 0) > 0) {
       details.push({ path: `${path}.${index}.media`, code: 'media_not_allowed' });
     }
+    if (role === 'main') return;
+    items[index]?.media?.forEach(({ cover }, at) => {
+      if (cover == null) return;
+      details.push({ path: `${path}.${index}.media.${at}.cover`, code: 'cover_not_allowed' });
+    });
   });
 }
 
@@ -133,7 +157,7 @@ function checkDelays({ details }: Resolving, items: ItemsBody, path: string): vo
 }
 
 export async function resolveItems(
-  resolving: Resolving,
+  resolving: ResolvingItems,
   items: ItemsBody,
   path: string,
 ): Promise<ResolvedItem[] | null> {
@@ -189,6 +213,7 @@ async function insertItem(
         media_asset_id: m.assetId,
         position,
         alt_text: m.altText,
+        cover_asset_id: m.coverId,
       })),
     )
     .execute();

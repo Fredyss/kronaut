@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { type MediaAsset, mediaQuery } from '../../../records/posts/post-media.ts';
 import { allContents, type Contents, editImages, type PickedImage } from '../content/contents.ts';
+import { filesOf } from '../submit/draft-body.ts';
 import type { VideoRegistry, VideosState } from './use-video.ts';
 
 interface FormMedia {
@@ -12,7 +13,7 @@ interface FormMedia {
 }
 
 function storedIds(contents: Contents, videos: VideoRegistry): string[] {
-  const images = allContents(contents).flatMap((content) => content.images);
+  const images = allContents(contents).flatMap(filesOf);
   const stored = images.filter((image) => image.file === null).map((image) => image.id);
   const ready = [...videos.values()].flatMap(({ phase }) =>
     phase.kind === 'ready' ? [phase.asset.id] : [],

@@ -183,7 +183,7 @@ const POSTS: readonly ExportedTable[] = [
   ),
   exported(
     'item_media',
-    `workspace_id id item_id media_asset_id position alt_text transform created_at updated_at`,
+    `workspace_id id item_id media_asset_id position alt_text transform cover_asset_id created_at updated_at`,
   ),
   exported(
     'post_revisions',
@@ -216,6 +216,7 @@ const POSTS: readonly ExportedTable[] = [
      frame_rate_milli ai_locked`,
     { left: { 'internal state': 'storage_key upload_expires_at damaged_at' } },
   ),
+  exported('media_stills', 'workspace_id image_id video_id at_ms created_at'),
   exported(
     'comments',
     `workspace_id id post_id parent_id anchor variant_id item_id item_media_id destination_id

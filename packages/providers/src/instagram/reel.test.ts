@@ -1,4 +1,4 @@
-import type { MediaRef, ProviderState } from '@kronaut/core';
+import type { CoverRef, MediaRef, ProviderState } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
 import { type ScriptedExchange, scriptedHttp, testPublishContext } from '../_kit/testing.ts';
 import { instagramManifest } from './manifest.ts';
@@ -34,6 +34,16 @@ const clip: MediaRef = {
 };
 const media = {
   v1: { url: 'https://media.example.org/v1?sig=s1', bytes: new Uint8Array([1]) },
+  c1: { url: 'https://media.example.org/c1?sig=s2', bytes: new Uint8Array([2]) },
+};
+
+const cover: CoverRef = {
+  id: 'c1',
+  sha256: 'c'.repeat(64),
+  mime: 'image/jpeg',
+  bytes: 400_000,
+  aiGenerated: false,
+  atMs: 1_500,
 };
 
 const reel = (state: ProviderState = {}, refs: readonly MediaRef[] = [clip]) =>
@@ -73,6 +83,14 @@ describe('instagram reel', () => {
           maxDurationMs: 900_000,
           minAspect: { width: 1, height: 100 },
           maxAspect: { width: 10, height: 1 },
+          cover: {
+            mimes: ['image/jpeg'],
+            maxBytes: 8_000_000,
+            shows: [
+              { width: 9, height: 16 },
+              { width: 1, height: 1 },
+            ],
+          },
         },
         mixed: false,
         altText: { supported: false, required: false, maxLength: 0 },
@@ -109,6 +127,26 @@ describe('instagram reel', () => {
     expect(events.filter((event) => event.startsWith('step:'))).toEqual(['step:create_container']);
   });
 
+  it.each([
+    ['', false, {}],
+    [' and labels the post when the cover is AI-made', true, { is_ai_generated: 'true' }],
+  ])('sends the picture as the cover, never the time%s', async (_, aiGenerated, label) => {
+    const http = scriptedHttp([
+      createdAs('17900000000000021'),
+      status('17900000000000021', 'IN_PROGRESS'),
+    ]);
+    const { ctx } = testPublishContext(http, media);
+    await instagramRuntime.publish(ctx, reel({}, [{ ...clip, cover: { ...cover, aiGenerated } }]));
+    expect(form(http.calls[0])).toEqual({
+      media_type: 'REELS',
+      video_url: media.v1.url,
+      share_to_feed: 'true',
+      cover_url: media.c1.url,
+      caption: 'Skate #cats',
+      ...label,
+    });
+  });
+
   it('rejects refs that are not a reel-sized video before any network call', async () => {
     const jpeg: MediaRef = { ...clip, mime: 'image/jpeg', bytes: 3 };
     const { durationMs: _, ...still } = clip;
@@ -120,6 +158,8 @@ describe('instagram reel', () => {
       [{ ...clip, durationMs: 2_999 }, 'video_too_short'],
       [{ ...clip, durationMs: 900_001 }, 'video_too_long'],
       [{ ...clip, width: 1, height: 101 }, 'aspect_ratio_unsupported'],
+      [{ ...clip, cover: { ...cover, mime: 'image/png' } }, 'cover_type_unsupported'],
+      [{ ...clip, cover: { ...cover, bytes: 8_000_001 } }, 'cover_too_large'],
       [{ ...clip, width: 1001, height: 100 }, 'aspect_ratio_unsupported'],
     ] as const) {
       expect(await rejection(ref)).toEqual({ kind: 'permanent', code });

@@ -3,7 +3,7 @@ import { usable } from '../../records/media/original.ts';
 import { toDoc } from '../../records/posts/doc.ts';
 import type { MediaAsset } from '../../records/posts/post-media.ts';
 import type { Destination, Post } from '../../records/posts/queries.ts';
-import type { Content, Contents, PickedImage } from './content/contents.ts';
+import type { Content, Contents, Cover, PickedImage } from './content/contents.ts';
 import {
   type ChannelRefusal,
   type ContentRefusal,
@@ -23,6 +23,7 @@ export interface OpenedForm {
   readonly selected: ReadonlySet<string>;
   readonly canceled: readonly string[];
   readonly stored: ReadonlySet<string>;
+  readonly byHand: ReadonlySet<string>;
   readonly skipSignature: ReadonlySet<string>;
   readonly settings: ReadonlyMap<string, Destination['settings']>;
   readonly videos: VideoRegistry;
@@ -52,9 +53,15 @@ function toImage(
   };
 }
 
-export function libraryImage(asset: MediaAsset): PickedImage | null {
+export function libraryImage(asset: Omit<MediaAsset, 'playUrl'>): PickedImage | null {
   if (asset.kind !== 'image' || !usable(asset.original) || !isKnown(asset)) return null;
   return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
+}
+
+function toCover(cover: Media['cover'], assets: Assets): Cover | null {
+  const asset = cover ? assets.get(cover.mediaId) : undefined;
+  if (!isKnown(asset)) return null;
+  return { kind: 'image', image: toImage({ mediaId: asset.id, altText: null }, asset) };
 }
 
 function toLaterPart({ doc, delayMinutes }: Item) {
@@ -75,7 +82,13 @@ function toContent(items: readonly Item[], assets: Assets): Content | Refusal {
     doc: toDoc(main.doc),
     images: video === undefined ? known.map(({ media, asset }) => toImage(media, asset)) : [],
     video:
-      video === undefined ? null : { id: video.media.mediaId, altText: video.media.altText ?? '' },
+      video === undefined
+        ? null
+        : {
+            id: video.media.mediaId,
+            altText: video.media.altText ?? '',
+            cover: toCover(video.media.cover, assets),
+          },
     replies: items
       .filter((item) => item.role === 'thread')
       .map((item) => ({ id: crypto.randomUUID(), ...toLaterPart(item) })),
@@ -154,6 +167,9 @@ export function fromPost(post: Post, assets: Assets, channels: readonly Channel[
     selected: sent,
     canceled: accounts.filter((accountId) => !sent.has(accountId)),
     stored: new Set(accounts),
+    byHand: new Set(
+      post.destinations.filter((d) => d.deliveryMode === 'reminder').map((d) => d.accountId),
+    ),
     skipSignature: new Set(
       post.destinations.filter((d) => d.skipSignature).map((d) => d.accountId),
     ),

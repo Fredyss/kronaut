@@ -512,37 +512,7 @@
       }
     }
   ],
-  "series_next": "Ďalší: {when} ({tz})",
-  "series_stop": "Zastaviť sériu",
-  "series_stop_body": "Zastaviť túto sériu? Už vytvorené príspevky zostanú, ako sú.",
-  "series_resume": "Obnoviť sériu",
-  "series_state": [
-    {
-      "declarations": ["input state"],
-      "selectors": ["state"],
-      "match": {
-        "state=paused": "Pozastavená: vlastník série už nemôže plánovať.",
-        "state=ended": "Séria skončila.",
-        "state=failed": "Pozastavená: príspevok sa nepodarilo naplánovať.",
-        "state=*": "Séria bola zastavená."
-      }
-    }
-  ],
-  "evergreen_label": "Nadčasový príspevok",
-  "evergreen_reason": [
-    {
-      "declarations": ["input reason"],
-      "selectors": ["reason"],
-      "match": {
-        "reason=owner_lost": "Vyradený: jeho vlastník už nemôže plánovať príspevky.",
-        "reason=*": "Vyradený: kópiu sa nepodarilo vytvoriť."
-      }
-    }
-  ],
-  "evergreen_media_cleared": "Video tohto príspevku bolo po uverejnení vymazané. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Video sa tak vráti aj do tohto príspevku.",
   "post_media_damaged": "Uložený súbor obrázka alebo videa v tomto príspevku je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku.",
-  "evergreen_copies": "Posledné kópie",
-  "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Štatistiky",
   "analytics_metric": [
     {
@@ -782,5 +752,19 @@
   "warning_links": "Odkazy vedú na:",
   "no_workspace_title": "Nemáte otvorený pracovný priestor",
   "no_workspace_body": "Nie ste členom žiadneho otvoreného priestoru. Ak vlastníte priestor zatvorený za posledných 7 dní, jeho odstránenie môžete zrušiť v nastaveniach účtu.",
-  "no_workspace_account": "Nastavenia účtu"
+  "no_workspace_account": "Nastavenia účtu",
+  "cover_title": "Titulný obrázok",
+  "cover_parts": "Čo z neho ukáže {network}:",
+  "cover_part": "Titulný obrázok orezaný na {ratio}",
+  "cover_unused": "{network} dostane video bez tohto titulného obrázka.",
+  "cover_by_hand": "Tento príspevok sa v sieti {network} uverejní ručne a titulný obrázok sa nastaví tam.",
+  "cover_unavailable": "Tento obrázok sa nedá zobraziť.",
+  "compose_cover_issue_type": "{channel}: formát titulného obrázka tam neprijmú. Použite JPEG alebo moment z videa.",
+  "compose_cover_issue_too_large": "{channel}: titulný obrázok môže mať najviac {max}.",
+  "issue_cover_type_unsupported": "Táto sieť neprijíma formát titulného obrázka.",
+  "issue_cover_too_large": "Súbor titulného obrázka je pre túto sieť priveľký.",
+  "issue_cover_after_the_end": "Moment pre titulný obrázok je až za koncom videa. Vyberte iný.",
+  "issue_cover_unreadable": "Tento moment sa z videa nepodarilo vybrať. Vyberte iný alebo nahrajte obrázok.",
+  "issue_cover_too_slow": "Vybrať titulný obrázok z videa trvalo príliš dlho. Vyberte iný moment alebo nahrajte obrázok.",
+  "issue_cover_too_many_moments": "Naraz ste vybrali priveľa rôznych momentov na titulné obrázky."
 }

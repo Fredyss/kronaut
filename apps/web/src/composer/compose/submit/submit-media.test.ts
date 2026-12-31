@@ -1,5 +1,6 @@
 import { createApiClient } from '@kronaut/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { freshPatience } from '../../../base/api/when-free.ts';
 import { type UploadCache, uploadMedia } from './submit-media.ts';
 import { input } from './testing.ts';
 
@@ -38,8 +39,10 @@ function uploading(answer: (attempt: number) => Response, count = 1) {
     aiGenerated: false,
   }));
   const uploads: UploadCache = new Map();
-  const target = { client, workspaceId: 'ws_1', uploads };
-  const send = () => uploadMedia(target, input('Hello', { content: { ...content, images } }), []);
+  const send = () => {
+    const target = { client, workspaceId: 'ws_1', uploads, patience: freshPatience() };
+    return uploadMedia(target, input('Hello', { content: { ...content, images } }), []);
+  };
   return { keys, send };
 }
 
@@ -124,7 +127,7 @@ describe('two images of one version that are the same file', () => {
         return Response.json({ id: idOf(filename), aiGenerated: false }, { status: 201 });
       },
     });
-    return { client, workspaceId: 'ws_1', uploads: new Map() };
+    return { client, workspaceId: 'ws_1', uploads: new Map(), patience: freshPatience() };
   };
   const image = (id: string, picked: boolean) => ({
     id,

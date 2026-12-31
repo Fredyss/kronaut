@@ -14,6 +14,7 @@ import { errorStatus } from '../../base/api/errors.ts';
 import { failureText, type Says } from '../../base/api/write-failure.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { m as postText } from '../../i18n/post.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import { refreshMedia } from '../../records/media/refresh-media.ts';
 import { type Post, postKey } from '../../records/posts/queries.ts';
@@ -27,7 +28,7 @@ interface EvergreenScope {
 
 const REFUSED: Says = {
   details: {
-    media_cleared: () => m.evergreen_media_cleared(),
+    media_cleared: () => postText.evergreen_media_cleared(),
     media_damaged: () => m.post_media_damaged(),
   },
 };
@@ -94,18 +95,18 @@ export function EvergreenSection({ workspaceId, post, channels, format, editable
           className="size-4 accent-primary"
         />
         <label htmlFor={switchId} className="font-medium">
-          {m.evergreen_label()}
+          {postText.evergreen_label()}
         </label>
       </div>
       {reason === null || reason === 'unmarked' ? null : (
-        <p className="text-muted-foreground">{m.evergreen_reason({ reason })}</p>
+        <p className="text-muted-foreground">{postText.evergreen_reason({ reason })}</p>
       )}
       {data === undefined || data.recent.length === 0 ? null : (
         <>
-          <h2 className="font-medium">{m.evergreen_copies()}</h2>
+          <h2 className="font-medium">{postText.evergreen_copies()}</h2>
           <ul className="flex flex-col gap-1">
             {data.recent.map((copy) => {
-              const text = m.evergreen_copy({
+              const text = postText.evergreen_copy({
                 channel: channels.get(copy.channelId)?.displayName ?? copy.channelId,
                 when: format(copy.slotAt),
               });

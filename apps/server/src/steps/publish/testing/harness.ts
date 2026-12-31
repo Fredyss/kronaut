@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { ProviderRuntime, PublishContext, PublishInput } from '@kronaut/core';
+import type {
+  ProviderManifest,
+  ProviderRuntime,
+  PublishContext,
+  PublishInput,
+} from '@kronaut/core';
 import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
@@ -49,7 +54,12 @@ export type UseMedia = (ctx: PublishContext, mediaId: string) => Promise<unknown
 // A network that uses the first file of the part, as `use` says, and then posts.
 export function publishUsing(
   use: UseMedia,
-  options: Omit<Parameters<PublishFixture['publishWith']>[0], 'providers'> = {},
+  {
+    manifest = fake.manifest,
+    ...options
+  }: Omit<Parameters<PublishFixture['publishWith']>[0], 'providers'> & {
+    readonly manifest?: ProviderManifest;
+  } = {},
 ): PublishDeps {
   const send = async (ctx: PublishContext, input: PublishInput<unknown, unknown>) => {
     await ctx.step('upload');
@@ -58,7 +68,7 @@ export function publishUsing(
     return { kind: 'published', remoteId: 'r-1' } as const;
   };
   const runtime = { ...fake.runtime, publish: send } as ProviderRuntime;
-  const providers = createProviderRegistry([fake.manifest], [runtime], () => ({}) as HttpClient);
+  const providers = createProviderRegistry([manifest], [runtime], () => ({}) as HttpClient);
   return fixture.publishWith({ providers, ...options });
 }
 

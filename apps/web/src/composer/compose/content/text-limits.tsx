@@ -12,8 +12,8 @@ import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
 import { PostCostNote } from '../cost/post-cost.tsx';
 import { DuplicateTextNote } from '../duplicate/duplicate-text.tsx';
-import { checkVideo, type VideoMeta, videoIssueLine } from '../media/video-rules.ts';
-import type { MediaFacts } from './choice.ts';
+import { checkCover, checkVideo, type VideoMeta, videoIssueLine } from '../media/video-rules.ts';
+import type { ImageFacts, MediaFacts } from './choice.ts';
 import {
   type ItemDoc,
   type LimitItem,
@@ -28,6 +28,7 @@ export interface LimitTarget {
   readonly doc: Doc;
   readonly media: MediaFacts;
   readonly video: VideoMeta | null;
+  readonly cover?: ImageFacts | null;
   readonly shown: boolean;
   readonly items: readonly ItemDoc[];
 }
@@ -79,13 +80,17 @@ function itemRules(postType: PostTypeRules, item: LimitItem): TextRules | null {
 }
 
 function targetFor(target: LimitTarget): Target[] {
-  const { channel, doc, video, shown } = target;
+  const { channel, doc, video, cover = null, shown } = target;
   const postType = postTypeFor(channel, target.media);
   if (postType === undefined) return [];
   const text = toPlainText(doc);
   const { forbiddenChars: forbidden } = postType;
-  const key = JSON.stringify([postType.text, postType.maxLinks, postType.video, forbidden, text]);
-  const issues = video === null ? [] : checkVideo(postType.video, video);
+  const issues = [
+    ...(video === null ? [] : checkVideo(postType.video, video)),
+    ...checkCover(postType.video, cover),
+  ];
+  const { maxLinks } = postType;
+  const key = JSON.stringify([postType.text, maxLinks, postType.video, forbidden, text, issues]);
   const main: Target = {
     channel,
     rules: { ...mainRules(postType), ...(forbidden === undefined ? {} : { forbidden }) },

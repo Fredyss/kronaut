@@ -2,7 +2,7 @@ import { type Dispatch, type SetStateAction, useState } from 'react';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
 import type { OpenedForm } from '../from-post.ts';
-import { useImages } from '../media/use-images.ts';
+import { type FilePatch, useImages } from '../media/use-images.ts';
 import { useMedia } from '../media/use-media.ts';
 import { useReadAgain } from '../media/use-read-again.ts';
 import { useVideos, type VideosState } from '../media/use-video.ts';
@@ -34,39 +34,46 @@ function videoIds(contents: Contents): string[] {
 
 type Edit = (change: (content: Content) => Content) => void;
 
+interface Shown {
+  readonly target: ContentKey;
+  readonly content: Content;
+}
+
 interface ContentsChange {
   readonly edit: Edit;
   readonly setContents: Dispatch<SetStateAction<Contents>>;
-  readonly replaceSeen: (id: string, by: string) => void;
+  readonly copies: Pick<ReturnType<typeof useSeenBases>, 'replace'>;
 }
 
 function useContentMedia(
-  content: Content,
-  { edit, setContents, replaceSeen }: ContentsChange,
+  { target, content }: Shown,
+  { edit, setContents, copies }: ContentsChange,
   videos: VideosState,
 ) {
   const replace = (id: string, by: string) => {
-    replaceSeen(id, by);
+    copies.replace(id, by);
     setContents((current) => replaceMedia(current, id, by));
   };
+  const patchFile = (id: string, patch: FilePatch) =>
+    setContents((current) =>
+      editImages(current, (image) => (image.id === id ? { ...image, ...patch } : image)),
+    );
   const images = useImages({
     images: content.images,
     edit: (change) => edit((c) => ({ ...c, images: change(c.images) })),
-    patchFile: (id, patch) =>
-      setContents((current) =>
-        editImages(current, (image) => (image.id === id ? { ...image, ...patch } : image)),
-      ),
+    patchFile,
     replace,
   });
   return useMedia({
+    channelId: target,
     images,
-    video: content.video?.id ?? null,
-    videoAlt: content.video?.altText ?? '',
+    video: content.video,
     videos,
     setVideo: (id) => edit((c) => ({ ...c, video: id === null ? null : { id, altText: '' } })),
+    editVideo: (patch) =>
+      edit((c) => (c.video === null ? c : { ...c, video: { ...c.video, ...patch } })),
+    patchFile,
     replaceVideo: replace,
-    setVideoAlt: (altText) =>
-      edit((c) => (c.video === null ? c : { ...c, video: { ...c.video, altText } })),
   });
 }
 
@@ -109,8 +116,7 @@ export function useContents(
     setContents((current) => editContent(current, target, change));
   };
 
-  const change = { edit, setContents, replaceSeen: copies.replace };
-  const media = useContentMedia(content, change, videos);
+  const media = useContentMedia({ target, content }, { edit, setContents, copies }, videos);
   const scope = list.filter((channel) =>
     target === null ? selected.has(channel.id) : channel.id === target,
   );
@@ -143,6 +149,7 @@ export function useContents(
     videos: videos.entries,
     mediaFor,
     choiceOf,
+    byHand: (channel: Channel) => channel.manualOnly || seed?.byHand.has(channel.id) === true,
     unusable: list
       .filter(({ id }) => selected.has(id) && keeps(id))
       .filter((channel) => choiceOf(channel).kind !== 'ok')

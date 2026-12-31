@@ -17,9 +17,11 @@ export type ChannelRefusal = 'channel_unavailable' | 'channel_twice' | 'publish_
 
 type Item = Post['items'][number];
 type Assets = ReadonlyMap<string, MediaAsset>;
-export type KnownAsset = MediaAsset & { readonly bytes: number; readonly mime: string };
+type FileFacts = Pick<MediaAsset, 'bytes' | 'mime' | 'kind' | 'state'>;
+type Known = { readonly bytes: number; readonly mime: string };
+export type KnownAsset = Omit<MediaAsset, 'playUrl'> & Known;
 
-export function isKnown(asset: MediaAsset | undefined): asset is KnownAsset {
+export function isKnown<T extends FileFacts>(asset: T | undefined): asset is T & Known {
   if (asset === undefined || asset.bytes === null || asset.mime === null) return false;
   return asset.kind === 'image' || asset.state === 'ready';
 }
@@ -40,6 +42,8 @@ function mediaProblem(media: Item['media'], assets: Assets): ContentRefusal | nu
   if (new Set(ids).size !== ids.length) return 'repeated_media';
   const found = ids.map((id) => assets.get(id));
   if (!found.every(isKnown)) return 'media_unavailable';
+  const covers = media.flatMap(({ cover }) => (cover ? [assets.get(cover.mediaId)] : []));
+  if (!covers.every(isKnown)) return 'media_unavailable';
   const videos = found.filter((asset) => asset.kind === 'video').length;
   if (videos > 1) return 'many_videos';
   return videos === 1 && found.length > 1 ? 'mixed_media' : null;

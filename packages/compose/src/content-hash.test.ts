@@ -77,6 +77,19 @@ describe('contentHashPayload', () => {
     expect(CONTENT_HASH_V).toBe(1);
   });
 
+  it('adds a cover to its video only when there is one, and a time only for a moment', () => {
+    const payload = (overrides: Partial<HashMedia>) =>
+      contentHashPayload(input({ items: [item({ media: [media(overrides)] })] }));
+    expect(payload({ cover: undefined })).toBe(payload({}));
+    expect(payload({ cover: { sha256: SHA_B, ai: true } })).toContain(
+      `"media":[{"ai":false,"alt":null,"cover":{"ai":true,"sha256":"${SHA_B}"},"sha256":"${SHA_A}","transform":null}]`,
+    );
+    expect(payload({ cover: { sha256: SHA_B, ai: false, atMs: 1500 } })).toContain(
+      `"cover":{"ai":false,"at_ms":1500,"sha256":"${SHA_B}"}`,
+    );
+    expect(() => payload({ cover: { sha256: 'x', ai: false } })).toThrow(TypeError);
+  });
+
   it('adds a delay to its item only when it is set', () => {
     const delayed = item({ role: 'comment', delayMinutes: 90 });
     expect(contentHashPayload(input({ items: [item(), delayed] }))).toContain(
@@ -321,6 +334,18 @@ describe('contentHash', () => {
         'media alt empty',
         { ...base, items: [{ ...first, media: [{ ...m1, alt: '' }, m2] }, second] },
       ],
+      ...(
+        [
+          { sha256: SHA_A, ai: false },
+          { sha256: SHA_B, ai: false },
+          { sha256: SHA_B, ai: true },
+          { sha256: SHA_B, ai: false, atMs: 0 },
+          { sha256: SHA_B, ai: false, atMs: 1 },
+        ] as const
+      ).map((cover): [string, ContentHashInput] => [
+        `media cover ${JSON.stringify(cover)}`,
+        { ...base, items: [{ ...first, media: [{ ...m1, cover }, m2] }, second] },
+      ]),
       [
         'media transform',
         { ...base, items: [{ ...first, media: [{ ...m1, transform: { x: 1 } }, m2] }, second] },

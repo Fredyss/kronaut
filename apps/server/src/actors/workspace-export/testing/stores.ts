@@ -12,6 +12,7 @@ export function storeOf(open: MediaStore['open']): MediaStore {
     check: async () => ({ state: 'good' }),
     delete: unused,
     removeTemporaryBefore: unused,
+    withFile: unused,
   };
 }
 

@@ -598,6 +598,7 @@ export interface InstanceState {
 
 export interface ItemMedia {
   alt_text: string | null;
+  cover_asset_id: string | null;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   item_id: string;
@@ -696,6 +697,14 @@ export interface MediaRenditions {
   sha256: Buffer;
   storage_key: string;
   transform_hash: Buffer;
+  workspace_id: string;
+}
+
+export interface MediaStills {
+  at_ms: number;
+  created_at: Generated<Timestamp>;
+  image_id: string;
+  video_id: string;
   workspace_id: string;
 }
 
@@ -1440,6 +1449,7 @@ export interface DB {
   media_assets: MediaAssets;
   media_imports: MediaImports;
   media_renditions: MediaRenditions;
+  media_stills: MediaStills;
   memberships: Memberships;
   meta_lifecycle_requests: MetaLifecycleRequests;
   notifications: Notifications;

@@ -222,7 +222,13 @@ describe('a post without the cleared video', () => {
   });
 });
 
-describe('the posts that use a video', () => {
+describe('the posts that use a file', () => {
+  async function linksIn(post: PostDto, mediaId: string) {
+    const response = await call('GET', `media/${mediaId}/usage`, ownerAuth);
+    const { items } = mediaUsageRoute.response.parse(await response.json());
+    return items.find((item) => item.postId === post.id)?.links;
+  }
+
   function setLink(destination: { readonly id: string } | undefined, url: string) {
     const id = decodePublicId('destination', destination?.id ?? '');
     return owner.withActor(CLI, (trx) =>
@@ -253,6 +259,28 @@ describe('the posts that use a video', () => {
         [waiting.id, []],
       ]),
     );
+  });
+
+  it('come with their links for a cover too, only for the channels whose text has it', async () => {
+    const media = { mediaId: await insertVideo() };
+    const withCover = { ...media, cover: { mediaId: readyMedia } };
+    const live = await scheduled(
+      await create(ownerAuth, {
+        items: [{ doc: doc('S titulkou'), media: [withCover] }],
+        variants: [{ items: [{ doc: doc('Bez titulky'), media: [media] }] }],
+        destinations: [IN_A, { ...IN_B, variant: 0 }],
+      }),
+    );
+    const links = new Map([
+      [IN_A.accountId, 'https://social.example.test/@a/2'],
+      [IN_B.accountId, 'https://social.example.test/@b/2'],
+    ]);
+    for (const destination of live.destinations) {
+      await setLink(destination, links.get(destination.accountId) ?? '');
+    }
+    expect(await linksIn(live, readyMedia)).toEqual([
+      { provider: VIDEO_PROVIDER, url: links.get(IN_A.accountId) },
+    ]);
   });
 });
 

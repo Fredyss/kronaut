@@ -1,4 +1,4 @@
-import type { MediaRef, PublishContext, StepEffect } from '@kronaut/core';
+import type { CoverRef, MediaRef, PublishContext, StepEffect } from '@kronaut/core';
 import type { Logger } from 'pino';
 import { holdLinks, secretFreeLogger } from '../../base/broker/secrets.ts';
 import { createBaseContext } from '../../base/providers/providers.ts';
@@ -49,10 +49,21 @@ function mediaFor(
   let room: Promise<() => void> | null = null;
   let fault: RunAnswer | null = null;
 
-  function named(mediaId: string): MediaRef {
-    const found = media.find((one) => one.id === mediaId);
+  function named(mediaId: string): MediaRef | CoverRef {
+    const covers = media.flatMap(({ cover }) => (cover === undefined ? [] : [cover]));
+    const found = [...media, ...covers].find((one) => one.id === mediaId);
     if (found === undefined) throw new Error('media is not part of this destination');
     return found;
+  }
+
+  // A network may quietly take a frame of its own for a cover it can't fetch, so the file is read here first.
+  async function checkCover(key: string, cover: CoverRef): Promise<void> {
+    const free = room === null ? await files.room.take(cover.bytes, signal) : null;
+    try {
+      await readChecked(files.store, key, cover);
+    } finally {
+      free?.();
+    }
   }
 
   // Named here, because the answer to the app doesn't say why, and there the same file may be fine.
@@ -71,11 +82,13 @@ function mediaFor(
     release: () => void room?.then((free) => free()).catch(() => undefined),
     access: {
       async signedUrl(mediaId: string): Promise<string> {
-        const { id } = named(mediaId);
+        const ref = named(mediaId);
+        const { id } = ref;
         try {
           const key = await storageKey(deps, workspaceId, id);
           const link = links.find((one) => one.id.toLowerCase() === id.toLowerCase());
           if (link === undefined) throw new NoFile('media has no signed link');
+          if (!media.some((one) => one.id === id)) await checkCover(key, ref);
           return linkFor(files.mediaOrigin, key, link.url);
         } catch (err) {
           return checked(err);
@@ -85,7 +98,7 @@ function mediaFor(
         const ref = named(mediaId);
         const key = await storageKey(deps, workspaceId, ref.id).catch(checked);
         room ??= files.room.take(
-          media.reduce((sum, one) => sum + one.bytes, 0),
+          media.reduce((sum, one) => sum + one.bytes + (one.cover?.bytes ?? 0), 0),
           signal,
         );
         await room;

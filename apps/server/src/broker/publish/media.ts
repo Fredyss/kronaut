@@ -1,4 +1,4 @@
-import type { MediaRef } from '@kronaut/core';
+import type { CoverRef } from '@kronaut/core';
 import { type MediaStore, readObject } from '@kronaut/media';
 
 export class MediaChanged extends Error {}
@@ -71,7 +71,7 @@ export interface MediaFiles {
 export async function readChecked(
   store: MediaStore,
   key: string,
-  media: MediaRef,
+  media: Pick<CoverRef, 'bytes' | 'sha256'>,
 ): Promise<Uint8Array> {
   const row = { sha256: Buffer.from(media.sha256, 'hex'), bytes: media.bytes };
   return await readObject(store, key, row).catch((cause: unknown) => {

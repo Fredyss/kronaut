@@ -120,6 +120,37 @@ describe('snapshot', () => {
     );
   });
 
+  it('hands on the cover of a video, and its time only when it is a moment', () => {
+    const [variant] = snapshot.variants;
+    const [thread, main] = variant?.items ?? [];
+    const withCover = (atMs?: number) => {
+      const cover = {
+        assetId: VARIANT,
+        sha256: 'b'.repeat(64),
+        mime: 'image/jpeg',
+        bytes: 20,
+        aiGenerated: true,
+        ...(atMs === undefined ? {} : { atMs }),
+      };
+      const items = [thread, { ...main, media: [{ ...main?.media[0], kind: 'video', cover }] }];
+      return resolveDestination(parseSnapshot({ ...snapshot, variants: [{ ...variant, items }] }), {
+        socialAccountId: ACCOUNT,
+        publishType: 'post',
+      });
+    };
+    const { assetId: id, ...file } = { assetId: VARIANT, sha256: 'b'.repeat(64) };
+    const sent = { id, ...file, mime: 'image/jpeg', bytes: 20, aiGenerated: true };
+    expect(publishItems(withCover())[0]?.media[0]?.cover).toEqual(sent);
+    expect(publishItems(withCover(700))[0]?.media[0]?.cover).toEqual({ ...sent, atMs: 700 });
+    expect(draftItems(withCover(700))[0]?.media[0]?.cover).toEqual({
+      mime: 'image/jpeg',
+      bytes: 20,
+    });
+    const hashed = (atMs?: number) => contentHashInput(withCover(atMs)).items[0]?.media[0]?.cover;
+    expect(hashed()).toEqual({ sha256: 'b'.repeat(64), ai: true, atMs: undefined });
+    expect(hashed(700)).toEqual({ sha256: 'b'.repeat(64), ai: true, atMs: 700 });
+  });
+
   it('fails on a missing destination or variant', () => {
     expect(() =>
       resolveDestination(snapshot, { socialAccountId: ACCOUNT, publishType: 'story' }),

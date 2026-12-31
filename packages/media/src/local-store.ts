@@ -28,6 +28,8 @@ export interface MediaStore {
   has(key: string): Promise<boolean>;
   // Reads the whole file. Damaged means other bytes; one that is missing or can't be read is away.
   check(key: string, sha256: Uint8Array, signal?: AbortSignal): Promise<FileCheck>;
+  // For tools that jump around in a file, such as ffmpeg. The path is only good while `use` runs.
+  withFile<T>(key: string, use: (path: string) => Promise<T>): Promise<T | null>;
   delete(key: string): Promise<void>;
   removeTemporaryBefore(before: Date): Promise<number>;
 }
@@ -241,6 +243,13 @@ export function createLocalStore(root: string): MediaStore {
     async check(key, sha256, signal) {
       assertKey(key);
       return await checkObject(pathFor(key), sha256, signal);
+    },
+
+    async withFile(key, use) {
+      assertKey(key);
+      const path = pathFor(key);
+      if ((await lstatOrNull(path))?.isFile() !== true) return null;
+      return await use(path);
     },
 
     async delete(key) {
