@@ -214,6 +214,22 @@ describe('instagram analytics', () => {
     }
   });
 
+  it('waits as long as Meta says when the limit of the use case is reached', async () => {
+    const usage = { [IG_ID]: [{ type: 'instagram', estimated_time_to_regain_access: 170 }] };
+    const names = 'views,reach,shares,reposts,saved';
+    const headers = { 'x-business-use-case-usage': JSON.stringify(usage) };
+    const http = scriptedHttp([
+      counts,
+      { ...insights(names, { error: { code: 80_002 } }, 400), headers },
+    ]);
+    const now = testBaseContext(http).now();
+    expect(await failureOf(analytics(http, WITH_INSIGHTS))).toEqual({
+      kind: 'rate_limited',
+      scope: 'account',
+      resetAt: now.add({ minutes: 170 }),
+    });
+  });
+
   it('reads the follower count from /me', async () => {
     if (instagramRuntime.accountMetrics === undefined) throw new Error('instagram reads followers');
     const http = scriptedHttp([

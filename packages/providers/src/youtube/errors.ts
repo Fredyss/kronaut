@@ -20,6 +20,13 @@ const PERMANENT_REASONS: ReadonlySet<string> = new Set([
   'insufficientPermissions',
 ]);
 
+const PASSING_REASONS: ReadonlySet<string> = new Set([
+  'rateLimitExceeded',
+  'userRateLimitExceeded',
+  'concurrentLimitExceeded',
+  'servingLimitExceeded',
+]);
+
 const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
   {
     kind: 'rate_limited',
@@ -60,7 +67,7 @@ function snakeCase(reason: string): string {
   return reason.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 
-export function reasonOf(text: string): string | undefined {
+function reasonOf(text: string): string | undefined {
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -100,4 +107,12 @@ export const failureFromBody: BodyFailure = ({ status }, text, effect, now) => {
       serverDetail: detail,
     }),
   );
+};
+
+// Google answers a short rate limit with 403, like a spent quota or an API that is switched off; only the reason tells them apart.
+export const readFailure: BodyFailure = (response, text, effect, now) => {
+  const reason = reasonOf(text);
+  return response.status === 403 && reason !== undefined && PASSING_REASONS.has(reason)
+    ? new ProviderFailure({ kind: 'transient', detail: `403/${reason}` })
+    : failureFromBody(response, text, effect, now);
 };

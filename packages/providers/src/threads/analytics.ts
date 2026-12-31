@@ -17,6 +17,7 @@ import {
   insightsOrNone,
   insightValue,
 } from '../_kit/meta-insights.ts';
+import { metaRead } from '../_kit/meta-read.ts';
 import { INSIGHTS_SCOPE } from './capabilities.ts';
 import { GRAPH_VERSION, threadsUrl } from './oauth.ts';
 import type { ThreadsCredentials } from './runtime.ts';
@@ -60,7 +61,7 @@ export async function threadAnalytics(
     async (id) => {
       if (!graphId.safeParse(id).success) throw permanent('remote_id_invalid');
       const url = readUrl(input, `${id}/insights`, METRIC);
-      const body = await insightsOrNone(() => graphGet(ctx, 'none', url, insights));
+      const body = await insightsOrNone(() => metaRead(() => graphGet(ctx, 'none', url, insights)));
       return insightMetrics(body, POST_INSIGHTS);
     },
     GRAPH_VERSION,
@@ -73,6 +74,6 @@ export async function threadsFollowers(
 ): Promise<AccountMetrics> {
   if (!granted(input)) return { followers: null, apiVersion: GRAPH_VERSION };
   const url = readUrl(input, `${input.credentials.userId}/threads_insights`, 'followers_count');
-  const body = await graphGet(ctx, 'none', url, insights);
+  const body = await metaRead(() => graphGet(ctx, 'none', url, insights));
   return { followers: insightValue(body, 'followers_count'), apiVersion: GRAPH_VERSION };
 }
