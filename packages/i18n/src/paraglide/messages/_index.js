@@ -48,6 +48,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Approval_Void_Post_DeletedInputs */
 /** @typedef {{}} Approval_Void_ScheduleInputs */
 /** @typedef {{}} Approval_WithdrawInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Audience_BadgeInputs */
 /** @typedef {{}} Brand_FilterInputs */
 /** @typedef {{}} Brand_Filter_AllInputs */
 /** @typedef {{}} Brand_Filter_GoneInputs */
@@ -256,6 +257,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_DownloadInputs */
 /** @typedef {{}} Media_Download_FailedInputs */
 /** @typedef {{}} Media_Download_SlowInputs */
+/** @typedef {{}} Nav_AudienceInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -1205,6 +1207,22 @@ export const approval_withdraw = /** @type {((inputs?: Approval_WithdrawInputs, 
 	if (locale === "sk") return __sk.approval_withdraw(inputs)
 	if (locale === "cs") return __cs.approval_withdraw(inputs)
 	return __en.approval_withdraw(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} new comment" |
+* | * | "{count} new comments" |
+*
+* @param {Audience_BadgeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const audience_badge = /** @type {((inputs: Audience_BadgeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Audience_BadgeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.audience_badge(inputs)
+	if (locale === "cs") return __cs.audience_badge(inputs)
+	return __en.audience_badge(inputs)
 });
 /**
 * | output |
@@ -4329,6 +4347,21 @@ export const media_download_slow = /** @type {((inputs?: Media_Download_SlowInpu
 	if (locale === "sk") return __sk.media_download_slow(inputs)
 	if (locale === "cs") return __cs.media_download_slow(inputs)
 	return __en.media_download_slow(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Comments" |
+*
+* @param {Nav_AudienceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const nav_audience = /** @type {((inputs?: Nav_AudienceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Nav_AudienceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.nav_audience(inputs)
+	if (locale === "cs") return __cs.nav_audience(inputs)
+	return __en.nav_audience(inputs)
 });
 /**
 * | output |

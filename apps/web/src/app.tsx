@@ -26,11 +26,8 @@ import { recallChanges, sessionEnded } from './base/api/session-change.ts';
 import { watchSession } from './base/api/session-watch.ts';
 import { loadNextLocale, m } from './base/locale/i18n.ts';
 import { runOnceFree, useKeepPage } from './base/ui/use-stay.ts';
-import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
-import { inboxSearch } from './lists/inbox/search.ts';
-import { analyticsSearch } from './pages/analytics-page/search.ts';
-import { channelsSearch } from './pages/channels-page/search.ts';
+import { pageRoutes } from './page-routes.tsx';
 import { type LoginReason, loginSearch } from './records/auth/login-search.ts';
 import { rememberAccountHere } from './records/auth/sign-up/has-account.ts';
 import { isNewHere, skipWhenSignedUp } from './records/auth/sign-up/sign-up-offer.ts';
@@ -39,7 +36,6 @@ import { LocaleRoot } from './routes/locale-root.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
 import { AppShell } from './routes/shell.tsx';
 import { settingsRoutes } from './settings-routes.tsx';
-import { calendarSearch } from './views/calendar/search.ts';
 
 export type RouterContext = {
   readonly queryClient: QueryClient;
@@ -192,54 +188,6 @@ const accessReviewRoute = createRoute({
 
 export type AppRoute = typeof appRoute;
 
-const homeRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/',
-  validateSearch: calendarSearch,
-  component: lazyRouteComponent(() => import('./routes/calendar.tsx'), 'CalendarPage'),
-});
-
-const channelsRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/channels',
-  validateSearch: channelsSearch,
-  component: lazyRouteComponent(() => import('./routes/channels.tsx'), 'ChannelsPage'),
-});
-
-const composeRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/compose',
-  validateSearch: composeSearch,
-  component: lazyRouteComponent(() => import('./routes/compose.tsx'), 'ComposePage'),
-});
-
-const inboxRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/inbox',
-  validateSearch: inboxSearch,
-  component: lazyRouteComponent(() => import('./routes/inbox.tsx'), 'InboxPage'),
-});
-
-const mediaRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/media',
-  component: lazyRouteComponent(() => import('./routes/media.tsx'), 'MediaPage'),
-});
-
-const analyticsRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/analytics',
-  validateSearch: analyticsSearch,
-  component: lazyRouteComponent(() => import('./routes/analytics.tsx'), 'AnalyticsPage'),
-});
-
-const postRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/posts/$postId',
-  validateSearch: postSearch,
-  component: lazyRouteComponent(() => import('./routes/post.tsx'), 'PostPage'),
-});
-
 const routeTree = rootRoute.addChildren([
   loginRoute,
   resetPasswordRoute,
@@ -247,16 +195,7 @@ const routeTree = rootRoute.addChildren([
   setupLinkRoute,
   reviewRoute,
   signedInRoute.addChildren([agentConsentRoute, secondFactorRoute, accessReviewRoute]),
-  appRoute.addChildren([
-    homeRoute,
-    channelsRoute,
-    composeRoute,
-    inboxRoute,
-    mediaRoute,
-    analyticsRoute,
-    postRoute,
-    settingsRoutes(appRoute),
-  ]),
+  appRoute.addChildren([...pageRoutes(appRoute), settingsRoutes(appRoute)]),
 ]);
 
 function retry(failures: number, error: unknown): boolean {

@@ -46,6 +46,7 @@
 /** @typedef {{}} Approval_Void_Post_DeletedInputs */
 /** @typedef {{}} Approval_Void_ScheduleInputs */
 /** @typedef {{}} Approval_WithdrawInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Audience_BadgeInputs */
 /** @typedef {{}} Brand_FilterInputs */
 /** @typedef {{}} Brand_Filter_AllInputs */
 /** @typedef {{}} Brand_Filter_GoneInputs */
@@ -254,6 +255,7 @@
 /** @typedef {{}} Media_DownloadInputs */
 /** @typedef {{}} Media_Download_FailedInputs */
 /** @typedef {{}} Media_Download_SlowInputs */
+/** @typedef {{}} Nav_AudienceInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -691,6 +693,14 @@ export const approval_void_schedule = /** @type {(inputs: Approval_Void_Schedule
 
 export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Stáhnout žádost`)
+};
+
+export const audience_badge = /** @type {(inputs: Audience_BadgeInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} nový komentář`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} nové komentáře`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} nového komentáře`);
+	return /** @type {LocalizedString} */ (`${i?.count} nových komentářů`)
 };
 
 export const brand_filter = /** @type {(inputs: Brand_FilterInputs) => LocalizedString} */ () => {
@@ -1536,6 +1546,10 @@ export const media_download_failed = /** @type {(inputs: Media_Download_FailedIn
 
 export const media_download_slow = /** @type {(inputs: Media_Download_SlowInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Trvá to déle než obvykle. Stahování se spustí samo.`)
+};
+
+export const nav_audience = /** @type {(inputs: Nav_AudienceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Komentáře`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {

@@ -9,9 +9,10 @@ import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { withoutSecrets } from '../../base/broker/secrets.ts';
 import { profileText } from '../../base/providers/profile-text.ts';
 import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
+import { type Channel, READ_MS, type Source, sourceOf } from '../../broker-steps/network/source.ts';
 import { flagAccount } from '../../broker-steps/refresh/incidents.ts';
 import { deadGrant, followerFailure } from './failure-policy.ts';
-import { type Channel, metricValue, READ_MS, type Source, sourceOf } from './source.ts';
+import { metricValue } from './metric-value.ts';
 
 type Answer = BrokerAnswer<'analytics.account'>;
 

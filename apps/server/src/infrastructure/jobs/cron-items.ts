@@ -21,6 +21,18 @@ const CRON_ITEMS: readonly CronItem[] = [
     options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
   },
   {
+    task: CRON_TASKS.audienceEmpty,
+    identifier: CRON_TASKS.audienceEmpty,
+    match: '19 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: 1 },
+  },
+  {
+    task: CRON_TASKS.audienceRead,
+    identifier: CRON_TASKS.audienceRead,
+    match: '1,16,31,46 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: 1 },
+  },
+  {
     task: CRON_TASKS.auditMaintenance,
     identifier: CRON_TASKS.auditMaintenance,
     match: '17 3 * * *',

@@ -8,7 +8,12 @@ const MESSAGES = resolve(SRC, '../../../packages/i18n/messages');
 const STATIC = /^(?:import|export)(?!\s+type\b)[\s\w{},*]*?['"](\.{1,2}\/[^'"]+)['"]/gm;
 const DYNAMIC = /import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
 const SHELL = 'main.tsx';
-const ROUTERS: ReadonlySet<string> = new Set(['app.tsx', 'settings-routes.tsx']);
+const ROUTERS: ReadonlySet<string> = new Set(['app.tsx', 'page-routes.tsx', 'settings-routes.tsx']);
+
+// A section of another group's page that is loaded by itself, with its own group's catalog.
+const SECTIONS: ReadonlyMap<string, string> = new Map([
+  ['views/audience/post-audience.tsx', 'audience'],
+]);
 
 interface Source {
   readonly text: string;
@@ -85,7 +90,11 @@ function inherit(
 ): boolean {
   let changed = false;
   const lazy = [...ROUTERS].flatMap((router) => graph.get(router)?.dynamic ?? []);
-  const routes = new Set([...lazy, ...lazy.flatMap((route) => graph.get(route)?.static ?? [])]);
+  const routes = new Set([
+    ...lazy,
+    ...lazy.flatMap((route) => graph.get(route)?.static ?? []),
+    ...SECTIONS.keys(),
+  ]);
   for (const [file, source] of graph) {
     if (ROUTERS.has(file)) continue;
     // A route module, or the page it re-exports, loads its own group's catalog, whichever route opens it.
@@ -99,7 +108,10 @@ function inherit(
 }
 
 function owners(graph: ReadonlyMap<string, Source>): Map<string, Set<string>> {
-  const roots = new Map<string, Set<string>>([[SHELL, new Set(['shell'])]]);
+  const roots = new Map<string, Set<string>>([
+    [SHELL, new Set(['shell'])],
+    ...[...SECTIONS].map(([file, group]) => [file, new Set([group])] as const),
+  ]);
   for (const router of ROUTERS) {
     for (const route of graph.get(router)?.dynamic ?? []) {
       roots.set(route, new Set([routeGroup(route)]));
@@ -127,6 +139,14 @@ describe('route catalogs', () => {
   it('maps every group to its lazy routes', () => {
     const labels = new Set([...owner.values()].flatMap((labels) => [...labels]));
     expect(ROUTE_GROUPS.filter((group) => !labels.has(group))).toEqual([]);
+  });
+
+  it('loads every named section on demand only', () => {
+    const files = [...graph.values()];
+    for (const section of SECTIONS.keys()) {
+      expect(files.some((file) => file.dynamic.includes(section))).toBe(true);
+      expect(files.some((file) => file.static.includes(section))).toBe(false);
+    }
   });
 
   it('uses group messages only inside that group', () => {

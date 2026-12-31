@@ -31,6 +31,7 @@
 - **Roles:** owner, admin, editor, contributor, viewer, client.
   - Approving is a separate `memberships.can_approve` flag, not a role.
   - `billing:manage`, `workspace:export` and `workspace:delete` belong to owners only; an admin gets 403.
+  - `audience:read` (every role but client), `answers:draft` (owner, admin, editor, contributor; today it covers marking a comment as done) and `audience:remove` (owner, admin, editor) are about [comments from the networks](#comments-from-the-networks-adr-0130).
 - **`authorize(principal, action, resource, inputs)`** returns `allow | allow_scoped{scope} | deny{code} | require_approval`.
   - Precedence: deny > require_approval > allow.
   - It is a single pure function used by routes, every MCP tool and the worker claim.
@@ -47,6 +48,7 @@
   - reads: `brands`, `channels`, `groups`, `posts`, `media`, `analytics`, `comments`, `audit`
   - `posts:draft`, `posts:submit`, `posts:schedule`, `posts:cancel`
   - `media:write`, `comments:write`, `ai:generate`
+- **For people only until the agent's part of [PRD-021](../specs/PRD-021-answering-comments.md) is built:** `audience:read`, `audience:remove` and `answers:draft`. The routes take a session only, creating a grant with one of them is `422 never_grantable`, and the database's list of scopes doesn't have them.
 - **Never grantable** (a DB CHECK enforces this): `approvals:decide`, `channels:connect`, `review_links:create`, `grants:manage`, `members:manage`, `policy:write`, `webhooks:manage`, `settings:write`, `billing:manage`, `workspace:export`, `workspace:delete`.
 - **No key or agent can approve.**
 - **Management (ADR-0070):** `GET`/`POST /v1/workspaces/:workspaceId/grants` and `POST …/grants/:grantId/revoke`, session only with `grants:manage` (owner, admin) and workspace-wide access; an API key gets 401.
@@ -150,6 +152,19 @@
   - Reviewer uniqueness is checked on the normalized email, the same normalization as members'.
   - Reviewer approvals count only where the policy's `allow_reviewer_links` allows them (off by default; every source must allow it; only an owner or admin in a session sets it, per workspace or brand, and `policy-routes.db.test.ts` holds that). A request opened while it was off stays closed to reviewers. Each decision re-checks the link, the creator's `can_approve` and access, the policy, and that the invitee isn't a member; an approval already given stops counting when one of these fails before the request closes (expiry aside), and the database guard backs it.
   - A reviewer's approval counts as the link creator's for the self-approval rule and for the approval count: a member's own approval and those through all their links are one vote. A reviewer never edits, consents or grants a standing approval.
+
+## Comments from the networks (ADR-0130)
+
+They are written by people who never dealt with Kronaut, so little is kept, and not for long.
+
+- **Only the broker reads and stores them** (`audience.read`). The app names a destination and gets an outcome back, never a text. The network's id of a comment and the key that hashes it are out of the app's reach: `kronaut_app` has no `SELECT` on `remote_id`, `remote_key`, `author_remote_id` or `record_key`.
+- **Emptied:** the text, author, time and the network's ids go when a complete read no longer shows the comment, when no read has shown it for 48 hours, when the post is deleted, when the channel is disconnected or wiped, and when a member removes it. One function in `records/audience/empty.ts` does it, and a trigger clears the columns. A comment a member removed is never filled again. The app may set nothing but "emptied" and "done".
+- **What stays** is Kronaut's own id and a hash of the network's id under a random key per post, so that a comment that comes back is recognised.
+- **Shown as plain text.** Answers of the API to a change carry ids and versions, never a text or an author, because `idempotency_keys` keeps them; `audience.db.test.ts` looks for both there.
+- **Scope:** a restricted member sees the comments of the channels they reach. The post beside a comment follows the rules for reading posts, so its text and id are left out when it also goes to a channel out of reach.
+- **Audited:** removing a comment (`audience_comment.removed`), with Kronaut's ids only. Reading and "done" are not.
+- **Left out of the workspace export,** because they are borrowed from a network for a few days.
+- **Enforced by:** `broker/audience/read.db.test.ts`, `records/audience/tasks.db.test.ts`, `actors/audience/audience.db.test.ts` and `packages/db/test/privileges.sql`.
 
 ## Agents & AI (ADR-0012, ADR-0030, ADR-0039, ADR-0100, ADR-0105)
 

@@ -206,6 +206,27 @@ describe('conformanceProblems', () => {
     ]);
   });
 
+  it('ties the reading of comments to a scope, a capability and a runtime that reads', () => {
+    const readAudience = async () => ({ threads: [], more: false });
+    const audience = { scope: 'read', capability: 'comments' };
+    const reads = { ...RUNTIME, readAudience };
+    const both = 'audience needs both the manifest entry and runtime.readAudience';
+    expect(conformanceProblems({ ...MANIFEST, audience }, reads)).toEqual([]);
+    expect(conformanceProblems({ ...MANIFEST, audience: {} }, reads)).toEqual([]);
+    expect(conformanceProblems({ ...MANIFEST, audience }, RUNTIME)).toEqual([both]);
+    expect(conformanceProblems(MANIFEST, reads)).toEqual([both]);
+    const unasked = { ...audience, scope: 'comments' };
+    expect(conformanceProblems({ ...MANIFEST, audience: unasked }, reads)).toEqual([
+      'audience scope must be one of the auth scopes',
+    ]);
+    expect(conformanceProblems({ ...MANIFEST, audience: { scope: 'read' } }, reads)).toEqual([
+      'audience scope and capability go together',
+    ]);
+    expect(conformanceProblems({ ...MANIFEST, audience: { keepHours: 0 } }, reads)).toEqual([
+      'audience keep hours must be whole hours, at least 1',
+    ]);
+  });
+
   it('accepts any non-empty unique scope strings', () => {
     const scopes = ['tweet.read', 'instagram_business_basic', ' ', 'x'.repeat(500), 'A', 'a'];
     const manifest = { ...MANIFEST, auth: { ...MANIFEST.auth, scopes } };

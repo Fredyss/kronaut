@@ -10,6 +10,7 @@ import { permanent } from '../_kit/failure.ts';
 import { graphGet, longLivedToken } from '../_kit/meta-graph.ts';
 import { scopeCapabilities } from '../_kit/meta-scopes.ts';
 import { accountMetrics, mediaAnalytics } from './analytics.ts';
+import { readMediaComments } from './audience.ts';
 import { INSTAGRAM_INSIGHTS_SCOPE, INSTAGRAM_SCOPES, type InstagramSettings } from './manifest.ts';
 import {
   AUTHORIZE_URL,
@@ -157,4 +158,5 @@ export const instagramRuntime: ProviderRuntime<InstagramCredentials, InstagramSe
   verify: verifyMedia,
   analytics: mediaAnalytics,
   accountMetrics,
+  readAudience: readMediaComments,
 };

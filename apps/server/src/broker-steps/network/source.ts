@@ -1,11 +1,11 @@
 import type { RefreshInput } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
-import type { NetworkDeps } from '../../broker-steps/network/deps.ts';
 import {
   openAccountCall,
   type ProviderCall,
 } from '../../infrastructure/credentials/provider-call.ts';
+import type { NetworkDeps } from './deps.ts';
 
 // Below the action's own limit, so a slow network counts as a failed read and not as a broker that is silent.
 export const READ_MS = 75_000;
@@ -16,6 +16,7 @@ export interface Channel {
 }
 
 export interface Source extends Channel {
+  readonly providerAppId: string;
   readonly entry: ProviderEntry;
   readonly fence: ProviderCall['fence'];
   readonly input: RefreshInput<unknown>;
@@ -41,7 +42,8 @@ async function loadSource(
   const call = await openAccountCall(trx, deps, { workspaceId, account, kind });
   if (typeof call === 'string') return null;
   const input = call.input((value) => entry.runtime.parseCredentials(value));
-  return { workspaceId, accountId, entry, fence: call.fence, input };
+  const providerAppId = account.provider_app_id;
+  return { workspaceId, accountId, providerAppId, entry, fence: call.fence, input };
 }
 
 // A credential the runtime cannot parse stays broken until the channel is reconnected; skip it, don't fail the run.
@@ -60,8 +62,4 @@ export async function sourceOf(
     );
     return 'unreadable';
   }
-}
-
-export function metricValue(value: number | null | undefined): number | null {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }

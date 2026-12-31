@@ -5,6 +5,7 @@ import type {
   IssuedCredentials,
   ItemAnchor,
   PostTypeSpec,
+  ProviderAudience,
   ProviderError,
   ProviderManifest,
   ProviderRuntime,
@@ -109,6 +110,7 @@ export interface FakeProvider {
   configureAuth(config: FakeAuthConfig): void;
   requireSettings(keys: readonly string[]): void;
   requireConsent(schema: z.ZodType | undefined): void;
+  offerAudience(audience: ProviderAudience | undefined): void;
 }
 
 export const fakeManifest: ProviderManifest & { readonly auth: RedirectAuth } = {
@@ -168,6 +170,7 @@ export function fakeProvider(): FakeProvider {
   let chain: FakeChainConfig = {};
   let required: readonly string[] = [];
   let consent: z.ZodType | undefined;
+  let audience: ProviderAudience | undefined;
   const manifest: ProviderManifest = {
     ...fakeManifest,
     get postTypes() {
@@ -182,6 +185,9 @@ export function fakeProvider(): FakeProvider {
     },
     get requiredSettings() {
       return required;
+    },
+    get audience() {
+      return audience as ProviderAudience;
     },
     // Undefined unless a test asks for it, as for every provider without consent.
     get consentSettings() {
@@ -234,6 +240,9 @@ export function fakeProvider(): FakeProvider {
     },
     requireSettings: (keys) => {
       required = keys;
+    },
+    offerAudience: (next) => {
+      audience = next;
     },
     requireConsent: (schema) => {
       consent = schema;

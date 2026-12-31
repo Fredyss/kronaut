@@ -9,6 +9,7 @@ One file per feature an agent can drive. Each has the same four sections: what i
 - [Channel connect](./channel-connect.md): the channel list and the add-channel dialog.
 - [Approvals](./approvals.md): the approval rule, a request and the decision on the post page.
 - [Analytics](./analytics.md): results by publish day, with filters by period, channel and post type.
+- [Audience comments](./audience-comments.md): what people write under live posts, marked done or removed.
 - [Source code link](./source-code-link.md): the link to the instance's source under Settings.
 - [Review page](./review-page.md): what a review link's invitee sees, their comments, and erasing them.
 - [Brand images](./brand-images.md): a brand's logo, colors, fonts and tone, and an image made from a layout.

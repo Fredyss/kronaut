@@ -2511,6 +2511,270 @@ export type ApprovalsWithdrawResponses = {
 
 export type ApprovalsWithdrawResponse = ApprovalsWithdrawResponses[keyof ApprovalsWithdrawResponses];
 
+export type AudienceListData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: {
+        cursor?: string;
+        limit?: string;
+        state?: 'new' | 'answered' | 'done';
+        channel?: string;
+        post?: string;
+        brand?: string;
+    };
+    url: '/v1/workspaces/{workspaceId}/audience-comments';
+};
+
+export type AudienceListErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AudienceListError = AudienceListErrors[keyof AudienceListErrors];
+
+export type AudienceListResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            answers: Array<{
+                id: string;
+                text: string;
+                writtenAt: string;
+            }>;
+            authorName: string | null;
+            /**
+             * Whether its writer changed the text after Kronaut first saw it.
+             */
+            changed: boolean;
+            destinationId: string;
+            id: string;
+            state: 'new' | 'answered' | 'done';
+            text: string;
+            /**
+             * The comment it was written under, while Kronaut has it.
+             */
+            under: {
+                authorName: string | null;
+                id: string;
+                /**
+                 * Whether the channel itself wrote it, as a comment or an answer.
+                 */
+                own: boolean;
+                text: string;
+                writtenAt: string;
+            } | null;
+            version: number;
+            /**
+             * What a reader can't see in the text or its writer's name; null when nothing is hidden.
+             */
+            warnings: {
+                /**
+                 * How many characters of the text a reader cannot see.
+                 */
+                hiddenCharacters: number;
+                /**
+                 * The text spelled in invisible tag characters, when there is any.
+                 */
+                hiddenText: string | null;
+                /**
+                 * Whether control characters can show the text in another order than it is written.
+                 */
+                textDirection: boolean;
+            } | null;
+            writtenAt: string;
+        }>;
+        nextCursor: string | null;
+        posts: Array<{
+            accountHandle: string | null;
+            accountId: string;
+            accountLabel: string;
+            destinationId: string;
+            lastReadAt: string | null;
+            /**
+             * The network has more comments than Kronaut reads.
+             */
+            more: boolean;
+            /**
+             * Null when the caller may see this channel but not the whole post.
+             */
+            post: {
+                excerpt: string;
+                id: string;
+                thumbnail: {
+                    durationMs: number | null;
+                    kind: 'image' | 'video';
+                    /**
+                     * stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted.
+                     */
+                    original: 'stored' | 'cleared' | null;
+                    url: string;
+                } | null;
+            } | null;
+            provider: string;
+            publishedAt: string | null;
+            /**
+             * Whether Kronaut still reads the comments: `ended` 30 days after publishing, `post_gone` when the network has the post no more, `reconnect` while the channel can't be read. What was read before is emptied within 48 hours.
+             */
+            reading: 'on' | 'ended' | 'post_gone' | 'reconnect';
+            url: string | null;
+        }>;
+    };
+};
+
+export type AudienceListResponse = AudienceListResponses[keyof AudienceListResponses];
+
+export type AudienceCheckData = {
+    body: {
+        channelId?: string;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/audience-comments/check';
+};
+
+export type AudienceCheckErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AudienceCheckError = AudienceCheckErrors[keyof AudienceCheckErrors];
+
+export type AudienceCheckResponses = {
+    /**
+     * OK
+     */
+    202: {
+        channelIds: Array<string>;
+    };
+};
+
+export type AudienceCheckResponse = AudienceCheckResponses[keyof AudienceCheckResponses];
+
+export type AudienceSummaryData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/audience-comments/summary';
+};
+
+export type AudienceSummaryErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AudienceSummaryError = AudienceSummaryErrors[keyof AudienceSummaryErrors];
+
+export type AudienceSummaryResponses = {
+    /**
+     * OK
+     */
+    200: {
+        channels: Array<{
+            accountId: string;
+            accountLabel: string;
+            lastReadAt: string | null;
+            /**
+             * Posts whose comments are read.
+             */
+            livePosts: number;
+            provider: string;
+            /**
+             * Reading needs the channel connected again.
+             */
+            reconnect: boolean;
+        }>;
+        new: number;
+    };
+};
+
+export type AudienceSummaryResponse = AudienceSummaryResponses[keyof AudienceSummaryResponses];
+
+export type AudienceRemoveData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        commentId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/audience-comments/{commentId}';
+};
+
+export type AudienceRemoveErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AudienceRemoveError = AudienceRemoveErrors[keyof AudienceRemoveErrors];
+
+export type AudienceRemoveResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AudienceRemoveResponse = AudienceRemoveResponses[keyof AudienceRemoveResponses];
+
+export type AudienceSetDoneData = {
+    body: {
+        done: boolean;
+        version: number;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        commentId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/audience-comments/{commentId}/done';
+};
+
+export type AudienceSetDoneErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AudienceSetDoneError = AudienceSetDoneErrors[keyof AudienceSetDoneErrors];
+
+export type AudienceSetDoneResponses = {
+    /**
+     * OK
+     */
+    200: {
+        done: boolean;
+        id: string;
+        version: number;
+    };
+};
+
+export type AudienceSetDoneResponse = AudienceSetDoneResponses[keyof AudienceSetDoneResponses];
+
 export type BrandImagesMakeData = {
     body: {
         /**

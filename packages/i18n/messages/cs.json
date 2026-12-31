@@ -267,6 +267,19 @@
   ],
   "post_destinations_title": "Kanály",
   "nav_inbox": "K řešení",
+  "nav_audience": "Komentáře",
+  "audience_badge": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} nový komentář",
+        "countPlural=few": "{count} nové komentáře",
+        "countPlural=many": "{count} nového komentáře",
+        "countPlural=*": "{count} nových komentářů"
+      }
+    }
+  ],
   "inbox_badge": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

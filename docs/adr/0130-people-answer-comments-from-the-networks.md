@@ -1,11 +1,11 @@
 # ADR-0130: People answer comments from the networks in Kronaut
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 - **Deciders:** Frederik Schlentc
 - **Area:** Content & approval
 - **Amends:** [ADR-0020](0020-restore-quarantine-and-instance-fencing.md) (answers wait after a restore), [ADR-0027](0027-frozen-scope-vocabulary.md) (one more action no key can hold, `answers:send`), [ADR-0096](0096-signed-publishing.md) (an answer needs a sign-off of its own), [ADR-0108](0108-send-again-until-signed-publishing.md) (a person may send an unclear answer again)
-- **Enforced by:** nothing yet. Planned with the build ([PRD-021](../specs/PRD-021-answering-comments.md)): database tests for every row of its outcome tables, a database guard that refuses sending for any actor that isn't a person, and an agent's text for a person who may not approve, and a test that nothing of a comment stays past its time.
+- **Enforced by:** for reading, `broker/audience/read.db.test.ts`, `records/audience/tasks.db.test.ts` and `actors/audience/audience.db.test.ts` (what a read stores and when a comment is emptied) and `packages/db/test/privileges.sql` (what the app can't read). Planned for answers ([PRD-021](../specs/PRD-021-answering-comments.md)): database tests for every row of the outcome table of a send, a database guard that refuses sending for any actor that isn't a person, and an agent's text for a person who may not approve.
 
 ## Decision
 

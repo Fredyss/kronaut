@@ -1,6 +1,7 @@
 import { WEBHOOK_EVENT_TYPES } from '@kronaut/contract';
 import * as z from 'zod';
 import { ANALYTICS_ACTIONS } from './analytics-actions.ts';
+import { AUDIENCE_ACTIONS } from './audience-actions.ts';
 import { APP_ACTIONS, CHANNEL_ACTIONS, META_ACTIONS } from './channel-actions.ts';
 import { PUBLISH_ACTIONS } from './publish-actions.ts';
 import { action, DEADLINE_MS, Id, NETWORK_DEADLINE_MS, NotFound, Who } from './spec.ts';
@@ -118,6 +119,7 @@ export const BROKER_ACTIONS = {
   ...APP_ACTIONS,
   ...META_ACTIONS,
   ...ANALYTICS_ACTIONS,
+  ...AUDIENCE_ACTIONS,
   ...PUBLISH_ACTIONS,
 } as const;
 

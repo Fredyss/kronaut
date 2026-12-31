@@ -6,6 +6,7 @@ export {
   isAction,
   isGrantableScope,
   NEVER_GRANTABLE_ACTIONS,
+  PERSON_READS,
   READ_SCOPES,
   SELF_ACTION,
 } from './actions.ts';
@@ -15,6 +16,7 @@ export * from './combining.ts';
 export * from './destination-state.ts';
 export * from './ids.ts';
 export * from './provider-analytics.ts';
+export * from './provider-audience.ts';
 export * from './provider-auth.ts';
 export * from './provider-chat.ts';
 export * from './provider-contract.ts';

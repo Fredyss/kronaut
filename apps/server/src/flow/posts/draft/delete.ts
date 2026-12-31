@@ -13,6 +13,7 @@ import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import { empty } from '../../../records/audience/empty.ts';
 import { closeRequest } from '../../../steps/approvals/locked.ts';
 import { cancelLocked } from '../../../steps/publish/cancel.ts';
 import { maybeLive, refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
@@ -40,7 +41,7 @@ const postDeleteRoute = defineRoute({
   idempotency: true,
   summary: 'Delete a post',
   description:
-    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. A deleted post cannot be brought back, and its data is erased for good after 30 days. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a destination may already be live.',
+    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. A deleted post cannot be brought back, and its data is erased for good after 30 days. The comments people wrote under it on the network leave Kronaut at once. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a destination may already be live.',
   tags: ['posts'],
 });
 
@@ -92,6 +93,7 @@ export function deleteRoutes(): BoundRoute[] {
             pending.map((row) => ({ row, reason: 'user_canceled' })),
           );
         }
+        await empty(trx, workspaceId, { by: 'post', postId }, 'post_deleted');
         const approvalRequestId = await closeRequest(
           trx,
           workspaceId,

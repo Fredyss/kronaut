@@ -1,6 +1,6 @@
 # ADR-0131: An agent that reads audience comments only drafts
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-30
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security

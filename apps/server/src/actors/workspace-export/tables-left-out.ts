@@ -14,10 +14,12 @@ export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
   'stored answers that are gone within days': ['idempotency_keys'],
   'work in progress': [
     'account_metric_pulls',
+    'audience_reads',
     'destination_metric_pulls',
     'destination_resends',
     'media_imports',
   ],
+  'borrowed from a network for a few days': ['audience_comments'],
   'made again from the master': ['media_renditions'],
   'a copy of what other tables say, or belonging to one member': [
     'channel_incidents',

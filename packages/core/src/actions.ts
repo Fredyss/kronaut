@@ -21,7 +21,13 @@ export const GRANTABLE_SCOPES = [
 ] as const;
 export type GrantableScope = (typeof GRANTABLE_SCOPES)[number];
 
+// Held by people only, until agents may read comments (PRD-021).
+export const PERSON_READS = ['audience:read'] as const;
+
 export const NEVER_GRANTABLE_ACTIONS = [
+  ...PERSON_READS,
+  'audience:remove',
+  'answers:draft',
   'approvals:decide',
   'channels:connect',
   'channels:disconnect',
@@ -50,7 +56,7 @@ export const ACTIONS = [...WORKSPACE_ACTIONS, SELF_ACTION] as const;
 export type Action = (typeof ACTIONS)[number];
 
 const ACTION_SET: ReadonlySet<string> = new Set(ACTIONS);
-export const READ_SET: ReadonlySet<string> = new Set(READ_SCOPES);
+export const READ_SET: ReadonlySet<string> = new Set([...READ_SCOPES, ...PERSON_READS]);
 const GRANTABLE_SET: ReadonlySet<string> = new Set(GRANTABLE_SCOPES);
 
 export function isAction(value: string): value is Action {

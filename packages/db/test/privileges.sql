@@ -104,6 +104,12 @@ INSERT INTO expected_broker VALUES
                          'UPDATE(client_key_id),UPDATE(granted_scopes),UPDATE(kek_version),UPDATE(nonce),'
                          'UPDATE(refresh_expires_at),UPDATE(refresh_lease_owner),UPDATE(refresh_lease_until),'
                          'UPDATE(updated_at),UPDATE(version),UPDATE(wrapped_dek)'),
+  ('audience_comments', 'INSERT,SELECT,UPDATE(author_name),UPDATE(author_remote_id),UPDATE(body),UPDATE(changed_at),'
+                       'UPDATE(covered_epoch),UPDATE(done_at),UPDATE(done_by),UPDATE(emptied_at),'
+                       'UPDATE(emptied_reason),UPDATE(own),UPDATE(parent_id),UPDATE(remote_id),UPDATE(seen_at),'
+                       'UPDATE(version),UPDATE(written_at)'),
+  ('audience_reads', 'INSERT,SELECT,UPDATE(failures),UPDATE(last_complete_at),UPDATE(last_outcome),'
+                    'UPDATE(lease_id),UPDATE(lease_until),UPDATE(more_on_network),UPDATE(next_read_at)'),
   ('audit_events', 'INSERT,SELECT'),
   ('channel_connects', 'DELETE,INSERT,SELECT'),
   ('channel_incidents', 'INSERT,SELECT,UPDATE(last_seen_at),UPDATE(notified_at),UPDATE(occurrences),'
@@ -173,6 +179,21 @@ SELECT pg_temp.must('TEN-04 the app reads the send record except its working sta
   AND (SELECT string_agg(attname, ',') FROM pg_attribute
         WHERE attrelid = 'destination_sends'::regclass AND attnum > 0 AND NOT attisdropped
           AND NOT has_column_privilege('kronaut_app', attrelid, attnum, 'SELECT')) = 'provider_state');
+SELECT pg_temp.must('TEN-04 the app never writes when comments are read, nor sees the key that names them',
+  NOT has_any_column_privilege('kronaut_app', 'audience_reads', 'INSERT,UPDATE,REFERENCES')
+  AND NOT has_table_privilege('kronaut_app', 'audience_reads', 'SELECT,DELETE,TRUNCATE,TRIGGER')
+  AND (SELECT string_agg(attname, ',' ORDER BY attname) FROM pg_attribute
+        WHERE attrelid = 'audience_reads'::regclass AND attnum > 0 AND NOT attisdropped
+          AND NOT has_column_privilege('kronaut_app', attrelid, attnum, 'SELECT')) = 'lease_id,record_key');
+SELECT pg_temp.must('TEN-04 the app sees no id of a network and may only empty a comment or mark it as done',
+  NOT has_any_column_privilege('kronaut_app', 'audience_comments', 'INSERT,REFERENCES')
+  AND NOT has_table_privilege('kronaut_app', 'audience_comments', 'SELECT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+  AND (SELECT string_agg(attname, ',' ORDER BY attname) FROM pg_attribute
+        WHERE attrelid = 'audience_comments'::regclass AND attnum > 0 AND NOT attisdropped
+          AND NOT has_column_privilege('kronaut_app', attrelid, attnum, 'SELECT')) = 'author_remote_id,remote_id,remote_key'
+  AND (SELECT string_agg(attname, ',' ORDER BY attname) FROM pg_attribute
+        WHERE attrelid = 'audience_comments'::regclass AND attnum > 0 AND NOT attisdropped
+          AND has_column_privilege('kronaut_app', attrelid, attnum, 'UPDATE')) = 'done_at,done_by,emptied_at,emptied_reason');
 SELECT pg_temp.must('TEN-04 the app can''t say that a send started',
   (SELECT string_agg(attname, ',') FROM pg_attribute
     WHERE attrelid = 'publish_attempts'::regclass AND attnum > 0 AND NOT attisdropped AND attname <> 'created_at'

@@ -18,6 +18,7 @@ import { APP_VERSION } from './base/config/version.ts';
 import { createProviderRegistry, type ProviderRegistry } from './base/providers/providers.ts';
 import { readAccount } from './broker/analytics/account.ts';
 import { readPosts } from './broker/analytics/posts.ts';
+import { readAudience } from './broker/audience/read.ts';
 import { botTokens } from './broker/channels/bot-tokens.ts';
 import { capabilitiesReader } from './broker/channels/capabilities.ts';
 import { connectChat } from './broker/channels/connect-chat.ts';
@@ -85,6 +86,7 @@ type ChannelHandlers = Omit<
 
 function channelHandlers(deps: NetworkDeps): ChannelHandlers {
   const bots = botTokens(deps);
+  const audience = { ...deps, workerId: `broker:${randomUUID()}` };
   return {
     'channel.connect_start': (input, signal) => startConnect(deps, input, signal),
     'channel.connect_finish': (input, signal) => finishConnect(deps, input, signal),
@@ -101,6 +103,7 @@ function channelHandlers(deps: NetworkDeps): ChannelHandlers {
     'credential.refresh': credentialRefresher(deps),
     'analytics.post': (input, signal) => readPosts(deps, input, signal),
     'analytics.account': (input, signal) => readAccount(deps, input, signal),
+    'audience.read': (input, signal) => readAudience(audience, input, signal),
     'app.register': (input) => registerApp(deps, input),
     'app.replace_secret': (input) => replaceSecret(deps, input),
     'app.check_bot_token': bots.check,

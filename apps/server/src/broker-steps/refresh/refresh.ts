@@ -193,6 +193,19 @@ export async function refreshRow(deps: RefreshDeps, row: DueRow): Promise<Refres
   return { result: outcome.kind, warning: await warnIfExpiring(deps, due, outcome, now) };
 }
 
+// For a call the network refused because the token has expired, although Kronaut thought it still held.
+export async function renew(
+  deps: RefreshDeps,
+  row: DueRow,
+  expectedVersion: number,
+): Promise<RefreshOutcome['kind'] | 'not_due'> {
+  const due = await loadDue(deps, row);
+  if (due === null || !canRefresh(due.entry)) return 'not_due';
+  const outcome = await refreshCredential(deps, { ...row, expectedVersion }, 'skip');
+  await flagOutcome(deps, due, outcome);
+  return outcome.kind;
+}
+
 // For a token that can't be renewed. The secret is only opened when nobody was warned yet.
 export async function warnRow(deps: RefreshDeps, row: DueRow): Promise<RefreshedRow> {
   const state = await deps.db.withTenant(row.workspaceId, SYSTEM, (trx) =>
