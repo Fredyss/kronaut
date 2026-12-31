@@ -118,7 +118,7 @@
 | `rate_limited` with `retry_after` | `retry_after` is capped at 24 h from now (`RESET_CAP_MS` in `steps/publish/backoff.ts`), and the capped value is stored; then `run_at = max(retry_after, backoff)`; a `retry_after` past `deadline_at` → `failed/rate_limit_beyond_deadline` (for the Mastodon status call, only when the deadline is under 50 min away; see below). A later item before the first delay has no deadline, so each of its waits lasts at most 24 h, and once its 6 attempts are used it ends `failed/thread_incomplete` ([Reply chains](#reply-chains)) |
 | `pending` before the part is sent | `retry_wait/provider_processing`, `run_at = now + pollAfterMs`; the next run calls `publish()` again with the working state the broker kept. Past the manifest's `async.giveUpAfterMs` since the network first said that it is processing → `failed/async_give_up` |
 | `pending` after it | `verifying/provider_processing` |
-| `auth_expired` | the broker refreshes in the same run, then one retry |
+| `auth_expired` | the broker refreshes in the same run, then one retry; for a token that was just renewed → `blocked/account_needs_reauth` |
 | `auth_revoked` (confirmed) | `blocked/account_needs_reauth` + `channel.needs_reauth`. The same transaction sets `social_accounts.status = 'needs_reauth'` and opens (or bumps) a `channel_incidents` `auth_revoked` row, both only if the account is unchanged since it was read |
 | `app_config` | `blocked/app_credentials_invalid`; sets `provider_apps.status = 'misconfigured'` and, for an instance app, opens a `provider_app_incidents` row (instance-level); a workspace's own app (ADR-0067) gets no incident. Never flags the account |
 | `auth_*` / `app_config` after the part is sent | `unconfirmed/ambiguous_response` with the same side effects: the record stays `open`, because the post may be live |
@@ -151,7 +151,7 @@ Every transition into `verifying` (finalize, lease reaper) enqueues a `verify` j
 2. **Polls** a `provider_processing` row if the provider has `poll()`. The broker asks (`publish.check` with `poll`):
    - `published` → `published` (`api`);
    - `pending` → check again after `pollAfterMs`;
-   - past the manifest's `async.giveUpAfterMs` (else `verify.windowMs`), counted from the moment the network said that it is processing the upload → `unconfirmed/verify_window_elapsed`, never `failed`. The worker waits 30 minutes for the broker's answer to a send. The answer to a longer one is lost: the row is then `verifying/interrupted_after_send`, and its window counts from the public step.
+   - past the manifest's `async.giveUpAfterMs` (else `verify.windowMs`), counted from the moment the network said that it is processing the upload → `unconfirmed/verify_window_elapsed`, never `failed`. The worker waits at most 30 minutes for a whole run. When they end after the public step has started, the row is `verifying/interrupted_after_send` instead: it is verified as in step 3, and its `verify.windowMs` counts from the public step. When they end before it, the run is tried again.
 3. **Verifies** everything else by `verify.mode`, with `publish.check`. The broker asks from what the record says was sent, not from the destination's present content, and writes only if the record still holds the same send and no run for the destination is alive. Its context refuses every `public` step and all media. Each run inserts one `publish_attempts` row with `kind='verify'` and `counted=false` (`attempt_count` is unchanged):
 
    | Case | Result |

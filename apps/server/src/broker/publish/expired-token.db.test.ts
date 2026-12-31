@@ -123,9 +123,9 @@ it('renews once more when the token ends between a refresh and the retry after i
 it('waits for a new token while the old one has seconds left', async () => {
   await tokenEnds(SOON);
   fake.scriptRefresh({ kind: 'fail', error: { kind: 'transient' } });
-  const { sent } = calls();
+  const asked = fake.calls.length;
   await publish(seeded);
-  expect(calls().sent).toBe(sent);
+  expect(fake.calls).toHaveLength(asked);
   expect(await destination()).toEqual({ state: 'retry_wait', state_reason: 'transient_error' });
 });
 
@@ -155,9 +155,11 @@ it.each<readonly [string, ProviderError, object]>([
 ])('%s, and sends nothing', async (_, error, expected) => {
   await tokenEnds(OVER);
   fake.scriptRefresh({ kind: 'fail', error });
-  const before = calls();
+  const asked = fake.calls.length;
+  const { renewed } = calls();
   await publish(seeded);
-  expect(calls()).toEqual({ sent: before.sent, renewed: before.renewed + 1 });
+  expect(fake.calls).toHaveLength(asked);
+  expect(calls().renewed).toBe(renewed + 1);
   expect(await destination()).toMatchObject(expected);
 });
 
