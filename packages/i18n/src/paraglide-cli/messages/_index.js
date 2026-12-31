@@ -17,6 +17,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Archive_Repeats_MediaInputs */
 /** @typedef {{}} Archive_UndecryptableInputs */
 /** @typedef {{}} Archive_UnopenableInputs */
+/** @typedef {{ file: NonNullable<unknown>, count: NonNullable<unknown> }} Backup_Copies_UnsafeInputs */
 /** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
 /** @typedef {{ needed: NonNullable<unknown>, free: NonNullable<unknown> }} Backup_No_RoomInputs */
@@ -386,6 +387,22 @@ export const archive_unopenable = /** @type {((inputs?: Archive_UnopenableInputs
 	if (locale === "sk") return __sk.archive_unopenable(inputs)
 	if (locale === "cs") return __cs.archive_unopenable(inputs)
 	return __en.archive_unopenable(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "the backup {file} was made, but the copy of {count} media file may be damaged or missing. The log names the file; check the disk and the free space in the ba..." |
+* | * | "the backup {file} was made, but the copies of {count} media files may be damaged or missing. The log names the files; check the disk and the free space in th..." |
+*
+* @param {Backup_Copies_UnsafeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const backup_copies_unsafe = /** @type {((inputs: Backup_Copies_UnsafeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backup_Copies_UnsafeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.backup_copies_unsafe(inputs)
+	if (locale === "cs") return __cs.backup_copies_unsafe(inputs)
+	return __en.backup_copies_unsafe(inputs)
 });
 /**
 * | output |

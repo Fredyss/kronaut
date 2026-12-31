@@ -1,4 +1,5 @@
-import { link, lstat, rename } from 'node:fs/promises';
+import { link, lstat, mkdir, rename } from 'node:fs/promises';
+import type { Stream } from 'node:stream';
 
 export function isErrno(error: unknown, code: string): boolean {
   return error instanceof Error && (error as NodeJS.ErrnoException).code === code;
@@ -39,4 +40,21 @@ export async function moveFile(from: string, to: string): Promise<void> {
     );
     if (!isThere || !(await isGone(from))) throw error;
   }
+}
+
+// Not `recursive`: with it Node reports ENOENT, whatever the reason is.
+export async function makeDir(path: string): Promise<void> {
+  try {
+    await mkdir(path, { mode: 0o700 });
+  } catch (error) {
+    const found = await lstat(path).catch(() => null);
+    if (!found?.isDirectory()) throw error;
+  }
+}
+
+// On some network disks closing a file that was only read can fail. Nobody waits for that any more, and without a
+// listener it would end the process. An error while reading still reaches the reader.
+export function ignoreLateErrors<T extends Stream>(stream: T): T {
+  stream.on('error', () => undefined);
+  return stream;
 }

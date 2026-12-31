@@ -189,6 +189,40 @@ describe('an import that fails', () => {
     expect(logs).toContainEqual(expect.objectContaining({ key: KEY, error: 'ENOENT' }));
   });
 
+  it('makes the archive but is no success when a damaged copy cannot be replaced', async () => {
+    const first = await runBackup(await deps(), dir);
+    const name = (await readMediaList(listNameOf(first))).copies.get(KEY)?.name ?? '';
+    const path = join(dir, 'media-copies', name.slice(0, 2), `${name}.age`);
+    await rm(path);
+    await mkdir(join(path, 'in the way'), { recursive: true });
+    const second = runBackup({ ...(await deps()), now: NOW.add({ hours: 24 }) }, dir);
+    await expect(second).rejects.toThrow(/kronaut-20261002T033000Z\.age was made.* 1 media file /);
+    expect(await readdir(dir)).toContain('kronaut-20261002T033000Z.age');
+  });
+
+  it('finds the copies when it opens the archive through a link in another folder', async () => {
+    const link = join(dir, '../latest.age');
+    await symlink(await runBackup(await deps(), dir), link);
+    expect((await restore(link)).manifest.media.files).toBe(1);
+  });
+
+  it.each(['run', 'export'])('names the stored file that ends a backup, with %s', async (how) => {
+    await rm(join(dir, '../media', KEY.slice(0, 2), KEY));
+    await mkdir(join(dir, '../media', KEY.slice(0, 2), KEY, 'x'), { recursive: true });
+    const source = await deps();
+    const failing = how === 'run' ? runBackup(source, dir) : exportArchive(source, join(dir, 'x'));
+    await expect(failing).rejects.toThrow();
+    expect(logs).toContainEqual(expect.objectContaining({ key: KEY, level: 50 }));
+  });
+
+  it('says that the deletion log ended a backup', async () => {
+    await writeFile(join(dir, '../deletions.jsonl'), '{"a":1}\n');
+    await mkdir(join(dir, 'deletions.jsonl'));
+    await expect(runBackup(await deps(), dir)).rejects.toThrow('EISDIR');
+    const msg = 'cannot copy the deletion log';
+    expect(logs).toContainEqual(expect.objectContaining({ error: 'EISDIR', msg }));
+  });
+
   it('gives the reason when it cannot read the identity file', async () => {
     await rm(join(dir, '../identity.txt'));
     await expect(restore(join(dir, 'none.age'))).rejects.toThrow('identity file: ENOENT');

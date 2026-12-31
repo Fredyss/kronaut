@@ -1,5 +1,5 @@
-import type { FileHandle } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { type FileHandle, realpath } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Keyring } from '@kronaut/credentials';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
@@ -223,7 +223,8 @@ async function importLocked(
   try {
     const scanned = await scanArchive(archive, decrypter);
     checkManifest(scanned, deps.keyring);
-    const backupDir = dirname(resolve(file));
+    // The archive may have been opened through a link, and the copies lie beside the file itself.
+    const backupDir = dirname(await realpath(file));
     const copies = await checkCopies(deps, scanned.list, { backupDir, decrypter }, lock);
     await requireUnchanged(archive, stats);
     await prepareDatabase(deps.migrationUrl);
@@ -237,7 +238,7 @@ async function importLocked(
     );
     return { epoch, manifest, skippedMedia };
   } finally {
-    await archive.close();
+    await archive.close().catch(() => undefined);
   }
 }
 

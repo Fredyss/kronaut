@@ -1,6 +1,6 @@
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CommandError, UsageError } from '../errors.ts';
 import {
   type BackupStatus,
@@ -9,6 +9,7 @@ import {
   parseDailyTime,
   runSchedule,
   type ScheduleDeps,
+  UnsafeBackupError,
 } from './schedule.ts';
 
 const RECIPIENT = `age1${'q'.repeat(58)}`;
@@ -124,6 +125,22 @@ describe('runSchedule', () => {
     expect(h.runs).toEqual(['2026-10-26T03:30:00Z']);
     expect(h.statuses).toEqual([{ ok: true, at: '2026-10-26T03:30:00Z', file: 'kronaut-1.age' }]);
     expect(h.cleanups).toEqual(['2026-10-26T01:00:00Z']);
+  });
+
+  it('reports a backup whose copies may be damaged with its file, and tries again', async () => {
+    const h = harness({
+      start: '2026-10-26T01:00:00Z',
+      names: ['kronaut-20261025T033000Z.age'],
+      recipient: RECIPIENT,
+      until: '2026-10-26T05:00:00Z',
+    });
+    const file = 'kronaut-1.age';
+    const run = vi.fn(h.deps.runBackup).mockRejectedValueOnce(new UnsafeBackupError(file, 2));
+    await runSchedule({ ...h.deps, runBackup: run }, h.controller.signal);
+    expect(h.statuses).toEqual([
+      { ok: false, at: '2026-10-26T03:30:00Z', file, error: expect.stringContaining('2 media') },
+      { ok: true, at: '2026-10-26T04:30:00Z', file },
+    ]);
   });
 
   it('catches up at startup when the newest archive is older than 24 h', async () => {

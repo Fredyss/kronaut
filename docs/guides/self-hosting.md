@@ -355,7 +355,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   docker compose logs backup
   ```
 
-  `{"ok":true,"at":"…","file":"kronaut-….age"}` means the last attempt worked; `"ok":false` carries an `error`. A failed run is retried after 1 h, at most twice.
+  `{"ok":true,"at":"…","file":"kronaut-….age"}` means the last attempt worked; `"ok":false` carries an `error`. With a `file` beside it, the backup was made, but the copies of some photos or videos may be damaged; the log names them. A failed run is retried after 1 h, at most twice.
   - **To keep one backup for longer,** use `kronaut export` (below). An archive you rename or move away keeps its database, but its photos and videos go once no archive here lists them.
   - If the log says `a stored media file has other bytes than at the last backup`, the photo or video on the server is damaged. Older backups still hold it whole for up to 5 weeks, so upload it again or restore from one of them before then. If you put the whole file back in its place yourself, the message can come once more at the next run.
   - If the log says `a kept backup has a date in the future`, the server's clock was once ahead. That backup would stay until its date, together with the photos and videos in it, and one from `kronaut export` or from before media had a folder of its own keeps every copy from being cleaned up. Check that the clock is right now, then delete the `kronaut-….age` files it names in `archives`, each with the `.media` file of the same name if there is one.

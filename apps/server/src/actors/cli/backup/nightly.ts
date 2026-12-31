@@ -9,10 +9,11 @@ import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { DUMP_NAME, LIST_NAME } from './archive.ts';
 import { createArchiveFile, type OpenArchive, writeSealedTar } from './archive-file.ts';
+import { ignoreLateErrors } from './disk-names.ts';
 import { type HasRoom, requireRoom } from './disk-room.ts';
 import { dumpDatabase } from './dump.ts';
 import { addManifest, type ExportDeps, type ExportResult, logDone } from './export.ts';
-import { type FileState, listMedia, mediaState } from './live-media.ts';
+import { type FileState, listMedia, logUnreadable, mediaState } from './live-media.ts';
 import { LISTED_FORMAT, type Manifest, type MediaCounts } from './manifest.ts';
 import {
   type CopyTarget,
@@ -25,7 +26,6 @@ import {
 import { copyName, formatMediaList, type MediaCopy } from './media-list.ts';
 import { requireMajor } from './pg-tools.ts';
 import { archiveName, listNameOf } from './rotation.ts';
-import { describeError } from './schedule.ts';
 import { backupEncrypter } from './seal.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,6 +41,8 @@ export interface MediaRun extends CopyTarget {
   readonly lastRun: Temporal.Instant | null;
   readonly hasRoom: HasRoom;
   readonly replaced: Map<string, { readonly key: string; readonly damaged: boolean }>;
+  // The keys the archive has no copy for that is known to be whole.
+  readonly unsafe: Set<string>;
 }
 
 const dayOf = (at: Temporal.Instant): number => Math.floor(at.epochMilliseconds / DAY_MS);
@@ -73,6 +75,7 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
   }
   if (!(await run.hasRoom(key, live.bytes))) {
     run.logger.error({ key }, 'not enough free disk space to copy a stored media file anew');
+    run.unsafe.add(key);
     return last === undefined ? null : { ...last, recheck: true };
   }
   const sealed = await copyMedia(run, run.store, key);
@@ -99,11 +102,8 @@ export async function* copyChangedMedia(
   run: MediaRun,
   counts: MediaCounts,
 ): AsyncGenerator<MediaCopy> {
-  for (const key of await listMedia(run.mediaDir)) {
-    const copy = await currentCopy(run, key).catch((error: unknown) => {
-      run.logger.error({ key, error: describeError(error) }, 'cannot back up a stored media file');
-      throw error;
-    });
+  for (const key of await listMedia(run.mediaDir, run.logger)) {
+    const copy = await currentCopy(run, key).catch(logUnreadable(run.logger, key));
     if (copy === null) {
       counts.skipped += 1;
       continue;
@@ -125,16 +125,17 @@ export interface NightlyOptions {
 export async function writeListedArchive(
   deps: ExportDeps,
   options: NightlyOptions,
-): Promise<ExportResult> {
+): Promise<ExportResult & { readonly unsafe: number }> {
   const { recipient, mediaDir, now, logger } = deps;
   const { backupDir, last, lastRun } = options;
   const encrypter = backupEncrypter(recipient);
   const name = archiveName(now);
+  const unsafe = new Set<string>();
 
   const write = async ({ handle, workDir }: OpenArchive): Promise<Manifest> => {
     const { snapshot, dump } = await dumpDatabase(deps, join(workDir, DUMP_NAME));
     const hasRoom = await requireRoom(
-      { backupDir, mediaDir, last, dumpBytes: dump.size },
+      { backupDir, mediaDir, last, dumpBytes: dump.size, logger },
       options.freeBytes,
     );
     const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
@@ -151,6 +152,7 @@ export async function writeListedArchive(
         lastRun,
         hasRoom,
         replaced: new Map(),
+        unsafe,
       },
       store: createLocalStore(mediaDir),
     };
@@ -161,11 +163,14 @@ export async function writeListedArchive(
     );
     const written = await writeSealedTar(handle, encrypter, toDate(now), async (add) => {
       await add(DUMP_NAME, dump.size, () => dump.read());
-      await add(LIST_NAME, (await stat(listPath)).size, () => createReadStream(listPath));
+      await add(LIST_NAME, (await stat(listPath)).size, () =>
+        ignoreLateErrors(createReadStream(listPath)),
+      );
       return await addManifest(add, now, snapshot, { format: LISTED_FORMAT, media });
     });
     await options.beforeNaming();
-    await staging.publish({ from: listPath, to: join(backupDir, listNameOf(name)) }, run.replaced);
+    const to = join(backupDir, listNameOf(name));
+    for (const key of await staging.publish({ from: listPath, to }, run.replaced)) unsafe.add(key);
     return written;
   };
 
@@ -179,7 +184,7 @@ export async function writeListedArchive(
     );
     const exported = { path, manifest };
     logDone(deps, exported);
-    return exported;
+    return { ...exported, unsafe: unsafe.size };
   } catch (error) {
     await staging.undo(join(backupDir, name), options.beforeNaming).catch(() => undefined);
     throw error;

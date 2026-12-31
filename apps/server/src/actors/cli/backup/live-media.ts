@@ -1,7 +1,9 @@
 import { lstat, readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { isStorageKey } from '@kronaut/media';
+import type { Logger } from 'pino';
 import { isErrno } from './disk-names.ts';
+import { describeError } from './schedule.ts';
 
 const SHARD = /^[0-9a-f]{2}$/;
 
@@ -10,22 +12,33 @@ export interface FileState {
   readonly mtimeMs: number;
 }
 
-async function readdirOrEmpty(path: string) {
+// It costs the whole backup, so the log says which file to repair.
+export function logUnreadable(logger: Logger, key: string): (error: unknown) => never {
+  return (error) => {
+    logger.error({ key, error: describeError(error) }, 'cannot back up a stored media file');
+    throw error;
+  };
+}
+
+async function readdirOrEmpty(path: string, logger: Logger) {
   try {
     return await readdir(path, { withFileTypes: true });
   } catch (error) {
     if (isErrno(error, 'ENOENT')) return [];
+    logger.error(
+      { dir: basename(path), error: describeError(error) },
+      'cannot list the stored media files',
+    );
     throw error;
   }
 }
 
-export async function listMedia(mediaDir: string): Promise<string[]> {
+export async function listMedia(mediaDir: string, logger: Logger): Promise<string[]> {
   const keys: string[] = [];
-  for (const shard of await readdirOrEmpty(mediaDir)) {
+  for (const shard of await readdirOrEmpty(mediaDir, logger)) {
     if (!shard.isDirectory() || !SHARD.test(shard.name)) continue;
-    for (const entry of await readdirOrEmpty(join(mediaDir, shard.name))) {
+    for (const entry of await readdirOrEmpty(join(mediaDir, shard.name), logger))
       if (isStorageKey(entry.name) && entry.name.startsWith(shard.name)) keys.push(entry.name);
-    }
   }
   return keys.sort();
 }

@@ -15,6 +15,7 @@
 /** @typedef {{}} Archive_Repeats_MediaInputs */
 /** @typedef {{}} Archive_UndecryptableInputs */
 /** @typedef {{}} Archive_UnopenableInputs */
+/** @typedef {{ file: NonNullable<unknown>, count: NonNullable<unknown> }} Backup_Copies_UnsafeInputs */
 /** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
 /** @typedef {{ needed: NonNullable<unknown>, free: NonNullable<unknown> }} Backup_No_RoomInputs */
@@ -207,6 +208,12 @@ export const archive_undecryptable = /** @type {(inputs: Archive_UndecryptableIn
 
 export const archive_unopenable = /** @type {(inputs: Archive_UnopenableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`cannot open the archive file`)
+};
+
+export const backup_copies_unsafe = /** @type {(inputs: Backup_Copies_UnsafeInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`the backup ${i?.file} was made, but the copy of ${i?.count} media file may be damaged or missing. The log names the file; check the disk and the free space in the backup directory`);
+	return /** @type {LocalizedString} */ (`the backup ${i?.file} was made, but the copies of ${i?.count} media files may be damaged or missing. The log names the files; check the disk and the free space in the backup directory`)
 };
 
 export const backup_lock_lost = /** @type {(inputs: Backup_Lock_LostInputs) => LocalizedString} */ () => {

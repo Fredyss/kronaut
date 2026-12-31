@@ -15,6 +15,7 @@
 /** @typedef {{}} Archive_Repeats_MediaInputs */
 /** @typedef {{}} Archive_UndecryptableInputs */
 /** @typedef {{}} Archive_UnopenableInputs */
+/** @typedef {{ file: NonNullable<unknown>, count: NonNullable<unknown> }} Backup_Copies_UnsafeInputs */
 /** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
 /** @typedef {{ needed: NonNullable<unknown>, free: NonNullable<unknown> }} Backup_No_RoomInputs */
@@ -207,6 +208,13 @@ export const archive_undecryptable = /** @type {(inputs: Archive_UndecryptableIn
 
 export const archive_unopenable = /** @type {(inputs: Archive_UnopenableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`soubor archivu nelze otevřít`)
+};
+
+export const backup_copies_unsafe = /** @type {(inputs: Backup_Copies_UnsafeInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`záloha ${i?.file} je hotová, ale kopie ${i?.count} mediálního souboru může být poškozená nebo chybět. Soubor je uvedený v logu; zkontrolujte disk a volné místo ve složce se zálohami`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`záloha ${i?.file} je hotová, ale kopie ${i?.count} mediálních souborů mohou být poškozené nebo chybět. Soubory jsou uvedené v logu; zkontrolujte disk a volné místo ve složce se zálohami`);
+	return /** @type {LocalizedString} */ (`záloha ${i?.file} je hotová, ale kopie ${i?.count} mediálních souborů mohou být poškozené nebo chybět. Soubory jsou uvedené v logu; zkontrolujte disk a volné místo ve složce se zálohami`)
 };
 
 export const backup_lock_lost = /** @type {(inputs: Backup_Lock_LostInputs) => LocalizedString} */ () => {

@@ -15,16 +15,20 @@ import { type MediaCopy, type MediaList, readMediaList } from './media-list.ts';
 import { type NightlyOptions, writeListedArchive } from './nightly.ts';
 import { tryRemove } from './removal.ts';
 import { fromFuture, listNameOf, listsNewestFirst, madeAt, planRotation } from './rotation.ts';
-import { type BackupStatus, describeError } from './schedule.ts';
+import { type BackupStatus, describeError, UnsafeBackupError } from './schedule.ts';
 
 const STATUS_FILE = 'last-backup.json';
 
 type Held = () => Promise<void>;
 type RotationDeps = Pick<ExportDeps, 'logger' | 'now'>;
 
-async function readList(deps: RotationDeps, path: string): Promise<MediaList | null> {
+async function readList(
+  deps: RotationDeps,
+  path: string,
+  isWanted: Parameters<typeof readMediaList>[1],
+): Promise<MediaList | null> {
   try {
-    return await readMediaList(path);
+    return await readMediaList(path, isWanted);
   } catch (err) {
     if (isErrno(err, 'ENOENT')) return null;
     deps.logger.warn(
@@ -37,14 +41,17 @@ async function readList(deps: RotationDeps, path: string): Promise<MediaList | n
 
 type Known = Pick<NightlyOptions, 'last' | 'lastRun'>;
 
+// Several hundred thousand files must fit in memory, so of the older lists only what is new in them is kept.
 async function knownCopies(deps: ExportDeps, dir: string): Promise<Known> {
   const known = new Map<string, MediaCopy>();
   let lastRun: Temporal.Instant | null = null;
   for (const name of listsNewestFirst(await listBackupNames(dir), deps.now)) {
-    const list = await readList(deps, join(dir, name));
+    const isNew = (copy: MediaCopy, recipient: string) =>
+      recipient === deps.recipient && !known.has(copy.key);
+    const list = await readList(deps, join(dir, name), isNew);
     if (list?.recipient !== deps.recipient) continue;
     lastRun ??= madeAt(name);
-    for (const [key, copy] of list.copies) if (!known.has(key)) known.set(key, copy);
+    for (const [key, copy] of list.copies) known.set(key, copy);
   }
   return { last: known, lastRun };
 }
@@ -63,9 +70,11 @@ async function neededCopies(
   const needed = new Set<string>();
   const withoutList: string[] = [];
   for (const archive of archives) {
-    const list = await readList(deps, join(dir, listNameOf(archive)));
+    const list = await readList(deps, join(dir, listNameOf(archive)), (copy) => {
+      needed.add(copy.name);
+      return false;
+    });
     if (list === null) withoutList.push(archive);
-    for (const copy of list?.copies.values() ?? []) needed.add(copy.name);
   }
   return { needed, withoutList };
 }
@@ -101,12 +110,17 @@ export interface BackupDeps extends ExportDeps {
 
 // Rotation leaves this file alone: it must outlive every archive that still holds what was deleted.
 async function copyDeletionLog({ deletionLog, logger }: BackupDeps, dir: string): Promise<void> {
-  const added = await copyNewLines(deletionLog, join(dir, DELETIONS_FILE));
-  if (added > 0) logger.info({ added }, 'deletion log copied');
+  try {
+    const added = await copyNewLines(deletionLog, join(dir, DELETIONS_FILE));
+    if (added > 0) logger.info({ added }, 'deletion log copied');
+  } catch (error) {
+    logger.error({ error: describeError(error) }, 'cannot copy the deletion log');
+    throw error;
+  }
 }
 
 async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise<string> {
-  const { path } = await writeListedArchive(deps, {
+  const { path, unsafe } = await writeListedArchive(deps, {
     backupDir: dir,
     ...(await knownCopies(deps, dir)),
     beforeNaming: requireLock,
@@ -117,6 +131,7 @@ async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise
   } catch (err) {
     deps.logger.error({ error: describeError(err) }, 'backup rotation failed');
   }
+  if (unsafe > 0) throw new UnsafeBackupError(basename(path), unsafe);
   return path;
 }
 
@@ -136,11 +151,7 @@ async function lockOut(deps: BackupDeps, dir: string): Promise<SessionLock> {
     return await takeBackupLock(deps.migrationUrl);
   } catch (err) {
     if (err instanceof CommandError) throw err;
-    try {
-      await workWithoutDatabase(deps, dir);
-    } catch (error) {
-      deps.logger.error({ error: describeError(error) }, 'cannot copy the deletion log');
-    }
+    await workWithoutDatabase(deps, dir).catch(() => undefined);
     throw err;
   }
 }

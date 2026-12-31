@@ -1,6 +1,7 @@
+import type { Logger } from 'pino';
 import { CommandError } from '../errors.ts';
 import { gigabytes } from '../format.ts';
-import { listMedia, mediaState } from './live-media.ts';
+import { listMedia, logUnreadable, mediaState } from './live-media.ts';
 import { isIntact } from './media-copies.ts';
 import type { MediaCopy } from './media-list.ts';
 
@@ -14,6 +15,7 @@ export interface RoomNeeds {
   readonly mediaDir: string;
   readonly last: ReadonlyMap<string, MediaCopy>;
   readonly dumpBytes: number;
+  readonly logger: Logger;
 }
 
 // Asked before each copy. The check at the start counted most of them, but not one whose damage shows only when it is
@@ -25,11 +27,11 @@ interface Planned {
   readonly copies: Map<string, number>;
 }
 
-async function planCopies({ backupDir, mediaDir, last }: RoomNeeds): Promise<Planned> {
-  const keys = await listMedia(mediaDir);
+async function planCopies({ backupDir, mediaDir, last, logger }: RoomNeeds): Promise<Planned> {
+  const keys = await listMedia(mediaDir, logger);
   const copies = new Map<string, number>();
   for (const key of keys) {
-    const live = await mediaState(mediaDir, key);
+    const live = await mediaState(mediaDir, key).catch(logUnreadable(logger, key));
     if (live === null) continue;
     const copy = last.get(key);
     const stays = copy?.bytes === live.bytes && (await isIntact(backupDir, copy, false));

@@ -1,13 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { lstat, mkdir, mkdtemp, open, readdir } from 'node:fs/promises';
+import { lstat, mkdtemp, open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import type { MediaStore } from '@kronaut/media';
 import type { Decrypter, Encrypter } from 'age-encryption';
 import type { Logger } from 'pino';
-import { isErrno, isGone, linkFile, moveFile } from './disk-names.ts';
+import { ignoreLateErrors, isErrno, isGone, linkFile, makeDir, moveFile } from './disk-names.ts';
 import { copyName, isCopyName, type MediaCopy } from './media-list.ts';
 import { tryRemove } from './removal.ts';
 import { describeError } from './schedule.ts';
@@ -64,7 +64,7 @@ async function readAll(source: AsyncIterable<Uint8Array>): Promise<Tally> {
 export async function hashMedia(store: MediaStore, key: string): Promise<Buffer | null> {
   const opened = await store.open(key);
   if (opened === null) return null;
-  return (await readAll(opened.stream as AsyncIterable<Uint8Array>)).sha256();
+  return (await readAll(ignoreLateErrors(opened.stream as Readable))).sha256();
 }
 
 export async function unfinishedCopies(backupDir: string): Promise<string[]> {
@@ -83,7 +83,8 @@ export interface MediaListFile {
 
 export interface Staging {
   readonly dir: string;
-  publish(list: MediaListFile, replaced: Replaced): Promise<void>;
+  // The keys whose copy could not be put in the place of another.
+  publish(list: MediaListFile, replaced: Replaced): Promise<string[]>;
   undo(archive: string, requireLock: () => Promise<void>): Promise<void>;
   discard(): Promise<void>;
 }
@@ -91,23 +92,25 @@ export interface Staging {
 // New copies wait here until their archive is whole, so a failed run gives all its space back.
 export async function stageCopies(backupDir: string, logger: Logger): Promise<Staging> {
   const root = copiesDir(backupDir);
-  await mkdir(root, { recursive: true, mode: 0o700 });
+  await makeDir(root);
   const dir = await mkdtemp(join(root, STAGING_PREFIX));
   const placed: string[] = [];
   const place = async (name: string, isNew: boolean): Promise<void> => {
-    await mkdir(shardDir(backupDir, name), { recursive: true, mode: 0o700 });
+    await makeDir(shardDir(backupDir, name));
     if (isNew) placed.push(copyPath(backupDir, name));
     await moveFile(join(dir, `${name}${COPY_SUFFIX}`), copyPath(backupDir, name));
   };
   // The next run reads the copy that stays and tries again, so it must not cost the backup of the database.
-  const replace = async (name: string, key: string, damaged: boolean): Promise<void> => {
+  const replace = async (name: string, key: string, damaged: boolean): Promise<boolean> => {
     try {
       await place(name, false);
       if (damaged) {
         logger.warn({ key }, 'a media copy was damaged or missing and has been made anew');
       }
+      return true;
     } catch (error) {
       logger.error({ key, error: describeError(error) }, 'cannot put a media copy in its place');
+      return false;
     }
   };
   return {
@@ -120,15 +123,17 @@ export async function stageCopies(backupDir: string, logger: Logger): Promise<St
         throw error;
       });
       placed.push(list.to);
+      const failed: string[] = [];
       for (const file of await readdir(dir)) {
         const name = file.slice(0, -COPY_SUFFIX.length);
         const old = replaced.get(name);
         if (old !== undefined) {
-          await replace(name, old.key, old.damaged);
+          if (!(await replace(name, old.key, old.damaged))) failed.push(old.key);
           continue;
         }
         await place(name, true);
       }
+      return failed;
     },
     // A named archive needs all of this, also when the disk reported that naming it failed. And without the lock
     // another run may already count on these copies. It knows them by the list, which goes last.
@@ -156,7 +161,7 @@ export async function copyMedia(
 ): Promise<SealedFile | null> {
   const opened = await store.open(key);
   if (opened === null) return null;
-  const source = opened.stream as Readable;
+  const source = ignoreLateErrors(opened.stream as Readable);
   try {
     const tmpPath = join(stagingDir, randomBytes(16).toString('hex'));
     const plain = tally();
@@ -201,7 +206,10 @@ export async function isIntact(
     const stats = await lstat(path);
     if (!stats.isFile() || stats.size !== copy.sealedBytes) return false;
     if (!readWhole) return true;
-    return (await readAll(createReadStream(path))).sha256().toString('hex') === copy.sealedSha256;
+    return (
+      (await readAll(ignoreLateErrors(createReadStream(path)))).sha256().toString('hex') ===
+      copy.sealedSha256
+    );
   } catch {
     return false;
   }
@@ -272,7 +280,7 @@ export async function* openCopy(
     yield* counted(plain, seen);
     if (copyName(recipient, copy.key, seen.sha256()) !== copy.name) throw new DamagedCopyError();
   } finally {
-    await handle.close();
+    await handle.close().catch(() => undefined);
   }
 }
 

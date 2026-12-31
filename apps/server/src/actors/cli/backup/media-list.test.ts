@@ -55,6 +55,22 @@ describe('media list', () => {
     for (const text of damaged) await expect(parse(text)).rejects.toThrow('is damaged');
   });
 
+  it('refuses a list that is not sorted, so it finds a repeated key without keeping them all', async () => {
+    await expect(parse(await format([copy('b'), copy('a')]))).rejects.toThrow('is damaged');
+    await expect(parse(await format([copy('a'), copy('a')]))).rejects.toThrow('is damaged');
+  });
+
+  it('keeps only the copies it is asked for, and still checks the others', async () => {
+    const text = await format([copy('a'), copy('b')]);
+    const seen: string[] = [];
+    const list = await parseMediaList(each([text]), ({ key }, recipient) => {
+      seen.push(recipient);
+      return key.startsWith('b');
+    });
+    expect(list.copies).toEqual(new Map([[copy('b').key, copy('b')]]));
+    expect(seen).toEqual([RECIPIENT, RECIPIENT]);
+  });
+
   it('names a copy after the backup key, the storage key and the content', () => {
     const hash = Buffer.alloc(32, 1);
     const names = [

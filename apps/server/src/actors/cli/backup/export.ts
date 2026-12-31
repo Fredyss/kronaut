@@ -1,12 +1,13 @@
 import type { Readable } from 'node:stream';
 import { toDate } from '@kronaut/core';
-import { createLocalStore } from '@kronaut/media';
+import { createLocalStore, type MediaStore } from '@kronaut/media';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { DUMP_NAME, MANIFEST_NAME, MEDIA_PREFIX } from './archive.ts';
 import { type AddEntry, createArchiveFile, writeSealedTar } from './archive-file.ts';
+import { ignoreLateErrors } from './disk-names.ts';
 import { dumpDatabase, type Snapshot } from './dump.ts';
-import { listMedia } from './live-media.ts';
+import { listMedia, logUnreadable } from './live-media.ts';
 import { FULL_FORMAT, type Manifest, type MediaCounts } from './manifest.ts';
 import { type PgTools, requireMajor } from './pg-tools.ts';
 import { backupEncrypter } from './seal.ts';
@@ -47,26 +48,33 @@ export async function addManifest(
   return manifest;
 }
 
-async function addMedia(add: AddEntry, mediaDir: string): Promise<MediaCounts> {
+// The size, or null for a file that is gone.
+async function addFile(add: AddEntry, store: MediaStore, key: string): Promise<number | null> {
+  const opened = await store.open(key);
+  if (opened === null) return null;
+  const stream = ignoreLateErrors(opened.stream as Readable);
+  try {
+    await add(`${MEDIA_PREFIX}${key}`, opened.size, () => stream as AsyncIterable<Uint8Array>);
+  } finally {
+    stream.destroy();
+  }
+  return opened.size;
+}
+
+async function addMedia(
+  add: AddEntry,
+  { mediaDir, logger }: Pick<ExportDeps, 'mediaDir' | 'logger'>,
+): Promise<MediaCounts> {
   const store = createLocalStore(mediaDir);
   const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
-  for (const key of await listMedia(mediaDir)) {
-    const opened = await store.open(key);
-    if (opened === null) {
+  for (const key of await listMedia(mediaDir, logger)) {
+    const size = await addFile(add, store, key).catch(logUnreadable(logger, key));
+    if (size === null) {
       media.skipped += 1;
       continue;
     }
-    try {
-      await add(
-        `${MEDIA_PREFIX}${key}`,
-        opened.size,
-        () => opened.stream as AsyncIterable<Uint8Array>,
-      );
-    } finally {
-      (opened.stream as Readable).destroy();
-    }
     media.files += 1;
-    media.bytes += opened.size;
+    media.bytes += size;
   }
   return media;
 }
@@ -85,7 +93,7 @@ export async function exportArchive(deps: ExportDeps, out: string): Promise<Expo
       const { snapshot, dump } = await dumpDatabase(deps, `${workDir}/${DUMP_NAME}`);
       return await writeSealedTar(handle, encrypter, toDate(deps.now), async (add) => {
         await add(DUMP_NAME, dump.size, () => dump.read());
-        const media = await addMedia(add, deps.mediaDir);
+        const media = await addMedia(add, deps);
         return await addManifest(add, deps.now, snapshot, { format: FULL_FORMAT, media });
       });
     },

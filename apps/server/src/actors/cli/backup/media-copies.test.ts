@@ -1,9 +1,22 @@
-import { link, lstat, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import {
+  link,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import type { MediaStore } from '@kronaut/media';
+import { Encrypter } from 'age-encryption';
 import { pino } from 'pino';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasCopy, stageCopies } from './media-copies.ts';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { copyMedia, hasCopy, stageCopies } from './media-copies.ts';
 
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
@@ -11,6 +24,7 @@ vi.mock('node:fs/promises', async (original) => {
     ...real,
     link: vi.fn(real.link),
     lstat: vi.fn(real.lstat),
+    mkdir: vi.fn(real.mkdir),
     rename: vi.fn(real.rename),
   };
 });
@@ -151,6 +165,37 @@ describe('stageCopies', () => {
     });
     const { published } = await publishOne();
     await expect(published).rejects.toThrow('EIO');
+  });
+
+  it('makes the folder of a copy, also when the disk reports a failure for it', async () => {
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    vi.mocked(mkdir).mockImplementation(async (path, options) => {
+      await real.mkdir(path, options);
+      throw failure();
+    });
+    onTestFinished(() => void vi.mocked(mkdir).mockImplementation(real.mkdir));
+    const { published } = await publishOne();
+    await published;
+    expect(await files()).toContain(`${FIRST}.age`);
+  });
+
+  it('gives the reason when a folder cannot be made', async () => {
+    await rm(join(dir, 'media-copies'), { recursive: true, force: true });
+    await symlink(join(dir, 'nowhere/at all'), join(dir, 'media-copies'));
+    await expect(stageCopies(dir, pino({ level: 'silent' }))).rejects.toThrow('EEXIST');
+  });
+
+  it('does not end the process when a stored file cannot be closed', async () => {
+    const late = (async function* () {
+      yield Buffer.from('x');
+    })();
+    const stream = Readable.from(late);
+    stream._destroy = (_error, done) => done(failure());
+    const store = { open: async () => ({ size: 1, stream }) } as unknown as MediaStore;
+    const target = { stagingDir: join(dir, 'gone'), recipient: '', encrypter: new Encrypter() };
+    await expect(copyMedia(target, store, 'a')).rejects.toThrow('ENOENT');
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(stream.destroyed).toBe(true);
   });
 
   it('never takes a copy for missing that it cannot look at', async () => {

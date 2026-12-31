@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { UsageError } from '../errors.ts';
+import { CommandError, UsageError } from '../errors.ts';
 import { needsCatchUp } from './rotation.ts';
 
 const DEFAULT_TIME = '03:30';
@@ -35,6 +35,16 @@ export interface ScheduleDeps {
   readonly runBackup: (recipient: string) => Promise<string>;
   readonly writeStatus: (status: BackupStatus) => Promise<void>;
   readonly logger: Logger;
+}
+
+// The archive is made and stays, but some of the copies it lists may be damaged, so the run is not a success.
+export class UnsafeBackupError extends CommandError {
+  readonly file: string;
+
+  constructor(file: string, count: number) {
+    super((m) => m.backup_copies_unsafe({ file, count }));
+    this.file = file;
+  }
 }
 
 type Outcome = 'ok' | 'failed' | 'skipped';
@@ -104,8 +114,9 @@ async function backUp(deps: ScheduleDeps): Promise<{ outcome: Outcome; status: B
     return { outcome: 'ok', status: { ok: true, at: deps.now().toString(), file } };
   } catch (err) {
     const error = describeError(err);
-    deps.logger.error({ error }, 'backup failed');
-    return { outcome: 'failed', status: { ok: false, at: deps.now().toString(), error } };
+    const made = err instanceof UnsafeBackupError ? { file: err.file } : {};
+    deps.logger.error({ ...made, error }, 'backup failed');
+    return { outcome: 'failed', status: { ok: false, at: deps.now().toString(), ...made, error } };
   }
 }
 

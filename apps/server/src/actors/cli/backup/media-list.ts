@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import { isStorageKey } from '@kronaut/media';
 import * as z from 'zod';
 import { ArchiveError } from './archive.ts';
+import { ignoreLateErrors } from './disk-names.ts';
 
 const LIST_FORMAT = 1;
 const LINE_MAX = 4096;
@@ -47,7 +48,7 @@ export function copyName(recipient: string, key: string, sha256: Uint8Array): st
 
 const line = (value: object): string => `${JSON.stringify(value)}\n`;
 
-// The last line counts and hashes the others, because a list that lost a name would let the clean-up remove its copy.
+// Sorted by key. The last line counts and hashes the others, because a list that lost a name would let the clean-up remove its copy.
 export async function* formatMediaList(
   recipient: string,
   copies: AsyncIterable<MediaCopy>,
@@ -90,10 +91,15 @@ function parseLine<T>(schema: z.ZodType<T>, text: string): T | null {
   }
 }
 
-function listReader() {
+// Which copies to keep in memory. The others are only checked.
+type Wanted = (copy: MediaCopy, recipient: string) => boolean;
+
+function listReader(isWanted: Wanted) {
   const copies = new Map<string, MediaCopy>();
   const seen = createHash('sha256');
   let recipient: string | undefined;
+  let files = 0;
+  let lastKey = '';
   let ended = false;
 
   const addBody = (text: string): void => {
@@ -104,8 +110,10 @@ function listReader() {
       return;
     }
     const copy = parseLine(copySchema, text);
-    if (copy === null || copies.has(copy.key)) throw invalid();
-    copies.set(copy.key, copy);
+    if (copy === null || copy.key <= lastKey) throw invalid();
+    lastKey = copy.key;
+    files += 1;
+    if (isWanted(copy, recipient)) copies.set(copy.key, copy);
   };
 
   return {
@@ -116,7 +124,7 @@ function listReader() {
         addBody(text);
         return;
       }
-      if (end.files !== copies.size || end.sha256 !== seen.digest('hex')) throw invalid();
+      if (end.files !== files || end.sha256 !== seen.digest('hex')) throw invalid();
       ended = true;
     },
     finish(): MediaList {
@@ -128,12 +136,13 @@ function listReader() {
 
 export async function parseMediaList(
   source: AsyncIterable<Uint8Array | string>,
+  isWanted: Wanted = () => true,
 ): Promise<MediaList> {
-  const reader = listReader();
+  const reader = listReader(isWanted);
   for await (const text of splitLines(source)) reader.add(text);
   return reader.finish();
 }
 
-export async function readMediaList(path: string): Promise<MediaList> {
-  return await parseMediaList(createReadStream(path));
+export async function readMediaList(path: string, isWanted?: Wanted): Promise<MediaList> {
+  return await parseMediaList(ignoreLateErrors(createReadStream(path)), isWanted);
 }

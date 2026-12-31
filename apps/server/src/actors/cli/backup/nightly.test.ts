@@ -46,6 +46,7 @@ beforeEach(async () => {
   work = await mkdtemp(join(tmpdir(), 'kronaut-nightly-'));
   backupDir = join(work, 'backups');
   mediaDir = join(work, 'media');
+  await mkdir(backupDir);
   identity = await generateIdentity();
   recipient = await identityToRecipient(identity);
   logs = [];
@@ -91,6 +92,7 @@ async function night(day: number, last: Last = new Map(), options: Night = {}) {
     store: createLocalStore(mediaDir),
     hasRoom: async () => room,
     replaced: new Map(),
+    unsafe: new Set<string>(),
     now: START.add({ hours: 24 * day }),
     lastRun: START.add({ hours: 24 * lastRunDay }),
     logger,
@@ -99,10 +101,11 @@ async function night(day: number, last: Last = new Map(), options: Night = {}) {
   if (publish) {
     const from = join(work, randomUUID());
     await writeFile(from, 'list');
-    await staging.publish({ from, to: `${from}.media` }, run.replaced);
+    const failed = await staging.publish({ from, to: `${from}.media` }, run.replaced);
+    for (const key of failed) run.unsafe.add(key);
   }
   await staging.discard();
-  return { copies, counts, replaced: run.replaced };
+  return { copies, counts, replaced: run.replaced, unsafe: run.unsafe };
 }
 
 function only(copies: Last, key = KEY): MediaCopy {
@@ -242,6 +245,7 @@ describe('media copies', () => {
     const full = await night(1, copies, { room: false });
     expect(full.copies).toEqual(new Map([[KEY, { ...only(copies), recheck: true }]]));
     expect(full.counts).toEqual({ files: 1, bytes: 500, skipped: 1 });
+    expect(full.unsafe).toEqual(new Set([KEY, OTHER]));
     expect(logs.map((log) => log.level)).toEqual([50, 50]);
     await night(2, full.copies);
     expect(await content(only(copies))).toEqual(bytes);
@@ -272,8 +276,10 @@ describe('media copies', () => {
     expect(logs).toMatchObject([
       { level: 50, key: KEY, msg: 'cannot put a media copy in its place' },
     ]);
+    expect(second.unsafe).toEqual(new Set([KEY]));
     await rm(path, { recursive: true });
     const third = await night(2, second.copies);
+    expect(third.unsafe.size).toBe(0);
     expect(await opens(sourceFor(identity), only(third.copies))).toBe(true);
     expect(logs.map((log) => log.level)).toEqual([50, 40]);
   });
