@@ -1,6 +1,6 @@
 import type { PostMetric, PostMetrics, ProviderError } from '@kronaut/core';
 import * as z from 'zod';
-import { countOf, wholeOf } from './analytics.ts';
+import { countOf, type ReadAgain, wholeOf } from './analytics.ts';
 import { toProviderFailure } from './failure.ts';
 
 const entry = z.looseObject({
@@ -56,21 +56,32 @@ export async function insightsOrNone(read: () => Promise<Insights>): Promise<Ins
   }
 }
 
-// The basic counts were already read, so a failed insights call must not cost them; a transient one writes nothing, so it can't overwrite earlier values with NULL.
+interface ExtraNames {
+  readonly names: InsightNames;
+  readonly optional?: InsightNames;
+}
+
+// The basic counts were already read, so a failed insights call must not cost them; a transient one writes nothing, so it can't overwrite earlier values with NULL, and asks for another try.
 export async function extraInsights(
   read: (names: InsightNames) => Promise<Insights>,
-  names: InsightNames,
-  optional: InsightNames = {},
+  { names, optional = {} }: ExtraNames,
+  again: ReadAgain,
 ): Promise<PostMetrics> {
   const all = { ...names, ...optional };
   try {
     return insightMetrics(await read(all), all);
   } catch (error) {
     const failure = toProviderFailure(error, 'none').error;
-    if (failure.kind === 'transient') return {};
+    if (failure.kind === 'transient') {
+      again(failure);
+      return {};
+    }
     // Meta refuses the whole request for one metric it doesn't know, so the others are asked for again without the optional ones.
     if (failure.kind === 'permanent' && !noData(failure) && Object.keys(optional).length > 0) {
-      return { ...insightMetrics(undefined, optional), ...(await extraInsights(read, names)) };
+      return {
+        ...insightMetrics(undefined, optional),
+        ...(await extraInsights(read, { names }, again)),
+      };
     }
     if (failure.kind === 'permanent') return insightMetrics(undefined, all);
     throw error;

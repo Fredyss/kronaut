@@ -1,4 +1,4 @@
-import type { BaseContext, PostMetrics } from '@kronaut/core';
+import type { BaseContext, PostMetrics, ProviderError } from '@kronaut/core';
 import * as z from 'zod';
 import { wholeOf } from '../_kit/analytics.ts';
 import { callJson } from '../_kit/call.ts';
@@ -51,23 +51,28 @@ function watchTimes(
   );
 }
 
-// A second API with its own switch in Google Cloud and its own quota: whatever it answers must not cost the counts already read, stop the channel or replace an earlier value.
+interface WatchTimes {
+  readonly byId: ReadonlyMap<string, PostMetrics>;
+  readonly again?: ProviderError;
+}
+
+// A second API with its own switch in Google Cloud and its own quota: whatever it answers must not cost the counts already read, stop the channel or replace an earlier value. Only a passing failure is worth another try.
 export async function readWatchTimes(
   ctx: BaseContext,
   token: string,
   ids: readonly string[],
-): Promise<ReadonlyMap<string, PostMetrics>> {
-  if (ids.length === 0) return new Map();
+): Promise<WatchTimes> {
+  if (ids.length === 0) return { byId: new Map() };
   const init = { headers: { Authorization: `Bearer ${token}` } };
   try {
     const request = { url: reportUrl(ctx, ids), init, schema: report };
-    return watchTimes(await callJson(ctx, 'none', request, failureFromBody), ids);
+    return { byId: watchTimes(await callJson(ctx, 'none', request, failureFromBody), ids) };
   } catch (error) {
     const reason = toProviderFailure(error, 'none').error;
     ctx.logger.warn(
       { reason: reason.kind, ...('detail' in reason ? { detail: reason.detail } : {}) },
       'youtube watch time could not be read; is the YouTube Analytics API enabled?',
     );
-    return new Map();
+    return { byId: new Map(), ...(reason.kind === 'transient' ? { again: reason } : {}) };
   }
 }

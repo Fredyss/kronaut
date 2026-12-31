@@ -57,13 +57,14 @@ function failedRead(error: ProviderError, now: Temporal.Instant): PostRead {
   return { kind: 'failed', outcome: pullFailure(error) };
 }
 
-// A provider may read only part of the batch to stay in its budget; the rest stays due.
+// A provider may read only part of the batch to stay in its budget; the rest stays due. A post with numbers and a passing failure lacks a part of them.
 function readOf(result: AnalyticsResult, remoteId: string, now: Temporal.Instant): PostRead | null {
-  if (Object.hasOwn(result.posts, remoteId)) {
-    return { kind: 'metrics', metrics: valuesOf(result.posts[remoteId] ?? {}) };
-  }
   const failed = result.failed ?? {};
   const error = Object.hasOwn(failed, remoteId) ? failed[remoteId] : undefined;
+  if (Object.hasOwn(result.posts, remoteId)) {
+    const metrics = valuesOf(result.posts[remoteId] ?? {});
+    return { kind: 'metrics', metrics, ...(error?.kind === 'transient' ? { again: true } : {}) };
+  }
   return error === undefined ? null : failedRead(error, now);
 }
 

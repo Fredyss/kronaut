@@ -145,13 +145,10 @@ describe('youtube analytics', () => {
       'its quota is spent',
       { status: 403, json: { error: { errors: [{ reason: 'quotaExceeded' }] } } },
     ],
-    ['the rate limit is hit', { status: 429, json: {} }],
     ['it refuses the token', { status: 401, json: {} }],
     ['it refuses the query', { status: 400, json: {} }],
-    ['it is down', { status: 503, json: {} }],
     ['it answers something else', { json: { nope: true } }],
-    ['the connection breaks', { error: egressError('timeout') }],
-  ])('keeps the counts and writes no watch time when %s', async (_why, answer) => {
+  ])('keeps the counts and asks for no other try when %s', async (_why, answer) => {
     const { result } = await analytics(
       [
         { url: `${STATS}a1`, json: { items: [{ id: 'a1', statistics: { viewCount: '9' } }] } },
@@ -161,6 +158,22 @@ describe('youtube analytics', () => {
     );
     expect(result.posts).toEqual({ a1: { views: 9, likes: null, comments: null } });
     expect(result.failed).toBeUndefined();
+  });
+
+  it.each([
+    ['the rate limit is hit', { status: 429, json: {} }],
+    ['it is down', { status: 503, json: {} }],
+    ['the connection breaks', { error: egressError('timeout') }],
+  ])('keeps the counts and asks for another try when %s', async (_why, answer) => {
+    const { result } = await analytics(
+      [
+        { url: `${STATS}a1`, json: { items: [{ id: 'a1', statistics: { viewCount: '9' } }] } },
+        { url: REPORTS, ...answer },
+      ],
+      ['a1'],
+    );
+    expect(result.posts).toEqual({ a1: { views: 9, likes: null, comments: null } });
+    expect(result.failed).toMatchObject({ a1: { kind: 'transient' } });
   });
 
   it('retries a failed or missing video and refuses an id that is not URL-safe', async () => {
@@ -173,11 +186,13 @@ describe('youtube analytics', () => {
             summary: { failedVideoIds: ['b2'] },
           },
         },
-        { url: REPORTS, status: 503, json: {} },
+        watched(),
       ],
       ['a1', 'b2', 'c3', 'x/../y'],
     );
-    expect(result.posts).toEqual({ a1: { views: null, likes: null, comments: null } });
+    expect(result.posts).toEqual({
+      a1: { views: null, likes: null, comments: null, watch_ms: null, avg_watch_ms: null },
+    });
     expect(result.failed).toEqual({
       b2: { kind: 'transient', detail: 'not_in_response' },
       c3: { kind: 'transient', detail: 'not_in_response' },

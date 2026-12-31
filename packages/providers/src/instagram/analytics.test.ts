@@ -133,12 +133,13 @@ describe('instagram analytics', () => {
     });
     http.assertDone();
     const later = scriptedHttp([counts, refused(100), insights(names, {}, 500)]);
-    const { posts } = await analytics(later, WITH_INSIGHTS, 'reel');
+    const { posts, failed } = await analytics(later, WITH_INSIGHTS, 'reel');
     expect(posts[MEDIA]).toEqual({ likes: 12, comments: 3, avg_watch_ms: null });
+    expect(failed?.[MEDIA]).toMatchObject({ kind: 'transient' });
     const noPermission = scriptedHttp([counts, refused(10)]);
-    expect((await analytics(noPermission, WITH_INSIGHTS, 'reel')).posts[MEDIA]).toMatchObject({
-      views: null,
-    });
+    const without = await analytics(noPermission, WITH_INSIGHTS, 'reel');
+    expect(without.posts[MEDIA]).toMatchObject({ views: null });
+    expect(without.failed).toBeUndefined();
     noPermission.assertDone();
   });
 
@@ -178,7 +179,9 @@ describe('instagram analytics', () => {
       avg_watch_ms: null,
     });
     const down = scriptedHttp([counts, insights('views,reach,shares,reposts,saved', {}, 500)]);
-    expect((await analytics(down, WITH_INSIGHTS)).posts[MEDIA]).toEqual({ likes: 12, comments: 3 });
+    const partial = await analytics(down, WITH_INSIGHTS);
+    expect(partial.posts[MEDIA]).toEqual({ likes: 12, comments: 3 });
+    expect(partial.failed?.[MEDIA]).toMatchObject({ kind: 'transient' });
     const gone = scriptedHttp([{ ...counts, status: 400, json: { error: { code: 100 } } }]);
     expect((await analytics(gone, WITH_INSIGHTS)).failed?.[MEDIA]).toMatchObject({
       kind: 'permanent',

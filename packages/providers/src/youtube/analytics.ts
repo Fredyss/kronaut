@@ -70,8 +70,9 @@ async function readChunk(
       views: countOf(statistics?.viewCount),
       likes: countOf(statistics?.likeCount),
       comments: countOf(statistics?.commentCount),
-      ...watched.get(id),
+      ...watched.byId.get(id),
     });
+    if (watched.again !== undefined) results.fail(id, watched.again);
   }
 }
 
