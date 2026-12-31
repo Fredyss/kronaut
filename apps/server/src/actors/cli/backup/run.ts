@@ -1,7 +1,6 @@
-import { readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { rename, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import type { SessionLock } from '@kronaut/db';
-import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { copyNewLines } from '../../../infrastructure/deletion-log/copy.ts';
 import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
@@ -9,84 +8,16 @@ import { freeBytes } from '../../../infrastructure/disk/free-bytes.ts';
 import { CommandError } from '../errors.ts';
 import { isErrno } from './archive-file.ts';
 import type { ExportDeps } from './export.ts';
+import { clearLeftovers, listBackupNames } from './leftovers.ts';
 import { requireHeld, takeBackupLock } from './lock.ts';
-import { clearUnfinishedCopies, removeCopiesExcept } from './media-copies.ts';
+import { removeCopiesExcept } from './media-copies.ts';
 import { type MediaCopy, type MediaList, readMediaList } from './media-list.ts';
 import { type NightlyOptions, writeListedArchive } from './nightly.ts';
 import { tryRemove } from './removal.ts';
-import {
-  fromFuture,
-  isPartialArchive,
-  listNameOf,
-  listsNewestFirst,
-  madeAt,
-  planRotation,
-} from './rotation.ts';
+import { fromFuture, listNameOf, listsNewestFirst, madeAt, planRotation } from './rotation.ts';
 import { type BackupStatus, describeError } from './schedule.ts';
 
 const STATUS_FILE = 'last-backup.json';
-
-const WORK_DIR = /^\.kronaut-export-/;
-const WORK_DIR_MAX_AGE_MS = 60 * 60 * 1000;
-const CLOSED_WORK_DIR_MAX_AGE_MS = 24 * WORK_DIR_MAX_AGE_MS;
-const PARTIAL_SUFFIX = '.partial';
-
-type Fresh = (mtimeMs: number) => boolean;
-
-export async function listBackupNames(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  return entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
-}
-
-async function lastChangeMs(path: string): Promise<number> {
-  const names = await readdir(path);
-  const paths = [path, ...names.map((name) => join(path, name))];
-  const times = await Promise.all(paths.map(async (entry) => (await stat(entry)).mtimeMs));
-  return Math.max(...times);
-}
-
-async function exportWriting(
-  dir: string,
-  names: readonly string[],
-  isFresh: Fresh,
-): Promise<boolean> {
-  for (const name of names) {
-    if (name.endsWith(PARTIAL_SUFFIX) && isFresh((await stat(join(dir, name))).mtimeMs))
-      return true;
-  }
-  return false;
-}
-
-async function removeIfStale(path: string, isFresh: Fresh, logger: Logger): Promise<void> {
-  try {
-    if (isFresh(await lastChangeMs(path))) return;
-    await rm(path, { recursive: true, force: true });
-    logger.warn({ dir: basename(path) }, 'removed the work dir of an interrupted backup');
-  } catch (err) {
-    logger.error({ dir: basename(path), error: describeError(err) }, 'cannot remove a work dir');
-  }
-}
-
-// an export killed before its cleanup leaves a plaintext pg_dump in its work dir
-export async function removeStaleWorkDirs(
-  dir: string,
-  now: Temporal.Instant,
-  logger: Logger,
-): Promise<void> {
-  const isFresh: Fresh = (mtimeMs) => now.epochMilliseconds - mtimeMs < WORK_DIR_MAX_AGE_MS;
-  try {
-    const entries = await readdir(dir, { withFileTypes: true });
-    const files = entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
-    if (await exportWriting(dir, files, isFresh)) return;
-    for (const entry of entries) {
-      if (entry.isDirectory() && WORK_DIR.test(entry.name)) {
-        await removeIfStale(join(dir, entry.name), isFresh, logger);
-      }
-    }
-  } catch (err) {
-    logger.error({ error: describeError(err) }, 'cannot clean up interrupted backups');
-  }
-}
 
 type Held = () => Promise<void>;
 type RotationDeps = Pick<ExportDeps, 'logger' | 'now'>;
@@ -139,37 +70,6 @@ async function neededCopies(
   return { needed, withoutList };
 }
 
-// One of another user can't be looked into. Then only its own date is known, which stands still during a dump.
-async function isInUse(workDir: string, now: Temporal.Instant): Promise<boolean> {
-  const age = (mtimeMs: number) => now.epochMilliseconds - mtimeMs;
-  try {
-    return age(await lastChangeMs(workDir)) < WORK_DIR_MAX_AGE_MS;
-  } catch {
-    const found = await stat(workDir).catch(() => null);
-    return found !== null && age(found.mtimeMs) < CLOSED_WORK_DIR_MAX_AGE_MS;
-  }
-}
-
-// Whoever holds the lock knows that no backup is writing, but an export may be. While it dumps the database only its
-// work dir changes.
-async function removeDeadPartials(
-  dir: string,
-  now: Temporal.Instant,
-  logger: Logger,
-): Promise<void> {
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || !WORK_DIR.test(entry.name)) continue;
-    if (await isInUse(join(dir, entry.name), now)) return;
-  }
-  for (const name of await listBackupNames(dir)) {
-    if (!isPartialArchive(name)) continue;
-    const found = await stat(join(dir, name)).catch(() => null);
-    if (found !== null && now.epochMilliseconds - found.mtimeMs >= WORK_DIR_MAX_AGE_MS) {
-      await tryRemove(join(dir, name), logger);
-    }
-  }
-}
-
 export async function rotate(deps: RotationDeps, dir: string, requireLock: Held): Promise<void> {
   const { keep, remove } = planRotation(await listBackupNames(dir));
   await requireLock();
@@ -205,26 +105,7 @@ async function copyDeletionLog({ deletionLog, logger }: BackupDeps, dir: string)
   if (added > 0) logger.info({ added }, 'deletion log copied');
 }
 
-export async function clearLeftovers(
-  dir: string,
-  now: Temporal.Instant,
-  logger: Logger,
-): Promise<void> {
-  const steps = [
-    () => clearUnfinishedCopies(dir, logger),
-    () => removeDeadPartials(dir, now, logger),
-  ];
-  for (const clear of steps) {
-    try {
-      await clear();
-    } catch (err) {
-      logger.error({ error: describeError(err) }, 'cannot clean up interrupted backups');
-    }
-  }
-}
-
 async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise<string> {
-  await clearLeftovers(dir, deps.now, deps.logger);
   const { path } = await writeListedArchive(deps, {
     backupDir: dir,
     ...(await knownCopies(deps, dir)),
@@ -239,8 +120,13 @@ async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise
   return path;
 }
 
-async function workWithoutDatabase(deps: BackupDeps, dir: string): Promise<void> {
-  await removeStaleWorkDirs(dir, deps.now, deps.logger);
+// Room first: on a full disk the deletion log doesn't fit until the leftovers are gone.
+async function workWithoutDatabase(
+  deps: BackupDeps,
+  dir: string,
+  holdsLock: boolean,
+): Promise<void> {
+  await clearLeftovers(dir, { now: deps.now, logger: deps.logger, holdsLock });
   await copyDeletionLog(deps, dir);
 }
 
@@ -249,7 +135,12 @@ async function lockOut(deps: BackupDeps, dir: string): Promise<SessionLock> {
   try {
     return await takeBackupLock(deps.migrationUrl);
   } catch (err) {
-    if (!(err instanceof CommandError)) await workWithoutDatabase(deps, dir);
+    if (err instanceof CommandError) throw err;
+    try {
+      await workWithoutDatabase(deps, dir, false);
+    } catch (error) {
+      deps.logger.error({ error: describeError(error) }, 'cannot copy the deletion log');
+    }
     throw err;
   }
 }
@@ -258,7 +149,7 @@ export async function runBackup(deps: BackupDeps, to: string): Promise<string> {
   const dir = resolve(to);
   const lock = await lockOut(deps, dir);
   try {
-    await workWithoutDatabase(deps, dir);
+    await workWithoutDatabase(deps, dir, true);
     return await backUp(deps, dir, () => requireHeld(lock));
   } finally {
     await lock.release();

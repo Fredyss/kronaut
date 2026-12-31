@@ -69,6 +69,21 @@ async function instanceState(db: Database) {
 }
 
 describe('kronaut backup run', () => {
+  it('clears leftovers before it copies the deletion log, which a full disk refuses', async () => {
+    const dir = await mkdtemp(join(work, 'full-'));
+    const unfinished = join(dir, 'media-copies', '.new-a');
+    await mkdir(unfinished, { recursive: true });
+    await mkdir(join(dir, DELETIONS_FILE));
+    const deletionLog = join(dir, 'live.jsonl');
+    await writeFile(deletionLog, '{"a":1}\n');
+    const recipient = await identityToRecipient(await generateIdentity());
+    const deps = { migrationUrl: test.ownerUrl, recipient, mediaDir: join(dir, 'none'), pg };
+    await expect(runBackup({ ...deps, deletionLog, now: NOW, logger }, dir)).rejects.toThrow(
+      'EISDIR',
+    );
+    expect(await readdir(join(dir, 'media-copies'))).toEqual([]);
+  });
+
   it('writes a rotated archive that restores through quarantine to release', async () => {
     const sourceId = randomUUID();
     const app = createDatabase({ connectionString: test.appUrl });

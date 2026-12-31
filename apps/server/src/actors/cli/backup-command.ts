@@ -6,14 +6,9 @@ import { envValue, requireEnv } from '../../base/config/env.ts';
 import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { exportArchive } from './backup/export.ts';
 import { importArchive } from './backup/import.ts';
+import { clearLeftovers, listBackupNames } from './backup/leftovers.ts';
 import { spawnPgTools } from './backup/pg-tools.ts';
-import {
-  type BackupDeps,
-  listBackupNames,
-  removeStaleWorkDirs,
-  runBackup,
-  writeStatus,
-} from './backup/run.ts';
+import { type BackupDeps, runBackup, writeStatus } from './backup/run.ts';
 import { parseDailyTime, runSchedule } from './backup/schedule.ts';
 import { dataDir, keyring, messages, stderrLogger } from './context.ts';
 import { UsageError } from './errors.ts';
@@ -114,7 +109,12 @@ async function scheduleCommand(dir: string): Promise<void> {
         now: () => Temporal.Now.instant(),
         sleep,
         listNames: () => listBackupNames(dir),
-        cleanup: () => removeStaleWorkDirs(resolve(dir), Temporal.Now.instant(), stderrLogger),
+        cleanup: () =>
+          clearLeftovers(resolve(dir), {
+            now: Temporal.Now.instant(),
+            logger: stderrLogger,
+            holdsLock: false,
+          }),
         recipient: () => envValue(process.env, 'KRONAUT_BACKUP_RECIPIENT'),
         runBackup: (recipient) => runBackup(exportDeps(recipient), dir),
         writeStatus: (status) => writeStatus(dir, status),

@@ -67,11 +67,14 @@ export async function hashMedia(store: MediaStore, key: string): Promise<Buffer 
   return (await readAll(opened.stream as AsyncIterable<Uint8Array>)).sha256();
 }
 
-export async function clearUnfinishedCopies(backupDir: string, logger: Logger): Promise<void> {
+export async function unfinishedCopies(backupDir: string): Promise<string[]> {
   const root = copiesDir(backupDir);
-  for (const name of await readdir(root).catch(ignoreMissing)) {
-    if (name.startsWith(STAGING_PREFIX)) await tryRemove(join(root, name), logger);
-  }
+  const names = await readdir(root).catch(ignoreMissing);
+  return names.filter((name) => name.startsWith(STAGING_PREFIX)).map((name) => join(root, name));
+}
+
+export async function clearUnfinishedCopies(backupDir: string, logger: Logger): Promise<void> {
+  for (const dir of await unfinishedCopies(backupDir)) await tryRemove(dir, logger);
 }
 
 export interface Staging {
