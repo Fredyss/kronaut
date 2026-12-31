@@ -61,6 +61,6 @@ export function frozenWith(mediaId: string) {
        AND e->>'socialAccountId' = d.social_account_id::text
        AND e->>'publishType' = d.publish_type
        AND v->>'id' = e->>'variantId'
-       AND jsonb_path_exists(v, '$.items[*].media[*] ? (@.assetId == $id)',
+       AND jsonb_path_exists(v, '$.items[*].media[*] ? (@.assetId == $id || @.cover.assetId == $id)',
                              jsonb_build_object('id', ${mediaId}::text)))`;
 }
