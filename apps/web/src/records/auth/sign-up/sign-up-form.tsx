@@ -2,7 +2,7 @@ import { type AuthSignUpData, authSignUp } from '@kronaut/sdk';
 import { Button, Input, Label } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type ComponentProps, type FormEvent, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { errorCode, errorDetails } from '../../../base/api/errors.ts';
 import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
@@ -14,7 +14,6 @@ import { rememberSignUp, signUpOffer } from './sign-up-offer.ts';
 import { cleanName, isName, NAME_MAX_LENGTH } from './workspace-name.ts';
 
 interface Outcomes {
-  onSignedUp?(): void;
   onNameRefused?(): void;
   // Null when the form is sent again.
   onAddressRefused(email: string | null): void;
@@ -34,7 +33,7 @@ function refusesAddress(error: unknown): boolean {
   return errorDetails(error).some(({ code }) => code === 'address_changed');
 }
 
-function useSignUp({ onSignedUp, onNameRefused, onAddressRefused }: Outcomes) {
+export function useSignUp({ onNameRefused, onAddressRefused }: Outcomes) {
   const client = useApiClient();
   const { locale } = useLocale();
   const navigate = useNavigate();
@@ -57,26 +56,25 @@ function useSignUp({ onSignedUp, onNameRefused, onAddressRefused }: Outcomes) {
     onSuccess: async () => {
       queryClient.clear();
       rememberSignUp(queryClient);
-      onSignedUp?.();
       await navigate({ to: '/second-factor', replace: true, state: { hasSignedUp: true } });
     },
   });
 }
 
-interface FieldProps {
+interface FieldProps extends ComponentProps<typeof Input> {
   readonly id: string;
   readonly label: string;
   readonly hint?: string;
-  readonly input: ReactNode;
 }
 
-function Field({ id, label, hint, input }: FieldProps) {
+function Field({ id, label, hint, ...input }: FieldProps) {
+  const hintId = hint && `${id}-hint`;
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
-      {input}
-      {hint === undefined ? null : (
-        <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+      <Input id={id} aria-describedby={hintId} required {...input} />
+      {hint && (
+        <p id={hintId} className="text-muted-foreground text-xs">
           {hint}
         </p>
       )}
@@ -85,7 +83,7 @@ function Field({ id, label, hint, input }: FieldProps) {
 }
 
 interface WorkspaceStepProps {
-  readonly name: string;
+  readonly name: string | undefined;
   readonly isRefused: boolean;
   onNamed(name: string): void;
 }
@@ -100,42 +98,35 @@ export function WorkspaceStep({ name, isRefused, onNamed }: WorkspaceStepProps) 
   };
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
-      {isBad ? (
+      {isBad && (
         <p role="alert" className="text-destructive text-sm">
           {m.sign_up_workspace_refused({ max: NAME_MAX_LENGTH })}
         </p>
-      ) : null}
+      )}
       <Field
         id="sign-up-workspace"
         label={m.sign_up_workspace()}
         hint={m.sign_up_workspace_hint()}
-        input={
-          <Input
-            id="sign-up-workspace"
-            name="workspace"
-            defaultValue={name}
-            maxLength={NAME_MAX_LENGTH}
-            autoComplete="organization"
-            aria-describedby="sign-up-workspace-hint"
-            required
-          />
-        }
+        name="workspace"
+        defaultValue={name}
+        maxLength={NAME_MAX_LENGTH}
+        autoComplete="organization"
       />
       <Button type="submit">{m.sign_up_continue()}</Button>
     </form>
   );
 }
 
-interface PasswordStepProps extends Outcomes {
+interface PasswordStepProps {
   readonly email: string;
   // Null when the account is there already and only needs its password.
   readonly workspace: string | null;
+  readonly signUp: ReturnType<typeof useSignUp>;
   onBack?(): void;
 }
 
-export function PasswordStep({ email, workspace, onBack, ...outcomes }: PasswordStepProps) {
+export function PasswordStep({ email, workspace, signUp, onBack }: PasswordStepProps) {
   const [problem, setProblem] = useState<string | null>(null);
-  const signUp = useSignUp(outcomes);
   const label = workspace === null ? m.sign_up_set_password() : m.sign_up_submit();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -148,12 +139,15 @@ export function PasswordStep({ email, workspace, onBack, ...outcomes }: Password
     if (found === null)
       signUp.mutate({ email, password, ...(workspace === null ? {} : { workspace }) });
   };
-  // The page itself says that the address changed, also when another form comes with the new one.
-  const isTold = refusesAddress(signUp.error) && signUp.variables?.email !== email;
+  // The page itself says that the address changed, also when another form comes with the new one. The first step says that
+  // the name was refused.
+  const isTold =
+    refusesName(signUp.error) ||
+    (refusesAddress(signUp.error) && signUp.variables?.email !== email);
   const message = problem ?? (signUp.error === null || isTold ? null : refusal(signUp.error));
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
-      {message === null ? null : (
+      {message && (
         <p role="alert" className="text-destructive text-sm">
           {message}
         </p>
@@ -163,29 +157,16 @@ export function PasswordStep({ email, workspace, onBack, ...outcomes }: Password
         id="sign-up-password"
         label={m.sign_up_password()}
         hint={passwordHint()}
-        input={
-          <Input
-            id="sign-up-password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            aria-describedby="sign-up-password-hint"
-            required
-          />
-        }
+        name="password"
+        type="password"
+        autoComplete="new-password"
       />
       <Field
         id="sign-up-confirm"
         label={m.sign_up_confirm()}
-        input={
-          <Input
-            id="sign-up-confirm"
-            name="confirm"
-            type="password"
-            autoComplete="new-password"
-            required
-          />
-        }
+        name="confirm"
+        type="password"
+        autoComplete="new-password"
       />
       <Button type="submit" disabled={signUp.isPending}>
         {signUp.isPending && workspace !== null ? m.sign_up_submitting() : label}

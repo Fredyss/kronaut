@@ -12,7 +12,7 @@ import { usePageState } from '../../../base/ui/use-page-state.ts';
 import { m } from '../../../i18n/account.ts';
 import { AuthLayout } from '../auth-layout.tsx';
 import { rememberAccountHere } from './has-account.ts';
-import { PasswordStep, WorkspaceStep } from './sign-up-form.tsx';
+import { PasswordStep, useSignUp, WorkspaceStep } from './sign-up-form.tsx';
 import { signUpOffer } from './sign-up-offer.ts';
 
 const route = getRouteApi('/sign-up');
@@ -35,13 +35,11 @@ function Screen({ title, step, text, children }: ScreenProps) {
   return (
     <Card>
       <CardHeader>
-        {step === undefined ? null : <p className="text-muted-foreground text-xs">{step}</p>}
+        {step && <p className="text-muted-foreground text-xs">{step}</p>}
         <CardTitle>
           <h1>{title}</h1>
         </CardTitle>
-        {text === undefined ? null : (
-          <CardDescription className="wrap-anywhere">{text}</CardDescription>
-        )}
+        {text && <CardDescription className="wrap-anywhere">{text}</CardDescription>}
       </CardHeader>
       <CardContent className="flex flex-col gap-5">{children}</CardContent>
     </Card>
@@ -68,18 +66,19 @@ function useSteps() {
   const router = useRouter();
   const navigate = useNavigate();
   const named = usePageState('/sign-up').workspaceName;
-  const [typed, setTyped] = useState(named ?? '');
+  const [typed, setTyped] = useState(named);
   const [isRefused, setIsRefused] = useState(false);
   const name = (workspace: string) => {
     setTyped(workspace);
     setIsRefused(false);
     void navigate({ to: '/sign-up', search: true, state: { workspaceName: workspace } });
   };
+  const back = () => router.history.back();
   const refuse = () => {
     setIsRefused(true);
-    router.history.back();
+    if (named !== undefined) back();
   };
-  return { named, typed, isRefused, name, refuse, back: () => router.history.back() };
+  return { named, typed, isRefused, name, refuse, back };
 }
 
 interface NewPersonProps {
@@ -89,7 +88,7 @@ interface NewPersonProps {
 
 function NewPerson({ email, onAddressRefused }: NewPersonProps) {
   const { named, typed, isRefused, name, refuse, back } = useSteps();
-  const [isDone, setIsDone] = useState(false);
+  const signUp = useSignUp({ onNameRefused: refuse, onAddressRefused });
   const isNamed = named !== undefined;
   const page = useRef<HTMLDivElement>(null);
   const shown = useRef(isNamed);
@@ -99,7 +98,7 @@ function NewPerson({ email, onAddressRefused }: NewPersonProps) {
     page.current?.querySelector<HTMLInputElement>('input:not([hidden])')?.focus();
   }, [isNamed]);
   // Someone can go back while the account is being made or the next page loads.
-  if (isDone && !isNamed) return <LoadState failed={false} />;
+  if (!isNamed && (signUp.isPending || signUp.isSuccess)) return <LoadState failed={false} />;
   const step = m.sign_up_step({ step: isNamed ? 2 : 1, of: 2 });
   return (
     <div ref={page}>
@@ -112,10 +111,11 @@ function NewPerson({ email, onAddressRefused }: NewPersonProps) {
           <PasswordStep
             email={email}
             workspace={named}
-            onSignedUp={() => setIsDone(true)}
-            onNameRefused={refuse}
-            onAddressRefused={onAddressRefused}
-            onBack={back}
+            signUp={signUp}
+            onBack={() => {
+              signUp.reset();
+              back();
+            }}
           />
         </Screen>
       ) : (
@@ -126,6 +126,11 @@ function NewPerson({ email, onAddressRefused }: NewPersonProps) {
       )}
     </div>
   );
+}
+
+function NewPassword({ email, onAddressRefused }: NewPersonProps) {
+  const signUp = useSignUp({ onAddressRefused });
+  return <PasswordStep email={email} workspace={null} signUp={signUp} />;
 }
 
 interface OfferedProps {
@@ -142,7 +147,7 @@ function Offered({ offer, error, onAddressRefused }: OfferedProps) {
     const { email } = offer;
     return (
       <Screen title={m.sign_up_title()} text={m.sign_up_ready_for({ email })}>
-        <PasswordStep email={email} workspace={null} onAddressRefused={onAddressRefused} />
+        <NewPassword email={email} onAddressRefused={onAddressRefused} />
         <ToSignIn label={m.sign_up_other_account()} />
       </Screen>
     );

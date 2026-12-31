@@ -40,6 +40,7 @@ interface Server {
   readonly after?: State;
   readonly offer?: Promise<void>;
   readonly signedIn?: Promise<void>;
+  readonly saved?: Promise<void>;
   readonly emailAfter?: string;
 }
 
@@ -54,7 +55,8 @@ function refusal(code: string, status: number, details?: readonly object[]): () 
 }
 
 function open(path: string, server: Server = {}) {
-  const { state = 'new', answer, after = state, offer, signedIn, emailAfter = EMAIL } = server;
+  const { state = 'new', answer, after = state, offer, signedIn, saved } = server;
+  const { emailAfter = EMAIL } = server;
   const sent: unknown[] = [];
   let now = state;
   const client = createApiClient({
@@ -73,6 +75,7 @@ function open(path: string, server: Server = {}) {
         return offered(now, sent.length === 0 ? EMAIL : emailAfter);
       }
       sent.push(await request.json());
+      await saved;
       now = after;
       return answer?.() ?? new Response(null, { status: 204 });
     },
@@ -293,6 +296,61 @@ describe('making an account', () => {
     await screen.findByRole('heading', { name: 'Your account is ready' });
     expect(sent).toHaveLength(1);
   });
+
+  async function leaveWhileSaving(answer?: () => Response) {
+    const late = Promise.withResolvers<void>();
+    const opened = open('/', { saved: late.promise, ...(answer === undefined ? {} : { answer }) });
+    await nameWorkspace();
+    await choosePassword();
+    await screen.findByRole('button', { name: 'Creating your account…' });
+    act(() => opened.router.history.back());
+    await screen.findByText('Loading…');
+    return { ...opened, late };
+  }
+
+  it('shows the same attempt when going back and forward while the account is being made', async () => {
+    const { router, sent, late } = await leaveWhileSaving();
+    expect(screen.queryByLabelText('Name your workspace')).toBeNull();
+    act(() => router.history.forward());
+    const button = await screen.findByRole('button', { name: 'Creating your account…' });
+    expect(button.hasAttribute('disabled')).toBe(true);
+    late.resolve();
+    await screen.findByRole('heading', { name: 'Your account is ready' });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('stays on the first step when the name is refused after going back', async () => {
+    const answer = refusal('validation_failed', 400, [{ path: 'workspace', code: 'too_big' }]);
+    const { router, late } = await leaveWhileSaving(answer);
+    late.resolve();
+    expect((await screen.findByRole('alert')).textContent).toBe(NAME_PROBLEM);
+    expect(router.state.location.pathname).toBe('/sign-up');
+    await nameWorkspace('Ada');
+    await screen.findByLabelText('Password');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says on the password step why an attempt failed after going back', async () => {
+    const { late } = await leaveWhileSaving(refusal('internal', 500));
+    late.resolve();
+    await nameWorkspace();
+    await screen.findByLabelText('Password');
+    expect(screen.getByRole('alert')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await nameWorkspace();
+    await screen.findByLabelText('Password');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each(['/sign-up/', '/Sign-Up'])(
+    'goes back to the first step when opened as %s',
+    async (path) => {
+      open(path);
+      await nameWorkspace();
+      fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
+      await screen.findByLabelText('Name your workspace');
+    },
+  );
 
   it('says so when the next page fails to load, and offers to load it again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

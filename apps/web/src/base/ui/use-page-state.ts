@@ -6,6 +6,8 @@ import { useState } from 'react';
 export function usePageState(path: string): HistoryState {
   const location = useLocation();
   const [own, setOwn] = useState(location);
-  if (location !== own && location.pathname === path) setOwn(location);
+  // The router takes /Page/ for /page too.
+  const isOwn = location.pathname.toLowerCase().replace(/\/$/, '') === path;
+  if (location !== own && isOwn) setOwn(location);
   return own.state;
 }
