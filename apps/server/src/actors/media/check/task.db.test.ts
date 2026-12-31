@@ -66,7 +66,12 @@ const runs = () =>
 
 const workOn = (taskList: TaskList) =>
   withPool(test.appUrl, (pgPool) => runOnce({ pgPool, logger: SILENT_JOB_LOGGER, taskList }));
-const work = (task: Task) => workOn({ [CRON_TASKS.mediaCheck]: task });
+
+// runOnce ends while its last job still holds the queue, and leaves the jobs behind that one.
+async function work(task: Task): Promise<void> {
+  do await workOn({ [CRON_TASKS.mediaCheck]: task });
+  while ((await waiting()).some((job) => job.attempts < job.max_attempts));
+}
 
 async function uploadAgain({ bytes }: Kept) {
   const { db, store, staging } = s.deps;
