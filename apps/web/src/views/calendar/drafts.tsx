@@ -4,7 +4,7 @@ import { m as calendarText } from '../../i18n/calendar.ts';
 import { editableBy } from '../../records/posts/permissions.ts';
 import type { PostSummary } from '../../records/posts/queries.ts';
 import { postText } from './entry/entries.ts';
-import { Photo, StateDot, WAITING_TEXT } from './entry/parts.tsx';
+import { GoneNote, Photo, StateDot, WAITING_TEXT } from './entry/parts.tsx';
 import { askLabel } from './entry/state.ts';
 import { PostCheck, useSelectable } from './selection.tsx';
 
@@ -94,6 +94,7 @@ function DraftRow({
           {calendarText.calendar_draft_updated({
             when: formats.stamp.format(new Date(post.updatedAt)),
           })}
+          <GoneNote post={post} />
         </span>
       </span>
     </div>

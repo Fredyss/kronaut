@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
+import { gone } from '../../../records/media/original.ts';
 import type { PostSummary } from '../../../records/posts/queries.ts';
 import { Duration, PlayMark } from '../stage/marks.tsx';
 
@@ -23,7 +24,7 @@ export function QueueThumb({ item }: { readonly item: PostSummary }) {
           onError={() => setBroken(cover.url)}
         />
       )}
-      {cover?.kind === 'video' ? (
+      {cover?.kind === 'video' && gone(cover.original) === null ? (
         <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 font-semibold text-white text-xs leading-none drop-shadow-[0_0_4px_rgb(0_0_0/0.9)]">
           <PlayMark />
           <Duration ms={cover.durationMs ?? null} />

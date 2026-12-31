@@ -359,6 +359,18 @@ describe('the list view', () => {
     expect(await row('Loose idea')).not.toMatch(/approv/i);
   });
 
+  it.each([
+    ['image', 'damaged', null, 'File damaged or missing'],
+    ['video', 'cleared', 'https://media.example.test/cover.webp', 'Video deleted after publishing'],
+  ])('says at a draft that its %s is %s', async (kind, original, url, note) => {
+    const thumbnail = { kind, original, url, durationMs: null };
+    mount('list', {
+      drafts: [post([], { excerpt: 'Loose idea', scheduleLocal: null, thumbnail })],
+    });
+    const link = await screen.findByRole('link', { name: 'Loose idea' });
+    expect(within(link.closest('li') as HTMLElement).getByText(note)).toBeDefined();
+  });
+
   it('lists a waiting post on its day and not again among the drafts', async () => {
     const draft = post([], { id: 'post_2', excerpt: 'Loose idea', scheduleLocal: null });
     mount('list', { ranged: [WAITING], drafts: [WAITING, draft] });

@@ -200,6 +200,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -3494,6 +3495,21 @@ export const issue_media_damaged = /** @type {((inputs?: Issue_Media_DamagedInpu
 	if (locale === "sk") return __sk.issue_media_damaged(inputs)
 	if (locale === "cs") return __cs.issue_media_damaged(inputs)
 	return __en.issue_media_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing. Duplicate this post and add the image or video again in the copy. If it's the same file, it comes..." |
+*
+* @param {Issue_Media_Damaged_SentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_damaged_sent = /** @type {((inputs?: Issue_Media_Damaged_SentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_Damaged_SentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_damaged_sent(inputs)
+	if (locale === "cs") return __cs.issue_media_damaged_sent(inputs)
+	return __en.issue_media_damaged_sent(inputs)
 });
 /**
 * | output |

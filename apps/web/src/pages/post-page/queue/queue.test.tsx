@@ -54,6 +54,24 @@ describe('approval queue', () => {
     expect(first.querySelector('img')).toBeNull();
   });
 
+  it('says that a file is damaged, and takes the play mark and the length off its cover', async () => {
+    const video = { kind: 'video', url: 'http://media.test/a.jpg', durationMs: 6000 };
+    const items = [
+      { ...listed(FIRST, null), thumbnail: { ...video, original: 'damaged' } },
+      { ...listed(SECOND, null), thumbnail: { ...video, original: 'stored' } },
+    ];
+    mount({
+      answer: ({ path }) => (path === `${WS}/posts` ? { items, truncated: false } : undefined),
+    });
+    const queue = await screen.findByRole('navigation', { name: 'To approve' });
+    const damaged = within(await within(queue).findByRole('link', { name: /Doors at ten/ }));
+    const stored = within(within(queue).getByRole('link', { name: /Six kilometres/ }));
+    expect(damaged.getByText('File damaged or missing')).toBeDefined();
+    expect(damaged.queryByText('0:06')).toBeNull();
+    expect(stored.getByText('0:06')).toBeDefined();
+    expect(stored.queryByText('File damaged or missing')).toBeNull();
+  });
+
   it('names the time zone of a time only when it is not the reader’s', async () => {
     mount({ zone: 'Pacific/Apia' });
     const queue = await screen.findByRole('navigation', { name: 'To approve' });

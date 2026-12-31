@@ -132,6 +132,22 @@ export function Networks({ states, max = states.length }: NetworksProps) {
   );
 }
 
+interface GoneNoteProps {
+  readonly post: Entry['post'];
+  readonly plain?: boolean;
+}
+
+export function GoneNote({ post, plain = false }: GoneNoteProps) {
+  const missing = goneNoteOf({ post });
+  if (missing === null) return null;
+  return (
+    <span title={missing} className="flex items-center gap-1 text-xs">
+      {post.thumbnail?.kind === 'image' ? <ImageGoneIcon /> : <VideoGoneIcon />}
+      {plain ? null : missing}
+    </span>
+  );
+}
+
 interface NotesProps {
   readonly entry: Entry;
   readonly channels: Channels;
@@ -142,7 +158,6 @@ interface NotesProps {
 export function Notes({ entry, channels, locale, plain = false }: NotesProps) {
   const customized = customizedNote(entry, channels, locale);
   const close = closeNote(entry, channels, locale);
-  const missing = goneNoteOf(entry);
   return (
     <>
       {close === null ? null : (
@@ -157,12 +172,7 @@ export function Notes({ entry, channels, locale, plain = false }: NotesProps) {
           {plain ? null : calendarText.calendar_customized()}
         </span>
       )}
-      {missing === null ? null : (
-        <span title={missing} className="flex items-center gap-1 text-xs">
-          {entry.post.thumbnail?.kind === 'image' ? <ImageGoneIcon /> : <VideoGoneIcon />}
-          {plain ? null : missing}
-        </span>
-      )}
+      <GoneNote post={entry.post} plain={plain} />
     </>
   );
 }

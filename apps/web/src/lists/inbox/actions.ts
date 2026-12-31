@@ -11,7 +11,7 @@ import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors
 import { failureClass } from '../../base/api/write-failure.ts';
 import { useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
-import { issueMessage } from '../../composer/compose/issues.ts';
+import { sentIssueMessage } from '../../composer/compose/issues.ts';
 import { m as inboxText } from '../../i18n/inbox.ts';
 import { type Post, postKey, postsKey } from '../../records/posts/queries.ts';
 import { postRefusal } from '../../records/posts/refusal.ts';
@@ -84,7 +84,7 @@ async function call({ client, workspaceId, item, kind, body }: Call, key: WriteK
 
 function failureMessage(error: unknown): string {
   const code = detailCodes(error)[0];
-  return code === undefined ? apiErrorMessage(errorCode(error)) : issueMessage(code);
+  return code === undefined ? apiErrorMessage(errorCode(error)) : sentIssueMessage(code);
 }
 
 function refresh(queryClient: QueryClient, workspaceId: string): Promise<void> {

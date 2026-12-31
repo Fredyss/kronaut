@@ -216,6 +216,7 @@
   "issue_not_ready": "An image is still being processed. Try again in a moment.",
   "issue_media_cleared": "The video was deleted after publishing. Add it again to publish this post.",
   "issue_media_damaged": "The stored file of an image or video is damaged or missing. Add the image or video again to publish this post.",
+  "issue_media_damaged_sent": "The stored file of an image or video is damaged or missing. Duplicate this post and add the image or video again in the copy. If it's the same file, it comes back here too, and you can send this post again in Needs action. If it's another file, publish the copy instead.",
   "issue_unknown_post_type": "The network doesn't know this kind of post.",
   "issue_too_large": "The post is too large.",
   "issue_generic": "Something went wrong. The technical details say more.",

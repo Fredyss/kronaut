@@ -61,6 +61,24 @@ describe('a post whose main post is live', () => {
   });
 });
 
+describe('a channel that failed on its file', () => {
+  it('names the way through a copy, because the post itself has no Edit', async () => {
+    const extra = { state: 'failed', lastErrorCode: 'media_damaged' };
+    openPage('/posts/post_1', () => ({
+      [`${WS}/posts`]: { items: [], truncated: false },
+      [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
+        publishSummary: 'failed',
+        approval: null,
+        destinations: [destinationOf('dest_1', 'bluesky', extra)],
+      }),
+    }));
+    expect((await screen.findByText(/^The stored file of an image or video/)).textContent).toMatch(
+      /Duplicate this post and add the image or video again in the copy\..*send this post again in Needs action\./,
+    );
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+});
+
 describe('the time of an approved post', () => {
   it('is the approved one while the post is unchanged', async () => {
     mountApproved(4);

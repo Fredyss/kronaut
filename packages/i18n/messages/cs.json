@@ -222,6 +222,7 @@
   "issue_not_ready": "Obrázek se ještě zpracovává. Zkuste to za chvíli.",
   "issue_media_cleared": "Video bylo po zveřejnění smazáno. Pokud chcete příspěvek zveřejnit, přidejte ho znovu.",
   "issue_media_damaged": "Uložený soubor obrázku nebo videa je poškozený nebo chybí. Pokud chcete příspěvek zveřejnit, přidejte obrázek nebo video znovu.",
+  "issue_media_damaged_sent": "Uložený soubor obrázku nebo videa je poškozený nebo chybí. Duplikujte tento příspěvek a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i sem a tento příspěvek můžete v části K řešení odeslat znovu. Pokud je to jiný soubor, zveřejněte místo něj kopii.",
   "issue_unknown_post_type": "Tento typ příspěvku síť nezná.",
   "issue_too_large": "Příspěvek je příliš velký.",
   "issue_generic": "Něco se pokazilo. Víc řeknou technické podrobnosti.",
