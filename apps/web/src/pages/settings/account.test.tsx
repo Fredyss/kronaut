@@ -22,6 +22,7 @@ import { chooseTheme } from '../../records/theme/theme.tsx';
 
 afterEach(() => {
   cleanup();
+  clearToasts();
   sessionStorage.clear();
   chooseTheme('system');
 });
@@ -38,7 +39,7 @@ interface Sent {
   readonly body: unknown;
 }
 
-type Reply = (sent: Sent) => Response | undefined;
+type Reply = (sent: Sent) => Response | Promise<Response> | undefined;
 
 function failure(status: number, code: string, details?: readonly object[]): Response {
   return Response.json({ error: { code, message: '', details } }, { status });
@@ -165,6 +166,17 @@ describe('display name', () => {
     expect(await screen.findByRole('button', { name: 'ada@example.test' })).toBeDefined();
   });
 
+  it('gives no name to somebody else who signed in meanwhile', async () => {
+    const user = { ...ME.user, id: 'usr_0', displayName: 'Grace' };
+    mount('/settings/account', () => Response.json({ user }));
+    const input = within(await region('Profile')).getByLabelText('Name');
+    fireEvent.change(input, { target: { value: 'Grace' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Name saved.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'ada@example.test' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Grace' })).toBeNull();
+  });
+
   it('keeps the typed name and says so when saving fails', async () => {
     mount('/settings/account', () => failure(500, 'internal'));
     const input = within(await region('Profile')).getByLabelText('Name') as HTMLInputElement;
@@ -183,6 +195,30 @@ describe('language', () => {
     expect(await screen.findByRole('heading', { name: 'Nastavenia', level: 1 })).toBeDefined();
     await waitFor(() => expect(document.documentElement.lang).toBe('sk'));
     expect(sent).toEqual([{ method: 'PATCH', path: '/v1/me', body: { locale: 'sk' } }]);
+  });
+
+  it('stays when a name that was sent before it is answered after it', async () => {
+    const me = { ...ME, user: { ...ME.user } };
+    const named = Promise.withResolvers<Response>();
+    const { history } = mount(
+      '/settings/account',
+      ({ body }) => {
+        if ((body as { locale?: string }).locale === undefined) return named.promise;
+        me.user.locale = 'sk';
+        return Response.json({ user: me.user });
+      },
+      me,
+    );
+    const input = within(await region('Profile')).getByLabelText('Name');
+    fireEvent.change(input, { target: { value: 'Grace' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'sk' } });
+    expect(await screen.findByRole('heading', { name: 'Nastavenia', level: 1 })).toBeDefined();
+    named.resolve(Response.json({ user: { ...ME.user, displayName: 'Grace' } }));
+    expect(await screen.findByRole('button', { name: 'Grace' })).toBeDefined();
+    expect(screen.getByLabelText<HTMLSelectElement>('Jazyk').value).toBe('sk');
+    act(() => history.push('/settings/notifications'));
+    expect(await screen.findByRole('heading', { name: 'Nastavenia', level: 1 })).toBeDefined();
   });
 
   it('says so when saving fails, and the old one comes with the next page', async () => {

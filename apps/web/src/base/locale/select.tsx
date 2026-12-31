@@ -11,26 +11,26 @@ interface LocaleSelectProps {
   readonly saved?: Locale | undefined;
 }
 
-function load(tell: () => void): void {
-  for (const option of locales) loadLocale(option).then(tell, () => undefined);
-  tell();
-}
-
 // A language can be picked once its texts are there. It builds the page again at once then, and not under a later press.
+// While another page is loading texts of its own, a pick is saved all the same, and shows with a page opened later.
 export function LocaleSelect({ saved, ...props }: LocaleSelectProps) {
   const { locale, choose } = useLocale();
   const [, tell] = useReducer((count: number) => count + 1, 0);
-  useEffect(() => load(tell), []);
+  // After every render, because a page that starts to load brings texts of its own. One that failed is tried again when
+  // the person comes to the list.
+  useEffect(() => {
+    for (const option of locales) {
+      if (!isLoaded(option)) loadLocale(option).then(tell, () => undefined);
+    }
+  });
   return (
     <Select
       {...props}
       value={saved ?? locale}
+      onFocus={() => tell()}
       onChange={(event) => {
         const next = event.currentTarget.value;
-        if (!isLocale(next)) return;
-        // Another page can have started to load meanwhile, with texts of its own.
-        if (isLoaded(next)) choose(next);
-        else load(tell);
+        if (isLocale(next)) choose(next);
       }}
     >
       {locales.map((option) => (
