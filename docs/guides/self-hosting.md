@@ -379,6 +379,8 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then put the backup directory back, with `media-copies/` in it, and, briefly, the identity file, and import. An archive from `kronaut export`, or from before media had a folder of its own, needs no `media-copies/`.
 
+  To try a restore while this or another Kronaut still makes its backups, import from a copy of the backup directory, never from the one in use: a backup of another database doesn't notice the import and could remove photos and videos that it still needs.
+
   ```sh
   sudo cp -a /path/to/backups/. ../../data/backups/
   sudo install -m 0600 /path/to/kronaut-identity.txt ../../data/backups/
