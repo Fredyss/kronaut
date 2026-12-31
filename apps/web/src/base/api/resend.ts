@@ -10,17 +10,27 @@ function mayResend(request: Request): boolean {
   return type === null || type.startsWith('application/json');
 }
 
-// `mayGo` is told whether the request asks who is signed in, and can let it wait or fail.
+// `question`: who is signed in. `sign-in`: starts a session, whoever is signed in. `other`: goes out as that person.
+export type RequestKind = 'question' | 'sign-in' | 'other';
+
+const SIGN_IN_PATH = /^\/v1\/auth\/(?:login(?:\/.*)?|password|setup-link\/open|sign-up)$/;
+
+function kindOf({ method, url }: Request): RequestKind {
+  const { pathname } = new URL(url);
+  if (method === 'GET' && pathname === '/v1/me') return 'question';
+  return SIGN_IN_PATH.test(pathname) ? 'sign-in' : 'other';
+}
+
+// `mayGo` can let a request wait or fail.
 export function holdRequests(
   client: Client,
-  mayGo: (asksWho: boolean) => Promise<void> | undefined,
+  mayGo: (kind: RequestKind) => Promise<void> | undefined,
 ): void {
   const send = client.getConfig().fetch;
   if (send === undefined) return;
   client.setConfig({
     fetch: async (input, init) => {
-      const { method, url } = input instanceof Request ? input : new Request(input, init);
-      await mayGo(method === 'GET' && new URL(url).pathname === '/v1/me');
+      await mayGo(kindOf(input instanceof Request ? input : new Request(input, init)));
       return send(input, init);
     },
   });

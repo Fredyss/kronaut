@@ -1,6 +1,6 @@
 import { createApiClient } from '@kronaut/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resendCrossedRequests } from './resend.ts';
+import { holdRequests, resendCrossedRequests } from './resend.ts';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -98,4 +98,27 @@ describe('a request that crosses a new session cookie', () => {
     expect(await left.post('/v1/posts')).toBe(401);
     expect(left.sent).toHaveLength(1);
   });
+});
+
+it.each([
+  ['GET', '/v1/me', 'question'],
+  ['PATCH', '/v1/me', 'other'],
+  ['POST', '/v1/auth/login', 'sign-in'],
+  ['POST', '/v1/auth/login/passkey/options', 'sign-in'],
+  ['GET', '/v1/auth/sign-up', 'sign-in'],
+  ['POST', '/v1/auth/password', 'sign-in'],
+  ['POST', '/v1/auth/password/change', 'other'],
+  ['POST', '/v1/auth/setup-link/open', 'sign-in'],
+  ['POST', '/v1/auth/setup-link', 'other'],
+  ['POST', '/v1/auth/logout', 'other'],
+] as const)('%s %s is held as %s', async (method, url, kind) => {
+  const sent = vi.fn(async () => Response.json({}));
+  const client = createApiClient({ baseUrl: 'http://kronaut.test', fetch: sent });
+  const mayGo = vi.fn(async () => {
+    throw new Error('held');
+  });
+  holdRequests(client, mayGo);
+  await client.request({ method, url }).catch(() => undefined);
+  expect(mayGo).toHaveBeenCalledExactlyOnceWith(kind);
+  expect(sent).not.toHaveBeenCalled();
 });

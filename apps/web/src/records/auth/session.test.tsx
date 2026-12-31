@@ -70,7 +70,7 @@ function open(path: string, first: object | null = ADA) {
   render(<App router={router} queryClient={queryClient} client={client} />);
   const askAgain = () =>
     act(() => queryClient.refetchQueries({ queryKey: ME_KEY }).catch(() => undefined));
-  return { server, calls, saves, queryClient, history, loadPage, loadedAt, askAgain };
+  return { server, client, calls, saves, queryClient, history, loadPage, loadedAt, askAgain };
 }
 
 async function signIn(): Promise<void> {
@@ -231,15 +231,37 @@ describe('a page that does not know who is signed in now', () => {
     await waitFor(() => expect(loadPage).toHaveBeenCalledTimes(1));
   });
 
-  it('lets the person sign in again after the session has ended', async () => {
+  it('lets the person sign in, also when another tab has signed in and out meanwhile', async () => {
     const { server, calls, askAgain } = open('/settings/notifications');
     await screen.findByRole('switch', { name: 'Failures' }, COLD);
     server.account = null;
     await askAgain();
-    localStorage.setItem(SIGNED_IN_KEY, 'a later one');
+    await screen.findByLabelText('Email', {}, COLD);
+    server.account = ADA;
+    await signedInElsewhere();
+    server.account = null;
+    localStorage.removeItem(SIGNED_IN_KEY);
     await signIn();
     await waitFor(() => expect(calls).toContain('POST /v1/auth/login'));
   });
+
+  it.each(['is on its way', 'fails'])(
+    'sends nothing of the session before when the question after a new sign-in %s',
+    async (what) => {
+      const { server, calls, client, askAgain } = open('/settings/notifications');
+      await screen.findByRole('switch', { name: 'Failures' }, COLD);
+      server.account = null;
+      await askAgain();
+      const failed = Promise.resolve(refused(404, 'not_found'));
+      server.late = what === 'fails' ? failed : new Promise(() => undefined);
+      await signIn();
+      await waitFor(() => expect(calls).toContain('POST /v1/auth/login'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      client.post({ url: '/v1/next' }).catch(() => undefined);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(calls).not.toContain('POST /v1/next');
+    },
+  );
 
   it('asks nothing when another tab signs out', async () => {
     const { calls } = open('/settings/notifications');

@@ -1,5 +1,7 @@
+import { toApiRequestError } from '@kronaut/sdk';
 import { hashKey, type QueryClient } from '@tanstack/react-query';
 import { ME_KEY, type Me } from './me.ts';
+import { createQueue } from './request-queue.ts';
 import { sessionWorks, settlesAt } from './session-change.ts';
 
 // Another value after every sign-in in this browser, and none after signing out. All tabs share the cookie, so a page
@@ -40,26 +42,18 @@ interface Watched {
 export interface Watch {
   // `/v1/me` goes out, and its answer is about whoever is signed in now.
   asks(): undefined;
-  // Nothing while the page is sure whose it is. Otherwise it has to wait, and fails with the question.
+  // Nothing while the page is sure whose it is. Otherwise a request has to wait for the answer, and fails without it.
   untilSure(): Promise<void> | undefined;
 }
 
-// The requests that wait for the answer to one question.
-function createQueue() {
-  const waiting = new Set<PromiseWithResolvers<void>>();
-  const settle = (how: (one: PromiseWithResolvers<void>) => void) => {
-    const all = [...waiting];
-    waiting.clear();
-    all.forEach(how);
-  };
-  return {
-    wait: () => {
-      const one = Promise.withResolvers<void>();
-      waiting.add(one);
-      return one.promise;
-    },
-    go: () => settle(({ resolve }) => resolve()),
-    fail: (error: unknown) => settle(({ reject }) => reject(error)),
+// The last answer can come too early to settle a lost change.
+function onceSettled(askAgain: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return () => {
+    clearTimeout(timer);
+    const due = settlesAt();
+    if (due === undefined) return;
+    timer = setTimeout(() => settlesAt() !== undefined && askAgain(), due - Date.now());
   };
 }
 
@@ -69,17 +63,16 @@ function createQueue() {
 export function watchSession(queryClient: QueryClient, { askAgain, loadAnew }: Watched): Watch {
   const me = hashKey(ME_KEY);
   let askedAt = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let owner: string | undefined;
   let isOfAnother = false;
   let askedAfter: string | null = null;
   let sureAfter = lastSignIn();
-  const queue = createQueue();
   let isAsked = false;
+  const queue = createQueue();
+  const askOnceSettled = onceSettled(askAgain);
   const isUnsure = () =>
-    queryClient.getQueryData(ME_KEY) !== undefined &&
     owner !== undefined &&
-    (isOfAnother || lastSignIn() !== sureAfter);
+    (isOfAnother || signedInHere.has(queryClient) || lastSignIn() !== sureAfter);
   const makeSure = () => {
     if (isAsked && askedAfter === lastSignIn()) return;
     askAgain();
@@ -91,26 +84,32 @@ export function watchSession(queryClient: QueryClient, { askAgain, loadAnew }: W
   window.addEventListener('pageshow', ({ persisted }) => {
     if (!persisted || owner === undefined) return;
     if (lastSignIn() === sureAfter) return askAgain();
-    isOfAnother = true;
     loadAnew(false);
   });
   const answered = (id: string) => {
     const isOwn = signedInHere.has(queryClient);
     isOfAnother = owner !== undefined && (owner !== id || isOwn);
-    if (isOfAnother) return loadAnew(isOwn);
+    if (isOfAnother) {
+      // What the page waits for before it loads can wait here itself.
+      queue.refuse();
+      return loadAnew(isOwn);
+    }
     owner = id;
     sureAfter = askedAfter;
     signedInHere.delete(queryClient);
     if (isUnsure()) makeSure();
     else queue.go();
     sessionWorks(askedAt);
-    clearTimeout(timer);
-    const due = settlesAt();
-    if (due === undefined) return;
-    timer = setTimeout(() => settlesAt() !== undefined && askAgain(), due - Date.now());
+    askOnceSettled();
   };
   queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== 'updated' || event.query.queryHash !== me) return;
+    if (event.query.queryHash !== me) return;
+    // The session has ended, or the next one has begun. Nobody hears the answer any more.
+    if (event.type === 'removed') {
+      isAsked = false;
+      queue.refuse();
+    }
+    if (event.type !== 'updated') return;
     const { action, query } = event;
     if (action.type === 'fetch') askedAt = Date.now();
     if (action.type === 'error') {
@@ -129,8 +128,10 @@ export function watchSession(queryClient: QueryClient, { askAgain, loadAnew }: W
     },
     untilSure: () => {
       if (!isUnsure()) return undefined;
-      if (!isOfAnother) makeSure();
-      return queue.wait();
+      if (isOfAnother) return Promise.reject(toApiRequestError(null, 401));
+      const answer = queue.wait();
+      makeSure();
+      return answer;
     },
   };
 }

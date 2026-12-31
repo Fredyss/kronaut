@@ -75,9 +75,10 @@ export function createSession(client: Client, page: Page): Session {
     page.toSignIn(reason);
   }
   // First, so that it also holds a request that is sent once more.
-  holdRequests(client, (asksWho) => {
+  holdRequests(client, (kind) => {
     if (isOver) return NEVER;
-    if (asksWho) return watch.asks();
+    if (kind === 'sign-in') return undefined;
+    if (kind === 'question') return watch.asks();
     return watch.untilSure()?.finally(() => (isOver ? NEVER : undefined));
   });
   resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
