@@ -31,10 +31,16 @@ const run = (task: string, detail: () => Promise<string>) => recordCronRun(s.fx.
 const count = (deps = s.deps) => run(COUNT, () => countDamagedFiles(deps));
 const lookedAt = () => run(LOOK, async () => '{}');
 
-const page = () =>
-  s.fx.db.withTenant(s.fx.a.workspaceId, asUser(s.fx.a), async (trx) =>
-    storedFiles(trx, await cronStatus(trx, Temporal.Now.instant(), [COUNT, LOOK])),
+const jobs = () =>
+  s.fx.db.withTenant(s.fx.a.workspaceId, asUser(s.fx.a), (trx) =>
+    cronStatus(trx, Temporal.Now.instant(), [COUNT, LOOK]),
   );
+const page = async () => {
+  const cron = await jobs();
+  return await s.fx.db.withTenant(s.fx.a.workspaceId, asUser(s.fx.a), (trx) =>
+    storedFiles(trx, cron),
+  );
+};
 
 async function counted() {
   await count();
@@ -74,7 +80,7 @@ it('leaves out a deleted medium, and the original of a cleared one', async () =>
 
 describe('the look on the page', () => {
   const startedBefore = (task: string, hours: number) =>
-    s.query(sql`update cron_runs set started_at = now() - make_interval(hours => ${hours})
+    s.query(sql`update cron_runs set started_at = now() - make_interval(mins => ${hours * 60})
       where task = ${task}`);
 
   it('is never before the first look and the first count', async () => {
@@ -108,6 +114,30 @@ describe('the look on the page', () => {
     await count();
     await startedBefore(task, hours);
     expect((await page()).look).toBe('failed');
+  });
+
+  it('is failed once a look without an end is well over its hour, and the jobs say why', async () => {
+    await count();
+    await s.query(sql`insert into cron_runs (task) values (${LOOK})`);
+    await startedBefore(LOOK, 1.9);
+    expect((await page()).look).toBe('running');
+    await startedBefore(LOOK, 2.1);
+    expect((await page()).look).toBe('failed');
+    expect((await jobs()).find(({ task }) => task === LOOK)).toMatchObject({
+      outcome: 'error',
+      finishedAt: null,
+      detail: expect.stringContaining('the run was cut off'),
+      stale: false,
+    });
+  });
+
+  it('is running for a task without a limit, however long it takes', async () => {
+    await s.query(sql`insert into cron_runs (task) values (${COUNT})`);
+    await startedBefore(COUNT, 30);
+    expect((await jobs()).find(({ task }) => task === COUNT)).toMatchObject({
+      outcome: null,
+      detail: null,
+    });
   });
 
   it('is failed after a look that failed', async () => {

@@ -466,6 +466,7 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
 - **A background job named `media_check` failed:** **Settings → System** shows the reason, and the next look is on the next day. With the first two reasons no file was marked as damaged because of them.
   - `the media folder is empty or the wrong one`: Kronaut has files on record and finds none of them. Check the media volume.
   - `none of the stored files can be read, although the media folder has them`: with `(EACCES)` the files belong to another user, for example after root copied them back. Give the media folder to uid 65532 as above. With `(EIO)` the disk is broken.
+  - `the run was cut off`: the worker was killed during the look, most often because the server ran out of memory. The look goes on at the next day's run.
 - **Settings → System says the broker is unreachable or doesn't answer,** or `broker` keeps restarting: run `docker compose logs broker` and read the last line with `"level":60`.
   - `password authentication failed`: `migrate` sets this password on every run. Run `docker compose up -d --force-recreate migrate broker`.
   - `must be a login of kronaut_broker alone`: somebody changed the database roles by hand. The message says what is wrong. Take that change back; running `migrate` again repairs the attributes and memberships of the login itself.

@@ -3,7 +3,11 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { CRON_INTERVAL_MS, type CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
+import {
+  CRON_INTERVAL_MS,
+  CRON_LIMIT_MS,
+  type CronTask,
+} from '../../infrastructure/jobs/cron-tasks.ts';
 
 const SLO_TARGETS = { onTimePct: 99.5, duplicates: 0, unconfirmedPct: 0.5 } as const;
 
@@ -79,6 +83,30 @@ export async function sloStatus(trx: TenantDb, now: Temporal.Instant) {
   };
 }
 
+interface CronRow {
+  readonly started_at: Date;
+  readonly finished_at: Date | null;
+  readonly outcome: string | null;
+  readonly detail: string | null;
+}
+
+const CUT_OFF =
+  'the run was cut off: the worker was stopped or killed, for example for lack of memory';
+const LIMITS: Partial<Record<CronTask, number>> = CRON_LIMIT_MS;
+
+// A task with a limit that is still without an outcome after twice that time won't get one any more.
+function outcomeOf(
+  task: CronTask,
+  row: CronRow,
+  ageMs: number,
+): Pick<CronStatus, 'outcome' | 'detail'> {
+  if (row.outcome === 'ok') return { outcome: 'ok', detail: null };
+  if (row.outcome === 'error') return { outcome: 'error', detail: row.detail };
+  const limit = LIMITS[task];
+  if (limit === undefined || ageMs <= 2 * limit) return { outcome: null, detail: null };
+  return { outcome: 'error', detail: CUT_OFF };
+}
+
 export async function cronStatus(
   trx: TenantDb,
   now: Temporal.Instant,
@@ -99,14 +127,13 @@ export async function cronStatus(
     if (row === undefined) {
       return { task, startedAt: null, finishedAt: null, outcome: null, detail: null, stale: true };
     }
-    const outcome = row.outcome === 'ok' || row.outcome === 'error' ? row.outcome : null;
+    const ageMs = now.epochMilliseconds - row.started_at.getTime();
     return {
       task,
       startedAt: row.started_at.toISOString(),
       finishedAt: row.finished_at?.toISOString() ?? null,
-      outcome,
-      detail: outcome === 'error' ? row.detail : null,
-      stale: now.epochMilliseconds - row.started_at.getTime() > 2 * CRON_INTERVAL_MS[task],
+      ...outcomeOf(task, row, ageMs),
+      stale: ageMs > 2 * CRON_INTERVAL_MS[task],
     };
   });
 }

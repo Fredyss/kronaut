@@ -2,7 +2,7 @@ import type { Actor, TenantDb } from '@kronaut/db';
 import type { Task } from 'graphile-worker';
 import * as z from 'zod';
 import { recordCronRun } from '../../../infrastructure/jobs/cron-run.ts';
-import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
+import { CRON_LIMIT_MS, CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
 import {
   dropNextMediaCheck,
   enqueueDamagedCount,
@@ -11,7 +11,6 @@ import {
 import { type LookDeps, lookAtFiles, PlaceSchema } from './look.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
-const RUN_LIMIT_MS = 60 * 60 * 1000;
 
 const PayloadSchema = z.object({
   from: PlaceSchema.default('start'),
@@ -29,7 +28,7 @@ export function mediaCheckTask(deps: MediaCheckDeps): Task {
   const system = <T>(work: (trx: TenantDb) => Promise<T>) => deps.db.withActor(SYSTEM, work);
   return async (payload, { abortSignal }) => {
     const { from, failed: given } = PayloadSchema.parse(payload ?? {});
-    const limit = AbortSignal.timeout(deps.limitMs ?? RUN_LIMIT_MS);
+    const limit = AbortSignal.timeout(deps.limitMs ?? CRON_LIMIT_MS[CRON_TASKS.mediaCheck]);
     const signal = abortSignal === undefined ? limit : AbortSignal.any([limit, abortSignal]);
     await recordCronRun(deps.db, CRON_TASKS.mediaCheck, async () => {
       const dropped = from === 'start' ? await system(dropNextMediaCheck) : undefined;
