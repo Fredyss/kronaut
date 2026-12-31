@@ -28,7 +28,7 @@ afterEach(() => {
 
 type Original = 'stored' | 'cleared' | 'damaged' | null;
 
-function show(answer: () => Response, original: Original = 'stored') {
+function show(answer: () => Response, first: Original = 'stored') {
   const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -40,18 +40,22 @@ function show(answer: () => Response, original: Original = 'stored') {
   });
   const queryClient = new QueryClient();
   const refreshed = vi.spyOn(queryClient, 'invalidateQueries');
-  render(
+  const page = (original: Original) => (
     <QueryClientProvider client={queryClient}>
       <ApiClientContext value={client}>
-        <DownloadButton workspaceId="ws_1" asset={{ id: 'media_1', original }} />
+        <div tabIndex={-1} data-testid="around">
+          <DownloadButton workspaceId="ws_1" asset={{ id: 'media_1', original }} />
+        </div>
         <Toaster dismissLabel="Dismiss" />
       </ApiClientContext>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { calls, refreshed };
+  const view = render(page(first));
+  return { calls, refreshed, turn: (next: Original) => view.rerender(page(next)) };
 }
 
 const button = () => screen.getByRole('button', { name: 'Download' });
+const pending = () => button().getAttribute('aria-disabled');
 
 describe('the download button', () => {
   it('asks for a link at each click and saves its file beside the app', async () => {
@@ -59,7 +63,7 @@ describe('the download button', () => {
     fireEvent.click(button());
     await waitFor(() => expect(frames()).toEqual([FILE]));
     expect(calls).toEqual(['GET /v1/workspaces/ws_1/media/media_1/download']);
-    await waitFor(() => expect(button()).toHaveProperty('disabled', false));
+    await waitFor(() => expect(pending()).toBe('false'));
     fireEvent.click(button());
     await waitFor(() => expect(frames()).toEqual([FILE, FILE]));
     expect(calls).toHaveLength(2);
@@ -89,29 +93,35 @@ describe('the download button', () => {
     await screen.findByText("The file couldn't be downloaded. Try again.");
     expect(refreshed).not.toHaveBeenCalled();
     expect(frames()).toEqual([]);
-    expect(button()).toHaveProperty('disabled', false);
+    expect(pending()).toBe('false');
   });
 
   it('says when the media address is slow, and can be pressed again', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    show(() => Response.json({ url: FILE }));
+    const { calls } = show(() => Response.json({ url: FILE }));
     vi.stubGlobal('fetch', () => new Promise(() => undefined));
     fireEvent.click(button());
-    await waitFor(() => expect(button()).toHaveProperty('disabled', true));
+    await waitFor(() => expect(pending()).toBe('true'));
+    fireEvent.click(button());
+    await vi.advanceTimersByTimeAsync(100);
+    expect(calls).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(10_000);
     await screen.findByText('This is taking longer than usual. The download will start by itself.');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(frames()).toEqual([FILE]);
-    await waitFor(() => expect(button()).toHaveProperty('disabled', false));
+    await waitFor(() => expect(pending()).toBe('false'));
   });
 
-  it('says that the file was deleted meanwhile, and reads the media and the posts again', async () => {
+  it('says that the file was deleted meanwhile, reads the media and the posts again, and keeps the focus near', async () => {
     const error = { code: 'media_cleared', message: '' };
-    const { refreshed } = show(() => Response.json({ error }, { status: 409 }));
+    const { refreshed, turn } = show(() => Response.json({ error }, { status: 409 }));
     fireEvent.click(button());
     await screen.findByText('The file was deleted after publishing. Upload it again to use it.');
     expect(refreshed.mock.calls).toEqual(REFRESH);
     expect(frames()).toEqual([]);
+    button().focus();
+    turn('cleared');
+    expect(document.activeElement).toBe(screen.getByTestId('around'));
   });
 
   it('says when the server has a problem, and changes nothing', async () => {

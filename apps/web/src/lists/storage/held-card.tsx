@@ -1,8 +1,9 @@
 import { SettingsCard } from '@kronaut/ui';
 import { Link } from '@tanstack/react-router';
+import { useNumberFormat } from '../../base/locale/format.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
+import { useAmount } from './amount.ts';
 import type { Clearing } from './clearing.ts';
-import { useAmount } from './files-card.tsx';
 
 type Held = Clearing['held'][number];
 
@@ -29,6 +30,7 @@ const TEXTS = {
 
 function HeldGroup({ held }: { readonly held: Held }) {
   const amount = useAmount();
+  const number = useNumberFormat();
   const { why, hint } = TEXTS[held.reason];
   const more = held.count - held.videos.length;
   return (
@@ -51,7 +53,9 @@ function HeldGroup({ held }: { readonly held: Held }) {
           </li>
         ))}
         {more > 0 ? (
-          <li className="text-muted-foreground">{workspaceText.storage_more({ count: more })}</li>
+          <li className="text-muted-foreground">
+            {workspaceText.storage_more({ count: more, shown: number(more) })}
+          </li>
         ) : null}
       </ul>
     </section>

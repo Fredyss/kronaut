@@ -21,9 +21,11 @@ async function assetOf(client: Client, workspaceId: string, mediaId: string) {
   }
 }
 
-const damaged = ({ original }: MediaAsset) => original === 'damaged';
-
-// A note about a damaged file isn't kept: the server takes it away once it has read the file again and found it good.
+// These answers aren't kept. The server takes the note about a damaged file away once it has read the file again and
+// found it good, and it deletes a video any time after its day has come.
+function soonOver({ original, clearsOn }: MediaAsset): boolean {
+  return original === 'damaged' || (clearsOn !== null && Date.parse(clearsOn) <= Date.now());
+}
 export function mediaQuery(client: Client, workspaceId: string, ids: readonly string[]) {
   return queryOptions({
     queryKey: ['media', workspaceId, 'previews', ...ids],
@@ -31,7 +33,7 @@ export function mediaQuery(client: Client, workspaceId: string, ids: readonly st
       const assets = await Promise.all(ids.map((id) => assetOf(client, workspaceId, id)));
       return assets.filter((asset) => asset !== null);
     },
-    staleTime: ({ state }) => (state.data?.some(damaged) === true ? 0 : 30 * 60_000),
+    staleTime: ({ state }) => (state.data?.some(soonOver) === true ? 0 : 30 * 60_000),
   });
 }
 

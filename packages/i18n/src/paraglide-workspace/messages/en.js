@@ -1,5 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{ count: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
 /** @typedef {{}} Storage_Amount_NoneInputs */
 /** @typedef {{}} Storage_ClearableInputs */
 /** @typedef {{}} Storage_Clearable_HintInputs */
@@ -28,7 +28,7 @@
 /** @typedef {{}} Storage_Held_TitleInputs */
 /** @typedef {{}} Storage_IntroInputs */
 /** @typedef {{}} Storage_Managers_OnlyInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Storage_MoreInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown> }} Storage_MoreInputs */
 /** @typedef {{}} Storage_NextInputs */
 /** @typedef {{}} Storage_Next_NoneInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
@@ -38,7 +38,7 @@
 /** @typedef {{}} Storage_On_ConfirmInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Storage_On_DoneInputs */
 /** @typedef {{}} Storage_On_GoneInputs */
-/** @typedef {{ count: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
 /** @typedef {{}} Storage_On_Now_NoneInputs */
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
@@ -102,8 +102,8 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const storage_amount = /** @type {(inputs: Storage_AmountInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} video, ${i?.size}`);
-	return /** @type {LocalizedString} */ (`${i?.count} videos, ${i?.size}`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.shown} video, ${i?.size}`);
+	return /** @type {LocalizedString} */ (`${i?.shown} videos, ${i?.size}`)
 };
 
 export const storage_amount_none = /** @type {(inputs: Storage_Amount_NoneInputs) => LocalizedString} */ () => {
@@ -167,7 +167,7 @@ export const storage_held_in_use = /** @type {(inputs: Storage_Held_In_UseInputs
 };
 
 export const storage_held_in_use_hint = /** @type {(inputs: Storage_Held_In_Use_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A draft, a scheduled post, or one that isn't out on all its channels. Retry or cancel the channels that failed.`)
+	return /** @type {LocalizedString} */ (`A draft, a scheduled post, or one that isn't out on all its channels. If it failed on a channel, send it again or cancel it under “Needs action”.`)
 };
 
 export const storage_held_intro = /** @type {(inputs: Storage_Held_IntroInputs) => LocalizedString} */ () => {
@@ -179,7 +179,7 @@ export const storage_held_kept = /** @type {(inputs: Storage_Held_KeptInputs) =>
 };
 
 export const storage_held_kept_hint = /** @type {(inputs: Storage_Held_Kept_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Someone chose “Keep” in the library or on a post.`)
+	return /** @type {LocalizedString} */ (`Someone chose “Keep”. To change that, open the video and choose “Don't keep”.`)
 };
 
 export const storage_held_never_published = /** @type {(inputs: Storage_Held_Never_PublishedInputs) => LocalizedString} */ () => {
@@ -187,7 +187,7 @@ export const storage_held_never_published = /** @type {(inputs: Storage_Held_Nev
 };
 
 export const storage_held_never_published_hint = /** @type {(inputs: Storage_Held_Never_Published_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`If you don't need them, delete them in the library.`)
+	return /** @type {LocalizedString} */ (`If you don't need them, delete them in the library. A post that still uses one has to be deleted first.`)
 };
 
 export const storage_held_repeats = /** @type {(inputs: Storage_Held_RepeatsInputs) => LocalizedString} */ () => {
@@ -220,8 +220,8 @@ export const storage_managers_only = /** @type {(inputs: Storage_Managers_OnlyIn
 
 export const storage_more = /** @type {(inputs: Storage_MoreInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`and ${i?.count} more`);
-	return /** @type {LocalizedString} */ (`and ${i?.count} more`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`and ${i?.shown} more`);
+	return /** @type {LocalizedString} */ (`and ${i?.shown} more`)
 };
 
 export const storage_next = /** @type {(inputs: Storage_NextInputs) => LocalizedString} */ () => {
@@ -264,8 +264,8 @@ export const storage_on_gone = /** @type {(inputs: Storage_On_GoneInputs) => Loc
 
 export const storage_on_now = /** @type {(inputs: Storage_On_NowInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Right now ${i?.count} video isn't needed any more (${i?.size}). Its file goes first.`);
-	return /** @type {LocalizedString} */ (`Right now ${i?.count} videos aren't needed any more (${i?.size}). Their files go first.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Right now ${i?.shown} video isn't needed any more (${i?.size}). Its file goes first.`);
+	return /** @type {LocalizedString} */ (`Right now ${i?.shown} videos aren't needed any more (${i?.size}). Their files go first.`)
 };
 
 export const storage_on_now_none = /** @type {(inputs: Storage_On_Now_NoneInputs) => LocalizedString} */ () => {

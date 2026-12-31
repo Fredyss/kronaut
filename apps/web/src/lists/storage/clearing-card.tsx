@@ -1,5 +1,5 @@
 import { Button, SettingsCard, SettingsRow, Switch, TextField } from '@kronaut/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { stepOf } from '../../base/api/write-failure.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { Confirmed } from '../../records/auth/confirmed.tsx';
@@ -13,9 +13,17 @@ interface DaysFormProps {
 }
 
 function DaysForm({ days, pending, onSave }: DaysFormProps) {
+  const [saved, setSaved] = useState(days);
   const [typed, setTyped] = useState(String(days));
   const [tried, setTried] = useState(false);
+  // Saved here or by someone else. The form stays, so the focus stays in it.
+  if (saved !== days) {
+    setSaved(days);
+    setTyped(String(days));
+    setTried(false);
+  }
   const next = daysOf(typed);
+  const idle = pending || next === days;
   const hints = [
     workspaceText.storage_days_hint({ max: DAYS_MAX }),
     workspaceText.storage_days_change(),
@@ -27,7 +35,7 @@ function DaysForm({ days, pending, onSave }: DaysFormProps) {
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
-        if (next !== null && !pending) onSave(next);
+        if (next !== null && !idle) onSave(next);
       }}
     >
       <TextField
@@ -44,7 +52,12 @@ function DaysForm({ days, pending, onSave }: DaysFormProps) {
         value={typed}
         onValueChange={setTyped}
       />
-      <Button type="submit" size="sm" disabled={pending || next === days}>
+      <Button
+        type="submit"
+        size="sm"
+        aria-disabled={idle}
+        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+      >
         {workspaceText.storage_days_save()}
       </Button>
     </form>
@@ -62,6 +75,13 @@ export function ClearingCard({ workspaceId, clearing, onAsk }: ClearingCardProps
   const [typed, setTyped] = useState<string | null>(null);
   const change = useChangeDays(workspaceId);
   const { problem, asksPassword } = stepOf(change.error, {});
+  const control = useRef<HTMLButtonElement>(null);
+  const asking = typed !== null;
+  // The question and the password take turns, so neither knows where the focus was before the first of them.
+  useEffect(() => {
+    if (!asking) return undefined;
+    return () => control.current?.focus();
+  }, [asking]);
   const { clearAfterDays: days } = clearing;
   // Turned on, here or by someone else: the question is answered, and doesn't come back once it is off again.
   if (days !== null && typed !== null) setTyped(null);
@@ -84,14 +104,17 @@ export function ClearingCard({ workspaceId, clearing, onAsk }: ClearingCardProps
         {(ids) => (
           <Switch
             {...ids}
+            ref={control}
             checked={days !== null}
-            disabled={change.isPending}
-            onCheckedChange={toggle}
+            aria-disabled={change.isPending}
+            onCheckedChange={(on) => {
+              if (!change.isPending) toggle(on);
+            }}
           />
         )}
       </SettingsRow>
       {days === null ? null : (
-        <DaysForm key={days} days={days} pending={change.isPending} onSave={change.mutate} />
+        <DaysForm days={days} pending={change.isPending} onSave={change.mutate} />
       )}
       {problem === null || typed !== null ? null : (
         <p role="alert" className="px-6 py-3 text-destructive text-sm">

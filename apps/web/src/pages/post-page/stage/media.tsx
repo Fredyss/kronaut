@@ -151,7 +151,7 @@ function FileFacts({ workspaceId, piece, asset, position, canKeep }: FileFactsPr
   const text = altOf(piece);
   const name = position === null ? null : mediaLabel(asset, position);
   return (
-    <li className="break-words">
+    <li tabIndex={-1} className="break-words outline-none">
       <span id={nameId}>
         {name === null ? null : `${name} · `}
         {text === null ? postText.media_no_alt() : postText.media_alt({ text })}

@@ -55,13 +55,18 @@
   "storage_clearable_hint": "Každý príspevok s nimi je uverejnený na všetkých svojich kanáloch a nikto nezvolil, že sa majú ponechať.",
   "storage_amount": [
     {
-      "declarations": ["input count", "input size", "local countPlural = count: plural"],
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} video, {size}",
-        "countPlural=few": "{count} videá, {size}",
-        "countPlural=many": "{count} videa, {size}",
-        "countPlural=*": "{count} videí, {size}"
+        "countPlural=one": "{shown} video, {size}",
+        "countPlural=few": "{shown} videá, {size}",
+        "countPlural=many": "{shown} videa, {size}",
+        "countPlural=*": "{shown} videí, {size}"
       }
     }
   ],
@@ -81,13 +86,18 @@
   "storage_on_title": "Vymazávať súbory videí po uverejnení?",
   "storage_on_now": [
     {
-      "declarations": ["input count", "input size", "local countPlural = count: plural"],
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Práve teraz už nie je potrebné {count} video ({size}). Jeho súbor sa vymaže ako prvý.",
-        "countPlural=few": "Práve teraz už nie sú potrebné {count} videá ({size}). Ich súbory sa vymažú ako prvé.",
-        "countPlural=many": "Práve teraz už nie je potrebných {count} videa ({size}). Ich súbory sa vymažú ako prvé.",
-        "countPlural=*": "Práve teraz už nie je potrebných {count} videí ({size}). Ich súbory sa vymažú ako prvé."
+        "countPlural=one": "Práve teraz už nie je potrebné {shown} video ({size}). Jeho súbor sa vymaže ako prvý.",
+        "countPlural=few": "Práve teraz už nie sú potrebné {shown} videá ({size}). Ich súbory sa vymažú ako prvé.",
+        "countPlural=many": "Práve teraz už nie je potrebných {shown} videa ({size}). Ich súbory sa vymažú ako prvé.",
+        "countPlural=*": "Práve teraz už nie je potrebných {shown} videí ({size}). Ich súbory sa vymažú ako prvé."
       }
     }
   ],
@@ -118,27 +128,27 @@
   "storage_held_title": "Videá, ktoré zostávajú",
   "storage_held_intro": "Tieto súbory sa nevymažú, kým platí uvedený dôvod.",
   "storage_held_kept": "Ponechané",
-  "storage_held_kept_hint": "Niekto pri nich v knižnici alebo pri príspevku zvolil „Ponechať“.",
+  "storage_held_kept_hint": "Niekto pri nich zvolil „Ponechať“. Ak to chcete zmeniť, otvorte video a zvoľte „Neponechávať“.",
   "storage_held_damaged": "Súbor je poškodený alebo chýba",
   "storage_held_damaged_hint": "Súbor sa vráti, keď ho znova pridáte do príspevku.",
   "storage_held_in_use": "Ešte ich používa príspevok",
-  "storage_held_in_use_hint": "Koncept, naplánovaný príspevok alebo taký, ktorý ešte nie je na všetkých svojich kanáloch. Kanály, na ktorých sa uverejnenie nepodarilo, skúste znova alebo zrušte.",
+  "storage_held_in_use_hint": "Koncept, naplánovaný príspevok alebo taký, ktorý ešte nie je na všetkých svojich kanáloch. Ak sa uverejnenie na niektorom kanáli nepodarilo, v časti „Na riešenie“ ho skúste znova alebo zrušte.",
   "storage_held_repeats": "V nadčasovom príspevku alebo v sérii",
   "storage_held_repeats_hint": "Uverejnia sa znova.",
   "storage_held_never_published": "Nikdy neuverejnené",
-  "storage_held_never_published_hint": "Ak ich nepotrebujete, vymažte ich v knižnici.",
+  "storage_held_never_published_hint": "Ak ich nepotrebujete, vymažte ich v knižnici. Príspevok, ktorý také video ešte používa, treba vymazať skôr.",
   "storage_held_thumbnail_damaged": "Poškodený náhľad",
   "storage_held_thumbnail_damaged_hint": "Kronaut najprv sám vytvorí nový náhľad.",
   "storage_unnamed": "Video bez názvu",
   "storage_more": [
     {
-      "declarations": ["input count", "local countPlural = count: plural"],
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "a {count} ďalšie",
-        "countPlural=few": "a {count} ďalšie",
-        "countPlural=many": "a {count} ďalšieho",
-        "countPlural=*": "a {count} ďalších"
+        "countPlural=one": "a {shown} ďalšie",
+        "countPlural=few": "a {shown} ďalšie",
+        "countPlural=many": "a {shown} ďalšieho",
+        "countPlural=*": "a {shown} ďalších"
       }
     }
   ]

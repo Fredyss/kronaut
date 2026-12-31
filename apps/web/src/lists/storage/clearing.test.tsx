@@ -4,15 +4,18 @@ import { refreshContract, writeContract } from '../../base/api/testing.tsx';
 import { daysOf, useChangeDays, useConfirmClearing } from './clearing.ts';
 
 const MEDIA = ['media', 'ws_1'];
+const POSTS = ['posts', 'ws_1'];
 const success = () => Response.json({ clearAfterDays: 30 });
 const change = () => useChangeDays('ws_1').mutateAsync;
-const confirm = () => useConfirmClearing('ws_1').mutateAsync;
+const confirm = () => useConfirmClearing('ws_1', () => undefined).mutateAsync;
 
 writeContract(change, { kind: 'replace', input: 30, success });
 refreshContract(change, null, MEDIA);
+refreshContract(change, null, POSTS);
 
 writeContract(confirm, { kind: 'replace', input: undefined, success });
 refreshContract(confirm, undefined, MEDIA);
+refreshContract(confirm, undefined, POSTS);
 
 describe('the days a person types', () => {
   it.each([

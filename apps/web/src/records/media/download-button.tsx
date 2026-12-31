@@ -1,11 +1,12 @@
 import { type Client, type MediaGetResponse, mediaDownload } from '@kronaut/sdk';
-import { Button, toast } from '@kronaut/ui';
+import { Button, cn, toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { failureClass } from '../../base/api/write-failure.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { handFocusOn } from './hand-focus-on.ts';
 import { usable } from './original.ts';
 import { refreshMedia } from './refresh-media.ts';
 import { saveFromMedia } from './save-from-media.ts';
@@ -47,13 +48,16 @@ export function DownloadButton(props: DownloadButtonProps) {
   if (!usable(asset.original)) return null;
   return (
     <Button
+      ref={handFocusOn}
       type="button"
       size="sm"
       variant={variant}
       aria-label={label}
-      className={className}
-      disabled={download.isPending}
-      onClick={() => download.mutate()}
+      aria-disabled={download.isPending}
+      className={cn('aria-disabled:opacity-50', className)}
+      onClick={() => {
+        if (!download.isPending) download.mutate();
+      }}
     >
       {m.media_download()}
     </Button>

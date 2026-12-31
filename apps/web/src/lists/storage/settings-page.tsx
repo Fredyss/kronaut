@@ -15,12 +15,12 @@ function Storage({ workspaceId }: { readonly workspaceId: string }) {
   const { data: clearing, isError, refetch } = useQuery(clearingQuery(client, workspaceId));
   if (clearing === undefined) return <LoadState failed={isError} />;
   return (
-    <>
+    <div tabIndex={-1} className="flex flex-col gap-6 outline-none">
       {clearing.needsConfirmation ? <RestoredCard workspaceId={workspaceId} /> : null}
       <FilesCard clearing={clearing} />
       <ClearingCard workspaceId={workspaceId} clearing={clearing} onAsk={() => void refetch()} />
       <HeldCard held={clearing.held} />
-    </>
+    </div>
   );
 }
 

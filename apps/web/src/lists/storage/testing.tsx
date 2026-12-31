@@ -55,7 +55,7 @@ function answer(server: Server, call: string, body: unknown): Response {
   return Response.json(server.clearing);
 }
 
-export function show(clearing: Clearing, role = 'owner') {
+export function show(clearing: Clearing, role = 'owner', locale = 'en') {
   const server: Server = {
     clearing,
     confirmed: true,
@@ -71,7 +71,7 @@ export function show(clearing: Clearing, role = 'owner') {
       const call = `${request.method} ${new URL(request.url).pathname}`;
       if (call === 'GET /v1/me') {
         return Response.json({
-          user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
+          user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale },
           workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
           closedWorkspaces: [],
         });
@@ -97,8 +97,9 @@ const field = () => screen.findByRole('spinbutton', { name: 'Days to wait' });
 export async function flip(): Promise<void> {
   const control = await screen.findByRole('switch');
   await waitFor(() => {
-    if ((control as HTMLButtonElement).disabled) throw new Error('disabled');
+    if (control.getAttribute('aria-disabled') === 'true') throw new Error('disabled');
   });
+  control.focus();
   fireEvent.click(control);
 }
 
@@ -109,7 +110,9 @@ export async function typeDays(typed: string): Promise<HTMLElement> {
 }
 
 export async function press(name: string): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name }));
+  const button = await screen.findByRole('button', { name });
+  button.focus();
+  fireEvent.click(button);
 }
 
 export async function givePassword(): Promise<void> {

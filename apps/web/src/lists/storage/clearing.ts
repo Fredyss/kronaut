@@ -9,6 +9,7 @@ import { toast } from '@kronaut/ui';
 import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
+import { mediaRecords } from '../../records/media/refresh-media.ts';
 
 export type Clearing = MediaClearingGetResponse;
 export type Amount = Clearing['stored'];
@@ -50,7 +51,7 @@ export function useChangeDays(workspaceId: string) {
       route: (client, keyed) => mediaClearingUpdate({ client, ...keyed }),
     },
     {
-      refresh: () => [['media', workspaceId]],
+      refresh: () => mediaRecords(workspaceId),
       done: (answer) => {
         const { clearAfterDays } = answer;
         show(answer);
@@ -65,7 +66,7 @@ export function useChangeDays(workspaceId: string) {
   );
 }
 
-export function useConfirmClearing(workspaceId: string) {
+export function useConfirmClearing(workspaceId: string, onDone: () => void) {
   const show = useShowAnswer(workspaceId);
   return useKeyedWrite(
     {
@@ -74,10 +75,11 @@ export function useConfirmClearing(workspaceId: string) {
       route: (client, keyed) => mediaClearingConfirm({ client, ...keyed }),
     },
     {
-      refresh: () => [['media', workspaceId]],
+      refresh: () => mediaRecords(workspaceId),
       done: (answer) => {
         show(answer);
         toast(workspaceText.storage_restored_done());
+        onDone();
       },
       report: 'inline',
     },

@@ -1,5 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{ count: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
 /** @typedef {{}} Storage_Amount_NoneInputs */
 /** @typedef {{}} Storage_ClearableInputs */
 /** @typedef {{}} Storage_Clearable_HintInputs */
@@ -28,7 +28,7 @@
 /** @typedef {{}} Storage_Held_TitleInputs */
 /** @typedef {{}} Storage_IntroInputs */
 /** @typedef {{}} Storage_Managers_OnlyInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Storage_MoreInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown> }} Storage_MoreInputs */
 /** @typedef {{}} Storage_NextInputs */
 /** @typedef {{}} Storage_Next_NoneInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
@@ -38,7 +38,7 @@
 /** @typedef {{}} Storage_On_ConfirmInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Storage_On_DoneInputs */
 /** @typedef {{}} Storage_On_GoneInputs */
-/** @typedef {{ count: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
 /** @typedef {{}} Storage_On_Now_NoneInputs */
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
@@ -102,10 +102,10 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const storage_amount = /** @type {(inputs: Storage_AmountInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} video, ${i?.size}`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} videá, ${i?.size}`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} videa, ${i?.size}`);
-	return /** @type {LocalizedString} */ (`${i?.count} videí, ${i?.size}`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.shown} video, ${i?.size}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.shown} videá, ${i?.size}`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.shown} videa, ${i?.size}`);
+	return /** @type {LocalizedString} */ (`${i?.shown} videí, ${i?.size}`)
 };
 
 export const storage_amount_none = /** @type {(inputs: Storage_Amount_NoneInputs) => LocalizedString} */ () => {
@@ -169,7 +169,7 @@ export const storage_held_in_use = /** @type {(inputs: Storage_Held_In_UseInputs
 };
 
 export const storage_held_in_use_hint = /** @type {(inputs: Storage_Held_In_Use_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Koncept, naplánovaný príspevok alebo taký, ktorý ešte nie je na všetkých svojich kanáloch. Kanály, na ktorých sa uverejnenie nepodarilo, skúste znova alebo zrušte.`)
+	return /** @type {LocalizedString} */ (`Koncept, naplánovaný príspevok alebo taký, ktorý ešte nie je na všetkých svojich kanáloch. Ak sa uverejnenie na niektorom kanáli nepodarilo, v časti „Na riešenie“ ho skúste znova alebo zrušte.`)
 };
 
 export const storage_held_intro = /** @type {(inputs: Storage_Held_IntroInputs) => LocalizedString} */ () => {
@@ -181,7 +181,7 @@ export const storage_held_kept = /** @type {(inputs: Storage_Held_KeptInputs) =>
 };
 
 export const storage_held_kept_hint = /** @type {(inputs: Storage_Held_Kept_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Niekto pri nich v knižnici alebo pri príspevku zvolil „Ponechať“.`)
+	return /** @type {LocalizedString} */ (`Niekto pri nich zvolil „Ponechať“. Ak to chcete zmeniť, otvorte video a zvoľte „Neponechávať“.`)
 };
 
 export const storage_held_never_published = /** @type {(inputs: Storage_Held_Never_PublishedInputs) => LocalizedString} */ () => {
@@ -189,7 +189,7 @@ export const storage_held_never_published = /** @type {(inputs: Storage_Held_Nev
 };
 
 export const storage_held_never_published_hint = /** @type {(inputs: Storage_Held_Never_Published_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ak ich nepotrebujete, vymažte ich v knižnici.`)
+	return /** @type {LocalizedString} */ (`Ak ich nepotrebujete, vymažte ich v knižnici. Príspevok, ktorý také video ešte používa, treba vymazať skôr.`)
 };
 
 export const storage_held_repeats = /** @type {(inputs: Storage_Held_RepeatsInputs) => LocalizedString} */ () => {
@@ -222,10 +222,10 @@ export const storage_managers_only = /** @type {(inputs: Storage_Managers_OnlyIn
 
 export const storage_more = /** @type {(inputs: Storage_MoreInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`a ${i?.count} ďalšie`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`a ${i?.count} ďalšie`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`a ${i?.count} ďalšieho`);
-	return /** @type {LocalizedString} */ (`a ${i?.count} ďalších`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`a ${i?.shown} ďalšie`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`a ${i?.shown} ďalšie`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`a ${i?.shown} ďalšieho`);
+	return /** @type {LocalizedString} */ (`a ${i?.shown} ďalších`)
 };
 
 export const storage_next = /** @type {(inputs: Storage_NextInputs) => LocalizedString} */ () => {
@@ -270,10 +270,10 @@ export const storage_on_gone = /** @type {(inputs: Storage_On_GoneInputs) => Loc
 
 export const storage_on_now = /** @type {(inputs: Storage_On_NowInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebné ${i?.count} video (${i?.size}). Jeho súbor sa vymaže ako prvý.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Práve teraz už nie sú potrebné ${i?.count} videá (${i?.size}). Ich súbory sa vymažú ako prvé.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebných ${i?.count} videa (${i?.size}). Ich súbory sa vymažú ako prvé.`);
-	return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebných ${i?.count} videí (${i?.size}). Ich súbory sa vymažú ako prvé.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebné ${i?.shown} video (${i?.size}). Jeho súbor sa vymaže ako prvý.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Práve teraz už nie sú potrebné ${i?.shown} videá (${i?.size}). Ich súbory sa vymažú ako prvé.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebných ${i?.shown} videa (${i?.size}). Ich súbory sa vymažú ako prvé.`);
+	return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebných ${i?.shown} videí (${i?.size}). Ich súbory sa vymažú ako prvé.`)
 };
 
 export const storage_on_now_none = /** @type {(inputs: Storage_On_Now_NoneInputs) => LocalizedString} */ () => {

@@ -1,7 +1,7 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{ count: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
 /** @typedef {{}} Storage_Amount_NoneInputs */
 /** @typedef {{}} Storage_ClearableInputs */
 /** @typedef {{}} Storage_Clearable_HintInputs */
@@ -30,7 +30,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Storage_Held_TitleInputs */
 /** @typedef {{}} Storage_IntroInputs */
 /** @typedef {{}} Storage_Managers_OnlyInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Storage_MoreInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown> }} Storage_MoreInputs */
 /** @typedef {{}} Storage_NextInputs */
 /** @typedef {{}} Storage_Next_NoneInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
@@ -40,7 +40,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Storage_On_ConfirmInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Storage_On_DoneInputs */
 /** @typedef {{}} Storage_On_GoneInputs */
-/** @typedef {{ count: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
 /** @typedef {{}} Storage_On_Now_NoneInputs */
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
@@ -105,8 +105,8 @@ import * as __cs from "./cs.js"
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "{count} video, {size}" |
-* | * | "{count} videos, {size}" |
+* | "one" | "{shown} video, {size}" |
+* | * | "{shown} videos, {size}" |
 *
 * @param {Storage_AmountInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -346,7 +346,7 @@ export const storage_held_in_use = /** @type {((inputs?: Storage_Held_In_UseInpu
 /**
 * | output |
 * | --- |
-* | "A draft, a scheduled post, or one that isn't out on all its channels. Retry or cancel the channels that failed." |
+* | "A draft, a scheduled post, or one that isn't out on all its channels. If it failed on a channel, send it again or cancel it under “Needs action”." |
 *
 * @param {Storage_Held_In_Use_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -391,7 +391,7 @@ export const storage_held_kept = /** @type {((inputs?: Storage_Held_KeptInputs, 
 /**
 * | output |
 * | --- |
-* | "Someone chose “Keep” in the library or on a post." |
+* | "Someone chose “Keep”. To change that, open the video and choose “Don't keep”." |
 *
 * @param {Storage_Held_Kept_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -421,7 +421,7 @@ export const storage_held_never_published = /** @type {((inputs?: Storage_Held_N
 /**
 * | output |
 * | --- |
-* | "If you don't need them, delete them in the library." |
+* | "If you don't need them, delete them in the library. A post that still uses one has to be deleted first." |
 *
 * @param {Storage_Held_Never_Published_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -541,8 +541,8 @@ export const storage_managers_only = /** @type {((inputs?: Storage_Managers_Only
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "and {count} more" |
-* | * | "and {count} more" |
+* | "one" | "and {shown} more" |
+* | * | "and {shown} more" |
 *
 * @param {Storage_MoreInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -693,8 +693,8 @@ export const storage_on_gone = /** @type {((inputs?: Storage_On_GoneInputs, opti
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "Right now {count} video isn't needed any more ({size}). Its file goes first." |
-* | * | "Right now {count} videos aren't needed any more ({size}). Their files go first." |
+* | "one" | "Right now {shown} video isn't needed any more ({size}). Its file goes first." |
+* | * | "Right now {shown} videos aren't needed any more ({size}). Their files go first." |
 *
 * @param {Storage_On_NowInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

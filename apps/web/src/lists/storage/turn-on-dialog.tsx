@@ -1,7 +1,7 @@
 import { Button, Modal, TextField } from '@kronaut/ui';
 import { useId, useState } from 'react';
-import { useBytesFormat } from '../../base/locale/bytes-format.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
+import { useShownAmount } from './amount.ts';
 import { type Amount, DAYS_MAX, daysOf } from './clearing.ts';
 
 interface TurnOnDialogProps {
@@ -15,14 +15,15 @@ interface TurnOnDialogProps {
 }
 
 function Consequences({ id, clearable }: { readonly id: string; readonly clearable: Amount }) {
-  const size = useBytesFormat();
-  const { count, bytes } = clearable;
+  const shown = useShownAmount();
   return (
     <ul id={id} className="flex list-disc flex-col gap-2 pl-5 text-sm">
       <li className="font-medium">
-        {count === 0
-          ? workspaceText.storage_on_now_none()
-          : workspaceText.storage_on_now({ count, size: size(bytes) })}
+        <span role="status">
+          {clearable.count === 0
+            ? workspaceText.storage_on_now_none()
+            : workspaceText.storage_on_now(shown(clearable))}
+        </span>
       </li>
       <li>{workspaceText.storage_on_gone()}</li>
       <li>{workspaceText.storage_on_stays()}</li>
@@ -72,7 +73,11 @@ export function TurnOnDialog(props: TurnOnDialogProps) {
           <Button type="button" variant="ghost" onClick={onClose}>
             {workspaceText.storage_on_cancel()}
           </Button>
-          <Button type="submit" disabled={pending}>
+          <Button
+            type="submit"
+            aria-disabled={pending}
+            className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          >
             {workspaceText.storage_on_confirm()}
           </Button>
         </div>

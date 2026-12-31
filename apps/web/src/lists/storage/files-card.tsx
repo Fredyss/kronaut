@@ -1,16 +1,8 @@
 import { SettingsCard, SettingsRow } from '@kronaut/ui';
-import { useBytesFormat } from '../../base/locale/bytes-format.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { useClearingDay } from '../../records/media/clearing-day.ts';
-import type { Amount, Clearing } from './clearing.ts';
-
-export function useAmount(): (amount: Amount) => string {
-  const size = useBytesFormat();
-  return ({ count, bytes }) =>
-    count === 0
-      ? workspaceText.storage_amount_none()
-      : workspaceText.storage_amount({ count, size: size(bytes) });
-}
+import { useAmount } from './amount.ts';
+import type { Clearing } from './clearing.ts';
 
 // The server starts the wait of a video once an hour, so right after a change there is no date yet.
 function NextDeletion({ on, waits }: { readonly on: string | null; readonly waits: boolean }) {

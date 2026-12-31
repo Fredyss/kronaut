@@ -41,6 +41,12 @@ describe('the numbers', () => {
     expect(region.queryByText('Next deletion')).toBeNull();
   });
 
+  it('are written the way the language writes them', async () => {
+    show({ ...OFF, stored: { count: 1234, bytes: 1_234_000_000_000 } });
+    const region = within(await card('Video files'));
+    expect(region.getByText('1,234 videos, 1.2 TB')).toBeDefined();
+  });
+
   it('name the next date once deleting is on', async () => {
     show(ON);
     const region = within(await card('Video files'));
@@ -113,6 +119,7 @@ describe('turning the deleting on', () => {
     await screen.findByText('Video files are now deleted 7 days after publishing');
     expect(server.bodies).toEqual([{ clearAfterDays: 7 }]);
     await noDialog();
+    expect(document.activeElement).toBe(screen.getByRole('switch'));
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('spinbutton')).toHaveProperty('value', '7');
   });
@@ -151,6 +158,7 @@ describe('turning the deleting on', () => {
     await screen.findByText('Video files are now deleted 7 days after publishing');
     expect(writes()).toEqual([CHANGE, PASSWORD, CHANGE]);
     await noDialog();
+    expect(document.activeElement).toBe(screen.getByRole('switch'));
   });
 
   it('comes back with the typed days when the password isn’t given', async () => {
@@ -172,7 +180,9 @@ describe('turning the deleting on', () => {
     await press('Turn on');
     const asked = within(await dialog());
     await asked.findByRole('alert');
-    expect(asked.getByRole('button', { name: 'Turn on' })).toHaveProperty('disabled', false);
+    expect(asked.getByRole('button', { name: 'Turn on' }).getAttribute('aria-disabled')).toBe(
+      'false',
+    );
     await typeDays('8');
     await waitFor(() => expect(asked.queryByRole('alert')).toBeNull());
   });
@@ -199,13 +209,15 @@ describe('while deleting is on', () => {
   it('saves other days, and says what a change does', async () => {
     const { server } = show(ON);
     await screen.findByText(/After a change, nothing is deleted for 24 hours/);
-    expect(save()).toHaveProperty('disabled', true);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
     await typeDays('1');
-    expect(save()).toHaveProperty('disabled', false);
+    expect(save().getAttribute('aria-disabled')).toBe('false');
+    save().focus();
     fireEvent.click(save());
     await screen.findByText('Video files are now deleted 1 day after publishing');
     expect(server.bodies).toEqual([{ clearAfterDays: 1 }]);
-    await waitFor(() => expect(save()).toHaveProperty('disabled', true));
+    await waitFor(() => expect(save().getAttribute('aria-disabled')).toBe('true'));
+    expect(document.activeElement).toBe(save());
   });
 
   it('shows the days someone else has set meanwhile', async () => {
@@ -239,6 +251,7 @@ describe('while deleting is on', () => {
     const { server } = show(ON);
     await flip();
     await screen.findByText("Video files aren't deleted any more");
+    expect(document.activeElement).toBe(screen.getByRole('switch'));
     expect(server.bodies).toEqual([{ clearAfterDays: null }]);
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -267,6 +280,14 @@ describe('after a restore', () => {
     await screen.findByText('Deleting goes on, and every wait starts from the beginning');
     expect(writes()).toEqual([CONFIRM, PASSWORD, CONFIRM]);
     expect(screen.queryByRole('region', { name: /paused/ })).toBeNull();
+  });
+
+  it('leaves the focus on the page when the notice goes', async () => {
+    show(PAUSED);
+    (await screen.findByRole('button', { name: 'Go on deleting' })).focus();
+    await press('Go on deleting');
+    await waitFor(() => expect(screen.queryByRole('region', { name: /paused/ })).toBeNull());
+    expect(document.activeElement).toBe((await card('Video files')).parentElement);
   });
 
   it('says nothing about it otherwise', async () => {
@@ -309,6 +330,34 @@ describe('the videos that stay', () => {
     const damaged = within(region.getByRole('region', { name: 'File damaged or missing' }));
     expect(damaged.getByText('1 video, 5 MB')).toBeDefined();
     expect(damaged.queryByText(/more$/)).toBeNull();
+  });
+
+  it('are listed in the language of the account', async () => {
+    const reasons = [
+      'kept',
+      'damaged',
+      'in_use',
+      'repeats',
+      'never_published',
+      'thumbnail_damaged',
+    ];
+    const held = reasons.map((reason) => ({
+      reason: reason as (typeof OFF)['held'][number]['reason'],
+      count: 1,
+      bytes: 5_000_000,
+      videos: [],
+    }));
+    show({ ...OFF, held }, 'owner', 'sk');
+    const region = within(await card('Videá, ktoré zostávajú'));
+    expect(region.getAllByRole('heading', { level: 4 }).map((one) => one.textContent)).toEqual([
+      'Ponechané',
+      'Súbor je poškodený alebo chýba',
+      'Ešte ich používa príspevok',
+      'V nadčasovom príspevku alebo v sérii',
+      'Nikdy neuverejnené',
+      'Poškodený náhľad',
+    ]);
+    expect(region.getByText(/^Niekto pri nich zvolil „Ponechať“/)).toBeDefined();
   });
 
   it('have no card when there are none', async () => {

@@ -55,11 +55,16 @@
   "storage_clearable_hint": "Every post with them is out on all its channels, and nobody chose to keep them.",
   "storage_amount": [
     {
-      "declarations": ["input count", "input size", "local countPlural = count: plural"],
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} video, {size}",
-        "countPlural=*": "{count} videos, {size}"
+        "countPlural=one": "{shown} video, {size}",
+        "countPlural=*": "{shown} videos, {size}"
       }
     }
   ],
@@ -79,11 +84,16 @@
   "storage_on_title": "Delete video files after publishing?",
   "storage_on_now": [
     {
-      "declarations": ["input count", "input size", "local countPlural = count: plural"],
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "Right now {count} video isn't needed any more ({size}). Its file goes first.",
-        "countPlural=*": "Right now {count} videos aren't needed any more ({size}). Their files go first."
+        "countPlural=one": "Right now {shown} video isn't needed any more ({size}). Its file goes first.",
+        "countPlural=*": "Right now {shown} videos aren't needed any more ({size}). Their files go first."
       }
     }
   ],
@@ -112,25 +122,25 @@
   "storage_held_title": "Videos that stay",
   "storage_held_intro": "These files aren't deleted as long as the reason holds.",
   "storage_held_kept": "Kept",
-  "storage_held_kept_hint": "Someone chose “Keep” in the library or on a post.",
+  "storage_held_kept_hint": "Someone chose “Keep”. To change that, open the video and choose “Don't keep”.",
   "storage_held_damaged": "File damaged or missing",
   "storage_held_damaged_hint": "The file comes back when you add it to a post again.",
   "storage_held_in_use": "Still used by a post",
-  "storage_held_in_use_hint": "A draft, a scheduled post, or one that isn't out on all its channels. Retry or cancel the channels that failed.",
+  "storage_held_in_use_hint": "A draft, a scheduled post, or one that isn't out on all its channels. If it failed on a channel, send it again or cancel it under “Needs action”.",
   "storage_held_repeats": "In an evergreen post or a series",
   "storage_held_repeats_hint": "They go out again.",
   "storage_held_never_published": "Never published",
-  "storage_held_never_published_hint": "If you don't need them, delete them in the library.",
+  "storage_held_never_published_hint": "If you don't need them, delete them in the library. A post that still uses one has to be deleted first.",
   "storage_held_thumbnail_damaged": "Thumbnail damaged",
   "storage_held_thumbnail_damaged_hint": "Kronaut makes a new thumbnail by itself first.",
   "storage_unnamed": "Video without a name",
   "storage_more": [
     {
-      "declarations": ["input count", "local countPlural = count: plural"],
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "and {count} more",
-        "countPlural=*": "and {count} more"
+        "countPlural=one": "and {shown} more",
+        "countPlural=*": "and {shown} more"
       }
     }
   ]

@@ -2,7 +2,7 @@
 import { createApiClient } from '@kronaut/sdk';
 import { Toaster } from '@kronaut/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
 import { LocaleContext } from '../../base/locale/context.ts';
@@ -16,10 +16,14 @@ afterEach(() => {
 });
 
 const DAY = '2030-01-14T10:00:00.000Z';
-const WAITING = { id: 'media_1', kept: false, clearsOn: DAY };
-const KEPT = { id: 'media_1', kept: true, clearsOn: null };
+type Asset = Parameters<typeof KeepButton>[0]['asset'];
 
-function show(asset: typeof WAITING | typeof KEPT, answer = () => Response.json({})) {
+const WAITING: Asset = { id: 'media_1', original: 'stored', kept: false, clearsOn: DAY };
+const KEPT: Asset = { ...WAITING, kept: true, clearsOn: null };
+const NEITHER: Asset = { ...WAITING, clearsOn: null };
+const CLEARED: Asset = { ...NEITHER, original: 'cleared' };
+
+function show(first: Asset, answer: () => Response | Promise<Response> = () => Response.json({})) {
   const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -31,22 +35,27 @@ function show(asset: typeof WAITING | typeof KEPT, answer = () => Response.json(
   });
   const queryClient = new QueryClient();
   const refreshed = vi.spyOn(queryClient, 'invalidateQueries');
-  const view = render(
+  const page = (asset: Asset) => (
     <QueryClientProvider client={queryClient}>
       <ApiClientContext value={client}>
         <LocaleContext value={{ locale: 'en', choose: () => undefined }}>
-          <KeepNote id="note" asset={asset} />
-          <KeepButton workspaceId="ws_1" asset={asset} describedBy="note" />
+          <div tabIndex={-1} data-testid="around">
+            <KeepNote id="note" asset={asset} />
+            <KeepButton workspaceId="ws_1" asset={asset} describedBy="note" />
+          </div>
           <Toaster dismissLabel="Dismiss" />
         </LocaleContext>
       </ApiClientContext>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { calls, refreshed, queryClient, view };
+  const view = render(page(first));
+  return { calls, refreshed, queryClient, view, turn: (next: Asset) => view.rerender(page(next)) };
 }
 
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)));
 const button = (name: string) => screen.getByRole('button', { name });
 const MEDIA = expect.objectContaining({ queryKey: ['media', 'ws_1'] });
+const POSTS = expect.objectContaining({ queryKey: ['posts', 'ws_1'] });
 
 describe('a video that is going to be deleted', () => {
   it('says on which day, and is kept with one click', async () => {
@@ -71,13 +80,33 @@ describe('a video that is going to be deleted', () => {
     await waitFor(() => expect(canceled).toHaveBeenCalledWith(MEDIA));
   });
 
-  it('says so and reads the media again when the file is gone meanwhile', async () => {
+  it('says that the file is gone meanwhile, reads the media and the posts again, and keeps the focus near', async () => {
     const gone = { error: { code: 'media_cleared', message: '' } };
-    const { refreshed } = show(WAITING, () => Response.json(gone, { status: 409 }));
+    const { refreshed, turn } = show(WAITING, () => Response.json(gone, { status: 409 }));
+    button('Keep').focus();
     fireEvent.click(button('Keep'));
-    expect(await screen.findByRole('alert')).toBeDefined();
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Video deleted after publishing',
+    );
     expect(refreshed).toHaveBeenCalledWith(MEDIA);
-    await waitFor(() => expect(button('Keep')).toHaveProperty('disabled', false));
+    expect(refreshed).toHaveBeenCalledWith(POSTS);
+    turn(CLEARED);
+    expect(screen.queryByRole('button', { name: /keep/i })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId('around'));
+  });
+
+  it('is asked once, and the button keeps the focus and turns into the way back', async () => {
+    const { calls, turn } = show(WAITING, () => new Promise(() => undefined));
+    const pressed = button('Keep');
+    pressed.focus();
+    fireEvent.click(pressed);
+    await waitFor(() => expect(pressed.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(pressed);
+    await settle();
+    expect(calls).toHaveLength(1);
+    turn(KEPT);
+    expect(document.activeElement).toBe(button("Don't keep"));
+    expect(screen.getByRole('status').textContent).toMatch(/^This video file is kept/);
   });
 });
 
@@ -90,10 +119,24 @@ describe('a kept video', () => {
     expect(calls).toEqual(['DELETE /v1/workspaces/ws_1/media/media_1/keep']);
     expect(refreshed).toHaveBeenCalledWith(MEDIA);
   });
+
+  it('can be kept again at once, before the server knows the day', async () => {
+    const { calls, turn } = show(KEPT);
+    const pressed = button("Don't keep");
+    pressed.focus();
+    fireEvent.click(pressed);
+    await screen.findByText("The video file isn't kept any more");
+    turn(NEITHER);
+    expect(document.activeElement).toBe(button('Keep'));
+    await waitFor(() => expect(button('Keep').getAttribute('aria-disabled')).toBe('false'));
+    fireEvent.click(button('Keep'));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]).toBe('POST /v1/workspaces/ws_1/media/media_1/keep');
+  });
 });
 
 it('says and offers nothing for any other file', () => {
-  const { view } = show({ id: 'media_1', kept: false, clearsOn: null } as never);
+  const { view } = show(NEITHER);
   expect(view.container.querySelector('#note')).toBeNull();
   expect(screen.queryByRole('button', { name: /keep/i })).toBeNull();
 });
