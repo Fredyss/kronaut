@@ -35,6 +35,30 @@
   "system_cron_never": "Ešte nebežala",
   "system_cron_last_run": "Naposledy spustená {when}",
   "system_cron_duration": "Trvala {duration}",
+  "system_files_title": "Uložené súbory",
+  "system_files_good": "Kronaut nenašiel žiadny poškodený ani chýbajúci súbor. Každý súbor číta raz za týždeň.",
+  "system_files_never": "Kronaut ešte uložené súbory nečítal. Začne do jedného dňa.",
+  "system_files_running": "Kronaut práve číta uložené súbory.",
+  "system_files_failed": "Posledná kontrola uložených súborov zlyhala alebo mešká, takže poškodených súborov môže byť viac, než tu vidíte. Dôvod nájdete v časti Úlohy na pozadí pri media_check alebo damaged_files.",
+  "system_files_original": "Obrázky a videá",
+  "system_files_thumbnail": "Náhľady videí",
+  "system_files_logo": "Logá značiek",
+  "system_files_damaged": "Poškodené alebo chýbajúce: {count}",
+  "system_files_found": [
+    {
+      "declarations": ["input count", "input when", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "V {count} pracovnom priestore, prvýkrát zistené {when}",
+        "countPlural=few": "V {count} pracovných priestoroch, prvýkrát zistené {when}",
+        "countPlural=many": "V {count} pracovného priestoru, prvýkrát zistené {when}",
+        "countPlural=*": "V {count} pracovných priestoroch, prvýkrát zistené {when}"
+      }
+    }
+  ],
+  "system_files_original_fix": "Ktoré to sú, ukazuje knižnica médií v danom pracovnom priestore. Súbor sa vráti, keď ho niekto znova pridá do príspevku.",
+  "system_files_thumbnail_fix": "Kronaut vytvorí náhľad znova, keď je súbor jeho videa v poriadku.",
+  "system_files_logo_fix": "Nahrajte logo znova v časti Nastavenia → Značky.",
   "system_incidents_title": "Incidenty sietí",
   "system_incidents_empty": "Za posledných 7 dní nenastal žiadny incident.",
   "system_incident_open": "Otvorený",

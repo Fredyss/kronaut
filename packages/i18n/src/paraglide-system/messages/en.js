@@ -19,6 +19,19 @@
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Files_DamagedInputs */
+/** @typedef {{}} System_Files_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown>, when: NonNullable<unknown> }} System_Files_FoundInputs */
+/** @typedef {{}} System_Files_GoodInputs */
+/** @typedef {{}} System_Files_LogoInputs */
+/** @typedef {{}} System_Files_Logo_FixInputs */
+/** @typedef {{}} System_Files_NeverInputs */
+/** @typedef {{}} System_Files_OriginalInputs */
+/** @typedef {{}} System_Files_Original_FixInputs */
+/** @typedef {{}} System_Files_RunningInputs */
+/** @typedef {{}} System_Files_ThumbnailInputs */
+/** @typedef {{}} System_Files_Thumbnail_FixInputs */
+/** @typedef {{}} System_Files_TitleInputs */
 /** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
@@ -224,6 +237,60 @@ export const system_cron_stale = /** @type {(inputs: System_Cron_StaleInputs) =>
 
 export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Background jobs`)
+};
+
+export const system_files_damaged = /** @type {(inputs: System_Files_DamagedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Damaged or missing: ${i?.count}`)
+};
+
+export const system_files_failed = /** @type {(inputs: System_Files_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The last look at the stored files failed or is overdue, so there may be more damaged files than you see here. The reason is under Background jobs, at media_check or damaged_files.`)
+};
+
+export const system_files_found = /** @type {(inputs: System_Files_FoundInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`In ${i?.count} workspace, first found ${i?.when}`);
+	return /** @type {LocalizedString} */ (`In ${i?.count} workspaces, first found ${i?.when}`)
+};
+
+export const system_files_good = /** @type {(inputs: System_Files_GoodInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut has found no damaged or missing file. It reads every file once a week.`)
+};
+
+export const system_files_logo = /** @type {(inputs: System_Files_LogoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Brand logos`)
+};
+
+export const system_files_logo_fix = /** @type {(inputs: System_Files_Logo_FixInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Upload the logo again in Settings → Brands.`)
+};
+
+export const system_files_never = /** @type {(inputs: System_Files_NeverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut hasn't read the stored files yet. It starts within a day.`)
+};
+
+export const system_files_original = /** @type {(inputs: System_Files_OriginalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Images and videos`)
+};
+
+export const system_files_original_fix = /** @type {(inputs: System_Files_Original_FixInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The workspace's media library shows which ones. Adding the same file to a post again puts it back.`)
+};
+
+export const system_files_running = /** @type {(inputs: System_Files_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut is reading the stored files right now.`)
+};
+
+export const system_files_thumbnail = /** @type {(inputs: System_Files_ThumbnailInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video thumbnails`)
+};
+
+export const system_files_thumbnail_fix = /** @type {(inputs: System_Files_Thumbnail_FixInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut makes a thumbnail again once the file of its video is good.`)
+};
+
+export const system_files_title = /** @type {(inputs: System_Files_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stored files`)
 };
 
 export const system_guide_bluesky_step_1 = /** @type {(inputs: System_Guide_Bluesky_Step_1Inputs) => LocalizedString} */ () => {

@@ -21,6 +21,19 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Files_DamagedInputs */
+/** @typedef {{}} System_Files_FailedInputs */
+/** @typedef {{ count: NonNullable<unknown>, when: NonNullable<unknown> }} System_Files_FoundInputs */
+/** @typedef {{}} System_Files_GoodInputs */
+/** @typedef {{}} System_Files_LogoInputs */
+/** @typedef {{}} System_Files_Logo_FixInputs */
+/** @typedef {{}} System_Files_NeverInputs */
+/** @typedef {{}} System_Files_OriginalInputs */
+/** @typedef {{}} System_Files_Original_FixInputs */
+/** @typedef {{}} System_Files_RunningInputs */
+/** @typedef {{}} System_Files_ThumbnailInputs */
+/** @typedef {{}} System_Files_Thumbnail_FixInputs */
+/** @typedef {{}} System_Files_TitleInputs */
 /** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
@@ -446,6 +459,202 @@ export const system_cron_title = /** @type {((inputs?: System_Cron_TitleInputs, 
 	if (locale === "sk") return __sk.system_cron_title(inputs)
 	if (locale === "cs") return __cs.system_cron_title(inputs)
 	return __en.system_cron_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Damaged or missing: {count}" |
+*
+* @param {System_Files_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_damaged = /** @type {((inputs: System_Files_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_damaged(inputs)
+	if (locale === "cs") return __cs.system_files_damaged(inputs)
+	return __en.system_files_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The last look at the stored files failed or is overdue, so there may be more damaged files than you see here. The reason is under Background jobs, at media_c..." |
+*
+* @param {System_Files_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_failed = /** @type {((inputs?: System_Files_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_failed(inputs)
+	if (locale === "cs") return __cs.system_files_failed(inputs)
+	return __en.system_files_failed(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "In {count} workspace, first found {when}" |
+* | * | "In {count} workspaces, first found {when}" |
+*
+* @param {System_Files_FoundInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_found = /** @type {((inputs: System_Files_FoundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_FoundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_found(inputs)
+	if (locale === "cs") return __cs.system_files_found(inputs)
+	return __en.system_files_found(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut has found no damaged or missing file. It reads every file once a week." |
+*
+* @param {System_Files_GoodInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_good = /** @type {((inputs?: System_Files_GoodInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_GoodInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_good(inputs)
+	if (locale === "cs") return __cs.system_files_good(inputs)
+	return __en.system_files_good(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Brand logos" |
+*
+* @param {System_Files_LogoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_logo = /** @type {((inputs?: System_Files_LogoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_LogoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_logo(inputs)
+	if (locale === "cs") return __cs.system_files_logo(inputs)
+	return __en.system_files_logo(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Upload the logo again in Settings → Brands." |
+*
+* @param {System_Files_Logo_FixInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_logo_fix = /** @type {((inputs?: System_Files_Logo_FixInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_Logo_FixInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_logo_fix(inputs)
+	if (locale === "cs") return __cs.system_files_logo_fix(inputs)
+	return __en.system_files_logo_fix(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut hasn't read the stored files yet. It starts within a day." |
+*
+* @param {System_Files_NeverInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_never = /** @type {((inputs?: System_Files_NeverInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_NeverInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_never(inputs)
+	if (locale === "cs") return __cs.system_files_never(inputs)
+	return __en.system_files_never(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Images and videos" |
+*
+* @param {System_Files_OriginalInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_original = /** @type {((inputs?: System_Files_OriginalInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_OriginalInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_original(inputs)
+	if (locale === "cs") return __cs.system_files_original(inputs)
+	return __en.system_files_original(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The workspace's media library shows which ones. Adding the same file to a post again puts it back." |
+*
+* @param {System_Files_Original_FixInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_original_fix = /** @type {((inputs?: System_Files_Original_FixInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_Original_FixInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_original_fix(inputs)
+	if (locale === "cs") return __cs.system_files_original_fix(inputs)
+	return __en.system_files_original_fix(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut is reading the stored files right now." |
+*
+* @param {System_Files_RunningInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_running = /** @type {((inputs?: System_Files_RunningInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_RunningInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_running(inputs)
+	if (locale === "cs") return __cs.system_files_running(inputs)
+	return __en.system_files_running(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Video thumbnails" |
+*
+* @param {System_Files_ThumbnailInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_thumbnail = /** @type {((inputs?: System_Files_ThumbnailInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_ThumbnailInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_thumbnail(inputs)
+	if (locale === "cs") return __cs.system_files_thumbnail(inputs)
+	return __en.system_files_thumbnail(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut makes a thumbnail again once the file of its video is good." |
+*
+* @param {System_Files_Thumbnail_FixInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_thumbnail_fix = /** @type {((inputs?: System_Files_Thumbnail_FixInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_Thumbnail_FixInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_thumbnail_fix(inputs)
+	if (locale === "cs") return __cs.system_files_thumbnail_fix(inputs)
+	return __en.system_files_thumbnail_fix(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Stored files" |
+*
+* @param {System_Files_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_title = /** @type {((inputs?: System_Files_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_title(inputs)
+	if (locale === "cs") return __cs.system_files_title(inputs)
+	return __en.system_files_title(inputs)
 });
 /**
 * | output |

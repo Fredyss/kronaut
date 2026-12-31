@@ -35,6 +35,30 @@
   "system_cron_never": "Ještě neběžela",
   "system_cron_last_run": "Naposledy spuštěna {when}",
   "system_cron_duration": "Trvala {duration}",
+  "system_files_title": "Uložené soubory",
+  "system_files_good": "Kronaut nenašel žádný poškozený ani chybějící soubor. Každý soubor čte jednou týdně.",
+  "system_files_never": "Kronaut uložené soubory ještě nečetl. Začne do jednoho dne.",
+  "system_files_running": "Kronaut právě čte uložené soubory.",
+  "system_files_failed": "Poslední kontrola uložených souborů selhala nebo má zpoždění, takže poškozených souborů může být víc, než tu vidíte. Důvod najdete v části Úlohy na pozadí u media_check nebo damaged_files.",
+  "system_files_original": "Obrázky a videa",
+  "system_files_thumbnail": "Náhledy videí",
+  "system_files_logo": "Loga značek",
+  "system_files_damaged": "Poškozené nebo chybějící: {count}",
+  "system_files_found": [
+    {
+      "declarations": ["input count", "input when", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "V {count} pracovním prostoru, poprvé zjištěno {when}",
+        "countPlural=few": "Ve {count} pracovních prostorech, poprvé zjištěno {when}",
+        "countPlural=many": "V {count} pracovního prostoru, poprvé zjištěno {when}",
+        "countPlural=*": "V {count} pracovních prostorech, poprvé zjištěno {when}"
+      }
+    }
+  ],
+  "system_files_original_fix": "Které to jsou, ukazuje knihovna médií v daném pracovním prostoru. Soubor se vrátí, když ho někdo znovu přidá do příspěvku.",
+  "system_files_thumbnail_fix": "Kronaut vytvoří náhled znovu, jakmile je soubor jeho videa v pořádku.",
+  "system_files_logo_fix": "Nahrajte logo znovu v části Nastavení → Značky.",
   "system_incidents_title": "Incidenty sítí",
   "system_incidents_empty": "Za posledních 7 dní nedošlo k žádnému incidentu.",
   "system_incident_open": "Otevřený",
