@@ -402,7 +402,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 
 ## Authenticator codes
 
-`user_totp_seeds` holds `id`, `user_id`, the sealed secret and `created_at`. `users.totp_seed_id` says which one is in use. The sealed columns on `users` are emptied and later dropped. The seal's bound ids don't change, so existing secrets are copied without opening them.
+`user_totp_seeds` holds `id`, `user_id`, the sealed secret and `created_at`. `users.totp_seed_id` says which one is in use. The sealed columns on `users` are emptied, the app loses its rights on them, and a later release drops them. Without that an older server, still running or started again, would take everyone with an authenticator app for a person without one and let the password alone in. The seal's bound ids don't change, so existing secrets are copied without opening them.
 
 - **`totp.start`** makes a secret, stores it and returns it once with its id. PRD-009's setup token then carries that id instead of the secret.
 - **`totp.check`** takes a person, a seed id and a code, and returns the matching time step or none. It writes nothing. The app calls it before its transaction, then locks the person's row and checks there that the seed is still the one in use and the step is later than `totp_last_step`. Counters, waits and sessions stay as PRD-009 has them.
@@ -412,10 +412,10 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | --- | --- |
 | Setup confirmed | the app sets `totp_seed_id` in PRD-009's transaction; a replaced seed is unused from then on |
 | Setup never confirmed | the seed is never in use; the daily purge deletes it |
-| The factor changed between the check and the lock | the code counts for nothing; the person starts again |
+| The factor changed between the check and the lock | the code counts for nothing; at sign-in the person starts again, in an open session they get 409 `conflict` and try again |
 | Factor removed | the id is emptied in the app's transaction; the daily purge deletes the seed |
 | `second_factor_clear` | empties the id and deletes the seeds in one transaction |
-| The broker is down | 503 `unavailable`; no counter changes, and no session opens without the code |
+| The broker is down | 503 `unavailable`, whatever the password beside the code, so it says nothing about the password; no counter changes, and no session opens without the code |
 
 ## When the broker is down
 
@@ -459,10 +459,10 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | 1 | role `kronaut_broker` |
 | 3 | `channel_connects`; `has_client_secret`, `has_bot_token`; the broker's policy and guard on `provider_apps` |
 | 4 | `destination_sends` and `destination_resends` for a re-send that is being prepared, `post_destinations.resend_send_id`, the foreign key from destination to channel and provider (`NOT VALID`, then validated), the copy of running sends |
-| 5 | `user_totp_seeds`, `users.totp_seed_id`, the copy of the secrets; `auth_login_lookup`, `second_factor_clear` and `purge_instance_retention` know the new place |
-| 6 | takes the app's rights away as the table under [Guarded columns](#guarded-columns-and-tables) says; empties `post_destinations.provider_state` and the old authenticator columns |
+| 5 | `user_totp_seeds`, `users.totp_seed_id`, the copy of the secrets; `auth_login_lookup`, `second_factor_missing`, `second_factor_clear` and `purge_instance_retention` know the new place; empties the old columns, takes the app's rights on them and drops the one-argument `auth_login_lookup` |
+| 6 | takes the app's rights away as the table under [Guarded columns](#guarded-columns-and-tables) says; empties `post_destinations.provider_state` |
 
-- Every slice adds the grants its actions need. Slices 1 to 5 take nothing away from the app, except the write to `public_send_at` in slice 4.
+- Every slice adds the grants its actions need. Slices 1 to 5 take nothing away from the app, except the write to `public_send_at` in slice 4 and the old authenticator columns in slice 5.
 - The old columns are dropped in a later release.
 - `backup import` creates the new role like the other two, and empties `channel_connects`.
 
