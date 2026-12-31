@@ -3,6 +3,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 interface Sized {
   readonly scrollWidth: number;
   readonly clientWidth: number;
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
 }
 
 export const NAME = 'BakeryAndCoffeeRoasters'.repeat(5);
@@ -38,7 +40,9 @@ const DRAWN_PAST = 10;
 
 export async function expectReadable(part: Locator): Promise<void> {
   await expectInside(part);
-  const hidden = await part.evaluate((node: Sized) => node.scrollWidth - node.clientWidth);
+  const hidden = await part.evaluate((node: Sized) =>
+    Math.max(node.scrollWidth - node.clientWidth, node.scrollHeight - node.clientHeight),
+  );
   expect(hidden).toBeLessThan(DRAWN_PAST);
 }
 

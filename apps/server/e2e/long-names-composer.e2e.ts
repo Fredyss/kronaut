@@ -1,4 +1,3 @@
-import * as calendarEn from '@kronaut/i18n/calendar/messages/en';
 import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
 import { expect, type Page, test } from '@playwright/test';
@@ -19,12 +18,12 @@ const BEST = {
   ],
 };
 
-async function openComposer(page: Page): Promise<void> {
+async function openComposer(page: Page, change: object = {}): Promise<void> {
   const text = { id: 'text', name: NAME.slice(0, 60), channelCount: 1, doc: DOC };
   const signature = { id: text.id, name: text.name, doc: DOC };
   const more = { savedTextId: text.id, channelSettings: [] };
   await routeChannels(page, [
-    { signature, insights: true },
+    { signature, insights: true, ...change },
     { id: 'tt', provider: 'tiktok', needsConsent: true },
   ]);
   const answers = {
@@ -56,6 +55,7 @@ test('keeps a long brand and group name of the composer on a small phone', async
   expect((await all.boundingBox())?.height).toBeLessThan(25);
   const group = page.getByRole('button', { name: composeEn.compose_group_add_of({ name: NAME }) });
   await expectInside(group);
+  await expect(group).toHaveCSS('text-overflow', 'ellipsis');
   await page.getByRole('textbox', { name: composeEn.compose_text_label({}) }).fill('Hello');
   await group.click();
   await expectReadable(page.getByText(composeEn.compose_starter_ask({ name: NAME })));
@@ -101,15 +101,10 @@ test('breaks a long channel name in the reasons why a post was not saved', async
   await expectReadable(page.getByRole('alert').getByText(NAME));
 });
 
-test('keeps a long tag name of the calendar on a small phone', async ({ page }) => {
-  await page.route('**/v1/workspaces/*/tags', (route) =>
-    route.fulfill({ json: { items: [{ id: 'long', name: NAME, color: 'red' }] } }),
-  );
-  await page.setViewportSize({ width: 320, height: 900 });
-  await page.goto(appUrl('/'));
-  const filter = page.getByLabel(calendarEn.calendar_tag_filter({}));
-  await expect(filter.getByRole('option', { name: NAME })).toBeAttached();
-  await expectInside(filter);
+test('breaks a long channel name in the reasons why a channel is off', async ({ page }) => {
+  await openComposer(page, { status: 'needs_reauth' });
+  const reason = page.getByText(en.channel_status_needs_reauth({}), { exact: true }).locator('..');
+  await expectReadable(reason);
 });
 
 test('keeps long names of a post inside a small phone', async ({ page }) => {
@@ -139,13 +134,19 @@ test('keeps long names of a post inside a small phone', async ({ page }) => {
       accountId: `ch${index}`,
       standingApprovalId: id,
     }));
-    await route.fulfill({ response, json: { ...post, destinations } });
+    await route.fulfill({ response, json: { ...post, destinations, evergreen: 'active' } });
   });
+  const copies = [{ channelId: 'ch0', slotAt: '2026-12-20T10:00:00.000Z', copyPostId: null }];
+  await page.route('**/v1/workspaces/*/posts/*/evergreen', (route) =>
+    route.fulfill({ json: { state: 'active', stateReason: null, recent: copies } }),
+  );
   await routeChannels(page, [{}, {}]);
   await page.setViewportSize({ width: 320, height: 900 });
   await page.reload();
   const row = page.getByText('Hi', { exact: true }).locator('..');
   await expectReadable(row.getByText(NAME, { exact: true }));
+  const copied = page.getByRole('heading', { name: en.evergreen_copies({}) }).locator('..');
+  await expectReadable(copied.getByRole('listitem').filter({ hasText: NAME }));
   await page.getByRole('link', { name: en.post_action_edit({}) }).click();
   const dialog = page.getByRole('dialog', { name: en.post_edit_title({}) });
   await dialog

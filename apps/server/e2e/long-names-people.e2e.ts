@@ -40,26 +40,55 @@ test('breaks a long name in the list of exports', async ({ page }) => {
   await expectFits(page.getByText(NAME).locator('..'));
 });
 
-test('breaks a long channel name in the standing approvals of an agent', async ({ page }) => {
-  const agent = { id: 'long', clientName: 'Agent', connectedAt: AT, lastUsedAt: null };
-  const reach = { paused: false, scopes: [], resourceScope: 'workspace', access: null };
-  const standing = {
-    id: 'long',
-    grantId: 'long',
-    channelId: 'ch0',
-    paused: false,
-    revokedAt: null,
-  };
+test('breaks long names in the lists of agents and API keys', async ({ page }) => {
+  const reach = { scopes: [], resourceScope: 'workspace', access: null };
+  const owner = { sponsorId: 'other', sponsorName: NAME, lastUsedAt: null, ...reach };
+  const agent = { id: 'long', clientName: 'Agent', connectedAt: AT, paused: false, ...owner };
+  const key = { id: 'key', name: 'Key', status: 'active', tokenPrefix: null, ...owner };
+  const dates = { createdAt: AT, expiresAt: '2099-01-01T10:00:00.000Z', revokedAt: null };
+  const standing = { id: 'long', grantId: 'long', channelId: 'ch0', paused: false };
   const limits = { dailyCap: 1, used: 0, windowStart: AT, windowEnd: '2099-01-01T10:00:00.000Z' };
   await routeChannels(page, [{}]);
-  await page.route('**/v1/workspaces/*/agent-auth/connected', (route) =>
-    route.fulfill({ json: { items: [{ ...agent, ...reach, userId: 'u', userName: 'Ada' }] } }),
-  );
-  await page.route('**/v1/workspaces/*/standing-approvals?*', (route) =>
-    route.fulfill({ json: { items: [{ ...standing, ...limits }] } }),
-  );
+  const answers = {
+    'agent-auth/connected': [agent],
+    grants: [{ ...key, ...dates }],
+    'standing-approvals': [{ ...standing, ...limits, revokedAt: null }],
+  };
+  for (const [path, items] of Object.entries(answers))
+    await page.route(`**/v1/workspaces/*/${path}*`, (route) =>
+      route.fulfill({ json: { items, nextCursor: null } }),
+    );
   await page.goto(appUrl('/settings/api-keys'));
-  await expectFits(page.getByText(NAME, { exact: true }).locator('..'));
+  const names = page.getByText(NAME);
+  await expect(names).toHaveCount(3);
+  for (const index of [0, 1, 2]) await expectReadable(names.nth(index));
+});
+
+test('breaks long names where a person allows an agent', async ({ page }) => {
+  const client = { name: NAME, verifiedHost: null };
+  const described = { client, redirectHost: 'agent.example', loopback: false, errorUrl: null };
+  const scopes = { offeredScopes: ['posts:read'], checkedScopes: ['posts:read'] };
+  const workspace = { id: 'long', name: NAME };
+  await page.route('**/v1/workspaces/*/agent-auth/request*', (route) =>
+    route.fulfill({
+      json: { ...described, ...scopes, workspace, denyUrl: 'https://agent.example/' },
+    }),
+  );
+  const asked = new URLSearchParams({
+    client_id: 'kc_1',
+    redirect_uri: 'https://agent.example/cb',
+    resource: appUrl('/v1/workspaces/long/mcp'),
+    response_type: 'code',
+    code_challenge: 'c'.repeat(43),
+    code_challenge_method: 'S256',
+    state: '1',
+    scope: 'posts:read',
+  });
+  await page.goto(appUrl(`/agent-auth/authorize?${asked}`));
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toContainText(NAME);
+  await expectReadable(title);
+  await expectFits(page.locator('body'));
 });
 
 test("breaks long names on the client's review page", async ({ page }) => {

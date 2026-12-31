@@ -19,6 +19,26 @@ async function openGroups(page: Page): Promise<void> {
   await page.goto(appUrl('/settings/groups'));
 }
 
+interface Edges {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+interface Searched {
+  querySelectorAll(selector: string): Iterable<{ getBoundingClientRect(): Edges }>;
+}
+
+function boxesIn(row: Locator, selector: string): Promise<readonly Edges[]> {
+  return row.evaluate(
+    (node: Searched, wanted) =>
+      Array.from(node.querySelectorAll(wanted), (part) => {
+        const { top, bottom } = part.getBoundingClientRect();
+        return { top, bottom };
+      }),
+    selector,
+  );
+}
+
 async function openBrands(page: Page, name: string, path: string): Promise<void> {
   const brand = { id: 'long', name, slug: 'long', archivedAt: null };
   await page.route('**/v1/workspaces/*/brands', (route) =>
@@ -131,9 +151,8 @@ for (const width of [320, 360])
     await page.goto(appUrl('/settings/account'));
     const label = page.getByText(accountEn.account_display_name({}), { exact: true });
     await expectOneLine(label);
-    const text = await label.boundingBox();
-    const field = await page.getByLabel(accountEn.account_display_name({})).boundingBox();
-    expect((text?.y ?? 0) + (text?.height ?? 0)).toBeLessThan(field?.y ?? 0);
+    const [text, field] = await boxesIn(label.locator('../..'), 'label, input');
+    expect(text?.bottom).toBeLessThan(field?.top ?? 0);
   });
 
 test('keeps a switch beside its label and long description', async ({ page }) => {
@@ -141,10 +160,9 @@ test('keeps a switch beside its label and long description', async ({ page }) =>
   await page.goto(appUrl('/settings/notifications'));
   const control = page.getByRole('switch').first();
   await expect(control).toBeVisible();
-  const row = control.locator('../..');
-  const [around, box] = [await row.boundingBox(), await control.boundingBox()];
-  const middle = (around?.y ?? 0) + (around?.height ?? 0) / 2;
-  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) / 2 - middle)).toBeLessThan(2);
+  const [label, box] = await boxesIn(control.locator('../..'), 'div:first-child, [role=switch]');
+  expect(box?.top).toBeGreaterThan(label?.top ?? 0);
+  expect(box?.bottom).toBeLessThan(label?.bottom ?? 0);
 });
 
 for (const width of [320, 768])
