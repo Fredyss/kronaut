@@ -1,4 +1,14 @@
-import { mkdir, mkdtemp, readdir, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  rename,
+  rm,
+  stat,
+  unlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pino } from 'pino';
@@ -7,11 +17,12 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { formatMediaList } from './media-list.ts';
 import { spawnPgTools } from './pg-tools.ts';
 import { archiveName, listNameOf } from './rotation.ts';
-import { rotate, runBackup } from './run.ts';
+import { rotate, runBackup, writeStatus } from './run.ts';
+import type { BackupStatus } from './schedule.ts';
 
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
-  return { ...real, rm: vi.fn(real.rm), unlink: vi.fn(real.unlink) };
+  return { ...real, rename: vi.fn(real.rename), rm: vi.fn(real.rm), unlink: vi.fn(real.unlink) };
 });
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
@@ -47,6 +58,16 @@ async function keepStuck(name: string): Promise<void> {
     vi.mocked(unlink).mockImplementation(real.unlink);
   });
 }
+
+it('counts the status as written when only the answer of the disk was lost', async () => {
+  const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+  vi.mocked(rename).mockImplementationOnce(async (from, to) => {
+    await real.rename(from, to);
+    throw Object.assign(new Error('EIO'), { code: 'EIO' });
+  });
+  await writeStatus(dir, { lastSuccessAt: null } as unknown as BackupStatus);
+  expect(await readdir(dir)).toEqual(['last-backup.json']);
+});
 
 describe('runBackup', () => {
   it.each([

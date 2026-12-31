@@ -10,7 +10,7 @@ import { generateIdentity, identityToRecipient } from 'age-encryption';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { exportArchive } from './backup/export.ts';
 import { importArchive } from './backup/import.ts';
@@ -158,6 +158,23 @@ describe('an import that fails', () => {
       },
     }));
     await expect(failing).rejects.toThrow(/could not be read.*not currently accepting connections/);
+  });
+
+  it('says why the connection was lost while a query ran', async () => {
+    const other = createDatabase({ connectionString: test.ownerUrl });
+    onTestFinished(() => other.destroy());
+    const source = await deps();
+    await other.withActor({ kind: 'cli' }, async (trx) => {
+      await sql`lock table instance_state in access exclusive mode`.execute(trx);
+      const failing = expect(runBackup(source, dir)).rejects.toThrow('administrator command');
+      const cut = () =>
+        other.withActor({ kind: 'cli' }, (next) =>
+          sql`select pg_terminate_backend(pid) from pg_stat_activity
+            where application_name = 'kronaut-export' and wait_event_type = 'Lock'`.execute(next),
+        );
+      await vi.waitFor(async () => expect((await cut()).rows).toHaveLength(1), 20_000);
+      await failing;
+    });
   });
 
   it('says why a copy broke after its check', async () => {

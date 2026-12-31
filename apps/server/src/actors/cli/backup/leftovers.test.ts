@@ -146,6 +146,42 @@ describe('clearLeftovers', () => {
     expect(await readdir(dir)).toEqual(['media-copies']);
   });
 
+  it('removes nothing without the lock when the disk does not tell its time', async () => {
+    vi.mocked(open).mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'EACCES' }));
+    await entry('.kronaut-export-a', 61, 'dir');
+    await clearLeftovers(dir, { now: NOW, logger });
+    expect(await readdir(dir)).toEqual(['.kronaut-export-a']);
+  });
+
+  it('still clears with the lock when the disk does not tell its time, as a full one may not', async () => {
+    vi.mocked(open).mockRejectedValueOnce(Object.assign(new Error('full'), { code: 'ENOSPC' }));
+    await mkdir(join(dir, 'media-copies'));
+    await entry('.kronaut-export-a', 61, 'dir');
+    await entry('media-copies/.new-dead', 1, 'dir');
+    await clearLeftovers(dir, HELD);
+    expect(await readdir(dir)).toEqual(['media-copies']);
+    expect(await readdir(join(dir, 'media-copies'))).toEqual([]);
+  });
+
+  it('reads the time of the disk in two clean-ups at once', async () => {
+    const errors: unknown[] = [];
+    const heard = pino({ base: null }, { write: (line: string) => errors.push(line) });
+    for (let round = 0; round < 20; round += 1) {
+      await Promise.all([1, 2].map(() => clearLeftovers(dir, { now: NOW, logger: heard })));
+    }
+    expect(errors).toEqual([]);
+    expect(await readdir(dir)).toEqual([]);
+  });
+
+  it('says why a file in a work dir may not be deleted', async () => {
+    const lines: unknown[] = [];
+    const heard = pino({ base: null }, { write: (line: string) => lines.push(JSON.parse(line)) });
+    await entry('.kronaut-export-a', 61, 'dir');
+    vi.mocked(rm).mockRejectedValueOnce(Object.assign(new Error('refused'), { code: 'ENOTDIR' }));
+    await removeStaleWorkDirs(dir, NOW, heard);
+    expect(lines).toEqual([expect.objectContaining({ error: 'EPERM' })]);
+  });
+
   it('never throws, also when the folder cannot be read', async () => {
     await expect(clearLeftovers(join(dir, 'missing'), HELD)).resolves.toBeUndefined();
   });

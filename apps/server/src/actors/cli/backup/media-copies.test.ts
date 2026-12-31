@@ -111,16 +111,46 @@ describe('stageCopies', () => {
     expect(await files()).toEqual([`${FIRST}.age`, LIST, 'list'].sort());
   });
 
-  it('takes the list and a copy back whose names the disk refused for real', async () => {
+  async function publishOne() {
     const staging = await stageCopies(dir, pino({ level: 'silent' }));
     await writeFile(join(staging.dir, `${FIRST}.age`), 'x');
     await writeFile(join(dir, 'list'), 'list');
-    vi.mocked(rename).mockRejectedValueOnce(failure());
     const published = staging.publish({ from: join(dir, 'list'), to: join(dir, LIST) }, new Map());
+    return { staging, published };
+  }
+
+  it.each([
+    ['the list', link],
+    ['a copy', rename],
+  ])('takes %s back that got its name when the disk could not say so', async (_what, call) => {
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    vi.mocked(call).mockImplementationOnce(async (from, to) => {
+      await real[call === link ? 'link' : 'rename'](from, to);
+      vi.mocked(lstat).mockRejectedValueOnce(failure());
+      throw failure();
+    });
+    const { staging, published } = await publishOne();
     await expect(published).rejects.toThrow('EIO');
     await staging.undo(join(dir, ARCHIVE), async () => {});
     await staging.discard();
     expect(await files()).toEqual(['list']);
+  });
+
+  it('never takes back a list that was there before', async () => {
+    await writeFile(join(dir, LIST), 'of another run');
+    const { staging, published } = await publishOne();
+    await expect(published).rejects.toThrow('EEXIST');
+    await staging.undo(join(dir, ARCHIVE), async () => {});
+    expect(await files()).toContain(LIST);
+  });
+
+  it('fails when a copy is neither at its old nor at its new name', async () => {
+    vi.mocked(rename).mockImplementationOnce(async (from) => {
+      await rm(from);
+      throw failure();
+    });
+    const { published } = await publishOne();
+    await expect(published).rejects.toThrow('EIO');
   });
 
   it('never takes a copy for missing that it cannot look at', async () => {

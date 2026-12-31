@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { lstat, mkdir, mkdtemp, open, readdir, rename } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
@@ -168,7 +168,7 @@ export async function copyMedia(
       await handle.close().catch(() => undefined);
     }
     const name = copyName(recipient, key, plain.sha256());
-    await rename(tmpPath, join(stagingDir, `${name}${COPY_SUFFIX}`));
+    await moveFile(tmpPath, join(stagingDir, `${name}${COPY_SUFFIX}`));
     return {
       name,
       bytes: plain.bytes,

@@ -127,18 +127,15 @@ export interface Leftovers {
 // The files have their dates from the disk, and the clock of a network disk can be hours off.
 async function nowOnDisk(dir: string, now: Temporal.Instant): Promise<Temporal.Instant> {
   const probe = join(dir, CLOCK_FILE);
+  await rm(probe, { force: true });
+  const started = Temporal.Now.instant().epochMilliseconds;
+  // Two clean-ups at once may share the file, as opening it sets its date.
+  const handle = await open(probe, 'w', 0o600);
   try {
+    return now.add({ milliseconds: Math.round((await handle.stat()).mtimeMs - started) });
+  } finally {
+    await handle.close();
     await rm(probe, { force: true });
-    const started = Temporal.Now.instant().epochMilliseconds;
-    const handle = await open(probe, 'wx', 0o600);
-    try {
-      return now.add({ milliseconds: Math.round((await handle.stat()).mtimeMs - started) });
-    } finally {
-      await handle.close();
-      await rm(probe, { force: true });
-    }
-  } catch {
-    return now;
   }
 }
 
@@ -156,12 +153,17 @@ export async function clearLeftovers(
   dir: string,
   { now: ownNow, logger, holdsLock }: Leftovers,
 ): Promise<void> {
-  const now = await nowOnDisk(dir, ownNow);
   const failed = (err: unknown) =>
     logger.error({ error: describeError(err) }, 'cannot clean up interrupted backups');
+  let now = ownNow;
   // Listed before the check, so those of a run that starts after it are not among them.
   let copies: string[] = [];
   try {
+    now = await nowOnDisk(dir, ownNow).catch((error: unknown) => {
+      // A full disk may refuse the file for this, and then the clean-up is needed most.
+      if (!holdsLock) throw error;
+      return ownNow;
+    });
     copies = await unfinishedCopies(dir);
     if (!holdsLock && (await mayBeRunning(dir, copies, now))) return;
   } catch (err) {

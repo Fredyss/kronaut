@@ -1,4 +1,4 @@
-import { rename, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import type { SessionLock } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
@@ -6,7 +6,7 @@ import { copyNewLines } from '../../../infrastructure/deletion-log/copy.ts';
 import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
 import { freeBytes } from '../../../infrastructure/disk/free-bytes.ts';
 import { CommandError } from '../errors.ts';
-import { isErrno } from './disk-names.ts';
+import { isErrno, moveFile } from './disk-names.ts';
 import type { ExportDeps } from './export.ts';
 import { clearLeftovers, type Leftovers, listBackupNames } from './leftovers.ts';
 import { requireHeld, takeBackupLock } from './lock.ts';
@@ -160,5 +160,5 @@ export async function writeStatus(dir: string, status: BackupStatus): Promise<vo
   const target = join(resolve(dir), STATUS_FILE);
   const temp = `${target}.tmp`;
   await writeFile(temp, `${JSON.stringify(status)}\n`, { mode: 0o644 });
-  await rename(temp, target);
+  await moveFile(temp, target);
 }

@@ -77,8 +77,12 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
   }
   const sealed = await copyMedia(run, run.store, key);
   if (sealed === null) return null;
-  const replaces = await hasCopy(run.backupDir, sealed.name);
   const damaged = sealed.name === last?.name;
+  // One the last list names counts as there when the disk can't tell. It must not cost the backup of the database.
+  const replaces = await hasCopy(run.backupDir, sealed.name).catch((error: unknown) => {
+    if (!damaged) throw error;
+    return true;
+  });
   if (damaged || replaces) run.replaced.set(sealed.name, { key, damaged });
   if (last !== undefined && !damaged && replaces) {
     run.logger.info({ key }, 'a stored media file has the bytes of an older backup again');

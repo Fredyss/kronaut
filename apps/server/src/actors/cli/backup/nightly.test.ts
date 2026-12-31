@@ -1,9 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
+  lstat,
   mkdir,
   mkdtemp,
   readdir,
   readFile,
+  rename,
   rm,
   stat,
   symlink,
@@ -16,12 +18,17 @@ import { createLocalStore } from '@kronaut/media';
 import { Decrypter, generateIdentity, identityToRecipient } from 'age-encryption';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { MediaCounts } from './manifest.ts';
 import { openCopy, opens, removeCopiesExcept, stageCopies } from './media-copies.ts';
 import type { MediaCopy } from './media-list.ts';
 import { copyChangedMedia } from './nightly.ts';
 import { backupEncrypter } from './seal.ts';
+
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof import('node:fs/promises')>();
+  return { ...real, lstat: vi.fn(real.lstat), rename: vi.fn(real.rename) };
+});
 
 const silent = pino({ level: 'silent' });
 const START = Temporal.Instant.from('2026-10-20T03:30:00Z');
@@ -122,6 +129,15 @@ async function allCopies(): Promise<string[]> {
     withFileTypes: true,
   });
   return entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
+}
+
+async function refuseToLook(at: (path: string) => boolean): Promise<void> {
+  const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+  vi.mocked(lstat).mockImplementation((async (path: string) => {
+    if (at(path)) throw Object.assign(new Error('EIO'), { code: 'EIO' });
+    return await real.lstat(path);
+  }) as typeof lstat);
+  onTestFinished(() => void vi.mocked(lstat).mockImplementation(real.lstat));
 }
 
 describe('media copies', () => {
@@ -311,6 +327,32 @@ describe('media copies', () => {
     await rm(pathOf(one));
     await symlink(pathOf(two), pathOf(one));
     expect(await opens(sourceFor(identity), one)).toBe(false);
+  });
+
+  it('fails when the disk cannot say whether a copy is there that the last list does not name', async () => {
+    await store(KEY, randomBytes(500));
+    await refuseToLook((path) => path.includes('media-copies'));
+    await expect(night(0)).rejects.toThrow('EIO');
+  });
+
+  it('goes on when the disk reports a failure for a new copy that has its name', async () => {
+    await store(KEY, randomBytes(500));
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    vi.mocked(rename).mockImplementationOnce(async (from, to) => {
+      await real.rename(from, to);
+      throw Object.assign(new Error('EIO'), { code: 'EIO' });
+    });
+    expect((await night(0)).copies.size).toBe(1);
+  });
+
+  it('goes on when the disk cannot say whether a copy of the last list is there', async () => {
+    await store(KEY, randomBytes(500));
+    const first = await night(0);
+    const path = pathOf(only(first.copies));
+    await writeFile(path, 'damaged');
+    await refuseToLook((asked) => asked === path);
+    const { copies } = await night(1, first.copies);
+    expect(only(copies)).toMatchObject({ name: only(first.copies).name, recheck: true });
   });
 
   it('stops the clean-up when the lock is lost', async () => {

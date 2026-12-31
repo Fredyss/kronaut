@@ -81,7 +81,7 @@ export function createDatabase(options: DatabaseOptions): Database {
   const onLost = options.onPoolError ?? ((err: Error) => process.emitWarning(err));
   pool.on('error', onLost);
   // The pool listens only to idle clients. One lost between two queries of a transaction would end the process. Its next
-  // query fails anyway, but without the reason, which is reported here.
+  // query fails anyway, but without the reason, which is reported here. While a query runs, that query gets the reason.
   const inUse = new WeakSet<pg.PoolClient>();
   pool.on('acquire', (client) => inUse.add(client));
   pool.on('release', (_error, client) => inUse.delete(client));
