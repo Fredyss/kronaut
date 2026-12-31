@@ -1,13 +1,14 @@
 import { Button, Input, Label, Select } from '@kronaut/ui';
 import { useId } from 'react';
-import { useLocale } from '../../../base/locale/context.ts';
-import { providerUi } from '../../../base/providers/ui.ts';
-import { m as composeText } from '../../../i18n/compose.ts';
-import type { Channel } from '../../../records/channels/queries.ts';
-import { effective } from './contents.ts';
-import { NetworkTitle } from './network-title.tsx';
-import type { ContentsState } from './use-contents.ts';
-import type { Settings } from './use-settings.ts';
+import { useLocale } from '../../../../base/locale/context.ts';
+import { providerUi } from '../../../../base/providers/ui.ts';
+import { m as composeText } from '../../../../i18n/compose.ts';
+import type { Channel } from '../../../../records/channels/queries.ts';
+import { effective } from '../contents.ts';
+import { NetworkTitle } from '../network-title.tsx';
+import type { ContentsState } from '../use-contents.ts';
+import type { Settings } from '../use-settings.ts';
+import { TagsField } from './tags-field.tsx';
 import {
   firstLine,
   PRIVACIES,
@@ -187,6 +188,11 @@ function YoutubeFieldset({ channel, settings, state, pending }: YoutubeFieldsetP
         value={fields.madeForKids}
         pending={pending}
         onChange={(madeForKids) => set('madeForKids', madeForKids)}
+      />
+      <TagsField
+        value={fields.tags}
+        pending={pending}
+        onChange={(tags) => set('tags', tags.length === 0 ? undefined : tags)}
       />
     </fieldset>
   );

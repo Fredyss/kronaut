@@ -97,7 +97,8 @@ export function mountMedia({
       if (request.method === 'GET') {
         return read(path);
       }
-      sent.push({ route: path, body: await request.json() });
+      const body = await request.text();
+      sent.push({ route: path, body: body === '' ? null : JSON.parse(body) });
       const answer = answers[path];
       if (answer !== undefined) return answer();
       if (path === '/brand-images/preview') return Response.json(PICTURE);

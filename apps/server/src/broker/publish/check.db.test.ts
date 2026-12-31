@@ -3,10 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FakeBehaviour, FakeVerify } from '../../steps/publish/testing/fake.ts';
+import type { FakeBehaviour, FakeCall, FakeVerify } from '../../steps/publish/testing/fake.ts';
 import {
   createApp,
   fake,
+  fixture,
   owner,
   SYSTEM,
   seed,
@@ -92,6 +93,23 @@ describe('a check that finds the post', () => {
     expect(fake.checks.at(-1)).toMatchObject({ state: UPLOADED, items: [{ text: 'Ahoj svet' }] });
     expect(await record(seeded)).toMatchObject({ state: 'confirmed', remote_id: 'r-1' });
     expect(await ask()).toEqual({ answer: SETTLED, asked: 0 });
+  });
+
+  // A network finds the post by a key that both build from these (`sendKey` of the providers).
+  it('asks about exactly what the run sent, also after an edit', async () => {
+    const image = { ...(await fixture.storeImage(new TextEncoder().encode('a'))), altText: 'Pes' };
+    seeded = await seed({ media: [image], text: 'Dobre\u0301 ra\u0301no\n👋' });
+    fake.script(inDoubt);
+    await run(seeded);
+    await setContent(seeded);
+    await ask(FOUND);
+    const [sent, asked] = [fake.calls, fake.checks].map((log) => {
+      const { settings, items, chain } = log.at(-1) as FakeCall;
+      const shown = items.map(({ position, text, media }) => ({ position, text, media }));
+      return { settings, chain, shown };
+    });
+    expect(sent?.shown[0]?.media).toMatchObject([{ altText: 'Pes' }]);
+    expect(asked).toEqual(sent);
   });
 
   it('confirms nothing when the destination says something else by now', async () => {

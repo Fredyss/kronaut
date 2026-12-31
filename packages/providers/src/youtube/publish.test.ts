@@ -75,6 +75,21 @@ describe('youtube publish', () => {
     });
   });
 
+  it('sends the tags with the upload, and no tags field for an empty list', async () => {
+    const settings = { title: 'Surf', privacy: 'public', tags: ['surf', 'cold water'] } as const;
+    const { calls } = await publish([initiated(), uploaded()], {
+      settings: { ...settings, tags: [...settings.tags] },
+    });
+    expect(json(calls[0])).toMatchObject({
+      snippet: { title: 'Surf', tags: ['surf', 'cold water'] },
+    });
+    const none = await publish([initiated(), uploaded()], { settings: { ...settings, tags: [] } });
+    expect(json(none.calls[0])).toMatchObject({
+      snippet: { title: 'Surf', description: 'Behind the scenes' },
+    });
+    expect(json(none.calls[0])).not.toHaveProperty('snippet.tags');
+  });
+
   it('resends from the offset the Range reports, never assuming the chunk landed', async () => {
     const { result, calls } = await publish([initiated(), resumeIncomplete(HALF - 1), uploaded()], {
       size: SIZE,

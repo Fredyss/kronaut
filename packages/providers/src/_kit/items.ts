@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   type ChainLink,
   ProviderFailure,
@@ -23,6 +24,23 @@ export interface CommentPath {
 export type AnyItemPath = ItemPath | CommentPath;
 
 type ItemInput = Pick<PublishInput<unknown, unknown>, 'items' | 'chain'>;
+
+type SendInput = ItemInput & Pick<PublishInput<unknown, unknown>, 'destinationId' | 'settings'>;
+
+// Names what goes out, for a network that answers a repeat with the post it already has. The same send keeps its key.
+// An edited one, or a reply to another post, gets its own, so it is never answered with the post from before. A check
+// builds it from the send record, which holds no language.
+export function sendKey({ destinationId, settings, items, chain }: SendInput): string {
+  const sent = items.map(({ position, text, media }) => [
+    position,
+    text,
+    media.map(({ sha256, altText }) => [sha256, altText ?? null]),
+  ]);
+  const parent = chain?.at(-1)?.remoteId ?? null;
+  return createHash('sha256')
+    .update(JSON.stringify([destinationId, parent, settings, sent]), 'utf8')
+    .digest('base64url');
+}
 
 function permanentItem(code: string): ProviderFailure {
   return new ProviderFailure({ kind: 'permanent', code });

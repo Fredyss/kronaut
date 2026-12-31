@@ -14,7 +14,7 @@ import {
 } from './testing.ts';
 
 const RECENT = `${MESSAGES}?limit=50`;
-const NONCE = messageNonce(input().destinationId);
+const NONCE = messageNonce(input());
 
 function message(id: string, extra: Record<string, unknown> = {}) {
   return {
@@ -40,6 +40,16 @@ describe('discord_bot verify', () => {
     const { result, calls } = await verify(list);
     expect(result).toEqual({ kind: 'found', remoteId: MESSAGE_ID, url: PERMALINK });
     expect(calls[0]?.headers.authorization).toBe(`Bot ${BOT_TOKEN}`);
+  });
+
+  it('never takes the message from before an edit for the edited one', async () => {
+    const before = message(MESSAGE_ID, { nonce: messageNonce(input({ text: 'Hello' })) });
+    const { result } = await run('verify', [{ url: RECENT, json: [before] }], {
+      text: 'Hello again',
+      state: { sentAt: SENT_AT },
+      minutes: 1,
+    });
+    expect(result).toEqual({ kind: 'inconclusive' });
   });
 
   it('never claims a message by the same text alone, since every destination posts as one bot', async () => {

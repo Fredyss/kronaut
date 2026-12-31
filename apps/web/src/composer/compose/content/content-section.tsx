@@ -19,7 +19,7 @@ import { SavedTextMenu } from './saved-text-menu.tsx';
 import { SignatureToggle } from './signature-toggle.tsx';
 import { limitTargets } from './targets.ts';
 import type { ContentsState } from './use-contents.ts';
-import { YoutubeSettings } from './youtube-settings.tsx';
+import { YoutubeSettings } from './youtube/settings.tsx';
 
 const TextLimits = lazy(loadTextLimits);
 

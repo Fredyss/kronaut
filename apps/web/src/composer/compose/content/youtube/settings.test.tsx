@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Call, channel, mount, pickFiles, post, warmComposer } from '../testing.tsx';
+import { type Call, channel, mount, pickFiles, post, warmComposer } from '../../testing.tsx';
 
-vi.mock('./editor.tsx', async () => ({
-  default: (await import('../testing.tsx')).MockEditor,
+vi.mock('../editor.tsx', async () => ({
+  default: (await import('../../testing.tsx')).MockEditor,
 }));
 
-vi.mock('../../../base/api/retry.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../base/api/retry.ts')>()),
+vi.mock('../../../../base/api/retry.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../base/api/retry.ts')>()),
   sleep: () => Promise.resolve(),
 }));
 
@@ -59,7 +59,7 @@ function opened() {
         accountId: 'acct_yt',
         provider: 'youtube',
         publishType: 'video',
-        settings: { title: 'My clip', privacy: 'unlisted' },
+        settings: { title: 'My clip', privacy: 'unlisted', tags: ['surf', 'cold water'] },
       },
     ],
   };
@@ -140,11 +140,58 @@ describe('YouTube settings', () => {
     });
   });
 
-  it('restores the stored title and visibility when editing', async () => {
+  it('saves the tags as a list, counted the way YouTube counts them', async () => {
+    const { router, mutations } = await youtubeTab();
+    const tags = screen.getByLabelText('YouTube tags') as HTMLInputElement;
+    fireEvent.change(tags, { target: { value: 'surf, cold water,' } });
+    expect(tags.value).toBe('surf, cold water,');
+    expect(screen.getByText('17 / 500')).toBeDefined();
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep as draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/posts/post_1'));
+    const create = mutations().find((call) => call.path === POSTS);
+    expect(create?.body).toHaveProperty(['destinations', 0, 'settings'], {
+      privacy: 'public',
+      tags: ['surf', 'cold water'],
+    });
+  });
+
+  it('names a tag YouTube would leave out and does not save', async () => {
+    const { mutations } = await youtubeTab();
+    fireEvent.change(screen.getByLabelText('YouTube tags'), { target: { value: 'surf, x' } });
+    expect(screen.getByText(/only one character, such as “x”/)).toBeDefined();
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep as draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText(/^Check the content for/)).toBeDefined();
+    expect(mutations().some((call) => call.path.startsWith(POSTS))).toBe(false);
+  });
+
+  it('only hints at the length of a tag while its first letter is typed', async () => {
+    await youtubeTab();
+    const tags = screen.getByLabelText('YouTube tags') as HTMLInputElement;
+    fireEvent.focus(tags);
+    fireEvent.change(tags, { target: { value: 'surf, c' } });
+    const says = () => screen.getByText(/only one character, such as “c”/);
+    expect(says().closest('ul')).toBeNull();
+    fireEvent.change(tags, { target: { value: 'x, c' } });
+    expect(says().closest('ul')).toBeNull();
+    expect(screen.getByText(/only one character, such as “x”/).closest('ul')).not.toBeNull();
+    fireEvent.change(tags, { target: { value: 'surf, c' } });
+    expect(tags.getAttribute('aria-invalid')).toBe('false');
+    fireEvent.blur(tags);
+    expect(says().closest('ul')).not.toBeNull();
+    expect(tags.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('restores the stored title, visibility and tags when editing', async () => {
     mount(server, `/compose?post=${POST_ID}`);
     fireEvent.click(await screen.findByRole('tab', { name: /Ada on YouTube/ }));
 
     expect(title().value).toBe('My clip');
     expect(radio('Unlisted').checked).toBe(true);
+    expect((screen.getByLabelText('YouTube tags') as HTMLInputElement).value).toBe(
+      'surf, cold water',
+    );
   });
 });

@@ -43,7 +43,7 @@
   - Of the shipped networks Instagram takes it (`is_ai_generated` on the single image, the carousel parent and the Reel), and so do Facebook Reels (`is_ai_generated` on `finish`). Threads, Facebook photo posts, Bluesky, Mastodon and LinkedIn have no such field (checked 2026-10-27; Threads re-checked 2026-10-28 against the `POST /{threads-user-id}/threads` reference). Telegram lists neither alt text nor an AI label ([provider facts](../reference/provider-facts.md), checked 2026-12-01).
 - **Media library** (`/media`):
   - A grid of thumbnails, newest first, with an All / Images / Videos filter, loaded in pages.
-  - The asset panel shows the preview, type, size, dimensions, duration and upload date, and has **Download**. It edits the default alt text, clears the AI label where allowed, and lists the posts that use the asset, with links to each and to where it is published with the asset.
+  - The asset panel shows the preview, type, size, dimensions, duration and upload date, and has **Download**. It edits the default alt text, clears the AI label where allowed, and lists the posts that use the asset, with links to each and to where it is published with the asset. It stays open, with whatever is typed, when newer uploads push its asset to a later page; it closes when the asset is gone.
   - Delete is offered only for an unused asset; for a used one the panel shows how many posts use it.
   - **Make a brand image** (ADR-0105), for roles that draft, opens a dialog: brand, layout, format, one of the brand's readable colors as background, the layout's texts with their limits, and a photo from the library or a new upload, with its AI label. A preview follows 0.4 s after the last change; a needed text that is empty shows its name, and a refused text says at the text how much fits or which character the font lacks. The new image's panel opens at once. **Make again with a change** on such an image (`brandImage` in the list) fills the dialog from its note and sends `basedOn`, and says when an agent wrote its words. When that image's brand is archived or has no style any more, the dialog asks for a brand first, so one brand's words never move to another unseen. Each opening reads the brands and their styles again, an image waits for a photo that is still uploading, and a preview that took too long isn't asked for again. A member the server refuses the library doesn't get the button.
 - **Video ([ADR-0054](../adr/0054-video-pipeline.md)):**
@@ -63,6 +63,7 @@
   - **YouTube** (Developer Policies, [provider facts](../reference/provider-facts.md)):
     - per destination, a required title (≤100, no `<` or `>`) with a "Use first line" button that only suggests and never cuts
     - visibility: public (default), unlisted or private; audience: channel default, made for kids or not
+    - optional tags, separated by commas, with a counter for YouTube's 500 characters; a tag YouTube would drop or refuse blocks scheduling and saving a draft
     - links to the YouTube Terms of Service and Google Privacy Policy at connect, and to Google's permissions page per channel
     - disconnect revokes the Google grant at once (policy III.D.2.c), so its confirmation warns that other channels on the same Google account need to reconnect
     - a missing title blocks scheduling, not draft save (`requiredSettings`)

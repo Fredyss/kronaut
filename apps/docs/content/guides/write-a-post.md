@@ -37,11 +37,11 @@ A channel that can't do either publishes the main post only, and the composer te
 
 ## Settings of one network
 
-YouTube needs a title, Pinterest needs a board, and TikTok asks who can watch and whether the video is an ad. These fields appear when you tick such a channel.
+YouTube needs a title and can take its own tags, Pinterest needs a board, and TikTok asks who can watch and whether the video is an ad. These fields appear when you tick such a channel.
 
 ## Tags
 
-Tags are labels for finding posts in the calendar. They are never published.
+Tags are labels for finding posts in the calendar. They are never published. YouTube tags are something else: they go out with the video.
 
 ## Save, send or ask
 

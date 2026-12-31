@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { assertPublicSendOrder } from '../_kit/testing.ts';
 import { discordBotManifest } from './manifest.ts';
-import { APP, BOT_TOKEN, bodyText, MESSAGE_ID, MESSAGES, PERMALINK, run } from './testing.ts';
+import {
+  APP,
+  BOT_TOKEN,
+  bodyText,
+  MESSAGE_ID,
+  MESSAGES,
+  PERMALINK,
+  type RunOptions,
+  run,
+  SENT_AT,
+} from './testing.ts';
 
 const sent = { method: 'POST', url: MESSAGES, json: { id: MESSAGE_ID, channel_id: '1' } };
 
-async function nonceOf(destinationId: string): Promise<unknown> {
-  const { calls } = await run('publish', [sent], { destinationId });
+async function nonceOf(options: RunOptions): Promise<unknown> {
+  const { calls } = await run('publish', [sent], options);
   return JSON.parse(bodyText(calls[0]?.body)).nonce;
 }
 
@@ -24,10 +34,12 @@ describe('discord_bot publish', () => {
     expect(result.checkpoints.at(-1)).toMatchObject({ message: { id: MESSAGE_ID } });
   });
 
-  it('derives the same nonce for the same destination and another for another', async () => {
-    const first = await nonceOf('0193a1b2-0000-7000-8000-000000000001');
-    expect(await nonceOf('0193a1b2-0000-7000-8000-000000000001')).toBe(first);
-    expect(await nonceOf('0193a1b2-0000-7000-8000-000000000002')).not.toBe(first);
+  it('keeps the nonce for the same message and gives an edited one or another destination its own', async () => {
+    const first = await nonceOf({ text: 'Hello' });
+    expect(await nonceOf({ text: 'Hello', state: { sentAt: SENT_AT } })).toBe(first);
+    expect(await nonceOf({ text: 'Hello again' })).not.toBe(first);
+    const destinationId = '0193a1b2-0000-7000-8000-000000000002';
+    expect(await nonceOf({ text: 'Hello', destinationId })).not.toBe(first);
   });
 
   it('fails as an app incident without a bot token, before any step', async () => {
