@@ -8,6 +8,7 @@
 /** @typedef {{}} Storage_Clearing_TitleInputs */
 /** @typedef {{}} Storage_DaysInputs */
 /** @typedef {{}} Storage_Days_ChangeInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
@@ -40,6 +41,8 @@
 /** @typedef {{}} Storage_On_GoneInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
 /** @typedef {{}} Storage_On_Now_NoneInputs */
+/** @typedef {{}} Storage_On_Now_ReadingInputs */
+/** @typedef {{}} Storage_On_Now_UnreadInputs */
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
 /** @typedef {{}} Storage_On_WaitInputs */
@@ -136,6 +139,12 @@ export const storage_days = /** @type {(inputs: Storage_DaysInputs) => Localized
 
 export const storage_days_change = /** @type {(inputs: Storage_Days_ChangeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`After a change, nothing is deleted for 24 hours.`)
+};
+
+export const storage_days_fewer = /** @type {(inputs: Storage_Days_FewerInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`The days a video has waited already count. ${i?.shown} video isn't needed any more (${i?.size}). If it has waited long enough for the new number, its file goes after 24 hours, for good.`);
+	return /** @type {LocalizedString} */ (`The days a video has waited already count. ${i?.shown} videos aren't needed any more (${i?.size}). Those that have waited long enough for the new number lose their files after 24 hours, for good.`)
 };
 
 export const storage_days_hint = /** @type {(inputs: Storage_Days_HintInputs) => LocalizedString} */ (i) => {
@@ -272,8 +281,16 @@ export const storage_on_now_none = /** @type {(inputs: Storage_On_Now_NoneInputs
 	return /** @type {LocalizedString} */ (`Right now there is no video whose file could be deleted.`)
 };
 
+export const storage_on_now_reading = /** @type {(inputs: Storage_On_Now_ReadingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut is counting the videos that aren't needed any more.`)
+};
+
+export const storage_on_now_unread = /** @type {(inputs: Storage_On_Now_UnreadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut couldn't count the videos that aren't needed any more, so it can't say here how many files go first.`)
+};
+
 export const storage_on_stays = /** @type {(inputs: Storage_On_StaysInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and you can keep single videos.`)
+	return /** @type {LocalizedString} */ (`The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and in the media library you can keep single videos, also before you turn this on.`)
 };
 
 export const storage_on_title = /** @type {(inputs: Storage_On_TitleInputs) => LocalizedString} */ () => {
@@ -289,7 +306,7 @@ export const storage_password = /** @type {(inputs: Storage_PasswordInputs) => L
 };
 
 export const storage_restored_body = /** @type {(inputs: Storage_Restored_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This server was restored from a backup. The backup doesn't know which videos someone chose to keep since then, or whether this setting was turned off. Check both, then let the deleting go on. Every wait starts from the beginning.`)
+	return /** @type {LocalizedString} */ (`This server was restored from a backup. The backup doesn't know which videos someone chose to keep since then, or whether this setting was turned off. Check both, and choose “Keep” in the media library for every video that must stay. Then let the deleting go on. Every wait starts from the beginning.`)
 };
 
 export const storage_restored_confirm = /** @type {(inputs: Storage_Restored_ConfirmInputs) => LocalizedString} */ () => {

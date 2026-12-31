@@ -11,6 +11,7 @@
   "media_empty_body": "Images and videos you add to posts appear here.",
   "media_empty_filtered": "Nothing of this kind yet.",
   "media_file_damaged": "The stored file is damaged or missing. If you still have it, add it to a post again. It then comes back here and in every post that uses it.",
+  "media_keep_hint": "Choose “Keep” if this video file must never be deleted after publishing.",
   "media_kind_image": "Image",
   "media_kind_video": "Video",
   "media_open_image": "Image uploaded {date}",

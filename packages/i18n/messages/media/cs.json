@@ -11,6 +11,7 @@
   "media_empty_body": "Obrázky a videa, která přidáte do příspěvků, se objeví tady.",
   "media_empty_filtered": "Tohoto druhu tu zatím nic není.",
   "media_file_damaged": "Uložený soubor je poškozený nebo chybí. Pokud ho ještě máte, přidejte ho znovu do některého příspěvku. Vrátí se sem i do každého příspěvku, který ho používá.",
+  "media_keep_hint": "Pokud se soubor tohoto videa nemá po zveřejnění nikdy smazat, zvolte „Ponechat“.",
   "media_kind_image": "Obrázek",
   "media_kind_video": "Video",
   "media_open_image": "Obrázek nahraný {date}",

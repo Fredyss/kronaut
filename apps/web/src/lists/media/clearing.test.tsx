@@ -29,8 +29,17 @@ const VIDEO = {
 };
 const DATE = 'The video file will be deleted on Jan 14, 2030.';
 
-function mount({ role = 'contributor', path = '/media', listed = true, found = true } = {}) {
-  const server = { video: VIDEO };
+interface Mount {
+  readonly role?: string;
+  readonly path?: string;
+  readonly listed?: boolean;
+  readonly found?: boolean;
+  readonly video?: Partial<typeof VIDEO>;
+}
+
+function mount(given: Mount = {}) {
+  const { role = 'contributor', path = '/media', listed = true, found = true } = given;
+  const server = { video: { ...VIDEO, ...given.video } };
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
@@ -49,7 +58,7 @@ function mount({ role = 'contributor', path = '/media', listed = true, found = t
       if (call === `GET ${MEDIA}/media_1` && found) return Response.json(server.video);
       if (call === `GET ${MEDIA}/media_1/usage`) return Response.json({ items: [] });
       if (call === `POST ${MEDIA}/media_1/keep`) {
-        server.video = { ...VIDEO, kept: true, clearsOn: null };
+        server.video = { ...server.video, kept: true, clearsOn: null };
         return Response.json(server.video);
       }
       return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
@@ -70,6 +79,15 @@ warmUp(async () => {
 });
 
 describe('a video the library is going to lose', () => {
+  it('gives the focus back to its tile when the panel closes', async () => {
+    mount();
+    const tile = await screen.findByRole('button', TILE);
+    tile.focus();
+    fireEvent.click(tile);
+    fireEvent.click(within(await panel()).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.activeElement).toBe(tile));
+  });
+
   it('names the day, offers "Keep" beside the download, and shows what the server says then', async () => {
     mount();
     fireEvent.click(await screen.findByRole('button', TILE));
@@ -91,6 +109,33 @@ describe('a video the library is going to lose', () => {
   });
 });
 
+describe('a video without a day, as while deleting is off or paused after a restore', () => {
+  const HINT = /^Choose “Keep” if this video file must never be deleted/;
+
+  it('can be kept beforehand, and the panel says what that does', async () => {
+    mount({ video: { clearsOn: null } });
+    fireEvent.click(await screen.findByRole('button', TILE));
+    const opened = within(await panel());
+    const keep = opened.getByRole('button', { name: 'Keep' });
+    expect(keep.getAttribute('aria-describedby')).toBe(opened.getByText(HINT).id);
+    fireEvent.click(keep);
+    await opened.findByText(/^This video file is kept/);
+    expect(opened.queryByText(HINT)).toBeNull();
+  });
+
+  it.each([
+    ['a viewer', { role: 'viewer', video: { clearsOn: null } }],
+    ['a damaged file', { video: { clearsOn: null, original: 'damaged' } }],
+    ['a video that is still converted', { video: { clearsOn: null, original: null } }],
+  ])('offers nothing for %s', async (_what, given) => {
+    mount(given as Mount);
+    fireEvent.click(await screen.findByRole('button', { name: /^Video uploaded Oct 20/ }));
+    const opened = within(await panel());
+    expect(opened.queryByText(HINT)).toBeNull();
+    expect(opened.queryByRole('button', { name: 'Keep' })).toBeNull();
+  });
+});
+
 describe('a link to one video', () => {
   it('opens it once, also when the list doesn’t hold it', async () => {
     const history = mount({ path: '/media?video=media_1', listed: false });
@@ -99,6 +144,8 @@ describe('a link to one video', () => {
     await waitFor(() => expect(history.location.href).toBe('/media'));
     fireEvent.click(opened.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const heading = screen.getByRole('heading', { name: 'Media library' });
+    expect(document.activeElement).toBe(heading.closest('section'));
   });
 
   it('says so when the video is gone', async () => {

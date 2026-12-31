@@ -105,6 +105,49 @@ describe('turning the deleting on', () => {
     expect(screen.getByRole('switch', { hidden: true }).getAttribute('aria-checked')).toBe('false');
   });
 
+  it('begins at its heading, so a second Enter on the switch answers nothing', async () => {
+    show(OFF);
+    await flip();
+    const asked = within(await dialog());
+    expect(document.activeElement).toBe(asked.getByRole('heading'));
+  });
+
+  it('says that the numbers are still being read, or that they can’t be', async () => {
+    const { server } = show(OFF);
+    await card('After publishing');
+    let answer = (_: unknown) => {};
+    server.wait = new Promise((resolve) => {
+      answer = resolve;
+    });
+    server.unread = true;
+    await flip();
+    const asked = within(await dialog());
+    await asked.findByText(/^Kronaut is counting the videos/);
+    expect(asked.queryByText(/8 videos/)).toBeNull();
+    answer(null);
+    await asked.findByText(/^Kronaut couldn't count the videos/);
+    expect(asked.queryByText(/8 videos/)).toBeNull();
+  });
+
+  it('stays while its answer is on the way, because nobody can take that back', async () => {
+    const { server } = show(OFF);
+    await flip();
+    await within(await dialog()).findByText(/8 videos/);
+    let answer = (_: unknown) => {};
+    server.wait = new Promise((resolve) => {
+      answer = resolve;
+    });
+    await press('Turn on');
+    const back = await screen.findByRole('button', { name: 'Not now' });
+    await waitFor(() => expect(back.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(back);
+    fireEvent(await dialog(), new Event('cancel', { cancelable: true }));
+    expect(await dialog()).toBeDefined();
+    answer(null);
+    await screen.findByText('Video files are now deleted 30 days after publishing');
+    await noDialog();
+  });
+
   it('says when there is no video to delete yet', async () => {
     show({ ...OFF, clearable: { count: 0, bytes: 0 } });
     await flip();
@@ -218,6 +261,27 @@ describe('while deleting is on', () => {
     expect(server.bodies).toEqual([{ clearAfterDays: 1 }]);
     await waitFor(() => expect(save().getAttribute('aria-disabled')).toBe('true'));
     expect(document.activeElement).toBe(save());
+  });
+
+  it('says what fewer days do to the videos that wait already', async () => {
+    show(ON);
+    await typeDays('20');
+    expect(screen.queryByText(/^The days a video has waited/)).toBeNull();
+    await typeDays('7');
+    const fewer = screen.getByText(/^The days a video has waited already count. 8 videos/);
+    expect(fewer.textContent).toContain('lose their files after 24 hours, for good.');
+    expect(save().getAttribute('aria-describedby')).toBe(fewer.id);
+    await typeDays('366');
+    expect(screen.queryByText(/^The days a video has waited/)).toBeNull();
+  });
+
+  it.each([
+    ['no video waits', { clearable: { count: 0, bytes: 0 } }],
+    ['every wait is to start again after a restore', { needsConfirmation: true }],
+  ])('says nothing of fewer days when %s', async (_when, given) => {
+    show({ ...ON, ...given });
+    await typeDays('7');
+    expect(screen.queryByText(/^The days a video has waited/)).toBeNull();
   });
 
   it('shows no old date once the days have changed, also when the new one can’t be read', async () => {

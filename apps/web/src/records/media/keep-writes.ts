@@ -1,8 +1,9 @@
-import { mediaKeep, mediaUnkeep } from '@kronaut/sdk';
+import { type MediaKeepResponse, mediaKeep, mediaUnkeep } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { putKept } from './put-kept.ts';
 import { mediaRecords } from './refresh-media.ts';
 
 export function useKeep(workspaceId: string) {
@@ -12,7 +13,10 @@ export function useKeep(workspaceId: string) {
     path: { workspaceId, mediaId },
   });
   // A first read that began before the change goes on through a refresh and would bring the old state.
-  const stopReads = () => queryClient.cancelQueries({ queryKey: ['media', workspaceId] });
+  const show = async (answer: MediaKeepResponse) => {
+    await queryClient.cancelQueries({ queryKey: ['media', workspaceId] });
+    putKept(queryClient, workspaceId, answer);
+  };
   const effects = {
     refresh: () => mediaRecords(workspaceId),
     report: 'toast',
@@ -24,7 +28,7 @@ export function useKeep(workspaceId: string) {
       request: request('keep'),
       route: (client, keyed) => mediaKeep({ client, ...keyed }),
     },
-    { ...effects, done: stopReads },
+    { ...effects, done: show },
   );
   const unkeep = useKeyedWrite(
     {
@@ -34,9 +38,9 @@ export function useKeep(workspaceId: string) {
     },
     {
       ...effects,
-      done: () => {
+      done: (answer) => {
         toast(m.video_unkept());
-        return stopReads();
+        return show(answer);
       },
     },
   );

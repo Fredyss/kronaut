@@ -8,6 +8,7 @@
 /** @typedef {{}} Storage_Clearing_TitleInputs */
 /** @typedef {{}} Storage_DaysInputs */
 /** @typedef {{}} Storage_Days_ChangeInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
@@ -40,6 +41,8 @@
 /** @typedef {{}} Storage_On_GoneInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
 /** @typedef {{}} Storage_On_Now_NoneInputs */
+/** @typedef {{}} Storage_On_Now_ReadingInputs */
+/** @typedef {{}} Storage_On_Now_UnreadInputs */
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
 /** @typedef {{}} Storage_On_WaitInputs */
@@ -138,6 +141,14 @@ export const storage_days = /** @type {(inputs: Storage_DaysInputs) => Localized
 
 export const storage_days_change = /** @type {(inputs: Storage_Days_ChangeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Po změně se 24 hodin nic nesmaže.`)
+};
+
+export const storage_days_fewer = /** @type {(inputs: Storage_Days_FewerInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Dny, které video už čekalo, se počítají. Už není potřeba ${i?.shown} video (${i?.size}). Pokud už čekalo aspoň nový počet dní, jeho soubor se po 24 hodinách natrvalo smaže.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Dny, které video už čekalo, se počítají. Už nejsou potřeba ${i?.shown} videa (${i?.size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Dny, které video už čekalo, se počítají. Už není potřeba ${i?.shown} videa (${i?.size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou.`);
+	return /** @type {LocalizedString} */ (`Dny, které video už čekalo, se počítají. Už není potřeba ${i?.shown} videí (${i?.size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou.`)
 };
 
 export const storage_days_hint = /** @type {(inputs: Storage_Days_HintInputs) => LocalizedString} */ (i) => {
@@ -280,8 +291,16 @@ export const storage_on_now_none = /** @type {(inputs: Storage_On_Now_NoneInputs
 	return /** @type {LocalizedString} */ (`Právě teď není žádné video, jehož soubor by se mohl smazat.`)
 };
 
+export const storage_on_now_reading = /** @type {(inputs: Storage_On_Now_ReadingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut právě počítá videa, která už nejsou potřeba.`)
+};
+
+export const storage_on_now_unread = /** @type {(inputs: Storage_On_Now_UnreadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut nedokázal spočítat videa, která už nejsou potřeba, proto tu neumí říct, kolik souborů se smaže jako první.`)
+};
+
 export const storage_on_stays = /** @type {(inputs: Storage_On_StaysInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Náhled, příspěvek, jeho text a odkazy zůstanou. Videa v nadčasových příspěvcích a v běžících sériích se nesmažou a jednotlivá videa můžete ponechat.`)
+	return /** @type {LocalizedString} */ (`Náhled, příspěvek, jeho text a odkazy zůstanou. Videa v nadčasových příspěvcích a v běžících sériích se nesmažou a jednotlivá videa můžete v knihovně médií ponechat, i než tohle zapnete.`)
 };
 
 export const storage_on_title = /** @type {(inputs: Storage_On_TitleInputs) => LocalizedString} */ () => {
@@ -297,7 +316,7 @@ export const storage_password = /** @type {(inputs: Storage_PasswordInputs) => L
 };
 
 export const storage_restored_body = /** @type {(inputs: Storage_Restored_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tento server byl obnovený ze zálohy. Záloha neví, která videa se od té doby někdo rozhodl ponechat ani jestli někdo toto nastavení vypnul. Zkontrolujte obojí a potom nechte mazání pokračovat. Každé čekání začne od začátku.`)
+	return /** @type {LocalizedString} */ (`Tento server byl obnovený ze zálohy. Záloha neví, která videa se od té doby někdo rozhodl ponechat ani jestli někdo toto nastavení vypnul. Zkontrolujte obojí a u každého videa, které má zůstat, zvolte v knihovně médií „Ponechat“. Potom nechte mazání pokračovat. Každé čekání začne od začátku.`)
 };
 
 export const storage_restored_confirm = /** @type {(inputs: Storage_Restored_ConfirmInputs) => LocalizedString} */ () => {

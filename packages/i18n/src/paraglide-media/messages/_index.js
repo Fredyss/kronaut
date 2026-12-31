@@ -95,6 +95,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Filter_VideosInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Media_In_UseInputs */
 /** @typedef {{}} Media_In_Use_ErrorInputs */
+/** @typedef {{}} Media_Keep_HintInputs */
 /** @typedef {{}} Media_Kind_ImageInputs */
 /** @typedef {{}} Media_Kind_VideoInputs */
 /** @typedef {{}} Media_Load_MoreInputs */
@@ -1525,6 +1526,21 @@ export const media_in_use_error = /** @type {((inputs?: Media_In_Use_ErrorInputs
 	if (locale === "sk") return __sk.media_in_use_error(inputs)
 	if (locale === "cs") return __cs.media_in_use_error(inputs)
 	return __en.media_in_use_error(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose “Keep” if this video file must never be deleted after publishing." |
+*
+* @param {Media_Keep_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_keep_hint = /** @type {((inputs?: Media_Keep_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Keep_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_keep_hint(inputs)
+	if (locale === "cs") return __cs.media_keep_hint(inputs)
+	return __en.media_keep_hint(inputs)
 });
 /**
 * | output |

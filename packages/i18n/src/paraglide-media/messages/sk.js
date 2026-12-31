@@ -93,6 +93,7 @@
 /** @typedef {{}} Media_Filter_VideosInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Media_In_UseInputs */
 /** @typedef {{}} Media_In_Use_ErrorInputs */
+/** @typedef {{}} Media_Keep_HintInputs */
 /** @typedef {{}} Media_Kind_ImageInputs */
 /** @typedef {{}} Media_Kind_VideoInputs */
 /** @typedef {{}} Media_Load_MoreInputs */
@@ -494,6 +495,10 @@ export const media_in_use = /** @type {(inputs: Media_In_UseInputs) => Localized
 
 export const media_in_use_error = /** @type {(inputs: Media_In_Use_ErrorInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Súbor ešte používa niektorý príspevok, preto sa nedá vymazať.`)
+};
+
+export const media_keep_hint = /** @type {(inputs: Media_Keep_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak sa súbor tohto videa nemá po uverejnení nikdy vymazať, zvoľte „Ponechať“.`)
 };
 
 export const media_kind_image = /** @type {(inputs: Media_Kind_ImageInputs) => LocalizedString} */ () => {

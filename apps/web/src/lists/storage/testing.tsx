@@ -34,6 +34,8 @@ interface Server {
   confirmed: boolean;
   refuse: (() => Response) | null;
   unread: boolean;
+  // Holds every answer back until it is over.
+  wait: Promise<unknown> | null;
   readonly calls: string[];
   readonly bodies: unknown[];
 }
@@ -62,6 +64,7 @@ export function show(clearing: Clearing, role = 'owner', locale = 'en') {
     confirmed: true,
     refuse: null,
     unread: false,
+    wait: null,
     calls: [],
     bodies: [],
   };
@@ -81,6 +84,7 @@ export function show(clearing: Clearing, role = 'owner', locale = 'en') {
       const body: unknown = text === '' ? null : JSON.parse(text);
       server.calls.push(call);
       if (call === CHANGE) server.bodies.push(body);
+      await server.wait;
       return answer(server, call, body);
     },
   });

@@ -79,6 +79,21 @@
   "storage_days": "Days to wait",
   "storage_days_hint": "From 1 to {max}. The wait starts once every post with the video is out on all its channels.",
   "storage_days_change": "After a change, nothing is deleted for 24 hours.",
+  "storage_days_fewer": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "The days a video has waited already count. {shown} video isn't needed any more ({size}). If it has waited long enough for the new number, its file goes after 24 hours, for good.",
+        "countPlural=*": "The days a video has waited already count. {shown} videos aren't needed any more ({size}). Those that have waited long enough for the new number lose their files after 24 hours, for good."
+      }
+    }
+  ],
   "storage_days_wrong": "Enter a whole number from 1 to {max}.",
   "storage_days_save": "Save",
   "storage_on_title": "Delete video files after publishing?",
@@ -98,8 +113,10 @@
     }
   ],
   "storage_on_now_none": "Right now there is no video whose file could be deleted.",
+  "storage_on_now_reading": "Kronaut is counting the videos that aren't needed any more.",
+  "storage_on_now_unread": "Kronaut couldn't count the videos that aren't needed any more, so it can't say here how many files go first.",
   "storage_on_gone": "Deleted means gone. Kronaut can't bring a video file back, so download what you still want.",
-  "storage_on_stays": "The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and you can keep single videos.",
+  "storage_on_stays": "The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and in the media library you can keep single videos, also before you turn this on.",
   "storage_on_wait": "The days are counted from now, and nothing is deleted in the first 24 hours. The date is shown on the post and in the library beforehand.",
   "storage_on_confirm": "Turn on",
   "storage_on_cancel": "Not now",
@@ -116,7 +133,7 @@
   "storage_off_done": "Video files aren't deleted any more",
   "storage_password": "Deleting video files needs your password.",
   "storage_restored_title": "Deleting is paused after a restore",
-  "storage_restored_body": "This server was restored from a backup. The backup doesn't know which videos someone chose to keep since then, or whether this setting was turned off. Check both, then let the deleting go on. Every wait starts from the beginning.",
+  "storage_restored_body": "This server was restored from a backup. The backup doesn't know which videos someone chose to keep since then, or whether this setting was turned off. Check both, and choose “Keep” in the media library for every video that must stay. Then let the deleting go on. Every wait starts from the beginning.",
   "storage_restored_confirm": "Go on deleting",
   "storage_restored_done": "Deleting goes on, and every wait starts from the beginning",
   "storage_held_title": "Videos that stay",

@@ -135,6 +135,18 @@ describe('a kept video', () => {
   });
 });
 
+it.each([
+  ['Keep', WAITING, { kept: true, clearsOn: null }],
+  ["Don't keep", KEPT, { kept: false, clearsOn: null }],
+])('shows the answer to "%s" at once, also when the next read fails', async (name, asset, now) => {
+  const { queryClient, refreshed } = show(asset, () => Response.json({ ...asset, ...now }));
+  const key = ['media', 'ws_1', 'previews', 'media_1'];
+  queryClient.setQueryData(key, [asset]);
+  fireEvent.click(button(name));
+  await waitFor(() => expect(refreshed).toHaveBeenCalledWith(MEDIA));
+  expect(queryClient.getQueryData(key)).toEqual([{ ...asset, ...now }]);
+});
+
 it('says and offers nothing for any other file', () => {
   const { view } = show(NEITHER);
   expect(view.container.querySelector('#note')).toBeNull();

@@ -14,17 +14,21 @@ const isNamed = ({ kept, clearsOn }: Kept) => kept || clearsOn !== null;
 interface KeepNoteProps {
   readonly id: string;
   readonly asset: Kept;
+  // What to say while neither is so. Without it nothing shows then.
+  readonly otherwise?: string | undefined;
   readonly className?: string;
 }
 
-// When the file of a published video is deleted, or that a person keeps it. Nothing for any other medium.
-export function KeepNote({ id, asset, className }: KeepNoteProps) {
+// When the file of a published video is deleted, or that a person keeps it.
+export function KeepNote({ id, asset, otherwise, className }: KeepNoteProps) {
   const day = useClearingDay();
-  if (!isNamed(asset)) return null;
   const { kept, clearsOn } = asset;
+  const dated = clearsOn === null ? otherwise : m.video_clears_on({ date: day(clearsOn) });
+  const text = kept ? m.video_kept() : dated;
+  if (text === undefined) return null;
   return (
     <span id={id} role="status" className={className}>
-      {kept || clearsOn === null ? m.video_kept() : m.video_clears_on({ date: day(clearsOn) })}
+      {text}
     </span>
   );
 }
@@ -33,16 +37,25 @@ interface KeepButtonProps {
   readonly workspaceId: string;
   readonly asset: Kept;
   readonly describedBy: string;
+  // Also without a day, for example while deleting is off or paused after a restore.
+  readonly anytime?: boolean;
   readonly variant?: 'outline' | 'link';
   readonly className?: string;
 }
 
 // Right after "Don't keep" the server knows no day yet. The button stays all the same, so a slip can be taken back.
 export function KeepButton(props: KeepButtonProps) {
-  const { workspaceId, asset, describedBy, variant = 'outline', className } = props;
+  const {
+    workspaceId,
+    asset,
+    describedBy,
+    anytime = false,
+    variant = 'outline',
+    className,
+  } = props;
   const { keep, unkeep } = useKeep(workspaceId);
   const [used, setUsed] = useState(false);
-  if (!usable(asset.original) || !(used || isNamed(asset))) return null;
+  if (!usable(asset.original) || !(anytime || used || isNamed(asset))) return null;
   const write = asset.kept ? unkeep : keep;
   const pending = keep.isPending || unkeep.isPending;
   return (

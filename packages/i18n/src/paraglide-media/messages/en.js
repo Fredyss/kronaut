@@ -93,6 +93,7 @@
 /** @typedef {{}} Media_Filter_VideosInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Media_In_UseInputs */
 /** @typedef {{}} Media_In_Use_ErrorInputs */
+/** @typedef {{}} Media_Keep_HintInputs */
 /** @typedef {{}} Media_Kind_ImageInputs */
 /** @typedef {{}} Media_Kind_VideoInputs */
 /** @typedef {{}} Media_Load_MoreInputs */
@@ -490,6 +491,10 @@ export const media_in_use = /** @type {(inputs: Media_In_UseInputs) => Localized
 
 export const media_in_use_error = /** @type {(inputs: Media_In_Use_ErrorInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`A post still uses this file, so it can't be deleted.`)
+};
+
+export const media_keep_hint = /** @type {(inputs: Media_Keep_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Choose “Keep” if this video file must never be deleted after publishing.`)
 };
 
 export const media_kind_image = /** @type {(inputs: Media_Kind_ImageInputs) => LocalizedString} */ () => {

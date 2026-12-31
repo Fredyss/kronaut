@@ -10,6 +10,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Storage_Clearing_TitleInputs */
 /** @typedef {{}} Storage_DaysInputs */
 /** @typedef {{}} Storage_Days_ChangeInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
@@ -42,6 +43,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Storage_On_GoneInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
 /** @typedef {{}} Storage_On_Now_NoneInputs */
+/** @typedef {{}} Storage_On_Now_ReadingInputs */
+/** @typedef {{}} Storage_On_Now_UnreadInputs */
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
 /** @typedef {{}} Storage_On_WaitInputs */
@@ -237,6 +240,22 @@ export const storage_days_change = /** @type {((inputs?: Storage_Days_ChangeInpu
 	if (locale === "sk") return __sk.storage_days_change(inputs)
 	if (locale === "cs") return __cs.storage_days_change(inputs)
 	return __en.storage_days_change(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "The days a video has waited already count. {shown} video isn't needed any more ({size}). If it has waited long enough for the new number, its file goes after..." |
+* | * | "The days a video has waited already count. {shown} videos aren't needed any more ({size}). Those that have waited long enough for the new number lose their f..." |
+*
+* @param {Storage_Days_FewerInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_fewer = /** @type {((inputs: Storage_Days_FewerInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_FewerInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_fewer(inputs)
+	if (locale === "cs") return __cs.storage_days_fewer(inputs)
+	return __en.storage_days_fewer(inputs)
 });
 /**
 * | output |
@@ -724,7 +743,37 @@ export const storage_on_now_none = /** @type {((inputs?: Storage_On_Now_NoneInpu
 /**
 * | output |
 * | --- |
-* | "The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and you can keep single videos." |
+* | "Kronaut is counting the videos that aren't needed any more." |
+*
+* @param {Storage_On_Now_ReadingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_now_reading = /** @type {((inputs?: Storage_On_Now_ReadingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_Now_ReadingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_now_reading(inputs)
+	if (locale === "cs") return __cs.storage_on_now_reading(inputs)
+	return __en.storage_on_now_reading(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut couldn't count the videos that aren't needed any more, so it can't say here how many files go first." |
+*
+* @param {Storage_On_Now_UnreadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_now_unread = /** @type {((inputs?: Storage_On_Now_UnreadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_Now_UnreadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_now_unread(inputs)
+	if (locale === "cs") return __cs.storage_on_now_unread(inputs)
+	return __en.storage_on_now_unread(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and in the media library you can keep sing..." |
 *
 * @param {Storage_On_StaysInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

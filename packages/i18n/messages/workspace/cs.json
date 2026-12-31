@@ -81,6 +81,23 @@
   "storage_days": "Kolik dní počkat",
   "storage_days_hint": "Od 1 do {max}. Čekání začne, až bude každý příspěvek s videem zveřejněný na všech svých kanálech.",
   "storage_days_change": "Po změně se 24 hodin nic nesmaže.",
+  "storage_days_fewer": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} video ({size}). Pokud už čekalo aspoň nový počet dní, jeho soubor se po 24 hodinách natrvalo smaže.",
+        "countPlural=few": "Dny, které video už čekalo, se počítají. Už nejsou potřeba {shown} videa ({size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou.",
+        "countPlural=many": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} videa ({size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou.",
+        "countPlural=*": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} videí ({size}). Soubory těch, která už čekala aspoň nový počet dní, se po 24 hodinách natrvalo smažou."
+      }
+    }
+  ],
   "storage_days_wrong": "Zadejte celé číslo od 1 do {max}.",
   "storage_days_save": "Uložit",
   "storage_on_title": "Mazat soubory videí po zveřejnění?",
@@ -102,8 +119,10 @@
     }
   ],
   "storage_on_now_none": "Právě teď není žádné video, jehož soubor by se mohl smazat.",
+  "storage_on_now_reading": "Kronaut právě počítá videa, která už nejsou potřeba.",
+  "storage_on_now_unread": "Kronaut nedokázal spočítat videa, která už nejsou potřeba, proto tu neumí říct, kolik souborů se smaže jako první.",
   "storage_on_gone": "Co se smaže, je pryč. Kronaut soubor videa neumí vrátit, proto si stáhněte, co ještě chcete mít.",
-  "storage_on_stays": "Náhled, příspěvek, jeho text a odkazy zůstanou. Videa v nadčasových příspěvcích a v běžících sériích se nesmažou a jednotlivá videa můžete ponechat.",
+  "storage_on_stays": "Náhled, příspěvek, jeho text a odkazy zůstanou. Videa v nadčasových příspěvcích a v běžících sériích se nesmažou a jednotlivá videa můžete v knihovně médií ponechat, i než tohle zapnete.",
   "storage_on_wait": "Dny se počítají odteď a prvních 24 hodin se nic nesmaže. Datum předem uvidíte u příspěvku i v knihovně.",
   "storage_on_confirm": "Zapnout",
   "storage_on_cancel": "Teď ne",
@@ -122,7 +141,7 @@
   "storage_off_done": "Soubory videí se už nemažou",
   "storage_password": "Ke smazání souborů videí je potřeba zadat heslo.",
   "storage_restored_title": "Mazání je po obnovení ze zálohy pozastavené",
-  "storage_restored_body": "Tento server byl obnovený ze zálohy. Záloha neví, která videa se od té doby někdo rozhodl ponechat ani jestli někdo toto nastavení vypnul. Zkontrolujte obojí a potom nechte mazání pokračovat. Každé čekání začne od začátku.",
+  "storage_restored_body": "Tento server byl obnovený ze zálohy. Záloha neví, která videa se od té doby někdo rozhodl ponechat ani jestli někdo toto nastavení vypnul. Zkontrolujte obojí a u každého videa, které má zůstat, zvolte v knihovně médií „Ponechat“. Potom nechte mazání pokračovat. Každé čekání začne od začátku.",
   "storage_restored_confirm": "Pokračovat v mazání",
   "storage_restored_done": "Mazání pokračuje a každé čekání začíná od začátku",
   "storage_held_title": "Videa, která zůstávají",
