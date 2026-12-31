@@ -203,6 +203,63 @@ describe('backups that keep each media file once', () => {
     expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, good]]));
   });
 
+  it('goes on without a copy that breaks after its check, only when told to', async () => {
+    const good = randomBytes(100);
+    await live().putUnchecked(KEPT, good);
+    await live().putUnchecked(ERASED, randomBytes(100));
+    const archive = await backUp(0);
+    const path = await copyPath(archive, ERASED);
+    const sealed = await readFile(path);
+    const breaking: typeof pg = {
+      ...pg,
+      restore: async (...args) => {
+        await pg.restore(...args);
+        await rm(path);
+      },
+    };
+    const refused = await restore(archive, { pg: breaking });
+    await expect(refused.result).rejects.toThrow('copying media failed');
+    await writeFile(path, sealed);
+    const { deps, result } = await restore(archive, { pg: breaking, skipDamagedMedia: true });
+    expect(await result).toMatchObject({ skippedMedia: 1 });
+    expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, good]]));
+  });
+
+  it('starts no copy without room for all of them, and needs none when nothing is new', async () => {
+    await live().putUnchecked(KEPT, randomBytes(100));
+    const full = { freeBytes: async () => 1024 ** 3 };
+    await expect(runBackup({ ...depsAt(0), ...full }, dir)).rejects.toThrow('not enough free disk');
+    expect(await readdir(dir, { recursive: true })).toEqual(['media-copies']);
+    await backUp(0);
+    await runBackup({ ...depsAt(1), ...full }, dir);
+  });
+
+  it('gives the space of its copies back when it fails, and keeps those of older backups', async () => {
+    await live().putUnchecked(KEPT, randomBytes(100));
+    const first = await backUp(0);
+    await live().putUnchecked(ERASED, randomBytes(100));
+    await mkdir(join(mediaDir, 'ff', 'ff'.repeat(32)), { recursive: true });
+    const before = (await readdir(dir, { recursive: true })).sort();
+    await expect(backUp(1)).rejects.toThrow('not a regular file');
+    expect((await readdir(dir, { recursive: true })).sort()).toEqual(before);
+    expect(await exists(await copyPath(first, KEPT))).toBe(true);
+  });
+
+  it('clears what a killed run left behind', async () => {
+    const left = join(dir, 'media-copies', '.new-killed');
+    await mkdir(left, { recursive: true });
+    await backUp(0);
+    expect(await exists(left)).toBe(false);
+  });
+
+  it('copies the deletion log also when the database is away', async () => {
+    const log = join(work, 'deletions.jsonl');
+    await writeFile(log, '{"a":1}\n');
+    const away = { ...depsAt(0), migrationUrl: 'postgres://nobody@127.0.0.1:1/none' };
+    await expect(runBackup(away, dir)).rejects.toThrow('ECONNREFUSED');
+    expect(await readFile(join(dir, 'deletions.jsonl'), 'utf8')).toBe('{"a":1}\n');
+  });
+
   it('restores from a copy of the whole directory elsewhere', async () => {
     const bytes = randomBytes(100);
     await live().putUnchecked(KEPT, bytes);

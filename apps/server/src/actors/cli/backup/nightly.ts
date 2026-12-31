@@ -8,12 +8,20 @@ import { createLocalStore, type MediaStore } from '@kronaut/media';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { DUMP_NAME, LIST_NAME } from './archive.ts';
-import { createArchiveFile, writeSealedTar } from './archive-file.ts';
+import { createArchiveFile, type OpenArchive, writeSealedTar } from './archive-file.ts';
+import { requireRoom } from './disk-room.ts';
 import { dumpDatabase } from './dump.ts';
 import { addManifest, type ExportDeps, type ExportResult, logDone } from './export.ts';
 import { type FileState, listMedia, mediaState } from './live-media.ts';
-import { LISTED_FORMAT, type MediaCounts } from './manifest.ts';
-import { type CopyTarget, copyMedia, hashMedia, isIntact } from './media-copies.ts';
+import { LISTED_FORMAT, type Manifest, type MediaCounts } from './manifest.ts';
+import {
+  type CopyTarget,
+  copyMedia,
+  hashMedia,
+  isIntact,
+  type Staging,
+  stageCopies,
+} from './media-copies.ts';
 import { copyName, formatMediaList, type MediaCopy, type MediaList } from './media-list.ts';
 import { requireMajor } from './pg-tools.ts';
 import { archiveName, listNameOf } from './rotation.ts';
@@ -23,6 +31,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const READ_EVERY_DAYS = 7;
 
 export interface MediaRun extends CopyTarget {
+  readonly backupDir: string;
   readonly mediaDir: string;
   readonly store: MediaStore;
   readonly now: Temporal.Instant;
@@ -84,40 +93,55 @@ export interface NightlyOptions {
   readonly backupDir: string;
   readonly last: MediaList | null;
   readonly beforeNaming: () => Promise<void>;
+  readonly freeBytes: () => Promise<number>;
 }
 
 export async function writeListedArchive(
   deps: ExportDeps,
-  { backupDir, last, beforeNaming }: NightlyOptions,
+  options: NightlyOptions,
 ): Promise<ExportResult> {
   const { recipient, mediaDir, now, logger } = deps;
+  const { backupDir } = options;
   const encrypter = backupEncrypter(recipient);
   const name = archiveName(now);
+  const last =
+    options.last?.recipient === recipient ? options.last.copies : new Map<string, MediaCopy>();
+
+  const write = async ({ handle, workDir }: OpenArchive, staging: Staging): Promise<Manifest> => {
+    const { snapshot, dump } = await dumpDatabase(deps, join(workDir, DUMP_NAME));
+    await requireRoom(mediaDir, last, options.freeBytes);
+    const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
+    const run: MediaRun = {
+      ...{ backupDir, stagingDir: staging.dir, recipient, encrypter, mediaDir, now, logger, last },
+      store: createLocalStore(mediaDir),
+    };
+    const listPath = join(workDir, LIST_NAME);
+    await pipeline(
+      Readable.from(formatMediaList(recipient, copyChangedMedia(run, media))),
+      createWriteStream(listPath, { flags: 'wx', mode: 0o600, flush: true }),
+    );
+    const written = await writeSealedTar(handle, encrypter, toDate(now), async (add) => {
+      await add(DUMP_NAME, dump.size, dump.read());
+      await add(LIST_NAME, (await stat(listPath)).size, createReadStream(listPath));
+      return await addManifest(add, now, snapshot, { format: LISTED_FORMAT, media });
+    });
+    await options.beforeNaming();
+    await staging.publish();
+    // The list goes first: an archive without one stops the clean-up, a list without an archive is just removed.
+    await link(listPath, join(backupDir, listNameOf(name)));
+    return written;
+  };
+
   const { path, result: manifest } = await createArchiveFile(
     join(backupDir, name),
     () => requireMajor(deps.pg, 'pg_dump'),
-    async ({ handle, workDir }) => {
-      const { snapshot, dump } = await dumpDatabase(deps, join(workDir, DUMP_NAME));
-      const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
-      const run: MediaRun = {
-        ...{ backupDir, recipient, encrypter, mediaDir, now, logger },
-        store: createLocalStore(mediaDir),
-        last: last?.recipient === recipient ? last.copies : new Map(),
-      };
-      const listPath = join(workDir, LIST_NAME);
-      await pipeline(
-        Readable.from(formatMediaList(recipient, copyChangedMedia(run, media))),
-        createWriteStream(listPath, { flags: 'wx', mode: 0o600, flush: true }),
-      );
-      const written = await writeSealedTar(handle, encrypter, toDate(now), async (add) => {
-        await add(DUMP_NAME, dump.size, dump.read());
-        await add(LIST_NAME, (await stat(listPath)).size, createReadStream(listPath));
-        return await addManifest(add, now, snapshot, { format: LISTED_FORMAT, media });
-      });
-      await beforeNaming();
-      // The list goes first: an archive without one stops the clean-up, a list without an archive is just removed.
-      await link(listPath, join(backupDir, listNameOf(name)));
-      return written;
+    async (archive) => {
+      const staging = await stageCopies(backupDir);
+      try {
+        return await write(archive, staging);
+      } finally {
+        await staging.discard();
+      }
     },
   );
   const exported = { path, manifest };

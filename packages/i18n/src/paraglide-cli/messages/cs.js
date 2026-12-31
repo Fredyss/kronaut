@@ -17,6 +17,7 @@
 /** @typedef {{}} Archive_UnopenableInputs */
 /** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
+/** @typedef {{ needed: NonNullable<unknown>, free: NonNullable<unknown> }} Backup_No_RoomInputs */
 /** @typedef {{}} Backup_RunningInputs */
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
@@ -213,6 +214,10 @@ export const backup_lock_lost = /** @type {(inputs: Backup_Lock_LostInputs) => L
 
 export const backup_mode = /** @type {(inputs: Backup_ModeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`očekává se \`backup run\` nebo \`backup schedule\``)
+};
+
+export const backup_no_room = /** @type {(inputs: Backup_No_RoomInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`na tuto zálohu není na disku dost místa: s rezervou potřebuje ${i?.needed} a volných je ${i?.free}. Nic se nezměnilo; uvolněte místo nebo přesuňte staré archivy jinam a spusťte ji znovu`)
 };
 
 export const backup_running = /** @type {(inputs: Backup_RunningInputs) => LocalizedString} */ () => {

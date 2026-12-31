@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { lstat, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, readdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
@@ -13,7 +13,7 @@ import { sealInto } from './seal.ts';
 // Never `media`: with the data directory as backup directory, the clean-up would run over the stored files.
 const COPIES_DIR = 'media-copies';
 const COPY_SUFFIX = '.age';
-const TMP_DIR = '.tmp';
+const STAGING_PREFIX = '.new-';
 const SHARD_LENGTH = 2;
 
 export type SealedFile = Pick<MediaCopy, 'bytes' | 'name' | 'sealedBytes' | 'sealedSha256'>;
@@ -65,17 +65,45 @@ export async function hashMedia(store: MediaStore, key: string): Promise<Buffer 
 }
 
 export async function clearUnfinishedCopies(backupDir: string): Promise<void> {
-  await rm(join(copiesDir(backupDir), TMP_DIR), { recursive: true, force: true });
+  const root = copiesDir(backupDir);
+  for (const name of await readdir(root).catch(ignoreMissing)) {
+    if (name.startsWith(STAGING_PREFIX))
+      await rm(join(root, name), { recursive: true, force: true });
+  }
+}
+
+export interface Staging {
+  readonly dir: string;
+  publish(): Promise<void>;
+  discard(): Promise<void>;
+}
+
+// New copies wait here until their archive is whole, so a failed run gives all its space back.
+export async function stageCopies(backupDir: string): Promise<Staging> {
+  const root = copiesDir(backupDir);
+  await mkdir(root, { recursive: true, mode: 0o700 });
+  const dir = await mkdtemp(join(root, STAGING_PREFIX));
+  return {
+    dir,
+    async publish() {
+      for (const file of await readdir(dir)) {
+        const name = file.slice(0, -COPY_SUFFIX.length);
+        await mkdir(shardDir(backupDir, name), { recursive: true, mode: 0o700 });
+        await rename(join(dir, file), copyPath(backupDir, name));
+      }
+    },
+    discard: () => rm(dir, { recursive: true, force: true }),
+  };
 }
 
 export interface CopyTarget {
-  readonly backupDir: string;
+  readonly stagingDir: string;
   readonly recipient: string;
   readonly encrypter: Encrypter;
 }
 
 export async function copyMedia(
-  { backupDir, recipient, encrypter }: CopyTarget,
+  { stagingDir, recipient, encrypter }: CopyTarget,
   store: MediaStore,
   key: string,
 ): Promise<SealedFile | null> {
@@ -83,9 +111,7 @@ export async function copyMedia(
   if (opened === null) return null;
   const source = opened.stream as Readable;
   try {
-    const tmpDir = join(copiesDir(backupDir), TMP_DIR);
-    await mkdir(tmpDir, { recursive: true, mode: 0o700 });
-    const tmpPath = join(tmpDir, randomBytes(16).toString('hex'));
+    const tmpPath = join(stagingDir, randomBytes(16).toString('hex'));
     const plain = tally();
     const sealed = tally();
     const handle = await open(tmpPath, 'wx', 0o600);
@@ -95,8 +121,7 @@ export async function copyMedia(
       await handle.close().catch(() => undefined);
     }
     const name = copyName(recipient, key, plain.sha256());
-    await mkdir(shardDir(backupDir, name), { recursive: true, mode: 0o700 });
-    await rename(tmpPath, copyPath(backupDir, name));
+    await rename(tmpPath, join(stagingDir, `${name}${COPY_SUFFIX}`));
     return {
       name,
       bytes: plain.bytes,

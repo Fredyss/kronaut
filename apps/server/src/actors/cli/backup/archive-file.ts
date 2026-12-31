@@ -17,7 +17,7 @@ export type AddEntry = (
   source: AsyncIterable<Uint8Array | string>,
 ) => Promise<void>;
 
-interface OpenArchive {
+export interface OpenArchive {
   readonly handle: FileHandle;
   readonly workDir: string;
 }

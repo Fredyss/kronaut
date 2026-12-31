@@ -17,6 +17,7 @@
 /** @typedef {{}} Archive_UnopenableInputs */
 /** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
+/** @typedef {{ needed: NonNullable<unknown>, free: NonNullable<unknown> }} Backup_No_RoomInputs */
 /** @typedef {{}} Backup_RunningInputs */
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
@@ -213,6 +214,10 @@ export const backup_lock_lost = /** @type {(inputs: Backup_Lock_LostInputs) => L
 
 export const backup_mode = /** @type {(inputs: Backup_ModeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`expected \`backup run\` or \`backup schedule\``)
+};
+
+export const backup_no_room = /** @type {(inputs: Backup_No_RoomInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`not enough free disk space for this backup: it needs ${i?.needed} with the reserve, and ${i?.free} are free. Nothing was changed; free some space, or move old archives elsewhere, and run it again`)
 };
 
 export const backup_running = /** @type {(inputs: Backup_RunningInputs) => LocalizedString} */ () => {

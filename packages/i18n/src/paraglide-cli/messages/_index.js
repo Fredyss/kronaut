@@ -19,6 +19,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Archive_UnopenableInputs */
 /** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
+/** @typedef {{ needed: NonNullable<unknown>, free: NonNullable<unknown> }} Backup_No_RoomInputs */
 /** @typedef {{}} Backup_RunningInputs */
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
@@ -414,6 +415,21 @@ export const backup_mode = /** @type {((inputs?: Backup_ModeInputs, options?: { 
 	if (locale === "sk") return __sk.backup_mode(inputs)
 	if (locale === "cs") return __cs.backup_mode(inputs)
 	return __en.backup_mode(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "not enough free disk space for this backup: it needs {needed} with the reserve, and {free} are free. Nothing was changed; free some space, or move old archiv..." |
+*
+* @param {Backup_No_RoomInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const backup_no_room = /** @type {((inputs: Backup_No_RoomInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backup_No_RoomInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.backup_no_room(inputs)
+	if (locale === "cs") return __cs.backup_no_room(inputs)
+	return __en.backup_no_room(inputs)
 });
 /**
 * | output |

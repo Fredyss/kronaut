@@ -1,12 +1,13 @@
 import { readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
-import { takeSessionLock } from '@kronaut/db';
+import { type SessionLock, takeSessionLock } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { copyNewLines } from '../../../infrastructure/deletion-log/copy.ts';
 import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
 import { CommandError } from '../errors.ts';
 import { isErrno } from './archive-file.ts';
+import { type FreeBytes, freeBytes } from './disk-room.ts';
 import type { ExportDeps } from './export.ts';
 import { clearUnfinishedCopies, removeCopiesExcept } from './media-copies.ts';
 import { type MediaList, readMediaList } from './media-list.ts';
@@ -135,6 +136,7 @@ async function rotate(deps: ExportDeps, dir: string, requireLock: Held): Promise
 
 export interface BackupDeps extends ExportDeps {
   readonly deletionLog: string;
+  readonly freeBytes?: FreeBytes;
 }
 
 // Rotation leaves this file alone: it must outlive every archive that still holds what was deleted.
@@ -144,13 +146,12 @@ async function copyDeletionLog({ deletionLog, logger }: BackupDeps, dir: string)
 }
 
 async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise<string> {
-  await removeStaleWorkDirs(dir, deps.now, deps.logger);
   await clearUnfinishedCopies(dir);
-  await copyDeletionLog(deps, dir);
   const { path } = await writeListedArchive(deps, {
     backupDir: dir,
     last: await newestList(deps, dir),
     beforeNaming: requireLock,
+    freeBytes: () => (deps.freeBytes ?? freeBytes)(dir),
   });
   try {
     await rotate(deps, dir, requireLock);
@@ -160,12 +161,30 @@ async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise
   return path;
 }
 
+async function workWithoutDatabase(deps: BackupDeps, dir: string): Promise<void> {
+  await removeStaleWorkDirs(dir, deps.now, deps.logger);
+  await copyDeletionLog(deps, dir);
+}
+
 // Two runs at once would remove copies the other one is about to list.
-export async function runBackup(deps: BackupDeps, dir: string): Promise<string> {
-  const lock = await takeSessionLock(deps.migrationUrl, 'kronaut_backup');
-  if (lock === null) throw new CommandError((m) => m.backup_running({}));
+async function lockOut(deps: BackupDeps, dir: string): Promise<SessionLock> {
+  let lock: SessionLock | null;
   try {
-    return await backUp(deps, resolve(dir), async () => {
+    lock = await takeSessionLock(deps.migrationUrl, 'kronaut_backup');
+  } catch (err) {
+    await workWithoutDatabase(deps, dir);
+    throw err;
+  }
+  if (lock === null) throw new CommandError((m) => m.backup_running({}));
+  return lock;
+}
+
+export async function runBackup(deps: BackupDeps, to: string): Promise<string> {
+  const dir = resolve(to);
+  const lock = await lockOut(deps, dir);
+  try {
+    await workWithoutDatabase(deps, dir);
+    return await backUp(deps, dir, async () => {
       if (!(await lock.held())) throw new CommandError((m) => m.backup_lock_lost({}));
     });
   } finally {

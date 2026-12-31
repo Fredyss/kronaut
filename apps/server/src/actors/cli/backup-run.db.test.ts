@@ -122,6 +122,7 @@ describe('kronaut backup run', () => {
         ...Array.from({ length: 6 }, (_, i) => `kronaut-202610${17 + i}T033000Z.age`),
         'kronaut-20261023T093000Z.age',
         'kronaut-20261023T093000Z.media',
+        'media-copies',
         'notes.txt',
         DELETIONS_FILE,
       ].sort(),

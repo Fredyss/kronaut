@@ -8,7 +8,7 @@ import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { MediaCounts } from './manifest.ts';
-import { openCopy, opens, removeCopiesExcept } from './media-copies.ts';
+import { openCopy, opens, removeCopiesExcept, stageCopies } from './media-copies.ts';
 import type { MediaCopy } from './media-list.ts';
 import { copyChangedMedia } from './nightly.ts';
 import { backupEncrypter } from './seal.ts';
@@ -51,13 +51,17 @@ type Last = ReadonlyMap<string, MediaCopy>;
 async function night(day: number, last: Last = new Map(), to = recipient) {
   const counts: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
   const copies = new Map<string, MediaCopy>();
+  const staging = await stageCopies(backupDir);
   const run = {
+    stagingDir: staging.dir,
     ...{ backupDir, mediaDir, last, recipient: to, encrypter: backupEncrypter(to) },
     store: createLocalStore(mediaDir),
     now: START.add({ hours: 24 * day }),
     logger: pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) }),
   };
   for await (const copy of copyChangedMedia(run, counts)) copies.set(copy.key, copy);
+  await staging.publish();
+  await staging.discard();
   return { copies, counts };
 }
 

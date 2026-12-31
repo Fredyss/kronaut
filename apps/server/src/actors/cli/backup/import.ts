@@ -2,7 +2,7 @@ import type { FileHandle } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Keyring } from '@kronaut/credentials';
-import { createLocalStore } from '@kronaut/media';
+import { createLocalStore, type MediaStore } from '@kronaut/media';
 import type { Decrypter } from 'age-encryption';
 import type { Logger } from 'pino';
 import type { DeletionLog } from '../../../infrastructure/deletion-log/log.ts';
@@ -118,14 +118,41 @@ async function checkCopies(
   return { source: from, good, damaged };
 }
 
+// False when the copy broke after its check and the operator said to go on without such files.
+async function restoreCopy(
+  deps: ImportDeps,
+  store: MediaStore,
+  source: CopySource,
+  copy: MediaCopy,
+): Promise<boolean> {
+  let unreadable = false;
+  async function* read(): AsyncGenerator<Uint8Array> {
+    try {
+      yield* openCopy(source, copy);
+    } catch (error) {
+      unreadable = true;
+      throw error;
+    }
+  }
+  try {
+    await store.putUnchecked(copy.key, read());
+    return true;
+  } catch (error) {
+    if (!unreadable || deps.skipDamagedMedia !== true) throw error;
+    deps.logger.warn({ key: copy.key, copy: copy.name }, 'a media copy is missing or damaged');
+    return false;
+  }
+}
+
 async function restoreArchive(
   deps: ImportDeps,
   archive: FileHandle,
   decrypter: Decrypter,
   copies: Copies,
-): Promise<number> {
+): Promise<{ epoch: number; broken: number }> {
   const store = createLocalStore(deps.mediaDir);
   let epoch: number | undefined;
+  let broken = 0;
   try {
     await walkArchive(archive, decrypter, async (entry, stream) => {
       if (entry.kind === 'dump') {
@@ -138,7 +165,7 @@ async function restoreArchive(
       }
     });
     for (const copy of copies.good) {
-      await store.putUnchecked(copy.key, openCopy(copies.source, copy));
+      if (!(await restoreCopy(deps, store, copies.source, copy))) broken += 1;
     }
   } catch (error) {
     if (epoch === undefined) throw error;
@@ -150,7 +177,7 @@ async function restoreArchive(
     );
   }
   if (epoch === undefined) throw new ArchiveError((m) => m.archive_missing_dump({}));
-  return epoch;
+  return { epoch, broken };
 }
 
 export async function importArchive(
@@ -170,14 +197,15 @@ export async function importArchive(
     const copies = await checkCopies(deps, scanned.list, { backupDir, decrypter });
     await requireUnchanged(archive, stats);
     await prepareDatabase(deps.migrationUrl);
-    const epoch = await restoreArchive(deps, archive, decrypter, copies);
+    const { epoch, broken } = await restoreArchive(deps, archive, decrypter, copies);
+    const skippedMedia = copies.damaged + broken;
     const { manifest } = scanned;
     const { schema_version, media } = manifest;
     deps.logger.info(
-      { restore_epoch: epoch, schema_version, media, skipped_copies: copies.damaged },
+      { restore_epoch: epoch, schema_version, media, skipped_copies: skippedMedia },
       'import complete',
     );
-    return { epoch, manifest, skippedMedia: copies.damaged };
+    return { epoch, manifest, skippedMedia };
   } finally {
     await archive.close();
   }
