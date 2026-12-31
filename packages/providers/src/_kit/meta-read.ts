@@ -1,18 +1,16 @@
 import { type ProviderError, ProviderFailure } from '@kronaut/core';
 import { toProviderFailure } from './failure.ts';
+import { TOKEN_INVALID } from './meta-graph.ts';
 
-const UNEXPLAINED = new Set(['graph_error', 'policy_blocked', 'unexpected_response']);
 // Missing permissions, and a post or metric that doesn't exist.
 const REFUSALS = new Set([3, 10, 100, 283]);
 
-function refusesForGood(detail: string | undefined): boolean {
-  const code = Number(detail?.split('/')[0]);
-  return REFUSALS.has(code) || (code >= 200 && code <= 299);
-}
-
 function readError(error: ProviderError): ProviderError {
-  if (error.kind !== 'permanent' || !UNEXPLAINED.has(error.code)) return error;
-  if (refusesForGood(error.detail)) return error;
+  if (error.kind !== 'permanent' || error.code.startsWith('egress_')) return error;
+  const code = Number(error.detail?.split('/')[0]);
+  // The person has to unlock the account or get the role back. That says nothing about a post, so the channel waits.
+  if (code === TOKEN_INVALID) return { kind: 'auth_expired' };
+  if (REFUSALS.has(code) || (code >= 200 && code <= 299)) return error;
   return { kind: 'transient', detail: error.detail ?? error.code };
 }
 

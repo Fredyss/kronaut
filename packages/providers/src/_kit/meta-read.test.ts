@@ -1,4 +1,10 @@
-import type { AnalyticsInput, AnalyticsResult, BaseContext } from '@kronaut/core';
+import {
+  type AccountMetrics,
+  type AnalyticsInput,
+  type AnalyticsResult,
+  type BaseContext,
+  isProviderFailure,
+} from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
 import { facebookRuntime } from '../facebook/runtime.ts';
 import { instagramRuntime } from '../instagram/runtime.ts';
@@ -10,8 +16,11 @@ const MEDIA = '18000000000000009';
 
 type Reader = (ctx: BaseContext, input: AnalyticsInput<never>) => Promise<AnalyticsResult>;
 
+type Followers = (ctx: BaseContext, input: AnalyticsInput<never>) => Promise<AccountMetrics>;
+
 interface Network {
   readonly read: Reader | undefined;
+  readonly followers?: Followers | undefined;
   readonly id: string;
   readonly counts: unknown;
 }
@@ -19,6 +28,7 @@ interface Network {
 const NETWORKS: Readonly<Record<string, Network>> = {
   instagram: {
     read: instagramRuntime.analytics as Reader | undefined,
+    followers: instagramRuntime.accountMetrics as Followers | undefined,
     id: MEDIA,
     counts: { like_count: 12, comments_count: 3 },
   },
@@ -27,15 +37,22 @@ const NETWORKS: Readonly<Record<string, Network>> = {
     id: POST,
     counts: { shares: { count: 1 } },
   },
-  threads: { read: threadsRuntime.analytics as Reader | undefined, id: MEDIA, counts: undefined },
+  threads: {
+    read: threadsRuntime.analytics as Reader | undefined,
+    followers: threadsRuntime.accountMetrics as Followers | undefined,
+    id: MEDIA,
+    counts: undefined,
+  },
 };
 
 const SCOPES = ['instagram_business_manage_insights', 'read_insights', 'threads_manage_insights'];
 
-async function read(network: string, answers: readonly Omit<ScriptedExchange, 'url'>[]) {
-  const { read: analytics, id } = NETWORKS[network] ?? {};
-  if (analytics === undefined || id === undefined) throw new Error(`${network} reads analytics`);
-  const http = scriptedHttp(answers.map((answer) => ({ url: /^https:\/\/graph\./, ...answer })));
+type Answer = Omit<ScriptedExchange, 'url'>;
+
+const script = (answers: readonly Answer[]) =>
+  scriptedHttp(answers.map((answer) => ({ url: /^https:\/\/graph\./, ...answer })));
+
+function inputOf(id: string): AnalyticsInput<never> {
   const input = {
     app: { clientId: '1', clientSecret: 's', publicBaseUrl: 'https://k.example.org' },
     account: { providerAccountId: '1000000000001' },
@@ -48,9 +65,32 @@ async function read(network: string, answers: readonly Omit<ScriptedExchange, 'u
     remoteIds: [id],
     postTypes: {},
   };
-  const result = await analytics(testBaseContext(http), input as unknown as AnalyticsInput<never>);
+  return input as unknown as AnalyticsInput<never>;
+}
+
+async function read(network: string, answers: readonly Answer[]) {
+  const { read: analytics, id } = NETWORKS[network] ?? {};
+  if (analytics === undefined || id === undefined) throw new Error(`${network} reads analytics`);
+  const http = script(answers);
+  const result = await analytics(testBaseContext(http), inputOf(id));
   http.assertDone();
   return { metrics: result.posts[id], failure: result.failed?.[id] };
+}
+
+async function kindOf(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+  } catch (error) {
+    if (isProviderFailure(error)) return error.error.kind;
+    throw error;
+  }
+  return 'none';
+}
+
+async function followersKind(network: string, answer: Answer): Promise<string> {
+  const { followers, id } = NETWORKS[network] ?? {};
+  if (followers === undefined || id === undefined) throw new Error(`${network} reads followers`);
+  return await kindOf(followers(testBaseContext(script([answer])), inputOf(id)));
 }
 
 const PASSING = [
@@ -68,13 +108,19 @@ const PASSING = [
 const FINAL = [
   ['a missing post', { status: 400, json: { error: { code: 100, error_subcode: 33 } } }],
   ['an unknown field', { status: 400, json: { error: { code: 100 } } }],
+  ['a missing capability', { status: 400, json: { error: { code: 3 } } }],
+  ['a missing Page permission', { status: 400, json: { error: { code: 283 } } }],
+] as const;
+
+const LOCKED = [
+  ['a checkpoint', { status: 400, json: { error: { code: 190, error_subcode: 459 } } }],
+  ['an unconfirmed user', { status: 400, json: { error: { code: 190, error_subcode: 464 } } }],
+  ['a lost role', { status: 400, json: { error: { code: 190, error_subcode: 492 } } }],
 ] as const;
 
 const cases = <T extends readonly (readonly [string, object])[]>(answers: T) =>
   Object.keys(NETWORKS).flatMap((network) =>
-    answers.map(
-      ([why, answer]) => [network, why, answer as Omit<ScriptedExchange, 'url'>] as const,
-    ),
+    answers.map(([why, answer]) => [network, why, answer as Answer] as const),
   );
 
 describe('a read of post numbers at Meta', () => {
@@ -99,5 +145,25 @@ describe('a read of post numbers at Meta', () => {
 
   it.each(cases(FINAL))('%s ends after %s', async (network, _why, answer) => {
     expect((await read(network, [answer])).failure?.kind).toBe('permanent');
+  });
+
+  it.each(cases(LOCKED))('%s stops the channel, not the post, after %s', async (...args) => {
+    const [network, , answer] = args;
+    const counts = NETWORKS[network]?.counts;
+    const answers = counts === undefined ? [answer] : [{ json: counts }, answer];
+    expect(await kindOf(read(network, [answer]))).toMatch(/^auth_/);
+    expect(await kindOf(read(network, answers))).toMatch(/^auth_/);
+  });
+
+  it.each(['instagram', 'threads'])('%s takes the same answers for followers', async (network) => {
+    for (const [, answer] of PASSING)
+      expect(await followersKind(network, answer as Answer)).toBe('transient');
+    for (const [, answer] of FINAL) expect(await followersKind(network, answer)).toBe('permanent');
+  });
+
+  it('takes the codes 201 to 299 as a missing permission', async () => {
+    const answer = { status: 400, json: { error: { code: 294 } } };
+    for (const network of Object.keys(NETWORKS))
+      expect((await read(network, [answer])).failure?.kind).toBe('permanent');
   });
 });
