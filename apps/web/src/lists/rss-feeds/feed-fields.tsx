@@ -54,13 +54,13 @@ function ChannelChoice({
         <input
           id={inputId}
           type="checkbox"
-          className="size-4"
+          className="size-4 shrink-0"
           checked={checked}
           disabled={manualBlocked && !checked}
           aria-describedby={manualBlocked ? reasonId : undefined}
           onChange={(event) => onToggle(event.currentTarget.checked)}
         />
-        <label htmlFor={inputId}>
+        <label htmlFor={inputId} className="wrap-anywhere">
           {channel.displayName}{' '}
           <span className="text-muted-foreground">{providerUi(channel.provider).name()}</span>
         </label>

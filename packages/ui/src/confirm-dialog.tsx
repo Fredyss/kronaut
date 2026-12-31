@@ -45,7 +45,7 @@ export function ConfirmDialog({
       <h3 id={titleId} className="wrap-anywhere font-medium text-sm">
         {title}
       </h3>
-      <p id={bodyId} className="wrap-anywhere text-muted-foreground text-sm">
+      <p id={bodyId} className="text-muted-foreground text-sm">
         {body}
       </p>
       <div className="flex flex-wrap justify-end gap-2">

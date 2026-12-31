@@ -79,7 +79,7 @@ function RemoveForm({ passkey, left, onCodes, onLost, onClose }: RemoveFormProps
       onSubmit={(proof) => remove.mutate(proof)}
       onCancel={onClose}
     >
-      <p className="font-medium text-sm">{passkey.name}</p>
+      <p className="wrap-anywhere font-medium text-sm">{passkey.name}</p>
       <AfterRemoval left={left} none={m.passkey_remove_last()} other={m.passkey_remove_other()} />
     </ProofForm>
   );
