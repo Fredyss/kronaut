@@ -1,5 +1,5 @@
 import type { TenantDb } from '@kronaut/db';
-import { sql } from 'kysely';
+import { type RawBuilder, sql } from 'kysely';
 import { graceOver } from '../../base/workspaces/open.ts';
 import type { StoredFile } from './stored-files.ts';
 
@@ -38,11 +38,11 @@ export interface Listing {
   readonly only: 'marked' | 'all';
 }
 
-// In the order of the storage keys, which no two rows share. Nothing once the 7 days of a closed workspace are over,
-// because its files are being removed.
-export async function filesAfter(
+// Nothing once the 7 days of a closed workspace are over, because its files are being removed.
+async function filesOf(
   trx: TenantDb,
-  { workspaceId, after, only }: Listing,
+  workspaceId: string,
+  wanted: RawBuilder<unknown>,
 ): Promise<ListedFile[]> {
   const { rows } = await sql<Omit<ExpectedFile, 'workspaceId'>>`
     select f.* from (
@@ -56,9 +56,24 @@ export async function filesAfter(
       union all
       select 'logo', null, storage_key, sha256, damaged_at is not null
         from brand_logos where workspace_id = ${workspaceId}) f
-     where f.key > ${after}
-       and ${only === 'all' ? sql`true` : sql`f.marked and f.kind in ('original','thumbnail','logo')`}
+     where ${wanted}
        and exists (select 1 from workspaces where id = ${workspaceId} and not ${graceOver()})
      order by f.key limit ${PAGE}`.execute(trx);
   return rows.map((row) => ({ ...row, workspaceId }) as ListedFile);
+}
+
+// In the order of the storage keys, which no two rows share.
+export async function filesAfter(
+  trx: TenantDb,
+  { workspaceId, after, only }: Listing,
+): Promise<ListedFile[]> {
+  const kinds =
+    only === 'all' ? sql`true` : sql`f.marked and f.kind in ('original','thumbnail','logo')`;
+  return await filesOf(trx, workspaceId, sql`f.key > ${after} and ${kinds}`);
+}
+
+// Whether a file that was listed a while ago should still be there.
+export async function stillExpected(trx: TenantDb, file: ExpectedFile): Promise<boolean> {
+  const [now] = await filesOf(trx, file.workspaceId, sql`f.key = ${file.key}`);
+  return now?.kind === file.kind;
 }

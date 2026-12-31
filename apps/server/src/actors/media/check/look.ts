@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
 import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
+import { lockKept } from '../../../base/workspaces/open.ts';
 import type { MediaCheckPlace } from '../../../infrastructure/jobs/media-jobs.ts';
 import { visitWorkspaces } from '../../../infrastructure/jobs/workspace-sweep.ts';
 import {
@@ -11,6 +12,7 @@ import {
   type Listing,
   PAGE,
 } from '../../../records/original-availability/listing.ts';
+  stillExpected,
 import { checkFile } from '../../../records/original-availability/stored-files.ts';
 import { type ClearedDeps, lookAtCleared } from './cleared.ts';
 import { folderInPlace, MediaFolderWrong } from './folder.ts';
@@ -59,6 +61,7 @@ async function lookAt({ deps, signal, counts }: Look, file: ListedFile): Promise
   }
   counts.files += 1;
   if (file.kind === 'cleared') {
+  if (!(await deps.db.withTenant(workspaceId, SYSTEM, (trx) => stillExpected(trx, file)))) return;
     const outcome = await lookAtCleared(deps, file, signal);
     if (outcome === 'undone' || outcome === 'removed') counts[outcome] += 1;
     return;
@@ -152,9 +155,11 @@ async function keepPlace(
   await db.withTenant(workspaceId, SYSTEM, (trx) =>
     trx.updateTable('media_checks').set(change).where('workspace_id', '=', workspaceId).execute(),
   );
+  if (!(await lockKept(trx, workspaceId))) return null;
 }
 
-// Where the full look at a workspace starts, or null when the last one is less than a week old.
+// Where the full look at a workspace starts, or null when the last one is less than a week old. Null too for one that
+// was deleted since the workspaces were listed.
 async function startOf(trx: TenantDb, workspaceId: string): Promise<string | null> {
   await trx
     .insertInto('media_checks')

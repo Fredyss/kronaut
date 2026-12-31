@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -8,7 +8,7 @@ import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { removeIfUnreferenced } from '../../../records/original-availability/key-lock.ts';
 import type { Tenant } from '../testing/db.ts';
-import { type LookSetup, startLook } from './testing.ts';
+import { type Kept, type LookSetup, startLook } from './testing.ts';
 
 let s: LookSetup;
 let a: Tenant;
@@ -200,6 +200,47 @@ describe('the weekly look', () => {
     await s.look();
     expect(await s.marked('media_assets', image)).toBe(true);
     await s.closed(b, null);
+  });
+
+  it('passes over a workspace that was deleted since the workspaces were listed', async () => {
+    for (const tenant of [a, b]) await s.image(tenant);
+    const { db } = s.deps;
+    const listed = [a.workspaceId, randomUUID(), b.workspaceId];
+    const sweeps = { ...db.sweeps, workspaces: async () => listed };
+    const result = await s.look({ db: { ...db, sweeps } });
+    expect(result).toMatchObject({ next: null, failed: false });
+    expect(counts(result)).toMatchObject({ files: 2, failed: 0 });
+  });
+
+  it.each(['good', 'marked'])(
+    'misses no %s file that was removed with its row since the page was listed',
+    async (before) => {
+      const files = [await s.image(a), await s.image(a), await s.image(a)];
+      if (before === 'marked') await s.mark('media_assets', files[0] as Kept);
+      const { store } = watched(async (_, count) => {
+        if (count > 0) return;
+        await s.query(sql`delete from media_assets`);
+        for (const { key } of files) await s.deps.store.delete(key);
+        await s.image(b);
+      });
+      const result = await s.look({ store });
+      expect(counts(result)).toMatchObject({ damaged: 0, failed: 0 });
+      expect(s.log.error).not.toHaveBeenCalled();
+    },
+  );
+
+  it('misses no file of a workspace whose 7 days ended meanwhile', async () => {
+    const files = [await s.image(a), await s.image(a)];
+    await s.image(b);
+    const { store } = watched(async (_, count) => {
+      if (count > 0) return;
+      await s.closed(a, 169);
+      for (const { key } of files) await s.deps.store.delete(key);
+    });
+    const result = await s.look({ store });
+    await s.closed(a, null);
+    expect(counts(result)).toMatchObject({ damaged: 0, failed: 0 });
+    expect(s.log.error).not.toHaveBeenCalled();
   });
 
   it('removes the parts that a rejected upload left behind, and no others', async () => {

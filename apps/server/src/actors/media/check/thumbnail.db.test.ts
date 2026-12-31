@@ -218,6 +218,7 @@ describe('at the same time as', () => {
   it('whoever holds the key of the old file, the row and the file change only after that', async () => {
     const video = await withDamagedThumbnail();
     await s.mark('media_renditions', video.thumbnail);
+    await s.mark('media_renditions', video.thumbnail);
     await whileHeld(
       s.owner,
       advisoryLock(`media_key:${video.thumbnail.key}`),
