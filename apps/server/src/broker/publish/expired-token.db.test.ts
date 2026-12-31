@@ -106,6 +106,20 @@ it('does not renew again when the network refuses the new token before it sends'
   expect(await destination()).toEqual({ state: 'blocked', state_reason: 'account_needs_reauth' });
 });
 
+it('renews once more when the token ends between a refresh and the retry after it', async () => {
+  fake.script({ kind: 'fail', at: 'before_public', error: { kind: 'auth_expired' } }, LIVE);
+  fake.scriptRefresh({ kind: 'issue', issued: FRESH });
+  fake.scriptRefresh({ kind: 'issue', issued: { ...FRESH, credentials: { token: 'newest' } } });
+  const before = calls();
+  await publish(seeded);
+  expect(await destination()).toEqual({ state: 'retry_wait', state_reason: 'auth_refreshed' });
+  await tokenEnds(OVER);
+  await publish(seeded);
+  expect(calls()).toEqual({ sent: before.sent + 1, renewed: before.renewed + 2 });
+  expect(await destination()).toMatchObject({ state: 'published' });
+  expect(fake.calls.at(-1)?.credentials).toEqual({ token: 'newest' });
+});
+
 it('waits for a new token while the old one has seconds left', async () => {
   await tokenEnds(SOON);
   fake.scriptRefresh({ kind: 'fail', error: { kind: 'transient' } });

@@ -189,7 +189,7 @@ async function runPart(
   }
   if (begun.kind === 'answer') return begun.answer;
   if (signal.aborted) return { kind: 'refused', reason: 'stopping' };
-  const early = !input.afterRefresh && tokenIsOver(deps, begun);
+  const early = tokenIsOver(deps, begun);
   if (early) {
     const renewed = await refresh(deps, begun);
     if (renewed !== 'refreshed') {
