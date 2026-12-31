@@ -90,6 +90,8 @@
 
 **Recovery code:** one of ten codes, each good for one sign-in with the password when the passkey or the authenticator app is gone.
 
+**Signing up:** a person makes their own account and workspace, with the address that Cloudflare Access proved. An account the operator made is not a sign-up. Avoid: registration, onboarding.
+
 **Setup link:** a one-time link that lets an account without a second factor add its first one.
 
 **Audit log:** the lasting record of what changed in a workspace and who changed it. An action that was refused isn't in it, and sign-ins are kept apart from it, with each person's account. What the operator changes for the whole server with a command is kept apart too.
@@ -101,6 +103,8 @@
 **Agent-written content:** a post an agent wrote or changed, or that uses a brand image with an agent's words, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
 
 **Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
+
+**YouTube tag:** a keyword that is published with a video on YouTube and belongs to its network settings. It isn't a tag.
 
 **Account group:** a saved set of channels for picking them together in the composer and filtering the calendar. A group never gives anyone access to its channels.
 

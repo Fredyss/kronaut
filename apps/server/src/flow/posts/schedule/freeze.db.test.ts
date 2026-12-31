@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { encodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -178,5 +178,40 @@ describe('required provider settings', () => {
       mode: 'asap',
     });
     expect(response.status).toBe(200);
+  });
+
+  async function scheduledHash(tags: readonly string[]): Promise<string | undefined> {
+    const post = await draft({ title: 'Launch day', tags });
+    const body = { expectedVersion: post.version, mode: 'asap' };
+    expect((await call(`posts/${post.id}/schedule`, body)).status).toBe(200);
+    const { rows } = await owner.withActor(CLI, (trx) =>
+      sql<{ hash: string }>`
+        select encode(content_hash, 'hex') as hash from post_destinations
+        where post_id = ${decodePublicId('post', post.id)}::uuid
+      `.execute(trx),
+    );
+    return rows[0]?.hash;
+  }
+
+  it('puts the tags of a YouTube video into the hash an approval is bound to', async () => {
+    const hash = await scheduledHash(['surf', 'cold water']);
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(await scheduledHash([' surf', 'cold  water'])).toBe(hash);
+    expect(await scheduledHash(['surf'])).not.toBe(hash);
+  });
+
+  it('refuses a tag YouTube would leave out and names where it stands', async () => {
+    const response = await call('posts', {
+      items: [
+        { doc: { type: 'doc', content: [{ type: 'paragraph' }] }, media: [{ mediaId: video }] },
+      ],
+      destinations: [
+        { accountId: channel, publishType: 'video', settings: { tags: ['surf', 'x'] } },
+      ],
+    });
+    expect(response.status).toBe(422);
+    expect(await errorOf(response)).toMatchObject({
+      details: [{ path: 'body.destinations.0.settings.tags.1' }],
+    });
   });
 });

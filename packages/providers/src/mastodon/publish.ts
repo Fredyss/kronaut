@@ -1,7 +1,7 @@
 import type { PublishContext, PublishItem, PublishOutcome } from '@kronaut/core';
 import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
-import { itemPath } from '../_kit/items.ts';
+import { itemPath, sendKey } from '../_kit/items.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { permanent } from './api.ts';
 import { httpsUrl } from './connect.ts';
@@ -12,7 +12,6 @@ import {
   endpoint,
   failureOf,
   type Input,
-  idempotencyKey,
   parseState,
   remoteId,
   type State,
@@ -81,7 +80,7 @@ function statusRequest(input: Input, checked: CheckedItem, state: State) {
       headers: {
         ...authorized(input),
         'content-type': 'application/x-www-form-urlencoded',
-        'idempotency-key': idempotencyKey(input.destinationId, checked.item.position),
+        'idempotency-key': sendKey(input),
       },
       body: statusForm(checked, state),
     },

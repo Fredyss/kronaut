@@ -401,7 +401,7 @@ describe('Cloudflare Access gate', () => {
   const GOOD = 'header.payload.good';
   const access: AccessGate = {
     verify: async (token) => {
-      if (token === GOOD) return { ok: true };
+      if (token === GOOD) return { ok: true, email: null };
       return { ok: false, reason: token === null ? 'missing' : 'signature' };
     },
   };

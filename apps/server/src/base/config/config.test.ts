@@ -102,7 +102,12 @@ describe('loadServerConfig', () => {
     expect(failure(() => load({ ACCESS_AUD: 'aud' })).variable).toBe('ACCESS_TEAM_DOMAIN');
     expect(
       load({ ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'https://team.cloudflareaccess.com/' }).access,
-    ).toEqual({ aud: 'aud', teamDomain: 'team.cloudflareaccess.com', exemptAgentAuth: false });
+    ).toEqual({
+      aud: 'aud',
+      teamDomain: 'team.cloudflareaccess.com',
+      exemptAgentAuth: false,
+      signUp: false,
+    });
     expect(
       failure(() => load({ ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'evil.example' })).variable,
     ).toBe('ACCESS_TEAM_DOMAIN');
@@ -126,6 +131,22 @@ describe('loadServerConfig', () => {
 });
 
 const SMTP = { KRONAUT_SMTP_HOST: 'smtp.example.com', KRONAUT_SMTP_FROM: 'kronaut@example.com' };
+
+describe('sign-up behind Access', () => {
+  const access = { ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com' };
+
+  it('is on only when it is asked for, with Access set up', () => {
+    expect(load(access).access?.signUp).toBe(false);
+    expect(load({ ...access, ACCESS_SIGN_UP: 'true' }).access?.signUp).toBe(true);
+  });
+
+  it.each([
+    ['without Access', { ACCESS_SIGN_UP: 'true' }],
+    ['with another value', { ...access, ACCESS_SIGN_UP: 'yes' }],
+  ])('refuses to start %s', (_case, env) => {
+    expect(failure(() => load(env)).variable).toBe('ACCESS_SIGN_UP');
+  });
+});
 
 describe('smtp config', () => {
   it('is null without a host', () => {

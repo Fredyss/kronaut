@@ -4,7 +4,7 @@ import type { Destination } from '../../../records/posts/queries.ts';
 import type { OpenedForm } from '../from-post.ts';
 import { DISCORD_DEFAULT } from './discord.ts';
 import { PINTEREST_DEFAULT } from './pinterest.ts';
-import { YOUTUBE_DEFAULT } from './youtube.ts';
+import { YOUTUBE_DEFAULT } from './youtube/youtube.ts';
 
 export type Settings = Destination['settings'];
 

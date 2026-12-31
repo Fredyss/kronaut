@@ -63,10 +63,14 @@ function videoOf(input: Input): Video {
 }
 
 function metadataOf(settings: YoutubeSettings, { item, ref }: Video): unknown {
-  const { title, privacy, madeForKids } = settings;
+  const { title, privacy, madeForKids, tags = [] } = settings;
   if (title === undefined || title.trim() === '') throw permanent('title_missing');
   return {
-    snippet: { title, description: item.text },
+    snippet: {
+      title,
+      description: item.text,
+      ...(tags.length === 0 ? {} : { tags }),
+    },
     status: {
       privacyStatus: privacy,
       containsSyntheticMedia: ref.aiGenerated,

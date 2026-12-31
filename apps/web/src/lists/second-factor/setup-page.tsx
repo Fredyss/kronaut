@@ -1,10 +1,11 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, toast } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, Navigate, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 import { useInterrupted } from '../../base/ui/track-change.ts';
+import { usePageState } from '../../base/ui/use-page-state.ts';
 import { m } from '../../i18n/account.ts';
 import { AuthLayout } from '../../records/auth/auth-layout.tsx';
 import { AppStart, PasskeyStart } from './add-start.tsx';
@@ -18,6 +19,8 @@ import type { StartedSetup } from './requests.ts';
 import { ScanStep } from './scan-step.tsx';
 
 const route = getRouteApi('/signed-in/second-factor');
+// One element for every render, because Navigate goes again whenever it gets new props.
+const GO_HOME = <Navigate to="/" replace />;
 
 type Step =
   | { readonly name: 'start'; readonly reason: string | null }
@@ -161,19 +164,24 @@ export function SecondFactorPage() {
   // What the account had when the page opened: finishing the setup changes it under the page.
   const [before, setBefore] = useState(factor);
   const { add } = route.useSearch();
+  const hasSignedUp = usePageState('/second-factor').hasSignedUp === true;
   if (before === undefined) {
     if (factor !== undefined) setBefore(factor);
     return null;
   }
+  // Going back in the browser can open this page again after the person has set up a way to sign in.
+  if (hasSignedUp && before.state !== 'none') return GO_HOME;
+  const isFresh = hasSignedUp && factor?.state === 'none';
   return (
     <AuthLayout>
       <Card>
         <CardHeader>
           <CardTitle>
-            <h1>{titleOf(add, before)}</h1>
+            <h1>{isFresh ? m.sign_up_done() : titleOf(add, before)}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {isFresh ? <p className="mb-4 text-sm">{m.sign_up_done_body()}</p> : null}
           <Steps before={before} add={add} />
         </CardContent>
       </Card>

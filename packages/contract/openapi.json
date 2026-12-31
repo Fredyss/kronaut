@@ -2823,6 +2823,148 @@
         ]
       }
     },
+    "/v1/auth/sign-up": {
+      "get": {
+        "description": "`email` is the address that Cloudflare Access vouched for on this request. `new`: it has no account and may make one. `no_password`: it has an account that still needs its first password. `ready`: it has an account to sign in to. `closed`: people can not sign up by themselves here, or Access named no person.",
+        "operationId": "auth.sign_up_offer",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "state": {
+                          "const": "closed",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "state"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "new",
+                            "no_password",
+                            "ready"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "email"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "What the person at the door can do here",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      },
+      "post": {
+        "description": "Makes an account with this password and an empty workspace for the address that Cloudflare Access vouched for, and signs the person in: for 15 minutes that session may set up a passkey or an authenticator app. An account that has no password yet gets this one, and `workspace` is not used. `email` is the address that the page showed; it is only compared. 409 with `address_changed` at `email` when Access vouched for another one by now: ask again. 409 when the account has a password already: sign in instead. 422 at `password` when the password breaks the policy, or at `workspace` when a new account has no valid name for it. A `timezone` that the server does not know becomes UTC. 403 when people can not sign up by themselves here.",
+        "operationId": "auth.sign_up",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "maxLength": 320,
+                    "type": "string"
+                  },
+                  "locale": {
+                    "enum": [
+                      "en",
+                      "sk",
+                      "cs"
+                    ],
+                    "type": "string"
+                  },
+                  "password": {
+                    "maxLength": 1024,
+                    "type": "string"
+                  },
+                  "timezone": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "workspace": {
+                    "maxLength": 500,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password",
+                  "timezone",
+                  "locale"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Make my own account and workspace",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      }
+    },
     "/v1/auth/totp/confirm": {
       "post": {
         "description": "Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. The first second factor of an account, and an app in place of the old one, answer ten new recovery codes, which no later call shows again, sign out every other session and give this one a new cookie. An app beside a passkey answers `null` and ends no session. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again.",
@@ -18561,6 +18703,7 @@
                               },
                               "settings": {
                                 "additionalProperties": {},
+                                "description": "The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.",
                                 "propertyNames": {
                                   "type": "string"
                                 },
@@ -18840,6 +18983,7 @@
                               },
                               "settings": {
                                 "additionalProperties": {},
+                                "description": "The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.",
                                 "propertyNames": {
                                   "type": "string"
                                 },
@@ -19582,6 +19726,7 @@
                         },
                         "settings": {
                           "additionalProperties": {},
+                          "description": "The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.",
                           "propertyNames": {
                             "type": "string"
                           },
@@ -21091,6 +21236,7 @@
                         },
                         "settings": {
                           "additionalProperties": {},
+                          "description": "The network's own fields; one it doesn't know is dropped. youtube: title (up to 100 characters, needed to schedule), privacy (public, unlisted or private), madeForKids, tags (list of keywords published with the video, up to 500 characters together and 100 each, without commas, angle brackets, repeats or tags of a single Latin character, not the tags that sort posts in Kronaut). pinterest: boardId (needed to schedule), title, link. discord and discord_bot: silent, pingEveryone. tiktok: coverTimestampMs.",
                           "propertyNames": {
                             "type": "string"
                           },

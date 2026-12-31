@@ -4,6 +4,7 @@ const REASONS = [
   'password_unsure',
   'changes_unsure',
   'password_set',
+  'has_account',
 ] as const;
 
 export type LoginReason = (typeof REASONS)[number];

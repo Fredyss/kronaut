@@ -1,5 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { storedSpellings } from '../../base/config/email-address.ts';
 
 interface LoginRow {
   user_id: string;
@@ -22,7 +23,9 @@ interface PasswordChange {
 
 export async function lookupLogin(trx: TenantDb, email: string, rpId: string) {
   const result = await sql<LoginRow>`
-    select * from auth_login_lookup(${email}, ${rpId})
+    select login.* from unnest(${storedSpellings(email)}::text[]) with ordinality as spelling (email, place),
+      lateral auth_login_lookup(spelling.email, ${rpId}) as login
+     order by spelling.place limit 1
   `.execute(trx);
   return result.rows[0];
 }

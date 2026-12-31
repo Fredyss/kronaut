@@ -117,7 +117,7 @@
   | Data | Kept for |
   |---|---|
   | `audit_events` + `security_events` | 400 d |
-  | `publish_attempts` | 180 d |
+  | `publish_attempts` | 180 d (`attempt_retention`, daily at 03:57); longer while the post is on its way, and for a permanent failure that ended a consent the post still holds |
   | webhook events + deliveries | 30 d |
   | notifications | 90 d |
   | credentials of disconnected channels | 30 d |

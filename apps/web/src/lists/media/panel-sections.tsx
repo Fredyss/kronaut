@@ -12,18 +12,18 @@ import { m as mediaText } from '../../i18n/media.ts';
 import { NetworkLink } from '../../records/posts/network-link.tsx';
 import { summaryLabel } from '../../records/posts/summary.ts';
 import { formatBytes, kindLabel } from './format.ts';
-import { type LibraryAsset, type UsagePost, usageQuery } from './queries.ts';
+import { type OpenAsset, type UsagePost, usageQuery } from './queries.ts';
 import { AiBadge } from './tile.tsx';
 import type { AssetActions } from './use-asset-actions.ts';
 
 const ALT_TEXT_MAX = 1500;
 
 interface SectionProps {
-  readonly asset: LibraryAsset;
+  readonly asset: OpenAsset;
   readonly actions: AssetActions;
 }
 
-export function Details({ asset }: { readonly asset: LibraryAsset }) {
+export function Details({ asset }: { readonly asset: OpenAsset }) {
   const { locale } = useLocale();
   const format = useFormat(null);
   const number = new Intl.NumberFormat(locale);
