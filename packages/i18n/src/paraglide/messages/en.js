@@ -173,11 +173,6 @@
 /** @typedef {{}} Error_UnavailableInputs */
 /** @typedef {{}} Error_UnconfirmedInputs */
 /** @typedef {{}} Error_Unsupported_TypeInputs */
-/** @typedef {{}} Evergreen_CopiesInputs */
-/** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
-/** @typedef {{}} Evergreen_LabelInputs */
-/** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
@@ -419,12 +414,7 @@
 /** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
 /** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
-/** @typedef {{}} Series_ResumeInputs */
 /** @typedef {{ freq: NonNullable<unknown>, count: NonNullable<unknown>, days: NonNullable<unknown>, day: NonNullable<unknown> }} Series_RuleInputs */
-/** @typedef {{ state: NonNullable<unknown> }} Series_StateInputs */
-/** @typedef {{}} Series_StopInputs */
-/** @typedef {{}} Series_Stop_BodyInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Series_UntilInputs */
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
@@ -1227,27 +1217,6 @@ export const error_unconfirmed = /** @type {(inputs: Error_UnconfirmedInputs) =>
 
 export const error_unsupported_type = /** @type {(inputs: Error_Unsupported_TypeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This file type isn't supported.`)
-};
-
-export const evergreen_copies = /** @type {(inputs: Evergreen_CopiesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Recent copies`)
-};
-
-export const evergreen_copy = /** @type {(inputs: Evergreen_CopyInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.channel}, ${i?.when}`)
-};
-
-export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Evergreen`)
-};
-
-export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.`)
-};
-
-export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
-	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Removed: its owner can no longer schedule posts.`);
-	return /** @type {LocalizedString} */ (`Removed: a copy couldn't be created.`)
 };
 
 export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
@@ -2238,14 +2207,6 @@ export const series_count = /** @type {(inputs: Series_CountInputs) => Localized
 	return /** @type {LocalizedString} */ (`Ends after ${i?.count} posts`)
 };
 
-export const series_next = /** @type {(inputs: Series_NextInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Next: ${i?.when} (${i?.tz})`)
-};
-
-export const series_resume = /** @type {(inputs: Series_ResumeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Resume series`)
-};
-
 export const series_rule = /** @type {(inputs: Series_RuleInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (i?.freq === "daily" && countPlural === "one") return /** @type {LocalizedString} */ (`Every day`);
@@ -2254,21 +2215,6 @@ export const series_rule = /** @type {(inputs: Series_RuleInputs) => LocalizedSt
 	if (i?.freq === "weekly") return /** @type {LocalizedString} */ (`Every ${i?.count} weeks on ${i?.days}`);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Every month on day ${i?.day}`);
 	return /** @type {LocalizedString} */ (`Every ${i?.count} months on day ${i?.day}`)
-};
-
-export const series_state = /** @type {(inputs: Series_StateInputs) => LocalizedString} */ (i) => {
-	if (i?.state === "paused") return /** @type {LocalizedString} */ (`Paused: its owner can no longer schedule posts.`);
-	if (i?.state === "ended") return /** @type {LocalizedString} */ (`The series has ended.`);
-	if (i?.state === "failed") return /** @type {LocalizedString} */ (`Paused: a post couldn't be scheduled.`);
-	return /** @type {LocalizedString} */ (`The series was stopped.`)
-};
-
-export const series_stop = /** @type {(inputs: Series_StopInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Stop series`)
-};
-
-export const series_stop_body = /** @type {(inputs: Series_Stop_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Stop this series? Posts already created stay as they are.`)
 };
 
 export const series_until = /** @type {(inputs: Series_UntilInputs) => LocalizedString} */ (i) => {

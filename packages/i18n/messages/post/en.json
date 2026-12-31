@@ -132,5 +132,35 @@
       }
     }
   ],
-  "short_link_clicks_unread": "Clicks not counted yet"
+  "short_link_clicks_unread": "Clicks not counted yet",
+  "series_next": "Next: {when} ({tz})",
+  "series_stop": "Stop series",
+  "series_stop_body": "Stop this series? Posts already created stay as they are.",
+  "series_resume": "Resume series",
+  "series_state": [
+    {
+      "declarations": ["input state"],
+      "selectors": ["state"],
+      "match": {
+        "state=paused": "Paused: its owner can no longer schedule posts.",
+        "state=ended": "The series has ended.",
+        "state=failed": "Paused: a post couldn't be scheduled.",
+        "state=*": "The series was stopped."
+      }
+    }
+  ],
+  "evergreen_label": "Evergreen",
+  "evergreen_reason": [
+    {
+      "declarations": ["input reason"],
+      "selectors": ["reason"],
+      "match": {
+        "reason=owner_lost": "Removed: its owner can no longer schedule posts.",
+        "reason=*": "Removed: a copy couldn't be created."
+      }
+    }
+  ],
+  "evergreen_media_cleared": "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.",
+  "evergreen_copies": "Recent copies",
+  "evergreen_copy": "{channel}, {when}"
 }
