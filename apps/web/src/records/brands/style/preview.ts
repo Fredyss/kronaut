@@ -32,10 +32,12 @@ function isBusy(error: unknown): boolean {
   return errorCode(error) === 'unavailable' && !detailCodes(error).includes('took_too_long');
 }
 
+export const previewKey = (workspaceId: string) => ['brand-image-preview', workspaceId] as const;
+
 function previewQuery(client: Client, request: PreviewRequest) {
   const { workspaceId, body, styleVersion } = request;
   return queryOptions({
-    queryKey: ['brand-image-preview', workspaceId, styleVersion, body],
+    queryKey: [...previewKey(workspaceId), styleVersion, body],
     queryFn: async ({ signal }) => {
       if (body === null) throw new Error('nothing to preview');
       return (await brandImagesPreview({ client, path: { workspaceId }, body, signal })).data;

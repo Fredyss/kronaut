@@ -112,6 +112,7 @@ describe('fromPost', () => {
         thumb: 'https://cdn/m1',
         altText: 'alt m1',
         aiGenerated: true,
+        damaged: false,
       },
     ]);
     expect([...contents.customized.keys()]).toEqual(['acct_b']);

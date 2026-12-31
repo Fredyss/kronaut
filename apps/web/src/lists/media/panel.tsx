@@ -89,10 +89,15 @@ interface UseAssetProps
 function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: UseAssetProps) {
   const hintId = useId();
   if (asset.original === 'cleared') return <p className="text-sm">{m.video_cleared()}</p>;
-  if (asset.original !== 'stored' && onMakeAgain === null) return null;
+  const damaged =
+    asset.original === 'damaged' ? (
+      <p className="text-sm">{mediaText.media_file_damaged()}</p>
+    ) : null;
+  if (asset.original !== 'stored' && onMakeAgain === null) return damaged;
   const usable = canDraft && asset.kind === 'image' && asset.original === 'stored';
   return (
     <div className="flex flex-col gap-2">
+      {damaged}
       <div className="flex flex-wrap gap-2">
         {!usable ? null : altUnsaved ? (
           <Button size="sm" disabled aria-describedby={hintId}>

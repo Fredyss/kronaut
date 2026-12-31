@@ -82,7 +82,12 @@ export function useMedia(target: MediaTarget) {
       setProblems([composeText.compose_media_exclusive()]);
     else setProblems(images.pick(stills));
   };
-  return { images, problems, maxVideoSize, pick, video: slotFor(target) };
+  const replaceImage = (id: string, by: string, file: File): boolean => {
+    const found = images.replace(id, by, file);
+    setProblems(found);
+    return found.length === 0;
+  };
+  return { images, problems, maxVideoSize, pick, replaceImage, video: slotFor(target) };
 }
 
 export type MediaState = ReturnType<typeof useMedia>;

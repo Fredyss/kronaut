@@ -60,8 +60,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AgainInputs */
 /** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
+/** @typedef {{}} Compose_Image_DamagedInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
@@ -137,6 +139,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ClearedInputs */
+/** @typedef {{}} Compose_Video_DamagedInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
@@ -1062,6 +1065,21 @@ export const compose_groups = /** @type {((inputs?: Compose_GroupsInputs, option
 /**
 * | output |
 * | --- |
+* | "Add the image again" |
+*
+* @param {Compose_Image_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_again = /** @type {((inputs?: Compose_Image_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_again(inputs)
+	if (locale === "cs") return __cs.compose_image_again(inputs)
+	return __en.compose_image_again(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "AI-generated" |
 *
 * @param {Compose_Image_AiInputs} inputs
@@ -1088,6 +1106,21 @@ export const compose_image_bad_type = /** @type {((inputs: Compose_Image_Bad_Typ
 	if (locale === "sk") return __sk.compose_image_bad_type(inputs)
 	if (locale === "cs") return __cs.compose_image_bad_type(inputs)
 	return __en.compose_image_bad_type(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of this image is damaged or missing. You can save the draft as it is. To publish it, add the image again. The same file puts it back in every..." |
+*
+* @param {Compose_Image_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_damaged = /** @type {((inputs?: Compose_Image_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_damaged(inputs)
+	if (locale === "cs") return __cs.compose_image_damaged(inputs)
+	return __en.compose_image_damaged(inputs)
 });
 /**
 * | output |
@@ -2216,6 +2249,21 @@ export const compose_video_cleared = /** @type {((inputs?: Compose_Video_Cleared
 	if (locale === "sk") return __sk.compose_video_cleared(inputs)
 	if (locale === "cs") return __cs.compose_video_cleared(inputs)
 	return __en.compose_video_cleared(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of this video is damaged or missing. You can save the draft as it is. To publish it, add the video again." |
+*
+* @param {Compose_Video_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_damaged = /** @type {((inputs?: Compose_Video_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_damaged(inputs)
+	if (locale === "cs") return __cs.compose_video_damaged(inputs)
+	return __en.compose_video_damaged(inputs)
 });
 /**
 * | output |

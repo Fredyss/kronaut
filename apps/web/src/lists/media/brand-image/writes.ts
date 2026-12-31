@@ -13,6 +13,7 @@ import { freshPatience, whenFree } from '../../../base/api/when-free.ts';
 import { useWhileOpen } from '../../../base/api/while-open.ts';
 import type { Says } from '../../../base/api/write-failure.ts';
 import { m as mediaText } from '../../../i18n/media.ts';
+import { previewKey } from '../../../records/brands/style/preview.ts';
 import { libraryKey } from '../queries.ts';
 import type { ImageBody } from './draft.ts';
 
@@ -63,7 +64,8 @@ export function useUploadPhoto(workspaceId: string, onUploaded: (mediaId: string
         whenFree(freshPatience(), () => mediaUpload({ client, ...keyed }), whileOpen()),
     },
     {
-      refresh: () => [libraryKey(workspaceId)],
+      // The same file can have put a damaged photo right, which changes no preview by its id.
+      refresh: () => [libraryKey(workspaceId), previewKey(workspaceId)],
       done: (asset) => onUploaded(asset.id),
       report: 'inline',
       says: PHOTO_SAYS,

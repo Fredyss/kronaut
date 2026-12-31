@@ -58,8 +58,10 @@
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AgainInputs */
 /** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
+/** @typedef {{}} Compose_Image_DamagedInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
@@ -135,6 +137,7 @@
 /** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ClearedInputs */
+/** @typedef {{}} Compose_Video_DamagedInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
@@ -410,12 +413,20 @@ export const compose_groups = /** @type {(inputs: Compose_GroupsInputs) => Local
 	return /** @type {LocalizedString} */ (`Add a group`)
 };
 
+export const compose_image_again = /** @type {(inputs: Compose_Image_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add the image again`)
+};
+
 export const compose_image_ai = /** @type {(inputs: Compose_Image_AiInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`AI-generated`)
 };
 
 export const compose_image_bad_type = /** @type {(inputs: Compose_Image_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: only JPEG, PNG and WebP images can be added.`)
+};
+
+export const compose_image_damaged = /** @type {(inputs: Compose_Image_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of this image is damaged or missing. You can save the draft as it is. To publish it, add the image again. The same file puts it back in every post that uses it. Another file is added as a new image, to this post only.`)
 };
 
 export const compose_image_details = /** @type {(inputs: Compose_Image_DetailsInputs) => LocalizedString} */ (i) => {
@@ -722,6 +733,10 @@ export const compose_video_bad_type = /** @type {(inputs: Compose_Video_Bad_Type
 
 export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The file of this video was deleted after publishing. You can save the draft as it is. To publish it, add the video again.`)
+};
+
+export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of this video is damaged or missing. You can save the draft as it is. To publish it, add the video again.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {

@@ -28,8 +28,11 @@ it('marks again under a new key after a lost mark and an unmark', async () => {
   expect(new Set(keys).size).toBe(3);
 });
 
-it('says what to do when the video of the post was deleted after publishing', async () => {
-  const details = [{ path: 'destinations.0.items.0.media.0', code: 'media_cleared' }];
+it.each([
+  ['media_cleared', /^The video of this post was deleted after publishing\./],
+  ['media_damaged', /^The stored file of an image or video in this post is damaged or missing\./],
+])('says what to do when the post is refused with %s', async (code, words) => {
+  const details = [{ path: 'destinations.0.items.0.media.0', code }];
   const error = { code: 'preflight_failed', message: '', details };
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -46,5 +49,5 @@ it('says what to do when the video of the post was deleted after publishing', as
     wrapper,
   });
   result.current.mutate(true);
-  await screen.findByText(/^The video of this post was deleted after publishing\./);
+  await screen.findByText(words);
 });

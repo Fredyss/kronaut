@@ -260,10 +260,10 @@ describe('the state on a card', () => {
   });
 });
 
-describe('the photo on a card', () => {
-  const pictured = (thumbnail: object) =>
-    post([destination('a', 'bluesky', 'scheduled')], { mediaCount: 1, thumbnail });
+const pictured = (thumbnail: object) =>
+  post([destination('a', 'bluesky', 'scheduled')], { mediaCount: 1, thumbnail });
 
+describe('the photo on a card', () => {
   it('shows the first image and falls back to the text when it does not load', async () => {
     const url = 'http://media.test/one.jpg';
     mount('week', { ranged: [pictured({ kind: 'image', url, durationMs: null })] });
@@ -283,15 +283,32 @@ describe('the photo on a card', () => {
     expect(within(await card()).getByText('01:05')).toBeDefined();
   });
 
-  it.each(['week', 'month'])('says in the %s that a video was deleted', async (view) => {
+  it.each([
+    ['week', 'cleared', 'Video deleted after publishing'],
+    ['month', 'cleared', 'Video deleted after publishing'],
+    ['week', 'damaged', 'File damaged or missing'],
+    ['month', 'damaged', 'File damaged or missing'],
+  ])('says in the %s that the file of a video is %s', async (view, original, note) => {
     const url = 'http://media.test/poster.jpg';
-    const gone = { kind: 'video', url, durationMs: 65_000, original: 'cleared' };
+    const gone = { kind: 'video', url, durationMs: 65_000, original };
     mount(view, { ranged: [pictured(gone)] });
     const shown = await card();
-    expect(shown.getAttribute('aria-label')).toContain('Video deleted after publishing');
-    expect(within(shown).getByTitle('Video deleted after publishing')).toBeDefined();
+    expect(shown.getAttribute('aria-label')).toContain(note);
+    expect(within(shown).getByTitle(note)).toBeDefined();
     expect(shown.querySelector('img')?.getAttribute('src')).toBe(url);
     expect(within(shown).queryByText('01:05')).toBeNull();
+  });
+});
+
+describe('an entry whose image is damaged', () => {
+  it.each(['week', 'month'] as const)('says so in the %s, without a picture', async (view) => {
+    const gone = { kind: 'image', url: null, durationMs: null, original: 'damaged' };
+    mount(view, { ranged: [pictured(gone)] });
+    const shown = await card();
+    const note = 'File damaged or missing';
+    expect(shown.getAttribute('aria-label')).toContain(note);
+    expect(within(shown).getByTitle(note)).toBeDefined();
+    expect(shown.querySelector('img')).toBeNull();
   });
 });
 

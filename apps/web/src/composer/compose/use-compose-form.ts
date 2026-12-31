@@ -64,8 +64,12 @@ function usePublish(
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [submit] = useState(() => createSubmitter(client, workspaceId, opened));
+  // An upload can put the file of a damaged image back.
+  const refreshMedia = () =>
+    void queryClient.invalidateQueries({ queryKey: ['media', workspaceId] });
   const run = useMutation({
     mutationFn: (input: ComposeInput) => submit(input),
+    onSettled: refreshMedia,
     onSuccess: async (post) => {
       await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
       queryClient.setQueryData(postKey(workspaceId, post.id), post);

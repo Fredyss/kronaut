@@ -25,7 +25,11 @@ import { usePhotoUpload } from './photo-upload.tsx';
 import { TextFields } from './text-fields.tsx';
 import { useMakeImage } from './writes.ts';
 
-const PHOTO_CODES: ReadonlySet<string> = new Set(['photo_unknown', 'photo_unreadable']);
+const PHOTO_CODES: ReadonlySet<string> = new Set([
+  'photo_unknown',
+  'photo_unreadable',
+  'photo_damaged',
+]);
 
 interface ImageFormProps {
   readonly workspaceId: string;

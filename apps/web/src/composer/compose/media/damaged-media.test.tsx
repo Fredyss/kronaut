@@ -1,0 +1,207 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  type Call,
+  COLD,
+  channel,
+  jpeg,
+  MEDIA_ASSET,
+  mount,
+  pickFiles,
+  post,
+  warmUp,
+} from '../testing.tsx';
+
+vi.mock('../content/editor.tsx', async () => ({
+  default: (await import('../testing.tsx')).MockEditor,
+}));
+
+vi.mock('../../../base/api/retry.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../base/api/retry.ts')>()),
+  sleep: () => Promise.resolve(),
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const GOOD = 'media_01jbcdefghjkmnpqrstvwxyz01';
+const OLD = 'media_01jbcdefghjkmnpqrstvwxyz02';
+const NEW = 'media_01jbcdefghjkmnpqrstvwxyz03';
+const MEDIA = '/v1/workspaces/ws_1/media';
+const POST_ID = 'post_01jbcdefghjkmnpqrstvwxyz01';
+const POST_PATH = `/v1/workspaces/ws_1/posts/${POST_ID}`;
+
+const CHANNELS = [
+  channel('acct_bs', 'bluesky', 'Ada on Bluesky'),
+  channel('acct_ma', 'mastodon', 'Ada on Mastodon'),
+  channel('acct_li', 'linkedin', 'Ada on LinkedIn'),
+  channel('acct_th', 'threads', 'Ada on Threads'),
+];
+
+const IMAGE = { ...MEDIA_ASSET, durationMs: null, frameRate: null, playUrl: null, altText: null };
+const THUMB = 'https://media.example.test/good.jpg';
+const STORED: Readonly<Record<string, object>> = {
+  [GOOD]: { ...IMAGE, id: GOOD, previewUrl: THUMB },
+  [OLD]: { ...IMAGE, id: OLD, previewUrl: null, original: 'damaged' },
+};
+const DAMAGED_VIDEO = {
+  ...IMAGE,
+  ...{ id: OLD, kind: 'video', mime: 'video/mp4', width: 1080, height: 1920 },
+  ...{ durationMs: 12_000, frameRate: 30, original: 'damaged', previewUrl: THUMB },
+  ...{ rejectedReason: null, duplicateOf: null },
+};
+
+function item(text: string, mediaIds: readonly string[]) {
+  return {
+    position: 0,
+    role: 'main',
+    doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] },
+    media: mediaIds.map((mediaId, position) => ({ mediaId, altText: `Alt ${position}`, position })),
+  };
+}
+
+function draft(mediaIds: readonly string[], publishType: 'post' | 'video') {
+  const channels = publishType === 'post' ? CHANNELS.slice(0, 2) : CHANNELS.slice(2);
+  return {
+    ...post('draft', 'draft'),
+    id: POST_ID,
+    seriesId: null,
+    items: [item('Hello', mediaIds)],
+    variants: [{ items: [item('Custom', mediaIds)] }],
+    destinations: channels.map((c, index) => ({
+      ...post('draft', 'draft').destinations[index],
+      accountId: c.id,
+      provider: c.provider,
+      publishType,
+      variant: index === 0 ? null : 0,
+    })),
+  };
+}
+
+const IMAGES = draft([OLD, GOOD], 'post');
+const VIDEO = draft([OLD], 'video');
+
+interface Server {
+  readonly opened: object;
+  readonly stored?: Readonly<Record<string, object>>;
+  readonly uploaded?: object;
+}
+
+function server({ opened, stored = STORED, uploaded = IMAGE }: Server) {
+  return (call: Call): Response | undefined => {
+    if (call.path.endsWith('/channels')) return Response.json({ items: CHANNELS });
+    if (call.path === MEDIA) return Response.json(uploaded, { status: 201 });
+    const asset = stored[call.path.slice(MEDIA.length + 1)];
+    if (asset !== undefined && call.path.startsWith(MEDIA)) return Response.json(asset);
+    if (call.path === `${POST_PATH}/schedule`) {
+      const details = [{ path: 'destinations.0.items.0.media.0', code: 'media_damaged' }];
+      const error = { code: 'preflight_failed', message: '', details };
+      return Response.json({ error }, { status: 422 });
+    }
+    return call.path === POST_PATH ? Response.json(opened) : undefined;
+  };
+}
+
+const IMAGE_NOTE = /^The stored file of this image is damaged or missing\./;
+const VIDEO_NOTE = /^The stored file of this video is damaged or missing\./;
+
+async function openImage(options: Partial<Server> = {}) {
+  const mounted = mount(server({ opened: IMAGES, ...options }), `/compose?post=${POST_ID}`);
+  await screen.findByText(IMAGE_NOTE, {}, COLD);
+  return mounted;
+}
+
+function addAgain(file: File): void {
+  const button = screen.getByRole('button', { name: 'Add the image again' });
+  const input = button.parentElement?.querySelector<HTMLInputElement>('input[type=file]');
+  if (!input) throw new Error('no file input');
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  fireEvent.change(input);
+}
+
+async function saved(mutations: () => readonly Call[]): Promise<unknown> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+  await waitFor(() => expect(mutations().some((call) => call.method === 'PATCH')).toBe(true));
+  return mutations().find((call) => call.method === 'PATCH')?.body;
+}
+
+warmUp(openImage);
+
+describe('an image whose stored file is damaged', () => {
+  it('is open at first, is marked on its tile and can stay in a saved draft', async () => {
+    const { mutations } = await openImage();
+    const name = /^Details of image 1.*File damaged or missing/;
+    expect(screen.getByRole('button', { name }).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'New text' } });
+    expect(await saved(mutations)).toMatchObject({
+      items: [{ media: [{ mediaId: OLD }, { mediaId: GOOD }] }],
+    });
+  });
+
+  it('gives its place and description to the file that is added again, in the whole post', async () => {
+    const { mutations } = await openImage({ uploaded: { ...IMAGE, id: NEW } });
+    addAgain(jpeg('cat.jpg'));
+    await waitFor(() => expect(screen.queryByText(IMAGE_NOTE)).toBeNull());
+    expect(screen.getByLabelText('Alt text for image 1')).toMatchObject({ value: 'Alt 0' });
+    const media = [
+      { mediaId: NEW, altText: 'Alt 0' },
+      { mediaId: GOOD, altText: 'Alt 1' },
+    ];
+    expect(await saved(mutations)).toMatchObject({
+      items: [{ media }],
+      variants: [{ items: [{ media }] }],
+    });
+    expect(mutations().filter((call) => call.path === MEDIA)).toHaveLength(1);
+  });
+
+  it('hands its AI label to the file that takes its place', async () => {
+    const marked = { ...STORED[OLD], aiGenerated: true };
+    const { mutations } = await openImage({ stored: { ...STORED, [OLD]: marked } });
+    addAgain(jpeg('cat.jpg'));
+    await saved(mutations);
+    expect(mutations().find((call) => call.path === MEDIA)?.body).toMatchObject({
+      aiGenerated: true,
+    });
+  });
+
+  it('stays when the file that is added has the wrong type', async () => {
+    await openImage();
+    addAgain(new File(['x'], 'notes.txt', { type: 'text/plain' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('notes.txt');
+    expect(screen.getByText(IMAGE_NOTE)).toBeDefined();
+  });
+
+  it('is asked for again with a button that opens a file picker', async () => {
+    await openImage();
+    const opened = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Add the image again' }));
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a video whose stored file is damaged', () => {
+  const open = async () => {
+    const stored = { [OLD]: DAMAGED_VIDEO };
+    const mounted = mount(server({ opened: VIDEO, stored }), `/compose?post=${POST_ID}`);
+    await screen.findByText(VIDEO_NOTE, {}, COLD);
+    return mounted;
+  };
+
+  it('is judged by the server, which reads the file again', async () => {
+    const { mutations } = await open();
+    fireEvent.click(screen.getByRole('radio', { name: 'Publish now' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish now' }));
+    await screen.findByText(/The stored file of an image or video is damaged or missing\. Add/);
+    expect(mutations().some((call) => call.path === `${POST_PATH}/schedule`)).toBe(true);
+  });
+
+  it('can be replaced by another one', async () => {
+    const { mutations } = await open();
+    pickFiles([new File([new Uint8Array(6)], 'clip.mp4', { type: 'video/mp4' })]);
+    await waitFor(() => expect(screen.queryByText(VIDEO_NOTE)).toBeNull());
+    expect(mutations().map((call) => call.path)).toContain(`${MEDIA}/uploads`);
+  });
+});

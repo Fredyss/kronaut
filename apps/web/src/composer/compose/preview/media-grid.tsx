@@ -42,11 +42,19 @@ function Dots({ images }: { readonly images: readonly PreviewImage[] }) {
   );
 }
 
-export function MediaGrid({ channel, text, images, video, poster = null, aspect }: CardProps) {
+export function MediaGrid({
+  channel,
+  text,
+  images,
+  video,
+  poster = null,
+  videoNote = null,
+  aspect,
+}: CardProps) {
   const [first] = images;
   return (
     <Card channel={channel}>
-      <Video video={video} poster={poster} className="max-h-120" />
+      <Video video={video} poster={poster} videoNote={videoNote} className="max-h-120" />
       {first === undefined ? null : <Cover key={first.id} image={first} aspect={aspect} />}
       <Dots images={images} />
       <p className="line-clamp-2 whitespace-pre-wrap break-words px-4 text-[0.9375rem] leading-normal">

@@ -151,6 +151,7 @@
 /** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
 /** @typedef {{}} Error_Media_ClearedInputs */
+/** @typedef {{}} Error_Media_DamagedInputs */
 /** @typedef {{}} Error_Not_EditableInputs */
 /** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
@@ -163,9 +164,11 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{}} Evergreen_Media_ClearedInputs */
+/** @typedef {{}} Evergreen_Media_DamagedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
+/** @typedef {{}} File_DamagedInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -194,6 +197,7 @@
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
+/** @typedef {{}} Issue_Media_DamagedInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -359,6 +363,7 @@
 /** @typedef {{}} Reason_GenericInputs */
 /** @typedef {{}} Reason_Interrupted_After_SendInputs */
 /** @typedef {{}} Reason_Late_Window_ExceededInputs */
+/** @typedef {{}} Reason_Media_DamagedInputs */
 /** @typedef {{}} Reason_Media_Processing_TimeoutInputs */
 /** @typedef {{}} Reason_Permanent_ErrorInputs */
 /** @typedef {{}} Reason_Policy_DeniedInputs */
@@ -1121,6 +1126,10 @@ export const error_media_cleared = /** @type {(inputs: Error_Media_ClearedInputs
 	return /** @type {LocalizedString} */ (`Soubor byl po zveřejnění smazán. Pokud ho chcete použít, nahrajte ho znovu.`)
 };
 
+export const error_media_damaged = /** @type {(inputs: Error_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor je poškozený nebo chybí. Pokud ho chcete použít, nahrajte ho znovu.`)
+};
+
 export const error_not_editable = /** @type {(inputs: Error_Not_EditableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Už to nejde změnit.`)
 };
@@ -1169,6 +1178,10 @@ export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_Clear
 	return /** @type {LocalizedString} */ (`Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.`)
 };
 
+export const evergreen_media_damaged = /** @type {(inputs: Evergreen_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa v tomto příspěvku je poškozený nebo chybí. Duplikujte příspěvek a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i sem.`)
+};
+
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
 	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Vyřazen: jeho vlastník už nemůže plánovat příspěvky.`);
 	return /** @type {LocalizedString} */ (`Vyřazen: kopii se nepodařilo vytvořit.`)
@@ -1180,6 +1193,10 @@ export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => Loc
 
 export const factor_bar_text = /** @type {(inputs: Factor_Bar_TextInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Přidejte si druhý krok přihlášení`)
+};
+
+export const file_damaged = /** @type {(inputs: File_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor je poškozený nebo chybí`)
 };
 
 export const group_filter = /** @type {(inputs: Group_FilterInputs) => LocalizedString} */ () => {
@@ -1296,6 +1313,10 @@ export const issue_invalid_time_zone = /** @type {(inputs: Issue_Invalid_Time_Zo
 
 export const issue_media_cleared = /** @type {(inputs: Issue_Media_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Video bylo po zveřejnění smazáno. Pokud chcete příspěvek zveřejnit, přidejte ho znovu.`)
+};
+
+export const issue_media_damaged = /** @type {(inputs: Issue_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa je poškozený nebo chybí. Pokud chcete příspěvek zveřejnit, přidejte obrázek nebo video znovu.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {
@@ -1984,6 +2005,10 @@ export const reason_interrupted_after_send = /** @type {(inputs: Reason_Interrup
 
 export const reason_late_window_exceeded = /** @type {(inputs: Reason_Late_Window_ExceededInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Na odeslání už bylo pozdě.`)
+};
+
+export const reason_media_damaged = /** @type {(inputs: Reason_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa je poškozený nebo chybí.`)
 };
 
 export const reason_media_processing_timeout = /** @type {(inputs: Reason_Media_Processing_TimeoutInputs) => LocalizedString} */ () => {

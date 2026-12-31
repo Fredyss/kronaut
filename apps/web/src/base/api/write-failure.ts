@@ -18,6 +18,7 @@ const CLASS: Readonly<Record<ApiErrorCode, FailureClass>> = {
   destination_live: 'changed',
   media_in_use: 'changed',
   media_cleared: 'changed',
+  media_damaged: 'changed',
   tag_exists: 'field',
   tag_limit: 'generic',
   saved_text_exists: 'field',

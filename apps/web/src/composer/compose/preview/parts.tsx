@@ -7,7 +7,7 @@ import type { Channel } from '../../../records/channels/queries.ts';
 import type { PickedImage } from '../content/contents.ts';
 import type { AspectRange } from './aspect.ts';
 
-export type PreviewImage = Pick<PickedImage, 'id' | 'thumb' | 'altText'>;
+export type PreviewImage = Pick<PickedImage, 'id' | 'thumb' | 'altText' | 'damaged'>;
 
 export interface CardProps {
   readonly channel: Channel;
@@ -15,6 +15,8 @@ export interface CardProps {
   readonly images: readonly PreviewImage[];
   readonly video: string | null;
   readonly poster?: string | null;
+  // Why there is no video to play, although the post has one.
+  readonly videoNote?: string | null;
   readonly aspect: AspectRange | null;
 }
 
@@ -85,7 +87,18 @@ export function Thumb({
   readonly className: string;
   readonly onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void;
 }) {
-  if (image.thumb === null) return <div className={cn('aspect-square bg-muted', className)} />;
+  if (image.thumb === null) {
+    return (
+      <div
+        className={cn(
+          'grid aspect-square place-items-center bg-muted p-4 text-center text-muted-foreground text-xs',
+          className,
+        )}
+      >
+        {image.damaged ? m.file_damaged() : null}
+      </div>
+    );
+  }
   const alt = image.altText.trim();
   return (
     <img
@@ -97,11 +110,37 @@ export function Thumb({
   );
 }
 
+function GoneVideo({
+  poster,
+  label,
+  note,
+  className,
+}: {
+  readonly poster: string | null;
+  readonly label: string;
+  readonly note: string;
+  readonly className: string;
+}) {
+  return (
+    <div className={cn('relative grid min-h-40 w-full place-items-center bg-black', className)}>
+      {poster === null ? null : (
+        <img
+          src={poster}
+          alt={label}
+          className="size-full max-h-[inherit] object-contain opacity-50"
+        />
+      )}
+      <span className="absolute rounded-sm bg-black/70 px-2 py-1 text-white text-xs">{note}</span>
+    </div>
+  );
+}
+
 export function Video({
   video,
   poster = null,
+  videoNote = null,
   className,
-}: Pick<CardProps, 'video' | 'poster'> & { readonly className: string }) {
+}: Pick<CardProps, 'video' | 'poster' | 'videoNote'> & { readonly className: string }) {
   const label = m.compose_video_preview_card();
   const look = cn('w-full bg-black object-contain', className);
   if (video !== null) {
@@ -116,6 +155,9 @@ export function Video({
         className={look}
       />
     );
+  }
+  if (videoNote !== null) {
+    return <GoneVideo poster={poster} label={label} note={videoNote} className={className} />;
   }
   return poster === null ? null : <img src={poster} alt={label} className={look} />;
 }

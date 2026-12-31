@@ -280,6 +280,7 @@
 /** @typedef {{}} Settings_Style_Preview_FailedInputs */
 /** @typedef {{}} Settings_Style_Preview_FixInputs */
 /** @typedef {{}} Settings_Style_Preview_LayoutInputs */
+/** @typedef {{}} Settings_Style_Preview_Logo_DamagedInputs */
 /** @typedef {{}} Settings_Style_Preview_No_LogoInputs */
 /** @typedef {{}} Settings_Style_ReloadInputs */
 /** @typedef {{ number: NonNullable<unknown> }} Settings_Style_SampleInputs */
@@ -1515,6 +1516,10 @@ export const settings_style_preview_fix = /** @type {(inputs: Settings_Style_Pre
 
 export const settings_style_preview_layout = /** @type {(inputs: Settings_Style_Preview_LayoutInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Rozvržení`)
+};
+
+export const settings_style_preview_logo_damaged = /** @type {(inputs: Settings_Style_Preview_Logo_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor loga je poškozený nebo chybí. Nahrajte logo znovu.`)
 };
 
 export const settings_style_preview_no_logo = /** @type {(inputs: Settings_Style_Preview_No_LogoInputs) => LocalizedString} */ () => {

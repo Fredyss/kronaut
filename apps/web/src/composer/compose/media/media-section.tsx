@@ -69,7 +69,9 @@ interface Picked {
 function shownIndex(images: readonly PickedImage[], picked: Picked | undefined): number {
   const added = picked !== undefined && images.length > picked.count;
   if (picked?.id === null && !added) return -1;
-  const index = added ? -1 : images.findIndex((image) => image.id === picked?.id);
+  const shown = (image: PickedImage) =>
+    picked === undefined ? image.damaged : image.id === picked.id;
+  const index = added ? -1 : images.findIndex(shown);
   return index === -1 ? images.length - 1 : index;
 }
 
@@ -141,6 +143,12 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
             move(shown, offset);
           }}
           onRemove={() => removed(() => remove(image.id))}
+          onReplace={(file) => {
+            const by = crypto.randomUUID();
+            if (!media.replaceImage(image.id, by, file)) return;
+            pick(by);
+            document.getElementById(fileId)?.focus();
+          }}
         />
       )}
     </section>

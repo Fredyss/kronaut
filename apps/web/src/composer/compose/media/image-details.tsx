@@ -1,9 +1,10 @@
 import { Button } from '@kronaut/ui';
+import { useRef } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import { Icon } from '../../../base/ui/icon.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { PickedImage } from '../content/contents.ts';
-import { MAX_ALT_TEXT } from './media.ts';
+import { IMAGE_TYPES, MAX_ALT_TEXT } from './media.ts';
 import { AiField, AltField } from './media-fields.tsx';
 
 interface ImageDetailsProps {
@@ -16,6 +17,37 @@ interface ImageDetailsProps {
   readonly onAi: (value: boolean) => void;
   readonly onMove: (offset: -1 | 1) => void;
   readonly onRemove: () => void;
+  readonly onReplace: (file: File) => void;
+}
+
+function Damaged({ disabled, onReplace }: Pick<ImageDetailsProps, 'disabled' | 'onReplace'>) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="flex flex-col items-start gap-2 text-sm">
+      <p>{composeText.compose_image_damaged()}</p>
+      <input
+        ref={input}
+        type="file"
+        accept={IMAGE_TYPES.join(',')}
+        hidden
+        disabled={disabled}
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file !== undefined) onReplace(file);
+        }}
+      />
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={disabled}
+        onClick={() => input.current?.click()}
+      >
+        {composeText.compose_image_again()}
+      </Button>
+    </div>
+  );
 }
 
 function MoveButtons({ index, count, disabled, onMove }: Omit<ImageDetailsProps, 'image'>) {
@@ -51,10 +83,11 @@ function MoveButtons({ index, count, disabled, onMove }: Omit<ImageDetailsProps,
 }
 
 export function ImageDetails(props: ImageDetailsProps) {
-  const { id, image, index, count, disabled, onAlt, onAi, onRemove } = props;
+  const { id, image, index, count, disabled, onAlt, onAi, onRemove, onReplace } = props;
   const position = index + 1;
   return (
     <div id={id} className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
+      {image.damaged ? <Damaged disabled={disabled} onReplace={onReplace} /> : null}
       <AltField
         label={composeText.compose_alt_text_label({ position })}
         hint={composeText.compose_alt_text_hint({ count: MAX_ALT_TEXT })}

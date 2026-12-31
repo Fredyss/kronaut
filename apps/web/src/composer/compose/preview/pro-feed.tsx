@@ -23,11 +23,18 @@ function Images({ images }: { readonly images: readonly PreviewImage[] }) {
   );
 }
 
-export function ProFeed({ channel, text, images, video, poster = null }: CardProps) {
+export function ProFeed({
+  channel,
+  text,
+  images,
+  video,
+  poster = null,
+  videoNote = null,
+}: CardProps) {
   return (
     <Card channel={channel}>
       <Text text={text} clamp="line-clamp-3" />
-      <Video video={video} poster={poster} className="max-h-120" />
+      <Video video={video} poster={poster} videoNote={videoNote} className="max-h-120" />
       <Images images={images} />
     </Card>
   );

@@ -24,7 +24,12 @@ interface EvergreenScope {
   readonly postId: string;
 }
 
-const REFUSED: Says = { details: { media_cleared: () => m.evergreen_media_cleared() } };
+const REFUSED: Says = {
+  details: {
+    media_cleared: () => m.evergreen_media_cleared(),
+    media_damaged: () => m.evergreen_media_damaged(),
+  },
+};
 
 function evergreenQuery(client: Client, path: EvergreenScope) {
   return queryOptions({

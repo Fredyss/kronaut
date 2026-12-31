@@ -455,6 +455,7 @@
   "settings_style_preview_no_logo": "Nahrajte logo a zobrazí se ukázkový obrázek.",
   "settings_style_preview_fix": "Opravte označená pole a zobrazí se ukázkový obrázek.",
   "settings_style_preview_contrast": "Text se na tomto pozadí špatně čte. Vyberte světlejší nebo tmavší barvu.",
+  "settings_style_preview_logo_damaged": "Uložený soubor loga je poškozený nebo chybí. Nahrajte logo znovu.",
   "settings_style_preview_failed": "Ukázkový obrázek teď nejde zobrazit.",
   "settings_style_save": "Uložit styl",
   "settings_style_saved": "Styl je uložený",

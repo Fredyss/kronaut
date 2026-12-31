@@ -58,8 +58,10 @@
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AgainInputs */
 /** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
+/** @typedef {{}} Compose_Image_DamagedInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
@@ -135,6 +137,7 @@
 /** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ClearedInputs */
+/** @typedef {{}} Compose_Video_DamagedInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
@@ -414,12 +417,20 @@ export const compose_groups = /** @type {(inputs: Compose_GroupsInputs) => Local
 	return /** @type {LocalizedString} */ (`Přidat skupinu`)
 };
 
+export const compose_image_again = /** @type {(inputs: Compose_Image_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidat obrázek znovu`)
+};
+
 export const compose_image_ai = /** @type {(inputs: Compose_Image_AiInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`vytvořený pomocí AI`)
 };
 
 export const compose_image_bad_type = /** @type {(inputs: Compose_Image_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: přidat lze jen obrázky JPEG, PNG a WebP.`)
+};
+
+export const compose_image_damaged = /** @type {(inputs: Compose_Image_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor tohoto obrázku je poškozený nebo chybí. Koncept můžete uložit i tak. Pokud ho chcete zveřejnit, přidejte obrázek znovu. Stejný soubor ho vrátí do každého příspěvku, který ho používá. Jiný soubor se přidá jako nový obrázek, a to jen do tohoto příspěvku.`)
 };
 
 export const compose_image_details = /** @type {(inputs: Compose_Image_DetailsInputs) => LocalizedString} */ (i) => {
@@ -732,6 +743,10 @@ export const compose_video_bad_type = /** @type {(inputs: Compose_Video_Bad_Type
 
 export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Soubor tohoto videa byl po zveřejnění smazán. Koncept můžete uložit i tak. Pokud ho chcete zveřejnit, přidejte video znovu.`)
+};
+
+export const compose_video_damaged = /** @type {(inputs: Compose_Video_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor tohoto videa je poškozený nebo chybí. Koncept můžete uložit i tak. Pokud ho chcete zveřejnit, přidejte video znovu.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {

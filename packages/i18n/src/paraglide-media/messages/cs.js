@@ -32,6 +32,7 @@
 /** @typedef {{}} Media_Brand_Layout_PhotoInputs */
 /** @typedef {{}} Media_Brand_Layout_ProductInputs */
 /** @typedef {{}} Media_Brand_Layout_QuoteInputs */
+/** @typedef {{}} Media_Brand_Logo_DamagedInputs */
 /** @typedef {{}} Media_Brand_MadeInputs */
 /** @typedef {{}} Media_Brand_MakeInputs */
 /** @typedef {{}} Media_Brand_NoneInputs */
@@ -40,6 +41,7 @@
 /** @typedef {{}} Media_Brand_PhotoInputs */
 /** @typedef {{}} Media_Brand_Photo_AiInputs */
 /** @typedef {{}} Media_Brand_Photo_CurrentInputs */
+/** @typedef {{}} Media_Brand_Photo_DamagedInputs */
 /** @typedef {{}} Media_Brand_Photo_EmptyInputs */
 /** @typedef {{}} Media_Brand_Photo_GoneInputs */
 /** @typedef {{}} Media_Brand_Photo_NoneInputs */
@@ -84,6 +86,7 @@
 /** @typedef {{}} Media_Empty_BodyInputs */
 /** @typedef {{}} Media_Empty_FilteredInputs */
 /** @typedef {{}} Media_Empty_TitleInputs */
+/** @typedef {{}} Media_File_DamagedInputs */
 /** @typedef {{}} Media_Filter_AllInputs */
 /** @typedef {{}} Media_Filter_ImagesInputs */
 /** @typedef {{}} Media_Filter_LabelInputs */
@@ -245,6 +248,10 @@ export const media_brand_layout_quote = /** @type {(inputs: Media_Brand_Layout_Q
 	return /** @type {LocalizedString} */ (`Citát`)
 };
 
+export const media_brand_logo_damaged = /** @type {(inputs: Media_Brand_Logo_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor loga této značky je poškozený nebo chybí. Vlastníci a správci mohou nahrát logo znovu v části Nastavení → Značky.`)
+};
+
 export const media_brand_made = /** @type {(inputs: Media_Brand_MadeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Obrázek je v knihovně médií.`)
 };
@@ -275,6 +282,10 @@ export const media_brand_photo_ai = /** @type {(inputs: Media_Brand_Photo_AiInpu
 
 export const media_brand_photo_current = /** @type {(inputs: Media_Brand_Photo_CurrentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Dříve použitá fotka`)
+};
+
+export const media_brand_photo_damaged = /** @type {(inputs: Media_Brand_Photo_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor této fotky je poškozený nebo chybí. Nahrajte ji znovu nebo vyberte jinou.`)
 };
 
 export const media_brand_photo_empty = /** @type {(inputs: Media_Brand_Photo_EmptyInputs) => LocalizedString} */ () => {
@@ -451,6 +462,10 @@ export const media_empty_filtered = /** @type {(inputs: Media_Empty_FilteredInpu
 
 export const media_empty_title = /** @type {(inputs: Media_Empty_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zatím tu nejsou žádná média`)
+};
+
+export const media_file_damaged = /** @type {(inputs: Media_File_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor je poškozený nebo chybí. Pokud ho ještě máte, přidejte ho znovu do některého příspěvku. Vrátí se sem i do každého příspěvku, který ho používá.`)
 };
 
 export const media_filter_all = /** @type {(inputs: Media_Filter_AllInputs) => LocalizedString} */ () => {

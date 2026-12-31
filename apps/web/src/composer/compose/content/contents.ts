@@ -8,6 +8,7 @@ export interface PickedImage {
   readonly thumb: string | null;
   readonly altText: string;
   readonly aiGenerated: boolean;
+  readonly damaged: boolean;
 }
 
 export interface LaterPart {

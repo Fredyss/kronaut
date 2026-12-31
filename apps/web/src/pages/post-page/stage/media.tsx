@@ -2,6 +2,7 @@ import { cn } from '@kronaut/ui';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as postText } from '../../../i18n/post.ts';
 import { DownloadButton } from '../../../records/media/download-button.tsx';
+import { goneNote } from '../../../records/media/original.ts';
 import type { MediaAsset } from '../../../records/posts/post-media.ts';
 import type { Assets, Item } from './versions.ts';
 import { PlainVideo } from './video.tsx';
@@ -33,7 +34,7 @@ function Piece({ media, asset, position, large }: PieceProps) {
   if (asset === undefined || asset.previewUrl === null) {
     return (
       <p className="grid aspect-square w-full place-items-center bg-muted p-6 text-center text-muted-foreground text-sm">
-        {postText.media_unavailable()}
+        {goneNote(asset?.original) ?? postText.media_unavailable()}
       </p>
     );
   }

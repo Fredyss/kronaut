@@ -77,6 +77,7 @@ function toImage(
     thumb: asset.previewUrl,
     altText: altText ?? '',
     aiGenerated: asset.aiGenerated,
+    damaged: asset.original === 'damaged',
   };
 }
 

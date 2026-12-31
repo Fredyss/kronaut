@@ -42,9 +42,9 @@ function exampleTexts({ id: layout, texts }: Layout): Record<string, string> {
 }
 
 function problemText({ code }: ImageProblem): string {
-  return code === 'contrast_too_low'
-    ? settingsText.settings_style_preview_contrast()
-    : settingsText.settings_style_preview_failed();
+  if (code === 'contrast_too_low') return settingsText.settings_style_preview_contrast();
+  if (code === 'logo_damaged') return settingsText.settings_style_preview_logo_damaged();
+  return settingsText.settings_style_preview_failed();
 }
 
 interface StylePreviewProps {

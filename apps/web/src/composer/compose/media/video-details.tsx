@@ -5,7 +5,7 @@ import { m as composeText } from '../../../i18n/compose.ts';
 import { MAX_ALT_TEXT } from './media.ts';
 import { AiField, AltField } from './media-fields.tsx';
 import type { VideoSlot } from './use-media.ts';
-import { isCleared, isMarked, type VideoEntry, type VideoPhase } from './use-video.ts';
+import { goneFile, isMarked, type VideoEntry, type VideoPhase } from './use-video.ts';
 import { formatDuration, rejectionText } from './video-text.ts';
 
 function PhaseStatus({
@@ -90,10 +90,20 @@ function PutBack({ entry }: { readonly entry: VideoEntry }) {
   );
 }
 
-function Cleared({ disabled, onAdd }: { readonly disabled: boolean; onAdd(): void }) {
+interface GoneProps {
+  readonly why: 'cleared' | 'damaged';
+  readonly disabled: boolean;
+  onAdd(): void;
+}
+
+function Gone({ why, disabled, onAdd }: GoneProps) {
   return (
     <div className="flex flex-col items-start gap-2 text-sm">
-      <p>{composeText.compose_video_cleared()}</p>
+      <p>
+        {why === 'cleared'
+          ? composeText.compose_video_cleared()
+          : composeText.compose_video_damaged()}
+      </p>
       <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onAdd}>
         {composeText.compose_video_again()}
       </Button>
@@ -112,14 +122,15 @@ interface VideoDetailsProps {
 export function VideoDetails({ video, name, disabled, onAdd, onRemove }: VideoDetailsProps) {
   const { entry } = video;
   const marked = isMarked(entry);
+  const why = goneFile(entry);
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
       <div className="flex flex-col gap-1.5">
         <p className="break-all font-medium text-sm">{name}</p>
-        {isCleared(entry) ? (
-          <Cleared disabled={disabled} onAdd={onAdd} />
-        ) : (
+        {why === null ? (
           <PhaseStatus phase={entry.phase} disabled={disabled} onRetry={video.retry} />
+        ) : (
+          <Gone why={why} disabled={disabled} onAdd={onAdd} />
         )}
         <PutBack entry={entry} />
       </div>

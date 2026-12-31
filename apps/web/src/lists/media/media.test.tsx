@@ -51,6 +51,12 @@ const CLEARED = asset('media_cleared', {
   createdAt: '2026-10-18T08:00:00.000Z',
 });
 
+const DAMAGED = asset('media_damaged', {
+  original: 'damaged',
+  previewUrl: null,
+  createdAt: '2026-10-17T08:00:00.000Z',
+});
+
 const LINKS = [
   { provider: 'instagram', url: 'https://www.instagram.com/reel/1/' },
   { provider: 'threads', url: 'javascript:alert(1)' },
@@ -78,7 +84,8 @@ function mount() {
       const url = new URL(request.url).pathname;
       calls.push(`${request.method} ${url}`);
       if (url === '/v1/me') return Response.json(ME);
-      if (url === MEDIA) return Response.json({ items: [USED, FREE, CLEARED], nextCursor: null });
+      if (url === MEDIA)
+        return Response.json({ items: [USED, FREE, CLEARED, DAMAGED], nextCursor: null });
       if (url === `${MEDIA}/media_used/usage`) return Response.json(USAGE);
       if (url === `${MEDIA}/media_cleared/usage`) {
         return Response.json({ items: USAGE.items.map((post) => ({ ...post, links: LINKS })) });
@@ -123,6 +130,19 @@ describe('media library', () => {
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['View on Instagram', LINKS[0]?.url],
     ]);
+  });
+
+  it('says that the file of an image is damaged, and how it comes back', async () => {
+    mount();
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Image uploaded Oct 17, 2026, File damaged or missing',
+      }),
+    );
+    const panel = await screen.findByRole('dialog');
+    within(panel).getByText(/^The stored file is damaged or missing\. If you still have it,/);
+    expect(within(panel).queryByRole('link', { name: 'Create post with this image' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Download' })).toBeNull();
   });
 
   it('offers the download of a file that is there', async () => {

@@ -44,11 +44,21 @@ describe('network previews', () => {
     },
   );
 
-  it('shows only the picture of a video whose file is gone', () => {
-    show('pro-feed', { video: null, poster: 'blob:cover' });
-    const picture = screen.getByRole('img', { name: 'Video preview' });
-    expect(picture.getAttribute('src')).toBe('blob:cover');
-    expect(document.querySelector('video')).toBeNull();
+  it.each(['short-feed', 'pro-feed', 'media-grid', 'vertical-video', 'chat'] as const)(
+    'shows the picture of a video whose file is gone, and why, on a %s card',
+    (preview) => {
+      show(preview, { video: null, poster: 'blob:cover', videoNote: 'File is gone' });
+      const picture = screen.getByRole('img', { name: 'Video preview' });
+      expect(picture.getAttribute('src')).toBe('blob:cover');
+      expect(screen.getByText('File is gone')).toBeDefined();
+      expect(document.querySelector('video')).toBeNull();
+    },
+  );
+
+  it('says why there is no video when it has no picture either', () => {
+    show('chat', { video: null, poster: null, videoNote: 'File is gone' });
+    expect(screen.getByText('File is gone')).toBeDefined();
+    expect(screen.queryByRole('img', { name: 'Video preview' })).toBeNull();
   });
 
   it('shows a reel upright, not as the feed card of its network', () => {
@@ -58,13 +68,29 @@ describe('network previews', () => {
   });
 
   it('shows the images of a chat message', () => {
-    const images = [1, 2].map((n) => ({ id: `${n}`, thumb: `data:,${n}`, altText: `Cat ${n}` }));
+    const images = [1, 2].map((n) => ({
+      id: `${n}`,
+      thumb: `data:,${n}`,
+      altText: `Cat ${n}`,
+      damaged: false,
+    }));
     show('chat', { video: null, images });
     expect(screen.getAllByRole('img').map((image) => image.getAttribute('alt'))).toEqual([
       'Cat 1',
       'Cat 2',
     ]);
   });
+
+  it.each(['chat', 'media-grid', 'pro-feed'] as const)(
+    'names a damaged image in the place of its picture on a %s card',
+    (preview) => {
+      const image = { id: '1', thumb: null, altText: 'Cat', damaged: true };
+      show(preview, { video: null, images: [image] });
+      expect(screen.getByRole('article', { name: 'Ada' }).textContent).toContain(
+        'File damaged or missing',
+      );
+    },
+  );
 
   it('lists what follows the post in order, without the empty ones', () => {
     show('media-grid', {

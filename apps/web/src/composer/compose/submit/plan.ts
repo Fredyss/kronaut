@@ -10,7 +10,7 @@ import { invalidPin } from '../content/pinterest.ts';
 import type { ContentsState } from '../content/use-contents.ts';
 import { invalidYoutube } from '../content/youtube/youtube.ts';
 import { delaysProblem, issueMessage, itemProblem } from '../issues.ts';
-import { isCleared, type VideoRegistry } from '../media/use-video.ts';
+import { goneFile, type VideoRegistry } from '../media/use-video.ts';
 import { waitProblem } from '../media/video-text.ts';
 import type { ComposeContent, ComposeDestination, ComposeInput } from './compose-input.ts';
 
@@ -116,7 +116,7 @@ export function videoProblem(plan: Plan, base: Content, videos: VideoRegistry, l
 export function clearedProblem(plan: Plan, base: Content, videos: VideoRegistry): string | null {
   const gone = usedContents(plan, base).some(({ video }) => {
     const entry = video === null ? undefined : videos.get(video.id);
-    return entry !== undefined && isCleared(entry);
+    return entry !== undefined && goneFile(entry) === 'cleared';
   });
   return gone ? issueMessage('media_cleared') : null;
 }

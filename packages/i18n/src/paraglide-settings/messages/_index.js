@@ -282,6 +282,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Style_Preview_FailedInputs */
 /** @typedef {{}} Settings_Style_Preview_FixInputs */
 /** @typedef {{}} Settings_Style_Preview_LayoutInputs */
+/** @typedef {{}} Settings_Style_Preview_Logo_DamagedInputs */
 /** @typedef {{}} Settings_Style_Preview_No_LogoInputs */
 /** @typedef {{}} Settings_Style_ReloadInputs */
 /** @typedef {{ number: NonNullable<unknown> }} Settings_Style_SampleInputs */
@@ -4597,6 +4598,21 @@ export const settings_style_preview_layout = /** @type {((inputs?: Settings_Styl
 	if (locale === "sk") return __sk.settings_style_preview_layout(inputs)
 	if (locale === "cs") return __cs.settings_style_preview_layout(inputs)
 	return __en.settings_style_preview_layout(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of a logo is damaged or missing. Upload the logo again." |
+*
+* @param {Settings_Style_Preview_Logo_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_logo_damaged = /** @type {((inputs?: Settings_Style_Preview_Logo_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_Logo_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_logo_damaged(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_logo_damaged(inputs)
+	return __en.settings_style_preview_logo_damaged(inputs)
 });
 /**
 * | output |

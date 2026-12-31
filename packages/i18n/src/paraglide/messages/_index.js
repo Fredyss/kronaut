@@ -153,6 +153,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
 /** @typedef {{}} Error_Media_ClearedInputs */
+/** @typedef {{}} Error_Media_DamagedInputs */
 /** @typedef {{}} Error_Not_EditableInputs */
 /** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
@@ -165,9 +166,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{}} Evergreen_Media_ClearedInputs */
+/** @typedef {{}} Evergreen_Media_DamagedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
+/** @typedef {{}} File_DamagedInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -196,6 +199,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
+/** @typedef {{}} Issue_Media_DamagedInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -361,6 +365,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reason_GenericInputs */
 /** @typedef {{}} Reason_Interrupted_After_SendInputs */
 /** @typedef {{}} Reason_Late_Window_ExceededInputs */
+/** @typedef {{}} Reason_Media_DamagedInputs */
 /** @typedef {{}} Reason_Media_Processing_TimeoutInputs */
 /** @typedef {{}} Reason_Permanent_ErrorInputs */
 /** @typedef {{}} Reason_Policy_DeniedInputs */
@@ -2786,6 +2791,21 @@ export const error_media_cleared = /** @type {((inputs?: Error_Media_ClearedInpu
 /**
 * | output |
 * | --- |
+* | "The stored file is damaged or missing. Upload it again to use it." |
+*
+* @param {Error_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_media_damaged = /** @type {((inputs?: Error_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_media_damaged(inputs)
+	if (locale === "cs") return __cs.error_media_damaged(inputs)
+	return __en.error_media_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "It can't be changed anymore." |
 *
 * @param {Error_Not_EditableInputs} inputs
@@ -2964,6 +2984,21 @@ export const evergreen_media_cleared = /** @type {((inputs?: Evergreen_Media_Cle
 	return __en.evergreen_media_cleared(inputs)
 });
 /**
+* | output |
+* | --- |
+* | "The stored file of an image or video in this post is damaged or missing. Duplicate the post and add the image or video again in the copy. If it's the same fi..." |
+*
+* @param {Evergreen_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const evergreen_media_damaged = /** @type {((inputs?: Evergreen_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.evergreen_media_damaged(inputs)
+	if (locale === "cs") return __cs.evergreen_media_damaged(inputs)
+	return __en.evergreen_media_damaged(inputs)
+});
+/**
 * | reason | output |
 * | --- | --- |
 * | "owner_lost" | "Removed: its owner can no longer schedule posts." |
@@ -3008,6 +3043,21 @@ export const factor_bar_text = /** @type {((inputs?: Factor_Bar_TextInputs, opti
 	if (locale === "sk") return __sk.factor_bar_text(inputs)
 	if (locale === "cs") return __cs.factor_bar_text(inputs)
 	return __en.factor_bar_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "File damaged or missing" |
+*
+* @param {File_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const file_damaged = /** @type {((inputs?: File_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<File_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.file_damaged(inputs)
+	if (locale === "cs") return __cs.file_damaged(inputs)
+	return __en.file_damaged(inputs)
 });
 /**
 * | output |
@@ -3429,6 +3479,21 @@ export const issue_media_cleared = /** @type {((inputs?: Issue_Media_ClearedInpu
 	if (locale === "sk") return __sk.issue_media_cleared(inputs)
 	if (locale === "cs") return __cs.issue_media_cleared(inputs)
 	return __en.issue_media_cleared(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing. Add the image or video again to publish this post." |
+*
+* @param {Issue_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_damaged = /** @type {((inputs?: Issue_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_damaged(inputs)
+	if (locale === "cs") return __cs.issue_media_damaged(inputs)
+	return __en.issue_media_damaged(inputs)
 });
 /**
 * | output |
@@ -5917,6 +5982,21 @@ export const reason_late_window_exceeded = /** @type {((inputs?: Reason_Late_Win
 	if (locale === "sk") return __sk.reason_late_window_exceeded(inputs)
 	if (locale === "cs") return __cs.reason_late_window_exceeded(inputs)
 	return __en.reason_late_window_exceeded(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing." |
+*
+* @param {Reason_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const reason_media_damaged = /** @type {((inputs?: Reason_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Reason_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.reason_media_damaged(inputs)
+	if (locale === "cs") return __cs.reason_media_damaged(inputs)
+	return __en.reason_media_damaged(inputs)
 });
 /**
 * | output |

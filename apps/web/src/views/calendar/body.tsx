@@ -45,7 +45,7 @@ const idOf = (post: Summary) => post.id;
 
 function calendarPollDelay(items: readonly Summary[] | undefined, now: number): number | false {
   // Thumbnail URLs expire after half an hour at the earliest.
-  const pictured = items?.some((item) => item.thumbnail != null) === true;
+  const pictured = items?.some((item) => item.thumbnail?.url != null) === true;
   let soonest: number | false = pictured ? THUMBNAIL_POLL_MS : false;
   for (const item of items ?? []) {
     const delay = pollDelay(item, now);

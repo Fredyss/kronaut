@@ -443,6 +443,7 @@
   "settings_style_preview_no_logo": "Upload a logo to see an example image.",
   "settings_style_preview_fix": "Fix the marked fields to see an example image.",
   "settings_style_preview_contrast": "Text is hard to read on this background. Choose a lighter or a darker color.",
+  "settings_style_preview_logo_damaged": "The stored file of a logo is damaged or missing. Upload the logo again.",
   "settings_style_preview_failed": "The example image can't be shown right now.",
   "settings_style_save": "Save style",
   "settings_style_saved": "Style saved",

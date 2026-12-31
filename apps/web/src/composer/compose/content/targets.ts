@@ -1,6 +1,7 @@
 import { appendSignature, toPlainText } from '@kronaut/compose/text';
 import { minutesText } from '../../../base/locale/minutes.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
+import { goneNote } from '../../../records/media/original.ts';
 import type { PreviewTarget } from '../preview/preview.tsx';
 import type { PreviewReply } from '../preview/replies.tsx';
 import { effective } from './contents.ts';
@@ -11,6 +12,10 @@ import type { ContentsState } from './use-contents.ts';
 function videoOf(state: ContentsState, channelId: string) {
   const { video } = effective(state.contents, channelId);
   return video === null ? undefined : state.videos.get(video.id);
+}
+
+function noteOf(entry: ReturnType<typeof videoOf>): string | null {
+  return entry?.phase.kind === 'ready' ? goneNote(entry.phase.asset.original) : null;
 }
 
 export function limitTargets(state: ContentsState): LimitTarget[] {
@@ -53,6 +58,12 @@ export function previewTargets(state: ContentsState, locale: string): PreviewTar
     const replies = all
       .filter(({ item }) => postType !== undefined && takesItem(postType, item))
       .map((entry) => toReply(entry, locale));
-    return [{ channel, doc, images, video, poster, publishType: choice.publishType, replies }];
+    return [
+      {
+        ...{ channel, doc, images, video, poster, replies },
+        videoNote: noteOf(entry),
+        publishType: choice.publishType,
+      },
+    ];
   });
 }
