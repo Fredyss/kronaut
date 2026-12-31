@@ -5,7 +5,9 @@ import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { lockOpen } from '../../base/workspaces/open.ts';
+import type { OwnerEnv } from '../../flow/posts/owner/turn.ts';
 import { enqueueFeedCheck } from '../../infrastructure/jobs/jobs.ts';
+import { lockQueues } from '../../steps/queue/slots.ts';
 import { type Attempt, attemptItem } from './attempt.ts';
 import { auditFeed, type FeedRef } from './audit.ts';
 import type { FeedError, Fetched } from './fetch.ts';
@@ -13,11 +15,9 @@ import { type PostingFeed, postItem } from './item.ts';
 import { hasPending, pendingItems, pendingMedia, startImport } from './media-item.ts';
 import type { FeedItem } from './parse.ts';
 import type { FeedChannel } from './pick.ts';
-import { revisitRequests } from './revisit.ts';
 import { type Known, touchAll, touchKnown } from './seen.ts';
 import { renderText } from './template.ts';
 
-const PER_CHECK = 5;
 const REQUEUE_MINUTES = 2;
 const FAILING_HOURS = 24;
 const EPOCH = Temporal.Instant.fromEpochMilliseconds(0);
@@ -62,6 +62,12 @@ async function lockFeed(trx: TenantDb, settling: Settling): Promise<LockedFeed |
     .execute();
   // What was posted after the backup looks new here, so a person decides about it (ADR-0020).
   return { ...feed, mode: feed.restore_held ? 'draft' : feed.mode, channels };
+}
+
+// The first locks of every transaction of a check. Null once nothing may be posted for this feed: the workspace was
+// closed, publishing paused, or the feed paused, deleted or given another link since it was fetched.
+export async function openFeed(trx: TenantDb, s: Settling): Promise<LockedFeed | null> {
+  return (await lockOpen(trx, s.ref.workspaceId)) ? await lockFeed(trx, s) : null;
 }
 
 function feedUpdate(trx: TenantDb, ref: FeedRef) {
@@ -109,7 +115,7 @@ function pickNew(found: readonly FeedItem[], known: Known, budget: number) {
   return { picked: ordered.slice(0, budget), waiting: ordered.length > budget };
 }
 
-function envOf(s: Settling) {
+export function envOf(s: Settling): OwnerEnv {
   return { providers: s.providers, now: s.now, workspaceId: s.ref.workspaceId };
 }
 
@@ -187,17 +193,6 @@ async function settleFetched(
   return { outcome: paused ? 'paused' : 'checked', complete: complete && fetched.items.length > 0 };
 }
 
-function revisit(trx: TenantDb, s: Settling, feed: LockedFeed) {
-  if (feed.mode !== 'queue') return Promise.resolve({ acted: 0, ownerLost: false });
-  return revisitRequests(trx, {
-    env: envOf(s),
-    ref: s.ref,
-    feed,
-    budget: PER_CHECK,
-    logger: s.logger,
-  });
-}
-
 async function settlePending(trx: TenantDb, s: Settling, feed: LockedFeed, budget: number) {
   let used = 0;
   for (const row of await pendingItems(trx, s.ref)) {
@@ -215,7 +210,7 @@ async function settlePending(trx: TenantDb, s: Settling, feed: LockedFeed, budge
   return { used, ownerLost: false };
 }
 
-async function ownerLost(trx: TenantDb, s: Settling): Promise<CheckOutcome> {
+export async function ownerLost(trx: TenantDb, s: Settling): Promise<'paused'> {
   await pause(trx, s.ref, 'owner_lost');
   return 'paused';
 }
@@ -232,24 +227,33 @@ async function letGo(trx: TenantDb, ref: FeedRef) {
   await feedUpdate(trx, ref).set({ restore_held: false }).execute();
 }
 
-// Revisited requests and images still being fetched come first, so newer items can't overtake them.
+interface Check {
+  readonly fetched: Fetched | FeedError;
+  readonly budget: number;
+}
+
+// Images still being fetched come first, so newer items can't overtake them. All posts are new here: none has a video,
+// and nobody else can hold one while the run holds the queues. It takes those together, because not every item goes to
+// every channel.
 export async function settleCheck(
   trx: TenantDb,
   s: Settling,
-  fetched: Fetched | FeedError,
+  { fetched, budget }: Check,
 ): Promise<CheckOutcome> {
-  if (!(await lockOpen(trx, s.ref.workspaceId))) return 'skipped';
-  const feed = await lockFeed(trx, s);
+  const feed = await openFeed(trx, s);
   if (feed === null) return 'skipped';
-  const revisited = await revisit(trx, s, feed);
-  if (revisited.ownerLost) return await ownerLost(trx, s);
-  const pending = await settlePending(trx, s, feed, PER_CHECK - revisited.acted);
+  if (feed.mode === 'queue') {
+    await lockQueues(
+      trx,
+      feed.channels.map((channel) => channel.id),
+    );
+  }
+  const pending = await settlePending(trx, s, feed, budget);
   if (pending.ownerLost) return await ownerLost(trx, s);
-  const budget = PER_CHECK - revisited.acted - pending.used;
   const { outcome, complete } =
     typeof fetched === 'string'
       ? { outcome: await recordFailure(trx, s, feed, fetched), complete: false }
-      : await settleFetched(trx, s, { feed, budget }, fetched);
+      : await settleFetched(trx, s, { feed, budget: budget - pending.used }, fetched);
   if (outcome === 'paused') return outcome;
   if (await hasPending(trx, s.ref)) {
     const job = { workspaceId: s.ref.workspaceId, id: s.ref.feedId };

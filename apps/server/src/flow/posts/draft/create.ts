@@ -19,6 +19,7 @@ import {
   insertVariants,
   place,
   resolveVariants,
+  resolvingContent,
   VariantsInput,
 } from './variants.ts';
 
@@ -73,15 +74,15 @@ export async function insertDraft(
 ): Promise<string> {
   const { workspaceId, body } = spec;
   const details: IssueDetail[] = [];
-  const had = spec.copiedMedia ?? new Set<string>();
-  const resolving = { trx, workspaceId, details, had };
+  const resolving = { trx, workspaceId, details };
   const listed = body.destinations ?? [];
   const { destinations, units } = await resolveDestinations(resolving, providers, listed, {
     ignore: spec.ignoreGroupPicks,
   });
   spec.authorize(units);
-  const items = await resolveItems(resolving, body.items, 'body.items');
-  const variants = await resolveVariants(resolving, body.variants ?? [], listed);
+  const content = await resolvingContent(resolving, body, spec.copiedMedia ?? new Set());
+  const items = await resolveItems(content, body.items, 'body.items');
+  const variants = await resolveVariants(content, body.variants ?? [], listed);
   if (items === null || details.length > 0) throw unprocessable(details);
   const { id: postId } = await trx
     .insertInto('posts')

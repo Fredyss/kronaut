@@ -11,10 +11,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import type { PostRef } from '../../../access/post-access/locks.ts';
-import {
-  holdOriginals,
-  type OriginalState,
-} from '../../../records/original-availability/original.ts';
+import type { OriginalState } from '../../../records/original-availability/original.ts';
 import type { Resolving } from '../deps.ts';
 
 const DOC_MAX_BYTES = 65536;
@@ -49,6 +46,11 @@ export interface ResolvedItem {
   readonly doc: DocJson;
   readonly media: readonly { readonly assetId: string; readonly altText: string | null }[];
   readonly delayMinutes: number | null;
+}
+
+export interface ResolvingItems extends Resolving {
+  readonly had: ReadonlySet<string>;
+  readonly originals: ReadonlyMap<string, OriginalState | null>;
 }
 
 export interface VariantRef extends PostRef {
@@ -87,20 +89,16 @@ function mediaIssue(original: OriginalState | null | undefined, has: boolean): s
   return original === 'cleared' && !has ? 'media_cleared' : null;
 }
 
-async function resolveMedia(
-  { trx, workspaceId, details, had }: Resolving,
+function resolveMedia(
+  { details, had, originals }: ResolvingItems,
   item: ItemBody,
   path: string,
-): Promise<ResolvedItem['media']> {
-  const refs = item.media ?? [];
-  const ids = refs.map((ref) => decodePublicId('media', ref.mediaId));
-  const known = ids.filter((id) => id !== null);
-  const originals = await holdOriginals(trx, workspaceId, known);
+): ResolvedItem['media'] {
   const media: { assetId: string; altText: string | null }[] = [];
-  for (const [index, ref] of refs.entries()) {
-    const id = ids[index] ?? null;
+  for (const [index, ref] of (item.media ?? []).entries()) {
+    const id = decodePublicId('media', ref.mediaId);
     const original = id === null ? undefined : originals.get(id);
-    const code = mediaIssue(original, id !== null && had?.has(id) === true);
+    const code = mediaIssue(original, id !== null && had.has(id));
     if (code !== null) details.push({ path: `${path}.media.${index}.mediaId`, code });
     else if (id !== null)
       media.push({ assetId: id, altText: ref.altText?.normalize('NFC') ?? null });
@@ -133,7 +131,7 @@ function checkDelays({ details }: Resolving, items: ItemsBody, path: string): vo
 }
 
 export async function resolveItems(
-  resolving: Resolving,
+  resolving: ResolvingItems,
   items: ItemsBody,
   path: string,
 ): Promise<ResolvedItem[] | null> {
@@ -143,7 +141,7 @@ export async function resolveItems(
   for (const [index, item] of items.entries()) {
     const at = `${path}.${index}`;
     const doc = await resolveDoc(resolving, item, at);
-    const media = await resolveMedia(resolving, item, at);
+    const media = resolveMedia(resolving, item, at);
     if (doc === null) continue;
     const delayMinutes = item.delayMinutes ?? null;
     resolved.push({ role: roleAt(item, index), doc, media, delayMinutes });
