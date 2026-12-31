@@ -284,6 +284,11 @@
   "media_download": "Download",
   "media_download_failed": "The file couldn't be downloaded. Try again.",
   "media_download_slow": "This is taking longer than usual. The download will start by itself.",
+  "video_clears_on": "The video file will be deleted on {date}.",
+  "video_kept": "This video file is kept, so it isn't deleted after publishing.",
+  "video_keep": "Keep",
+  "video_unkeep": "Don't keep",
+  "video_unkept": "The video file isn't kept any more",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

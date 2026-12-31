@@ -162,6 +162,20 @@ describe('workspace data section', () => {
   });
 });
 
+describe('storage section', () => {
+  it.each(['owner', 'admin'])('is there for the role %s', async (role) => {
+    mount('/settings/account', me(role, {}));
+    const link = await screen.findByRole('link', { name: 'Storage' });
+    expect(link.getAttribute('href')).toBe('/settings/storage');
+  });
+
+  it('is not there for an editor', async () => {
+    mount('/settings/account', me('editor', {}));
+    expect(await screen.findByRole('link', { name: 'Saved texts' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Storage' })).toBeNull();
+  });
+});
+
 describe('source code link', () => {
   it('links every member to the source the server names', async () => {
     mount('/settings/account', me('viewer', { sourceUrl: 'https://git.example.test/fork' }));

@@ -11,6 +11,8 @@
   "media_empty_body": "Obrázky a videá, ktoré pridáte do príspevkov, sa zobrazia tu.",
   "media_empty_filtered": "Tohto druhu tu zatiaľ nič nie je.",
   "media_file_damaged": "Uložený súbor je poškodený alebo chýba. Ak ho ešte máte, pridajte ho znova do niektorého príspevku. Vráti sa sem aj do každého príspevku, ktorý ho používa.",
+  "media_keep_hint": "Ak sa súbor tohto videa nemá po uverejnení nikdy vymazať, zvoľte „Ponechať“.",
+  "media_link_gone": "Toto video už nie je v knižnici médií",
   "media_kind_image": "Obrázok",
   "media_kind_video": "Video",
   "media_open_image": "Obrázok nahraný {date}",

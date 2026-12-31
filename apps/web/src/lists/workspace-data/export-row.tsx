@@ -1,9 +1,9 @@
 import { Button, ConfirmDelete } from '@kronaut/ui';
 import { useState } from 'react';
+import { useBytesFormat } from '../../base/locale/bytes-format.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { Confirmed } from '../../records/auth/confirmed.tsx';
-import { useBytesFormat } from './bytes-format.ts';
 import { useDownload } from './download.ts';
 import type { WorkspaceExport } from './exports.ts';
 import { useDeleteExport } from './writes.ts';

@@ -10,15 +10,18 @@ const POST = {
 
 describe('the media of a post', () => {
   it.each([
-    ['damaged', 2],
-    ['stored', 1],
-  ])('are read for two visits when the file is %s: %i', async (original, reads) => {
+    ['damaged', null, 2],
+    ['stored', null, 1],
+    ['stored', '2020-01-14T10:00:00.000Z', 2],
+    ['stored', '2999-01-14T10:00:00.000Z', 1],
+  ])('are read for two visits when the file is %s and goes on %s: %i', async (...file) => {
+    const [original, clearsOn, reads] = file;
     let asked = 0;
     const client = createApiClient({
       baseUrl: 'http://kronaut.test',
       fetch: async () => {
         asked += 1;
-        return Response.json({ id: 'media_1', original });
+        return Response.json({ id: 'media_1', original, clearsOn });
       },
     });
     const queryClient = new QueryClient();

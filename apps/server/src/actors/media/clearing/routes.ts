@@ -31,7 +31,7 @@ const clearingGetRoute = defineRoute({
   params: WorkspaceParams,
   response: ClearingSchema,
   summary: 'Read whether published videos are deleted',
-  description: `clearAfterDays is null while nothing is deleted. stored is what the files of all videos take. clearable is what nothing needs any more: these files are deleted once the days are over, or would be if the setting were on. held is the rest, by the first reason that fits, with at most ${HELD_MAX} videos each, the newest first. nextClearsOn is when the next file is deleted at the earliest. needsConfirmation says that nothing is deleted after a restore until someone confirms it. Owners and admins only.`,
+  description: `clearAfterDays is null while nothing is deleted. stored is what the files of all videos take. clearable is what nothing needs any more: these files are deleted once the days are over, or would be if the setting were on. held is the rest, by the first reason that fits, with at most ${HELD_MAX} videos each, the newest first. nextClearsOn is when the next file is deleted at the earliest. publishingPaused says that publishing is paused on the whole server, and then no wait begins and nothing is deleted. needsConfirmation says that nothing is deleted after a restore until someone confirms it. Owners and admins only.`,
   tags: ['media'],
 });
 

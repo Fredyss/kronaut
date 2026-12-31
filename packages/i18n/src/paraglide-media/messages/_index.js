@@ -95,8 +95,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Filter_VideosInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Media_In_UseInputs */
 /** @typedef {{}} Media_In_Use_ErrorInputs */
+/** @typedef {{}} Media_Keep_HintInputs */
 /** @typedef {{}} Media_Kind_ImageInputs */
 /** @typedef {{}} Media_Kind_VideoInputs */
+/** @typedef {{}} Media_Link_GoneInputs */
 /** @typedef {{}} Media_Load_MoreInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Media_Open_ImageInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Media_Open_VideoInputs */
@@ -1529,6 +1531,21 @@ export const media_in_use_error = /** @type {((inputs?: Media_In_Use_ErrorInputs
 /**
 * | output |
 * | --- |
+* | "Choose “Keep” if this video file must never be deleted after publishing." |
+*
+* @param {Media_Keep_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_keep_hint = /** @type {((inputs?: Media_Keep_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Keep_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_keep_hint(inputs)
+	if (locale === "cs") return __cs.media_keep_hint(inputs)
+	return __en.media_keep_hint(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Image" |
 *
 * @param {Media_Kind_ImageInputs} inputs
@@ -1555,6 +1572,21 @@ export const media_kind_video = /** @type {((inputs?: Media_Kind_VideoInputs, op
 	if (locale === "sk") return __sk.media_kind_video(inputs)
 	if (locale === "cs") return __cs.media_kind_video(inputs)
 	return __en.media_kind_video(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This video isn't in the media library any more" |
+*
+* @param {Media_Link_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_link_gone = /** @type {((inputs?: Media_Link_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Link_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_link_gone(inputs)
+	if (locale === "cs") return __cs.media_link_gone(inputs)
+	return __en.media_link_gone(inputs)
 });
 /**
 * | output |

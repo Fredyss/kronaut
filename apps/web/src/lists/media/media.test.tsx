@@ -28,6 +28,8 @@ function asset(id: string, extra: object) {
     sha256: 'a'.repeat(64),
     state: 'ready',
     original: 'stored',
+    kept: false,
+    clearsOn: null,
     aiGenerated: false,
     altText: null,
     createdAt: '2026-10-20T08:00:00.000Z',

@@ -1,4 +1,4 @@
-import { useLocale } from '../../base/locale/context.ts';
+import { useLocale } from './context.ts';
 
 const KILO = 1000;
 const BYTE_UNITS = ['kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;

@@ -1,4 +1,63 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
+/** @typedef {{}} Storage_Amount_NoneInputs */
+/** @typedef {{}} Storage_ClearableInputs */
+/** @typedef {{}} Storage_Clearable_HintInputs */
+/** @typedef {{}} Storage_Clearing_HintInputs */
+/** @typedef {{}} Storage_Clearing_SwitchInputs */
+/** @typedef {{}} Storage_Clearing_TitleInputs */
+/** @typedef {{}} Storage_DaysInputs */
+/** @typedef {{}} Storage_Days_ChangeInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
+/** @typedef {{}} Storage_Days_SaveInputs */
+/** @typedef {{}} Storage_Days_SavedInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
+/** @typedef {{}} Storage_Files_TitleInputs */
+/** @typedef {{}} Storage_Held_DamagedInputs */
+/** @typedef {{}} Storage_Held_Damaged_HintInputs */
+/** @typedef {{}} Storage_Held_In_UseInputs */
+/** @typedef {{}} Storage_Held_In_Use_HintInputs */
+/** @typedef {{}} Storage_Held_IntroInputs */
+/** @typedef {{}} Storage_Held_KeptInputs */
+/** @typedef {{}} Storage_Held_Kept_HintInputs */
+/** @typedef {{}} Storage_Held_Never_PublishedInputs */
+/** @typedef {{}} Storage_Held_Never_Published_HintInputs */
+/** @typedef {{}} Storage_Held_RepeatsInputs */
+/** @typedef {{}} Storage_Held_Repeats_HintInputs */
+/** @typedef {{}} Storage_Held_Thumbnail_DamagedInputs */
+/** @typedef {{}} Storage_Held_Thumbnail_Damaged_HintInputs */
+/** @typedef {{}} Storage_Held_TitleInputs */
+/** @typedef {{}} Storage_IntroInputs */
+/** @typedef {{}} Storage_Managers_OnlyInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown> }} Storage_MoreInputs */
+/** @typedef {{}} Storage_NextInputs */
+/** @typedef {{}} Storage_Next_NoneInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
+/** @typedef {{}} Storage_Next_PausedInputs */
+/** @typedef {{}} Storage_Next_SoonInputs */
+/** @typedef {{}} Storage_Off_DoneInputs */
+/** @typedef {{}} Storage_On_CancelInputs */
+/** @typedef {{}} Storage_On_ConfirmInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Storage_On_DoneInputs */
+/** @typedef {{}} Storage_On_GoneInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
+/** @typedef {{}} Storage_On_Now_NoneInputs */
+/** @typedef {{}} Storage_On_Now_ReadingInputs */
+/** @typedef {{}} Storage_On_Now_UnreadInputs */
+/** @typedef {{}} Storage_On_StaysInputs */
+/** @typedef {{}} Storage_On_TitleInputs */
+/** @typedef {{}} Storage_On_WaitInputs */
+/** @typedef {{}} Storage_On_Wait_PausedInputs */
+/** @typedef {{}} Storage_PasswordInputs */
+/** @typedef {{}} Storage_Restored_BodyInputs */
+/** @typedef {{}} Storage_Restored_ConfirmInputs */
+/** @typedef {{}} Storage_Restored_DoneInputs */
+/** @typedef {{}} Storage_Restored_TitleInputs */
+/** @typedef {{}} Storage_Saved_PausedInputs */
+/** @typedef {{}} Storage_StoredInputs */
+/** @typedef {{}} Storage_TitleInputs */
+/** @typedef {{}} Storage_UnnamedInputs */
 /** @typedef {{}} Workspace_Data_AddressesInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Workspace_Data_AskedInputs */
 /** @typedef {{ who: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_Asked_ByInputs */
@@ -45,7 +104,254 @@
 /** @typedef {{}} Workspace_Deletion_PostsInputs */
 /** @typedef {{}} Workspace_Deletion_TitleInputs */
 /** @typedef {{}} Workspace_Deletion_Wrong_NameInputs */
+import * as __paraglideRegistry from "../registry.js"
 
+
+export const storage_amount = /** @type {(inputs: Storage_AmountInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.shown} video, ${i?.size}`);
+	return /** @type {LocalizedString} */ (`${i?.shown} videos, ${i?.size}`)
+};
+
+export const storage_amount_none = /** @type {(inputs: Storage_Amount_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`None`)
+};
+
+export const storage_clearable = /** @type {(inputs: Storage_ClearableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not needed any more`)
+};
+
+export const storage_clearable_hint = /** @type {(inputs: Storage_Clearable_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Every post with them is out on all its channels, and nobody chose to keep them.`)
+};
+
+export const storage_clearing_hint = /** @type {(inputs: Storage_Clearing_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Only the video file goes. The thumbnail, the post, its text and its links stay.`)
+};
+
+export const storage_clearing_switch = /** @type {(inputs: Storage_Clearing_SwitchInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Delete video files after publishing`)
+};
+
+export const storage_clearing_title = /** @type {(inputs: Storage_Clearing_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`After publishing`)
+};
+
+export const storage_days = /** @type {(inputs: Storage_DaysInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Days to wait`)
+};
+
+export const storage_days_change = /** @type {(inputs: Storage_Days_ChangeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`After a change, nothing is deleted for 24 hours.`)
+};
+
+export const storage_days_fewer = /** @type {(inputs: Storage_Days_FewerInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`The days a video has waited already count. ${i?.shown} video isn't needed any more (${i?.size}). If it has waited long enough for the new number, its file goes after 24 hours, for good.`);
+	return /** @type {LocalizedString} */ (`The days a video has waited already count. ${i?.shown} videos aren't needed any more (${i?.size}). Those that have waited long enough for the new number lose their files after 24 hours, for good.`)
+};
+
+export const storage_days_hint = /** @type {(inputs: Storage_Days_HintInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`From 1 to ${i?.max}. The wait starts once every post with the video is out on all its channels.`)
+};
+
+export const storage_days_save = /** @type {(inputs: Storage_Days_SaveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save`)
+};
+
+export const storage_days_saved = /** @type {(inputs: Storage_Days_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The number of days is saved. Deleting is still paused.`)
+};
+
+export const storage_days_wrong = /** @type {(inputs: Storage_Days_WrongInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Enter a whole number from 1 to ${i?.max}.`)
+};
+
+export const storage_files_title = /** @type {(inputs: Storage_Files_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video files`)
+};
+
+export const storage_held_damaged = /** @type {(inputs: Storage_Held_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`File damaged or missing`)
+};
+
+export const storage_held_damaged_hint = /** @type {(inputs: Storage_Held_Damaged_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The file comes back when you add it to a post again.`)
+};
+
+export const storage_held_in_use = /** @type {(inputs: Storage_Held_In_UseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Still used by a post`)
+};
+
+export const storage_held_in_use_hint = /** @type {(inputs: Storage_Held_In_Use_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A draft, a scheduled post, or one that isn't out on all its channels. If it failed on a channel, send it again or cancel it under “Needs action”.`)
+};
+
+export const storage_held_intro = /** @type {(inputs: Storage_Held_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`These files aren't deleted as long as the reason holds.`)
+};
+
+export const storage_held_kept = /** @type {(inputs: Storage_Held_KeptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kept`)
+};
+
+export const storage_held_kept_hint = /** @type {(inputs: Storage_Held_Kept_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Someone chose “Keep”. To change that, open the video and choose “Don't keep”.`)
+};
+
+export const storage_held_never_published = /** @type {(inputs: Storage_Held_Never_PublishedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Never published`)
+};
+
+export const storage_held_never_published_hint = /** @type {(inputs: Storage_Held_Never_Published_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you don't need them, delete them in the library. A post that still uses one has to be deleted first.`)
+};
+
+export const storage_held_repeats = /** @type {(inputs: Storage_Held_RepeatsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In an evergreen post or a series`)
+};
+
+export const storage_held_repeats_hint = /** @type {(inputs: Storage_Held_Repeats_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`They go out again.`)
+};
+
+export const storage_held_thumbnail_damaged = /** @type {(inputs: Storage_Held_Thumbnail_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Thumbnail damaged`)
+};
+
+export const storage_held_thumbnail_damaged_hint = /** @type {(inputs: Storage_Held_Thumbnail_Damaged_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut makes a new thumbnail by itself first.`)
+};
+
+export const storage_held_title = /** @type {(inputs: Storage_Held_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Videos that stay`)
+};
+
+export const storage_intro = /** @type {(inputs: Storage_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`What your videos take up, and whether their files are deleted after publishing.`)
+};
+
+export const storage_managers_only = /** @type {(inputs: Storage_Managers_OnlyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Only owners and admins can see and change this.`)
+};
+
+export const storage_more = /** @type {(inputs: Storage_MoreInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`and ${i?.shown} more`);
+	return /** @type {LocalizedString} */ (`and ${i?.shown} more`)
+};
+
+export const storage_next = /** @type {(inputs: Storage_NextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Next deletion`)
+};
+
+export const storage_next_none = /** @type {(inputs: Storage_Next_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nothing is waiting to be deleted`)
+};
+
+export const storage_next_on = /** @type {(inputs: Storage_Next_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.date} at the earliest`)
+};
+
+export const storage_next_paused = /** @type {(inputs: Storage_Next_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nothing is deleted while publishing is paused on this server`)
+};
+
+export const storage_next_soon = /** @type {(inputs: Storage_Next_SoonInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The date is set within an hour`)
+};
+
+export const storage_off_done = /** @type {(inputs: Storage_Off_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video files aren't deleted any more`)
+};
+
+export const storage_on_cancel = /** @type {(inputs: Storage_On_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not now`)
+};
+
+export const storage_on_confirm = /** @type {(inputs: Storage_On_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Turn on`)
+};
+
+export const storage_on_done = /** @type {(inputs: Storage_On_DoneInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Video files are now deleted ${i?.count} day after publishing`);
+	return /** @type {LocalizedString} */ (`Video files are now deleted ${i?.count} days after publishing`)
+};
+
+export const storage_on_gone = /** @type {(inputs: Storage_On_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Deleted means gone. Kronaut can't bring a video file back, so download what you still want.`)
+};
+
+export const storage_on_now = /** @type {(inputs: Storage_On_NowInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Right now ${i?.shown} video isn't needed any more (${i?.size}). Its file goes first.`);
+	return /** @type {LocalizedString} */ (`Right now ${i?.shown} videos aren't needed any more (${i?.size}). Their files go first.`)
+};
+
+export const storage_on_now_none = /** @type {(inputs: Storage_On_Now_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Right now there is no video whose file could be deleted.`)
+};
+
+export const storage_on_now_reading = /** @type {(inputs: Storage_On_Now_ReadingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut is counting the videos that aren't needed any more.`)
+};
+
+export const storage_on_now_unread = /** @type {(inputs: Storage_On_Now_UnreadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut couldn't count the videos that aren't needed any more, so it can't say here how many files go first.`)
+};
+
+export const storage_on_stays = /** @type {(inputs: Storage_On_StaysInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and in the media library you can keep single videos, also before you turn this on.`)
+};
+
+export const storage_on_title = /** @type {(inputs: Storage_On_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Delete video files after publishing?`)
+};
+
+export const storage_on_wait = /** @type {(inputs: Storage_On_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The days are counted from now, and nothing is deleted in the first 24 hours. The date is shown on the post and in the library beforehand.`)
+};
+
+export const storage_on_wait_paused = /** @type {(inputs: Storage_On_Wait_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Publishing is paused on this server, so the days are counted only once it goes on. The date is shown on the post and in the library beforehand.`)
+};
+
+export const storage_password = /** @type {(inputs: Storage_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Deleting video files needs your password.`)
+};
+
+export const storage_restored_body = /** @type {(inputs: Storage_Restored_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This server was restored from a backup. The backup doesn't know which videos someone chose to keep since then, or whether this setting was turned off. Check both, and choose “Keep” in the media library for every video that must stay. Then let the deleting go on. Every wait starts from the beginning.`)
+};
+
+export const storage_restored_confirm = /** @type {(inputs: Storage_Restored_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Go on deleting`)
+};
+
+export const storage_restored_done = /** @type {(inputs: Storage_Restored_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Deleting goes on, and every wait starts from the beginning`)
+};
+
+export const storage_restored_title = /** @type {(inputs: Storage_Restored_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Deleting is paused after a restore`)
+};
+
+export const storage_saved_paused = /** @type {(inputs: Storage_Saved_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Saved. Nothing is deleted while publishing is paused on this server.`)
+};
+
+export const storage_stored = /** @type {(inputs: Storage_StoredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stored now`)
+};
+
+export const storage_title = /** @type {(inputs: Storage_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Storage`)
+};
+
+export const storage_unnamed = /** @type {(inputs: Storage_UnnamedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video without a name`)
+};
 
 export const workspace_data_addresses = /** @type {(inputs: Workspace_Data_AddressesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The addresses of webhooks and feeds go in as they were entered. Such an address can contain a token.`)

@@ -14,10 +14,14 @@ interface LoginSearch {
   readonly reason?: LoginReason;
 }
 
+export function nextSearch({ next }: Record<string, unknown>): Pick<LoginSearch, 'next'> {
+  return typeof next === 'string' ? { next } : {};
+}
+
 export function loginSearch(search: Record<string, unknown>): LoginSearch {
   const reason = REASONS.find((known) => known === search.reason);
   return {
-    ...(typeof search.next === 'string' ? { next: search.next } : {}),
+    ...nextSearch(search),
     ...(reason === undefined ? {} : { reason }),
   };
 }

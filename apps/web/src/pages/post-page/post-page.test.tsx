@@ -141,6 +141,8 @@ const IMAGE = {
   durationMs: null,
   state: 'ready',
   original: 'stored',
+  kept: false,
+  clearsOn: null,
   createdAt: '2026-10-24T07:00:00.000Z',
   previewUrl: null,
   playUrl: null,

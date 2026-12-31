@@ -296,6 +296,11 @@
   "media_download": "Stáhnout",
   "media_download_failed": "Soubor se nepodařilo stáhnout. Zkuste to znovu.",
   "media_download_slow": "Trvá to déle než obvykle. Stahování se spustí samo.",
+  "video_clears_on": "Soubor videa se smaže {date}.",
+  "video_kept": "Soubor tohoto videa se ponechává, po zveřejnění se nesmaže.",
+  "video_keep": "Ponechat",
+  "video_unkeep": "Neponechávat",
+  "video_unkept": "Soubor videa se už neponechává",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

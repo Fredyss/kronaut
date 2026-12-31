@@ -425,6 +425,19 @@ describe('confirming after a restore', () => {
     expect(await read()).toMatchObject({ clearAfterDays: null, needsConfirmation: false });
   });
 
+  it('says whether publishing is paused on the server, because no wait begins until then', async () => {
+    const pausePublishing = (paused: boolean) =>
+      asOwner((trx) =>
+        sql`update instance_state set publishing_paused = ${paused},
+                   paused_reason = ${paused ? 'operator' : null}`.execute(trx),
+      );
+    expect(await read()).toMatchObject({ publishingPaused: false });
+    await pausePublishing(true);
+    const answers = [await read(), await settingsIn(await change(30))];
+    await pausePublishing(false);
+    expect(answers).toMatchObject([{ publishingPaused: true }, { publishingPaused: true }]);
+  });
+
   it('lets it go on, with every wait from the beginning', async () => {
     await change(30);
     await sent(await video('waits'));

@@ -1,6 +1,65 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
+/** @typedef {{}} Storage_Amount_NoneInputs */
+/** @typedef {{}} Storage_ClearableInputs */
+/** @typedef {{}} Storage_Clearable_HintInputs */
+/** @typedef {{}} Storage_Clearing_HintInputs */
+/** @typedef {{}} Storage_Clearing_SwitchInputs */
+/** @typedef {{}} Storage_Clearing_TitleInputs */
+/** @typedef {{}} Storage_DaysInputs */
+/** @typedef {{}} Storage_Days_ChangeInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
+/** @typedef {{}} Storage_Days_SaveInputs */
+/** @typedef {{}} Storage_Days_SavedInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
+/** @typedef {{}} Storage_Files_TitleInputs */
+/** @typedef {{}} Storage_Held_DamagedInputs */
+/** @typedef {{}} Storage_Held_Damaged_HintInputs */
+/** @typedef {{}} Storage_Held_In_UseInputs */
+/** @typedef {{}} Storage_Held_In_Use_HintInputs */
+/** @typedef {{}} Storage_Held_IntroInputs */
+/** @typedef {{}} Storage_Held_KeptInputs */
+/** @typedef {{}} Storage_Held_Kept_HintInputs */
+/** @typedef {{}} Storage_Held_Never_PublishedInputs */
+/** @typedef {{}} Storage_Held_Never_Published_HintInputs */
+/** @typedef {{}} Storage_Held_RepeatsInputs */
+/** @typedef {{}} Storage_Held_Repeats_HintInputs */
+/** @typedef {{}} Storage_Held_Thumbnail_DamagedInputs */
+/** @typedef {{}} Storage_Held_Thumbnail_Damaged_HintInputs */
+/** @typedef {{}} Storage_Held_TitleInputs */
+/** @typedef {{}} Storage_IntroInputs */
+/** @typedef {{}} Storage_Managers_OnlyInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown> }} Storage_MoreInputs */
+/** @typedef {{}} Storage_NextInputs */
+/** @typedef {{}} Storage_Next_NoneInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
+/** @typedef {{}} Storage_Next_PausedInputs */
+/** @typedef {{}} Storage_Next_SoonInputs */
+/** @typedef {{}} Storage_Off_DoneInputs */
+/** @typedef {{}} Storage_On_CancelInputs */
+/** @typedef {{}} Storage_On_ConfirmInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Storage_On_DoneInputs */
+/** @typedef {{}} Storage_On_GoneInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
+/** @typedef {{}} Storage_On_Now_NoneInputs */
+/** @typedef {{}} Storage_On_Now_ReadingInputs */
+/** @typedef {{}} Storage_On_Now_UnreadInputs */
+/** @typedef {{}} Storage_On_StaysInputs */
+/** @typedef {{}} Storage_On_TitleInputs */
+/** @typedef {{}} Storage_On_WaitInputs */
+/** @typedef {{}} Storage_On_Wait_PausedInputs */
+/** @typedef {{}} Storage_PasswordInputs */
+/** @typedef {{}} Storage_Restored_BodyInputs */
+/** @typedef {{}} Storage_Restored_ConfirmInputs */
+/** @typedef {{}} Storage_Restored_DoneInputs */
+/** @typedef {{}} Storage_Restored_TitleInputs */
+/** @typedef {{}} Storage_Saved_PausedInputs */
+/** @typedef {{}} Storage_StoredInputs */
+/** @typedef {{}} Storage_TitleInputs */
+/** @typedef {{}} Storage_UnnamedInputs */
 /** @typedef {{}} Workspace_Data_AddressesInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Workspace_Data_AskedInputs */
 /** @typedef {{ who: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_Asked_ByInputs */
@@ -50,6 +109,896 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{shown} video, {size}" |
+* | * | "{shown} videos, {size}" |
+*
+* @param {Storage_AmountInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_amount = /** @type {((inputs: Storage_AmountInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_AmountInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_amount(inputs)
+	if (locale === "cs") return __cs.storage_amount(inputs)
+	return __en.storage_amount(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "None" |
+*
+* @param {Storage_Amount_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_amount_none = /** @type {((inputs?: Storage_Amount_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Amount_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_amount_none(inputs)
+	if (locale === "cs") return __cs.storage_amount_none(inputs)
+	return __en.storage_amount_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not needed any more" |
+*
+* @param {Storage_ClearableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_clearable = /** @type {((inputs?: Storage_ClearableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_ClearableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_clearable(inputs)
+	if (locale === "cs") return __cs.storage_clearable(inputs)
+	return __en.storage_clearable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Every post with them is out on all its channels, and nobody chose to keep them." |
+*
+* @param {Storage_Clearable_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_clearable_hint = /** @type {((inputs?: Storage_Clearable_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Clearable_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_clearable_hint(inputs)
+	if (locale === "cs") return __cs.storage_clearable_hint(inputs)
+	return __en.storage_clearable_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Only the video file goes. The thumbnail, the post, its text and its links stay." |
+*
+* @param {Storage_Clearing_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_clearing_hint = /** @type {((inputs?: Storage_Clearing_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Clearing_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_clearing_hint(inputs)
+	if (locale === "cs") return __cs.storage_clearing_hint(inputs)
+	return __en.storage_clearing_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delete video files after publishing" |
+*
+* @param {Storage_Clearing_SwitchInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_clearing_switch = /** @type {((inputs?: Storage_Clearing_SwitchInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Clearing_SwitchInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_clearing_switch(inputs)
+	if (locale === "cs") return __cs.storage_clearing_switch(inputs)
+	return __en.storage_clearing_switch(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "After publishing" |
+*
+* @param {Storage_Clearing_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_clearing_title = /** @type {((inputs?: Storage_Clearing_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Clearing_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_clearing_title(inputs)
+	if (locale === "cs") return __cs.storage_clearing_title(inputs)
+	return __en.storage_clearing_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Days to wait" |
+*
+* @param {Storage_DaysInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days = /** @type {((inputs?: Storage_DaysInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_DaysInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days(inputs)
+	if (locale === "cs") return __cs.storage_days(inputs)
+	return __en.storage_days(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "After a change, nothing is deleted for 24 hours." |
+*
+* @param {Storage_Days_ChangeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_change = /** @type {((inputs?: Storage_Days_ChangeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_ChangeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_change(inputs)
+	if (locale === "cs") return __cs.storage_days_change(inputs)
+	return __en.storage_days_change(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "The days a video has waited already count. {shown} video isn't needed any more ({size}). If it has waited long enough for the new number, its file goes after..." |
+* | * | "The days a video has waited already count. {shown} videos aren't needed any more ({size}). Those that have waited long enough for the new number lose their f..." |
+*
+* @param {Storage_Days_FewerInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_fewer = /** @type {((inputs: Storage_Days_FewerInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_FewerInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_fewer(inputs)
+	if (locale === "cs") return __cs.storage_days_fewer(inputs)
+	return __en.storage_days_fewer(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "From 1 to {max}. The wait starts once every post with the video is out on all its channels." |
+*
+* @param {Storage_Days_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_hint = /** @type {((inputs: Storage_Days_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_hint(inputs)
+	if (locale === "cs") return __cs.storage_days_hint(inputs)
+	return __en.storage_days_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save" |
+*
+* @param {Storage_Days_SaveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_save = /** @type {((inputs?: Storage_Days_SaveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_SaveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_save(inputs)
+	if (locale === "cs") return __cs.storage_days_save(inputs)
+	return __en.storage_days_save(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The number of days is saved. Deleting is still paused." |
+*
+* @param {Storage_Days_SavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_saved = /** @type {((inputs?: Storage_Days_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_saved(inputs)
+	if (locale === "cs") return __cs.storage_days_saved(inputs)
+	return __en.storage_days_saved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter a whole number from 1 to {max}." |
+*
+* @param {Storage_Days_WrongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_wrong = /** @type {((inputs: Storage_Days_WrongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_WrongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_wrong(inputs)
+	if (locale === "cs") return __cs.storage_days_wrong(inputs)
+	return __en.storage_days_wrong(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Video files" |
+*
+* @param {Storage_Files_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_files_title = /** @type {((inputs?: Storage_Files_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Files_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_files_title(inputs)
+	if (locale === "cs") return __cs.storage_files_title(inputs)
+	return __en.storage_files_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "File damaged or missing" |
+*
+* @param {Storage_Held_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_damaged = /** @type {((inputs?: Storage_Held_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_damaged(inputs)
+	if (locale === "cs") return __cs.storage_held_damaged(inputs)
+	return __en.storage_held_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The file comes back when you add it to a post again." |
+*
+* @param {Storage_Held_Damaged_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_damaged_hint = /** @type {((inputs?: Storage_Held_Damaged_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Damaged_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_damaged_hint(inputs)
+	if (locale === "cs") return __cs.storage_held_damaged_hint(inputs)
+	return __en.storage_held_damaged_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Still used by a post" |
+*
+* @param {Storage_Held_In_UseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_in_use = /** @type {((inputs?: Storage_Held_In_UseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_In_UseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_in_use(inputs)
+	if (locale === "cs") return __cs.storage_held_in_use(inputs)
+	return __en.storage_held_in_use(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A draft, a scheduled post, or one that isn't out on all its channels. If it failed on a channel, send it again or cancel it under “Needs action”." |
+*
+* @param {Storage_Held_In_Use_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_in_use_hint = /** @type {((inputs?: Storage_Held_In_Use_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_In_Use_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_in_use_hint(inputs)
+	if (locale === "cs") return __cs.storage_held_in_use_hint(inputs)
+	return __en.storage_held_in_use_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "These files aren't deleted as long as the reason holds." |
+*
+* @param {Storage_Held_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_intro = /** @type {((inputs?: Storage_Held_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_intro(inputs)
+	if (locale === "cs") return __cs.storage_held_intro(inputs)
+	return __en.storage_held_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kept" |
+*
+* @param {Storage_Held_KeptInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_kept = /** @type {((inputs?: Storage_Held_KeptInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_KeptInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_kept(inputs)
+	if (locale === "cs") return __cs.storage_held_kept(inputs)
+	return __en.storage_held_kept(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Someone chose “Keep”. To change that, open the video and choose “Don't keep”." |
+*
+* @param {Storage_Held_Kept_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_kept_hint = /** @type {((inputs?: Storage_Held_Kept_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Kept_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_kept_hint(inputs)
+	if (locale === "cs") return __cs.storage_held_kept_hint(inputs)
+	return __en.storage_held_kept_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Never published" |
+*
+* @param {Storage_Held_Never_PublishedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_never_published = /** @type {((inputs?: Storage_Held_Never_PublishedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Never_PublishedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_never_published(inputs)
+	if (locale === "cs") return __cs.storage_held_never_published(inputs)
+	return __en.storage_held_never_published(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you don't need them, delete them in the library. A post that still uses one has to be deleted first." |
+*
+* @param {Storage_Held_Never_Published_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_never_published_hint = /** @type {((inputs?: Storage_Held_Never_Published_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Never_Published_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_never_published_hint(inputs)
+	if (locale === "cs") return __cs.storage_held_never_published_hint(inputs)
+	return __en.storage_held_never_published_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In an evergreen post or a series" |
+*
+* @param {Storage_Held_RepeatsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_repeats = /** @type {((inputs?: Storage_Held_RepeatsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_RepeatsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_repeats(inputs)
+	if (locale === "cs") return __cs.storage_held_repeats(inputs)
+	return __en.storage_held_repeats(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "They go out again." |
+*
+* @param {Storage_Held_Repeats_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_repeats_hint = /** @type {((inputs?: Storage_Held_Repeats_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Repeats_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_repeats_hint(inputs)
+	if (locale === "cs") return __cs.storage_held_repeats_hint(inputs)
+	return __en.storage_held_repeats_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Thumbnail damaged" |
+*
+* @param {Storage_Held_Thumbnail_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_thumbnail_damaged = /** @type {((inputs?: Storage_Held_Thumbnail_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Thumbnail_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_thumbnail_damaged(inputs)
+	if (locale === "cs") return __cs.storage_held_thumbnail_damaged(inputs)
+	return __en.storage_held_thumbnail_damaged(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut makes a new thumbnail by itself first." |
+*
+* @param {Storage_Held_Thumbnail_Damaged_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_thumbnail_damaged_hint = /** @type {((inputs?: Storage_Held_Thumbnail_Damaged_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_Thumbnail_Damaged_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_thumbnail_damaged_hint(inputs)
+	if (locale === "cs") return __cs.storage_held_thumbnail_damaged_hint(inputs)
+	return __en.storage_held_thumbnail_damaged_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Videos that stay" |
+*
+* @param {Storage_Held_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_held_title = /** @type {((inputs?: Storage_Held_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Held_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_held_title(inputs)
+	if (locale === "cs") return __cs.storage_held_title(inputs)
+	return __en.storage_held_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "What your videos take up, and whether their files are deleted after publishing." |
+*
+* @param {Storage_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_intro = /** @type {((inputs?: Storage_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_intro(inputs)
+	if (locale === "cs") return __cs.storage_intro(inputs)
+	return __en.storage_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Only owners and admins can see and change this." |
+*
+* @param {Storage_Managers_OnlyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_managers_only = /** @type {((inputs?: Storage_Managers_OnlyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Managers_OnlyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_managers_only(inputs)
+	if (locale === "cs") return __cs.storage_managers_only(inputs)
+	return __en.storage_managers_only(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "and {shown} more" |
+* | * | "and {shown} more" |
+*
+* @param {Storage_MoreInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_more = /** @type {((inputs: Storage_MoreInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_MoreInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_more(inputs)
+	if (locale === "cs") return __cs.storage_more(inputs)
+	return __en.storage_more(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Next deletion" |
+*
+* @param {Storage_NextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_next = /** @type {((inputs?: Storage_NextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_NextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_next(inputs)
+	if (locale === "cs") return __cs.storage_next(inputs)
+	return __en.storage_next(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing is waiting to be deleted" |
+*
+* @param {Storage_Next_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_next_none = /** @type {((inputs?: Storage_Next_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Next_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_next_none(inputs)
+	if (locale === "cs") return __cs.storage_next_none(inputs)
+	return __en.storage_next_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{date} at the earliest" |
+*
+* @param {Storage_Next_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_next_on = /** @type {((inputs: Storage_Next_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Next_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_next_on(inputs)
+	if (locale === "cs") return __cs.storage_next_on(inputs)
+	return __en.storage_next_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing is deleted while publishing is paused on this server" |
+*
+* @param {Storage_Next_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_next_paused = /** @type {((inputs?: Storage_Next_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Next_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_next_paused(inputs)
+	if (locale === "cs") return __cs.storage_next_paused(inputs)
+	return __en.storage_next_paused(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The date is set within an hour" |
+*
+* @param {Storage_Next_SoonInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_next_soon = /** @type {((inputs?: Storage_Next_SoonInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Next_SoonInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_next_soon(inputs)
+	if (locale === "cs") return __cs.storage_next_soon(inputs)
+	return __en.storage_next_soon(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Video files aren't deleted any more" |
+*
+* @param {Storage_Off_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_off_done = /** @type {((inputs?: Storage_Off_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Off_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_off_done(inputs)
+	if (locale === "cs") return __cs.storage_off_done(inputs)
+	return __en.storage_off_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not now" |
+*
+* @param {Storage_On_CancelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_cancel = /** @type {((inputs?: Storage_On_CancelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_CancelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_cancel(inputs)
+	if (locale === "cs") return __cs.storage_on_cancel(inputs)
+	return __en.storage_on_cancel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turn on" |
+*
+* @param {Storage_On_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_confirm = /** @type {((inputs?: Storage_On_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_confirm(inputs)
+	if (locale === "cs") return __cs.storage_on_confirm(inputs)
+	return __en.storage_on_confirm(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "Video files are now deleted {count} day after publishing" |
+* | * | "Video files are now deleted {count} days after publishing" |
+*
+* @param {Storage_On_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_done = /** @type {((inputs: Storage_On_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_done(inputs)
+	if (locale === "cs") return __cs.storage_on_done(inputs)
+	return __en.storage_on_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Deleted means gone. Kronaut can't bring a video file back, so download what you still want." |
+*
+* @param {Storage_On_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_gone = /** @type {((inputs?: Storage_On_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_gone(inputs)
+	if (locale === "cs") return __cs.storage_on_gone(inputs)
+	return __en.storage_on_gone(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "Right now {shown} video isn't needed any more ({size}). Its file goes first." |
+* | * | "Right now {shown} videos aren't needed any more ({size}). Their files go first." |
+*
+* @param {Storage_On_NowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_now = /** @type {((inputs: Storage_On_NowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_NowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_now(inputs)
+	if (locale === "cs") return __cs.storage_on_now(inputs)
+	return __en.storage_on_now(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Right now there is no video whose file could be deleted." |
+*
+* @param {Storage_On_Now_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_now_none = /** @type {((inputs?: Storage_On_Now_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_Now_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_now_none(inputs)
+	if (locale === "cs") return __cs.storage_on_now_none(inputs)
+	return __en.storage_on_now_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut is counting the videos that aren't needed any more." |
+*
+* @param {Storage_On_Now_ReadingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_now_reading = /** @type {((inputs?: Storage_On_Now_ReadingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_Now_ReadingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_now_reading(inputs)
+	if (locale === "cs") return __cs.storage_on_now_reading(inputs)
+	return __en.storage_on_now_reading(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut couldn't count the videos that aren't needed any more, so it can't say here how many files go first." |
+*
+* @param {Storage_On_Now_UnreadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_now_unread = /** @type {((inputs?: Storage_On_Now_UnreadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_Now_UnreadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_now_unread(inputs)
+	if (locale === "cs") return __cs.storage_on_now_unread(inputs)
+	return __en.storage_on_now_unread(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and in the media library you can keep sing..." |
+*
+* @param {Storage_On_StaysInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_stays = /** @type {((inputs?: Storage_On_StaysInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_StaysInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_stays(inputs)
+	if (locale === "cs") return __cs.storage_on_stays(inputs)
+	return __en.storage_on_stays(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delete video files after publishing?" |
+*
+* @param {Storage_On_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_title = /** @type {((inputs?: Storage_On_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_title(inputs)
+	if (locale === "cs") return __cs.storage_on_title(inputs)
+	return __en.storage_on_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The days are counted from now, and nothing is deleted in the first 24 hours. The date is shown on the post and in the library beforehand." |
+*
+* @param {Storage_On_WaitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_wait = /** @type {((inputs?: Storage_On_WaitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_WaitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_wait(inputs)
+	if (locale === "cs") return __cs.storage_on_wait(inputs)
+	return __en.storage_on_wait(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Publishing is paused on this server, so the days are counted only once it goes on. The date is shown on the post and in the library beforehand." |
+*
+* @param {Storage_On_Wait_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_wait_paused = /** @type {((inputs?: Storage_On_Wait_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_Wait_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_wait_paused(inputs)
+	if (locale === "cs") return __cs.storage_on_wait_paused(inputs)
+	return __en.storage_on_wait_paused(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Deleting video files needs your password." |
+*
+* @param {Storage_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_password = /** @type {((inputs?: Storage_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_password(inputs)
+	if (locale === "cs") return __cs.storage_password(inputs)
+	return __en.storage_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This server was restored from a backup. The backup doesn't know which videos someone chose to keep since then, or whether this setting was turned off. Check ..." |
+*
+* @param {Storage_Restored_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_restored_body = /** @type {((inputs?: Storage_Restored_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Restored_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_restored_body(inputs)
+	if (locale === "cs") return __cs.storage_restored_body(inputs)
+	return __en.storage_restored_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Go on deleting" |
+*
+* @param {Storage_Restored_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_restored_confirm = /** @type {((inputs?: Storage_Restored_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Restored_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_restored_confirm(inputs)
+	if (locale === "cs") return __cs.storage_restored_confirm(inputs)
+	return __en.storage_restored_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Deleting goes on, and every wait starts from the beginning" |
+*
+* @param {Storage_Restored_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_restored_done = /** @type {((inputs?: Storage_Restored_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Restored_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_restored_done(inputs)
+	if (locale === "cs") return __cs.storage_restored_done(inputs)
+	return __en.storage_restored_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Deleting is paused after a restore" |
+*
+* @param {Storage_Restored_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_restored_title = /** @type {((inputs?: Storage_Restored_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Restored_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_restored_title(inputs)
+	if (locale === "cs") return __cs.storage_restored_title(inputs)
+	return __en.storage_restored_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Saved. Nothing is deleted while publishing is paused on this server." |
+*
+* @param {Storage_Saved_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_saved_paused = /** @type {((inputs?: Storage_Saved_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Saved_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_saved_paused(inputs)
+	if (locale === "cs") return __cs.storage_saved_paused(inputs)
+	return __en.storage_saved_paused(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Stored now" |
+*
+* @param {Storage_StoredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_stored = /** @type {((inputs?: Storage_StoredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_StoredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_stored(inputs)
+	if (locale === "cs") return __cs.storage_stored(inputs)
+	return __en.storage_stored(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Storage" |
+*
+* @param {Storage_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_title = /** @type {((inputs?: Storage_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_title(inputs)
+	if (locale === "cs") return __cs.storage_title(inputs)
+	return __en.storage_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Video without a name" |
+*
+* @param {Storage_UnnamedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_unnamed = /** @type {((inputs?: Storage_UnnamedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_UnnamedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_unnamed(inputs)
+	if (locale === "cs") return __cs.storage_unnamed(inputs)
+	return __en.storage_unnamed(inputs)
+});
 /**
 * | output |
 * | --- |

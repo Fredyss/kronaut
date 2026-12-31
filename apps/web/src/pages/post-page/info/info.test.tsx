@@ -73,6 +73,16 @@ describe('a post whose main post is live', () => {
   });
 });
 
+const IMAGE = {
+  id: 'img_1',
+  kind: 'image',
+  width: 1,
+  height: 1,
+  playUrl: null,
+  previewUrl: null,
+  kept: false,
+  clearsOn: null,
+};
 const FACT = 'The stored file of an image or video is damaged or missing.';
 const COPY =
   /missing\. Choose Duplicate on the page of this post, .* and save the copy\. .* If it's another file, use the copy/;
@@ -228,7 +238,6 @@ it('offers no copy of a draft without a channel, which the composer can’t open
 
 it('shows the note on the file when a channel failed on it after the page had read it as good', async () => {
   const media = [{ mediaId: 'img_1', position: 0, altText: 'A lamp' }];
-  const file = { id: 'img_1', kind: 'image', width: 1, height: 1, playUrl: null, previewUrl: null };
   let reads = 0;
   openPage('/posts/post_1', ({ path }) => {
     if (path === `${WS}/media/img_1`) reads += 1;
@@ -240,7 +249,7 @@ it('shows the note on the file when a channel failed on it after the page had re
         items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
         destinations: [destinationOf('dest_1', 'bluesky', FAILED)],
       }),
-      [`${WS}/media/img_1`]: { ...file, original: reads > 1 ? 'damaged' : 'stored' },
+      [`${WS}/media/img_1`]: { ...IMAGE, original: reads > 1 ? 'damaged' : 'stored' },
     };
   });
   expect((await screen.findAllByText('File damaged or missing')).length).toBeGreaterThan(0);
@@ -254,7 +263,6 @@ it('drops the note and the line under "Checked" when the damaged file can be dow
   let good = false;
   openPage('/posts/post_1', ({ path }) => {
     if (path.endsWith('/download')) good = true;
-    const file = { id: 'img_1', kind: 'image', width: 1, height: 1, playUrl: null };
     return {
       [`${WS}/posts`]: { items: [], truncated: false },
       [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
@@ -262,7 +270,7 @@ it('drops the note and the line under "Checked" when the damaged file can be dow
       }),
       [`${WS}/posts/post_1/approval-requests`]: { items: [requestOf('post_1')] },
       [`${WS}/posts/post_1/preflight`]: { issues: good ? [] : issues, destinations: [] },
-      [`${WS}/media/img_1`]: { ...file, original: good ? 'stored' : 'damaged', previewUrl: null },
+      [`${WS}/media/img_1`]: { ...IMAGE, original: good ? 'stored' : 'damaged' },
       [`${WS}/media/img_1/download`]: { url: 'https://media.test/img_1' },
     };
   });

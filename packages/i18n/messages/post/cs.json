@@ -166,7 +166,7 @@
       }
     }
   ],
-  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.",
+  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Video se tak vrátí i do tohoto příspěvku.",
   "evergreen_copies": "Poslední kopie",
   "evergreen_copy": "{channel}, {when}"
 }

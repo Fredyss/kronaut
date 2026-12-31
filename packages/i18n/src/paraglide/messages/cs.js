@@ -483,6 +483,11 @@
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Video_ClearedInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Video_Clears_OnInputs */
+/** @typedef {{}} Video_KeepInputs */
+/** @typedef {{}} Video_KeptInputs */
+/** @typedef {{}} Video_UnkeepInputs */
+/** @typedef {{}} Video_UnkeptInputs */
 /** @typedef {{}} Warning_DirectionInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
@@ -2537,6 +2542,26 @@ export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_Hint
 
 export const video_cleared = /** @type {(inputs: Video_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Video bylo po zveřejnění smazáno`)
+};
+
+export const video_clears_on = /** @type {(inputs: Video_Clears_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Soubor videa se smaže ${i?.date}.`)
+};
+
+export const video_keep = /** @type {(inputs: Video_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ponechat`)
+};
+
+export const video_kept = /** @type {(inputs: Video_KeptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor tohoto videa se ponechává, po zveřejnění se nesmaže.`)
+};
+
+export const video_unkeep = /** @type {(inputs: Video_UnkeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Neponechávat`)
+};
+
+export const video_unkept = /** @type {(inputs: Video_UnkeptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor videa se už neponechává`)
 };
 
 export const warning_direction = /** @type {(inputs: Warning_DirectionInputs) => LocalizedString} */ () => {

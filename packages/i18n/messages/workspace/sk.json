@@ -45,5 +45,134 @@
   "workspace_deletion_wrong_name": "Takto sa tento priestor nevolá.",
   "workspace_deletion_exporting": "Export sa ešte pripravuje. Počkajte, kým bude hotový, a potom priestor odstráňte.",
   "workspace_deletion_done": "Priestor {name} je zatvorený. Odstráni sa po {when}.",
-  "workspace_deletion_password": "Na odstránenie pracovného priestoru treba zadať heslo."
+  "workspace_deletion_password": "Na odstránenie pracovného priestoru treba zadať heslo.",
+  "storage_title": "Úložisko",
+  "storage_intro": "Koľko miesta zaberajú vaše videá a či sa ich súbory po uverejnení vymažú.",
+  "storage_managers_only": "Vidieť a meniť to môžu iba vlastníci a správcovia.",
+  "storage_files_title": "Súbory videí",
+  "storage_stored": "Uložené teraz",
+  "storage_clearable": "Už nepotrebné",
+  "storage_clearable_hint": "Každý príspevok s nimi je uverejnený na všetkých svojich kanáloch a nikto nezvolil, že sa majú ponechať.",
+  "storage_amount": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{shown} video, {size}",
+        "countPlural=few": "{shown} videá, {size}",
+        "countPlural=many": "{shown} videa, {size}",
+        "countPlural=*": "{shown} videí, {size}"
+      }
+    }
+  ],
+  "storage_amount_none": "Žiadne",
+  "storage_next": "Najbližšie vymazanie",
+  "storage_next_on": "najskôr {date}",
+  "storage_next_none": "Nič nečaká na vymazanie",
+  "storage_next_soon": "Termín sa určí do hodiny",
+  "storage_next_paused": "Kým je uverejňovanie na tomto serveri pozastavené, nič sa nevymaže",
+  "storage_clearing_title": "Po uverejnení",
+  "storage_clearing_switch": "Vymazávať súbory videí po uverejnení",
+  "storage_clearing_hint": "Vymaže sa iba súbor videa. Náhľad, príspevok, jeho text a odkazy zostanú.",
+  "storage_days": "Koľko dní počkať",
+  "storage_days_hint": "Od 1 do {max}. Čakanie sa začne, keď je každý príspevok s videom uverejnený na všetkých svojich kanáloch.",
+  "storage_days_change": "Po zmene sa 24 hodín nič nevymaže.",
+  "storage_days_fewer": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebné {shown} video ({size}). Ak už čakalo aspoň nový počet dní, jeho súbor sa po 24 hodinách natrvalo vymaže.",
+        "countPlural=few": "Dni, ktoré video už čakalo, sa počítajú. Už nie sú potrebné {shown} videá ({size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa po 24 hodinách natrvalo vymažú.",
+        "countPlural=many": "Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebných {shown} videa ({size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa po 24 hodinách natrvalo vymažú.",
+        "countPlural=*": "Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebných {shown} videí ({size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa po 24 hodinách natrvalo vymažú."
+      }
+    }
+  ],
+  "storage_days_wrong": "Zadajte celé číslo od 1 do {max}.",
+  "storage_days_save": "Uložiť",
+  "storage_days_saved": "Počet dní je uložený. Vymazávanie je stále pozastavené.",
+  "storage_saved_paused": "Uložené. Kým je uverejňovanie na tomto serveri pozastavené, nič sa nevymaže.",
+  "storage_on_title": "Vymazávať súbory videí po uverejnení?",
+  "storage_on_now": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Práve teraz už nie je potrebné {shown} video ({size}). Jeho súbor sa vymaže ako prvý.",
+        "countPlural=few": "Práve teraz už nie sú potrebné {shown} videá ({size}). Ich súbory sa vymažú ako prvé.",
+        "countPlural=many": "Práve teraz už nie je potrebných {shown} videa ({size}). Ich súbory sa vymažú ako prvé.",
+        "countPlural=*": "Práve teraz už nie je potrebných {shown} videí ({size}). Ich súbory sa vymažú ako prvé."
+      }
+    }
+  ],
+  "storage_on_now_none": "Práve teraz nie je žiadne video, ktorého súbor by sa mohol vymazať.",
+  "storage_on_now_reading": "Kronaut práve počíta videá, ktoré už nie sú potrebné.",
+  "storage_on_now_unread": "Kronaut nevedel spočítať videá, ktoré už nie sú potrebné, preto tu nevie povedať, koľko súborov sa vymaže ako prvých.",
+  "storage_on_gone": "Čo sa vymaže, je preč. Kronaut súbor videa nevie vrátiť, preto si stiahnite, čo ešte chcete mať.",
+  "storage_on_stays": "Náhľad, príspevok, jeho text a odkazy zostanú. Videá v nadčasových príspevkoch a v bežiacich sériách sa nevymažú a jednotlivé videá môžete v knižnici médií ponechať, aj skôr než toto zapnete.",
+  "storage_on_wait": "Dni sa počítajú odteraz a prvých 24 hodín sa nič nevymaže. Dátum vopred uvidíte pri príspevku aj v knižnici.",
+  "storage_on_wait_paused": "Uverejňovanie je na tomto serveri pozastavené, preto sa dni začnú počítať, až keď bude pokračovať. Dátum vopred uvidíte pri príspevku aj v knižnici.",
+  "storage_on_confirm": "Zapnúť",
+  "storage_on_cancel": "Teraz nie",
+  "storage_on_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Súbory videí sa odteraz vymažú {count} deň po uverejnení",
+        "countPlural=few": "Súbory videí sa odteraz vymažú {count} dni po uverejnení",
+        "countPlural=many": "Súbory videí sa odteraz vymažú {count} dňa po uverejnení",
+        "countPlural=*": "Súbory videí sa odteraz vymažú {count} dní po uverejnení"
+      }
+    }
+  ],
+  "storage_off_done": "Súbory videí sa už nevymazávajú",
+  "storage_password": "Na vymazávanie súborov videí treba zadať heslo.",
+  "storage_restored_title": "Vymazávanie je po obnovení zo zálohy pozastavené",
+  "storage_restored_body": "Tento server bol obnovený zo zálohy. Záloha nevie, ktoré videá sa odvtedy niekto rozhodol ponechať ani či niekto toto nastavenie vypol. Skontrolujte oboje a pri každom videu, ktoré má zostať, zvoľte v knižnici médií „Ponechať“. Potom nechajte vymazávanie pokračovať. Každé čakanie sa začne od začiatku.",
+  "storage_restored_confirm": "Pokračovať vo vymazávaní",
+  "storage_restored_done": "Vymazávanie pokračuje a každé čakanie sa začína od začiatku",
+  "storage_held_title": "Videá, ktoré zostávajú",
+  "storage_held_intro": "Tieto súbory sa nevymažú, kým platí uvedený dôvod.",
+  "storage_held_kept": "Ponechané",
+  "storage_held_kept_hint": "Niekto pri nich zvolil „Ponechať“. Ak to chcete zmeniť, otvorte video a zvoľte „Neponechávať“.",
+  "storage_held_damaged": "Súbor je poškodený alebo chýba",
+  "storage_held_damaged_hint": "Súbor sa vráti, keď ho znova pridáte do príspevku.",
+  "storage_held_in_use": "Ešte ich používa príspevok",
+  "storage_held_in_use_hint": "Koncept, naplánovaný príspevok alebo taký, ktorý ešte nie je na všetkých svojich kanáloch. Ak sa uverejnenie na niektorom kanáli nepodarilo, v časti „Na riešenie“ ho skúste znova alebo zrušte.",
+  "storage_held_repeats": "V nadčasovom príspevku alebo v sérii",
+  "storage_held_repeats_hint": "Uverejnia sa znova.",
+  "storage_held_never_published": "Nikdy neuverejnené",
+  "storage_held_never_published_hint": "Ak ich nepotrebujete, vymažte ich v knižnici. Príspevok, ktorý také video ešte používa, treba vymazať skôr.",
+  "storage_held_thumbnail_damaged": "Poškodený náhľad",
+  "storage_held_thumbnail_damaged_hint": "Kronaut najprv sám vytvorí nový náhľad.",
+  "storage_unnamed": "Video bez názvu",
+  "storage_more": [
+    {
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "a {shown} ďalšie",
+        "countPlural=few": "a {shown} ďalšie",
+        "countPlural=many": "a {shown} ďalšieho",
+        "countPlural=*": "a {shown} ďalších"
+      }
+    }
+  ]
 }
