@@ -34,14 +34,10 @@ const CREDENTIAL_STORES = /^apps\/server\/src\/infrastructure\/credentials\//;
 const BROKER_TIER = /^apps\/server\/src\/broker\//;
 const BROKER_ENTRYPOINT = 'apps/server/src/start-broker.ts';
 const SERVER_MAIN = 'apps/server/src/main.ts';
-const SERVER_ENTRYPOINTS = new Set([
-  'apps/server/src/start.ts',
-  BROKER_ENTRYPOINT,
-  'apps/server/src/openapi.ts',
-]);
 const KEYRING_USERS = new Set(['server/infrastructure/credentials', 'server/actors/cli']);
 const CREDENTIAL_READERS = new Set([
   'server/broker/analytics',
+  'server/broker/authenticator',
   'server/broker/channels',
   'server/broker/links',
   'server/broker/meta',
@@ -50,7 +46,6 @@ const CREDENTIAL_READERS = new Set([
   'server/broker-steps/refresh',
   'server/infrastructure/credentials',
   'server/records/short-links',
-  'server/identity/auth',
   'server/actors/cli',
 ]);
 const ROUTE_FILE = /[/-]routes\.ts$/;
@@ -218,7 +213,7 @@ export function rootFiles(graph: ImportGraph): string[] {
 function mayImport(file: string, target: string): boolean {
   const feature = featureFile(file)?.feature ?? '';
   if (CREDENTIAL_PACKAGE.test(target))
-    return SERVER_ENTRYPOINTS.has(file) || KEYRING_USERS.has(feature);
+    return file === BROKER_ENTRYPOINT || KEYRING_USERS.has(feature);
   if (CREDENTIAL_STORES.test(target)) return CREDENTIAL_READERS.has(feature);
   return true;
 }

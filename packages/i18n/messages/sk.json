@@ -150,6 +150,44 @@
   "compose_queue_empty": "Kanál {channel} má prázdny front.",
   "compose_date": "Dátum",
   "compose_time": "Čas",
+  "best_times_title": "Najlepšie časy na uverejnenie",
+  "best_times_views": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} príspevok, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=few": "{count} príspevky, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=many": "{count} príspevku, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=*": "{count} príspevkov, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch"
+      }
+    }
+  ],
+  "best_times_engagements": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} príspevok, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=few": "{count} príspevky, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=many": "{count} príspevku, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=*": "{count} príspevkov, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch"
+      }
+    }
+  ],
+  "best_times_missing": "Započítané príspevky: {posts} z {needed} potrebných. Príspevok sa počíta 180 dní, keď už má čísla za prvý týždeň.",
+  "best_times_none": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "V {count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=few": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=many": "V {count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=*": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100."
+      }
+    }
+  ],
   "compose_time_zone": "Časové pásmo: {tz}",
   "compose_publishing": "Uverejňuje sa…",
   "compose_scheduling": "Plánuje sa…",

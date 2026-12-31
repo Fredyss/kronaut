@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import { constantTimeEqual, TOKEN_PREFIX } from '../../../base/crypto/crypto.ts';
@@ -9,62 +8,70 @@ import {
   verifyToken,
 } from '../one-time-tokens/signed-token.ts';
 import { accountBinding, type LockedAccount } from './account.ts';
-import { base32, RFC_4648 } from './base32.ts';
 import type { Ground } from './setup-ground.ts';
 
 const SETUP = { prefix: TOKEN_PREFIX.totpSetup, ttlSeconds: 10 * 60 } as const;
-const SEED_BYTES = 20;
-const SEED = /^[A-Za-z0-9_-]{27}$/;
+const SEED_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const SEED_ID_LENGTH = 36;
 
-export const SETUP_MAX_LENGTH = SIGNED_TOKEN_MAX_LENGTH + 32;
+export const SETUP_MAX_LENGTH = SIGNED_TOKEN_MAX_LENGTH + 1 + SEED_ID_LENGTH;
 
 export interface PendingOf {
   readonly account: LockedAccount;
   readonly sessionId: string;
-  readonly now: Temporal.Instant;
 }
 
-export interface StartedSetup {
-  readonly secret: string;
-  readonly setup: string;
+export interface PendingSetup {
+  readonly seedId: string;
+  readonly binding: Buffer;
 }
 
 async function setupBinding(
   trx: TenantDb,
   { account, sessionId }: PendingOf,
-  { ground, seed }: { readonly ground: Ground; readonly seed: string },
+  { ground, seedId }: { readonly ground: Ground; readonly seedId: string },
 ): Promise<Buffer> {
   const state = (await accountBinding(trx, account)).toString('hex');
-  return bindingOf([state, sessionId, ground, seed].join('|'));
+  return bindingOf([state, sessionId, ground, seedId].join('|'));
 }
 
-export async function startSetup(
+export async function issueSetup(
   trx: TenantDb,
   key: Uint8Array,
   of: PendingOf,
-  ground: Ground,
-): Promise<StartedSetup> {
-  const bytes = randomBytes(SEED_BYTES);
-  const seed = bytes.toString('base64url');
-  const binding = await setupBinding(trx, of, { ground, seed });
-  const token = issueToken(SETUP, key, { userId: of.account.userId, binding, now: of.now });
-  return { secret: base32(bytes, RFC_4648), setup: `${token}.${seed}` };
+  started: {
+    readonly ground: Ground;
+    readonly seedId: string;
+    readonly now: Temporal.Instant;
+  },
+): Promise<string> {
+  const { now, seedId } = started;
+  const binding = await setupBinding(trx, of, started);
+  const token = issueToken(SETUP, key, { userId: of.account.userId, binding, now });
+  return `${token}.${seedId}`;
 }
 
-export async function readSetup(
-  trx: TenantDb,
+// Says only that the text was signed for this person and hasn't expired. `groundOf` says what it was signed for.
+export function readSetup(
   key: Uint8Array,
-  of: PendingOf,
+  { userId, now }: { readonly userId: string; readonly now: Temporal.Instant },
   setup: string,
-): Promise<{ readonly seed: Buffer; readonly ground: Ground } | null> {
-  const [token = '', seed = '', ...rest] = setup.split('.');
-  if (rest.length > 0 || !SEED.test(seed)) return null;
-  const verified = verifyToken(SETUP, key, token, of.now);
-  if (verified === null || verified.userId !== of.account.userId) return null;
+): PendingSetup | null {
+  const [token = '', seedId = '', ...rest] = setup.split('.');
+  if (rest.length > 0 || !SEED_ID.test(seedId)) return null;
+  const verified = verifyToken(SETUP, key, token, now);
+  if (verified === null || verified.userId !== userId) return null;
+  return { seedId, binding: verified.binding };
+}
+
+// Null when the setup was started in another session, for another secret, or on an account that has changed since.
+export async function groundOf(
+  trx: TenantDb,
+  of: PendingOf,
+  { seedId, binding }: PendingSetup,
+): Promise<Ground | null> {
   for (const ground of ['proof', 'right'] as const) {
-    if (constantTimeEqual(await setupBinding(trx, of, { ground, seed }), verified.binding)) {
-      return { seed: Buffer.from(seed, 'base64url'), ground };
-    }
+    if (constantTimeEqual(await setupBinding(trx, of, { ground, seedId }), binding)) return ground;
   }
   return null;
 }

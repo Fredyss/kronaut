@@ -1,35 +1,28 @@
 import { toDate } from '@kronaut/core';
-import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import type { HttpDeps } from '../../../base/http/pipeline/kernel.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
-import { openTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
 import type { CodeKind, LockedAccount } from './account.ts';
+import type { CheckedCode } from './checked-code.ts';
 import { readRecoveryCode, recoveryCodeHash } from './recovery-code.ts';
-import { matchingStep } from './totp.ts';
+import { stepCounts } from './totp.ts';
 
 export const CODE_MAX_LENGTH = 64;
 
-export interface CodeDeps extends Pick<HttpDeps, 'keys'> {
-  readonly keyring: Keyring;
-}
+export type CodeDeps = Pick<HttpDeps, 'keys'>;
 
-export interface TypedCode {
-  readonly kind: CodeKind;
-  readonly code: string;
-}
+export type TypedCode =
+  | { readonly kind: 'totp'; readonly checked: CheckedCode | null }
+  | { readonly kind: 'recovery_code'; readonly code: string };
 
 async function useTotp(
   trx: TenantDb,
   ctx: RequestContext,
-  { keyring }: CodeDeps,
-  { account, code }: { readonly account: LockedAccount; readonly code: string },
+  { account, checked }: { readonly account: LockedAccount; readonly checked: CheckedCode | null },
 ): Promise<boolean> {
-  if (account.seed === null) return false;
-  const seed = openTotpSeed(keyring, account.userId, account.seed);
-  const step = matchingStep(seed, { code, now: ctx.now, lastStep: account.lastStep });
-  seed.fill(0);
-  if (step === null) return false;
+  const step = checked?.seedId === account.seedId ? checked?.step : null;
+  if (step == null) return false;
+  if (!stepCounts(step, { now: ctx.now, lastStep: account.lastStep })) return false;
   await trx
     .updateTable('users')
     .set({ totp_last_step: String(step) })
@@ -62,8 +55,8 @@ export function useCode(
   deps: CodeDeps,
   { account, typed }: { readonly account: LockedAccount; readonly typed: TypedCode },
 ): Promise<boolean> {
-  const use = typed.kind === 'totp' ? useTotp : useRecoveryCode;
-  return use(trx, ctx, deps, { account, code: typed.code });
+  if (typed.kind === 'totp') return useTotp(trx, ctx, { account, checked: typed.checked });
+  return useRecoveryCode(trx, ctx, deps, { account, code: typed.code });
 }
 
 export async function usableKinds(

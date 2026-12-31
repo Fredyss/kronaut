@@ -163,7 +163,6 @@ export function createTestInstance({
       staging,
       exportFiles,
       deletionLog,
-      keyring,
       providers,
       cronTasks,
       feedHttp,
