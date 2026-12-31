@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
-import { issueMessage } from '../../../composer/compose/issues.ts';
+import { sentIssueMessage } from '../../../composer/compose/issues.ts';
 import { ShortLinks } from '../../../content/short-links/post-links.tsx';
 import { m as postText } from '../../../i18n/post.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
@@ -80,7 +80,7 @@ function Times({ destination, shared }: Pick<RowProps, 'destination' | 'shared'>
 function Problem({ code }: { readonly code: string }) {
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <p className="text-destructive">{issueMessage(code)}</p>
+      <p className="text-destructive">{sentIssueMessage(code)}</p>
       <details className="text-muted-foreground">
         <summary className="cursor-pointer">{m.technical_details()}</summary>
         <p className="mt-1 font-mono text-xs">{code}</p>

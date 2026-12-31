@@ -16,7 +16,7 @@ import {
   editImages,
   effective,
   type PickedImage,
-  replaceVideo,
+  replaceMedia,
   reset,
   startingWith,
 } from './contents.ts';
@@ -32,12 +32,21 @@ function videoIds(contents: Contents): string[] {
 
 type Edit = (change: (content: Content) => Content) => void;
 
+interface ContentsChange {
+  readonly edit: Edit;
+  readonly setContents: Dispatch<SetStateAction<Contents>>;
+  readonly replaceSeen: (id: string, by: string) => void;
+}
+
 function useContentMedia(
   content: Content,
-  edit: Edit,
-  setContents: Dispatch<SetStateAction<Contents>>,
+  { edit, setContents, replaceSeen }: ContentsChange,
   videos: VideosState,
 ) {
+  const replace = (id: string, by: string) => {
+    replaceSeen(id, by);
+    setContents((current) => replaceMedia(current, id, by));
+  };
   const images = useImages({
     images: content.images,
     edit: (change) => edit((c) => ({ ...c, images: change(c.images) })),
@@ -45,6 +54,7 @@ function useContentMedia(
       setContents((current) =>
         editImages(current, (image) => (image.id === id ? { ...image, ...patch } : image)),
       ),
+    replace,
   });
   return useMedia({
     images,
@@ -52,7 +62,7 @@ function useContentMedia(
     videoAlt: content.video?.altText ?? '',
     videos,
     setVideo: (id) => edit((c) => ({ ...c, video: id === null ? null : { id, altText: '' } })),
-    replaceVideo: (id, by) => setContents((current) => replaceVideo(current, id, by)),
+    replaceVideo: replace,
     setVideoAlt: (altText) =>
       edit((c) => (c.video === null ? c : { ...c, video: { ...c.video, altText } })),
   });
@@ -97,7 +107,8 @@ export function useContents(
     setContents((current) => editContent(current, target, change));
   };
 
-  const media = useContentMedia(content, edit, setContents, videos);
+  const change = { edit, setContents, replaceSeen: copies.replace };
+  const media = useContentMedia(content, change, videos);
   const scope = list.filter((channel) =>
     target === null ? selected.has(channel.id) : channel.id === target,
   );

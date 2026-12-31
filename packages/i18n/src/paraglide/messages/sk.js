@@ -198,6 +198,7 @@
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -1317,6 +1318,10 @@ export const issue_media_cleared = /** @type {(inputs: Issue_Media_ClearedInputs
 
 export const issue_media_damaged = /** @type {(inputs: Issue_Media_DamagedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak chcete príspevok uverejniť, pridajte obrázok alebo video znova.`)
+};
+
+export const issue_media_damaged_sent = /** @type {(inputs: Issue_Media_Damaged_SentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Duplikujte tento príspevok a do kópie pridajte obrázok alebo video znova. Ak je to ten istý súbor, vráti sa aj sem a tento príspevok môžete v časti Na riešenie odoslať znova. Ak je to iný súbor, uverejnite namiesto neho kópiu.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {

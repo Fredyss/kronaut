@@ -1,4 +1,5 @@
 import type { Channel } from '../../records/channels/queries.ts';
+import { usable } from '../../records/media/original.ts';
 import { toDoc } from '../../records/posts/doc.ts';
 import type { MediaAsset } from '../../records/posts/post-media.ts';
 import type { Destination, Post } from '../../records/posts/queries.ts';
@@ -82,7 +83,7 @@ function toImage(
 }
 
 export function libraryImage(asset: MediaAsset): PickedImage | null {
-  if (asset.kind !== 'image' || asset.original !== 'stored' || !isKnown(asset)) return null;
+  if (asset.kind !== 'image' || !usable(asset.original) || !isKnown(asset)) return null;
   return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
 }
 

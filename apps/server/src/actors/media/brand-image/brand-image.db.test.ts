@@ -397,7 +397,7 @@ describe('a damaged file', () => {
   ];
 
   it.each(DAMAGES)(
-    'is marked, and never gets into an image as its photo when %s',
+    'is marked while it can’t be used, and never gets into an image as its photo when %s',
     async (_, damage) => {
       const { id } = await photo();
       const key = await keyOf('media_assets', uuidOf({ id }));
@@ -410,28 +410,32 @@ describe('a damaged file', () => {
         detail: { path: 'body.photoId', code: 'photo_damaged' },
       });
       expect((await rowOf('media_assets', uuidOf({ id })))?.damaged_at).toBeInstanceOf(Date);
+      await make({ layout: 'photo', photoId: id, texts });
+      expect((await rowOf('media_assets', uuidOf({ id })))?.damaged_at).toBeNull();
     },
   );
 
-  it.each(DAMAGES)('is marked, and never gets in as the logo when %s', async (_, damage) => {
-    const logo = decodePublicId('brandLogo', logoId) ?? '';
-    const key = await keyOf('brand_logos', logo);
-    const { colours, headingFont, textFont, logos } = styleBody(logoId);
-    const look = { colours, headingFont, textFont, logos };
-    const details = await whileDamaged(key, damage, async () => {
-      const preview = await send('POST', 'brand-images/preview', { brandId, ...HEADLINE, look });
-      const { error } = (await preview.json()) as { error: { details: object[] } };
-      return [(await refused({})).detail, ...error.details];
-    });
-    expect(details).toEqual([
-      { path: 'body.brandId', code: 'logo_damaged' },
-      { path: 'body.look.logos', code: 'logo_damaged' },
-    ]);
-    expect((await rowOf('brand_logos', logo))?.damaged_at).toBeInstanceOf(Date);
-    await owner.withActor({ kind: 'cli' }, (trx) =>
-      sql`update brand_logos set damaged_at = null`.execute(trx),
-    );
-  });
+  it.each(DAMAGES)(
+    'is marked while it can’t be used, and never gets in as the logo when %s',
+    async (_, damage) => {
+      const logo = decodePublicId('brandLogo', logoId) ?? '';
+      const key = await keyOf('brand_logos', logo);
+      const { colours, headingFont, textFont, logos } = styleBody(logoId);
+      const look = { colours, headingFont, textFont, logos };
+      const details = await whileDamaged(key, damage, async () => {
+        const preview = await send('POST', 'brand-images/preview', { brandId, ...HEADLINE, look });
+        const { error } = (await preview.json()) as { error: { details: object[] } };
+        return [(await refused({})).detail, ...error.details];
+      });
+      expect(details).toEqual([
+        { path: 'body.brandId', code: 'logo_damaged' },
+        { path: 'body.look.logos', code: 'logo_damaged' },
+      ]);
+      expect((await rowOf('brand_logos', logo))?.damaged_at).toBeInstanceOf(Date);
+      await make({});
+      expect((await rowOf('brand_logos', logo))?.damaged_at).toBeNull();
+    },
+  );
 });
 
 describe('the preview', () => {

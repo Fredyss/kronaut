@@ -265,6 +265,39 @@ describe('checks', () => {
     expect(screen.getByText('Channels are connected')).toBeDefined();
   });
 
+  it.each([
+    ['is good again', [], 'stored', 2],
+    ['is still damaged', ['media_damaged'], 'damaged', 1],
+    ['was not among those it looked at', [], 'damaged', 2],
+  ])('agrees with the note beside a file that %s', async (_, codes, now, reads) => {
+    const path = `${WS}/media/img_1`;
+    const issues = codes.map((code) => ({ path: 'items.0.media.0', code }));
+    let checked = false;
+    const page = mount(withMedia(['img_1', 'A lamp']), {
+      get [`${WS}/posts/post_1/preflight`]() {
+        return new Promise((resolve) => setTimeout(resolve, 50)).then(() => {
+          checked = true;
+          return { ...PREFLIGHT, issues };
+        });
+      },
+      get [path]() {
+        const original = checked ? now : 'damaged';
+        return asset('img_1', 'image', {
+          original,
+          ...(original === 'damaged' ? { previewUrl: null } : {}),
+        })[path];
+      },
+    });
+    expect(await screen.findAllByText('File damaged or missing')).not.toHaveLength(0);
+    await screen.findByText('Channels are connected');
+    const asked = () => page.calls.filter((call) => call.path === path).length;
+    await waitFor(() => expect(asked()).toBe(reads));
+    await waitFor(() =>
+      expect(screen.queryAllByText('File damaged or missing').length > 0).toBe(now === 'damaged'),
+    );
+    expect(asked()).toBe(reads);
+  });
+
   it('shows an issue with its channel, and a channel that lost its connection', async () => {
     const issues = [{ path: 'destinations.0.text', code: 'too_long' }];
     const destinations = [

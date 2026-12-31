@@ -26,7 +26,11 @@ export interface StoredBytes {
   readonly storage_key: string;
   readonly sha256: Buffer;
   readonly bytes: string;
+  readonly marked: boolean;
 }
+
+// For a query that reads the row of a file `readStored` is asked for.
+export const MARKED = sql<boolean>`(damaged_at is not null)`.as('marked');
 
 export interface MediaOfWorkspace {
   readonly workspaceId: string;
@@ -139,20 +143,20 @@ export async function markedOriginals(
   });
 }
 
-// The bytes for something that is made from the file now. Null when they aren't what the row names; the row is marked.
-// Not for the inside of a transaction, because it opens one of its own.
+// The bytes for something that is made from the file now, or null when they aren't what the row names. The mark follows
+// what the read found. Not for the inside of a transaction, because it opens one of its own.
 export async function readStored(
   deps: StoredFilesDeps,
   { workspaceId, kind }: Pick<StoredFile, 'workspaceId' | 'kind'>,
-  { storage_key: key, sha256, bytes }: StoredBytes,
+  { storage_key: key, sha256, bytes, marked }: StoredBytes,
 ): Promise<Uint8Array | null> {
-  try {
-    return await readObject(deps.store, key, { sha256, bytes: Number(bytes) });
-  } catch (err) {
+  const file: StoredFile = { workspaceId, kind, key, sha256, marked };
+  const read = await readObject(deps.store, key, { sha256, bytes: Number(bytes) }).catch((err) => {
     deps.logger.warn({ err, workspaceId, kind, key }, 'a stored file can’t be used');
-    await checkFile(deps, { workspaceId, kind, key, sha256, marked: false });
     return null;
-  }
+  });
+  if ((read === null) !== marked) await checkFile(deps, file);
+  return read;
 }
 
 // The originals whose file is still wrong. A mark is only a note, so each marked file is read again: a good one loses

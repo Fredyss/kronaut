@@ -69,6 +69,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
 /** @typedef {{}} Compose_Image_No_AltInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_PositionInputs */
+/** @typedef {{}} Compose_Image_ReplacedInputs */
 /** @typedef {{ name: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Image_Too_BigInputs */
 /** @typedef {{}} Compose_Images_AddInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Images_HintInputs */
@@ -1196,6 +1197,21 @@ export const compose_image_position = /** @type {((inputs: Compose_Image_Positio
 	if (locale === "sk") return __sk.compose_image_position(inputs)
 	if (locale === "cs") return __cs.compose_image_position(inputs)
 	return __en.compose_image_position(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This file takes the place of the damaged one in the whole post. If it's the wrong file or it can't be uploaded, add the image again." |
+*
+* @param {Compose_Image_ReplacedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_replaced = /** @type {((inputs?: Compose_Image_ReplacedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_ReplacedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_replaced(inputs)
+	if (locale === "cs") return __cs.compose_image_replaced(inputs)
+	return __en.compose_image_replaced(inputs)
 });
 /**
 * | output |

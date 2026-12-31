@@ -7,12 +7,13 @@ type ImageList = readonly PickedImage[];
 
 type NewImage = PickedImage & { readonly file: File };
 
-type FilePatch = Partial<Omit<PickedImage, 'altText'>>;
+type FilePatch = Partial<Omit<PickedImage, 'id' | 'altText'>>;
 
 export interface ImageTarget {
   readonly images: ImageList;
   readonly edit: (change: (images: ImageList) => ImageList) => void;
   readonly patchFile: (id: string, patch: FilePatch) => void;
+  readonly replace: (id: string, by: string) => void;
 }
 
 function swap(images: ImageList, index: number, offset: -1 | 1): ImageList {
@@ -26,7 +27,7 @@ function swap(images: ImageList, index: number, offset: -1 | 1): ImageList {
   return next;
 }
 
-export function useImages({ images, edit, patchFile }: ImageTarget) {
+export function useImages({ images, edit, patchFile, replace: replaceId }: ImageTarget) {
   const { locale } = useLocale();
   const maxSize = new Intl.NumberFormat(locale, {
     style: 'unit',
@@ -72,11 +73,13 @@ export function useImages({ images, edit, patchFile }: ImageTarget) {
     for (const image of accepted) draw(image.id, image.file);
     return found;
   };
-  // Takes the place of a damaged image in the whole post. The server knows the same file again.
+  // Takes the place of a damaged image in the whole post. The server knows the same file again. It is uploaded when the
+  // post is saved and can fail then, so another file can take its place too.
   const replace = (id: string, by: string, file: File): string[] => {
     const problem = problemOf(file);
     if (problem !== null) return [problem];
-    patchFile(id, { id: by, file, facts: file, thumb: null, damaged: false });
+    replaceId(id, by);
+    patchFile(by, { file, facts: file, thumb: null, damaged: false, replaced: true });
     draw(by, file);
     return [];
   };

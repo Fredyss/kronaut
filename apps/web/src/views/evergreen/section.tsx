@@ -15,6 +15,7 @@ import { failureText, type Says } from '../../base/api/write-failure.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import type { Channel } from '../../records/channels/queries.ts';
+import { refreshPostMedia } from '../../records/posts/post-media.ts';
 import { type Post, postKey } from '../../records/posts/queries.ts';
 
 export const EVERGREEN_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'editor']);
@@ -57,6 +58,8 @@ export function useToggle(path: EvergreenScope) {
       key.failed(error);
       if (errorStatus(error) !== 401) toast(failureText(error, REFUSED), 'destructive');
     },
+    // Marking reads the damaged files of the post again.
+    onSettled: () => void refreshPostMedia(queryClient),
   });
 }
 

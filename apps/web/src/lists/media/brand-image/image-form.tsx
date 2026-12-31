@@ -165,6 +165,7 @@ export function ImageForm(props: ImageFormProps) {
               error={
                 problem !== null && PHOTO_CODES.has(problem.code) ? problemText(problem) : null
               }
+              drawn={preview.picture !== null && !preview.pending && problem === null}
               onChange={(photoId) => change({ photoId })}
             />
           )}

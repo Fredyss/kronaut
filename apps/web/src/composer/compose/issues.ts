@@ -47,9 +47,18 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   credits_depleted: () => m.issue_credits_depleted(),
 };
 
+export function knownIssue(code: string | undefined): string | null {
+  const message = code !== undefined && Object.hasOwn(ISSUES, code) ? ISSUES[code] : undefined;
+  return message?.() ?? null;
+}
+
 export function issueMessage(code: string): string {
-  const message = Object.hasOwn(ISSUES, code) ? ISSUES[code] : undefined;
-  return message === undefined ? m.issue_generic() : message();
+  return knownIssue(code) ?? m.issue_generic();
+}
+
+// For a post that has no "Edit" any more, because it was sent: its file comes back through a copy.
+export function sentIssueMessage(code: string): string {
+  return code === 'media_damaged' ? m.issue_media_damaged_sent() : issueMessage(code);
 }
 
 const DESTINATION_PATH = /(?:^|\.)destinations\.(\d+)(?:\.|$)/;

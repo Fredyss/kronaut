@@ -88,11 +88,15 @@ interface Server {
   readonly opened: object;
   readonly stored?: Readonly<Record<string, object>>;
   readonly uploaded?: object;
+  readonly refused?: number;
 }
 
-function server({ opened, stored = STORED, uploaded = IMAGE }: Server) {
-  return (call: Call): Response | undefined => {
+function server({ opened, stored = STORED, uploaded = IMAGE, refused = 0 }: Server) {
+  return (call: Call, count: number): Response | undefined => {
     if (call.path.endsWith('/channels')) return Response.json({ items: CHANNELS });
+    if (call.path === MEDIA && count <= refused) {
+      return Response.json({ error: { code: 'unprocessable', message: '' } }, { status: 422 });
+    }
     if (call.path === MEDIA) return Response.json(uploaded, { status: 201 });
     const asset = stored[call.path.slice(MEDIA.length + 1)];
     if (asset !== undefined && call.path.startsWith(MEDIA)) return Response.json(asset);
@@ -107,6 +111,8 @@ function server({ opened, stored = STORED, uploaded = IMAGE }: Server) {
 
 const IMAGE_NOTE = /^The stored file of this image is damaged or missing\./;
 const VIDEO_NOTE = /^The stored file of this video is damaged or missing\./;
+const REPLACED = /^This file takes the place of the damaged one in the whole post\./;
+const BEHIND = /^This change doesn't reach/;
 
 async function openImage(options: Partial<Server> = {}) {
   const mounted = mount(server({ opened: IMAGES, ...options }), `/compose?post=${POST_ID}`);
@@ -157,6 +163,32 @@ describe('an image whose stored file is damaged', () => {
     expect(mutations().filter((call) => call.path === MEDIA)).toHaveLength(1);
   });
 
+  it('leaves no version of the post behind when it is added again', async () => {
+    await openImage();
+    addAgain(jpeg('cat.jpg'));
+    await screen.findByText(REPLACED);
+    expect(screen.queryByText(BEHIND)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'New text' } });
+    expect(screen.getByText(BEHIND).textContent).toContain('Ada on Mastodon');
+  });
+
+  it('can be added once more when the upload of the file that took its place is refused', async () => {
+    const { mutations } = await openImage({ uploaded: { ...IMAGE, id: NEW }, refused: 1 });
+    addAgain(jpeg('broken.jpg'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await screen.findByText("Image 1 couldn't be uploaded.");
+    addAgain(jpeg('cat.jpg'));
+    expect(screen.getByLabelText('Alt text for image 1')).toMatchObject({ value: 'Alt 0' });
+    expect(await saved(mutations)).toMatchObject({
+      items: [{ media: [{ mediaId: NEW, altText: 'Alt 0' }, { mediaId: GOOD }] }],
+    });
+    const uploads = mutations().filter((call) => call.path === MEDIA);
+    expect(uploads.map(({ body }) => (body as { filename: string }).filename)).toEqual([
+      'broken.jpg',
+      'cat.jpg',
+    ]);
+  });
+
   it('hands its AI label to the file that takes its place', async () => {
     const marked = { ...STORED[OLD], aiGenerated: true };
     const { mutations } = await openImage({ stored: { ...STORED, [OLD]: marked } });
@@ -198,10 +230,11 @@ describe('a video whose stored file is damaged', () => {
     expect(mutations().some((call) => call.path === `${POST_PATH}/schedule`)).toBe(true);
   });
 
-  it('can be replaced by another one', async () => {
+  it('can be replaced by another one, which leaves no version of the post behind', async () => {
     const { mutations } = await open();
     pickFiles([new File([new Uint8Array(6)], 'clip.mp4', { type: 'video/mp4' })]);
     await waitFor(() => expect(screen.queryByText(VIDEO_NOTE)).toBeNull());
     expect(mutations().map((call) => call.path)).toContain(`${MEDIA}/uploads`);
+    expect(screen.queryByText(BEHIND)).toBeNull();
   });
 });

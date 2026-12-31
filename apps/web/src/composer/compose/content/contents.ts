@@ -9,6 +9,7 @@ export interface PickedImage {
   readonly altText: string;
   readonly aiGenerated: boolean;
   readonly damaged: boolean;
+  readonly replaced?: boolean;
 }
 
 export interface LaterPart {
@@ -83,22 +84,27 @@ export function editContent(
   return { ...contents, customized: new Map(contents.customized).set(key, edit(current)) };
 }
 
+function editEach(contents: Contents, edit: (content: Content) => Content): Contents {
+  const customized = new Map<string, Content>();
+  for (const [key, content] of contents.customized) customized.set(key, edit(content));
+  return { base: edit(contents.base), customized };
+}
+
 export function editImages(
   contents: Contents,
   edit: (image: PickedImage) => PickedImage,
 ): Contents {
-  const apply = (content: Content): Content => ({ ...content, images: content.images.map(edit) });
-  const customized = new Map<string, Content>();
-  for (const [key, content] of contents.customized) customized.set(key, apply(content));
-  return { base: apply(contents.base), customized };
+  return editEach(contents, (content) => ({ ...content, images: content.images.map(edit) }));
 }
 
-export function replaceVideo(contents: Contents, id: string, by: string): Contents {
-  const apply = (content: Content): Content =>
-    content.video?.id === id ? { ...content, video: { ...content.video, id: by } } : content;
-  const customized = new Map<string, Content>();
-  for (const [key, content] of contents.customized) customized.set(key, apply(content));
-  return { base: apply(contents.base), customized };
+export function replaceMedia(contents: Contents, id: string, by: string): Contents {
+  const swap = <T extends { readonly id: string }>(medium: T): T =>
+    medium.id === id ? { ...medium, id: by } : medium;
+  return editEach(contents, (content) => ({
+    ...content,
+    images: content.images.map(swap),
+    video: content.video === null ? null : swap(content.video),
+  }));
 }
 
 export interface FirstUse<T> {

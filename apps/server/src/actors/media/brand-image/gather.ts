@@ -4,6 +4,7 @@ import type { BrandImageRequest } from '@kronaut/media';
 import { HttpError } from '../../../base/http/errors.ts';
 import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
 import {
+  MARKED,
   readStored,
   type StoredBytes,
   type StoredFilesDeps,
@@ -75,7 +76,7 @@ async function photoOf(trx: TenantDb, workspaceId: string, photoId: string): Pro
       ? undefined
       : await trx
           .selectFrom('media_assets')
-          .select(['id', 'storage_key', 'sha256', 'bytes', ...ORIGINAL_COLUMNS])
+          .select(['id', 'storage_key', 'sha256', 'bytes', MARKED, ...ORIGINAL_COLUMNS])
           .where('workspace_id', '=', workspaceId)
           .where('id', '=', id)
           .where('kind', '=', 'image')
@@ -85,10 +86,9 @@ async function photoOf(trx: TenantDb, workspaceId: string, photoId: string): Pro
   if (row === undefined || originalOf(row) !== 'stored') {
     throw refused({ path: 'body.photoId', code: 'photo_unknown' });
   }
-  const { sha256, bytes } = row;
-  if (sha256 === null || bytes === null)
-    throw new Error(`photo ${row.id} is stored without a hash`);
-  return { id: row.id, storage_key: row.storage_key, sha256, bytes };
+  const { id: photo, storage_key, sha256, bytes, marked } = row;
+  if (sha256 === null || bytes === null) throw new Error(`photo ${photo} is stored without a hash`);
+  return { id: photo, storage_key, sha256, bytes, marked };
 }
 
 export async function gather(

@@ -20,11 +20,16 @@ interface ImageDetailsProps {
   readonly onReplace: (file: File) => void;
 }
 
-function Damaged({ disabled, onReplace }: Pick<ImageDetailsProps, 'disabled' | 'onReplace'>) {
+type AgainProps = Pick<ImageDetailsProps, 'image' | 'disabled' | 'onReplace'>;
+
+function Again({ image, disabled, onReplace }: AgainProps) {
   const input = useRef<HTMLInputElement>(null);
+  if (!image.damaged && image.replaced !== true) return null;
   return (
     <div className="flex flex-col items-start gap-2 text-sm">
-      <p>{composeText.compose_image_damaged()}</p>
+      <p>
+        {image.damaged ? composeText.compose_image_damaged() : composeText.compose_image_replaced()}
+      </p>
       <input
         ref={input}
         type="file"
@@ -87,7 +92,7 @@ export function ImageDetails(props: ImageDetailsProps) {
   const position = index + 1;
   return (
     <div id={id} className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
-      {image.damaged ? <Damaged disabled={disabled} onReplace={onReplace} /> : null}
+      <Again image={image} disabled={disabled} onReplace={onReplace} />
       <AltField
         label={composeText.compose_alt_text_label({ position })}
         hint={composeText.compose_alt_text_hint({ count: MAX_ALT_TEXT })}

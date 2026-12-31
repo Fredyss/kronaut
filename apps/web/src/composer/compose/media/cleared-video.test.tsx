@@ -161,6 +161,7 @@ describe('a video that was deleted after publishing', () => {
       'This is the same file, so the video is back in every post that uses it.',
     );
     expect(screen.queryByText(DELETED)).toBeNull();
+    expect(screen.queryByText(/^This change doesn't reach/)).toBeNull();
     fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'New text' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(sent(mutations())).toBeDefined());

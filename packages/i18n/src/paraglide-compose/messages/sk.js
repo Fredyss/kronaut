@@ -67,6 +67,7 @@
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
 /** @typedef {{}} Compose_Image_No_AltInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_PositionInputs */
+/** @typedef {{}} Compose_Image_ReplacedInputs */
 /** @typedef {{ name: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Image_Too_BigInputs */
 /** @typedef {{}} Compose_Images_AddInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Images_HintInputs */
@@ -451,6 +452,10 @@ export const compose_image_no_alt = /** @type {(inputs: Compose_Image_No_AltInpu
 
 export const compose_image_position = /** @type {(inputs: Compose_Image_PositionInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Obrázok ${i?.position}`)
+};
+
+export const compose_image_replaced = /** @type {(inputs: Compose_Image_ReplacedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento súbor nahradí poškodený obrázok v celom príspevku. Ak ste vybrali nesprávny súbor alebo sa nedá nahrať, pridajte obrázok znova.`)
 };
 
 export const compose_image_too_big = /** @type {(inputs: Compose_Image_Too_BigInputs) => LocalizedString} */ (i) => {

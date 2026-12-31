@@ -110,6 +110,25 @@ describe('making a brand image', () => {
     expect(bodies('/brand-images/preview')).toHaveLength(asked + 1);
   });
 
+  it('still offers a photo with the note, and drops the note once the server drew it', async () => {
+    let original = 'damaged';
+    const picture = () => {
+      original = 'stored';
+      return Response.json(PICTURE);
+    };
+    mountMedia({
+      gets: {
+        '/media': () => Response.json({ items: [{ ...PHOTO, original }], nextCursor: null }),
+      },
+      styles: () => [{ ...STYLE, layouts: ['photo'] }],
+      answers: { '/brand-images/preview': picture },
+    });
+    const dialog = await open();
+    const photo = await dialog.findByRole('radio', { name: 'A lamp, File damaged or missing' });
+    fireEvent.click(photo);
+    expect(await dialog.findByRole('radio', { name: 'A lamp' })).toHaveProperty('checked', true);
+  });
+
   it('says who can put a damaged logo right', async () => {
     const detail = { path: 'body.brandId', code: 'logo_damaged' };
     mountMedia({

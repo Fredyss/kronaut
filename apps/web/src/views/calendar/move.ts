@@ -4,7 +4,9 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { useApiClient } from '../../base/api/client.ts';
+import { detailCodes } from '../../base/api/errors.ts';
 import { sendKeyed, useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
+import { knownIssue } from '../../composer/compose/issues.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
 import { BUSY } from '../../records/posts/poll-delay.ts';
@@ -187,7 +189,7 @@ function moveError(error: unknown): string {
     case 'conflict':
       return calendarText.calendar_move_unavailable();
     default:
-      return calendarText.calendar_move_failed();
+      return knownIssue(detailCodes(error)[0]) ?? calendarText.calendar_move_failed();
   }
 }
 

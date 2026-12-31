@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { Temporal } from 'temporal-polyfill';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import { COLD, warmUp } from '../../composer/compose/testing.tsx';
+import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
 vi.mock('./time.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./time.ts')>()),
@@ -19,7 +19,10 @@ vi.mock('../../base/locale/browser.ts', async (importOriginal) => ({
   browserLanguage: () => 'en-US',
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearToasts();
+});
 
 const ALL_DONE = {
   channel: true,
@@ -326,28 +329,22 @@ describe('calendar moves', () => {
     await waitFor(() => expect(cardsOn('2026-10-13')).toHaveLength(1));
   });
 
-  it('rolls a refused move back and says why in the active language', async () => {
+  it.each([
+    ['in_past', 'That time has already passed. Pick a later day.'],
+    ['media_damaged', 'The stored file of an image or video is damaged or missing. Add the image'],
+    ['a_code_it_never_heard_of', "The post couldn't be moved. Try again."],
+  ])('rolls a refused move back and says why: %s', async (reason, said) => {
     const server = fakeServer(MOVABLE);
+    const details = [{ path: 'destinations.0', code: reason }];
     server.failWith(
-      Response.json(
-        {
-          error: {
-            code: 'unprocessable',
-            message: 'The post could not be saved.',
-            details: [{ path: 'body.scheduleLocal', code: 'in_past' }],
-          },
-        },
-        { status: 422 },
-      ),
+      Response.json({ error: { code: 'unprocessable', message: '', details } }, { status: 422 }),
     );
     mountMoving(server);
     const [chip] = await screen.findAllByRole('link', { name: /Hello calendar/ });
     if (chip === undefined) throw new Error('no chip');
     fireEvent.keyDown(chip, { key: 'ArrowRight', shiftKey: true });
 
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'That time has already passed. Pick a later day.',
-    );
+    expect((await screen.findByRole('alert')).textContent).toContain(said);
     expect(cardsOn('2026-10-13')).toHaveLength(1);
     expect(cardsOn('2026-10-14')).toHaveLength(0);
     expect(server.calls).toHaveLength(1);

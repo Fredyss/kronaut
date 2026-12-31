@@ -310,22 +310,22 @@ describe('the files of a post', () => {
   });
 
   it.each([
-    ['cleared', 'Video deleted after publishing'],
-    ['damaged', 'File damaged or missing'],
-  ])('shows the cover of a %s video, without a download', async (original, note) => {
+    ['cleared', 'Video deleted after publishing', 0],
+    ['damaged', 'File damaged or missing', 1],
+  ])('shows the cover of a %s video, with downloads: %#', async (original, note, downloads) => {
     openPost(POST, { ...VIDEO, original });
     const text = await screen.findByText(note);
     expect(text.closest('figure')?.querySelector('img')?.getAttribute('src')).toBe(
       VIDEO.previewUrl,
     );
-    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'Download' })).toHaveLength(downloads);
     expect(screen.getByRole('link', { name: 'View post' })).toBeDefined();
   });
 
-  it('says that the file of an image is damaged or missing', async () => {
+  it('says that the file of an image is damaged or missing, and still offers it', async () => {
     openPost(POST, { ...IMAGE, original: 'damaged', previewUrl: null });
     await screen.findByText('File damaged or missing');
-    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Download' })).toBeDefined();
   });
 
   it('are named when there are more of them', async () => {
