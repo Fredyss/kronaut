@@ -27,9 +27,9 @@ export function DisplayNameForm({ userId, stored, ...ids }: DisplayNameFormProps
   const save = useMutation({
     mutationFn: async ({ displayName }: Save) =>
       (await authMeUpdate({ client, body: { displayName } })).data.user,
-    onSuccess: ({ id, displayName }, saved) => {
-      if (!isSignedIn(queryClient, saved.userId)) return;
+    onSuccess: ({ id, displayName }) => {
       // Another tab can have signed in as somebody else, and then it is their name.
+      if (!isSignedIn(queryClient, id)) return;
       keepInAccount(queryClient, id, { displayName });
       setValue(displayName ?? '');
       toast(accountText.account_name_saved());
@@ -38,7 +38,7 @@ export function DisplayNameForm({ userId, stored, ...ids }: DisplayNameFormProps
       if (isUnauthenticated(error) || !isSignedIn(queryClient, failed.userId)) return;
       toast(accountText.account_name_failed(), 'destructive');
     },
-    onSettled: (_user, _error, save) => askAccountAgain(queryClient, save.userId),
+    onSettled: () => askAccountAgain(queryClient),
   });
   const next = value.trim();
   const changed = next !== (stored ?? '');

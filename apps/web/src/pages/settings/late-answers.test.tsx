@@ -130,6 +130,31 @@ it.each([
   },
 );
 
+describe('when another tab has signed in as somebody else', () => {
+  it('writes a saved name into their account, also when this page knows them already', async () => {
+    const { server, reads, queryClient, answer } = open();
+    await saveName();
+    server.account = person('usr_2', 'bob');
+    await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+    expect(await screen.findByRole('button', { name: 'bob@example.test' })).toBeDefined();
+    server.slow = true;
+    await answer(Response.json({ user: { ...server.account.user, displayName: 'Grace' } }));
+    expect(await screen.findByRole('button', { name: 'Grace' })).toBeDefined();
+    expect(screen.getByText('Name saved.')).toBeDefined();
+    expect(reads).toHaveLength(1);
+  });
+
+  it('offers no name to them that was typed for the person before', async () => {
+    const { server, answer } = open();
+    await saveName();
+    server.account = person('usr_2', 'bob');
+    server.account.user.displayName = 'Bob';
+    await answer(refused(500, 'internal'));
+    expect(await screen.findByRole('button', { name: 'Bob' })).toBeDefined();
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Bob');
+  });
+});
+
 it('asks for the account again when the answer to a name is lost', async () => {
   const { server, answer } = open();
   await saveName();

@@ -67,7 +67,9 @@ export function AccountSettingsPage() {
             <Value value={user.email} />
           </SettingsRow>
           <SettingsRow label={accountText.account_display_name()}>
-            {(ids) => <DisplayNameForm {...ids} userId={user.id} stored={user.displayName} />}
+            {(ids) => (
+              <DisplayNameForm key={user.id} {...ids} userId={user.id} stored={user.displayName} />
+            )}
           </SettingsRow>
         </SettingsCard>
       )}

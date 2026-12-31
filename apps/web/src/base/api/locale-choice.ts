@@ -49,7 +49,7 @@ export function useLocaleChoice(client: Client): LocaleChoice {
       if (isUnauthenticated(error) || !isSignedIn(queryClient, userId)) return;
       toast(m.locale_save_failed(), 'destructive');
     },
-    onSettled: (_answer, _error, { userId }) => askAccountAgain(queryClient, userId),
+    onSettled: () => askAccountAgain(queryClient),
   });
   return {
     wanted: chosen ?? saving ?? pickLocale(me?.user.locale, browserLanguages()),

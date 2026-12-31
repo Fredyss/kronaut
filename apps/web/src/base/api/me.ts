@@ -30,8 +30,8 @@ export function keepInAccount(
 
 // A question that was asked before a save can still bring what was there before it. Whoever waits for it gets the
 // answer to this one.
-export function askAccountAgain(queryClient: QueryClient, userId: string): void {
-  if (!isSignedIn(queryClient, userId)) return;
+export function askAccountAgain(queryClient: QueryClient): void {
+  if (queryClient.getQueryData(ME_KEY) === undefined) return;
   const account = queryClient.getQueryCache().find({ queryKey: ME_KEY });
   account?.fetch(undefined, { cancelRefetch: true }).catch(() => undefined);
 }
