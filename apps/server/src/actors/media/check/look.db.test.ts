@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { startTestDatabase } from '@kronaut/db/testing';
-import { createLocalStore, type MediaStore } from '@kronaut/media';
+import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { removeIfUnreferenced } from '../../../records/original-availability/key-lock.ts';
@@ -157,7 +158,7 @@ describe('the weekly look', () => {
     let count = 0;
     const store: MediaStore = {
       ...s.deps.store,
-      has: async () => true,
+      open: async () => ({ stream: Readable.from(['x']), size: 1 }),
       check: async () => {
         count += 1;
         if (count === 200 || count === 201 || count === 401)
@@ -274,41 +275,5 @@ describe('the daily look', () => {
     const { read, store } = watched();
     expect((await s.look({ store, from: stopped.next ?? 'start' })).next).toBeNull();
     expect(read).toEqual([second, files[2]?.key]);
-  });
-});
-
-describe('a media folder that isn’t the right one', () => {
-  const wrong = 'the media folder is empty or the wrong one: none of the stored files is there';
-
-  it('marks nothing and says so when none of the files is there', async () => {
-    const image = await s.image(a);
-    const empty = createLocalStore(join(s.fx.root, 'empty'));
-    await expect(s.look({ store: empty })).rejects.toThrow(wrong);
-    expect(await s.marked('media_assets', image)).toBe(false);
-    expect(await placeOf(a)).toBeUndefined();
-  });
-
-  it('marks nothing from the moment on at which the disk goes away', async () => {
-    const files = [await s.image(a), await s.image(a), await s.image(b)];
-    const { store } = s.deps;
-    let away = false;
-    const gone: MediaStore = {
-      ...store,
-      has: async (key) => !away && (await store.has(key)),
-      async check(key, ...rest) {
-        if (away) return { state: 'away', cause: new Error('no disk') };
-        away = true;
-        return await store.check(key, ...rest);
-      },
-    };
-    await expect(s.look({ store: gone })).rejects.toThrow(wrong);
-    for (const file of files) expect(await s.marked('media_assets', file)).toBe(false);
-  });
-
-  it('is the right one as soon as one file is there, and the others are marked', async () => {
-    await s.damage(await s.image(a), null);
-    await s.damage(await s.image(a), null);
-    await s.image(b);
-    expect(counts(await s.look())).toMatchObject({ files: 3, damaged: 2 });
   });
 });

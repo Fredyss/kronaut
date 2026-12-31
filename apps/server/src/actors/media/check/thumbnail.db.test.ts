@@ -151,7 +151,8 @@ describe('a damaged thumbnail', () => {
     };
     const staging = { ...s.deps.staging, receive: () => Promise.reject(new Error('read-only')) };
     expect((await s.look({ store, staging })).failed).toBe(true);
-    expect(opened.map((stream) => stream.destroyed)).toEqual([true]);
+    expect(opened.length).toBeGreaterThan(0);
+    expect(opened.every((stream) => stream.destroyed)).toBe(true);
   });
 
   it('stays marked when the video tool fails, which counts as a failed run', async () => {

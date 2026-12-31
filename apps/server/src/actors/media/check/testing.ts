@@ -3,7 +3,7 @@ import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
-import { storageKey } from '@kronaut/media';
+import { type MediaStore, storageKey } from '@kronaut/media';
 import { type RawBuilder, sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { vi } from 'vitest';
@@ -52,6 +52,8 @@ export interface LookSetup {
   // The database takes no other time than now, so its trigger is off for this one statement.
   closed(tenant: Tenant, hoursAgo: number | null): Promise<void>;
   query<T>(statement: RawBuilder<T>): Promise<readonly T[]>;
+  // The store with files that are there and can't be opened, as when they belong to somebody else.
+  shut(code: string, isShut?: () => boolean): MediaStore;
   // Runs something while publishing is paused.
   paused<T>(run: () => Promise<T>): Promise<T>;
   look(
@@ -185,6 +187,18 @@ export async function startLook(test: TestDatabase, label: string): Promise<Look
     },
     async mark(table, { id }) {
       await query(sql`update ${sql.table(table)} set damaged_at = now() where id = ${id}`);
+    },
+    shut(code, isShut = () => true) {
+      const refused = () => Object.assign(new Error('refused'), { code });
+      return {
+        ...store,
+        open: async (...given) => {
+          if (isShut()) throw refused();
+          return await store.open(...given);
+        },
+        check: async (...given) =>
+          isShut() ? { state: 'away', cause: refused() } : await store.check(...given),
+      };
     },
     async paused(run) {
       await query(
