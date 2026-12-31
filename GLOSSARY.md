@@ -90,6 +90,8 @@
 
 **Recovery code:** one of ten codes, each good for one sign-in with the password when the passkey or the authenticator app is gone.
 
+**Signing up:** a person makes their own account and workspace, with the address that Cloudflare Access proved. An account the operator made is not a sign-up. Avoid: registration, onboarding.
+
 **Setup link:** a one-time link that lets an account without a second factor add its first one.
 
 **Audit log:** the lasting record of what changed in a workspace and who changed it. An action that was refused isn't in it, and sign-ins are kept apart from it, with each person's account. What the operator changes for the whole server with a command is kept apart too.

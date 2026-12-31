@@ -239,6 +239,7 @@
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
 /** @typedef {{}} Login_Factor_UnsureInputs */
+/** @typedef {{}} Login_New_HereInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
@@ -287,6 +288,8 @@
 /** @typedef {{}} Notifications_OlderInputs */
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
+/** @typedef {{}} Page_FailedInputs */
+/** @typedef {{}} Page_ReloadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Password_UnchangedInputs */
@@ -1475,6 +1478,10 @@ export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs
 	return /** @type {LocalizedString} */ (`Počas zmeny druhého kroku ste boli odhlásení, takže zmena už možno platí. Prihláste sa znova a pozrite sa do nastavení v časti Účet. Ak tam máte druhý krok nastavený, vytvorte si nové záložné kódy, lebo tie staré už nemusia fungovať.`)
 };
 
+export const login_new_here = /** @type {(inputs: Login_New_HereInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ste tu prvýkrát? Nastavte si účet`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`alebo`)
 };
@@ -1669,6 +1676,14 @@ export const notifications_title = /** @type {(inputs: Notifications_TitleInputs
 
 export const notifications_unread = /** @type {(inputs: Notifications_UnreadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Neprečítané`)
+};
+
+export const page_failed = /** @type {(inputs: Page_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stránku sa nepodarilo načítať.`)
+};
+
+export const page_reload = /** @type {(inputs: Page_ReloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Načítať znova`)
 };
 
 export const password_min_length = /** @type {(inputs: Password_Min_LengthInputs) => LocalizedString} */ (i) => {

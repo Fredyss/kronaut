@@ -93,6 +93,8 @@ describe('a session that ends (AUTH-07)', () => {
     await click('Ada');
     await click('Sign out');
     await waitFor(() => expect(history.location.pathname).toBe('/login'), { timeout: 3000 });
+    // Signing out holds changes back until this page is there.
+    await screen.findByLabelText('Email', undefined, { timeout: 3000 });
   });
 
   it.each([

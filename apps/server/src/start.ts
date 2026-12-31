@@ -201,6 +201,7 @@ async function startApi(boot: Boot): Promise<void> {
     trustCloudflareIp: access !== null,
     ...(access === null ? {} : { access }),
     accessExemptAgentAuth: config.access?.exemptAgentAuth === true,
+    accessSignUp: config.access?.signUp === true,
     ...(config.webDir === null ? {} : { web: loadWebApp(config.webDir, config.mediaUrl) }),
   };
   // Review link invites and codes go out while the request waits, so the API process has a mailer of its own.

@@ -1,6 +1,6 @@
 import { toDate } from '@kronaut/core';
 import { createHttpClient, type HttpClient } from '@kronaut/egress';
-import { createLocalJWKSet, errors, importJWK, type JWK, jwtVerify } from 'jose';
+import { createLocalJWKSet, errors, importJWK, type JWK, type JWTPayload, jwtVerify } from 'jose';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
@@ -33,7 +33,8 @@ export type AccessReason =
   | 'invalid';
 
 export type AccessResult =
-  { readonly ok: true } | { readonly ok: false; readonly reason: AccessReason };
+  | { readonly ok: true; readonly email: string | null }
+  | { readonly ok: false; readonly reason: AccessReason };
 
 export interface AccessGate {
   verify(token: string | null): Promise<AccessResult>;
@@ -54,7 +55,6 @@ export interface AccessVerifierOptions {
 
 const JwksSchema = z.object({ keys: z.array(z.record(z.string(), z.unknown())).min(1) });
 const DECODER = new TextDecoder('utf-8', { fatal: true });
-const OK: AccessResult = { ok: true };
 
 function fail(reason: AccessReason): AccessResult {
   return { ok: false, reason };
@@ -75,6 +75,11 @@ async function usableKeys(candidates: readonly Record<string, unknown>[]): Promi
     usable.push(jwk);
   }
   return usable;
+}
+
+// A service token names no person, so it has no email.
+function emailOf({ email }: JWTPayload): string | null {
+  return typeof email === 'string' && email !== '' ? email : null;
 }
 
 function reasonOf(err: unknown): AccessReason {
@@ -134,7 +139,7 @@ async function verifyWith(
   expected: Expected,
 ): Promise<AccessResult> {
   try {
-    await jwtVerify(token, keys, {
+    const { payload } = await jwtVerify(token, keys, {
       algorithms: ['RS256'],
       audience: expected.aud,
       issuer: expected.issuer,
@@ -142,7 +147,7 @@ async function verifyWith(
       requiredClaims: ['exp'],
       currentDate: toDate(expected.now()),
     });
-    return OK;
+    return { ok: true, email: emailOf(payload) };
   } catch (err) {
     return fail(reasonOf(err));
   }

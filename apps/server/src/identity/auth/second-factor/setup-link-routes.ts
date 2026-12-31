@@ -3,6 +3,7 @@ import { SELF_ACTION, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import { normalizeEmail } from '../../../base/config/email-address.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import {
   type BoundRoute,
@@ -11,7 +12,6 @@ import {
   type SessionInfo,
 } from '../../../base/http/request.ts';
 import { rpIdOf } from '../../../infrastructure/passkeys/site.ts';
-import { normalizeEmail } from '../email.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { clearAttempts, type LoginAttempt } from '../login-attempts.ts';
 import { SIGNED_TOKEN_MAX_LENGTH } from '../one-time-tokens/signed-token.ts';

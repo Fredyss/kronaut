@@ -139,6 +139,27 @@ describe('owner CLI', () => {
     ).rejects.toThrow('already exists');
   });
 
+  it('finds a new account by its readable domain and by the technical one', async () => {
+    const input = { name: 'Eva', workspace: 'Eva', timezone: 'UTC' };
+    const { userId } = await createOwner(deps, { ...input, email: 'eva@čadca.test' });
+    const rows = await ownerRows(sql`select email_normalized from users where id = ${userId}`);
+    expect(rows).toEqual([{ email_normalized: 'eva@xn--adca-fua.test' }]);
+    for (const spelling of ['Eva@Čadca.test', 'eva@xn--adca-fua.test']) {
+      expect((await resetPassword(deps, spelling)).userId).toBe(userId);
+    }
+  });
+
+  it('makes no second account for an address that was stored in another spelling', async () => {
+    const email = 'jan@žilina.test';
+    const before = await ownerRows(sql<{ id: string }>`
+      select auth_create_user(${email}, ${email}, 'Made before', null, 'en') as id`);
+    for (const spelling of [email, 'jan@xn--ilina-tib.test']) {
+      const again = { email: spelling, name: 'Again', workspace: 'Other', timezone: 'UTC' };
+      await expect(createOwner(deps, again)).rejects.toThrow('already exists');
+      expect((await resetPassword(deps, spelling)).userId).toBe(before[0]?.id);
+    }
+  });
+
   it('revokes sessions on reset-password and the link replaces the password', async () => {
     const created = await createOwner(deps, {
       email: 'reset@example.test',

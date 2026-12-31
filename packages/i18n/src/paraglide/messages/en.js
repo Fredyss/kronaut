@@ -239,6 +239,7 @@
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
 /** @typedef {{}} Login_Factor_UnsureInputs */
+/** @typedef {{}} Login_New_HereInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
@@ -287,6 +288,8 @@
 /** @typedef {{}} Notifications_OlderInputs */
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
+/** @typedef {{}} Page_FailedInputs */
+/** @typedef {{}} Page_ReloadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Password_UnchangedInputs */
@@ -1465,6 +1468,10 @@ export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs
 	return /** @type {LocalizedString} */ (`You were signed out while your second step was being changed, so the change may be done already. Sign in again and look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.`)
 };
 
+export const login_new_here = /** @type {(inputs: Login_New_HereInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`New here? Set up your account`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`or`)
 };
@@ -1657,6 +1664,14 @@ export const notifications_title = /** @type {(inputs: Notifications_TitleInputs
 
 export const notifications_unread = /** @type {(inputs: Notifications_UnreadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Unread`)
+};
+
+export const page_failed = /** @type {(inputs: Page_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This page couldn't be loaded.`)
+};
+
+export const page_reload = /** @type {(inputs: Page_ReloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Load it again`)
 };
 
 export const password_min_length = /** @type {(inputs: Password_Min_LengthInputs) => LocalizedString} */ (i) => {

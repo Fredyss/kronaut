@@ -222,6 +222,22 @@ describe('per-IP limit on public routes (RL-02)', () => {
   });
 });
 
+describe('the sign-up family (ADR-0127)', () => {
+  it('counts both sign-up routes together, apart from signing in', async () => {
+    const ip = '203.0.113.21';
+    const signUp = async (method: string) =>
+      await app.request(`${BASE}/v1/auth/sign-up`, {
+        method,
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, origin: BASE },
+        ...(method === 'POST' ? { body: '{}' } : {}),
+      });
+    await statuses(PUBLIC_LIMIT + 1, () => login(ip));
+    expect(await statuses(PUBLIC_LIMIT - 1, () => signUp('GET'))).not.toContain(429);
+    expect((await signUp('POST')).status).not.toBe(429);
+    expect((await signUp('GET')).status).toBe(429);
+  });
+});
+
 describe('agent sign-in families (ADR-0088)', () => {
   it('sizes register and token per family, apart from the other public routes', async () => {
     const ip = '203.0.113.20';
