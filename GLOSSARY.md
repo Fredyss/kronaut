@@ -56,6 +56,8 @@
 
 **Cleared video:** a video whose original Kronaut deleted some days after everything that uses it was published. Its thumbnail, posts and links stay; publishing it again needs the video added again. Not a deleted one, which is gone from the media library too.
 
+**Damaged file:** a stored photo, video, thumbnail or logo that is missing, can't be read or isn't what was saved. Kronaut reads it again before it uses it, and never publishes it. Uploading the same file again puts it back. Not a cleared video, whose file Kronaut deleted on purpose.
+
 **Kept video:** a video a person marked so that it is never cleared.
 
 **Cover:** the picture people see on a network before they play a video, either a moment of the video or an image from the media library. It belongs to the video in one post. Avoid: thumbnail, which is the small picture Kronaut shows of a file. Some decisions also call the permission of a standing approval its cover; that has nothing to do with a picture, and code says video cover for this one.

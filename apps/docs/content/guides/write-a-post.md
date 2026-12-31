@@ -26,6 +26,7 @@ Kronaut encodes each image anew, which removes its metadata, and lowers the qual
 - **Alt text:** describe each image for people who can't see it. The description is kept with the file and used again in new posts.
 - **AI label:** mark media made with AI. Kronaut passes the mark to the networks that have such a label. When an agent uploads or labels a file, only the label stays: nobody can remove it.
 - **Download:** each image and video has a **Download** button on the post's page and in the media library. You get the file as Kronaut publishes it. If you upload that file again, Kronaut recognizes it and doesn't store it twice.
+- **Damaged file:** before Kronaut publishes a file, it checks that it is still the one it stored. A damaged or missing file is never published: the post ends as failed and says why. Add the same file again, and it is back in every post that uses it.
 
 ## Threads and first comments
 
