@@ -43,7 +43,6 @@ function processOf(env: NodeJS.ProcessEnv, argv: readonly string[]): Process {
     start: async (logger) =>
       (await import('./start.ts')).startServer(config, {
         logger,
-        env,
         onFailure: (err) => {
           logger.fatal({ err }, 'job worker failed');
           void shutdown(1);

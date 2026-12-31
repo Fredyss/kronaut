@@ -1,6 +1,7 @@
 import { Button, Input, Label, trapTab } from '@kronaut/ui';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { errorCode } from '../../base/api/errors.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { CodeField } from './code-field.tsx';
 import { promptProblem, usePasskeyPrompt } from './passkey-prompt.ts';
@@ -20,11 +21,15 @@ interface PartProps extends Omit<PasswordDialogProps, 'body'> {
   readonly children: ReactNode;
 }
 
+// These say nothing about what was typed.
+const NOT_A_WRONG_PROOF: ReadonlySet<string> = new Set(['rate_limited', 'unavailable', 'conflict']);
+
 function Failure({ error, text }: { readonly error: Error | null; readonly text: string }) {
   if (error === null) return null;
+  const code = errorCode(error);
   return (
     <p role="alert" className="text-destructive text-sm">
-      {errorCode(error) === 'rate_limited' ? m.error_rate_limited() : text}
+      {NOT_A_WRONG_PROOF.has(code) ? apiErrorMessage(code) : text}
     </p>
   );
 }
@@ -87,7 +92,7 @@ function TypedPart({ typed, pending, error, onConfirm, onClose, children }: Part
           autoComplete="current-password"
           required
           value={password}
-          aria-invalid={error !== null && errorCode(error) !== 'rate_limited'}
+          aria-invalid={error !== null && !NOT_A_WRONG_PROOF.has(errorCode(error))}
           onChange={(event) => setPassword(event.currentTarget.value)}
         />
       </div>

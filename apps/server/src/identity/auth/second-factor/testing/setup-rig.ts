@@ -14,9 +14,11 @@ import {
   PASSWORD,
   type TestInstance,
 } from '../../../../base/http/testing.ts';
+import { testBrokerClient } from '../../../../testing/broker.ts';
 import { oneProofAtATime } from '../../proof.ts';
 import { SESSION_COOKIE } from '../../session.ts';
 import { codeOfSecret } from '../testing.ts';
+import { type RigBroker, rigBroker } from './rig-broker.ts';
 
 const CLI = { kind: 'cli' } as const;
 
@@ -30,6 +32,7 @@ export interface SetupRig {
   readonly root: Database;
   readonly db: Database;
   readonly instance: TestInstance;
+  readonly broker: RigBroker;
   readonly sent: MailMessage[];
   readonly lines: string[];
   mailWorks(works: boolean): void;
@@ -42,9 +45,12 @@ export interface SetupRig {
   stop(): Promise<void>;
 }
 
-export function setupRig(urls: { readonly ownerUrl: string; readonly appUrl: string }): SetupRig {
+export function setupRig(
+  urls: Readonly<Record<'ownerUrl' | 'appUrl' | 'brokerUrl', string>>,
+): SetupRig {
   const root = createDatabase({ connectionString: urls.ownerUrl });
   const db = createDatabase({ connectionString: urls.appUrl });
+  const brokerDb = createDatabase({ connectionString: urls.brokerUrl });
   const sent: MailMessage[] = [];
   const lines: string[] = [];
   const renewals = new Map<string, string>();
@@ -63,18 +69,23 @@ export function setupRig(urls: { readonly ownerUrl: string; readonly appUrl: str
     },
     close: () => undefined,
   };
+  const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
+  const logger = pino({ level: 'trace' }, { write: (line: string) => void lines.push(line) });
+  const broker = rigBroker(testBrokerClient(brokerDb, { keyring, logger, now }));
   const instance = createTestInstance({
     db,
-    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    broker: broker.client,
+    keyring,
     clock: now,
     mailer,
     instanceAdmins: ['instance-admin@example.test'],
-    logger: pino({ level: 'trace' }, { write: (line: string) => void lines.push(line) }),
+    logger,
   });
   return {
     root,
     db,
     instance,
+    broker,
     sent,
     lines,
     mailWorks: (value) => {
@@ -91,7 +102,7 @@ export function setupRig(urls: { readonly ownerUrl: string; readonly appUrl: str
     },
     rows: (query) => root.withActor(CLI, async (trx) => (await query.execute(trx)).rows),
     stop: async () => {
-      await Promise.all([db.destroy(), root.destroy()]);
+      await Promise.all([db.destroy(), brokerDb.destroy(), root.destroy()]);
     },
   };
 }
