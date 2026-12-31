@@ -119,6 +119,23 @@ describe.skipIf(!hasFfmpeg)('video tools against ffmpeg', () => {
     SLOW_MS,
   );
 
+  it(
+    'keeps the colours of the video in a still and in the poster',
+    async () => {
+      const [input, master] = [join(dir, 'colour.mp4'), join(dir, 'colour-master.mp4')];
+      const colour = ['-f', 'lavfi', '-i', 'color=0x20C040:s=320x240:r=30:d=2', input];
+      expect(spawnSync('ffmpeg', ['-y', ...colour]).status).toBe(0);
+      await convertVideo(input, master, await probeVideo(input));
+      for (const picture of [await extractStill(master, 500), await extractPoster(master, 2000)]) {
+        const { channels } = await sharp(picture).stats();
+        const [red = 0, green = 0, blue = 0] = channels.map(({ mean }) => mean);
+        const off = [red - 0x20, green - 0xc0, blue - 0x40].map(Math.abs);
+        expect(Math.max(...off)).toBeLessThan(8);
+      }
+    },
+    SLOW_MS,
+  );
+
   it('reports a missing binary', async () => {
     const input = join(dir, 'landscape.mp4');
     await expectKind(probeVideo(input, { ffprobe: join(dir, 'no-ffprobe') }), 'missing');

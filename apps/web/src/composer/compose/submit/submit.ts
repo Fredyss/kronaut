@@ -8,7 +8,7 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import { errorCode, isAmbiguous } from '../../../base/api/errors.ts';
 import { idempotency } from '../../../base/api/idempotency.ts';
-import { freshPatience } from '../../../base/api/when-free.ts';
+import { freshPatience, hadNoTurn } from '../../../base/api/when-free.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { hasPassed } from '../when/passed.ts';
 import { approvalBody } from './approval-body.ts';
@@ -87,7 +87,8 @@ async function createDraft(
     s.create = null;
     return data;
   } catch (error) {
-    entry.ambiguous = isAmbiguous(error);
+    // Having no turn says nothing about an earlier try that got no answer.
+    if (!hadNoTurn(error)) entry.ambiguous = isAmbiguous(error);
     if (replay && !entry.ambiguous) {
       s.create = null;
       return null;
