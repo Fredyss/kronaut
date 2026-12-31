@@ -1,4 +1,5 @@
 import {
+  type BrandImagesMakeResponse,
   brandImagesGet,
   brandImagesMake,
   type Client,
@@ -32,7 +33,7 @@ export function noteQuery(client: Client, workspaceId: string, mediaId: string |
   });
 }
 
-export function useMakeImage(workspaceId: string, onMade: (mediaId: string) => void) {
+export function useMakeImage(workspaceId: string, onMade: (made: BrandImagesMakeResponse) => void) {
   const whileOpen = useWhileOpen();
   return useKeyedWrite(
     {
@@ -45,7 +46,7 @@ export function useMakeImage(workspaceId: string, onMade: (mediaId: string) => v
       refresh: () => [libraryKey(workspaceId)],
       done: (asset) => {
         toast(mediaText.media_brand_made());
-        if (!whileOpen().aborted) onMade(asset.id);
+        if (!whileOpen().aborted) onMade(asset);
       },
       report: 'inline',
     },
