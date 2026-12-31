@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { facebookRuntime } from '../facebook/runtime.ts';
 import { instagramRuntime } from '../instagram/runtime.ts';
 import { threadsRuntime } from '../threads/runtime.ts';
-import { type ScriptedExchange, scriptedHttp, testBaseContext } from './testing.ts';
+import { egressError, type ScriptedExchange, scriptedHttp, testBaseContext } from './testing.ts';
 
 const POST = '1000000000001_2000000000002';
 const MEDIA = '18000000000000009';
@@ -98,10 +98,12 @@ const PASSING = [
   ['code 2', { status: 400, json: { error: { code: 2 } } }],
   ['a temporary block', { status: 400, json: { error: { code: 368 } } }],
   ['a server error', { status: 400, json: { error: { code: -1, error_subcode: 2207001 } } }],
+  ['insights that are missing right now', { status: 400, json: { error: { code: 2_932_010 } } }],
   ['a code nobody listed', { status: 400, json: { error: { code: 99_999 } } }],
   ['a timeout', { status: 408, text: '' }],
   ['a 425', { status: 425, text: '' }],
   ['a refusal that breaks off', { status: 400, text: '{"error":{"co' }],
+  ['a connection that Kronaut blocks', { error: egressError('blocked_address') }],
   ['a page instead of an answer', { status: 200, text: '<html></html>' }],
 ] as const;
 
@@ -160,6 +162,19 @@ describe('a read of post numbers at Meta', () => {
       expect(await followersKind(network, answer as Answer)).toBe('transient');
     for (const [, answer] of FINAL) expect(await followersKind(network, answer)).toBe('permanent');
   });
+
+  it.each([2_874_008, 2_932_001, 2_932_003, 2_932_004, 2_932_005, 2_932_006, 2_932_007, 2_932_009])(
+    'facebook has no insights for a post it answers with %i',
+    async (code) => {
+      const answers = [
+        { json: NETWORKS.facebook?.counts },
+        { status: 400, json: { error: { code } } },
+      ];
+      const { metrics, failure } = await read('facebook', answers);
+      expect(metrics).toMatchObject({ shares: 1, views: null, reach: null });
+      expect(failure).toBeUndefined();
+    },
+  );
 
   it('takes the codes 201 to 299 as a missing permission', async () => {
     const answer = { status: 400, json: { error: { code: 294 } } };
