@@ -1,4 +1,4 @@
-import type { StateReason } from '@kronaut/core';
+import type { StateReason, VideoLimits } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
@@ -119,6 +119,39 @@ describe.each(NETWORKS)('a post on a network that %s', (_, use) => {
     await fixture.store.delete(key);
     await publish(seeded, deps);
     expect(await outcome(seeded)).toMatchObject(DAMAGED);
+  });
+});
+
+describe('a video whose cover has other bytes', () => {
+  const FILES = { mimes: ['image/png'], maxBytes: 1_000_000 };
+  const VIDEO = { ...FILES, minDurationMs: 0, maxDurationMs: 60_000 };
+
+  async function publishWithBadCover(video: VideoLimits) {
+    const { altText: _, kind, transform, ...cover } = await fixture.storeImage(PICTURE);
+    const main = await fixture.storeImage(OTHER);
+    const seeded = await seed({ media: [{ ...main, cover }] });
+    await store((await asset(cover.assetId)).storage_key, OTHER);
+    const postTypes = fake.manifest.postTypes.map((one) => ({
+      ...one,
+      media: { ...one.media, video },
+    }));
+    const network = vi.fn<UseMedia>((ctx, id) => ctx.media.read(id));
+    await publish(seeded, publishUsing(network, { manifest: { ...fake.manifest, postTypes } }));
+    return { seeded, cover, network };
+  }
+
+  it('ends before the send on a network that shows covers', async () => {
+    const video = { ...VIDEO, cover: { ...FILES, shows: [] } };
+    const { seeded, cover, network } = await publishWithBadCover(video);
+    expect(await outcome(seeded)).toMatchObject(DAMAGED);
+    expect((await asset(cover.assetId)).damaged_at).toBeInstanceOf(Date);
+    expect(network).not.toHaveBeenCalled();
+  });
+
+  it('goes out on a network that takes none', async () => {
+    const { seeded, cover } = await publishWithBadCover(VIDEO);
+    expect(await outcome(seeded)).toMatchObject(PUBLISHED);
+    expect((await asset(cover.assetId)).damaged_at).toBeNull();
   });
 });
 

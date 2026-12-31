@@ -13,6 +13,7 @@ export function storeOf(open: MediaStore['open']): MediaStore {
     arrivedAt: unused,
     delete: unused,
     removeTemporaryBefore: unused,
+    withFile: unused,
   };
 }
 

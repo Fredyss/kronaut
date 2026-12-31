@@ -32,7 +32,7 @@ beforeAll(async () => {
 // Two videos from before the migration, one of them cleared.
 beforeEach(async () => {
   url = await createDatabaseIn(container, `clearing_${randomUUID()}`);
-  await recordThrough(url, 100);
+  await recordThrough(url, 102);
   await query(
     url,
     `insert into organizations (id, name) values ('${ORGANIZATION}', 'O');

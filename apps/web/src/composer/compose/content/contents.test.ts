@@ -8,6 +8,7 @@ import {
   editImages,
   effective,
   type PickedImage,
+  replaceMedia,
   reset,
 } from './contents.ts';
 
@@ -73,6 +74,20 @@ describe('contents', () => {
       id: 'v1',
       altText: '',
     });
+  });
+
+  it('keeps an image as the cover of the video that takes the place of another, and no moment', () => {
+    const cover = { kind: 'image', image: image('c') } as const;
+    const withCover = { ...BASE.base, images: [], video: { id: 'v1', altText: 'A cat', cover } };
+    const moment = { kind: 'moment', atMs: 3400, source: 'blob:old' } as const;
+    const contents = editContent(
+      customize({ ...BASE, base: withCover }, 'acct_ig'),
+      'acct_ig',
+      (content) => ({ ...content, video: { id: 'v1', altText: '', cover: moment } }),
+    );
+    const next = replaceMedia(contents, 'v1', 'v2');
+    expect(next.base.video).toEqual({ id: 'v2', altText: 'A cat', cover });
+    expect(effective(next, 'acct_ig').video).toEqual({ id: 'v2', altText: '', cover: null });
   });
 
   it('resets a channel to the default content', () => {

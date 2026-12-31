@@ -30,6 +30,8 @@ export interface MediaStore {
   check(key: string, sha256: Uint8Array, signal?: AbortSignal): Promise<FileCheck>;
   // When the file got here: a copy that keeps the old date of a file counts from the day of the copy.
   arrivedAt(key: string): Promise<Date | null>;
+  // For tools that jump around in a file, such as ffmpeg. The path is only good while `use` runs.
+  withFile<T>(key: string, use: (path: string) => Promise<T>): Promise<T | null>;
   delete(key: string): Promise<void>;
   removeTemporaryBefore(before: Date): Promise<number>;
 }
@@ -248,6 +250,13 @@ export function createLocalStore(root: string): MediaStore {
     async arrivedAt(key) {
       assertKey(key);
       return (await lstatOrNull(pathFor(key)))?.ctime ?? null;
+    },
+
+    async withFile(key, use) {
+      assertKey(key);
+      const path = pathFor(key);
+      if ((await lstatOrNull(path))?.isFile() !== true) return null;
+      return await use(path);
     },
 
     async delete(key) {

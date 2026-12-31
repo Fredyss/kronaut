@@ -31,7 +31,7 @@ export {
 } from './signed-url.ts';
 export { isStorageKey, STORAGE_KEY_RE, storageKey } from './storage-key.ts';
 export { masterArgs } from './video-args.ts';
-export { convertVideo, extractPoster, POSTER_MAX_SIDE } from './video-convert.ts';
+export { convertVideo, extractPoster, extractStill, POSTER_MAX_SIDE } from './video-convert.ts';
 export type { VideoProbe, VideoStreamInfo } from './video-probe.ts';
 export { probeVideo } from './video-probe.ts';
 export type { VideoToolErrorKind, VideoToolOptions } from './video-run.ts';

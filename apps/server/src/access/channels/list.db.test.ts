@@ -32,6 +32,8 @@ const DISABLED = 'fake_off';
 const MISSING = 'fake_none';
 const KEY_PENDING = 'fake_key_pending';
 
+const ANY_SHAPE = { aspect: null, cover: null };
+
 let test: TestDatabase;
 let db: Database;
 let app: Hono;
@@ -350,7 +352,7 @@ describe('channel listing', () => {
               maxBytes: 103_809_024,
               minDurationMs: 1,
               maxDurationMs: 900_000,
-              aspect: null,
+              ...ANY_SHAPE,
               maxFrameRate: 120,
               maxPixels: 8_294_400,
             },
@@ -385,6 +387,7 @@ describe('channel listing', () => {
               aspect: { min: { width: 1, height: 100 }, max: { width: 10, height: 1 } },
               maxFrameRate: null,
               maxPixels: null,
+              cover: null,
             },
             thread: null,
             comment: null,
@@ -406,7 +409,7 @@ describe('channel listing', () => {
               maxBytes: 256_000_000_000,
               minDurationMs: 3_000,
               maxDurationMs: 900_000,
-              aspect: null,
+              ...ANY_SHAPE,
               maxFrameRate: null,
               maxPixels: null,
             },

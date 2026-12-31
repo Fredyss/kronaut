@@ -8,10 +8,11 @@ import { HttpError, type IssueDetail } from '../../../base/http/errors.ts';
 import { hidesGroups } from '../../../base/http/grant-scopes.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import { pathId } from '../../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { type BoundRoute, bindPreparedRoute } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
-import type { PostRouteDeps } from '../deps.ts';
+import type { DraftRouteDeps, TakenStills } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
+import { momentsIn, takesMoments } from './cover.ts';
 import { DestinationsInput, insertDestinations, resolveDestinations } from './destinations.ts';
 import { ItemsInput, resolveItems } from './items.ts';
 import {
@@ -53,6 +54,7 @@ export interface DraftSpec {
   readonly body: CreateBody;
   readonly columns: PostColumns;
   readonly ignoreGroupPicks: boolean;
+  readonly stills?: TakenStills;
   readonly copiedMedia?: ReadonlySet<string>;
   authorize(units: readonly ScopeUnit[]): void;
 }
@@ -74,7 +76,7 @@ export async function insertDraft(
 ): Promise<string> {
   const { workspaceId, body } = spec;
   const details: IssueDetail[] = [];
-  const resolving = { trx, workspaceId, details };
+  const resolving = { trx, workspaceId, details, stills: spec.stills };
   const listed = body.destinations ?? [];
   const { destinations, units } = await resolveDestinations(resolving, providers, listed, {
     ignore: spec.ignoreGroupPicks,
@@ -101,22 +103,30 @@ export async function insertDraft(
   return postId;
 }
 
-export function createRoutes(deps: PostRouteDeps): BoundRoute[] {
+export function createRoutes(deps: DraftRouteDeps): BoundRoute[] {
   return [
-    bindRoute(postCreateRoute, async ({ params, body }, ctx) => {
-      const workspaceId = pathId('workspace', params.workspaceId);
-      const author = authorOf(ctx.principal);
-      const post = await ctx.tenant(async (trx) => {
-        const postId = await insertDraft(trx, deps.providers, {
-          workspaceId,
-          body,
-          columns: { schedule_mode: 'unscheduled', ...author },
-          ignoreGroupPicks: hidesGroups(ctx.principal),
-          authorize: (units) => ctx.authorize('posts:draft', { workspaceId, units }),
-        });
-        return await readPost(trx, workspaceId, postId, ctx.principal);
-      });
-      return { status: 201, body: post };
-    }),
+    bindPreparedRoute(
+      postCreateRoute,
+      async ({ params, body }, ctx) => {
+        const workspaceId = pathId('workspace', params.workspaceId);
+        const author = authorOf(ctx.principal);
+        const stills = await deps.stills.take(ctx, workspaceId, momentsIn(body));
+        return async () => {
+          const post = await ctx.tenant(async (trx) => {
+            const postId = await insertDraft(trx, deps.providers, {
+              workspaceId,
+              body,
+              columns: { schedule_mode: 'unscheduled', ...author },
+              ignoreGroupPicks: hidesGroups(ctx.principal),
+              stills,
+              authorize: (units) => ctx.authorize('posts:draft', { workspaceId, units }),
+            });
+            return await readPost(trx, workspaceId, postId, ctx.principal);
+          });
+          return { status: 201, body: post };
+        };
+      },
+      takesMoments,
+    ),
   ];
 }

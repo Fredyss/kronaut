@@ -512,37 +512,7 @@
       }
     }
   ],
-  "series_next": "Další: {when} ({tz})",
-  "series_stop": "Zastavit sérii",
-  "series_stop_body": "Zastavit tuto sérii? Již vytvořené příspěvky zůstanou, jak jsou.",
-  "series_resume": "Obnovit sérii",
-  "series_state": [
-    {
-      "declarations": ["input state"],
-      "selectors": ["state"],
-      "match": {
-        "state=paused": "Pozastaveno: vlastník série už nemůže plánovat.",
-        "state=ended": "Série skončila.",
-        "state=failed": "Pozastaveno: příspěvek se nepodařilo naplánovat.",
-        "state=*": "Série byla zastavena."
-      }
-    }
-  ],
-  "evergreen_label": "Nadčasový příspěvek",
-  "evergreen_reason": [
-    {
-      "declarations": ["input reason"],
-      "selectors": ["reason"],
-      "match": {
-        "reason=owner_lost": "Vyřazen: jeho vlastník už nemůže plánovat příspěvky.",
-        "reason=*": "Vyřazen: kopii se nepodařilo vytvořit."
-      }
-    }
-  ],
-  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Video se tak vrátí i do tohoto příspěvku.",
   "post_media_damaged": "Uložený soubor obrázku nebo videa v tomto příspěvku je poškozený nebo chybí. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Soubor se tak vrátí i do tohoto příspěvku.",
-  "evergreen_copies": "Poslední kopie",
-  "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Statistiky",
   "analytics_metric": [
     {
@@ -782,5 +752,19 @@
   "warning_links": "Odkazy vedou na:",
   "no_workspace_title": "Nemáte otevřený pracovní prostor",
   "no_workspace_body": "Nejste členem žádného otevřeného prostoru. Pokud vlastníte prostor zavřený za posledních 7 dní, jeho smazání můžete zrušit v nastavení účtu.",
-  "no_workspace_account": "Nastavení účtu"
+  "no_workspace_account": "Nastavení účtu",
+  "cover_title": "Úvodní obrázek",
+  "cover_parts": "Co z něj ukáže {network}:",
+  "cover_part": "Úvodní obrázek oříznutý na {ratio}",
+  "cover_unused": "{network} dostane video bez tohoto úvodního obrázku.",
+  "cover_by_hand": "Tento příspěvek se v síti {network} zveřejní ručně a úvodní obrázek se nastaví tam.",
+  "cover_unavailable": "Tento obrázek nejde zobrazit.",
+  "compose_cover_issue_type": "{channel}: formát úvodního obrázku tam nepřijmou. Použijte JPEG nebo okamžik z videa.",
+  "compose_cover_issue_too_large": "{channel}: úvodní obrázek může mít nejvýš {max}.",
+  "issue_cover_type_unsupported": "Tato síť nepřijímá formát úvodního obrázku.",
+  "issue_cover_too_large": "Soubor úvodního obrázku je pro tuto síť příliš velký.",
+  "issue_cover_after_the_end": "Okamžik pro úvodní obrázek je až za koncem videa. Vyberte jiný.",
+  "issue_cover_unreadable": "Tento okamžik se z videa nepodařilo získat. Vyberte jiný, nebo nahrajte obrázek.",
+  "issue_cover_too_slow": "Získání úvodního obrázku z videa trvalo příliš dlouho. Vyberte jiný okamžik, nebo nahrajte obrázek.",
+  "issue_cover_too_many_moments": "Najednou jste vybrali příliš mnoho různých okamžiků pro úvodní obrázky."
 }

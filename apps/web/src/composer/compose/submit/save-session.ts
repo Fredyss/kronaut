@@ -1,6 +1,8 @@
 import { type Client, type PostsCreateData, postsGet } from '@kronaut/sdk';
 import { type Keyed, keyFor } from '../../../base/api/idempotency.ts';
+import { freshPatience, type Patience, whenFree } from '../../../base/api/when-free.ts';
 import type { Post } from '../../../records/posts/queries.ts';
+import type { DraftBody } from './draft-body.ts';
 import type { UploadCache } from './submit-media.ts';
 
 export interface PendingCreate extends Keyed {
@@ -20,6 +22,7 @@ export interface SaveSession {
   readonly workspaceId: string;
   readonly uploads: UploadCache;
   readonly opened: boolean;
+  patience: Patience;
   readonly keys: Record<Slot, Keyed | null>;
   create: PendingCreate | null;
   savedTags: readonly string[];
@@ -41,6 +44,7 @@ export function openSession(client: Client, workspaceId: string, opened?: Opened
     workspaceId,
     uploads: new Map(),
     opened: opened !== undefined,
+    patience: freshPatience(),
     keys: { update: null, tags: null, unschedule: null, schedule: null },
     create: null,
     savedTags: opened?.post.tags.map((tag) => tag.id) ?? [],
@@ -63,6 +67,20 @@ export async function keyedWrite<T>(
   const result = await call(keyed);
   s.keys[slot] = null;
   return result;
+}
+
+function takesMoment({ items = [], variants = [] }: Partial<DraftBody>): boolean {
+  const all = [...items, ...variants.flatMap((variant) => variant.items)];
+  return all.some(({ media = [] }) => media.some(({ cover }) => cover && 'atMs' in cover));
+}
+
+// The server takes few pictures out of videos at once, so such a save may have to wait for its turn.
+export async function sendDraft<T>(
+  s: SaveSession,
+  body: Partial<DraftBody>,
+  send: () => Promise<T>,
+): Promise<T> {
+  return takesMoment(body) ? await whenFree(s.patience, send) : await send();
 }
 
 export async function refresh(s: SaveSession, post: Post): Promise<Post> {

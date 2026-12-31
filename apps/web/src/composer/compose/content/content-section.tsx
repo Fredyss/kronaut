@@ -17,7 +17,8 @@ import { MainEditor } from './main-editor.tsx';
 import { PinterestSettings } from './pinterest-settings.tsx';
 import { SavedTextMenu } from './saved-text-menu.tsx';
 import { SignatureToggle } from './signature-toggle.tsx';
-import { limitTargets } from './targets.ts';
+import { coverChannels, limitTargets } from './targets.ts';
+import type { LimitTarget } from './text-limits.tsx';
 import type { ContentsState } from './use-contents.ts';
 import { YoutubeSettings } from './youtube/settings.tsx';
 
@@ -89,6 +90,24 @@ function Extras({
   );
 }
 
+interface MediaProps extends Pick<ContentSectionProps, 'workspaceId' | 'state' | 'pending'> {
+  readonly targets: readonly LimitTarget[];
+}
+
+function Media({ workspaceId, state, targets, pending }: MediaProps) {
+  const fileId = useId();
+  if (!state.editing) return null;
+  return (
+    <MediaSection
+      workspaceId={workspaceId}
+      fileId={fileId}
+      media={state.media}
+      coverChannels={coverChannels(state, targets)}
+      pending={pending}
+    />
+  );
+}
+
 export function ContentSection(props: ContentSectionProps) {
   const { workspaceId, state, preset, flagged, pending, limitsId, onIssuesChange } = props;
   const [editor, setEditor] = useState<PostEditorHandle | null>(null);
@@ -96,7 +115,6 @@ export function ContentSection(props: ContentSectionProps) {
   const pick = (text: string) => (focused.current?.current ?? editor)?.insertText(text);
   const idPrefix = useId();
   const editorId = useId();
-  const fileId = useId();
   const panelId = `${idPrefix}-panel`;
   const showTabs = state.tabs.length > 0;
   const { active, editing } = state;
@@ -141,7 +159,7 @@ export function ContentSection(props: ContentSectionProps) {
           <CopyNote state={state} />
           <SignatureToggle state={state} channel={channel} pending={pending} />
         </div>
-        {editing ? <MediaSection fileId={fileId} media={state.media} pending={pending} /> : null}
+        <Media workspaceId={workspaceId} state={state} targets={targets} pending={pending} />
         <Suspense fallback={null}>
           <TextLimits
             targets={targets}

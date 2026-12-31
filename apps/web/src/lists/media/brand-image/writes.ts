@@ -14,7 +14,7 @@ import { useWhileOpen } from '../../../base/api/while-open.ts';
 import type { Says } from '../../../base/api/write-failure.ts';
 import { m as mediaText } from '../../../i18n/media.ts';
 import { previewKey } from '../../../records/brands/style/preview.ts';
-import { libraryKey } from '../queries.ts';
+import { libraryKey } from '../../../records/media/library.ts';
 import type { ImageBody } from './draft.ts';
 
 const PHOTO_SAYS: Says = {

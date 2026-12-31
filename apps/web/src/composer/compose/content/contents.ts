@@ -21,10 +21,21 @@ export interface Reply extends LaterPart {
   readonly id: string;
 }
 
+// The source is kept with the moment, so its picture can be shown before Kronaut has taken it out of the video.
+export type Cover =
+  | { readonly kind: 'image'; readonly image: PickedImage }
+  | { readonly kind: 'moment'; readonly atMs: number; readonly source: string };
+
+export interface PickedVideo {
+  readonly id: string;
+  readonly altText: string;
+  readonly cover?: Cover | null;
+}
+
 export interface Content {
   readonly doc: Doc;
   readonly images: readonly PickedImage[];
-  readonly video: { readonly id: string; readonly altText: string } | null;
+  readonly video: PickedVideo | null;
   readonly replies: readonly Reply[];
   readonly comment: LaterPart | null;
 }
@@ -94,19 +105,35 @@ export function allContents({ base, customized }: Contents): Content[] {
   return [base, ...customized.values()];
 }
 
+function editCover(
+  video: PickedVideo | null,
+  edit: (image: PickedImage) => PickedImage,
+): PickedVideo | null {
+  if (video?.cover?.kind !== 'image') return video;
+  return { ...video, cover: { ...video.cover, image: edit(video.cover.image) } };
+}
+
 export function editImages(
   contents: Contents,
   edit: (image: PickedImage) => PickedImage,
 ): Contents {
-  return editEach(contents, (content) => ({ ...content, images: content.images.map(edit) }));
+  return editEach(contents, (content) => ({
+    ...content,
+    images: content.images.map(edit),
+    video: editCover(content.video, edit),
+  }));
+}
+
+// A moment belongs to the file it was picked from; an image fits any video.
+function withFile({ altText, cover }: PickedVideo, id: string): PickedVideo {
+  return { id, altText, cover: cover?.kind === 'image' ? cover : null };
 }
 
 export function replaceMedia(contents: Contents, id: string, by: string): Contents {
-  const swap = <T extends { readonly id: string }>(medium: T): T =>
-    medium.id === id ? { ...medium, id: by } : medium;
+  const swap = (image: PickedImage) => (image.id === id ? { ...image, id: by } : image);
   return editEach(contents, (content) => ({
     ...content,
     images: content.images.map(swap),
-    video: content.video === null ? null : swap(content.video),
+    video: content.video?.id === id ? withFile(content.video, by) : editCover(content.video, swap),
   }));
 }

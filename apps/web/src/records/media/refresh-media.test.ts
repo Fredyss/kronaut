@@ -1,10 +1,10 @@
 import { createApiClient } from '@kronaut/sdk';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, it } from 'vitest';
-import { libraryLists } from '../../lists/media/queries.ts';
 import { postMediaQuery } from '../posts/post-media.ts';
 import { postKey } from '../posts/queries.ts';
 import { waitingPostsQuery } from '../posts/waiting.ts';
+import { libraryLists } from './library.ts';
 import { refreshMedia } from './refresh-media.ts';
 
 const client = createApiClient({ baseUrl: 'http://kronaut.test' });

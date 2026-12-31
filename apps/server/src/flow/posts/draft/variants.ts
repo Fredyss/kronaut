@@ -1,18 +1,11 @@
-import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { PostRef } from '../../../access/post-access/locks.ts';
 import type { IssueDetail } from '../../../base/http/errors.ts';
 import { holdOriginals } from '../../../records/original-availability/original.ts';
-import type { Resolving } from '../deps.ts';
+import type { Resolving, ResolvingItems } from '../deps.ts';
 import type { PlacedDestination, ResolvedDestination } from './destinations.ts';
-import {
-  ItemsInput,
-  insertItems,
-  type ResolvedItem,
-  type ResolvingItems,
-  resolveItems,
-} from './items.ts';
+import { ItemsInput, insertItems, mediaIn, type ResolvedItem, resolveItems } from './items.ts';
 
 export const VariantsInput = z.array(z.object({ items: ItemsInput })).max(50);
 
@@ -47,20 +40,18 @@ function checkReferences(
 }
 
 // Holds everything the post has and is about to get, in one statement. One for each item would take the media in the
-// order of the text, and two requests with the same videos could wait for each other.
+// order of the text, and two requests with the same videos could wait for each other. The moments' pictures are
+// changed after it: an AI label being set on any video of the draft may be waiting for such a picture.
 export async function resolvingContent(
   resolving: Resolving,
   { items = [], variants = [] }: ContentBody,
   had: ReadonlySet<string>,
 ): Promise<ResolvingItems> {
-  const all = [...items, ...variants.flatMap((variant) => variant.items)];
-  const named = all
-    .flatMap((item) => item.media ?? [])
-    .map(({ mediaId }) => decodePublicId('media', mediaId))
-    .filter((id) => id !== null);
-  const ids = [...new Set([...had, ...named])];
+  const named = mediaIn([...items, ...variants.flatMap((variant) => variant.items)]);
+  const held = await resolving.stills?.hold(resolving.trx);
+  const ids = [...new Set([...had, ...named, ...(held?.pictures ?? [])])];
   const originals = await holdOriginals(resolving.trx, resolving.workspaceId, ids);
-  return { ...resolving, had, originals };
+  return { ...resolving, had, originals, held };
 }
 
 export async function resolveVariants(

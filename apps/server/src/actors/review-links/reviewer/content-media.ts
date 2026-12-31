@@ -1,10 +1,20 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { type CoverUse, CoverUseSchema } from '../../../base/providers/channel-rules.ts';
 import { OriginalSchema } from '../../../records/original-availability/original.ts';
 import type { AssetPreviews } from '../../media/preview.ts';
 
 export const REVIEW_MEDIA_TTL_SECONDS = 600;
+
+const ReviewCoverSchema = z.object({
+  id: z.string(),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  previewUrl: z.url().nullable(),
+  original: OriginalSchema,
+  use: CoverUseSchema,
+});
 
 export const ReviewMediaSchema = z.object({
   id: z.string(),
@@ -18,20 +28,38 @@ export const ReviewMediaSchema = z.object({
     .url()
     .nullable()
     .describe('A video file the page can play, while its original is there; null for an image.'),
+  cover: ReviewCoverSchema.nullable().describe(
+    'The picture people see before they play the video; an approval covers it with the text.',
+  ),
 });
 
 export type ReviewMedia = z.input<typeof ReviewMediaSchema>;
+type StoredCover = Omit<z.input<typeof ReviewCoverSchema>, 'use'>;
+export type StoredMedia = Omit<ReviewMedia, 'cover'> & { readonly cover: StoredCover | null };
+
+export function shownOn(media: readonly StoredMedia[], use: CoverUse): ReviewMedia[] {
+  return media.map(({ cover, ...rest }) => ({
+    ...rest,
+    cover: cover === null ? null : { ...cover, use },
+  }));
+}
+
+function coverOf(id: string | null, found: Awaited<ReturnType<AssetPreviews['find']>>) {
+  if (id === null) return null;
+  const { width = null, height = null, previewUrl = null, original = null } = found.get(id) ?? {};
+  return { id: encodePublicId('media', id), width, height, previewUrl, original };
+}
 
 export async function loadItemMedia(
   trx: TenantDb,
   previews: AssetPreviews,
   workspaceId: string,
   items: readonly { readonly id: string }[],
-): Promise<Map<string, ReviewMedia[]>> {
+): Promise<Map<string, StoredMedia[]>> {
   if (items.length === 0) return new Map();
   const links = await trx
     .selectFrom('item_media')
-    .select(['item_id', 'media_asset_id', 'alt_text'])
+    .select(['item_id', 'media_asset_id', 'alt_text', 'cover_asset_id'])
     .where('workspace_id', '=', workspaceId)
     .where(
       'item_id',
@@ -41,9 +69,11 @@ export async function loadItemMedia(
     .orderBy('position')
     .execute();
   if (links.length === 0) return new Map();
-  const assetIds = [...new Set(links.map((link) => link.media_asset_id))];
+  const assetIds = [
+    ...new Set(links.flatMap((link) => [link.media_asset_id, link.cover_asset_id ?? []].flat())),
+  ];
   const found = await previews.find(trx, workspaceId, assetIds, REVIEW_MEDIA_TTL_SECONDS);
-  const byItem = new Map<string, ReviewMedia[]>();
+  const byItem = new Map<string, StoredMedia[]>();
   for (const link of links) {
     const asset = found.get(link.media_asset_id);
     if (asset === undefined) continue;
@@ -57,6 +87,7 @@ export async function loadItemMedia(
       previewUrl: asset.previewUrl,
       original: asset.original,
       playUrl: asset.playUrl,
+      cover: coverOf(link.cover_asset_id, found),
     });
     byItem.set(link.item_id, list);
   }

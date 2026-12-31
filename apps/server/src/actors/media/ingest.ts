@@ -172,7 +172,8 @@ async function reuseImage(
     .select([...MEDIA_ASSET_COLUMNS, 'ai_locked', 'deleted_at'])
     .where('workspace_id', '=', workspaceId)
     .where('storage_key', '=', key)
-    .forUpdate()
+    // Not FOR UPDATE: a draft that uses the image holds its row, and may be waiting for this key.
+    .forNoKeyUpdate()
     .executeTakeFirstOrThrow();
   const there = existing.deleted_at === null && shownOriginal(existing) === 'stored';
   if (there && !aiGenerated) return toMediaAssetDto(existing);
