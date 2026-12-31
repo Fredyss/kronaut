@@ -346,7 +346,7 @@ Telegram has no server app. Each workspace brings its own bot: an owner or admin
 
 Run the commands in this section from `infra/compose`. The `backup` service starts with the stack and makes an encrypted archive every night, once the [Backup key](#backup-key) is set.
 
-- **Another backup directory:** `init-secrets.sh` prepares only the default, `data/backups`. If you point `KRONAUT_BACKUP_DIR` in `.env` elsewhere, create that directory and give it to the container user: `sudo chown 65532:65532 <directory>`. A path that doesn't exist yet would be created by Docker as root, and every backup would fail with `EACCES`.
+- **Another backup directory:** `init-secrets.sh` prepares only the default, `data/backups`. If you point `KRONAUT_BACKUP_DIR` in `.env` elsewhere, create that directory and give it to the container user: `sudo chown 65532:65532 <directory>`. A path that doesn't exist yet would be created by Docker as root, and every backup would fail with `EACCES`. Give each Kronaut a directory of its own: two that share one remove each other's backups.
 - **Nightly backup:** runs at `KRONAUT_BACKUP_TIME` (default `03:30`) in `KRONAUT_BACKUP_TIMEZONE` (default `UTC`), both set in `.env`. At startup it runs one at once if the newest archive is older than 24 h. It keeps one archive for each of the last 7 days plus one from each of the 4 weeks before them, about a month back, and deletes the rest. The archives hold the database; each photo and video lies once in `data/backups/media-copies/`, encrypted, and goes when no kept archive needs it. Work folders left by an interrupted backup (`.kronaut-export-*`) are removed too. Other files in `data/backups/` are left alone.
 - **Check the last run:**
 
@@ -379,7 +379,13 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then put the backup directory back, with `media-copies/` in it, and, briefly, the identity file, and import. An archive from `kronaut export`, or from before media had a folder of its own, needs no `media-copies/`.
 
-  To try a restore while this or another Kronaut still makes its backups, import from a copy of the backup directory, never from the one in use: a backup of another database doesn't notice the import and could remove photos and videos that it still needs.
+  To try a restore while the original Kronaut keeps running, use another server: a second clone on the same one works on the containers and data of the original. Follow the steps of this section only up to the import:
+
+  - **Import from a copy of the backup directory,** never from the one in use: a backup of another database doesn't notice the import and could remove photos and videos that it still needs. If the restored `.env` names the directory in use, set `KRONAUT_BACKUP_DIR` to the copy first.
+  - **Stop after `kronaut import`.** If it ends without an error and names no missing media files, the backup is good. Leave out the last `docker compose up -d`, because the trial has the same tunnel token and could get some of your visitors. Never run `kronaut release` there, although the import names it as a next step: scheduled posts would go out from both servers.
+  - **Afterwards** delete everything you put on that server. It holds your secrets and a copy of all data.
+
+  The commands:
 
   ```sh
   sudo cp -a /path/to/backups/. ../../data/backups/
