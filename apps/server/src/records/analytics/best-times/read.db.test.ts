@@ -1,5 +1,6 @@
 import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type * as z from 'zod';
@@ -106,6 +107,41 @@ function setProvider(id: string, provider: string) {
   );
 }
 
+// Copies one published post to every hour from 8 to 22 of the last four months, 18:00 with three times the views.
+async function postAllDay(seed: Published) {
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await sql`
+      WITH plan AS MATERIALIZED (
+        SELECT gen_random_uuid() AS post, gen_random_uuid() AS dest, hour,
+               (current_date - back + make_interval(hours => hour)) AT TIME ZONE ${TZ} AS at,
+               CASE hour WHEN 18 THEN 300 ELSE 100 END + (back * 7 + hour) % 11 AS views
+          FROM generate_series(10, 130) back, generate_series(8, 22) hour
+      ), seed AS (
+        SELECT d AS dest, p AS post, r AS pull
+          FROM post_destinations d
+          JOIN posts p ON p.workspace_id = d.workspace_id AND p.id = d.post_id
+          JOIN destination_metric_pulls r ON r.workspace_id = d.workspace_id AND r.destination_id = d.id
+         WHERE d.id = ${seed.destinationId}
+      ), new_posts AS (
+        INSERT INTO posts SELECT c.* FROM plan, seed,
+          jsonb_populate_record(seed.post, jsonb_build_object('id', plan.post)) c
+      ), new_destinations AS (
+        INSERT INTO post_destinations SELECT c.* FROM plan, seed,
+          jsonb_populate_record(seed.dest, jsonb_build_object(
+            'id', plan.dest, 'post_id', plan.post, 'published_at', plan.at, 'remote_id', plan.dest)) c
+      ), new_pulls AS (
+        INSERT INTO destination_metric_pulls SELECT c.* FROM plan, seed,
+          jsonb_populate_record(seed.pull, jsonb_build_object(
+            'destination_id', plan.dest, 'week_read_at', plan.at + interval '169 hours')) c
+      )
+      INSERT INTO post_metric_snapshots
+        (workspace_id, destination_id, metric, value, observed_at, provider, api_version)
+      SELECT ${workspaceId}, dest, 'views', views, at + interval '168 hours', ${REPORTS}, 'v-test' FROM plan
+    `.execute(trx);
+  });
+}
+
 beforeAll(async () => {
   test = await startTestDatabase();
   await startAnalytics(test);
@@ -209,6 +245,16 @@ describe('best times to post', () => {
     }
     await setProvider(own, REPORTS);
     expect(await bestTimes(own)).toMatchObject({ measure: 'engagements', posts: 40, times: [] });
+  });
+
+  it('reaches back three months for a channel with 15 posts a day', async () => {
+    const busy = await insertAccount('busy');
+    await postAllDay(await publishOne('busy', busy));
+    await setProvider(busy, REPORTS);
+    const best = await bestTimes(busy);
+    expect(best?.posts).toBe(1000);
+    expect(best?.times).toContainEqual(expect.objectContaining({ days: 'weekdays', hour: 18 }));
+    expect(best?.times.every(({ hour }) => hour === 18)).toBe(true);
   });
 
   it('is null for YouTube, whose rules forbid new numbers made from its own', async () => {

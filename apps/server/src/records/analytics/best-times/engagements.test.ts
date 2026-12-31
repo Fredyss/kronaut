@@ -26,6 +26,14 @@ describe('engagementsOf', () => {
     expect(sums(of(38, FULL), of(1, unshared))).toEqual([15]);
   });
 
+  it('leaves out a post that hides its likes instead of the likes of all', () => {
+    expect(sums(of(99, { likes: 200, comments: 3 }), of(1, { comments: 3 }))).toEqual([203, null]);
+  });
+
+  it('leaves out the likes once half of the posts hide them', () => {
+    expect(sums(of(5, { likes: 200, comments: 3 }), of(5, { comments: 3 }))).toEqual([3]);
+  });
+
   it('is empty when no metric is reported by all', () => {
     expect(sums(of(3, { likes: 1 }), of(3, { comments: 1 }))).toEqual([null]);
   });

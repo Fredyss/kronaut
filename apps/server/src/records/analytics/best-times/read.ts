@@ -56,7 +56,8 @@ function settledPosts(trx: TenantDb, request: BestTimesRequest) {
     .where('d.published_at', '>=', ago(24 * DAYS_BACK + SETTLED_HOURS))
     .where('d.published_at', '<=', ago(SETTLED_HOURS))
     .where('p.deleted_at', 'is', null)
-    .orderBy('d.published_at', 'desc')
+    // A steady draw over the whole time: the newest posts of a busy channel would not reach back three months, and every second one could be the same hours every day.
+    .orderBy(sql`md5(d.id::text)`)
     .limit(MOST_POSTS);
   return scope === null ? query : query.where(visibleIn(scope));
 }

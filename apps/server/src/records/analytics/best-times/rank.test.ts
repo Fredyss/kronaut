@@ -123,6 +123,15 @@ describe('rankTimes', () => {
     expect(rank(posts).times).toMatchObject([{ hour: 18, ratio: views / 100 }]);
   });
 
+  it('finds the hour that nearly all posts of one type go out at', () => {
+    const of = (type: string, hour: number, weeks: number, views: number) =>
+      weekly({ weeks, hour, type, days: WORKDAYS, views: hour === 18 ? views * 1.5 : views });
+    const reels = [18, 18, 18, 18].flatMap((hour) => of('reel', hour, 24, 1000));
+    const images = [8, 9, 10, 11].flatMap((hour) => of('image', hour, 24, 100));
+    const few = [...of('reel', 9, 12, 1000), ...of('image', 18, 12, 100)];
+    expect(rank(reels, images, few).times).toMatchObject([{ hour: 18, ratio: 1.5 }]);
+  });
+
   it('says how many times as much small numbers are', () => {
     const daily = (hour: number, engagements: number) =>
       weekly({ weeks: 20, hour, engagements }).map((post) => ({ ...post, engagements }));

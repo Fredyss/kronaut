@@ -85,28 +85,24 @@ function explained(posts: readonly DatedPost[]): Column[] {
 
 const mean = (values: Column) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
-// The lead over all other posts of the same types on weekdays, or at weekends, with nothing else taken out. An hour used only on days that have one other, weak hour looks good beside that one alone.
+// The lead over the other posts of the same type on weekdays, or at weekends, with nothing else taken out. An hour used only on days that have one other, weak hour looks good beside that one alone.
 export function plainLead(posts: readonly DatedPost[], atTime: readonly boolean[]): number {
   const weekend = (posts[atTime.indexOf(true)]?.dayOfWeek ?? 0) > 5;
   const near = posts
-    .map(({ type, value, dayOfWeek }, index) => ({
-      ...{ type, value: Math.log1p(value), own: atTime[index] === true },
-      weekend: dayOfWeek > 5,
-    }))
-    .filter((post) => post.weekend === weekend);
-  const usual = new Map(
-    [...Map.groupBy(near, ({ type }) => type)].map(([type, posted]) => [
-      type,
-      mean(posted.map(({ value }) => value)),
-    ]),
-  );
-  const over = (own: boolean) =>
-    mean(
-      near
-        .filter((post) => post.own === own)
-        .map(({ type, value }) => value - (usual.get(type) ?? 0)),
-    );
-  return Math.exp(over(true) - over(false));
+    .map((post, index) => ({ ...post, own: atTime[index] === true }))
+    .filter(({ dayOfWeek }) => dayOfWeek > 5 === weekend);
+  const byType = [...Map.groupBy(near, ({ type }) => type).values()].flatMap((ofType) => {
+    const logs = (own: boolean) =>
+      ofType.filter((post) => post.own === own).map(({ value }) => Math.log1p(value));
+    const [own, others] = [logs(true), logs(false)];
+    if (own.length === 0 || others.length === 0) return [];
+    // A type says as much as its smaller side allows.
+    const weight = (own.length * others.length) / ofType.length;
+    return [{ weight, lead: weight * (mean(own) - mean(others)) }];
+  });
+  const weights = byType.reduce((sum, { weight }) => sum + weight, 0);
+  if (weights === 0) return 1;
+  return Math.exp(byType.reduce((sum, { lead }) => sum + lead, 0) / weights);
 }
 
 // A post that flopped or took off counts only as a clearly weak or strong one.
