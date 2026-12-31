@@ -6,7 +6,7 @@ import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { failureClass } from '../../base/api/write-failure.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { handFocusOn } from './hand-focus-on.ts';
+import { handFocusOn } from '../../base/ui/hand-focus-on.ts';
 import { usable } from './original.ts';
 import { refreshMedia } from './refresh-media.ts';
 import { saveFromMedia } from './save-from-media.ts';

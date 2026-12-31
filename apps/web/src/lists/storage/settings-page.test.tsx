@@ -171,7 +171,7 @@ describe('turning the deleting on', () => {
     await typeDays('7');
     await press('Turn on');
     await screen.findByText('Video files are now deleted 7 days after publishing');
-    expect(server.bodies).toEqual([{ clearAfterDays: 7 }]);
+    expect(server.bodies).toEqual([{ clearAfterDays: 7, expectedDays: null }]);
     await noDialog();
     expect(document.activeElement).toBe(screen.getByRole('switch'));
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
@@ -270,7 +270,7 @@ describe('while deleting is on', () => {
     save().focus();
     fireEvent.click(save());
     await screen.findByText('Video files are now deleted 1 day after publishing');
-    expect(server.bodies).toEqual([{ clearAfterDays: 1 }]);
+    expect(server.bodies).toEqual([{ clearAfterDays: 1, expectedDays: 14 }]);
     await waitFor(() => expect(save().getAttribute('aria-disabled')).toBe('true'));
     expect(document.activeElement).toBe(save());
   });
@@ -308,7 +308,7 @@ describe('while deleting is on', () => {
 
   it('shows the days someone else has set meanwhile', async () => {
     const { server, queryClient } = show(ON);
-    await typeDays('1');
+    await card('After publishing');
     server.clearing = { ...ON, clearAfterDays: 90 };
     await queryClient.invalidateQueries({ queryKey: ['media', 'ws_1'] });
     await waitFor(() => expect(screen.getByRole('spinbutton')).toHaveProperty('value', '90'));

@@ -18,6 +18,7 @@ import {
   HELD_MAX,
 } from './overview.ts';
 
+const Days = z.number().int().min(1).max(DAYS_MAX).nullable();
 const PATH = '/v1/workspaces/:workspaceId/media-clearing';
 const WorkspaceParams = z.object({ workspaceId: z.string() });
 const REAUTH = 'Needs a password confirmed within the last 10 minutes (403 reauth_required)';
@@ -42,11 +43,11 @@ const clearingUpdateRoute = defineRoute({
   auth: 'session',
   action: 'settings:write',
   params: WorkspaceParams,
-  body: z.strictObject({ clearAfterDays: z.number().int().min(1).max(DAYS_MAX).nullable() }),
+  body: z.strictObject({ clearAfterDays: Days, expectedDays: Days.optional() }),
   response: ClearingSettingsSchema,
   idempotency: true,
   summary: 'Change whether published videos are deleted',
-  description: `From 1 to ${DAYS_MAX} days after everything that uses a video is published, its file is deleted for good; the thumbnail, the posts and their links stay. null turns this off. Turning it on starts every wait from the beginning, and after any change nothing is deleted for 24 hours. ${REAUTH}, unless the request only turns it off. Owners and admins only.`,
+  description: `From 1 to ${DAYS_MAX} days after everything that uses a video is published, its file is deleted for good; the thumbnail, the posts and their links stay. null turns this off. Turning it on starts every wait from the beginning, and after any change nothing is deleted for 24 hours. expectedDays is the clearAfterDays that the caller read: when it is a different one by now, and not already the wanted one, nothing changes and the answer is 409 version_conflict. ${REAUTH}, unless the request only turns it off. Owners and admins only.`,
   tags: ['media'],
 });
 
@@ -81,18 +82,19 @@ export function clearingRoutes(): BoundRoute[] {
       ctx.authorize('settings:write', { workspaceId });
       return { body: await ctx.tenant((trx) => clearingOverview(trx, workspaceId)) };
     }),
-    bindRoute(clearingUpdateRoute, async ({ params, body: { clearAfterDays } }, ctx) => {
+    bindRoute(clearingUpdateRoute, async ({ params, body }, ctx) => {
+      const { clearAfterDays, expectedDays } = body;
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
       if (clearAfterDays !== null) requireRecentReauth(ctx);
-      const body = await ctx.tenant(async (trx) => {
-        if (await changeDays(trx, workspaceId, clearAfterDays)) {
+      const settings = await ctx.tenant(async (trx) => {
+        if (await changeDays(trx, workspaceId, clearAfterDays, expectedDays)) {
           const args = { clear_after_days: clearAfterDays };
           await audit(trx, ctx, workspaceId, { action: 'media_clearing.updated', args });
         }
         return await clearingSettings(trx, workspaceId);
       });
-      return { body };
+      return { body: settings };
     }),
     bindRoute(clearingConfirmRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);

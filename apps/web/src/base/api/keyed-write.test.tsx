@@ -149,3 +149,34 @@ describe('failures', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: LIST });
   });
 });
+
+describe('when the server finishes after the connection is gone', () => {
+  afterEach(() => void vi.useRealTimers());
+
+  async function readsAfter(reply: () => Response, kind: WriteKind = 'set') {
+    vi.useFakeTimers();
+    const { result, invalidate } = mount({ kind }, [reply]);
+    await act(() => result.current.mutateAsync('txt_1').catch(() => undefined));
+    const counts = [invalidate.mock.calls.length];
+    for (const wait of [2999, 1, 11_999, 1, 60_000]) {
+      await act(() => vi.advanceTimersByTimeAsync(wait));
+      counts.push(invalidate.mock.calls.length);
+    }
+    return counts;
+  }
+
+  it('reads the list again 3 and 15 seconds after a lost answer', async () => {
+    expect(await readsAfter(lost)).toEqual([1, 1, 2, 2, 3, 3]);
+  });
+
+  it('reads it only once for a write that may stand beside a form', async () => {
+    expect(await readsAfter(lost, 'replace')).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+
+  it.each([
+    ['a success', ok],
+    ['a refusal', answer('not_found', 404)],
+  ])('reads it only once after %s', async (_name, reply) => {
+    expect(await readsAfter(reply)).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+});

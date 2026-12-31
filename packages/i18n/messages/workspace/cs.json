@@ -159,6 +159,7 @@
       }
     }
   ],
+  "storage_changed": "Toto nastavení se mezitím změnilo, proto se nic neuložilo. Zkontrolujte ho a zkuste to znovu.",
   "storage_off_done": "Soubory videí se už nemažou",
   "storage_password": "Ke smazání souborů videí je potřeba zadat heslo.",
   "storage_restored_title": "Mazání je po obnovení ze zálohy pozastavené",

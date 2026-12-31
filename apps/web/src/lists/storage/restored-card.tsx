@@ -1,15 +1,14 @@
-import { focusNeighbour, SettingsCard } from '@kronaut/ui';
-import { useRef } from 'react';
+import { SettingsCard } from '@kronaut/ui';
+import { handFocusOn } from '../../base/ui/hand-focus-on.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { StepUpButton } from '../../records/auth/step-up-button.tsx';
 import { useConfirmClearing } from './clearing.ts';
 
 export function RestoredCard({ workspaceId }: { readonly workspaceId: string }) {
-  const row = useRef<HTMLDivElement>(null);
-  const confirm = useConfirmClearing(workspaceId, () => focusNeighbour(row.current));
+  const confirm = useConfirmClearing(workspaceId);
   const label = workspaceText.storage_restored_confirm();
   return (
-    <div ref={row}>
+    <div ref={handFocusOn}>
       <SettingsCard
         title={workspaceText.storage_restored_title()}
         footer={

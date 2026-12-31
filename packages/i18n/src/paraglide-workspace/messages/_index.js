@@ -3,6 +3,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
 /** @typedef {{}} Storage_Amount_NoneInputs */
+/** @typedef {{}} Storage_ChangedInputs */
 /** @typedef {{}} Storage_ClearableInputs */
 /** @typedef {{}} Storage_Clearable_HintInputs */
 /** @typedef {{}} Storage_Clearing_HintInputs */
@@ -140,6 +141,21 @@ export const storage_amount_none = /** @type {((inputs?: Storage_Amount_NoneInpu
 	if (locale === "sk") return __sk.storage_amount_none(inputs)
 	if (locale === "cs") return __cs.storage_amount_none(inputs)
 	return __en.storage_amount_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This setting was changed in the meantime, so nothing was saved. Check it and try again." |
+*
+* @param {Storage_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_changed = /** @type {((inputs?: Storage_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_changed(inputs)
+	if (locale === "cs") return __cs.storage_changed(inputs)
+	return __en.storage_changed(inputs)
 });
 /**
 * | output |

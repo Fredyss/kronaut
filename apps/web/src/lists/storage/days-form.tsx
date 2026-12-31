@@ -1,5 +1,6 @@
 import { Button, TextField } from '@kronaut/ui';
 import { useId, useState } from 'react';
+import { handFocusOn } from '../../base/ui/hand-focus-on.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { useShownAmount } from './amount.ts';
 import { type Amount, DAYS_MAX, daysOf } from './clearing.ts';
@@ -17,13 +18,14 @@ export function DaysForm(props: DaysFormProps) {
   const { days, waiting, publishingPaused, pending, onSave } = props;
   const [saved, setSaved] = useState(days);
   const [typed, setTyped] = useState(String(days));
+  const [edited, setEdited] = useState(false);
   const [tried, setTried] = useState(false);
   const shown = useShownAmount();
   const fewerId = useId();
-  // Saved here or by someone else. The form stays, so the focus stays in it.
+  // Saved here or by someone else. The form stays, so the focus stays in it, and so does what was typed since.
   if (saved !== days) {
     setSaved(days);
-    setTyped(String(days));
+    if (!edited) setTyped(String(days));
     setTried(false);
   }
   const next = daysOf(typed);
@@ -38,12 +40,15 @@ export function DaysForm(props: DaysFormProps) {
   ];
   return (
     <form
+      ref={handFocusOn}
       noValidate
       className="flex flex-col items-start gap-3 px-6 py-4"
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
-        if (next !== null && !idle) onSave(next);
+        if (next === null || idle) return;
+        setEdited(false);
+        onSave(next);
       }}
     >
       <TextField
@@ -58,7 +63,10 @@ export function DaysForm(props: DaysFormProps) {
           tried && next === null ? workspaceText.storage_days_wrong({ max: DAYS_MAX }) : undefined
         }
         value={typed}
-        onValueChange={setTyped}
+        onValueChange={(value) => {
+          setTyped(value);
+          setEdited(true);
+        }}
       />
       <p id={fewerId} role="status" className="font-medium text-sm empty:hidden">
         {fewer ? fewerText(shown(waiting)) : null}

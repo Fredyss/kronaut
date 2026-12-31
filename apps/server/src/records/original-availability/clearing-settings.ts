@@ -1,5 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { HttpError } from '../../base/http/errors.ts';
 import { prolongWaits, restartWaits } from './wait.ts';
 
 export interface ClearingSettings {
@@ -40,10 +41,12 @@ const settingsRow = (trx: TenantDb, workspaceId: string) =>
   trx.updateTable('workspace_media_settings').where('workspace_id', '=', workspaceId);
 
 // False when nothing changed. Turning clearing on starts every wait again, and any change holds it back for 24 hours.
+// Refused when the days aren't the expected ones any more: whoever asks has decided on something else.
 export async function changeDays(
   trx: TenantDb,
   workspaceId: string,
   days: number | null,
+  expected?: number | null,
 ): Promise<boolean> {
   await trx
     .insertInto('workspace_media_settings')
@@ -53,6 +56,9 @@ export async function changeDays(
   const before = await lockSettings(trx, workspaceId, 'change');
   if (before === undefined) throw new Error('the clearing settings lost their row');
   if (before.clear_after_days === days) return false;
+  if (expected !== undefined && before.clear_after_days !== expected) {
+    throw new HttpError('version_conflict', 'The setting was changed by someone else.');
+  }
   if (before.clear_after_days === null) await restartWaits(trx, workspaceId);
   await settingsRow(trx, workspaceId)
     .set({ clear_after_days: days, changed_at: sql<Date>`now()` })

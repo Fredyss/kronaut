@@ -2,9 +2,9 @@ import type { MediaGetResponse } from '@kronaut/sdk';
 import { Button, cn } from '@kronaut/ui';
 import { useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
-import { useOnePress } from '../../base/ui/one-press.ts';
+import { handFocusOn } from '../../base/ui/hand-focus-on.ts';
+import { ignoreHeldEnter, useOnePress } from '../../base/ui/one-press.ts';
 import { useClearingDay } from './clearing-day.ts';
-import { handFocusOn } from './hand-focus-on.ts';
 import { useKeep } from './keep-writes.ts';
 import { usable } from './original.ts';
 
@@ -70,6 +70,7 @@ export function KeepButton(props: KeepButtonProps) {
       aria-describedby={describedBy}
       aria-disabled={busy}
       className={cn('aria-disabled:opacity-50', className)}
+      onKeyDown={ignoreHeldEnter}
       onClick={() =>
         press(() => {
           setUsed(true);
