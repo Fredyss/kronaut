@@ -65,9 +65,10 @@ function changed(
 // A network can leave out a metric it gave before, for example when its insights fail; that read doesn't hold the post's numbers at that age.
 function complete(
   row: DueRow,
-  metrics: PostMetrics,
+  { metrics, again }: Extract<PostRead, { kind: 'metrics' }>,
   latest: ReadonlyMap<string, number | null>,
 ): boolean {
+  if (again === true) return false;
   return POST_METRICS.every(
     (metric) =>
       metrics[metric] !== undefined || !latest.has(snapshotKey(row.destinationId, metric)),
@@ -83,16 +84,16 @@ async function writeSnapshots(
   const ids = rows.map((row) => row.destinationId);
   const latest = await latestSnapshots(trx, workspaceId, ids);
   const reads = [...results].flatMap(([row, read]) =>
-    read.kind === 'metrics' ? [{ row, metrics: read.metrics }] : [],
+    read.kind === 'metrics' ? [{ row, read }] : [],
   );
   const now = run.deps.now();
-  const snapshots = reads.flatMap(({ row, metrics }) => changed(row, metrics, latest));
+  const snapshots = reads.flatMap(({ row, read }) => changed(row, read.metrics, latest));
   run.counts.snapshots += await insertSnapshots(trx, workspaceId, snapshots, {
     provider: manifest.id,
     apiVersion,
     observedAt: toDate(now),
   });
-  const whole = reads.filter(({ row, metrics }) => complete(row, metrics, latest));
+  const whole = reads.filter(({ row, read }) => complete(row, read, latest));
   await markWeekRead(
     trx,
     { workspaceId, now },

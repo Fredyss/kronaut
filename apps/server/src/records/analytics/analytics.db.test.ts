@@ -18,6 +18,7 @@ import {
   followerCalls,
   followerFailures,
   hoursAfter,
+  incomplete,
   lapseDuringRead,
   lastPublished,
   postTypesSeen,
@@ -121,6 +122,19 @@ describe('analytics pulls', () => {
       attempts: 0,
       next_pull_at: new Date(late.publishedAt.add({ hours: 168 }).epochMilliseconds),
     });
+  });
+
+  it('marks no first week for a read that lacks a part, only the try that brings it', async () => {
+    const target = await publishOne('week-lacking');
+    replies.set(target.remoteId, { likes: 3 });
+    incomplete.add(target.remoteId);
+    await pullAt(hoursAfter(target, 168));
+    expect(await snapshotsOf(target)).toHaveLength(1);
+    expect(await weekReadOf(target)).toBeNull();
+    incomplete.delete(target.remoteId);
+    const read = hoursAfter(target, 169);
+    await pullAt(read);
+    expect(await weekReadOf(target)).toEqual(new Date(read.epochMilliseconds));
   });
 
   it('marks the read after the first week, also when it finds the same numbers', async () => {
