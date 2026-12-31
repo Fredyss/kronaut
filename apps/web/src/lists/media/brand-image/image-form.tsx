@@ -1,3 +1,4 @@
+import type { BrandImagesMakeResponse } from '@kronaut/sdk';
 import { Button } from '@kronaut/ui';
 import { type FormEvent, useState } from 'react';
 import { refusedText } from '../../../base/api/write-failure.ts';
@@ -32,7 +33,7 @@ interface ImageFormProps {
   readonly catalogue: Catalogue;
   readonly note: Note | null;
   readonly setupOf: (draft: ImageDraft) => Setup | null;
-  onMade(mediaId: string): void;
+  onMade(made: BrandImagesMakeResponse): void;
   onCancel(): void;
 }
 

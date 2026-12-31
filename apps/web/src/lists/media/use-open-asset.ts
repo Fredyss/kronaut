@@ -1,19 +1,22 @@
-import type { MediaGetResponse } from '@kronaut/sdk';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
-import { assetQuery, type LibraryAsset, usageQuery } from './queries.ts';
+import {
+  assetQuery,
+  type LibraryAsset,
+  type OpenAsset,
+  type OwnAsset,
+  usageQuery,
+} from './queries.ts';
 
 const USAGE_READ_AT_MOST = 50;
 
-type Opened = Pick<LibraryAsset, 'id' | 'brandImage'>;
-
-function leftLibrary(asset: MediaGetResponse | undefined): boolean {
-  return asset !== undefined && (asset.state === 'rejected' || asset.duplicateOf !== null);
+function leftLibrary(asset: OwnAsset | undefined): boolean {
+  return asset?.state === 'rejected' || (asset?.duplicateOf ?? null) !== null;
 }
 
-function countOf(posts: readonly unknown[] | undefined, last: number | undefined) {
+function countOf(posts: readonly unknown[] | undefined, last: number | null): number | null {
   if (posts === undefined) return last;
   return posts.length < USAGE_READ_AT_MOST ? posts.length : Math.max(posts.length, last ?? 0);
 }
@@ -32,18 +35,12 @@ function useUnlisted(workspaceId: string, id: string | null) {
 }
 
 export function useOpenAsset(workspaceId: string, items: readonly LibraryAsset[] | undefined) {
-  const [opened, setOpened] = useState<Opened | null>(null);
-  const [seen, setSeen] = useState<LibraryAsset | null>(null);
+  const [opened, setOpened] = useState<OpenAsset | null>(null);
   const listed = items?.find((item) => item.id === opened?.id) ?? null;
-  if (listed !== null && listed !== seen) setSeen(listed);
+  if (listed !== null && listed !== opened) setOpened(listed);
   const unlisted = useUnlisted(workspaceId, listed === null ? (opened?.id ?? null) : null);
   if (unlisted.gone) setOpened(null);
-  const last = opened !== null && seen?.id === opened.id ? seen : null;
-  const asset = unlisted.asset ?? last;
-  const usageCount = countOf(unlisted.posts, last?.usageCount);
-  const alone =
-    opened === null || asset === null || usageCount === undefined
-      ? null
-      : { ...asset, usageCount, brandImage: opened.brandImage };
-  return { open: listed ?? alone, setOpened };
+  if (listed !== null || opened === null) return { open: listed, setOpened };
+  const usageCount = countOf(unlisted.posts, opened.usageCount);
+  return { open: { ...opened, ...unlisted.asset, usageCount }, setOpened };
 }

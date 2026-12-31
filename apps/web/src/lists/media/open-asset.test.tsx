@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { focusManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 import { mountMedia, open, PHOTO, type } from './brand-image/testing.tsx';
 
@@ -35,10 +35,17 @@ function post(at: number) {
   };
 }
 
+// What a read of one asset answers has no usage and no brand image mark.
+function alone(changes: object) {
+  const { usageCount: _, brandImage: __, ...asset } = { ...PHOTO, ...changes };
+  return Response.json({ ...asset, playUrl: null });
+}
+
 async function typeInPanel() {
   const server = {
     items: [PHOTO],
-    own: (): Response | Promise<Response> => Response.json(PHOTO),
+    own: (): Response | Promise<Response> => alone({}),
+    onSave: () => {},
     posts: 0,
     ownReads: 0,
     listReads: 0,
@@ -47,7 +54,8 @@ async function typeInPanel() {
     gets: {
       '/media': () => {
         server.listReads += 1;
-        return Response.json({ items: server.items, nextCursor: null });
+        const page = Response.json({ items: server.items, nextCursor: null });
+        return new Promise((resolve) => setTimeout(() => resolve(page), 5));
       },
       '/media/media_photo/usage': () =>
         Response.json({ items: Array.from({ length: server.posts }, (_, at) => post(at)) }),
@@ -62,9 +70,10 @@ async function typeInPanel() {
     },
     answers: {
       '/media/media_photo': () => {
-        const saved = { ...PHOTO, altText: 'At night' };
-        server.own = () => Response.json(saved);
-        return Response.json(saved);
+        const saved = () => alone({ altText: 'At night' });
+        server.own = saved;
+        server.onSave();
+        return saved();
       },
     },
   });
@@ -86,6 +95,15 @@ async function comeBack(server: { readonly listReads: number }) {
 }
 
 const altText = () => screen.queryByRole('textbox', { name: 'Alt text' });
+
+async function makeUnlisted(gets: Record<string, () => Response>) {
+  mountMedia({
+    gets: { '/media': () => Response.json({ items: [NEWER], nextCursor: 'media_newer' }), ...gets },
+  });
+  const dialog = await open();
+  await type(dialog, 'Headline', 'Any');
+  fireEvent.click(dialog.getByRole('button', { name: 'Add to library' }));
+}
 
 describe('the open panel of the media library', () => {
   it('asks for its asset alone only once the list no longer has it', async () => {
@@ -114,12 +132,62 @@ describe('the open panel of the media library', () => {
     let answer = () => {};
     server.own = () =>
       new Promise((resolve) => {
-        answer = () => resolve(Response.json(PHOTO));
+        answer = () => resolve(alone({}));
       });
     await comeBack(server);
     fireEvent.click(screen.getByRole('button', { name: 'Save alt text' }));
     await waitFor(() => expect(server.ownReads).toBe(2));
     answer();
+    await screen.findByRole('link', { name: 'Create post with this image' });
+    expect(alt).toHaveProperty('value', 'At night');
+  });
+
+  it('shows a save whose own read of the list leaves its asset out', async () => {
+    const { server, alt } = await typeInPanel();
+    server.onSave = () => {
+      server.items = [NEWER];
+      server.own = () => new Promise(() => {});
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'Save alt text' }));
+    await waitFor(() => expect(server.ownReads).toBe(1));
+    await screen.findByRole('link', { name: 'Create post with this image' });
+    expect(alt).toHaveProperty('value', 'At night');
+  });
+
+  it('shows a removed AI label when the next read of the list leaves its asset out', async () => {
+    let items = [{ ...PHOTO, aiGenerated: true }];
+    const own = vi.fn(() => refused(403, 'forbidden'));
+    mountMedia({
+      gets: {
+        '/media': () => {
+          const page = Response.json({ items, nextCursor: null });
+          return new Promise((resolve) => setTimeout(() => resolve(page), 5));
+        },
+        '/media/media_photo': own,
+      },
+      answers: {
+        '/media/media_photo/ai-generated': () => {
+          items = [NEWER];
+          return alone({ aiGenerated: false });
+        },
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', TILE));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove AI label' }));
+    await waitFor(() => expect(own).toHaveBeenCalled());
+    expect(altText()).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove AI label' })).toBeNull();
+  });
+
+  it('shows a save while its asset cannot be read', async () => {
+    const { server, alt } = await typeInPanel();
+    server.items = [NEWER];
+    server.own = () => refused(403, 'forbidden');
+    server.onSave = () => {
+      server.own = () => refused(403, 'forbidden');
+    };
+    await comeBack(server);
+    fireEvent.click(screen.getByRole('button', { name: 'Save alt text' }));
     await screen.findByRole('link', { name: 'Create post with this image' });
     expect(alt).toHaveProperty('value', 'At night');
   });
@@ -149,20 +217,32 @@ describe('the open panel of the media library', () => {
   });
 
   it('opens at once for a made image that is on a later page', async () => {
-    mountMedia({
-      gets: {
-        '/media': () => Response.json({ items: [NEWER], nextCursor: 'media_newer' }),
-        '/media/media_new': () => Response.json({ ...PHOTO, id: 'media_new', altText: 'Made' }),
-      },
+    await makeUnlisted({
+      '/media/media_new': () => alone({ id: 'media_new', altText: 'Made' }),
     });
-    const dialog = await open();
-    await type(dialog, 'Headline', 'Any');
-    fireEvent.click(dialog.getByRole('button', { name: 'Add to library' }));
+    await waitFor(() => expect(altText()).toHaveProperty('value', 'Made'));
+    expect(screen.getByRole('button', { name: 'Make again with a change' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveProperty('disabled', false);
+  });
+
+  it('opens for a made image that cannot be read', async () => {
+    const down = vi.fn(() => refused(403, 'forbidden'));
+    await makeUnlisted({ '/media/media_new': down });
+    await waitFor(() => expect(down).toHaveBeenCalled());
     expect(await screen.findByRole('textbox', { name: 'Alt text' })).toHaveProperty(
       'value',
-      'Made',
+      'New words.',
     );
-    expect(screen.getByRole('button', { name: 'Make again with a change' })).toBeDefined();
+  });
+
+  it('offers no deletion while the posts of a made image cannot be read', async () => {
+    await makeUnlisted({
+      '/media/media_new': () => alone({ id: 'media_new', altText: 'Made' }),
+      '/media/media_new/usage': () => refused(403, 'forbidden'),
+    });
+    await waitFor(() => expect(altText()).toHaveProperty('value', 'Made'));
+    await screen.findByText('Something went wrong. Try again.');
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
   });
 
   it('stays when its asset cannot be read', async () => {
@@ -186,15 +266,15 @@ describe('the open panel of the media library', () => {
     expect(alt).toHaveProperty('value', byOther.altText);
     fireEvent.change(alt, { target: { value: PHOTO.altText } });
     server.items = [NEWER];
-    server.own = () => Response.json(byOther);
+    server.own = () => alone(byOther);
     await comeBack(server);
     expect(alt).toHaveProperty('value', PHOTO.altText);
   });
 
   it.each([
     ['was deleted', () => refused(404, 'not_found')],
-    ['was rejected', () => Response.json({ ...PHOTO, state: 'rejected' })],
-    ['is a duplicate', () => Response.json({ ...PHOTO, duplicateOf: NEWER.id })],
+    ['was rejected', () => alone({ state: 'rejected' })],
+    ['is a duplicate', () => alone({ duplicateOf: NEWER.id })],
   ])('closes for good when its asset %s', async (_, own) => {
     const { server } = await typeInPanel();
     server.items = [NEWER];

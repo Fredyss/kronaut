@@ -101,10 +101,11 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
       ) : null}
       {open === null ? null : (
         <AssetPanel
+          key={open.id}
           workspaceId={workspaceId}
           asset={open}
           canDraft={canMake}
-          onClose={() => setOpened(null)}
+          onClose={() => setOpened((now) => (now?.id === open.id ? null : now))}
           onMakeAgain={
             canMake && open.brandImage
               ? () => {
@@ -120,10 +121,10 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
           <MakeDialog
             workspaceId={workspaceId}
             basedOn={making.basedOn}
-            onMade={(mediaId) => {
+            onMade={(made) => {
               setMaking(null);
               if (kind === 'video') setKind(null);
-              setOpened({ id: mediaId, brandImage: true });
+              setOpened({ ...made, brandImage: true, previewUrl: null, usageCount: null });
             }}
             onClose={() => setMaking(null)}
           />

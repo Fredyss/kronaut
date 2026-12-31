@@ -5,7 +5,15 @@ import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as mediaText } from '../../i18n/media.ts';
-import { clearAiLabel, deleteAsset, libraryKey, saveAltText } from './queries.ts';
+import {
+  clearAiLabel,
+  deleteAsset,
+  libraryKey,
+  libraryLists,
+  putSaved,
+  type SavedFields,
+  saveAltText,
+} from './queries.ts';
 
 function failure(error: unknown): string | null {
   if (errorStatus(error) === 401) return null;
@@ -20,11 +28,12 @@ export function useAssetActions(workspaceId: string, mediaId: string, onDeleted:
   const altKey = useWriteKey('replace');
   const clearKey = useWriteKey('replace');
   const removeKey = useWriteKey('delete');
-  const refresh = async () => {
-    const queryKey = libraryKey(workspaceId);
-    // A first read that began before the change is not begun again by the invalidation, and would bring the old state.
-    await queryClient.cancelQueries({ queryKey });
-    await queryClient.invalidateQueries({ queryKey });
+  const refresh = async (saved?: SavedFields) => {
+    // The invalidation leaves a first read of a list running, and one that began before the change would bring the old state.
+    await queryClient.cancelQueries({ queryKey: libraryLists(workspaceId) });
+    // The next read of the list can leave the asset out, and the panel goes on with what it showed last.
+    if (saved !== undefined) putSaved(queryClient, ref, saved);
+    await queryClient.invalidateQueries({ queryKey: libraryKey(workspaceId) });
   };
   const onError = (error: unknown) => {
     const text = failure(error);
@@ -43,7 +52,7 @@ export function useAssetActions(workspaceId: string, mediaId: string, onDeleted:
       altKey.failed(error);
       onError(error);
     },
-    onSettled: refresh,
+    onSettled: (saved) => refresh(saved && { altText: saved.altText }),
   });
   const clearAi = useMutation({
     mutationFn: () => clearAiLabel(ref, clearKey),
@@ -55,7 +64,7 @@ export function useAssetActions(workspaceId: string, mediaId: string, onDeleted:
       clearKey.failed(error);
       if (errorCode(error) !== 'conflict') onError(error);
     },
-    onSettled: refresh,
+    onSettled: (saved) => refresh(saved && { aiGenerated: saved.aiGenerated }),
   });
   const remove = useMutation({
     mutationFn: () => deleteAsset(ref, removeKey),
@@ -68,7 +77,7 @@ export function useAssetActions(workspaceId: string, mediaId: string, onDeleted:
       removeKey.failed(error);
       onError(error);
     },
-    onSettled: refresh,
+    onSettled: () => refresh(),
   });
   return { alt, savingAlt, clearAi, remove };
 }
