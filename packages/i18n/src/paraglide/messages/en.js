@@ -9,44 +9,17 @@
 /** @typedef {{}} Analytics_TitleInputs */
 /** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
-/** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
-/** @typedef {{}} Approval_Changed_AfterInputs */
-/** @typedef {{}} Approval_Changes_RequestedInputs */
-/** @typedef {{}} Approval_Error_ClosedInputs */
 /** @typedef {{}} Approval_Error_WaitingInputs */
-/** @typedef {{}} Approval_Not_ApproverInputs */
 /** @typedef {{}} Approval_Note_LabelInputs */
 /** @typedef {{}} Approval_Outside_ScheduleInputs */
-/** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
 /** @typedef {{}} Approval_Reauth_BodyInputs */
 /** @typedef {{}} Approval_Reauth_Body_CodeInputs */
 /** @typedef {{}} Approval_Reauth_ConfirmInputs */
 /** @typedef {{}} Approval_Reauth_FailedInputs */
 /** @typedef {{}} Approval_Reauth_Failed_CodeInputs */
 /** @typedef {{}} Approval_Reauth_TitleInputs */
-/** @typedef {{}} Approval_RejectInputs */
-/** @typedef {{}} Approval_Request_AgainInputs */
-/** @typedef {{}} Approval_Request_ChangesInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_KeyInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_MemberInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_YouInputs */
 /** @typedef {{}} Approval_Schedule_ApprovedInputs */
-/** @typedef {{}} Approval_SelfInputs */
-/** @typedef {{}} Approval_State_ApprovedInputs */
-/** @typedef {{}} Approval_State_OpenInputs */
-/** @typedef {{}} Approval_State_RejectedInputs */
-/** @typedef {{}} Approval_State_RevokedInputs */
-/** @typedef {{}} Approval_State_VoidedInputs */
-/** @typedef {{}} Approval_State_WithdrawnInputs */
-/** @typedef {{}} Approval_TitleInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Approval_ToleranceInputs */
-/** @typedef {{}} Approval_Void_ContentInputs */
-/** @typedef {{}} Approval_Void_DestinationsInputs */
-/** @typedef {{}} Approval_Void_PolicyInputs */
-/** @typedef {{}} Approval_Void_Post_DeletedInputs */
-/** @typedef {{}} Approval_Void_ScheduleInputs */
-/** @typedef {{}} Approval_WithdrawInputs */
 /** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_EngagementsInputs */
 /** @typedef {{ posts: NonNullable<unknown>, needed: NonNullable<unknown> }} Best_Times_MissingInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Best_Times_NoneInputs */
@@ -561,32 +534,12 @@ export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Kronaut`)
 };
 
-export const approval_approve = /** @type {(inputs: Approval_ApproveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Approve`)
-};
-
 export const approval_bound = /** @type {(inputs: Approval_BoundInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`For ${i?.when} (${i?.tz})`)
 };
 
-export const approval_changed_after = /** @type {(inputs: Approval_Changed_AfterInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This post changed after it was approved: request approval again.`)
-};
-
-export const approval_changes_requested = /** @type {(inputs: Approval_Changes_RequestedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Changes requested`)
-};
-
-export const approval_error_closed = /** @type {(inputs: Approval_Error_ClosedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This request was already decided. The latest state is shown.`)
-};
-
 export const approval_error_waiting = /** @type {(inputs: Approval_Error_WaitingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This post is already waiting for approval.`)
-};
-
-export const approval_not_approver = /** @type {(inputs: Approval_Not_ApproverInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You can't decide approvals in this workspace.`)
 };
 
 export const approval_note_label = /** @type {(inputs: Approval_Note_LabelInputs) => LocalizedString} */ () => {
@@ -595,12 +548,6 @@ export const approval_note_label = /** @type {(inputs: Approval_Note_LabelInputs
 
 export const approval_outside_schedule = /** @type {(inputs: Approval_Outside_ScheduleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That time is outside the approved window. Pick an approved time or request approval again.`)
-};
-
-export const approval_progress = /** @type {(inputs: Approval_ProgressInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.approved} of ${i?.count} approval`);
-	return /** @type {LocalizedString} */ (`${i?.approved} of ${i?.count} approvals`)
 };
 
 export const approval_reauth_body = /** @type {(inputs: Approval_Reauth_BodyInputs) => LocalizedString} */ () => {
@@ -627,94 +574,8 @@ export const approval_reauth_title = /** @type {(inputs: Approval_Reauth_TitleIn
 	return /** @type {LocalizedString} */ (`Confirm your password`)
 };
 
-export const approval_reject = /** @type {(inputs: Approval_RejectInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Reject`)
-};
-
-export const approval_request_again = /** @type {(inputs: Approval_Request_AgainInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Request approval again`)
-};
-
-export const approval_request_changes = /** @type {(inputs: Approval_Request_ChangesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ask for changes`)
-};
-
-export const approval_requested_by_key = /** @type {(inputs: Approval_Requested_By_KeyInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Requested by an API key on ${i?.when}`)
-};
-
-export const approval_requested_by_member = /** @type {(inputs: Approval_Requested_By_MemberInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Requested by another member on ${i?.when}`)
-};
-
-export const approval_requested_by_you = /** @type {(inputs: Approval_Requested_By_YouInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Requested by you on ${i?.when}`)
-};
-
 export const approval_schedule_approved = /** @type {(inputs: Approval_Schedule_ApprovedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Schedule as approved`)
-};
-
-export const approval_self = /** @type {(inputs: Approval_SelfInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`You can't decide your own approval request.`)
-};
-
-export const approval_state_approved = /** @type {(inputs: Approval_State_ApprovedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Approved`)
-};
-
-export const approval_state_open = /** @type {(inputs: Approval_State_OpenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Waiting for approval`)
-};
-
-export const approval_state_rejected = /** @type {(inputs: Approval_State_RejectedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Rejected`)
-};
-
-export const approval_state_revoked = /** @type {(inputs: Approval_State_RevokedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Revoked`)
-};
-
-export const approval_state_voided = /** @type {(inputs: Approval_State_VoidedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No longer valid`)
-};
-
-export const approval_state_withdrawn = /** @type {(inputs: Approval_State_WithdrawnInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Withdrawn`)
-};
-
-export const approval_title = /** @type {(inputs: Approval_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Approval`)
-};
-
-export const approval_tolerance = /** @type {(inputs: Approval_ToleranceInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`± ${i?.count} minute`);
-	return /** @type {LocalizedString} */ (`± ${i?.count} minutes`)
-};
-
-export const approval_void_content = /** @type {(inputs: Approval_Void_ContentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The content changed after the request.`)
-};
-
-export const approval_void_destinations = /** @type {(inputs: Approval_Void_DestinationsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The channels changed after the request.`)
-};
-
-export const approval_void_policy = /** @type {(inputs: Approval_Void_PolicyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The approval rules changed.`)
-};
-
-export const approval_void_post_deleted = /** @type {(inputs: Approval_Void_Post_DeletedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The post was deleted.`)
-};
-
-export const approval_void_schedule = /** @type {(inputs: Approval_Void_ScheduleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The time changed after the request.`)
-};
-
-export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Withdraw`)
 };
 
 export const best_times_engagements = /** @type {(inputs: Best_Times_EngagementsInputs) => LocalizedString} */ (i) => {

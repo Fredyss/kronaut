@@ -205,5 +205,54 @@
         "kind=*": "Odkaz sa neskrátil."
       }
     }
-  ]
+  ],
+  "approval_title": "Schválenie",
+  "approval_state_open": "Čaká na schválenie",
+  "approval_state_approved": "Schválené",
+  "approval_state_rejected": "Zamietnuté",
+  "approval_state_voided": "Už neplatí",
+  "approval_state_withdrawn": "Stiahnuté",
+  "approval_state_revoked": "Odvolané",
+  "approval_void_content": "Obsah sa po žiadosti zmenil.",
+  "approval_void_destinations": "Kanály sa po žiadosti zmenili.",
+  "approval_void_schedule": "Čas sa po žiadosti zmenil.",
+  "approval_void_policy": "Pravidlá schvaľovania sa zmenili.",
+  "approval_requested_by_you": "Žiadosť od vás, {when}",
+  "approval_requested_by_member": "Žiadosť od iného člena, {when}",
+  "approval_requested_by_key": "Žiadosť od API kľúča, {when}",
+  "approval_tolerance": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "± {count} minúta",
+        "countPlural=few": "± {count} minúty",
+        "countPlural=many": "± {count} minúty",
+        "countPlural=*": "± {count} minút"
+      }
+    }
+  ],
+  "approval_progress": [
+    {
+      "declarations": ["input approved", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{approved} z {count} potrebného schválenia",
+        "countPlural=few": "{approved} z {count} potrebných schválení",
+        "countPlural=many": "{approved} z {count} potrebného schválenia",
+        "countPlural=*": "{approved} z {count} potrebných schválení"
+      }
+    }
+  ],
+  "approval_changes_requested": "Vyžiadané úpravy",
+  "approval_approve": "Schváliť",
+  "approval_reject": "Zamietnuť",
+  "approval_request_changes": "Vyžiadať úpravy",
+  "approval_withdraw": "Stiahnuť žiadosť",
+  "approval_request_again": "Znova požiadať o schválenie",
+  "approval_changed_after": "Príspevok sa po schválení zmenil: požiadajte o schválenie znova.",
+  "approval_not_approver": "V tomto pracovnom priestore nemôžete rozhodovať o schváleniach.",
+  "approval_self": "O vlastnej žiadosti nemôžete rozhodnúť.",
+  "approval_error_closed": "O žiadosti už bolo rozhodnuté. Zobrazuje sa aktuálny stav.",
+  "approval_void_post_deleted": "Príspevok bol odstránený."
 }

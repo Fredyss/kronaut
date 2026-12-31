@@ -1,4 +1,31 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Approval_ApproveInputs */
+/** @typedef {{}} Approval_Changed_AfterInputs */
+/** @typedef {{}} Approval_Changes_RequestedInputs */
+/** @typedef {{}} Approval_Error_ClosedInputs */
+/** @typedef {{}} Approval_Not_ApproverInputs */
+/** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
+/** @typedef {{}} Approval_RejectInputs */
+/** @typedef {{}} Approval_Request_AgainInputs */
+/** @typedef {{}} Approval_Request_ChangesInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_KeyInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_MemberInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_YouInputs */
+/** @typedef {{}} Approval_SelfInputs */
+/** @typedef {{}} Approval_State_ApprovedInputs */
+/** @typedef {{}} Approval_State_OpenInputs */
+/** @typedef {{}} Approval_State_RejectedInputs */
+/** @typedef {{}} Approval_State_RevokedInputs */
+/** @typedef {{}} Approval_State_VoidedInputs */
+/** @typedef {{}} Approval_State_WithdrawnInputs */
+/** @typedef {{}} Approval_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Approval_ToleranceInputs */
+/** @typedef {{}} Approval_Void_ContentInputs */
+/** @typedef {{}} Approval_Void_DestinationsInputs */
+/** @typedef {{}} Approval_Void_PolicyInputs */
+/** @typedef {{}} Approval_Void_Post_DeletedInputs */
+/** @typedef {{}} Approval_Void_ScheduleInputs */
+/** @typedef {{}} Approval_WithdrawInputs */
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
@@ -138,6 +165,122 @@
 /** @typedef {{}} Video_Sound_OnInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const approval_approve = /** @type {(inputs: Approval_ApproveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schváliť`)
+};
+
+export const approval_changed_after = /** @type {(inputs: Approval_Changed_AfterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok sa po schválení zmenil: požiadajte o schválenie znova.`)
+};
+
+export const approval_changes_requested = /** @type {(inputs: Approval_Changes_RequestedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyžiadané úpravy`)
+};
+
+export const approval_error_closed = /** @type {(inputs: Approval_Error_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`O žiadosti už bolo rozhodnuté. Zobrazuje sa aktuálny stav.`)
+};
+
+export const approval_not_approver = /** @type {(inputs: Approval_Not_ApproverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V tomto pracovnom priestore nemôžete rozhodovať o schváleniach.`)
+};
+
+export const approval_progress = /** @type {(inputs: Approval_ProgressInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potrebného schválenia`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potrebných schválení`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potrebného schválenia`);
+	return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potrebných schválení`)
+};
+
+export const approval_reject = /** @type {(inputs: Approval_RejectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zamietnuť`)
+};
+
+export const approval_request_again = /** @type {(inputs: Approval_Request_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Znova požiadať o schválenie`)
+};
+
+export const approval_request_changes = /** @type {(inputs: Approval_Request_ChangesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyžiadať úpravy`)
+};
+
+export const approval_requested_by_key = /** @type {(inputs: Approval_Requested_By_KeyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žiadosť od API kľúča, ${i?.when}`)
+};
+
+export const approval_requested_by_member = /** @type {(inputs: Approval_Requested_By_MemberInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žiadosť od iného člena, ${i?.when}`)
+};
+
+export const approval_requested_by_you = /** @type {(inputs: Approval_Requested_By_YouInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žiadosť od vás, ${i?.when}`)
+};
+
+export const approval_self = /** @type {(inputs: Approval_SelfInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`O vlastnej žiadosti nemôžete rozhodnúť.`)
+};
+
+export const approval_state_approved = /** @type {(inputs: Approval_State_ApprovedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválené`)
+};
+
+export const approval_state_open = /** @type {(inputs: Approval_State_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čaká na schválenie`)
+};
+
+export const approval_state_rejected = /** @type {(inputs: Approval_State_RejectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zamietnuté`)
+};
+
+export const approval_state_revoked = /** @type {(inputs: Approval_State_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odvolané`)
+};
+
+export const approval_state_voided = /** @type {(inputs: Approval_State_VoidedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už neplatí`)
+};
+
+export const approval_state_withdrawn = /** @type {(inputs: Approval_State_WithdrawnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stiahnuté`)
+};
+
+export const approval_title = /** @type {(inputs: Approval_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválenie`)
+};
+
+export const approval_tolerance = /** @type {(inputs: Approval_ToleranceInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`± ${i?.count} minúta`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`± ${i?.count} minúty`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`± ${i?.count} minúty`);
+	return /** @type {LocalizedString} */ (`± ${i?.count} minút`)
+};
+
+export const approval_void_content = /** @type {(inputs: Approval_Void_ContentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obsah sa po žiadosti zmenil.`)
+};
+
+export const approval_void_destinations = /** @type {(inputs: Approval_Void_DestinationsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály sa po žiadosti zmenili.`)
+};
+
+export const approval_void_policy = /** @type {(inputs: Approval_Void_PolicyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pravidlá schvaľovania sa zmenili.`)
+};
+
+export const approval_void_post_deleted = /** @type {(inputs: Approval_Void_Post_DeletedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok bol odstránený.`)
+};
+
+export const approval_void_schedule = /** @type {(inputs: Approval_Void_ScheduleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čas sa po žiadosti zmenil.`)
+};
+
+export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stiahnuť žiadosť`)
+};
 
 export const changes_hint = /** @type {(inputs: Changes_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Poznámka sa pridá medzi komentáre k tomuto príspevku. Prečítajú si ju aj ľudia, ktorí majú odkaz na jeho posúdenie.`)

@@ -199,5 +199,50 @@
         "kind=*": "Not shortened."
       }
     }
-  ]
+  ],
+  "approval_title": "Approval",
+  "approval_state_open": "Waiting for approval",
+  "approval_state_approved": "Approved",
+  "approval_state_rejected": "Rejected",
+  "approval_state_voided": "No longer valid",
+  "approval_state_withdrawn": "Withdrawn",
+  "approval_state_revoked": "Revoked",
+  "approval_void_content": "The content changed after the request.",
+  "approval_void_destinations": "The channels changed after the request.",
+  "approval_void_schedule": "The time changed after the request.",
+  "approval_void_policy": "The approval rules changed.",
+  "approval_requested_by_you": "Requested by you on {when}",
+  "approval_requested_by_member": "Requested by another member on {when}",
+  "approval_requested_by_key": "Requested by an API key on {when}",
+  "approval_tolerance": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "± {count} minute",
+        "countPlural=*": "± {count} minutes"
+      }
+    }
+  ],
+  "approval_progress": [
+    {
+      "declarations": ["input approved", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{approved} of {count} approval",
+        "countPlural=*": "{approved} of {count} approvals"
+      }
+    }
+  ],
+  "approval_changes_requested": "Changes requested",
+  "approval_approve": "Approve",
+  "approval_reject": "Reject",
+  "approval_request_changes": "Ask for changes",
+  "approval_withdraw": "Withdraw",
+  "approval_request_again": "Request approval again",
+  "approval_changed_after": "This post changed after it was approved: request approval again.",
+  "approval_not_approver": "You can't decide approvals in this workspace.",
+  "approval_self": "You can't decide your own approval request.",
+  "approval_error_closed": "This request was already decided. The latest state is shown.",
+  "approval_void_post_deleted": "The post was deleted."
 }

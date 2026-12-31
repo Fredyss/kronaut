@@ -1,6 +1,33 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Approval_ApproveInputs */
+/** @typedef {{}} Approval_Changed_AfterInputs */
+/** @typedef {{}} Approval_Changes_RequestedInputs */
+/** @typedef {{}} Approval_Error_ClosedInputs */
+/** @typedef {{}} Approval_Not_ApproverInputs */
+/** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
+/** @typedef {{}} Approval_RejectInputs */
+/** @typedef {{}} Approval_Request_AgainInputs */
+/** @typedef {{}} Approval_Request_ChangesInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_KeyInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_MemberInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_YouInputs */
+/** @typedef {{}} Approval_SelfInputs */
+/** @typedef {{}} Approval_State_ApprovedInputs */
+/** @typedef {{}} Approval_State_OpenInputs */
+/** @typedef {{}} Approval_State_RejectedInputs */
+/** @typedef {{}} Approval_State_RevokedInputs */
+/** @typedef {{}} Approval_State_VoidedInputs */
+/** @typedef {{}} Approval_State_WithdrawnInputs */
+/** @typedef {{}} Approval_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Approval_ToleranceInputs */
+/** @typedef {{}} Approval_Void_ContentInputs */
+/** @typedef {{}} Approval_Void_DestinationsInputs */
+/** @typedef {{}} Approval_Void_PolicyInputs */
+/** @typedef {{}} Approval_Void_Post_DeletedInputs */
+/** @typedef {{}} Approval_Void_ScheduleInputs */
+/** @typedef {{}} Approval_WithdrawInputs */
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
@@ -141,6 +168,413 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | output |
+* | --- |
+* | "Approve" |
+*
+* @param {Approval_ApproveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_approve = /** @type {((inputs?: Approval_ApproveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_ApproveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_approve(inputs)
+	if (locale === "cs") return __cs.approval_approve(inputs)
+	return __en.approval_approve(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This post changed after it was approved: request approval again." |
+*
+* @param {Approval_Changed_AfterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_changed_after = /** @type {((inputs?: Approval_Changed_AfterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Changed_AfterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_changed_after(inputs)
+	if (locale === "cs") return __cs.approval_changed_after(inputs)
+	return __en.approval_changed_after(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Changes requested" |
+*
+* @param {Approval_Changes_RequestedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_changes_requested = /** @type {((inputs?: Approval_Changes_RequestedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Changes_RequestedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_changes_requested(inputs)
+	if (locale === "cs") return __cs.approval_changes_requested(inputs)
+	return __en.approval_changes_requested(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This request was already decided. The latest state is shown." |
+*
+* @param {Approval_Error_ClosedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_error_closed = /** @type {((inputs?: Approval_Error_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Error_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_error_closed(inputs)
+	if (locale === "cs") return __cs.approval_error_closed(inputs)
+	return __en.approval_error_closed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can't decide approvals in this workspace." |
+*
+* @param {Approval_Not_ApproverInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_not_approver = /** @type {((inputs?: Approval_Not_ApproverInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Not_ApproverInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_not_approver(inputs)
+	if (locale === "cs") return __cs.approval_not_approver(inputs)
+	return __en.approval_not_approver(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{approved} of {count} approval" |
+* | * | "{approved} of {count} approvals" |
+*
+* @param {Approval_ProgressInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_progress = /** @type {((inputs: Approval_ProgressInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_ProgressInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_progress(inputs)
+	if (locale === "cs") return __cs.approval_progress(inputs)
+	return __en.approval_progress(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Reject" |
+*
+* @param {Approval_RejectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_reject = /** @type {((inputs?: Approval_RejectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_RejectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_reject(inputs)
+	if (locale === "cs") return __cs.approval_reject(inputs)
+	return __en.approval_reject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Request approval again" |
+*
+* @param {Approval_Request_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_request_again = /** @type {((inputs?: Approval_Request_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Request_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_request_again(inputs)
+	if (locale === "cs") return __cs.approval_request_again(inputs)
+	return __en.approval_request_again(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Ask for changes" |
+*
+* @param {Approval_Request_ChangesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_request_changes = /** @type {((inputs?: Approval_Request_ChangesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Request_ChangesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_request_changes(inputs)
+	if (locale === "cs") return __cs.approval_request_changes(inputs)
+	return __en.approval_request_changes(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Requested by an API key on {when}" |
+*
+* @param {Approval_Requested_By_KeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_requested_by_key = /** @type {((inputs: Approval_Requested_By_KeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Requested_By_KeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_requested_by_key(inputs)
+	if (locale === "cs") return __cs.approval_requested_by_key(inputs)
+	return __en.approval_requested_by_key(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Requested by another member on {when}" |
+*
+* @param {Approval_Requested_By_MemberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_requested_by_member = /** @type {((inputs: Approval_Requested_By_MemberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Requested_By_MemberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_requested_by_member(inputs)
+	if (locale === "cs") return __cs.approval_requested_by_member(inputs)
+	return __en.approval_requested_by_member(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Requested by you on {when}" |
+*
+* @param {Approval_Requested_By_YouInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_requested_by_you = /** @type {((inputs: Approval_Requested_By_YouInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Requested_By_YouInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_requested_by_you(inputs)
+	if (locale === "cs") return __cs.approval_requested_by_you(inputs)
+	return __en.approval_requested_by_you(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can't decide your own approval request." |
+*
+* @param {Approval_SelfInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_self = /** @type {((inputs?: Approval_SelfInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_SelfInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_self(inputs)
+	if (locale === "cs") return __cs.approval_self(inputs)
+	return __en.approval_self(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Approved" |
+*
+* @param {Approval_State_ApprovedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_state_approved = /** @type {((inputs?: Approval_State_ApprovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_ApprovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_state_approved(inputs)
+	if (locale === "cs") return __cs.approval_state_approved(inputs)
+	return __en.approval_state_approved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Waiting for approval" |
+*
+* @param {Approval_State_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_state_open = /** @type {((inputs?: Approval_State_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_state_open(inputs)
+	if (locale === "cs") return __cs.approval_state_open(inputs)
+	return __en.approval_state_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Rejected" |
+*
+* @param {Approval_State_RejectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_state_rejected = /** @type {((inputs?: Approval_State_RejectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_RejectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_state_rejected(inputs)
+	if (locale === "cs") return __cs.approval_state_rejected(inputs)
+	return __en.approval_state_rejected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoked" |
+*
+* @param {Approval_State_RevokedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_state_revoked = /** @type {((inputs?: Approval_State_RevokedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_RevokedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_state_revoked(inputs)
+	if (locale === "cs") return __cs.approval_state_revoked(inputs)
+	return __en.approval_state_revoked(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No longer valid" |
+*
+* @param {Approval_State_VoidedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_state_voided = /** @type {((inputs?: Approval_State_VoidedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_VoidedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_state_voided(inputs)
+	if (locale === "cs") return __cs.approval_state_voided(inputs)
+	return __en.approval_state_voided(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Withdrawn" |
+*
+* @param {Approval_State_WithdrawnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_state_withdrawn = /** @type {((inputs?: Approval_State_WithdrawnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_State_WithdrawnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_state_withdrawn(inputs)
+	if (locale === "cs") return __cs.approval_state_withdrawn(inputs)
+	return __en.approval_state_withdrawn(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Approval" |
+*
+* @param {Approval_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_title = /** @type {((inputs?: Approval_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_title(inputs)
+	if (locale === "cs") return __cs.approval_title(inputs)
+	return __en.approval_title(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "± {count} minute" |
+* | * | "± {count} minutes" |
+*
+* @param {Approval_ToleranceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_tolerance = /** @type {((inputs: Approval_ToleranceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_ToleranceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_tolerance(inputs)
+	if (locale === "cs") return __cs.approval_tolerance(inputs)
+	return __en.approval_tolerance(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The content changed after the request." |
+*
+* @param {Approval_Void_ContentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_void_content = /** @type {((inputs?: Approval_Void_ContentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_ContentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_void_content(inputs)
+	if (locale === "cs") return __cs.approval_void_content(inputs)
+	return __en.approval_void_content(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The channels changed after the request." |
+*
+* @param {Approval_Void_DestinationsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_void_destinations = /** @type {((inputs?: Approval_Void_DestinationsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_DestinationsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_void_destinations(inputs)
+	if (locale === "cs") return __cs.approval_void_destinations(inputs)
+	return __en.approval_void_destinations(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The approval rules changed." |
+*
+* @param {Approval_Void_PolicyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_void_policy = /** @type {((inputs?: Approval_Void_PolicyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_PolicyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_void_policy(inputs)
+	if (locale === "cs") return __cs.approval_void_policy(inputs)
+	return __en.approval_void_policy(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The post was deleted." |
+*
+* @param {Approval_Void_Post_DeletedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_void_post_deleted = /** @type {((inputs?: Approval_Void_Post_DeletedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_Post_DeletedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_void_post_deleted(inputs)
+	if (locale === "cs") return __cs.approval_void_post_deleted(inputs)
+	return __en.approval_void_post_deleted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The time changed after the request." |
+*
+* @param {Approval_Void_ScheduleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_void_schedule = /** @type {((inputs?: Approval_Void_ScheduleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Void_ScheduleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_void_schedule(inputs)
+	if (locale === "cs") return __cs.approval_void_schedule(inputs)
+	return __en.approval_void_schedule(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Withdraw" |
+*
+* @param {Approval_WithdrawInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_withdraw = /** @type {((inputs?: Approval_WithdrawInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_WithdrawInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_withdraw(inputs)
+	if (locale === "cs") return __cs.approval_withdraw(inputs)
+	return __en.approval_withdraw(inputs)
+});
 /**
 * | output |
 * | --- |

@@ -1,4 +1,31 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Approval_ApproveInputs */
+/** @typedef {{}} Approval_Changed_AfterInputs */
+/** @typedef {{}} Approval_Changes_RequestedInputs */
+/** @typedef {{}} Approval_Error_ClosedInputs */
+/** @typedef {{}} Approval_Not_ApproverInputs */
+/** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
+/** @typedef {{}} Approval_RejectInputs */
+/** @typedef {{}} Approval_Request_AgainInputs */
+/** @typedef {{}} Approval_Request_ChangesInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_KeyInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_MemberInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Approval_Requested_By_YouInputs */
+/** @typedef {{}} Approval_SelfInputs */
+/** @typedef {{}} Approval_State_ApprovedInputs */
+/** @typedef {{}} Approval_State_OpenInputs */
+/** @typedef {{}} Approval_State_RejectedInputs */
+/** @typedef {{}} Approval_State_RevokedInputs */
+/** @typedef {{}} Approval_State_VoidedInputs */
+/** @typedef {{}} Approval_State_WithdrawnInputs */
+/** @typedef {{}} Approval_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Approval_ToleranceInputs */
+/** @typedef {{}} Approval_Void_ContentInputs */
+/** @typedef {{}} Approval_Void_DestinationsInputs */
+/** @typedef {{}} Approval_Void_PolicyInputs */
+/** @typedef {{}} Approval_Void_Post_DeletedInputs */
+/** @typedef {{}} Approval_Void_ScheduleInputs */
+/** @typedef {{}} Approval_WithdrawInputs */
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
@@ -138,6 +165,122 @@
 /** @typedef {{}} Video_Sound_OnInputs */
 import * as __paraglideRegistry from "../registry.js"
 
+
+export const approval_approve = /** @type {(inputs: Approval_ApproveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválit`)
+};
+
+export const approval_changed_after = /** @type {(inputs: Approval_Changed_AfterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvek se po schválení změnil: požádejte o schválení znovu.`)
+};
+
+export const approval_changes_requested = /** @type {(inputs: Approval_Changes_RequestedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyžádány úpravy`)
+};
+
+export const approval_error_closed = /** @type {(inputs: Approval_Error_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`O žádosti už bylo rozhodnuto. Zobrazuje se aktuální stav.`)
+};
+
+export const approval_not_approver = /** @type {(inputs: Approval_Not_ApproverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V tomto pracovním prostoru nemůžete rozhodovat o schváleních.`)
+};
+
+export const approval_progress = /** @type {(inputs: Approval_ProgressInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potřebného schválení`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potřebných schválení`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potřebného schválení`);
+	return /** @type {LocalizedString} */ (`${i?.approved} z ${i?.count} potřebných schválení`)
+};
+
+export const approval_reject = /** @type {(inputs: Approval_RejectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zamítnout`)
+};
+
+export const approval_request_again = /** @type {(inputs: Approval_Request_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Znovu požádat o schválení`)
+};
+
+export const approval_request_changes = /** @type {(inputs: Approval_Request_ChangesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyžádat úpravy`)
+};
+
+export const approval_requested_by_key = /** @type {(inputs: Approval_Requested_By_KeyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žádost od API klíče, ${i?.when}`)
+};
+
+export const approval_requested_by_member = /** @type {(inputs: Approval_Requested_By_MemberInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žádost od jiného člena, ${i?.when}`)
+};
+
+export const approval_requested_by_you = /** @type {(inputs: Approval_Requested_By_YouInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Žádost od vás, ${i?.when}`)
+};
+
+export const approval_self = /** @type {(inputs: Approval_SelfInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`O vlastní žádosti nemůžete rozhodnout.`)
+};
+
+export const approval_state_approved = /** @type {(inputs: Approval_State_ApprovedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schváleno`)
+};
+
+export const approval_state_open = /** @type {(inputs: Approval_State_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čeká na schválení`)
+};
+
+export const approval_state_rejected = /** @type {(inputs: Approval_State_RejectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zamítnuto`)
+};
+
+export const approval_state_revoked = /** @type {(inputs: Approval_State_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odvoláno`)
+};
+
+export const approval_state_voided = /** @type {(inputs: Approval_State_VoidedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už neplatí`)
+};
+
+export const approval_state_withdrawn = /** @type {(inputs: Approval_State_WithdrawnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Staženo`)
+};
+
+export const approval_title = /** @type {(inputs: Approval_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválení`)
+};
+
+export const approval_tolerance = /** @type {(inputs: Approval_ToleranceInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`± ${i?.count} minuta`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`± ${i?.count} minuty`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`± ${i?.count} minuty`);
+	return /** @type {LocalizedString} */ (`± ${i?.count} minut`)
+};
+
+export const approval_void_content = /** @type {(inputs: Approval_Void_ContentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obsah se po žádosti změnil.`)
+};
+
+export const approval_void_destinations = /** @type {(inputs: Approval_Void_DestinationsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály se po žádosti změnily.`)
+};
+
+export const approval_void_policy = /** @type {(inputs: Approval_Void_PolicyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pravidla schvalování se změnila.`)
+};
+
+export const approval_void_post_deleted = /** @type {(inputs: Approval_Void_Post_DeletedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvek byl smazán.`)
+};
+
+export const approval_void_schedule = /** @type {(inputs: Approval_Void_ScheduleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čas se po žádosti změnil.`)
+};
+
+export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stáhnout žádost`)
+};
 
 export const changes_hint = /** @type {(inputs: Changes_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Poznámka se přidá mezi komentáře k tomuto příspěvku. Přečtou si ji i lidé, kteří mají odkaz k jeho posouzení.`)

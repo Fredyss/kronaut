@@ -397,57 +397,9 @@
   "notification_review_rejected": "Recenzent zamítl příspěvek pro kanál {account}",
   "notification_review_changes_requested": "Recenzent žádá úpravy příspěvku pro kanál {account}",
   "notification_generic": "Něco vyžaduje vaši pozornost",
-  "approval_title": "Schválení",
-  "approval_state_open": "Čeká na schválení",
-  "approval_state_approved": "Schváleno",
-  "approval_state_rejected": "Zamítnuto",
-  "approval_state_voided": "Už neplatí",
-  "approval_state_withdrawn": "Staženo",
-  "approval_state_revoked": "Odvoláno",
-  "approval_void_content": "Obsah se po žádosti změnil.",
-  "approval_void_destinations": "Kanály se po žádosti změnily.",
-  "approval_void_schedule": "Čas se po žádosti změnil.",
-  "approval_void_policy": "Pravidla schvalování se změnila.",
-  "approval_requested_by_you": "Žádost od vás, {when}",
-  "approval_requested_by_member": "Žádost od jiného člena, {when}",
-  "approval_requested_by_key": "Žádost od API klíče, {when}",
   "approval_bound": "Na {when} ({tz})",
-  "approval_tolerance": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "± {count} minuta",
-        "countPlural=few": "± {count} minuty",
-        "countPlural=many": "± {count} minuty",
-        "countPlural=*": "± {count} minut"
-      }
-    }
-  ],
-  "approval_progress": [
-    {
-      "declarations": ["input approved", "input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{approved} z {count} potřebného schválení",
-        "countPlural=few": "{approved} z {count} potřebných schválení",
-        "countPlural=many": "{approved} z {count} potřebného schválení",
-        "countPlural=*": "{approved} z {count} potřebných schválení"
-      }
-    }
-  ],
-  "approval_changes_requested": "Vyžádány úpravy",
-  "approval_approve": "Schválit",
-  "approval_reject": "Zamítnout",
-  "approval_request_changes": "Vyžádat úpravy",
-  "approval_withdraw": "Stáhnout žádost",
   "approval_schedule_approved": "Naplánovat podle schválení",
-  "approval_request_again": "Znovu požádat o schválení",
-  "approval_changed_after": "Příspěvek se po schválení změnil: požádejte o schválení znovu.",
   "approval_outside_schedule": "Tento čas je mimo schválený rozsah. Vyberte schválený čas, nebo požádejte o nové schválení.",
-  "approval_not_approver": "V tomto pracovním prostoru nemůžete rozhodovat o schváleních.",
-  "approval_self": "O vlastní žádosti nemůžete rozhodnout.",
-  "approval_error_closed": "O žádosti už bylo rozhodnuto. Zobrazuje se aktuální stav.",
   "approval_error_waiting": "Příspěvek už čeká na schválení.",
   "approval_note_label": "Poznámka pro schvalovatele (nepovinné)",
   "approval_reauth_title": "Potvrďte heslo",
@@ -549,7 +501,6 @@
   "analytics_not_reported": "neuvedeno",
   "analytics_as_of": "Stav k {when}",
   "analytics_watch_late": "YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů, takže v ní mohou chybět nejnovější zhlédnutí.",
-  "approval_void_post_deleted": "Příspěvek byl smazán.",
   "close": "Zavřít",
   "post_action_stats": "Statistiky",
   "post_action_duplicate": "Duplikovat",

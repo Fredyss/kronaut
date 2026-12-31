@@ -6,6 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { approvalBody } from '../../composer/compose/submit/approval-body.ts';
 import type { ScheduleWhen } from '../../composer/compose/submit/compose-input.ts';
+import { m as postText } from '../../i18n/post.ts';
 import { DuplicateConfirm } from '../../records/posts/duplicate-confirm.tsx';
 import { postRefusal } from '../../records/posts/refusal.ts';
 import { jobOf, type PostScope, useApprovalCall } from './actions.ts';
@@ -25,7 +26,7 @@ export function RequestApproval({ scope, version, again }: FollowUpProps & { aga
   const client = useApiClient();
   const action = useApprovalCall(scope);
   const [open, setOpen] = useState(false);
-  const label = again ? m.approval_request_again() : m.compose_request_approval();
+  const label = again ? postText.approval_request_again() : m.compose_request_approval();
   if (!open) {
     return (
       <div>
@@ -89,7 +90,7 @@ function Changed({ scope, version }: FollowUpProps) {
   return (
     <div className="flex flex-col gap-2">
       <p role="alert" className="text-destructive text-sm">
-        {m.approval_changed_after()}
+        {postText.approval_changed_after()}
       </p>
       <RequestApproval scope={scope} version={version} again />
     </div>

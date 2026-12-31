@@ -1,4 +1,3 @@
-import { m } from '../../base/locale/i18n.ts';
 import { ContentWarnings } from '../../base/ui/content-warnings.tsx';
 import { m as postText } from '../../i18n/post.ts';
 import type { Post } from '../../records/posts/queries.ts';
@@ -28,7 +27,9 @@ function RequestActions({
   if (request?.state === 'open') {
     return (
       <>
-        {ownBlocked ? <p className="text-muted-foreground text-sm">{m.approval_self()}</p> : null}
+        {ownBlocked ? (
+          <p className="text-muted-foreground text-sm">{postText.approval_self()}</p>
+        ) : null}
         {openedByMe ? <WithdrawAction scope={scope} requestId={request.id} /> : null}
       </>
     );
@@ -58,7 +59,9 @@ export function ApprovalSection({ workspaceId, post }: SectionProps) {
     <>
       <RequestNote request={request} meId={me.user.id} />
       <section id="approval" className="flex scroll-mt-4 flex-col gap-3">
-        <h2 className="font-medium text-[13px] text-muted-foreground">{m.approval_title()}</h2>
+        <h2 className="font-medium text-[13px] text-muted-foreground">
+          {postText.approval_title()}
+        </h2>
         <RequestSummary request={request} meId={me.user.id} />
         {canDecide ? null : <RequestWarnings request={request} />}
         {actions}
