@@ -7,7 +7,6 @@ import { m as settingsText } from '../../i18n/settings.ts';
 import {
   type EmailPreferences,
   emailPreferencesQuery,
-  type PreferencesOf,
   useSaveEmailPreferences,
 } from './email-preferences.ts';
 
@@ -33,10 +32,10 @@ const ROWS = [
   hint(): string;
 }[];
 
-function EmailPreferencesCard({ whose }: { readonly whose: PreferencesOf }) {
+function EmailPreferencesCard({ workspaceId }: { readonly workspaceId: string }) {
   const client = useApiClient();
-  const preferences = useQuery(emailPreferencesQuery(client, whose));
-  const save = useSaveEmailPreferences(whose);
+  const preferences = useQuery(emailPreferencesQuery(client, workspaceId));
+  const save = useSaveEmailPreferences(workspaceId);
   const email = preferences.data;
   if (email === undefined) {
     return preferences.isError ? (
@@ -66,13 +65,10 @@ function EmailPreferencesCard({ whose }: { readonly whose: PreferencesOf }) {
 
 export function NotificationSettingsPage() {
   const client = useApiClient();
-  const me = useQuery(meQuery(client)).data;
-  const workspace = me?.workspaces[0];
+  const workspace = useQuery(meQuery(client)).data?.workspaces[0];
   return (
     <SettingsPage title={m.notifications_title()}>
-      {me === undefined || workspace === undefined ? null : (
-        <EmailPreferencesCard whose={{ workspaceId: workspace.id, userId: me.user.id }} />
-      )}
+      {workspace === undefined ? null : <EmailPreferencesCard workspaceId={workspace.id} />}
       <p className="text-muted-foreground text-sm">{settingsText.settings_in_app_note()}</p>
     </SettingsPage>
   );

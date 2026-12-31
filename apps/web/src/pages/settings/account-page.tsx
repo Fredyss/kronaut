@@ -67,9 +67,7 @@ export function AccountSettingsPage() {
             <Value value={user.email} />
           </SettingsRow>
           <SettingsRow label={accountText.account_display_name()}>
-            {(ids) => (
-              <DisplayNameForm key={user.id} {...ids} userId={user.id} stored={user.displayName} />
-            )}
+            {(ids) => <DisplayNameForm {...ids} stored={user.displayName} />}
           </SettingsRow>
         </SettingsCard>
       )}
@@ -81,10 +79,8 @@ export function AccountSettingsPage() {
           {(ids) => <ThemeSelect {...ids} />}
         </SettingsRow>
       </SettingsCard>
-      {user === undefined ? null : <PasswordCard key={user.id} />}
-      {me?.secondFactor === undefined ? null : (
-        <SecondFactorCard userId={me.user.id} factor={me.secondFactor} />
-      )}
+      {user === undefined ? null : <PasswordCard />}
+      {me?.secondFactor === undefined ? null : <SecondFactorCard factor={me.secondFactor} />}
     </SettingsPage>
   );
 }

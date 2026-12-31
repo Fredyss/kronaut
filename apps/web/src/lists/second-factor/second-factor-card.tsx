@@ -149,12 +149,7 @@ function PresentRows({ factor, ...changed }: RowsProps) {
   );
 }
 
-interface CardProps {
-  readonly userId: string;
-  readonly factor: Factor;
-}
-
-export function SecondFactorCard({ userId, factor }: CardProps) {
+export function SecondFactorCard({ factor }: { readonly factor: Factor }) {
   // Both are held here, because the row whose change made them can be gone when the answer is there.
   const [codes, setCodes] = useState<Codes>(null);
   const [isUnsure, setIsUnsure] = useState(useInterrupted('factor'));
@@ -171,15 +166,7 @@ export function SecondFactorCard({ userId, factor }: CardProps) {
       );
     }
     if (factor.state === 'none') return <AbsentRows setupUntil={factor.setupUntil} />;
-    // What was typed in a row goes when another account comes under the page. New codes stay, because they are held here.
-    return (
-      <PresentRows
-        key={userId}
-        factor={factor}
-        onCodes={onCodes}
-        onLost={() => setIsUnsure(true)}
-      />
-    );
+    return <PresentRows factor={factor} onCodes={onCodes} onLost={() => setIsUnsure(true)} />;
   };
   return (
     <SettingsCard title={m.factor_card_title()}>

@@ -169,7 +169,7 @@ export function PasswordDialog({ body, error, onConfirm, onClose, ...rest }: Pas
             <SetUpLink setUp={ways.setUp} />
           </div>
         ) : (
-          <Part key={ways.userId} {...part}>
+          <Part {...part}>
             {passkey && typed !== 'none' ? (
               <Button type="button" variant="ghost" onClick={() => setPicked(other)}>
                 {way === 'passkey' ? m.reauth_use_password() : m.reauth_use_passkey()}

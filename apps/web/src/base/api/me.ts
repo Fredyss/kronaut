@@ -13,12 +13,7 @@ export function meQuery(client: Client) {
   });
 }
 
-// A save of the account can end after somebody else has signed in. Then it changes only the account its answer is
-// about, and a failure is told only to the person who started it.
-export function isSignedIn(queryClient: QueryClient, userId: string): boolean {
-  return queryClient.getQueryData<Me>(ME_KEY)?.user.id === userId;
-}
-
+// The answer can be about somebody else, when another tab has signed in as them.
 export function keepInAccount(
   queryClient: QueryClient,
   userId: string,
@@ -29,7 +24,7 @@ export function keepInAccount(
   );
 }
 
-// A question that was asked before a save can still bring what was there before it. Whoever waits for it gets the
+// After every save of the account. A question that was asked before it can still bring what was there before it. Whoever waits for it gets the
 // answer to this one.
 export function askAccountAgain(queryClient: QueryClient): void {
   if (queryClient.getQueryData(ME_KEY) === undefined) return;

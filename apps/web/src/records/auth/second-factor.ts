@@ -14,8 +14,6 @@ export interface ProofWays {
   readonly typed: 'password' | 'code' | 'app_off' | 'none';
   // This session may set up a new second factor, because a recovery code or a setup link opened it.
   readonly setUp: boolean;
-  // Whose they are: what one person typed is not for the next account under the page.
-  readonly userId: string | undefined;
 }
 
 export type Way = 'passkey' | 'typed';
@@ -26,15 +24,16 @@ export function wayOf({ passkey, typed }: ProofWays, picked: Way | null): Way {
   return picked === 'typed' && typed !== 'none' ? 'typed' : 'passkey';
 }
 
+function useSecondFactor(): SecondFactor | undefined {
+  const client = useApiClient();
+  return useQuery(meQuery(client)).data?.secondFactor;
+}
+
 export function useProofWays(): ProofWays {
-  const me = useQuery(meQuery(useApiClient())).data;
-  const factor: SecondFactor | undefined = me?.secondFactor;
-  const userId = me?.user.id;
+  const factor = useSecondFactor();
   const passkey = (factor?.passkeys?.counting ?? 0) > 0;
   const setUp = (factor?.setupUntil ?? null) !== null;
-  if (factor?.totp === 'on') return { passkey, setUp, userId, typed: 'code' };
-  if (factor?.totp === 'off')
-    return { passkey, setUp, userId, typed: passkey ? 'none' : 'app_off' };
-  const typed = (factor?.state ?? 'none') === 'none' ? 'password' : 'none';
-  return { passkey, setUp, userId, typed };
+  if (factor?.totp === 'on') return { passkey, setUp, typed: 'code' };
+  if (factor?.totp === 'off') return { passkey, setUp, typed: passkey ? 'none' : 'app_off' };
+  return { passkey, setUp, typed: (factor?.state ?? 'none') === 'none' ? 'password' : 'none' };
 }

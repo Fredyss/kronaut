@@ -1,12 +1,6 @@
-import { ApiRequestError, type Client } from '@kronaut/sdk';
+import type { Client } from '@kronaut/sdk';
 import { Toaster } from '@kronaut/ui';
-import {
-  MutationCache,
-  QueryCache,
-  QueryClient,
-  QueryClientProvider,
-  type QueryMeta,
-} from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createRootRouteWithContext,
   createRoute,
@@ -20,18 +14,16 @@ import {
 import { ApiClientContext } from './base/api/client.ts';
 import { isUnauthenticated } from './base/api/errors.ts';
 import { accountLocale } from './base/api/locale-choice.ts';
-import { ME_KEY, meQuery } from './base/api/me.ts';
-import { resendCrossedRequests } from './base/api/resend.ts';
-import { recallChanges, sessionEnded } from './base/api/session-change.ts';
-import { isOfThisSession, watchSession } from './base/api/session-watch.ts';
+import { meQuery } from './base/api/me.ts';
 import { loadNextLocale, m } from './base/locale/i18n.ts';
-import { runOnceFree, useKeepPage } from './base/ui/use-stay.ts';
+import { useKeepPage } from './base/ui/use-stay.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
 import { channelsSearch } from './pages/channels-page/search.ts';
-import { type LoginReason, loginSearch } from './records/auth/login-search.ts';
+import { loginSearch } from './records/auth/login-search.ts';
+import { createSession, lostReason } from './records/auth/session.ts';
 import { rememberAccountHere } from './records/auth/sign-up/has-account.ts';
 import { isNewHere, skipWhenSignedUp } from './records/auth/sign-up/sign-up-offer.ts';
 import { LoadFailedPage } from './routes/load-failed.tsx';
@@ -45,6 +37,7 @@ export type RouterContext = {
   readonly queryClient: QueryClient;
   readonly client: Client;
   readonly openPath: () => string | undefined;
+  readonly endSession: (href?: string) => void;
 };
 
 function Root() {
@@ -111,12 +104,6 @@ type OpenedPage = {
   readonly context: RouterContext;
   readonly location: ParsedLocation;
 };
-
-function lostReason(): LoginReason | undefined {
-  const [first, second] = sessionEnded();
-  if (first === undefined) return undefined;
-  return `${second === undefined ? first : 'changes'}_unsure`;
-}
 
 async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
@@ -259,43 +246,25 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-function retry(failures: number, error: unknown): boolean {
-  if (error instanceof ApiRequestError && error.status > 0 && error.status < 500) return false;
-  return failures < 2;
+// The state of the address can name what the person before was doing. A reload keeps the pages behind it with the new
+// one: after a real change of the address, going back could show the old page as it was.
+function openAnew(href = window.location.href): void {
+  window.history.replaceState(null, '', href);
+  window.location.reload();
 }
 
-export function createApp(client: Client, history?: RouterHistory) {
-  recallChanges();
+export function createApp(client: Client, history?: RouterHistory, loadPage = openAnew) {
   let router: AppRouter | null = null;
-  const queryClient: QueryClient = new QueryClient({
-    queryCache: new QueryCache({ onError: (error, query) => expired(error, query.meta) }),
-    mutationCache: new MutationCache({
-      onError: (error, _variables, _context, mutation) =>
-        isOfThisSession(queryClient, mutation) ? expired(error, mutation.meta) : undefined,
-    }),
-    defaultOptions: { queries: { retry } },
+  const { queryClient, end } = createSession(client, {
+    toSignIn: (reason) => void router?.navigate({ to: '/login', search: { reason } }),
+    loadAnew: (href) => {
+      // Unsaved work of the session before can't ask to stay.
+      router?.history.destroy();
+      loadPage(href);
+    },
   });
-  // An answer that was on its way can have brought a new cookie, so the session may work after all.
-  const checkSession = () => {
-    queryClient.fetchQuery({ ...meQuery(client), staleTime: 0 }).catch(() => undefined);
-  };
-  watchSession(queryClient, checkSession);
-  function expired(error: unknown, meta: QueryMeta | undefined): void {
-    if (!isUnauthenticated(error) || meta?.authAttempt === true) return;
-    if (queryClient.getQueryData(ME_KEY) === undefined) return;
-    if (runOnceFree(checkSession)) return;
-    // Such a request isn't sent again when it crossed a new cookie, so its 401 alone doesn't end the session.
-    if (meta?.isProof === true) {
-      checkSession();
-      return;
-    }
-    const reason = lostReason() ?? 'expired';
-    queryClient.clear();
-    void router?.navigate({ to: '/login', search: { reason } });
-  }
-  resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
   const openPath = () => router?.state.resolvedLocation?.pathname;
-  router = buildRouter({ queryClient, client, openPath }, history);
+  router = buildRouter({ queryClient, client, openPath, endSession: end }, history);
   return { router, queryClient };
 }
 

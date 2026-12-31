@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import * as accountEn from '@kronaut/i18n/account/messages/en';
+import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
 import { expect, type Page, test } from '@playwright/test';
-import { AUTH_FILE, fromEnv, OWNER } from './env.ts';
+import { AUTH_FILE, appUrl, fromEnv, OWNER } from './env.ts';
 
 const password = randomBytes(18).toString('base64url');
 
@@ -11,6 +12,15 @@ async function signIn(page: Page, secret: string): Promise<void> {
   await page.getByLabel(en.login_password({}), { exact: true }).fill(secret);
   await page.getByRole('button', { name: en.login_submit({}), exact: true }).click();
 }
+
+async function signOut(page: Page): Promise<void> {
+  await page.getByRole('button', { name: OWNER.name }).click();
+  await page.getByRole('button', { name: en.account_logout({}) }).click();
+  await expect(page.getByRole('heading', { name: en.login_title({}) })).toBeVisible();
+}
+
+const textField = (page: Page) =>
+  page.getByRole('textbox', { name: composeEn.compose_text_label({}) });
 
 async function expectSignedIn(page: Page): Promise<void> {
   await expect(page.getByRole('navigation', { name: en.nav_label({}) })).toBeVisible();
@@ -28,9 +38,7 @@ test('sets a password, signs out, rejects a wrong password and signs in', async 
   await page.getByRole('button', { name: accountEn.factor_later({}) }).click();
   await expectSignedIn(page);
 
-  await page.getByRole('button', { name: OWNER.name }).click();
-  await page.getByRole('button', { name: en.account_logout({}) }).click();
-  await expect(page.getByRole('heading', { name: en.login_title({}) })).toBeVisible();
+  await signOut(page);
 
   await signIn(page, `${password}-wrong`);
   await expect(
@@ -40,4 +48,43 @@ test('sets a password, signs out, rejects a wrong password and signs in', async 
   await signIn(page, password);
   await expectSignedIn(page);
   await page.context().storageState({ path: AUTH_FILE });
+});
+
+test('leaves nothing of a session on the page when it ends', async ({ page, context }) => {
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.type());
+    void dialog.accept();
+  });
+  await page.goto(appUrl('/login'));
+  await signIn(page, password);
+  await expectSignedIn(page);
+
+  await page.goto(appUrl('/compose'));
+  await textField(page).fill('Not saved');
+  const other = await context.newPage();
+  await other.goto(appUrl('/'));
+  await signOut(other);
+  // The same person here, so the answer names somebody else once.
+  await page.route('**/v1/me', async (route) => {
+    const response = await route.fetch();
+    const me = await response.json();
+    await route.fulfill({ response, json: { ...me, user: { ...me.user, id: 'usr_other' } } });
+    await page.unroute('**/v1/me');
+  });
+  const loaded = page.waitForEvent('load');
+  await signIn(other, password);
+  await loaded;
+  await expect(textField(page)).toHaveText('');
+
+  const channels = page.getByRole('link', { name: en.nav_channels({}), exact: true });
+  await channels.click();
+  await expect(page).toHaveURL(/\/channels$/);
+  await page.goBack();
+  await textField(page).fill('Not saved either');
+  await signOut(page);
+  await page.goForward();
+  await expect(page.getByRole('heading', { name: en.login_title({}) })).toBeVisible();
+  await expect(page.getByText('Not saved')).toHaveCount(0);
+  expect(asked).toEqual([]);
 });

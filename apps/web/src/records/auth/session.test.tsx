@@ -1,0 +1,160 @@
+// @vitest-environment happy-dom
+import { createApiClient } from '@kronaut/sdk';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App, createApp } from '../../app.tsx';
+import { ME_KEY } from '../../base/api/me.ts';
+import { entryOf, put } from '../../base/api/session-change.ts';
+import { SIGNED_IN_KEY } from '../../base/api/session-watch.ts';
+import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
+
+afterEach(() => {
+  cleanup();
+  clearToasts();
+  localStorage.clear();
+});
+
+const person = (id: string, name: string) => ({
+  user: { id, displayName: name, email: `${name}@example.test`, locale: 'en' },
+  workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
+  closedWorkspaces: [],
+});
+const ADA = person('usr_1', 'Ada');
+const BOB = person('usr_2', 'Bob');
+const SWITCHES = '/v1/workspaces/ws_1/notification-preferences';
+const refused = (status: number, code: string) =>
+  Response.json({ error: { code, message: '' } }, { status });
+
+// The test answers every save of the email switches itself. While `slow` is on, a question about the account gets no
+// answer as long as nobody is signed in.
+function open(path: string, first: object | null = ADA) {
+  const server = { account: first, next: BOB, slow: false };
+  const saves: ((response: Response) => void)[] = [];
+  const calls: string[] = [];
+  const answers: Record<string, () => Response | Promise<Response>> = {
+    'POST /v1/auth/logout': () => {
+      server.account = null;
+      return new Response(null, { status: 204 });
+    },
+    'POST /v1/auth/login': () => {
+      server.account = server.next;
+      return Response.json({ status: 'signed_in', userId: server.next.user.id });
+    },
+    'GET /v1/me': () => {
+      if (server.account !== null) return Response.json(server.account);
+      return server.slow ? new Promise(() => undefined) : refused(401, 'unauthenticated');
+    },
+    [`GET ${SWITCHES}`]: () =>
+      Response.json({ email: { failures: true, approvals: true, channels: true } }),
+    [`PUT ${SWITCHES}`]: () => new Promise((resolve) => saves.push(resolve)),
+  };
+  const client = createApiClient({
+    baseUrl: 'http://kronaut.test',
+    fetch: async (input) => {
+      const { method, url } = input as Request;
+      const call = `${method} ${new URL(url).pathname}`;
+      calls.push(call);
+      return answers[call]?.() ?? refused(404, 'not_found');
+    },
+  });
+  const history = createMemoryHistory({ initialEntries: [path] });
+  const loadPage = vi.fn();
+  const { router, queryClient } = createApp(client, history, loadPage);
+  render(<App router={router} queryClient={queryClient} client={client} />);
+  const askAgain = () =>
+    act(() => queryClient.refetchQueries({ queryKey: ME_KEY }).catch(() => undefined));
+  return { server, calls, saves, queryClient, history, loadPage, askAgain };
+}
+
+async function signIn(): Promise<void> {
+  const email = await screen.findByLabelText('Email', {}, COLD);
+  fireEvent.change(email, { target: { value: 'bob@example.test' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+}
+
+warmUp(async () => {
+  open('/settings/notifications');
+  await screen.findByRole('switch', { name: 'Failures' }, COLD);
+  cleanup();
+  open('/login?reason=expired');
+  await screen.findByLabelText('Email', {}, COLD);
+});
+
+const signedInElsewhere = () =>
+  act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: SIGNED_IN_KEY })));
+
+describe('a page that had a session before', () => {
+  it('loads the sign-in page anew after signing out, whatever is unsaved or on its way', async () => {
+    const { calls, history, saves, loadPage } = open('/settings/notifications');
+    fireEvent.click(await screen.findByRole('switch', { name: 'Failures' }, COLD));
+    fireEvent.click(screen.getByRole('switch', { name: 'Approvals' }));
+    await waitFor(() => expect(saves).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Ada' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith('/login'));
+    const asked = calls.length;
+    // The browser needs a moment to load it, and nothing may start or end in it.
+    await act(async () => saves[0]?.(refused(401, 'unauthenticated')));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(calls).toHaveLength(asked);
+    expect(history.location.pathname).toBe('/settings/notifications');
+  });
+
+  it.each([
+    ['somebody else', BOB],
+    ['the same person', ADA],
+  ])('loads anew after %s has signed in on it', async (_who, next) => {
+    const { server, history, loadPage, askAgain } = open('/settings/notifications');
+    await screen.findByRole('button', { name: 'Ada' }, COLD);
+    server.account = null;
+    server.next = next;
+    await askAgain();
+    server.slow = true;
+    await signIn();
+    await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith(undefined));
+    expect(history.location.pathname).toBe('/');
+  });
+
+  it('ends nothing with a late refusal while it goes', async () => {
+    const { server, history, saves, loadPage, askAgain } = open('/settings/notifications');
+    fireEvent.click(await screen.findByRole('switch', { name: 'Failures' }, COLD));
+    await waitFor(() => expect(saves).toHaveLength(1));
+    server.account = BOB;
+    await askAgain();
+    expect(loadPage).toHaveBeenCalled();
+    await act(async () => saves[0]?.(refused(401, 'unauthenticated')));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(history.location.pathname).toBe('/settings/notifications');
+  });
+
+  it('asks who is signed in when another tab signs in, and loads anew for somebody else', async () => {
+    const { server, calls, loadPage } = open('/settings/notifications');
+    await screen.findByRole('switch', { name: 'Failures' }, COLD);
+    const asked = calls.length;
+    await signedInElsewhere();
+    await waitFor(() => expect(calls.slice(asked)).toEqual(['GET /v1/me']));
+    expect(loadPage).not.toHaveBeenCalled();
+    server.account = BOB;
+    put('password', { phase: 'lost', until: 0 });
+    await signedInElsewhere();
+    await waitFor(() => expect(loadPage).toHaveBeenCalledTimes(1));
+    // A reload would tell the next person about it.
+    expect(entryOf('password')).toBeUndefined();
+  });
+});
+
+it('does not load anew for the first sign-in, or when the same person is asked about', async () => {
+  const { server, calls, queryClient, loadPage, askAgain } = open('/login?reason=expired', null);
+  await signedInElsewhere();
+  expect(calls).not.toContain('GET /v1/me');
+  // A question from before the sign-in can hang, and nobody may wait for it.
+  server.slow = true;
+  void queryClient.prefetchQuery({ queryKey: ME_KEY, queryFn: () => new Promise(() => undefined) });
+  await signIn();
+  expect(await screen.findByRole('button', { name: 'Bob' }, COLD)).toBeDefined();
+  await askAgain();
+  expect(loadPage).not.toHaveBeenCalled();
+  expect(localStorage.getItem(SIGNED_IN_KEY)).not.toBeNull();
+});

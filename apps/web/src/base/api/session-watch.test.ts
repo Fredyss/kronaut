@@ -13,6 +13,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const ME = { user: { id: 'usr_1' } };
+const watch = (queryClient: QueryClient, askAgain: () => void = () => undefined) =>
+  watchSession(queryClient, { askAgain, loadAnew: () => undefined });
+
 const lose = () =>
   trackChange('password', () => Promise.reject(toApiRequestError(null, 502))).catch(() => null);
 
@@ -22,9 +26,9 @@ it.each([
 ])('%s (AUTH-07)', async (_what, meanwhile, times) => {
   const queryClient = new QueryClient();
   const askAgain = vi.fn();
-  watchSession(queryClient, askAgain);
+  watch(queryClient, askAgain);
   await lose();
-  await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: () => 'me' });
+  await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: () => ME });
   meanwhile();
   await vi.advanceTimersByTimeAsync(59_000);
   expect(askAgain).not.toHaveBeenCalled();
@@ -34,7 +38,7 @@ it.each([
 
 it('takes a new name in the cache for no answer of the session (AUTH-07)', async () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  watchSession(queryClient, () => undefined);
+  watch(queryClient);
   await lose();
   await vi.advanceTimersByTimeAsync(60_000);
   const refused = Promise.withResolvers<never>();
@@ -47,12 +51,12 @@ it('takes a new name in the cache for no answer of the session (AUTH-07)', async
 
 it('goes by the time of the question, not of a slow answer (AUTH-07)', async () => {
   const queryClient = new QueryClient();
-  watchSession(queryClient, () => undefined);
+  watch(queryClient);
   await lose();
-  const slow = Promise.withResolvers<string>();
+  const slow = Promise.withResolvers<typeof ME>();
   const asked = queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: () => slow.promise });
   await vi.advanceTimersByTimeAsync(60_000);
-  slow.resolve('me');
+  slow.resolve(ME);
   await asked;
   expect(sessionEnded()).toEqual(['password']);
 });

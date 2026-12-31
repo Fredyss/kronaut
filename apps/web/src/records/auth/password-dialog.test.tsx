@@ -32,8 +32,6 @@ const ANSWER = {
 const refusal = (status: number, code: string) =>
   new ApiRequestError(status, { error: { code, message: '', details: [] } } as never);
 
-const ADA = { id: 'usr_1' };
-
 type Factor = 'on' | 'off' | 'none';
 
 function mount(
@@ -44,13 +42,13 @@ function mount(
   const proofs: Proof[] = [];
   queryClient = new QueryClient();
   const secondFactor = typeof factor === 'string' ? { totp: factor } : factor;
-  queryClient.setQueryData(ME_KEY, { user: ADA, secondFactor });
+  queryClient.setQueryData(ME_KEY, { secondFactor });
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       if (!onlineManager.isOnline()) throw new TypeError('no network');
       return (input as Request).url.endsWith('/v1/me')
-        ? Response.json({ user: ADA, secondFactor: later ?? secondFactor })
+        ? Response.json({ secondFactor: later ?? secondFactor })
         : Response.json({ options: OPTIONS });
     },
   });
@@ -106,25 +104,6 @@ describe('confirming a password in the app (AUTH-06)', () => {
     fireEvent.click(confirm());
     expect(proofs).toEqual([{ password: 'correct horse', code: '123456' }]);
     expect(screen.getByRole('alert').textContent).toMatch(/Check the password and the code/);
-  });
-
-  it('offers what one person typed to nobody else', async () => {
-    mount('on');
-    const become = (user: object) =>
-      act(async () => {
-        queryClient.setQueryData(ME_KEY, { user, secondFactor: { totp: 'on' } });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
-    const typed = () =>
-      ['Password', 'Authenticator code'].map(
-        (label) => screen.getByLabelText<HTMLInputElement>(label).value,
-      );
-    type('Password', 'typed by Ada');
-    type('Authenticator code', '123456');
-    await become({ ...ADA });
-    expect(typed()).toEqual(['typed by Ada', '123456']);
-    await become({ id: 'usr_2' });
-    expect(typed()).toEqual(['', '']);
   });
 
   it('asks to wait, not to check the password, when too many checks are waiting', () => {
@@ -205,7 +184,7 @@ describe('confirming with a passkey in the app (AUTH-07)', () => {
     mount(keyed('on'));
     fireEvent.click(button('Use password and code'));
     act(() => {
-      queryClient.setQueryData(ME_KEY, { user: ADA, secondFactor: keyed('off') });
+      queryClient.setQueryData(ME_KEY, { secondFactor: keyed('off') });
     });
     await screen.findByRole('button', { name: 'Confirm with a passkey' });
     expect(screen.queryByText(/made for another address/)).toBeNull();

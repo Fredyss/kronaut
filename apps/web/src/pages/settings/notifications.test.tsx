@@ -1,17 +1,11 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import { ME_KEY } from '../../base/api/me.ts';
-import { clearToasts } from '../../composer/compose/testing.tsx';
-import { m } from '../../i18n/settings.ts';
 
-afterEach(() => {
-  cleanup();
-  clearToasts();
-});
+afterEach(cleanup);
 
 const ME = {
   user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
@@ -28,18 +22,15 @@ interface Put {
   readonly key: string | null;
 }
 
-function mount(
-  reply: (body: unknown) => Response | Promise<Response>,
-  server = { me: ME, stored: STORED },
-) {
+function mount(reply: (body: unknown) => Response | Promise<Response>) {
   const puts: Put[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const request = input as Request;
       const url = new URL(request.url).pathname;
-      if (url === '/v1/me') return Response.json(server.me);
-      if (url === PATH && request.method === 'GET') return Response.json({ email: server.stored });
+      if (url === '/v1/me') return Response.json(ME);
+      if (url === PATH && request.method === 'GET') return Response.json({ email: STORED });
       if (url === PATH && request.method === 'PUT') {
         const body = await request.json();
         puts.push({ body, key: request.headers.get('Idempotency-Key') });
@@ -53,7 +44,7 @@ function mount(
     createMemoryHistory({ initialEntries: ['/settings/notifications'] }),
   );
   render(<App router={router} queryClient={queryClient} client={client} />);
-  return Object.assign(puts, { queryClient });
+  return puts;
 }
 
 function held() {
@@ -110,29 +101,6 @@ describe('notification settings', () => {
     expect(puts[1]?.key).not.toBe(puts[0]?.key);
     expect(checked('Approvals')).toBe('true');
     expect(checked('Channel problems')).toBe('false');
-  });
-
-  it('shows the next account its own switches, also when a save of the one before fails', async () => {
-    const { gate, release } = held();
-    const server = { me: ME, stored: STORED };
-    const { queryClient } = mount(async () => {
-      await gate;
-      return Response.json({ error: { code: 'internal', message: '' } }, { status: 500 });
-    }, server);
-    fireEvent.click(await screen.findByRole('switch', { name: 'Failures' }));
-    await waitFor(() => expect(checked('Failures')).toBe('false'));
-    server.me = { ...ME, user: { ...ME.user, id: 'usr_2' } };
-    server.stored = { failures: true, approvals: true, channels: false };
-    await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
-    await waitFor(() => expect(checked('Approvals')).toBe('true'));
-    await act(async () => release());
-    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
-    expect(['Failures', 'Approvals', 'Channel problems'].map(checked)).toEqual([
-      'true',
-      'true',
-      'false',
-    ]);
-    expect(screen.queryByText(m.settings_email_failed())).toBeNull();
   });
 
   it('rolls back and says so when saving fails', async () => {

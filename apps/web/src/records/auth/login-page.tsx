@@ -14,6 +14,7 @@ import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, lazy, Suspense, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode } from '../../base/api/errors.ts';
+import { startSession } from '../../base/api/session-watch.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { AuthLayout } from './auth-layout.tsx';
@@ -113,8 +114,7 @@ export function LoginPage() {
   const isKnown = offer?.state === 'ready';
   const maySignUp = offer?.state === 'new' || offer?.state === 'no_password';
   const signedIn = async () => {
-    // The page before can have asked for the account without a session, or as somebody else.
-    queryClient.clear();
+    startSession(queryClient);
     await navigate({ href: safeNext(next), replace: true });
   };
   const toPassword = (text: string | null) => {

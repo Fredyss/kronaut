@@ -10,6 +10,15 @@ function mayResend(request: Request): boolean {
   return type === null || type.startsWith('application/json');
 }
 
+// For a page that is about to go. It lives on for a moment, and what it sends then would go out as somebody else.
+export function holdRequests(client: Client, isOver: () => boolean): void {
+  const send = client.getConfig().fetch;
+  if (send === undefined) return;
+  client.setConfig({
+    fetch: (input, init) => (isOver() ? new Promise(() => undefined) : send(input, init)),
+  });
+}
+
 // A password or factor change gives the session a new cookie, so a request that crosses it is refused although the
 // browser is still signed in. The server changed nothing for a refused request, so it is sent once more. Uploads aren't:
 // a second copy of a large body would stay in memory.

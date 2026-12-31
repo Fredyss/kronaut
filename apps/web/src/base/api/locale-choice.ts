@@ -13,7 +13,7 @@ import { type Locale, m } from '../locale/i18n.ts';
 import { browserLanguages, pickLocale } from '../locale/pick-locale.ts';
 import { isUnauthenticated } from './errors.ts';
 import { withinLimit } from './lost-answer.ts';
-import { askAccountAgain, isSignedIn, keepInAccount, type Me, meQuery } from './me.ts';
+import { askAccountAgain, keepInAccount, type Me, meQuery } from './me.ts';
 
 interface LocaleChoice {
   readonly wanted: Locale;
@@ -22,7 +22,6 @@ interface LocaleChoice {
 
 interface Save {
   readonly locale: Locale;
-  readonly userId: string;
 }
 
 const SAVES = { mutationKey: ['locale'], status: 'pending' } as const;
@@ -45,9 +44,8 @@ export function useLocaleChoice(client: Client): LocaleChoice {
     scope: { id: 'locale' },
     mutationFn: ({ locale }: Save) => withinLimit(authMeUpdate({ client, body: { locale } })),
     onSuccess: ({ data }, { locale }) => keepInAccount(queryClient, data.user.id, { locale }),
-    onError: (error, { userId }) => {
-      if (isUnauthenticated(error) || !isSignedIn(queryClient, userId)) return;
-      toast(m.locale_save_failed(), 'destructive');
+    onError: (error) => {
+      if (!isUnauthenticated(error)) toast(m.locale_save_failed(), 'destructive');
     },
     onSettled: () => askAccountAgain(queryClient),
   });
@@ -55,7 +53,7 @@ export function useLocaleChoice(client: Client): LocaleChoice {
     wanted: chosen ?? saving ?? pickLocale(me?.user.locale, browserLanguages()),
     choose: (locale) => {
       setChosen(me === undefined ? locale : null);
-      if (me !== undefined) save.mutate({ locale, userId: me.user.id });
+      if (me !== undefined) save.mutate({ locale });
     },
   };
 }

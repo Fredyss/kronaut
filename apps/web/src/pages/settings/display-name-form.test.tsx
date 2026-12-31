@@ -33,7 +33,7 @@ it('stays quiet on a 401, which signs the user out', async () => {
   render(
     <ApiClientContext.Provider value={client}>
       <QueryClientProvider client={queryClient}>
-        <DisplayNameForm id="name" userId="usr_1" stored={null} />
+        <DisplayNameForm id="name" stored={null} />
       </QueryClientProvider>
     </ApiClientContext.Provider>,
   );

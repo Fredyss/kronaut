@@ -91,7 +91,8 @@ export function openPage(
     },
   });
   const history = createMemoryHistory({ initialEntries: [path] });
-  const { router, queryClient } = createApp(client, history);
+  const loadPage = vi.fn<() => void>();
+  const { router, queryClient } = createApp(client, history, loadPage);
   const app = <App router={router} queryClient={queryClient} client={client} />;
   render(strict ? <StrictMode>{app}</StrictMode> : app);
   const become = (next: Factor | null) => {
@@ -99,7 +100,7 @@ export function openPage(
   };
   // As the window does when it gets the focus back after a while.
   const askAgain = () => queryClient.refetchQueries({ queryKey: ME_KEY });
-  return { history, sent, become, askAgain };
+  return { history, sent, become, askAgain, loadPage };
 }
 
 // The same person after a change of the language in another tab.
