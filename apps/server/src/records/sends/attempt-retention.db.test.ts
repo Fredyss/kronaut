@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { ProviderError } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
@@ -16,6 +17,7 @@ import {
   seed,
   startHarness,
   stopHarness,
+  strand,
   updateDestination,
   workspaceId,
 } from '../../steps/publish/testing/harness.ts';
@@ -104,12 +106,45 @@ it('goes on after a full batch', async () => {
   expect(await left()).toEqual([1]);
 });
 
-it('keeps the attempts of a post on its way', async () => {
-  fake.script({ kind: 'fail', at: 'after_public', error: { kind: 'ambiguous' } });
+const failing = (error: ProviderError, at: 'before_public' | 'after_public') => async () => {
+  fake.script({ kind: 'fail', at, error });
   await publish(seeded);
+};
+
+it.each([
+  ['verifying', failing({ kind: 'ambiguous' }, 'after_public')],
+  ['retry_wait', failing({ kind: 'transient' }, 'before_public')],
+  ['publishing', () => strand(seeded)],
+])('keeps the attempts of a post on its way: %s', async (state, reach) => {
+  await reach();
+  const found = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('post_destinations')
+      .select('state')
+      .where('id', '=', seeded.destinationId)
+      .executeTakeFirstOrThrow(),
+  );
+  expect(found).toEqual({ state });
   await attempts([DROP]);
   expect(await purge()).toMatchObject({ attempts: 0 });
   expect(await left()).toEqual([1, 11]);
+});
+
+it('visits a closed workspace too', async () => {
+  await publishNow();
+  await attempts([DROP]);
+  const close = (at: ReturnType<typeof sql>) =>
+    owner.withActor(SYSTEM, (trx) =>
+      sql`update workspaces set deletion_requested_at = ${at} where id = ${workspaceId}`.execute(
+        trx,
+      ),
+    );
+  await close(sql`now()`);
+  try {
+    expect(await purge()).toMatchObject({ workspaces: 1, attempts: 1 });
+  } finally {
+    await close(sql`null`);
+  }
 });
 
 it('keeps a permanent failure only while it ends a consent', async () => {
@@ -119,6 +154,13 @@ it('keeps a permanent failure only while it ends a consent', async () => {
   expect(await purge()).toMatchObject({ attempts: 0 });
   await owner.withActor(SYSTEM, (trx) => trx.deleteFrom('destination_consents').execute());
   await consent(1);
+  expect(await purge()).toMatchObject({ attempts: 1 });
+});
+
+it('deletes any other failure after a consent', async () => {
+  await updateDestination(seeded, sql`state = 'canceled', version = version + 1`);
+  await attempts([DROP]);
+  await consent(DROP + 1);
   expect(await purge()).toMatchObject({ attempts: 1 });
 });
 
