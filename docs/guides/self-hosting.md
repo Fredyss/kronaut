@@ -1,6 +1,6 @@
 # Self-hosting Kronaut
 
-From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs six containers: `app` (`--role=all`), `broker` (`--role=broker`, which will hold the channel tokens), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port, and Cloudflare Tunnel is the only way in, unless you turn on [direct media](#direct-media), which publishes the media files alone.
+From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs six containers: `app` (`--role=all`), `broker` (`--role=broker`, the only running container that can open the stored secrets), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port, and Cloudflare Tunnel is the only way in, unless you turn on [direct media](#direct-media), which publishes the media files alone.
 
 Replace `example.com` with your own domain throughout.
 
@@ -11,7 +11,7 @@ To serve a website and docs from the same server, read [Website and docs](websit
 - A Linux host (amd64 or arm64) with Docker Engine and Docker Compose v2 or later ([install Docker Engine](https://docs.docker.com/engine/install/), which includes Compose). Run the commands as a user in the `docker` group: `sudo usermod -aG docker "$USER"`, then sign out and in again. `docker compose version` and `docker ps` must both work without `sudo`.
 - `sudo` for a few steps on files that belong to the container users: backing up `secrets/`, copying archives and importing one.
 - A domain on Cloudflare. The free plan is enough, and so is Cloudflare One (Zero Trust) on its free tier.
-- About 1.5 GB of free RAM: the stack idles at about 400 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
+- About 1.5 GB of free RAM: the stack idles at about 510 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
 - About 10 GB of free disk for the image build, plus room for your media and backups.
 - `git`, `openssl` and a POSIX `sh` on the host.
 
@@ -402,7 +402,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   4. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
 - **Other ways to put the database back,** such as a volume snapshot: keep `app` stopped, run `docker compose run --rm cli kronaut restore-complete`, and only then start the stack and go on as after an import.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
-  - **From a version of December 2026 or older:** run `docker compose stop app` first, then upgrade as above. The upgrade writes down which posts have been sent and which may be live, so nothing may be sending meanwhile. It also moves the secrets of authenticator apps, and nobody can sign in with the old version while it runs. Everyone keeps their authenticator app. Posts due in those minutes go out afterwards.
+  - **From a version of December 2026 or older:** run `docker compose stop app` first, then upgrade as above. The upgrade writes down which posts have been sent and which may be live, so nothing may be sending meanwhile. It also moves the secrets of authenticator apps, and nobody can sign in with the old version while it runs. Everyone keeps their authenticator app. Posts due in those minutes go out afterwards. If you changed `compose.yaml` or added a `compose.override.yaml`, take every `KRONAUT_KEK_…` variable and `kek_…` secret away from `app` and `media`: they no longer need the key, and don't start with it.
   - **Going back after that upgrade** works only by [restoring](#6-backups-upgrades-and-logs) the backup from before it, because an older version doesn't know what was sent since and can't read the moved secrets. So check that last night's backup is there before you start, or make a fresh one.
   - If you run more than one `app` container, stop every old one before anyone adds a passkey. A version that knows no passkeys would still let that person's password alone confirm changes.
 - **Moving to another address:** a passkey works only at the host it was made for, so a new host in `KRONAUT_PUBLIC_URL` ends every passkey. Before the move, have everyone check that they still have recovery codes. Afterwards they sign in with their password and an authenticator code or a recovery code, and `docker compose run --rm cli kronaut user second-factor-missing` lists who needs to set up a second factor again. Settings → Account shows the old passkeys as made for another address; remove them there, and then in the password manager.
@@ -453,12 +453,69 @@ Both only say what they would do until you add `--yes`. Backups hold a deleted w
 
 An owner or admin erases a reviewer, someone outside the workspace who got a review link, under **Settings → Review links → Erase this reviewer**. It ends every review link to that address in the workspace and removes the name and address from the links, comments and decisions. It can't be undone. Backups keep both until they rotate out.
 
+### If someone may have taken over the app
+
+The app container can't read the stored secrets: only `broker` can open them, and it sends each one only where it was saved for. So a break-in into `app` alone doesn't give away your channels. But whoever got in could publish, change accounts and settings, read what is in the database, and see every password and key that was typed in or shown meanwhile. Work through these steps in order, from `infra/compose`.
+
+1. **Stop the app** with `docker compose stop app media`, so nothing more goes out. Then get the newest version with `git pull` and `docker compose build`.
+2. **Make a new `kronaut_secret` and pause publishing,** before the app starts again:
+
+   ```sh
+   rm -f ../../secrets/kronaut_secret
+   sh init-secrets.sh
+   docker compose run --rm migrate
+   docker compose run --rm cli kronaut restore-complete
+   docker compose up -d --force-recreate app media
+   ```
+
+   The new secret ends everything the app had signed or handed out: every session, API key, connected agent, review link and password link, and every recovery code. `restore-complete` treats the database like a restored backup: until step 7 nothing is published, and API keys, agents, standing approvals and webhooks wait for an owner or admin to confirm each one. What it prints about deleted things is only for a real backup.
+
+   If you use email, also change the SMTP password at your mail provider and save it as in [Notification email](#notification-email-optional). The database's passwords can stay, because it takes no connections from outside.
+3. **Have everyone sign in again.** Under **Settings → Account** they set a new password and new recovery codes, and remove every passkey they don't know. Who set up an authenticator app or a passkey in that time removes it and sets it up again. If somebody can't get in, for example because a passkey that isn't theirs is asked for, print a link for a new password:
+
+   ```sh
+   docker compose run --rm cli kronaut user reset-password <email>
+   ```
+
+   Only once they have set that password, remove their passkeys, authenticator app and recovery codes. This prints a link to set up a new second step:
+
+   ```sh
+   docker compose run --rm cli kronaut user clear-second-factor <email>
+   ```
+
+   Go on only when everyone has finished this. Whoever can't yet is removed from the workspaces for now.
+4. **Look through each workspace:** members and their email addresses, approval rules, feeds, what was published, and every scheduled, repeating and evergreen post. Remove or cancel what you don't know. Then make new API keys and review links for those who still need them, and revoke the old keys and agents. What a revoked key or agent had scheduled doesn't go out any more, so a person schedules the wanted posts again and resumes the repeating ones.
+5. **See where the stored secrets go.** This lists every webhook host, link shortener address and network app, of every workspace, and shows no secret:
+
+   ```sh
+   docker compose run --rm cli kronaut broker-review
+   ```
+
+   Remove what you don't know. Webhooks, the shortener (**Short links**) and a workspace's **Own apps** are in its Settings; confirm the webhooks you do know. A server app that never had a channel goes with `provider-app remove` (see [Provider apps](#5-provider-apps)). One that has or had channels can't be removed: disconnect its channels, and delete the app in the network's developer console. A Mastodon line only says that somebody started to connect to that server. It can't be removed and does nothing by itself: disconnect the channels on that server.
+6. **Replace what was typed in or shown in that time:** shortener keys, app secrets and bot tokens, and the signing secret of each webhook made or rotated then. Disconnect the channels that were connected in that time, and connect them again.
+7. **Publish again** with `docker compose run --rm cli kronaut release`. Posts whose time passed during the pause don't go out by themselves: check which ones are still wanted, and send those again.
+
+**If the break-in was before you upgraded to this version, or somebody reached the server or a copy of its `secrets/`,** count every stored secret as known. On top of the steps above:
+
+- Disconnect every channel before you connect it again. Only some networks end the old access then, so also remove Kronaut under the connected apps in the account's settings at the network.
+- Make a new secret for each network app and a new key at the link shortener, and save them in Kronaut. Give Telegram and Discord bots a new token.
+- Delete every webhook and create it anew, and have everyone set up their authenticator app again.
+- If `secrets/` or the server was reached, also replace the tunnel token: in Cloudflare, open the tunnel under **Networking > Tunnels**, select **Rotate token** on its **Overview** tab and turn on **Also disconnect existing replicas** ([Tunnel permissions](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/), checked 2026-12-31). Save the new one as in [Tunnel](#tunnel), then run `docker compose restart cloudflared`.
+
+**If the server itself was reached,** move to a new one before you start with step 1:
+
+1. If you have no other copy of the newest archive from before the break-in and of `deletions.jsonl`, copy them off the old server. Then switch it off.
+2. Replace the tunnel token as above.
+3. [Import that archive](#6-backups-upgrades-and-logs) on the new server with the old `secrets/` and the new tunnel token. Before the last command there, `docker compose up -d`, do step 2 of this section.
+4. After that command, do points 1 to 3 of the list that follows it. Then go on here with step 3, and leave `release` for step 7.
+
 ## 7. Troubleshooting
 
 Run the commands in this section on the server, from `infra/compose`, unless it says otherwise.
 
 - **`dependency failed to start: container kronaut-app-1 is unhealthy`, or `app` keeps restarting:** run `docker compose logs app` and read the last line with `"level":60`. Fix the cause, then run `docker compose up -d`.
   - A message that starts with a variable name, such as `KRONAUT_PUBLIC_URL`: that value in `.env` is wrong.
+  - `KRONAUT_KEK_1_FILE: belongs to the broker: remove it here`, or another variable that starts with `KRONAUT_KEK_`: your own compose changes still give the main key to `app` or `media`. Take it away there.
   - `Access certs request failed`, or an error that names `<team>.cloudflareaccess.com`: the app reads your team's keys from there when it starts. Check `ACCESS_TEAM_DOMAIN` in `.env`, and that the server can reach the internet and resolve names.
 - **Settings → System says the broker is unreachable or doesn't answer,** or `broker` keeps restarting: run `docker compose logs broker` and read the last line with `"level":60`.
   - `password authentication failed`: `migrate` sets this password on every run. Run `docker compose up -d --force-recreate migrate broker`.

@@ -1,6 +1,8 @@
 import type { Actor, Database } from '@kronaut/db';
 import { withoutSecrets } from '../../base/broker/secrets.ts';
-import { classifyShortenerFailure, ShortenerFailed } from './failure.ts';
+import { classifyShortenerFailure, ShortenerFailed } from '../../records/short-links/failure.ts';
+import type { Shortener } from '../../records/short-links/shortener.ts';
+import { dubExternalId } from '../../records/short-links/target.ts';
 import {
   type LinkOutcome,
   type LinkScope,
@@ -10,9 +12,7 @@ import {
   settleLink,
 } from './links.ts';
 import { type OpenDeps, openShortener } from './open.ts';
-import type { Shortener } from './shortener.ts';
-import { loadShortener, type StoredShortener } from './store.ts';
-import { dubExternalId } from './target.ts';
+import { loadShortener, type StoredShortener } from './sealed.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 

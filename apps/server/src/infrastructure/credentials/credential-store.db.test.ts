@@ -22,6 +22,7 @@ const PUBLIC = 'https://media.example.test';
 
 let test: TestDatabase;
 let db: Database;
+let brokerDb: Database;
 let operator: Database;
 let keyring: Keyring;
 let appId: string;
@@ -47,7 +48,7 @@ async function provision(label: string): Promise<Tenant> {
 }
 
 async function connectAccount(tenant: Tenant): Promise<string> {
-  return await db.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, (trx) =>
+  return await brokerDb.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, (trx) =>
     trx
       .insertInto('social_accounts')
       .values({
@@ -66,7 +67,7 @@ async function connectAccount(tenant: Tenant): Promise<string> {
 
 async function accountWithCredential(tenant: Tenant): Promise<string> {
   const accountId = await connectAccount(tenant);
-  await db.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, (trx) =>
+  await brokerDb.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, (trx) =>
     saveCredential(trx, keyring, {
       workspaceId: tenant.workspaceId,
       socialAccountId: accountId,
@@ -81,6 +82,7 @@ async function accountWithCredential(tenant: Tenant): Promise<string> {
 beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   operator = createDatabase({ connectionString: test.operatorUrl });
   keyring = createKeyring(new Map([[1, randomBytes(32)]]));
   appId = randomUUID();
@@ -101,13 +103,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db?.destroy();
+  await brokerDb?.destroy();
   await operator?.destroy();
   await test?.stop();
 });
 
 describe('provider apps', () => {
   it('opens the operator-sealed client secret', async () => {
-    const loaded = await db.withActor(SYSTEM, (trx) =>
+    const loaded = await brokerDb.withActor(SYSTEM, (trx) =>
       loadProviderApp(
         trx,
         keyring,
@@ -121,7 +124,7 @@ describe('provider apps', () => {
       clientSecret: 'shh-app-secret',
       publicBaseUrl: PUBLIC,
     });
-    const byId = await db.withActor(SYSTEM, (trx) =>
+    const byId = await brokerDb.withActor(SYSTEM, (trx) =>
       loadProviderApp(trx, keyring, { id: appId }, { publicBaseUrl: PUBLIC }),
     );
     expect(byId?.app.clientSecret).toBe('shh-app-secret');
@@ -132,7 +135,7 @@ describe('account credentials', () => {
   it('round-trips, keeps the id across updates and bumps the version', async () => {
     const accountId = await connectAccount(a);
     const actor: Actor = { kind: 'user', id: a.userId };
-    const first = await db.withTenant(a.workspaceId, actor, (trx) =>
+    const first = await brokerDb.withTenant(a.workspaceId, actor, (trx) =>
       saveCredential(trx, keyring, {
         workspaceId: a.workspaceId,
         socialAccountId: accountId,
@@ -142,7 +145,7 @@ describe('account credentials', () => {
         accessExpiresAt: Temporal.Instant.from('2026-10-21T13:00:00Z'),
       }),
     );
-    const second = await db.withTenant(a.workspaceId, actor, (trx) =>
+    const second = await brokerDb.withTenant(a.workspaceId, actor, (trx) =>
       saveCredential(trx, keyring, {
         workspaceId: a.workspaceId,
         socialAccountId: accountId,
@@ -153,7 +156,7 @@ describe('account credentials', () => {
     );
     expect(second).toEqual({ id: first.id, version: first.version + 1 });
 
-    const loaded = await db.withTenant(a.workspaceId, actor, (trx) =>
+    const loaded = await brokerDb.withTenant(a.workspaceId, actor, (trx) =>
       loadCredential(trx, keyring, {
         workspaceId: a.workspaceId,
         socialAccountId: accountId,
@@ -164,7 +167,7 @@ describe('account credentials', () => {
     expect(loaded?.provider).toBe('bluesky');
     expect(loaded?.accessExpiresAt).toBeNull();
 
-    const raw = await db.withTenant(a.workspaceId, actor, (trx) =>
+    const raw = await brokerDb.withTenant(a.workspaceId, actor, (trx) =>
       trx
         .selectFrom('account_credentials')
         .select('ciphertext')
@@ -177,14 +180,14 @@ describe('account credentials', () => {
   it('cannot open a row moved to another workspace', async () => {
     const accountA = await accountWithCredential(a);
     const accountB = await connectAccount(b);
-    const sealed = await db.withTenant(a.workspaceId, { kind: 'user', id: a.userId }, (trx) =>
+    const sealed = await brokerDb.withTenant(a.workspaceId, { kind: 'user', id: a.userId }, (trx) =>
       trx
         .selectFrom('account_credentials')
         .select(['id', 'ciphertext', 'nonce', 'wrapped_dek', 'kek_version'])
         .where('social_account_id', '=', accountA)
         .executeTakeFirstOrThrow(),
     );
-    await db.withTenant(b.workspaceId, { kind: 'user', id: b.userId }, (trx) =>
+    await brokerDb.withTenant(b.workspaceId, { kind: 'user', id: b.userId }, (trx) =>
       trx
         .insertInto('account_credentials')
         .values({
@@ -196,7 +199,7 @@ describe('account credentials', () => {
         .execute(),
     );
     await expect(
-      db.withTenant(b.workspaceId, { kind: 'user', id: b.userId }, (trx) =>
+      brokerDb.withTenant(b.workspaceId, { kind: 'user', id: b.userId }, (trx) =>
         loadCredential(trx, keyring, {
           workspaceId: b.workspaceId,
           socialAccountId: accountB,
@@ -213,7 +216,7 @@ describe('account credentials', () => {
       kind: 'oauth',
     } as const;
     const loadedBy = (tenant: Tenant) =>
-      db.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, (trx) =>
+      brokerDb.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, (trx) =>
         loadCredential(trx, keyring, target),
       );
     expect(await loadedBy(a)).not.toBeNull();

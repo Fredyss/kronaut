@@ -207,6 +207,14 @@ export function brokerSocket(env: Env, readFile?: ReadFile): string {
   return resolve(envValue(env, 'KRONAUT_BROKER_SOCKET', readFile) ?? DEFAULT_BROKER_SOCKET);
 }
 
+// Only the broker and the CLI may open what is sealed (ADR-0095).
+function refuseKeks(env: Env): void {
+  const name = Object.keys(env).find(
+    (key) => key.startsWith('KRONAUT_KEK_') && (env[key] ?? '') !== '',
+  );
+  if (name !== undefined) throw new ConfigError(name, 'belongs to the broker: remove it here');
+}
+
 export function loadServerConfig(
   env: Env,
   argv: readonly string[],
@@ -214,6 +222,7 @@ export function loadServerConfig(
 ): ServerConfig {
   const role = parseRole(argv);
   if (role === BROKER_ROLE) throw new ConfigError('--role', 'broker has a config of its own');
+  refuseKeks(env);
   const { publicUrl, mediaUrl } = parsePublicUrls(env, readFile);
   return {
     role,

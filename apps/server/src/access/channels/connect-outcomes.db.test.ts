@@ -17,6 +17,7 @@ import { routeKey, sha256Hex } from './connect-route.ts';
 import {
   admin,
   app,
+  asBroker,
   asOwner,
   BASE,
   begin,
@@ -119,7 +120,7 @@ function appOf(provider: string): Promise<string> {
 }
 
 function channelOf(id: string) {
-  return asOwner(async (trx) => {
+  return asBroker(async (trx) => {
     const row = await trx
       .selectFrom('social_accounts')
       .select(['provider_app_id', 'provider_account_id'])

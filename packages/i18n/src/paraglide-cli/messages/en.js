@@ -19,6 +19,11 @@
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Broker_Review_IncompleteInputs */
+/** @typedef {{}} Broker_Review_Own_AppsInputs */
+/** @typedef {{}} Broker_Review_Server_AppsInputs */
+/** @typedef {{}} Broker_Review_ShortenersInputs */
+/** @typedef {{}} Broker_Review_WebhooksInputs */
 /** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
@@ -32,7 +37,6 @@
 /** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
 /** @typedef {{ file: NonNullable<unknown> }} Deletions_Log_IncompleteInputs */
 /** @typedef {{}} Deletions_ModeInputs */
-/** @typedef {{}} Deletions_NoneInputs */
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
 /** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
@@ -63,6 +67,7 @@
 /** @typedef {{ status: NonNullable<unknown> }} Key_Not_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, kid: NonNullable<unknown> }} Key_Recently_RetiredInputs */
 /** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown> }} Keyring_MissingInputs */
+/** @typedef {{}} List_NoneInputs */
 /** @typedef {{ option: NonNullable<unknown>, locales: NonNullable<unknown> }} Locale_InvalidInputs */
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
@@ -218,6 +223,26 @@ export const bot_token_stdin_lines = /** @type {(inputs: Bot_Token_Stdin_LinesIn
 	return /** @type {LocalizedString} */ (`pipe the client secret and the bot token on stdin, one per line`)
 };
 
+export const broker_review_incomplete = /** @type {(inputs: Broker_Review_IncompleteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`some workspaces could not be read, so the list above is incomplete; the lines before it say which`)
+};
+
+export const broker_review_own_apps = /** @type {(inputs: Broker_Review_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Own apps of workspaces:`)
+};
+
+export const broker_review_server_apps = /** @type {(inputs: Broker_Review_Server_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Server apps:`)
+};
+
+export const broker_review_shorteners = /** @type {(inputs: Broker_Review_ShortenersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Link shorteners, by the address their key goes to:`)
+};
+
+export const broker_review_webhooks = /** @type {(inputs: Broker_Review_WebhooksInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Webhooks, by the server they go to:`)
+};
+
 export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`a workspace on this server already uses this client id for its own app`)
 };
@@ -268,10 +293,6 @@ export const deletions_log_incomplete = /** @type {(inputs: Deletions_Log_Incomp
 
 export const deletions_mode = /** @type {(inputs: Deletions_ModeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`expected \`deletions list\``)
-};
-
-export const deletions_none = /** @type {(inputs: Deletions_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`none`)
 };
 
 export const deletions_receipts = /** @type {(inputs: Deletions_ReceiptsInputs) => LocalizedString} */ () => {
@@ -396,6 +417,10 @@ export const keyring_missing = /** @type {(inputs: Keyring_MissingInputs) => Loc
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`the keyring lacks KEK version ${i?.versions}; set KRONAUT_KEK_<n> before importing`);
 	return /** @type {LocalizedString} */ (`the keyring lacks KEK versions ${i?.versions}; set KRONAUT_KEK_<n> for each before importing`)
+};
+
+export const list_none = /** @type {(inputs: List_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`none`)
 };
 
 export const locale_invalid = /** @type {(inputs: Locale_InvalidInputs) => LocalizedString} */ (i) => {

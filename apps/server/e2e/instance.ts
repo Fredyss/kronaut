@@ -101,7 +101,6 @@ async function boot(
   );
   const options = {
     logger,
-    env,
     onFailure: (err: unknown) => logger.error({ err }, 'server failed'),
   };
   const media = await startServer({ ...settings, role: 'media', port: mediaPort }, options);

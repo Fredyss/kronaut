@@ -59,8 +59,7 @@ const SECRET_USERS: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^postgres_(?:\w+_)?password$/, ['postgres']],
   [/^operator_database_url$/, ['cli']],
   [/^migration_database_url$/, ['migrate', 'backup', 'cli']],
-  // The app gives its KEK up in slice 6 of PRD-010.
-  [KEK, ['app', 'broker', 'cli']],
+  [KEK, ['broker', 'cli']],
 ];
 const BROKER_ENV =
   /^(?:KRONAUT_(?:PUBLIC_URL|MEDIA_URL|LOG_LEVEL|BROKER_DATABASE_URL_FILE|KEK_\d+_FILE)|TZ)$/;

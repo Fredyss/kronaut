@@ -21,6 +21,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Broker_Review_IncompleteInputs */
+/** @typedef {{}} Broker_Review_Own_AppsInputs */
+/** @typedef {{}} Broker_Review_Server_AppsInputs */
+/** @typedef {{}} Broker_Review_ShortenersInputs */
+/** @typedef {{}} Broker_Review_WebhooksInputs */
 /** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
@@ -34,7 +39,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
 /** @typedef {{ file: NonNullable<unknown> }} Deletions_Log_IncompleteInputs */
 /** @typedef {{}} Deletions_ModeInputs */
-/** @typedef {{}} Deletions_NoneInputs */
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
 /** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
@@ -65,6 +69,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ status: NonNullable<unknown> }} Key_Not_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, kid: NonNullable<unknown> }} Key_Recently_RetiredInputs */
 /** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown> }} Keyring_MissingInputs */
+/** @typedef {{}} List_NoneInputs */
 /** @typedef {{ option: NonNullable<unknown>, locales: NonNullable<unknown> }} Locale_InvalidInputs */
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
@@ -443,6 +448,81 @@ export const bot_token_stdin_lines = /** @type {((inputs?: Bot_Token_Stdin_Lines
 /**
 * | output |
 * | --- |
+* | "some workspaces could not be read, so the list above is incomplete; the lines before it say which" |
+*
+* @param {Broker_Review_IncompleteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_incomplete = /** @type {((inputs?: Broker_Review_IncompleteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_IncompleteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_incomplete(inputs)
+	if (locale === "cs") return __cs.broker_review_incomplete(inputs)
+	return __en.broker_review_incomplete(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Own apps of workspaces:" |
+*
+* @param {Broker_Review_Own_AppsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_own_apps = /** @type {((inputs?: Broker_Review_Own_AppsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_Own_AppsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_own_apps(inputs)
+	if (locale === "cs") return __cs.broker_review_own_apps(inputs)
+	return __en.broker_review_own_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Server apps:" |
+*
+* @param {Broker_Review_Server_AppsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_server_apps = /** @type {((inputs?: Broker_Review_Server_AppsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_Server_AppsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_server_apps(inputs)
+	if (locale === "cs") return __cs.broker_review_server_apps(inputs)
+	return __en.broker_review_server_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Link shorteners, by the address their key goes to:" |
+*
+* @param {Broker_Review_ShortenersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_shorteners = /** @type {((inputs?: Broker_Review_ShortenersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_ShortenersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_shorteners(inputs)
+	if (locale === "cs") return __cs.broker_review_shorteners(inputs)
+	return __en.broker_review_shorteners(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Webhooks, by the server they go to:" |
+*
+* @param {Broker_Review_WebhooksInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const broker_review_webhooks = /** @type {((inputs?: Broker_Review_WebhooksInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Broker_Review_WebhooksInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.broker_review_webhooks(inputs)
+	if (locale === "cs") return __cs.broker_review_webhooks(inputs)
+	return __en.broker_review_webhooks(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "a workspace on this server already uses this client id for its own app" |
 *
 * @param {Client_Id_TakenInputs} inputs
@@ -634,21 +714,6 @@ export const deletions_mode = /** @type {((inputs?: Deletions_ModeInputs, option
 	if (locale === "sk") return __sk.deletions_mode(inputs)
 	if (locale === "cs") return __cs.deletions_mode(inputs)
 	return __en.deletions_mode(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "none" |
-*
-* @param {Deletions_NoneInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const deletions_none = /** @type {((inputs?: Deletions_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.deletions_none(inputs)
-	if (locale === "cs") return __cs.deletions_none(inputs)
-	return __en.deletions_none(inputs)
 });
 /**
 * | output |
@@ -1101,6 +1166,21 @@ export const keyring_missing = /** @type {((inputs: Keyring_MissingInputs, optio
 	if (locale === "sk") return __sk.keyring_missing(inputs)
 	if (locale === "cs") return __cs.keyring_missing(inputs)
 	return __en.keyring_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "none" |
+*
+* @param {List_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const list_none = /** @type {((inputs?: List_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<List_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.list_none(inputs)
+	if (locale === "cs") return __cs.list_none(inputs)
+	return __en.list_none(inputs)
 });
 /**
 * | output |

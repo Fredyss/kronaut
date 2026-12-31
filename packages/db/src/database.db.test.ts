@@ -19,6 +19,7 @@ interface Tenant {
 
 let test: TestDatabase;
 let db: Database;
+let broker: Database;
 let single: Database;
 let a: Tenant;
 let b: Tenant;
@@ -65,7 +66,8 @@ function asUser<T>(tenant: Tenant, run: (trx: TenantDb) => Promise<T>): Promise<
 }
 
 async function insertAccount(tenant: Tenant): Promise<string> {
-  const { id } = await asUser(tenant, (trx) =>
+  const actor: Actor = { kind: 'user', id: tenant.userId };
+  const { id } = await broker.withTenant(tenant.workspaceId, actor, (trx) =>
     trx
       .insertInto('social_accounts')
       .values({
@@ -133,6 +135,7 @@ async function insertProviderApp(): Promise<string> {
 
 beforeAll(async () => {
   test = await startTestDatabase();
+  broker = createDatabase({ connectionString: test.brokerUrl });
   db = createDatabase({ connectionString: test.appUrl, applicationName: 'kronaut-db-test' });
   single = createDatabase({ connectionString: test.appUrl, maxConnections: 1 });
   a = await provision('a');
@@ -150,6 +153,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db?.destroy();
+  await broker?.destroy();
   await single?.destroy();
   await test?.stop();
 });

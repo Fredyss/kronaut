@@ -1,8 +1,8 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import type { ShortenerFailed } from './failure.ts';
-import type { CreatedLink } from './shortener.ts';
-import { LONG_URL_MAX, linkHash, utmTarget } from './target.ts';
+import type { ShortenerFailed } from '../../records/short-links/failure.ts';
+import type { CreatedLink } from '../../records/short-links/shortener.ts';
+import { LONG_URL_MAX, linkHash, utmTarget } from '../../records/short-links/target.ts';
 
 const LINK_ATTEMPTS = 3;
 

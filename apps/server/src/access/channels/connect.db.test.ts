@@ -24,6 +24,7 @@ import {
   admin,
   adminId,
   app,
+  asBroker,
   asOwner,
   BASE,
   begin,
@@ -160,7 +161,7 @@ describe('channel connect', () => {
     const location = await callback(state);
     const id = connectedId(location);
     expect(await snapshot('remote-new')).toEqual({ status: 'active', version: 1, audits: 1 });
-    const credential = await asOwner(async (trx) => {
+    const credential = await asBroker(async (trx) => {
       const stored = await loadCredential(trx, keyring, {
         workspaceId,
         socialAccountId: id,
@@ -178,7 +179,7 @@ describe('channel connect', () => {
 
   it('reactivates a needs_reauth account and writes one channel.reconnected', async () => {
     remoteAccount = 'remote-reauth';
-    const id = await asOwner(async (trx) => {
+    const id = await asBroker(async (trx) => {
       const { id: accountId } = await trx
         .insertInto('social_accounts')
         .values({

@@ -34,6 +34,7 @@ const KEY_PENDING = 'fake_key_pending';
 
 let test: TestDatabase;
 let db: Database;
+let brokerDb: Database;
 let app: Hono;
 let workspace: string;
 let owner: string;
@@ -83,7 +84,7 @@ async function addAccount(
   remote: string,
   { provider = FAKE_PROVIDER, capabilities = { secret: 'CANARY_capability' } }: AccountOptions = {},
 ): Promise<string> {
-  return await db.withTenant(workspaceId, { kind: 'user', id: userId }, async (trx) => {
+  return await brokerDb.withTenant(workspaceId, { kind: 'user', id: userId }, async (trx) => {
     const row = await trx
       .insertInto('social_accounts')
       .values({
@@ -123,6 +124,7 @@ async function get(path: string, headers: Record<string, string>): Promise<Respo
 beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   const root = createDatabase({ connectionString: test.ownerUrl });
   const operator = createDatabase({ connectionString: test.operatorUrl });
   const deps: HttpDeps = {
@@ -257,6 +259,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db?.destroy();
+  await brokerDb?.destroy();
   await test?.stop();
 });
 

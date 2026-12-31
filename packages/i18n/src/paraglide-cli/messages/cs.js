@@ -19,6 +19,11 @@
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
+/** @typedef {{}} Broker_Review_IncompleteInputs */
+/** @typedef {{}} Broker_Review_Own_AppsInputs */
+/** @typedef {{}} Broker_Review_Server_AppsInputs */
+/** @typedef {{}} Broker_Review_ShortenersInputs */
+/** @typedef {{}} Broker_Review_WebhooksInputs */
 /** @typedef {{}} Client_Id_TakenInputs */
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
@@ -32,7 +37,6 @@
 /** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
 /** @typedef {{ file: NonNullable<unknown> }} Deletions_Log_IncompleteInputs */
 /** @typedef {{}} Deletions_ModeInputs */
-/** @typedef {{}} Deletions_NoneInputs */
 /** @typedef {{}} Deletions_ReceiptsInputs */
 /** @typedef {{}} Deletions_RepeatInputs */
 /** @typedef {{ address: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_ReviewerInputs */
@@ -63,6 +67,7 @@
 /** @typedef {{ status: NonNullable<unknown> }} Key_Not_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, kid: NonNullable<unknown> }} Key_Recently_RetiredInputs */
 /** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown> }} Keyring_MissingInputs */
+/** @typedef {{}} List_NoneInputs */
 /** @typedef {{ option: NonNullable<unknown>, locales: NonNullable<unknown> }} Locale_InvalidInputs */
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
@@ -218,6 +223,26 @@ export const bot_token_stdin_lines = /** @type {(inputs: Bot_Token_Stdin_LinesIn
 	return /** @type {LocalizedString} */ (`na stdin pošlete tajný klíč klienta a token bota, každý na samostatném řádku`)
 };
 
+export const broker_review_incomplete = /** @type {(inputs: Broker_Review_IncompleteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`některé pracovní prostory se nepodařilo přečíst, takže seznam výše není úplný; které to jsou, stojí v řádcích před ním`)
+};
+
+export const broker_review_own_apps = /** @type {(inputs: Broker_Review_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vlastní aplikace pracovních prostorů:`)
+};
+
+export const broker_review_server_apps = /** @type {(inputs: Broker_Review_Server_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverové aplikace:`)
+};
+
+export const broker_review_shorteners = /** @type {(inputs: Broker_Review_ShortenersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkracovače odkazů podle adresy, na kterou jde jejich klíč:`)
+};
+
+export const broker_review_webhooks = /** @type {(inputs: Broker_Review_WebhooksInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Webhooky podle serveru, na který jdou:`)
+};
+
 export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`toto client id už na tomto serveru používá vlastní aplikace pracovního prostoru`)
 };
@@ -268,10 +293,6 @@ export const deletions_log_incomplete = /** @type {(inputs: Deletions_Log_Incomp
 
 export const deletions_mode = /** @type {(inputs: Deletions_ModeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`zadejte \`deletions list\``)
-};
-
-export const deletions_none = /** @type {(inputs: Deletions_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`nic`)
 };
 
 export const deletions_receipts = /** @type {(inputs: Deletions_ReceiptsInputs) => LocalizedString} */ () => {
@@ -397,6 +418,10 @@ export const keyring_missing = /** @type {(inputs: Keyring_MissingInputs) => Loc
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`v sadě klíčů chybí verze KEK ${i?.versions}; před importem nastavte KRONAUT_KEK_<n>`);
 	return /** @type {LocalizedString} */ (`v sadě klíčů chybí verze KEK ${i?.versions}; před importem nastavte KRONAUT_KEK_<n> pro každou z nich`)
+};
+
+export const list_none = /** @type {(inputs: List_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nic`)
 };
 
 export const locale_invalid = /** @type {(inputs: Locale_InvalidInputs) => LocalizedString} */ (i) => {

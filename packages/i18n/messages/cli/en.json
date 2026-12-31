@@ -160,7 +160,7 @@
   "deletions_file_unreadable": "cannot read {path}",
   "deletions_receipts": "Deleted for good:",
   "deletions_closed": "Closed, not deleted yet:",
-  "deletions_none": "none",
+  "list_none": "none",
   "deletions_after": "{id}, deleted after {date}",
   "deletions_undone": "undone in the log",
   "deletions_unconfirmed": "unconfirmed, check first",
@@ -173,5 +173,10 @@
   "deletions_repeat": "To repeat them after a restore, run these in this order. Each one says what it would do until you add --yes:",
   "deletions_log_incomplete": "The deletion log on this server does not go back to the first deletion. Earlier ones may stand only in the copy next to the backups: add --file <backup dir>/{file}",
   "deletions_line_unreadable": "{path}: line {line} cannot be read",
-  "restore_deletions": "what was deleted after the backup is back. Run `kronaut deletions list` after `kronaut migrate` and before `kronaut release`, and add --file <backup dir>/{file} if the data volume is new. A deletion that was undone after the backup can be undone again until {date}, also while publishing is paused"
+  "restore_deletions": "what was deleted after the backup is back. Run `kronaut deletions list` after `kronaut migrate` and before `kronaut release`, and add --file <backup dir>/{file} if the data volume is new. A deletion that was undone after the backup can be undone again until {date}, also while publishing is paused",
+  "broker_review_webhooks": "Webhooks, by the server they go to:",
+  "broker_review_shorteners": "Link shorteners, by the address their key goes to:",
+  "broker_review_server_apps": "Server apps:",
+  "broker_review_own_apps": "Own apps of workspaces:",
+  "broker_review_incomplete": "some workspaces could not be read, so the list above is incomplete; the lines before it say which"
 }

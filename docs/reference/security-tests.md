@@ -59,9 +59,9 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `SEC-03 shortener_key_secret` (the link shortener's API key never reaches a response, a log, a job payload, an audit event or an error message; it is sealed through the keyring and the API shows only `hasKey`)
   - `SEC-04 webhook_secret_and_url` (a webhook signing secret is returned only by create, change-url and rotate, is sealed with the workspace in the AAD, and never reaches a listing, a log, an audit event or `idempotency_keys`; the endpoint URL and egress messages never reach a delivery row, an audit event, `idempotency_keys` or a log)
   - `SEC-05 grant_token_once` (an API key's token appears only in the create response; only its HMAC is stored, nothing reaches a listing, an audit event or `idempotency_keys`, and the audit event holds no name)
-  - `SEC-06 broker_only_reader` (the app's database role can't read a started connect or a list to choose from; grows with each secret whose only reader is the broker)
-  - `SEC-07 broker_fixed_destination` (the broker refuses an address from the app for a network that has only one, and one that isn't a bare host)
-  - `SEC-08 broker_answers_canary` (every network's fake repeats the token it got in names, and an error repeats the code, once across the length limit; no secret reaches an answer, a column the app reads, a redirect or a log, plain, URL-encoded, form-encoded or in base64)
+  - `SEC-06 broker_only_reader` (the app's database role reads no sealed column and writes nothing that decides which secret is used and where it goes, table by table; nor can it read a started connect, a list to choose from or an authenticator secret)
+  - `SEC-07 broker_fixed_destination` (the broker refuses an address from the app for a network that has only one, and one that isn't a bare host; a new address for the shortener or a webhook never gets the old secret, and an id of another workspace, person, channel or app opens none)
+  - `SEC-08 broker_answers_canary` (every network's fake repeats the token it got in names, and an error repeats the code, once across the length limit; no secret reaches an answer, a column the app reads, a redirect or a log, plain, URL-encoded, form-encoded or in base64; every action of the broker is tried, and both processes run with secrets stored while their answers and logs are searched)
 - **Prompt injection:**
   - `INJ-01 injection_corpus` (draft only; planted links flagged)
   - `INJ-02 mcp_untrusted_envelope`

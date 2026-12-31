@@ -161,7 +161,7 @@
   "deletions_file_unreadable": "soubor {path} nelze přečíst",
   "deletions_receipts": "Trvale smazané:",
   "deletions_closed": "Zavřené, ještě nesmazané:",
-  "deletions_none": "nic",
+  "list_none": "nic",
   "deletions_after": "{id}, smaže se po {date}",
   "deletions_undone": "podle záznamu zrušeno",
   "deletions_unconfirmed": "nepotvrzeno, nejdřív ověřte",
@@ -174,5 +174,10 @@
   "deletions_repeat": "Po obnově je zopakujte těmito příkazy v tomto pořadí. Dokud nepřidáte --yes, každý jen řekne, co by udělal:",
   "deletions_log_incomplete": "Záznam o smazáních na tomto serveru nesahá k prvnímu smazání. Starší mohou být jen v kopii u záloh: přidejte --file <složka se zálohami>/{file}",
   "deletions_line_unreadable": "{path}: řádek {line} nelze přečíst",
-  "restore_deletions": "co bylo smazáno po záloze, je zpět. Po `kronaut migrate` a před `kronaut release` spusťte `kronaut deletions list`, a pokud je datový svazek nový, přidejte --file <složka se zálohami>/{file}. Smazání, které někdo zrušil až po záloze, můžete znovu zrušit do {date}, i když je zveřejňování pozastavené"
+  "restore_deletions": "co bylo smazáno po záloze, je zpět. Po `kronaut migrate` a před `kronaut release` spusťte `kronaut deletions list`, a pokud je datový svazek nový, přidejte --file <složka se zálohami>/{file}. Smazání, které někdo zrušil až po záloze, můžete znovu zrušit do {date}, i když je zveřejňování pozastavené",
+  "broker_review_webhooks": "Webhooky podle serveru, na který jdou:",
+  "broker_review_shorteners": "Zkracovače odkazů podle adresy, na kterou jde jejich klíč:",
+  "broker_review_server_apps": "Serverové aplikace:",
+  "broker_review_own_apps": "Vlastní aplikace pracovních prostorů:",
+  "broker_review_incomplete": "některé pracovní prostory se nepodařilo přečíst, takže seznam výše není úplný; které to jsou, stojí v řádcích před ním"
 }

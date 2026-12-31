@@ -21,8 +21,10 @@ import { whileDemoted } from '../../../testing/lock-wait.ts';
 import {
   admin,
   app,
+  asBroker,
   asOwner,
   BASE,
+  brokerDb,
   db,
   editor,
   GRANT_TOKEN,
@@ -95,7 +97,7 @@ async function registerThenDisable(clientId: string): Promise<void> {
 }
 
 function flagNewApp(provider: string): Promise<string> {
-  return db.withTenant(workspaceId, SYSTEM, async (trx) => {
+  return brokerDb.withTenant(workspaceId, SYSTEM, async (trx) => {
     const id = randomUUID();
     await trx
       .insertInto('provider_apps')
@@ -136,7 +138,7 @@ async function provisionOther(): Promise<string> {
 
 function insertOtherApp(clientId: string, provider = X): Promise<string> {
   const id = randomUUID();
-  return db.withTenant(otherWorkspace, SYSTEM, async (trx) => {
+  return brokerDb.withTenant(otherWorkspace, SYSTEM, async (trx) => {
     await trx
       .insertInto('provider_apps')
       .values({
@@ -238,7 +240,7 @@ describe('connect start', () => {
     await registerApp(X);
     const created = await register({ clientId: 'own-client-3' });
     expect(created.status).toBe(201);
-    await db.withTenant(workspaceId, SYSTEM, (trx) =>
+    await brokerDb.withTenant(workspaceId, SYSTEM, (trx) =>
       trx
         .updateTable('provider_apps')
         .set({ status: 'misconfigured' })
@@ -310,7 +312,7 @@ describe('connect start', () => {
 describe('tenancy', () => {
   it("never loads another workspace's app, and a moved row cannot be opened", async () => {
     const theirs = await insertOtherApp('other-client-2', 'youtube');
-    const loaded = await asOwner((trx) =>
+    const loaded = await asBroker((trx) =>
       loadProviderApp(trx, keyring, { id: theirs }, { publicBaseUrl: PUBLIC }),
     );
     expect(loaded).toBeNull();
@@ -325,7 +327,7 @@ describe('tenancy', () => {
         .execute(),
     );
     await expect(
-      asOwner((trx) => loadProviderApp(trx, keyring, { id: theirs }, { publicBaseUrl: PUBLIC })),
+      asBroker((trx) => loadProviderApp(trx, keyring, { id: theirs }, { publicBaseUrl: PUBLIC })),
     ).rejects.toThrow();
   });
 
@@ -361,7 +363,7 @@ describe('tenancy', () => {
 
 describe('CLI register', () => {
   it('ignores workspace apps and refuses only on an active instance app', async () => {
-    await db.withTenant(workspaceId, SYSTEM, (trx) =>
+    await brokerDb.withTenant(workspaceId, SYSTEM, (trx) =>
       trx
         .insertInto('provider_apps')
         .values({ provider: 'linkedin', client_id: 'liworkspace', workspace_id: workspaceId })

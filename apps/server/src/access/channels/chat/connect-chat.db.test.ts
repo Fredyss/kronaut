@@ -15,6 +15,7 @@ import { auditsAbout } from '../../audit/testing.ts';
 import {
   admin,
   app,
+  asBroker,
   asOwner,
   BASE,
   db,
@@ -112,7 +113,7 @@ async function registerBot(): Promise<void> {
 }
 
 async function setAppStatus(status: string): Promise<void> {
-  const updated = await asOwner((trx) =>
+  const updated = await asBroker((trx) =>
     trx
       .updateTable('provider_apps')
       .set({ status })
@@ -197,7 +198,7 @@ describe('telegram channel connect', () => {
     expect(again.json.connected).toEqual([publicId]);
     expect(seenTokens.at(-1)).toBe(TOKEN);
 
-    const saved = await asOwner(async (trx) => ({
+    const saved = await asBroker(async (trx) => ({
       account: await trx
         .selectFrom('social_accounts as a')
         .innerJoin('provider_apps as p', 'p.id', 'a.provider_app_id')

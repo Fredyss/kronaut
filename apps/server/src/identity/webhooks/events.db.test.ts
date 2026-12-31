@@ -28,7 +28,7 @@ function publish(seeded: Seeded): Promise<void> {
 }
 
 async function endpoint(events: string[], enabled: boolean): Promise<string> {
-  return await fixture.db.withTenant(workspaceId, SYSTEM, async (trx) => {
+  return await fixture.brokerDb.withTenant(workspaceId, SYSTEM, async (trx) => {
     const { id } = await trx
       .insertInto('webhook_endpoints')
       .values({
