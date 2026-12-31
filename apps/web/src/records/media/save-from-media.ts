@@ -1,9 +1,10 @@
 import { isReachable } from '@kronaut/sdk';
 
-const FRAME_KEPT_MS = 5 * 60_000;
 const SLOW_AFTER_MS = 10_000;
-// A busy media server answers after 45 seconds at the latest, so a longer silence means that nothing answers.
-const ANSWERS_WITHIN_MS = 60_000;
+// With direct media, the proxy lets a download wait its turn, and one that waits longer than 15 minutes can't come any more.
+const GIVEN_UP_AFTER_MS = 15 * 60_000;
+// The limit above can come some minutes late in a tab in the background, and the failure is said only while the frame is there.
+const FRAME_KEPT_MS = 20 * 60_000;
 
 function slow(): Promise<'slow'> {
   return new Promise((resolve) => setTimeout(() => resolve('slow'), SLOW_AFTER_MS));
@@ -15,7 +16,7 @@ export async function saveFromMedia(
   say: (outcome: 'slow' | 'failed') => void,
 ): Promise<void> {
   // Safari and Firefox report no failed connection of a frame, so it is tried first.
-  const reachable = isReachable(url, ANSWERS_WITHIN_MS);
+  const reachable = isReachable(url, GIVEN_UP_AFTER_MS);
   const first = await Promise.race([reachable, slow()]);
   if (first === false) {
     say('failed');

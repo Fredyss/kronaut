@@ -24,9 +24,9 @@ it('opens the link in a hidden frame, which goes once the download has long begu
   await saveFromMedia(FILE, say);
   expect(frame()).toMatchObject({ src: FILE, hidden: true });
   expect(frame()?.getAttribute('sandbox')).toBe('allow-downloads');
-  vi.advanceTimersByTime(60_000);
+  vi.advanceTimersByTime(20 * 60_000 - 1);
   expect(frame()).not.toBeNull();
-  vi.advanceTimersByTime(4 * 60_000);
+  vi.advanceTimersByTime(1);
   expect(frame()).toBeNull();
   expect(say).not.toHaveBeenCalled();
 });
@@ -52,10 +52,16 @@ describe('while no answer comes', () => {
   let lose: (reason: Error) => void;
 
   beforeEach(() => {
-    vi.stubGlobal('fetch', () => {
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const limit = new AbortController();
+      setTimeout(() => limit.abort(new DOMException('', 'TimeoutError')), ms);
+      return limit.signal;
+    });
+    vi.stubGlobal('fetch', (_url: string, { signal }: { signal: AbortSignal }) => {
       return new Promise((resolve, reject) => {
         answer = resolve;
         lose = reject;
+        signal.addEventListener('abort', () => reject(signal.reason));
       });
     });
   });
@@ -83,6 +89,34 @@ describe('while no answer comes', () => {
     expect(say.mock.calls).toEqual([['slow']]);
   });
 
+  it('keeps a download that waits its turn for minutes', async () => {
+    const say = await waitedTenSeconds();
+    await vi.advanceTimersByTimeAsync(14 * 60_000);
+    answer(new Response());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(frame()).not.toBeNull();
+    expect(say.mock.calls).toEqual([['slow']]);
+  });
+
+  it('fails when nothing has answered after 15 minutes', async () => {
+    const say = await waitedTenSeconds();
+    await vi.advanceTimersByTimeAsync(15 * 60_000 - 10_001);
+    expect(say.mock.calls).toEqual([['slow']]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(frame()).toBeNull();
+    expect(say.mock.calls).toEqual([['slow'], ['failed']]);
+  });
+
+  it('still says the failure when a tab in the background gets it minutes late', async () => {
+    vi.mocked(AbortSignal.timeout).mockReturnValue(new AbortController().signal);
+    const say = await waitedTenSeconds();
+    await vi.advanceTimersByTimeAsync(18 * 60_000);
+    lose(new DOMException('', 'TimeoutError'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(frame()).toBeNull();
+    expect(say.mock.calls).toEqual([['slow'], ['failed']]);
+  });
+
   it('fails when the connection is lost after that', async () => {
     const say = await waitedTenSeconds();
     lose(new TypeError('Failed to fetch'));
@@ -98,10 +132,4 @@ describe('while no answer comes', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(say.mock.calls).toEqual([['slow'], ['failed']]);
   });
-});
-
-it('gives up only after the longest wait of a busy media server', async () => {
-  const limit = vi.spyOn(AbortSignal, 'timeout');
-  await saveFromMedia(FILE, vi.fn());
-  expect(limit).toHaveBeenCalledWith(60_000);
 });
