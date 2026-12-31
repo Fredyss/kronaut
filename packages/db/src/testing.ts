@@ -39,6 +39,46 @@ async function stopContainer(container: StartedPostgreSqlContainer): Promise<voi
   }
 }
 
+const CLOSING_LIMIT_MS = 5_000;
+const CLOSING_POLL_MS = 20;
+
+// A pool can say that it ended while its connections are still closing, and graphile-worker takes its error handlers
+// away before that. Should Postgres stop first, such a connection fails the whole run with an uncaught error.
+async function connectionsClosed(ownerUrl: string): Promise<void> {
+  const client = new pg.Client({ connectionString: ownerUrl });
+  client.on('error', () => undefined);
+  await client.connect();
+  try {
+    for (let waited = 0; waited < CLOSING_LIMIT_MS; waited += CLOSING_POLL_MS) {
+      const { rowCount } = await client.query(
+        `select 1 from pg_stat_activity
+          where backend_type = 'client backend' and pid <> pg_backend_pid() limit 1`,
+      );
+      if (rowCount === 0) return;
+      await setTimeout(CLOSING_POLL_MS);
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+// graphile-worker's runOnce() and runner.stop() return while the end of the last job is still being written, and don't
+// wait for the pool that they open themselves. This one is closed only after that, once every client is back in it.
+export async function withPool<T>(
+  connectionString: string,
+  use: (pgPool: pg.Pool) => Promise<T>,
+): Promise<T> {
+  const pool = new pg.Pool({ connectionString });
+  const ignore = () => undefined;
+  pool.on('error', ignore);
+  pool.on('connect', (client) => client.on('error', ignore));
+  try {
+    return await use(pool);
+  } finally {
+    await pool.end();
+  }
+}
+
 export async function startTestDatabase(): Promise<TestDatabase> {
   const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
   try {
@@ -69,7 +109,10 @@ export async function startTestDatabase(): Promise<TestDatabase> {
       appUrl: loginUrl(ownerUrl, 'kronaut_app_login', appPassword),
       operatorUrl: loginUrl(ownerUrl, 'kronaut_operator_login', operatorPassword),
       brokerUrl: loginUrl(ownerUrl, 'kronaut_broker_login', brokerPassword),
-      stop: () => stopContainer(container),
+      stop: async () => {
+        await connectionsClosed(ownerUrl).catch(() => undefined);
+        await stopContainer(container);
+      },
     };
   } catch (error) {
     await stopContainer(container).catch(() => undefined);

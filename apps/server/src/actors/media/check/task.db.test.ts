@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
-import { type JobHelpers, runOnce, type Task } from 'graphile-worker';
+import { type JobHelpers, runOnce, type Task, type TaskList } from 'graphile-worker';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -64,12 +64,9 @@ const runs = () =>
   s.query(sql<{ outcome: string; detail: string }>`
     select outcome, detail from cron_runs where task = ${CRON_TASKS.mediaCheck} order by started_at`);
 
-const work = (task: Task) =>
-  runOnce({
-    connectionString: test.appUrl,
-    logger: SILENT_JOB_LOGGER,
-    taskList: { [CRON_TASKS.mediaCheck]: task },
-  });
+const workOn = (taskList: TaskList) =>
+  withPool(test.appUrl, (pgPool) => runOnce({ pgPool, logger: SILENT_JOB_LOGGER, taskList }));
+const work = (task: Task) => workOn({ [CRON_TASKS.mediaCheck]: task });
 
 async function uploadAgain({ bytes }: Kept) {
   const { db, store, staging } = s.deps;
@@ -160,14 +157,10 @@ describe('the task', () => {
     await s.image(a);
     await enqueue({ from: 'start' });
     let counts = '';
-    await runOnce({
-      connectionString: test.appUrl,
-      logger: SILENT_JOB_LOGGER,
-      taskList: {
-        [CRON_TASKS.mediaCheck]: mediaCheckTask(s.deps),
-        [CRON_TASKS.damagedFiles]: async () => {
-          counts = await countDamagedFiles(s.deps);
-        },
+    await workOn({
+      [CRON_TASKS.mediaCheck]: mediaCheckTask(s.deps),
+      [CRON_TASKS.damagedFiles]: async () => {
+        counts = await countDamagedFiles(s.deps);
       },
     });
     expect(JSON.parse(counts)).toMatchObject([{ kind: 'original', files: 1, workspaces: 1 }]);

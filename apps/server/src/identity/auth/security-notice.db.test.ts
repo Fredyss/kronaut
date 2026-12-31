@@ -1,5 +1,5 @@
 import { createDatabase, type Database } from '@kronaut/db';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
 import type { Mailer, MailMessage, SendResult } from '@kronaut/egress/smtp';
 import * as cs from '@kronaut/i18n/mail/messages/cs';
 import * as en from '@kronaut/i18n/mail/messages/en';
@@ -8,7 +8,7 @@ import { runOnce } from 'graphile-worker';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   BASE,
   createTestInstance,
@@ -118,18 +118,11 @@ async function reset({ id }: Person, password = CANARY): Promise<number> {
   return response.status;
 }
 
-async function settled(): Promise<{ due: boolean }> {
-  return await vi.waitFor(async () => {
-    const [state] = await asOwner(sql<{ locked: boolean; due: boolean }>`
-      select exists (select from graphile_worker._private_jobs where locked_at is not null)
-          or exists (select from graphile_worker._private_job_queues where locked_at is not null)
-             as locked,
-             exists (select from graphile_worker._private_jobs
-                      where run_at <= now() and attempts < max_attempts) as due
-    `);
-    if (state === undefined || state.locked) throw new Error('the job queue is still locked');
-    return state;
-  });
+async function isDue(): Promise<boolean> {
+  const rows = await asOwner(sql`
+    select from graphile_worker._private_jobs where run_at <= now() and attempts < max_attempts limit 1
+  `);
+  return rows.length > 0;
 }
 
 async function work(using: Mailer | null = mailer): Promise<void> {
@@ -141,17 +134,12 @@ async function work(using: Mailer | null = mailer): Promise<void> {
   const taskList = {
     [JOBS.securityNotice]: securityNoticeTask({ db, mailer: using, logger, firstPassword }),
   };
-  let due = true;
-  // runOnce returns before graphile-worker has written the job's end and freed its queue
-  while (due) {
-    await runOnce({
-      connectionString: test.appUrl,
-      logger: jobLogger(logger),
-      noHandleSignals: true,
-      taskList,
-    });
-    ({ due } = await settled());
-  }
+  // runOnce ends while its last job still holds the queue, and leaves the jobs behind that one.
+  do {
+    await withPool(test.appUrl, (pgPool) =>
+      runOnce({ pgPool, logger: jobLogger(logger), noHandleSignals: true, taskList }),
+    );
+  } while (await isDue());
 }
 
 function notice(who: Person, ageHours = 0): SecurityNoticeJob {

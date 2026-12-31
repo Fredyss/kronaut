@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase, type Database, type TenantDb } from '@kronaut/db';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
 import { run, type TaskList } from 'graphile-worker';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
@@ -67,20 +67,22 @@ it('a due post goes out while a video, an import, an export and a look at the fi
       trx,
     );
   });
-  const runner = await run({
-    connectionString: test.appUrl,
-    concurrency: WORKER_CONCURRENCY,
-    logger: SILENT_JOB_LOGGER,
-    noHandleSignals: true,
-    taskList,
+  await withPool(test.appUrl, async (pgPool) => {
+    const runner = await run({
+      pgPool,
+      concurrency: WORKER_CONCURRENCY,
+      logger: SILENT_JOB_LOGGER,
+      noHandleSignals: true,
+      taskList,
+    });
+    try {
+      await vi.waitFor(() => expect([...running].sort()).toEqual([...LONG].sort()), 10_000);
+      await system((trx) => enqueuePublish(trx, job(), Temporal.Now.instant()));
+      await vi.waitFor(() => expect(published).toBe(1), 10_000);
+      expect(running).toHaveLength(LONG.length);
+    } finally {
+      release();
+      await runner.stop();
+    }
   });
-  try {
-    await vi.waitFor(() => expect([...running].sort()).toEqual([...LONG].sort()), 10_000);
-    await system((trx) => enqueuePublish(trx, job(), Temporal.Now.instant()));
-    await vi.waitFor(() => expect(published).toBe(1), 10_000);
-    expect(running).toHaveLength(LONG.length);
-  } finally {
-    release();
-    await runner.stop();
-  }
 });

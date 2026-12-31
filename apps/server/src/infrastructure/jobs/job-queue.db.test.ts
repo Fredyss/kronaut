@@ -1,6 +1,6 @@
 import { createDatabase, type Database } from '@kronaut/db';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { runOnce } from 'graphile-worker';
+import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
+import { runOnce, type Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installJobQueue, SILENT_JOB_LOGGER } from './job-queue.ts';
@@ -30,15 +30,12 @@ describe('installJobQueue', () => {
       );
     });
     const seen: unknown[] = [];
-    await runOnce({
-      connectionString: test.appUrl,
-      logger: SILENT_JOB_LOGGER,
-      taskList: {
-        probe: async (payload) => {
-          seen.push(payload);
-        },
-      },
-    });
+    const probe: Task = async (payload) => {
+      seen.push(payload);
+    };
+    await withPool(test.appUrl, (pgPool) =>
+      runOnce({ pgPool, logger: SILENT_JOB_LOGGER, taskList: { probe } }),
+    );
     expect(seen).toEqual([{ n: 1 }]);
   });
 

@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createDatabase, type Database } from '@kronaut/db';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
 import { quickAddJob, run } from 'graphile-worker';
 import { sql } from 'kysely';
 import pino from 'pino';
@@ -146,19 +146,21 @@ async function ranByFreshWorker(expected: string): Promise<string[]> {
   const record = (name: string) => async () => {
     ran.push(name);
   };
-  const runner = await run({
-    connectionString: test.appUrl,
-    concurrency: 4,
-    pollInterval: 50,
-    logger: SILENT_JOB_LOGGER,
-    noHandleSignals: true,
-    taskList: { hang: record('hang'), tick: record('tick') },
+  await withPool(test.appUrl, async (pgPool) => {
+    const runner = await run({
+      pgPool,
+      concurrency: 4,
+      pollInterval: 50,
+      logger: SILENT_JOB_LOGGER,
+      noHandleSignals: true,
+      taskList: { hang: record('hang'), tick: record('tick') },
+    });
+    try {
+      await vi.waitFor(() => expect(ran).toContain(expected), { timeout: 10_000, interval: 25 });
+    } finally {
+      await runner.stop();
+    }
   });
-  try {
-    await vi.waitFor(() => expect(ran).toContain(expected), { timeout: 10_000, interval: 25 });
-  } finally {
-    await runner.stop();
-  }
   return ran;
 }
 
