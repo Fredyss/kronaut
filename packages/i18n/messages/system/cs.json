@@ -135,7 +135,7 @@
   "system_guide_pinterest_step_3": "Po schválení v části My apps vyberte Manage, potom Configure a přidejte URL zpětného volání uvedenou níže jako URI přesměrování.",
   "system_guide_pinterest_step_4": "Zkopírujte ID a tajný klíč aplikace a na serveru spusťte příkaz uvedený níže.",
   "system_guide_pinterest_step_5": "Aby byly piny viditelné pro všechny, požádejte v části My apps přes Upgrade o přístup Standard. Pinterest si vyžádá videozáznam obrazovky s postupem připojení.",
-  "system_guide_youtube_step_1": "V Google Cloud vytvořte projekt a zapněte YouTube Data API v3.",
+  "system_guide_youtube_step_1": "V Google Cloud vytvořte projekt a zapněte YouTube Data API v3 a YouTube Analytics API.",
   "system_guide_youtube_step_2": "V části Google Auth platform otevřete Branding a vyberte Get Started. Vyplňte údaje o aplikaci, jako publikum zvolte External, přidejte své kontaktní údaje a vyberte Create.",
   "system_guide_youtube_step_3": "V části Data Access vyberte „Add or Remove Scopes“ a přidejte každé oprávnění uvedené níže.",
   "system_guide_youtube_step_4": "V části Clients vyberte Create Client, zvolte Web application, přidejte URL zpětného volání uvedenou níže jako autorizované URI přesměrování a vyberte Create.",

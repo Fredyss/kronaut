@@ -12,6 +12,7 @@ import {
   followerCalls,
   followerFailures,
   hoursAfter,
+  incomplete,
   lastPublished,
   publishOne,
   pullAt,
@@ -81,6 +82,33 @@ describe('a provider pull schedule', () => {
     expect(await pullOf(kept)).toMatchObject({ step: 2, next_pull_at: null });
     expect(await snapshotsOf(kept)).toHaveLength(1);
     expect(await later.ended()).toBe(false);
+  });
+
+  it('keeps the numbers of a read that lacks a part and tries the last step again for it', async () => {
+    const target = await publishOne('partial');
+    replies.set(target.remoteId, { likes: 1 });
+    await pullAt(hoursAfter(target, 168));
+    expect(await pullOf(target)).toMatchObject({ step: 2, attempts: 0 });
+    replies.set(target.remoteId, { likes: 9 });
+    incomplete.add(target.remoteId);
+    await pullAt(hoursAfter(target, 696));
+    expect(await pullOf(target)).toEqual({ step: 2, attempts: 1, next_pull_at: at(target, 696) });
+    expect(await snapshotsOf(target)).toMatchObject([{ value: '1' }, { value: '9' }]);
+    replies.set(target.remoteId, { likes: 9, watch_ms: 60_000 });
+    incomplete.delete(target.remoteId);
+    await pullAt(hoursAfter(target, 697));
+    expect(await pullOf(target)).toEqual({ step: 2, attempts: 0, next_pull_at: null });
+    expect(await snapshotsOf(target)).toHaveLength(3);
+  });
+
+  it('stops after three reads that lack a part', async () => {
+    const target = await publishOne('never-whole');
+    replies.set(target.remoteId, { views: 5 });
+    incomplete.add(target.remoteId);
+    for (const hours of [168, 169, 170]) await pullAt(hoursAfter(target, hours));
+    expect(analyticsCalls.get(`fake-never-whole ${lastPublished()}`)).toBe(3);
+    expect(await pullOf(target)).toEqual({ step: 2, attempts: 0, next_pull_at: at(target, 696) });
+    expect(await snapshotsOf(target)).toMatchObject([{ metric: 'views', value: '5' }]);
   });
 
   it('spent credits pause the channel for a day, follower read included, and keep its pulls', async () => {
