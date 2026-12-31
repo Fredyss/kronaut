@@ -859,7 +859,7 @@ export const evergreen_label = /** @type {((inputs?: Evergreen_LabelInputs, opti
 /**
 * | output |
 * | --- |
-* | "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too." |
+* | "The video of this post was deleted after publishing. If you still have the file, add it to any draft and save the draft. The video then comes back to this po..." |
 *
 * @param {Evergreen_Media_ClearedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
