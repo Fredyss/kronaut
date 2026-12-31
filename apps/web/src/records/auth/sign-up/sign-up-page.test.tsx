@@ -5,21 +5,20 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../../app.tsx';
 import { ME_KEY } from '../../../base/api/me.ts';
+import {
+  choosePassword,
+  EMAIL,
+  me,
+  NAME_PROBLEM,
+  nameWorkspace,
+  type Opened,
+  open,
+  PASSWORD,
+  refusal,
+} from './testing.tsx';
 
-const EMAIL = 'ada@example.test';
-const PASSWORD = 'correct horse battery';
 const OTHER = 'eve@example.test';
 const NOW_OTHER = `You are here as ${OTHER} now, so nothing was saved.`;
-const NAME_PROBLEM = 'Use a name with 1 to 120 characters.';
-const me = {
-  user: { id: 'usr_1', email: EMAIL, displayName: 'ada', locale: 'en', timezone: null },
-  secondFactor: {
-    ...{ state: 'none', totp: 'none', recoveryCodesLeft: 0, needed: true },
-    ...{ setupUntil: '2099-01-01T00:00:00Z', passkeys: { counting: 0, stale: 0 } },
-  },
-  ...{ accessReviewDue: false, instanceAdmin: false, instanceAdminsConfigured: false },
-  ...{ sourceUrl: 'https://example.test', workspaces: [], closedWorkspaces: [] },
-};
 
 // happy-dom's localStorage keeps the first method it sees, so spies need a fresh Storage.
 beforeEach(() => {
@@ -31,78 +30,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-
-type State = 'new' | 'no_password' | 'ready' | 'closed';
-
-interface Server {
-  readonly state?: State;
-  readonly answer?: () => Response;
-  readonly after?: State | readonly State[];
-  readonly offer?: Promise<void>;
-  readonly signedIn?: Promise<void>;
-  readonly saved?: Promise<void>;
-  readonly emailAfter?: string;
-}
-
-function offered(state: State, email: string): Response {
-  return Response.json(state === 'closed' ? { state } : { state, email });
-}
-
-type Opened = ReturnType<typeof open>;
-
-function refusal(code: string, status: number, details?: readonly object[]): () => Response {
-  return () => Response.json({ error: { code, message: '', details } }, { status });
-}
-
-function open(path: string, server: Server = {}) {
-  const { state = 'new', answer, after = [], offer, signedIn, saved } = server;
-  const { emailAfter = EMAIL } = server;
-  const sent: unknown[] = [];
-  let now = state;
-  const states = [after].flat();
-  const client = createApiClient({
-    baseUrl: 'http://kronaut.test',
-    fetch: async (input) => {
-      const request = input as Request;
-      if (new URL(request.url).pathname !== '/v1/auth/sign-up') {
-        if (sent.length > 0 && answer === undefined) {
-          await signedIn;
-          return Response.json(me);
-        }
-        return refusal('unauthenticated', 401)();
-      }
-      if (request.method === 'GET') {
-        await offer;
-        return offered(now, sent.length === 0 ? EMAIL : emailAfter);
-      }
-      sent.push(await request.json());
-      await saved;
-      now = states.shift() ?? now;
-      return answer?.() ?? new Response(null, { status: 204 });
-    },
-  });
-  const history = createMemoryHistory({ initialEntries: [path] });
-  const { router, queryClient } = createApp(client, history);
-  render(<App router={router} queryClient={queryClient} client={client} />);
-  return { sent, router };
-}
-
-async function nameWorkspace(name = 'Ada Studio'): Promise<void> {
-  fireEvent.change(await screen.findByLabelText('Name your workspace'), {
-    target: { value: name },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-}
-
-async function choosePassword(
-  password = PASSWORD,
-  repeated = password,
-  button = 'Create my account',
-): Promise<void> {
-  fireEvent.change(await screen.findByLabelText('Password'), { target: { value: password } });
-  fireEvent.change(screen.getByLabelText('Repeat the password'), { target: { value: repeated } });
-  fireEvent.click(screen.getByRole('button', { name: button }));
-}
 
 describe('opening Kronaut', () => {
   it('greets a new person instead of asking for a password they do not have', async () => {
@@ -283,151 +210,6 @@ describe('making an account', () => {
       expect(sent).toHaveLength(1);
     },
   );
-
-  it('does not ask again when the person goes back before the next page is there', async () => {
-    const late = Promise.withResolvers<void>();
-    const { router, sent } = open('/', { after: 'ready', signedIn: late.promise });
-    await nameWorkspace();
-    await choosePassword();
-    await waitFor(() => expect(router.state.location.pathname).toBe('/second-factor'));
-    act(() => router.history.back());
-    await screen.findByText('Loading…');
-    expect(screen.queryByLabelText('Name your workspace')).toBeNull();
-    late.resolve();
-    await screen.findByRole('heading', { name: 'Your account is ready' });
-    expect(sent).toHaveLength(1);
-  });
-
-  async function leaveWhileSaving(answer?: () => Response) {
-    const late = Promise.withResolvers<void>();
-    const opened = open('/', { saved: late.promise, ...(answer === undefined ? {} : { answer }) });
-    await nameWorkspace();
-    await choosePassword();
-    await screen.findByRole('button', { name: 'Creating your account…' });
-    act(() => opened.router.history.back());
-    await screen.findByText('Loading…');
-    return { ...opened, late };
-  }
-
-  it('shows the same attempt when going back and forward while the account is being made', async () => {
-    const { router, sent, late } = await leaveWhileSaving();
-    expect(screen.queryByLabelText('Name your workspace')).toBeNull();
-    act(() => router.history.forward());
-    const button = await screen.findByRole('button', { name: 'Creating your account…' });
-    expect(button.hasAttribute('disabled')).toBe(true);
-    late.resolve();
-    await screen.findByRole('heading', { name: 'Your account is ready' });
-    expect(sent).toHaveLength(1);
-  });
-
-  it('stays on the first step when the name is refused after going back', async () => {
-    const answer = refusal('validation_failed', 400, [{ path: 'workspace', code: 'too_big' }]);
-    const { router, late } = await leaveWhileSaving(answer);
-    late.resolve();
-    expect((await screen.findByRole('alert')).textContent).toBe(NAME_PROBLEM);
-    expect(document.activeElement).toBe(screen.getByLabelText('Name your workspace'));
-    expect(router.state.location.pathname).toBe('/sign-up');
-    await nameWorkspace('Ada');
-    await screen.findByLabelText('Password');
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('says on the first step why an attempt failed after going back, once', async () => {
-    const { late } = await leaveWhileSaving(refusal('internal', 500));
-    late.resolve();
-    await screen.findByRole('alert');
-    expect(document.activeElement).toBe(screen.getByLabelText('Name your workspace'));
-    await nameWorkspace();
-    await screen.findByLabelText('Password');
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('does not repeat on the password step what the first step said after going back', async () => {
-    const { router, late } = await leaveWhileSaving(refusal('internal', 500));
-    late.resolve();
-    await screen.findByRole('alert');
-    act(() => router.history.forward());
-    await screen.findByLabelText('Password');
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('shows no problem of the attempt before when only the password is missing now', async () => {
-    open('/', { answer: refusal('conflict', 409), after: 'no_password' });
-    await nameWorkspace();
-    await choosePassword();
-    await screen.findByRole('button', { name: 'Save and continue' });
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('does not repeat a problem already read after going back in the browser', async () => {
-    const { router } = open('/', { answer: refusal('internal', 500) });
-    await nameWorkspace();
-    await choosePassword();
-    await screen.findByRole('alert');
-    act(() => router.history.back());
-    await screen.findByLabelText('Name your workspace');
-    expect(screen.queryByRole('alert')).toBeNull();
-    await nameWorkspace();
-    await screen.findByLabelText('Password');
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('asks for a name when the account that only needed a password is gone', async () => {
-    const details = [{ path: 'workspace', code: 'name_invalid' }];
-    const answer = refusal('unprocessable', 422, details);
-    open('/', { state: 'no_password', after: 'new', answer });
-    await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
-    const field = await screen.findByLabelText('Name your workspace');
-    expect(screen.getByRole('alert').textContent).toBe(NAME_PROBLEM);
-    expect(document.activeElement).toBe(field);
-  });
-
-  it('asks for a name when that account was made and is gone after the person named a workspace', async () => {
-    const refusals = [
-      refusal('conflict', 409),
-      refusal('unprocessable', 422, [{ path: 'workspace', code: 'name_invalid' }]),
-    ];
-    const answer = () => (refusals.shift() ?? refusal('internal', 500))();
-    open('/', { answer, after: ['no_password', 'new'] });
-    await nameWorkspace();
-    await choosePassword();
-    await screen.findByRole('button', { name: 'Save and continue' });
-    await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
-    const field = await screen.findByLabelText('Name your workspace');
-    expect(screen.getByRole('alert').textContent).toBe(NAME_PROBLEM);
-    expect(document.activeElement).toBe(field);
-  });
-
-  it('keeps saying why when the server still asks only for a password', async () => {
-    const details = [{ path: 'workspace', code: 'name_invalid' }];
-    open('/', { state: 'no_password', answer: refusal('unprocessable', 422, details) });
-    await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
-    await screen.findByRole('alert');
-  });
-
-  it.each(['/sign-up/', '/Sign-Up'])(
-    'goes back to the first step when opened as %s',
-    async (path) => {
-      open(path);
-      await nameWorkspace();
-      fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
-      await screen.findByLabelText('Name your workspace');
-    },
-  );
-
-  it('says so when the next page fails to load, and offers to load it again', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => undefined);
-    const failed = Promise.reject(new Error('no network'));
-    failed.catch(() => undefined);
-    open('/', { signedIn: failed });
-    await nameWorkspace();
-    await choosePassword();
-    const alert = await screen.findByRole('alert', undefined, { timeout: 4500 });
-    expect(alert.textContent).toContain("This page couldn't be loaded.");
-    fireEvent.click(screen.getByRole('button', { name: 'Load it again' }));
-    expect(reload).toHaveBeenCalledOnce();
-  });
 
   it('keeps its words while the person leaves for the next page', async () => {
     const late = Promise.withResolvers<void>();

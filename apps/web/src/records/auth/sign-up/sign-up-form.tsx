@@ -13,6 +13,8 @@ import { passwordHint, passwordProblem, policyMessage } from '../password-policy
 import { rememberSignUp, signUpOffer } from './sign-up-offer.ts';
 import { cleanName, isName, NAME_MAX_LENGTH } from './workspace-name.ts';
 
+const SIGN_UP = ['sign-up'];
+
 interface Outcomes {
   readonly onNameRefused: (() => void) | undefined;
   // Null when the form is sent again.
@@ -47,6 +49,7 @@ export function useSignUp({ onNameRefused, onAddressRefused }: Outcomes) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: SIGN_UP,
     gcTime: 0,
     mutationFn: async (typed: Pick<AuthSignUpData['body'], 'email' | 'password' | 'workspace'>) => {
       const { timeZone: timezone } = Intl.DateTimeFormat().resolvedOptions();
@@ -143,10 +146,12 @@ interface PasswordStepProps {
 
 export function PasswordStep({ email, workspace, signUp, onBack }: PasswordStepProps) {
   const [problem, setProblem] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const label = workspace === null ? m.sign_up_set_password() : m.sign_up_submit();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (signUp.isPending) return;
+    // isPending is only known after the next render, which a second click can be ahead of.
+    if (signUp.isPending || queryClient.isMutating({ mutationKey: SIGN_UP }) > 0) return;
     const form = new FormData(event.currentTarget);
     const password = String(form.get('password') ?? '');
     const same = password === String(form.get('confirm') ?? '');
