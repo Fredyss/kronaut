@@ -147,7 +147,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0114](0114-each-server-gets-its-own-callback-address.md) | A network with many servers (Mastodon) has one callback address per server, and a connect finishes only on the address of its own server (amends 0051, 0053) |
 | [0054](0054-video-pipeline.md) | Video upload, conversion and publishing; amended by 0123 (an already converted upload) and 0124 (the converter has a container of its own); amended by 0129 (covers) |
 | [0055](0055-reply-chains-and-first-comment.md) | Reply chains and first comment, published one item at a time; amended by 0104 (replies and comments can wait) |
-| [0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) | Meta data deletion and deauthorize callbacks; amended by 0120 (which channels a callback covers and whose signature counts); amended by 0132 (names, numbers and links go too) |
+| [0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) | Meta data deletion and deauthorize callbacks; amended by 0120 (which channels a callback covers and whose signature counts); amended by 0132 (names, numbers and links go too; what the status page says to a person who asks again) |
 | [0060](0060-provider-data-retention.md) | Provider data retention; amended by 0132 (the name on the posts goes too) |
 | [0132](0132-a-meta-deletion-takes-the-copies-too.md) | A deletion request through Meta also takes the channel's name on its posts, its numbers and the links to its posts; the posts and Meta's ids stay (amends 0057, 0060) |
 | [0061](0061-instance-bot-token.md) | The instance bot token is a second app secret; amended by 0095 (the credential broker) |

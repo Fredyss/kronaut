@@ -46,10 +46,26 @@ export async function insertRequest(
   );
 }
 
-export function readDeletionRequest(trx: TenantDb, code: string) {
-  return trx
+// A person who asks again after their data is gone matches no channel, or only one that is already empty. The page then
+// says what the last request before it deleted. One that came only after this one was done says nothing about it.
+export async function readDeletionRequest(trx: TenantDb, code: string) {
+  const request = await trx
     .selectFrom('meta_lifecycle_requests')
-    .select(['completed_at', 'matched'])
+    .select(['provider', 'subject_hmac', 'completed_at', 'matched'])
     .where('confirmation_code', '=', code)
     .executeTakeFirst();
+  if (request === undefined || request.completed_at === null || request.matched > 0) return request;
+  const earlier = await trx
+    .selectFrom('meta_lifecycle_requests')
+    .select('matched')
+    .where('provider', '=', request.provider)
+    .where('kind', '=', 'deletion')
+    .where('subject_hmac', '=', request.subject_hmac)
+    .where('completed_at', 'is not', null)
+    .where('received_at', '<', request.completed_at)
+    .where('matched', '>', 0)
+    .orderBy('completed_at', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return { ...request, matched: earlier?.matched ?? 0 };
 }

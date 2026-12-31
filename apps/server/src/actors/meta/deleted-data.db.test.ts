@@ -171,6 +171,12 @@ function whileSaving<T>(destinationId: string, run: () => Promise<T>, next: RawB
   );
 }
 
+const PLACES = {
+  destination: ['post_destinations', 'id'],
+  part: ['destination_items', 'destination_id'],
+  attempt: ['publish_attempts', 'destination_id'],
+  send: ['destination_sends', 'destination_id'],
+} as const;
 const WITH_LINK = ['post-1', LINK];
 const WITHOUT_LINK = ['post-1', null];
 
@@ -323,6 +329,23 @@ describe('what a deletion request through Meta removes', () => {
     expect(await stored(second, secondPost)).toMatchObject({ label: '' });
   });
 
+  it('starts the daily run over too when a person holds its posts in the other order', async () => {
+    const channel = await channelOf('person-14');
+    const [first, second] = [await publishedPost(channel), await publishedPost(channel)];
+    expect(await runDeletion(await requestDeletion('person-14'))).toBe(1);
+    await asOwner(async (trx) => {
+      for (const post of [first, second]) {
+        await sql`update post_destinations set account_label = 'Late' where id = ${post}`.execute(
+          trx,
+        );
+      }
+    });
+    const lockFirst = sql`select 1 from post_destinations where id = ${first} for update`;
+    expect(await whileSaving(second, dailyRun, lockFirst)).toMatchObject({ purgedAccounts: 1 });
+    expect(await stored(channel, first)).toMatchObject({ label: '' });
+    expect(await stored(channel, second)).toMatchObject({ label: '' });
+  });
+
   it("doesn't wait for a saved text that is being deleted, which will wait for the channel", async () => {
     const channel = await channelOf('person-11');
     const request = await requestDeletion('person-11');
@@ -345,6 +368,34 @@ describe('what a deletion request through Meta removes', () => {
       expect(await apart(() => runDeletion(request))).toBe(1);
     });
   });
+
+  it.each([
+    ['destination', "account_label = 'Late'"],
+    ['destination', `remote_url = '${LINK}'`],
+    ['part', `remote_url = '${LINK}'`],
+    ['attempt', `remote_url = '${LINK}'`],
+    ['send', `remote_url = '${LINK}'`],
+  ] as const)(
+    'finds a channel by what came late to only one place: %s, %s',
+    async (place, late) => {
+      const channel = await channelOf(`late-${place}-${late}`);
+      const post = await publishedPost(channel);
+      expect(await runDeletion(await requestDeletion(`late-${place}-${late}`))).toBe(1);
+      const [table, key] = PLACES[place];
+      await asOwner(async (trx) => {
+        // Without it the guard of finished attempts takes no link back.
+        await sql`set local session_replication_role = replica`.execute(trx);
+        const set = sql.raw(late);
+        await sql`update ${sql.table(table)} set ${set} where ${sql.ref(key)} = ${post}`.execute(
+          trx,
+        );
+      });
+      expect(await dailyRun()).toMatchObject({ purgedAccounts: 1 });
+      expect(await stored(channel, post)).toMatchObject({ label: '' });
+      expect(await linksOf(post)).toEqual(everywhere(WITHOUT_LINK));
+      expect(await dailyRun()).toMatchObject({ purgedAccounts: 0 });
+    },
+  );
 
   it('finds a channel that has only the kind of the account left', async () => {
     const channel = await channelOf('person-12');
