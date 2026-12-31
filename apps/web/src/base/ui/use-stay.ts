@@ -48,6 +48,19 @@ export function startHold(hold: Hold, onBlocked: () => void = () => undefined): 
   };
 }
 
+// Signing out can fail, and then the person stays.
+export async function untilStays(): Promise<void> {
+  const isLeaving = () => [...holds].some(({ hold }) => hold === 'leaving');
+  if (!isLeaving()) return;
+  await new Promise<void>((resolve) => {
+    const stop = subscribe(() => {
+      if (isLeaving()) return;
+      stop();
+      resolve();
+    });
+  });
+}
+
 // For work that mustn't be cut off in the middle, but can't hold the page for good either.
 export async function holdWhile<T>(hold: Hold, work: () => Promise<T>): Promise<T> {
   const letGo = startHold(hold);

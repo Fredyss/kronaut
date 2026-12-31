@@ -69,6 +69,26 @@ it('does not sign out while a picture of a post that is being saved goes up', as
   expect(sent()).toEqual([MEDIA]);
 });
 
+it('goes on after a long upload only when signing out has failed', async () => {
+  const { creating, uploading, signingOut, sent } = await written();
+  pickFiles([jpeg('cat.jpg')]);
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  press('Publish now');
+  await waitFor(() => expect(sent()).toEqual([MEDIA]));
+  await act(async () => void vi.advanceTimersByTime(61_000));
+  vi.useRealTimers();
+  press('Sign out');
+  await waitFor(() => expect(sent()).toEqual([MEDIA, LOGOUT]));
+  const uploaded = { id: 'media_1', aiGenerated: false, processing: 'ready', kind: 'image' };
+  await act(async () => uploading.resolve(Response.json(uploaded, { status: 201 })));
+  await settled();
+  expect(sent()).toEqual([MEDIA, LOGOUT]);
+  await fail(signingOut);
+  expect(sent()).toEqual([MEDIA, LOGOUT, POSTS]);
+  await act(async () => creating.resolve(new Response(null, { status: 500 })));
+  await settled();
+});
+
 it('starts no save while the person signs out, and does when that fails', async () => {
   const { creating, signingOut, sent } = await written();
   press('Sign out');

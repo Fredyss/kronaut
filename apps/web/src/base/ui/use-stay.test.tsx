@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Hold, holdWhile, runOnceFree, useHeld, useHold } from './use-stay.ts';
+import { type Hold, holdWhile, runOnceFree, untilStays, useHeld, useHold } from './use-stay.ts';
 
 afterEach(cleanup);
 
@@ -30,6 +30,18 @@ describe('what waits for a held page (AUTH-07)', () => {
     hold('leaving');
     expect(runOnceFree(vi.fn())).toBe(false);
   });
+});
+
+it('waits until the person no longer signs out, whatever else goes meanwhile', async () => {
+  const leaving = hold('leaving');
+  const other = hold('post');
+  const stays = vi.fn();
+  void untilStays().then(stays);
+  other.unmount();
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(stays).not.toHaveBeenCalled();
+  leaving.unmount();
+  await vi.waitFor(() => expect(stays).toHaveBeenCalled());
 });
 
 describe('a hold for work', () => {
