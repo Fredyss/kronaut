@@ -23,15 +23,17 @@ interface DisplayNameFormProps extends ControlIds {
 export function DisplayNameForm({ userId, stored, ...ids }: DisplayNameFormProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const [value, setValue] = useState(stored ?? '');
+  // Only what was typed, so that a name saved or changed elsewhere shows as soon as it is known.
+  const [typed, setTyped] = useState<string | null>(null);
+  const value = typed ?? stored ?? '';
   const save = useMutation({
     mutationFn: async ({ displayName }: Save) =>
       (await authMeUpdate({ client, body: { displayName } })).data.user,
-    onSuccess: ({ id, displayName }) => {
+    onSuccess: ({ id, displayName }, { userId: savedBy }) => {
       // Another tab can have signed in as somebody else, and then it is their name.
-      if (!isSignedIn(queryClient, id)) return;
+      if (![id, savedBy].some((user) => isSignedIn(queryClient, user))) return;
       keepInAccount(queryClient, id, { displayName });
-      setValue(displayName ?? '');
+      setTyped(null);
       toast(accountText.account_name_saved());
     },
     onError: (error, failed) => {
@@ -57,7 +59,7 @@ export function DisplayNameForm({ userId, stored, ...ids }: DisplayNameFormProps
         maxLength={DISPLAY_NAME_MAX_LENGTH}
         autoComplete="name"
         className="h-9 w-40 sm:w-56"
-        onChange={(event) => setValue(event.currentTarget.value)}
+        onChange={(event) => setTyped(event.currentTarget.value)}
       />
       <Button type="submit" size="sm" disabled={!changed || save.isPending}>
         {m.settings_save()}

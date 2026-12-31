@@ -134,7 +134,7 @@ describe('a pick that is being saved', () => {
   });
 
   it('says nothing about the next person', async () => {
-    const { client, queryClient, meNow, pick, answer, wanted, saved } = start();
+    const { client, queryClient, reads, meNow, pick, answer, wanted, saved } = start();
     await pick('cs');
     queryClient.clear();
     queryClient.setQueryData(meQuery(client).queryKey, meNow('usr_2'));
@@ -142,6 +142,7 @@ describe('a pick that is being saved', () => {
     expect(wanted()).toBe('en');
     await answer(0);
     expect(saved()).toBe('en');
+    expect(reads).toHaveLength(1);
   });
 
   it('asks nothing once nobody is signed in', async () => {

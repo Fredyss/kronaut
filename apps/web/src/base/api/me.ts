@@ -13,7 +13,8 @@ export function meQuery(client: Client) {
   });
 }
 
-// A save of the account can end after somebody else has signed in. It says and changes nothing then.
+// A save of the account can end after somebody else has signed in. Then it changes only the account its answer is
+// about, and a failure is told only to the person who started it.
 export function isSignedIn(queryClient: QueryClient, userId: string): boolean {
   return queryClient.getQueryData<Me>(ME_KEY)?.user.id === userId;
 }

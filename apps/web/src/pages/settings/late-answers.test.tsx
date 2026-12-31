@@ -47,12 +47,14 @@ function open() {
   const history = createMemoryHistory({ initialEntries: ['/settings/account'] });
   const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
-  const answer = async (response: Response) => {
-    await waitFor(() => expect(saves).toHaveLength(1));
-    await act(async () => saves[0]?.(response));
+  const answer = async (response: Response, index = 0) => {
+    await waitFor(() => expect(saves).toHaveLength(index + 1));
+    await act(async () => saves[index]?.(response));
   };
   return { server, reads, history, queryClient, answer };
 }
+
+const nameField = () => screen.getByLabelText<HTMLInputElement>('Name');
 
 async function saveName(): Promise<void> {
   fireEvent.change(await screen.findByLabelText('Name', {}, COLD), { target: { value: 'Grace' } });
@@ -117,7 +119,7 @@ it.each([
   ['language', pickCzech, { locale: 'cs' }],
 ])(
   'keeps a %s out of this account when another tab has signed in as somebody else',
-  async (_what, save, change) => {
+  async (what, save, change) => {
     const { server, queryClient, reads, answer } = open();
     await save();
     server.account = person('usr_2', 'bob');
@@ -125,8 +127,25 @@ it.each([
     await answer(Response.json({ user: { ...server.account.user, ...change } }));
     await waitFor(() => expect(reads).toHaveLength(1));
     expect(queryClient.getQueryData(ME_KEY)).toEqual(person('usr_1', 'ada'));
+    expect(screen.queryByText('Name saved.') !== null).toBe(what === 'name');
     await act(async () => reads[0]?.());
     expect(await screen.findByRole('button', { name: 'bob@example.test' })).toBeDefined();
+  },
+);
+
+it.each([
+  ['name', saveName],
+  ['language', pickCzech],
+])(
+  'leads to the sign-in page when the session is over and a %s is refused',
+  async (_what, save) => {
+    const { history, answer } = open();
+    await save();
+    await answer(refused(401, 'unauthenticated'));
+    // The request is sent once more, in case it crossed a new cookie.
+    await answer(refused(401, 'unauthenticated'), 1);
+    await waitFor(() => expect(history.location.pathname).toBe('/login'), COLD);
+    expect(history.location.search).toContain('reason=expired');
   },
 );
 
@@ -141,6 +160,8 @@ describe('when another tab has signed in as somebody else', () => {
     await answer(Response.json({ user: { ...server.account.user, displayName: 'Grace' } }));
     expect(await screen.findByRole('button', { name: 'Grace' })).toBeDefined();
     expect(screen.getByText('Name saved.')).toBeDefined();
+    expect(nameField().value).toBe('Grace');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true);
     expect(reads).toHaveLength(1);
   });
 
@@ -151,8 +172,33 @@ describe('when another tab has signed in as somebody else', () => {
     server.account.user.displayName = 'Bob';
     await answer(refused(500, 'internal'));
     expect(await screen.findByRole('button', { name: 'Bob' })).toBeDefined();
-    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Bob');
+    expect(nameField().value).toBe('Bob');
   });
+
+  it('offers no password to them either', async () => {
+    const { server, queryClient } = open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Change password' }, COLD));
+    const field = () => screen.getByLabelText<HTMLInputElement>('New password');
+    fireEvent.change(field(), { target: { value: 'typed by Ada' } });
+    await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+    expect(field().value).toBe('typed by Ada');
+    server.account = person('usr_2', 'bob');
+    await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+    expect(await screen.findByRole('button', { name: 'bob@example.test' })).toBeDefined();
+    expect(field().value).toBe('');
+  });
+});
+
+it('shows a saved name in the field also after leaving the page meanwhile', async () => {
+  const { server, history, answer } = open();
+  await saveName();
+  await act(async () => history.push('/settings/approvals'));
+  await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull(), COLD);
+  await act(async () => history.push('/settings/account'));
+  await screen.findByLabelText('Name', {}, COLD);
+  server.account.user.displayName = 'Grace';
+  await answer(named());
+  await waitFor(() => expect(nameField().value).toBe('Grace'));
 });
 
 it('asks for the account again when the answer to a name is lost', async () => {

@@ -18,6 +18,7 @@ import { NoWorkspace } from './no-workspace.tsx';
 import { Rail } from './rail.tsx';
 
 const ACCOUNT_PATH = '/settings/account';
+const LOGOUT = ['logout'];
 const LOGOUT_LIMIT_MS = 15_000;
 const SecondFactorBar = lazy(() => import('./second-factor-bar.tsx'));
 
@@ -33,6 +34,7 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
     await navigate({ to: '/login', replace: true });
   };
   const logout = useMutation({
+    mutationKey: LOGOUT,
     // A session that has ended already is what this asks for.
     meta: { authAttempt: true },
     // Offline it fails at once, and doesn't sign the person out later.
@@ -43,6 +45,8 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
     onSettled: (_answer, _error, _values, letGo) => letGo?.(),
     onSuccess: leave,
     onError: async (error) => {
+      // The session ended another way meanwhile, so this says nothing about whoever has signed in since.
+      if (queryClient.isMutating({ mutationKey: LOGOUT }) === 0) return;
       if (isUnauthenticated(error)) await leave();
       else toast(m.error_logout_failed(), 'destructive');
     },

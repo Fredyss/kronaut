@@ -277,7 +277,7 @@ function StaleNote({ ways, onDone }: { readonly ways: ProofWays; onDone(): void 
   );
 }
 
-export function PasswordCard() {
+export function PasswordCard({ userId }: { readonly userId: string }) {
   const [open, setOpen] = useState(false);
   const ways = useProofWays();
   const close = () => setOpen(false);
@@ -295,7 +295,7 @@ export function PasswordCard() {
         </p>
       ) : null}
       {open ? (
-        <Form ways={ways} onDone={close} />
+        <Form key={userId} ways={ways} onDone={close} />
       ) : (
         <SettingsRow label={m.login_password()}>
           <Button type="button" size="sm" variant="outline" onClick={show}>

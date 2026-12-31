@@ -2,12 +2,13 @@
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import { COLD, warmUp } from '../../composer/compose/testing.tsx';
+import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
 afterEach(() => {
   cleanup();
+  clearToasts();
   localStorage.clear();
 });
 
@@ -20,7 +21,7 @@ const refused = (status: number, code: string) =>
   Response.json({ error: { code, message: '' } }, { status });
 
 // Ada is signed in. The first question about the account after signing out gets no answer until the test gives one.
-function open(path: string) {
+function open(path: string, signingOut?: Promise<Response>) {
   let account: object | null = person('usr_1', 'Ada');
   const late: ((response: Response) => void)[] = [];
   const client = createApiClient({
@@ -28,6 +29,7 @@ function open(path: string) {
     fetch: async (input) => {
       const { pathname } = new URL((input as Request).url);
       if (pathname === '/v1/auth/logout') {
+        if (signingOut !== undefined) return signingOut;
         account = null;
         return new Response(null, { status: 204 });
       }
@@ -74,6 +76,30 @@ it('does not wait for what the page before asked after signing out', async () =>
   await act(async () => late[0]?.(refused(401, 'unauthenticated')));
   expect(await screen.findByRole('button', { name: 'Bob' }, COLD)).toBeDefined();
   expect(history.location.pathname).toBe('/');
+});
+
+describe('a sign-out that fails after somebody else has signed in', () => {
+  it.each([
+    ['refused', () => refused(401, 'unauthenticated')],
+    ['failed', () => refused(500, 'internal')],
+  ])('leaves them alone: %s', async (_how, failure) => {
+    const signingOut = Promise.withResolvers<Response>();
+    const { history, queryClient } = open('/settings/account', signingOut.promise);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ada' }, COLD));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    // What the refusal of another request does.
+    await act(async () => {
+      queryClient.clear();
+      history.push('/login?reason=expired');
+    });
+    await signInAsBob();
+    expect(await screen.findByRole('button', { name: 'Bob' }, COLD)).toBeDefined();
+    await act(async () => signingOut.resolve(failure()));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(history.location.pathname).toBe('/');
+    expect(screen.getByRole('button', { name: 'Bob' })).toBeDefined();
+    expect(screen.queryByText("Signing out didn't work. Try again.")).toBeNull();
+  });
 });
 
 it('keeps nothing of the person who was signed in before', async () => {
