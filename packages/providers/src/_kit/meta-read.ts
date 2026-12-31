@@ -3,14 +3,22 @@ import { toProviderFailure } from './failure.ts';
 import { TOKEN_INVALID } from './meta-graph.ts';
 
 // Missing permissions, and a post or metric that doesn't exist.
-const REFUSALS = new Set([3, 10, 100, 283]);
+const REFUSALS = new Set([3, 10, 100]);
+// Facebook has no insights for this post: its Page is too small, or it isn't a public post of the Page itself.
+const NO_INSIGHTS = new Set([
+  2_874_008, 2_932_001, 2_932_003, 2_932_004, 2_932_005, 2_932_006, 2_932_007, 2_932_009,
+]);
+
+function refuses(code: number): boolean {
+  return REFUSALS.has(code) || NO_INSIGHTS.has(code) || (code >= 200 && code <= 299);
+}
 
 function readError(error: ProviderError): ProviderError {
-  if (error.kind !== 'permanent' || error.code.startsWith('egress_')) return error;
+  if (error.kind !== 'permanent') return error;
   const code = Number(error.detail?.split('/')[0]);
   // The person has to unlock the account or get the role back. That says nothing about a post, so the channel waits.
   if (code === TOKEN_INVALID) return { kind: 'auth_expired' };
-  if (REFUSALS.has(code) || (code >= 200 && code <= 299)) return error;
+  if (refuses(code)) return error;
   return { kind: 'transient', detail: error.detail ?? error.code };
 }
 
