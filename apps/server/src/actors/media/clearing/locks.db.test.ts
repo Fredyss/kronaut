@@ -24,7 +24,7 @@ import { close, undo } from '../../../flow/workspace-deletion/deletion.ts';
 import { deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
 import { checkOriginals } from '../../../records/original-availability/stored-files.ts';
 import { whileHeld } from '../../../testing/lock-wait.ts';
-import { finishPutBack } from '../video/process-finish.ts';
+import { uploadAgain as sameFile } from './testing/files.ts';
 import { audited, clearingFirst, eventFirst, type Gate, inOrder } from './testing/order.ts';
 import { now, pass, request, run, startAnew, tally, turnOn } from './testing/runs.ts';
 import { draftWith, item, query, sent, startClearing, type Video, video } from './testing.ts';
@@ -63,14 +63,7 @@ const answerOf = async (response: Response) => {
   return [code, ...details.map((detail) => detail.code)].join(' ');
 };
 
-async function uploadAgain() {
-  const [upload] = await query(sql<{ id: string }>`
-    insert into media_assets (workspace_id, kind, state, storage_key)
-    values (${workspaceId}, 'video', 'processing',
-            encode(sha256(gen_random_uuid()::text::bytea), 'hex'))
-    returning id`);
-  return await finishPutBack({ db, store }, { workspaceId, id: upload?.id ?? '' }, clip.key);
-}
+const uploadAgain = () => sameFile(clip);
 
 const keep = () => call('POST', `media/${clip.mediaId}/keep`, ownerAuth).then(answerOf);
 const evergreen = () => call('PUT', `posts/${post.id}/evergreen`, ownerAuth).then(answerOf);
