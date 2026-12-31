@@ -48,9 +48,10 @@ export async function resolvingContent(
   had: ReadonlySet<string>,
 ): Promise<ResolvingItems> {
   const named = mediaIn([...items, ...variants.flatMap((variant) => variant.items)]);
-  const ids = [...new Set([...had, ...named])];
+  const held = await resolving.stills?.hold(resolving.trx);
+  const ids = [...new Set([...had, ...named, ...(held?.pictures ?? [])])];
   const originals = await holdOriginals(resolving.trx, resolving.workspaceId, ids);
-  return { ...resolving, had, originals };
+  return { ...resolving, had, originals, held };
 }
 
 export async function resolveVariants(

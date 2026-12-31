@@ -71,11 +71,11 @@ function loadCovered({ trx, workspaceId }: Resolving, id: string) {
 
 type Covered = Awaited<ReturnType<typeof loadCovered>>;
 
-async function pictureOf({ trx, stills }: Resolving, video: Covered, atMs: number) {
+async function pictureOf({ held }: ResolvingItems, video: Covered, atMs: number) {
   if (originalOf(video) === 'cleared') return { code: 'media_cleared' };
   if (video.duration_ms === null || atMs > video.duration_ms) return { code: 'after_the_end' };
-  if (stills === undefined) return { code: 'moment_not_supported_here' };
-  return await stills.save(trx, { videoId: video.id, atMs });
+  if (held === undefined) return { code: 'moment_not_supported_here' };
+  return await held.save({ videoId: video.id, atMs });
 }
 
 export async function resolveCover(

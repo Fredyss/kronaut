@@ -17,8 +17,15 @@ export type StillProblem = 'moment_unreadable' | 'moment_too_slow';
 
 export type SavedStill = { readonly id: string } | { readonly code: StillProblem };
 
+export interface HeldStills {
+  // Those that are in the library already, to be locked in one statement with the draft's other media.
+  readonly pictures: readonly string[];
+  save(moment: Moment): Promise<SavedStill>;
+}
+
 export interface TakenStills {
-  save(trx: TenantDb, moment: Moment): Promise<SavedStill>;
+  // Has to come before the draft locks any medium: whoever stores the same picture has its key and then waits for its row.
+  hold(trx: TenantDb): Promise<HeldStills>;
 }
 
 export interface Stills {
@@ -57,4 +64,5 @@ export interface Resolving {
 export interface ResolvingItems extends Resolving {
   readonly had: ReadonlySet<string>;
   readonly originals: ReadonlyMap<string, OriginalState | null>;
+  readonly held: HeldStills | undefined;
 }
