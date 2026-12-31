@@ -1,4 +1,4 @@
-import { COMBINING_RUNS } from '@kronaut/core';
+import { shortenRuns } from '@kronaut/core';
 
 const SUMMARY_MAX = 500;
 const TITLE_MAX = 5000;
@@ -114,13 +114,9 @@ function withoutMarkup(html: string): string {
   return kept.join(' ');
 }
 
-function shortenMarks(run: string): string {
-  return run.length <= MARKS_MAX ? run : [...run].slice(0, MARKS_MAX).join('');
-}
-
 export function htmlToText(html: string): string {
   const text = decodeEntities(withoutMarkup(html)).replace(/\s+/g, ' ').trim();
-  return text.replace(COMBINING_RUNS, shortenMarks);
+  return shortenRuns(text, MARKS_MAX);
 }
 
 function cutText(text: string, max: number): string {

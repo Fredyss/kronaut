@@ -13,14 +13,6 @@ const LineSchema = z.object({
   authorName: z.string().nullable(),
   text: z.string(),
   writtenAt: Instant,
-});
-
-export const AudienceCommentSchema = LineSchema.omit({ own: true }).extend({
-  version: z.number().int().positive(),
-  state: z.enum(COMMENT_STATES),
-  changed: z.boolean().describe('Whether its writer changed the text after Kronaut first saw it.'),
-  destinationId: z.string(),
-  under: LineSchema.nullable().describe('The comment it was written under, while Kronaut has it.'),
   warnings: RequestWarningsSchema.pick({
     hiddenCharacters: true,
     hiddenText: true,
@@ -30,6 +22,14 @@ export const AudienceCommentSchema = LineSchema.omit({ own: true }).extend({
     .describe(
       "What a reader can't see in the text or its writer's name; null when nothing is hidden.",
     ),
+});
+
+export const AudienceCommentSchema = LineSchema.omit({ own: true }).extend({
+  version: z.number().int().positive(),
+  state: z.enum(COMMENT_STATES),
+  changed: z.boolean().describe('Whether its writer changed the text after Kronaut first saw it.'),
+  destinationId: z.string(),
+  under: LineSchema.nullable().describe('The comment it was written under, while Kronaut has it.'),
   answers: z.array(LineSchema.omit({ own: true, authorName: true })),
 });
 

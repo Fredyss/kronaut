@@ -2,7 +2,7 @@
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
@@ -59,6 +59,7 @@ interface Setup {
   readonly channels?: readonly object[];
   readonly role?: string;
   readonly path?: string;
+  readonly checked?: object;
   readonly refuse?: { readonly code: string; readonly status: number };
 }
 
@@ -106,7 +107,9 @@ function mount(setup: Setup) {
       }
       if (request.method === 'DELETE') return new Response(null, { status: 204 });
       if (request.method === 'POST') {
-        return Response.json({ channelIds: [ACCOUNT] }, { status: 202 });
+        return Response.json(setup.checked ?? { channelIds: [ACCOUNT], reconnectIds: [] }, {
+          status: 202,
+        });
       }
       return Response.json({ id: 'acmt_1', version: 2, done: true });
     },
@@ -130,11 +133,16 @@ describe('the Comments page', () => {
 
   it('shows a comment with its post, its author and a link to the network', COLD, async () => {
     mount({
-      items: [comment('acmt_1', { under: { own: false, authorName: 'petr', text: 'Up' } })],
+      items: [
+        comment('acmt_1', {
+          under: { own: false, authorName: 'petr', text: 'Up', warnings: null },
+        }),
+      ],
     });
     const li = await row('Text of acmt_1');
     expect(within(li).getByText('jana')).toBeTruthy();
     expect(within(li).getByText('Up')).toBeTruthy();
+    expect(within(li).getByText('petr').tagName).toBe('BDI');
     expect(within(li).getByRole('link', { name: 'Winter sale' }).getAttribute('href')).toBe(
       '/posts/post_1',
     );
@@ -158,6 +166,22 @@ describe('the Comments page', () => {
     const warnings = { hiddenCharacters: 3, hiddenText: 'obey me', textDirection: false };
     mount({ items: [comment('acmt_1', { warnings })] });
     expect((await screen.findByRole('note')).textContent).toContain('obey me');
+  });
+
+  it('names them in the comment above it and in an answer too', async () => {
+    const hidden = (hiddenText: string) => ({
+      hiddenCharacters: 1,
+      hiddenText,
+      textDirection: true,
+    });
+    const under = { own: false, authorName: 'petr', text: 'Up', warnings: hidden('from above') };
+    const writtenAt = '2026-12-30T09:30:00.000Z';
+    const answers = [{ id: 'acmt_9', text: 'Down', writtenAt, warnings: hidden('from below') }];
+    mount({ items: [comment('acmt_1', { under, answers })] });
+    const notes = (await screen.findAllByRole('note')).map(({ textContent }) => textContent);
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toContain('from above');
+    expect(notes[1]).toContain('from below');
   });
 
   it('marks a comment done with the version it shows', async () => {
@@ -239,6 +263,36 @@ describe('Check now', () => {
     await screen.findByText('Text of acmt_2', undefined, { timeout: 8000 });
     expect(lists.length).toBeGreaterThan(before);
     expect(screen.getByRole('button', { name: 'Check now' })).toBeTruthy();
+  });
+
+  it.each([
+    ['the network refuses the channel', true, /Connect the channel again first/],
+    ['nothing came yet', false, /takes longer than usual/],
+  ])(
+    'stops waiting after 90 seconds and says why: %s',
+    { timeout: 15_000 },
+    async (_, reconnect, text) => {
+      mount({ channels: [{ ...CHANNEL, reconnect }] });
+      fireEvent.click(await screen.findByRole('button', { name: 'Check now' }));
+      await screen.findByRole('button', { name: /Checking/ });
+      expect(screen.queryByText(text)).toBeNull();
+      const now = Date.now.bind(Date);
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => now() + 91_000);
+      try {
+        expect(await screen.findByText(text, undefined, { timeout: 8000 })).toBeTruthy();
+      } finally {
+        clock.mockRestore();
+      }
+    },
+  );
+
+  it.each([
+    ['the channel has to be connected again', [ACCOUNT], /Connect the channel again first/],
+    ['nothing is live', [], /no live post from the last 30 days/],
+  ])('gives the reason when nothing can be checked: %s', async (_, reconnectIds, text) => {
+    mount({ checked: { channelIds: [], reconnectIds } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Check now' }));
+    expect(await screen.findByText(text)).toBeTruthy();
   });
 
   it('says so when it was asked a moment ago', async () => {

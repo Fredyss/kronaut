@@ -1,5 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
-import { decodePublicId, encodePublicId } from '@kronaut/core';
+import { decodePublicId } from '@kronaut/core';
 import * as z from 'zod';
 import { brandFilter } from '../../access/post-access/reads.ts';
 import { cursorPageFields } from '../../base/http/cursor-page.ts';
@@ -92,7 +92,14 @@ const checkRoute = defineRoute({
   action: 'audience:read',
   params: WorkspaceParams,
   body: z.strictObject({ channelId: z.string().optional() }),
-  response: z.object({ channelIds: z.array(z.string()) }),
+  response: z.object({
+    channelIds: z.array(z.string()),
+    reconnectIds: z
+      .array(z.string())
+      .describe(
+        'Channels with live posts that have to be connected again before they can be read.',
+      ),
+  }),
   status: 202,
   summary: 'Read the comments now',
   description: `Asks the networks again for one channel, or for every channel the caller can see, and answers which ones. At most once in ${CHECK_MINUTES} minutes per channel (429 rate_limited when none is due). lastReadAt in audience.summary moves once a channel was read.`,
@@ -139,8 +146,7 @@ function readRoutes({ providers, previews }: AudienceRouteDeps): BoundRoute[] {
         body.channelId === undefined ? undefined : pathId('socialAccount', body.channelId);
       const asker = { workspaceId, scope, now: ctx.now };
       const queued = await ctx.tenant((trx) => checkNow(trx, providers, asker, accountId));
-      const channelIds = queued.map((id) => encodePublicId('socialAccount', id));
-      return { status: 202, body: { channelIds } };
+      return { status: 202, body: queued };
     }),
   ];
 }

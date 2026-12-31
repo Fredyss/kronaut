@@ -89,7 +89,13 @@ const readSince = (channels: readonly AudienceChannel[], { before }: Watched): b
     channels.some((channel) => channel.accountId === id && channel.lastReadAt !== lastReadAt),
   );
 
-// Which channels the server took on to read.
+// The network can refuse a channel that looked readable, and only a person can change that.
+function whyNot(channels: readonly AudienceChannel[], { before }: Watched): string {
+  const refused = channels.some(({ accountId, reconnect }) => reconnect && before.has(accountId));
+  return refused ? m.audience_check_reconnect() : m.audience_check_slow();
+}
+
+// Which channels the server took on to read, and which it can't read until they are connected again.
 export function useAskForCheck(workspaceId: string, channelId: string | undefined) {
   const client = useApiClient();
   const key = useWriteKey('repeatable-create');
@@ -97,7 +103,7 @@ export function useAskForCheck(workspaceId: string, channelId: string | undefine
     mutationFn: async () => {
       const request = { path: { workspaceId }, body: channelId === undefined ? {} : { channelId } };
       const answer = await key.send(request, (keyed) => audienceCheck({ client, ...keyed }));
-      return answer.data.channelIds;
+      return answer.data;
     },
     onSuccess: () => key.done(),
     onError: (error) => {
@@ -122,15 +128,18 @@ export function useCheck(workspaceId: string, channelId: string | undefined) {
     const done = readSince(data.channels, watched);
     if (!done && lookedAt < watched.until) return;
     setWatched(null);
-    toast(done ? m.audience_check_done() : m.audience_check_slow());
+    toast(done ? m.audience_check_done() : whyNot(data.channels, watched));
     void queryClient.invalidateQueries({ queryKey: listKey(workspaceId) });
   }, [watched, data, lookedAt, queryClient, workspaceId]);
   const ask = useAskForCheck(workspaceId, channelId);
   const check = () => {
     const before = new Map(data?.channels.map((one) => [one.accountId, one.lastReadAt]));
     ask.mutate(undefined, {
-      onSuccess: (asked) => {
-        if (asked.length === 0) toast(m.audience_check_nothing());
+      onSuccess: ({ channelIds: asked, reconnectIds }) => {
+        if (asked.length === 0)
+          toast(
+            reconnectIds.length > 0 ? m.audience_check_reconnect() : m.audience_check_nothing(),
+          );
         else
           setWatched({
             before: new Map(asked.map((id) => [id, before.get(id) ?? null])),

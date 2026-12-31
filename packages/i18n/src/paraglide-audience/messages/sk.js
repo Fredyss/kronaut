@@ -9,6 +9,7 @@
 /** @typedef {{}} Audience_Check_DoneInputs */
 /** @typedef {{}} Audience_Check_NothingInputs */
 /** @typedef {{}} Audience_Check_RecentInputs */
+/** @typedef {{}} Audience_Check_ReconnectInputs */
 /** @typedef {{}} Audience_Check_SlowInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Audience_CheckedInputs */
 /** @typedef {{}} Audience_CheckingInputs */
@@ -45,7 +46,7 @@
 /** @typedef {{}} Audience_State_NewInputs */
 /** @typedef {{}} Audience_Text_ChangedInputs */
 /** @typedef {{}} Audience_To_ChannelsInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Audience_UnderInputs */
+/** @typedef {{}} Audience_UnderInputs */
 /** @typedef {{}} Audience_UntitledInputs */
 
 
@@ -87,6 +88,10 @@ export const audience_check_nothing = /** @type {(inputs: Audience_Check_Nothing
 
 export const audience_check_recent = /** @type {(inputs: Audience_Check_RecentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tieto komentáre sa kontrolovali pred chvíľou. Skúste to znova o pár minút.`)
+};
+
+export const audience_check_reconnect = /** @type {(inputs: Audience_Check_ReconnectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Najprv znova pripojte kanál. Dovtedy Kronaut nemôže čítať jeho komentáre.`)
 };
 
 export const audience_check_slow = /** @type {(inputs: Audience_Check_SlowInputs) => LocalizedString} */ () => {
@@ -233,8 +238,8 @@ export const audience_to_channels = /** @type {(inputs: Audience_To_ChannelsInpu
 	return /** @type {LocalizedString} */ (`Prejsť na kanály`)
 };
 
-export const audience_under = /** @type {(inputs: Audience_UnderInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Napísané pod komentár, ktorého autorom je ${i?.name}:`)
+export const audience_under = /** @type {(inputs: Audience_UnderInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Napísané pod komentár, ktorého autorom je`)
 };
 
 export const audience_untitled = /** @type {(inputs: Audience_UntitledInputs) => LocalizedString} */ () => {

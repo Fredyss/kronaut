@@ -69,6 +69,7 @@ beforeEach(async () => {
   await change(sql`update posts set deleted_at = now() where deleted_at is null`);
   await change(sql`update social_accounts set capabilities = '{"comments":true}'`);
   await change(sql`delete from rate_buckets`);
+  await change(sql`delete from graphile_worker._private_jobs`);
   post = await postIn('published', { text: 'Nové tričká' });
 });
 
@@ -173,7 +174,12 @@ describe('audience.list', () => {
         under: null,
         warnings: null,
         answers: [
-          { id: expect.any(String), text: 'Dvadsať eur.', writtenAt: '2026-12-01T10:05:00.000Z' },
+          {
+            id: expect.any(String),
+            text: 'Dvadsať eur.',
+            writtenAt: '2026-12-01T10:05:00.000Z',
+            warnings: null,
+          },
         ],
       },
     ]);
@@ -250,6 +256,21 @@ describe('audience.list', () => {
       hiddenText: null,
       textDirection: true,
     });
+  });
+
+  it('says it of the comment above and of an answer too', async () => {
+    const above = await comment({ text: 'Otázka\u200b' });
+    await comment({ text: 'Áno', minute: 1, under: above });
+    await comment({ text: 'Odpoveď\u202e', minute: 2, own: true, under: above });
+    const { items } = await list();
+    const hidden = { hiddenCharacters: 1, hiddenText: null, textDirection: false };
+    expect(items.find(({ text }) => text === 'Áno')).toMatchObject({
+      warnings: null,
+      under: { warnings: hidden },
+    });
+    expect(items.find(({ id }) => id === above)?.answers).toMatchObject([
+      { warnings: { textDirection: true } },
+    ]);
   });
 
   it('names where a post is live before anyone wrote', async () => {
@@ -495,7 +516,7 @@ describe('audience.check', () => {
   it('queues a check of each channel with live posts, once in five minutes', async () => {
     const first = await check();
     expect(first.status).toBe(202);
-    expect(await first.json()).toEqual({ channelIds: [accountA] });
+    expect(await first.json()).toEqual({ channelIds: [accountA], reconnectIds: [] });
     expect(await queued()).toEqual([
       { payload: { workspaceId, accountId: decodePublicId('socialAccount', accountA) } },
     ]);
@@ -504,9 +525,29 @@ describe('audience.check', () => {
     expect(second.headers.get('Retry-After')).toBe('300');
   });
 
+  it('names the channels that have to be connected again first', async () => {
+    await postIn('published', { accountId: accountB });
+    await change(
+      sql`update social_accounts set status = 'needs_reauth' where display_name = 'Account A'`,
+    );
+    try {
+      expect(await (await check()).json()).toEqual({
+        channelIds: [accountB],
+        reconnectIds: [accountA],
+      });
+    } finally {
+      await change(
+        sql`update social_accounts set status = 'active' where display_name = 'Account A'`,
+      );
+    }
+  });
+
   it('asks for nothing on a channel out of reach or without live posts', async () => {
     const empty = await insertAccount(`empty-${++serial}`);
-    expect(await (await check({}, onlyB)).json()).toEqual({ channelIds: [] });
-    expect(await (await check({ channelId: empty })).json()).toEqual({ channelIds: [] });
+    expect(await (await check({}, onlyB)).json()).toEqual({ channelIds: [], reconnectIds: [] });
+    expect(await (await check({ channelId: empty })).json()).toEqual({
+      channelIds: [],
+      reconnectIds: [],
+    });
   });
 });

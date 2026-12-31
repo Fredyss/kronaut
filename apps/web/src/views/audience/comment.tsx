@@ -24,22 +24,30 @@ export function commentStateLabel(state: CommentState): string {
 interface SaidProps {
   readonly label: ReactNode;
   readonly text: string;
+  readonly warnings: AudienceComment['warnings'];
 }
 
-function Said({ label, text }: SaidProps) {
+// A text clips what its letters draw outside its lines, so it can't cover its neighbours.
+function Said({ label, text, warnings }: SaidProps) {
   return (
     <div className="border-l-2 pl-3 text-sm">
-      <p className="text-muted-foreground text-xs">{label}</p>
-      <p dir="auto" className="whitespace-pre-wrap break-words">
+      <p className="overflow-hidden text-muted-foreground text-xs">{label}</p>
+      <p dir="auto" className="overflow-hidden whitespace-pre-wrap break-words">
         {text}
       </p>
+      <Hidden warnings={warnings} />
     </div>
   );
 }
 
 function Above({ under }: { readonly under: NonNullable<AudienceComment['under']> }) {
   const name = under.own ? m.audience_channel_itself() : (under.authorName ?? m.audience_someone());
-  return <Said label={m.audience_under({ name })} text={under.text} />;
+  const label = (
+    <>
+      {m.audience_under()} <bdi>{name}</bdi>:
+    </>
+  );
+  return <Said label={label} text={under.text} warnings={under.warnings} />;
 }
 
 interface ActionsProps {
@@ -121,7 +129,7 @@ export function Comment({ workspaceId, comment, post, rights }: CommentProps) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <p className="flex flex-wrap items-baseline gap-x-2 text-muted-foreground text-xs">
-        <bdi className="break-all font-medium text-foreground text-sm">
+        <bdi className="overflow-hidden break-all font-medium text-foreground text-sm">
           {comment.authorName ?? m.audience_someone()}
         </bdi>
         <time dateTime={comment.writtenAt}>{format(comment.writtenAt)}</time>
@@ -136,7 +144,7 @@ export function Comment({ workspaceId, comment, post, rights }: CommentProps) {
         {comment.changed ? <span>{m.audience_changed()}</span> : null}
       </p>
       {comment.under === null ? null : <Above under={comment.under} />}
-      <p id={textId} dir="auto" className="whitespace-pre-wrap break-words">
+      <p id={textId} dir="auto" className="overflow-hidden whitespace-pre-wrap break-words">
         {comment.text}
       </p>
       <Hidden warnings={comment.warnings} />
@@ -150,6 +158,7 @@ export function Comment({ workspaceId, comment, post, rights }: CommentProps) {
             </>
           }
           text={answer.text}
+          warnings={answer.warnings}
         />
       ))}
       <Actions

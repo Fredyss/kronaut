@@ -164,6 +164,22 @@ describe('a complete read', () => {
     expect((await one()).body).toBe('Café <b>x</b>');
   });
 
+  it('cuts a pile of marks and a long text before it stores them', async () => {
+    const pile = (length: number) => `x${'\u0325'.repeat(length)}y`;
+    const long = { ...reply('b', 'z'.repeat(20_000)), authorName: pile(150) };
+    await read(post, all(thread('a', { text: pile(9000), replies: [long] })));
+    const rows = await commentsOf(post);
+    const [first, second] = ['a', 'b'].map((id) => rows.find((row) => row.remote_id === id));
+    expect(first?.body).toBe(pile(10));
+    expect(second?.author_name).toBe(pile(10));
+    expect(second?.body).toHaveLength(10_000);
+  });
+
+  it('keeps a text within the limit that normalizing makes longer', async () => {
+    await read(post, all(thread('a', { text: '\u0958'.repeat(10_000) })));
+    expect((await one()).body).toHaveLength(10_000);
+  });
+
   it('counts a comment once when the network returns it on two pages', async () => {
     await read(post, all(thread('a'), thread('a')));
     expect(await commentsOf(post)).toHaveLength(1);

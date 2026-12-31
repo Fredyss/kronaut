@@ -55,6 +55,7 @@ it('re-exports the public runtime names of every module', () => {
     'resolveLocal',
     'roleAllows',
     'scheduleAt',
+    'shortenRuns',
     'stopsAnalytics',
     'toDate',
     'toDateOrNull',

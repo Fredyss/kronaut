@@ -2545,6 +2545,23 @@ export type AudienceListResponses = {
             answers: Array<{
                 id: string;
                 text: string;
+                /**
+                 * What a reader can't see in the text or its writer's name; null when nothing is hidden.
+                 */
+                warnings: {
+                    /**
+                     * How many characters of the text a reader cannot see.
+                     */
+                    hiddenCharacters: number;
+                    /**
+                     * The text spelled in invisible tag characters, when there is any.
+                     */
+                    hiddenText: string | null;
+                    /**
+                     * Whether control characters can show the text in another order than it is written.
+                     */
+                    textDirection: boolean;
+                } | null;
                 writtenAt: string;
             }>;
             authorName: string | null;
@@ -2567,6 +2584,23 @@ export type AudienceListResponses = {
                  */
                 own: boolean;
                 text: string;
+                /**
+                 * What a reader can't see in the text or its writer's name; null when nothing is hidden.
+                 */
+                warnings: {
+                    /**
+                     * How many characters of the text a reader cannot see.
+                     */
+                    hiddenCharacters: number;
+                    /**
+                     * The text spelled in invisible tag characters, when there is any.
+                     */
+                    hiddenText: string | null;
+                    /**
+                     * Whether control characters can show the text in another order than it is written.
+                     */
+                    textDirection: boolean;
+                } | null;
                 writtenAt: string;
             } | null;
             version: number;
@@ -2658,6 +2692,10 @@ export type AudienceCheckResponses = {
      */
     202: {
         channelIds: Array<string>;
+        /**
+         * Channels with live posts that have to be connected again before they can be read.
+         */
+        reconnectIds: Array<string>;
     };
 };
 

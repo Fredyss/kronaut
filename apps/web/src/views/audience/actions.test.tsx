@@ -23,7 +23,7 @@ writeContract(remove, { kind: 'delete', input: undefined });
 writeContract(check, {
   kind: 'repeatable-create',
   input: undefined,
-  success: () => Response.json({ channelIds: [] }, { status: 202 }),
+  success: () => Response.json({ channelIds: [], reconnectIds: [] }, { status: 202 }),
 });
 
 refreshContract(setDone, true, ['audience', 'ws_1']);

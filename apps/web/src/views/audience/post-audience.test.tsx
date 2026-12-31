@@ -93,6 +93,19 @@ describe('comments on a post page', () => {
     expect(screen.getByText(/Not checked yet/)).toBeTruthy();
   });
 
+  it('says that there are no comments only once every page is loaded', async () => {
+    const posts = [place('a'), place('b')];
+    mount({
+      first: { items: [comment('one', 'a')], posts, nextCursor: 'next' },
+      next: { items: [comment('two', 'a')], posts, nextCursor: null },
+    });
+    await screen.findByText('Text of one');
+    expect(screen.queryByText('There are no comments to show.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    const none = await screen.findByText('There are no comments to show.');
+    expect(none.closest('section')?.textContent).toContain('Studio b');
+  });
+
   it('says when the network holds more comments than Kronaut shows', async () => {
     const posts = [place('a', { more: true })];
     mount({ first: { items: [], posts, nextCursor: null } });

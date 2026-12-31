@@ -11,6 +11,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Audience_Check_DoneInputs */
 /** @typedef {{}} Audience_Check_NothingInputs */
 /** @typedef {{}} Audience_Check_RecentInputs */
+/** @typedef {{}} Audience_Check_ReconnectInputs */
 /** @typedef {{}} Audience_Check_SlowInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Audience_CheckedInputs */
 /** @typedef {{}} Audience_CheckingInputs */
@@ -47,7 +48,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Audience_State_NewInputs */
 /** @typedef {{}} Audience_Text_ChangedInputs */
 /** @typedef {{}} Audience_To_ChannelsInputs */
-/** @typedef {{ name: NonNullable<unknown> }} Audience_UnderInputs */
+/** @typedef {{}} Audience_UnderInputs */
 /** @typedef {{}} Audience_UntitledInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
@@ -201,6 +202,21 @@ export const audience_check_recent = /** @type {((inputs?: Audience_Check_Recent
 	if (locale === "sk") return __sk.audience_check_recent(inputs)
 	if (locale === "cs") return __cs.audience_check_recent(inputs)
 	return __en.audience_check_recent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connect the channel again first. Until then Kronaut can't read its comments." |
+*
+* @param {Audience_Check_ReconnectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const audience_check_reconnect = /** @type {((inputs?: Audience_Check_ReconnectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Audience_Check_ReconnectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.audience_check_reconnect(inputs)
+	if (locale === "cs") return __cs.audience_check_reconnect(inputs)
+	return __en.audience_check_reconnect(inputs)
 });
 /**
 * | output |
@@ -745,13 +761,13 @@ export const audience_to_channels = /** @type {((inputs?: Audience_To_ChannelsIn
 /**
 * | output |
 * | --- |
-* | "Written under a comment by {name}:" |
+* | "Written under a comment by" |
 *
 * @param {Audience_UnderInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const audience_under = /** @type {((inputs: Audience_UnderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Audience_UnderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+export const audience_under = /** @type {((inputs?: Audience_UnderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Audience_UnderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "sk") return __sk.audience_under(inputs)
 	if (locale === "cs") return __cs.audience_under(inputs)

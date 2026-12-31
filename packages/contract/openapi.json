@@ -7952,6 +7952,42 @@
                                 "text": {
                                   "type": "string"
                                 },
+                                "warnings": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "hiddenCharacters": {
+                                          "description": "How many characters of the text a reader cannot see.",
+                                          "maximum": 9007199254740991,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "hiddenText": {
+                                          "description": "The text spelled in invisible tag characters, when there is any.",
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "textDirection": {
+                                          "description": "Whether control characters can show the text in another order than it is written.",
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "hiddenCharacters",
+                                        "hiddenText",
+                                        "textDirection"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "What a reader can't see in the text or its writer's name; null when nothing is hidden."
+                                },
                                 "writtenAt": {
                                   "format": "date-time",
                                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -7961,7 +7997,8 @@
                               "required": [
                                 "id",
                                 "text",
-                                "writtenAt"
+                                "writtenAt",
+                                "warnings"
                               ],
                               "type": "object"
                             },
@@ -8015,6 +8052,42 @@
                                   "text": {
                                     "type": "string"
                                   },
+                                  "warnings": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "hiddenCharacters": {
+                                            "description": "How many characters of the text a reader cannot see.",
+                                            "maximum": 9007199254740991,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                          },
+                                          "hiddenText": {
+                                            "description": "The text spelled in invisible tag characters, when there is any.",
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "textDirection": {
+                                            "description": "Whether control characters can show the text in another order than it is written.",
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "hiddenCharacters",
+                                          "hiddenText",
+                                          "textDirection"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "What a reader can't see in the text or its writer's name; null when nothing is hidden."
+                                  },
                                   "writtenAt": {
                                     "format": "date-time",
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -8026,7 +8099,8 @@
                                   "own",
                                   "authorName",
                                   "text",
-                                  "writtenAt"
+                                  "writtenAt",
+                                  "warnings"
                                 ],
                                 "type": "object"
                               },
@@ -8088,12 +8162,12 @@
                           "authorName",
                           "text",
                           "writtenAt",
+                          "warnings",
                           "version",
                           "state",
                           "changed",
                           "destinationId",
                           "under",
-                          "warnings",
                           "answers"
                         ],
                         "type": "object"
@@ -8362,10 +8436,18 @@
                         "type": "string"
                       },
                       "type": "array"
+                    },
+                    "reconnectIds": {
+                      "description": "Channels with live posts that have to be connected again before they can be read.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
-                    "channelIds"
+                    "channelIds",
+                    "reconnectIds"
                   ],
                   "type": "object"
                 }

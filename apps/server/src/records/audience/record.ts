@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { type AudienceRead, type AudienceReply, toDate } from '@kronaut/core';
+import { type AudienceRead, type AudienceReply, shortenRuns, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
@@ -8,6 +8,8 @@ import { empty } from './empty.ts';
 
 const TEXT_MAX = 10_000;
 const NAME_MAX = 200;
+// More than any language stacks on one letter, and few enough to stay near its line.
+const MARKS_MAX = 10;
 const CHUNK = 500;
 
 export interface ReadOf {
@@ -26,8 +28,11 @@ interface Seen {
   readonly epoch: number | null;
 }
 
+// A long run of marks is drawn over the rest of the page and takes quadratic time to normalize, so it is cut first.
 function clean(text: string, max: number): string {
-  return text.replaceAll('\0', '').normalize('NFC').slice(0, max).toWellFormed();
+  const cut = text.replaceAll('\0', '').slice(0, max).toWellFormed();
+  // Normalizing can make a text longer.
+  return shortenRuns(cut, MARKS_MAX).normalize('NFC').slice(0, max).toWellFormed();
 }
 
 async function lockStored(trx: TenantDb, { workspaceId, destinationId }: ReadOf) {

@@ -222,9 +222,16 @@ describe('conformanceProblems', () => {
     expect(conformanceProblems({ ...MANIFEST, audience: { scope: 'read' } }, reads)).toEqual([
       'audience scope and capability go together',
     ]);
-    expect(conformanceProblems({ ...MANIFEST, audience: { keepHours: 0 } }, reads)).toEqual([
-      'audience keep hours must be whole hours, at least 1',
-    ]);
+  });
+
+  it('takes no time to keep comments that would empty them between two reads', () => {
+    const reads = { ...RUNTIME, readAudience: async () => ({ threads: [], more: false }) };
+    const problems = (keepHours: number) =>
+      conformanceProblems({ ...MANIFEST, audience: { keepHours } }, reads);
+    for (const keepHours of [0, 1, 2, 3, 4.5]) {
+      expect(problems(keepHours)).toEqual(['audience keep hours must be whole hours, at least 4']);
+    }
+    expect(problems(4)).toEqual([]);
   });
 
   it('accepts any non-empty unique scope strings', () => {

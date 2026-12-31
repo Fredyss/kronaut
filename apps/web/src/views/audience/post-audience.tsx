@@ -13,6 +13,7 @@ interface DestinationProps {
   readonly workspaceId: string;
   readonly about: AudiencePost;
   readonly comments: readonly AudienceComment[];
+  readonly complete: boolean;
   readonly rights: Rights;
 }
 
@@ -52,7 +53,7 @@ function State({ about, empty }: Pick<DestinationProps, 'about'> & { readonly em
   );
 }
 
-function Destination({ workspaceId, about, comments, rights }: DestinationProps) {
+function Destination({ workspaceId, about, comments, complete, rights }: DestinationProps) {
   const format = useFormat(null);
   const { lastReadAt } = about;
   return (
@@ -66,7 +67,7 @@ function Destination({ workspaceId, about, comments, rights }: DestinationProps)
           ? m.audience_never_checked()
           : m.audience_checked({ when: format(lastReadAt) })}
       </p>
-      <State about={about} empty={comments.length === 0} />
+      <State about={about} empty={complete && comments.length === 0} />
       <ul className="flex flex-col gap-3">
         {comments.map((comment) => (
           <li key={comment.id} className="rounded-md bg-muted p-3">
@@ -104,6 +105,7 @@ export function PostAudience({ workspaceId, postId, rights }: PostAudienceProps)
           workspaceId={workspaceId}
           about={about}
           comments={comments.filter((one) => one.destinationId === about.destinationId)}
+          complete={!list.hasNextPage}
           rights={rights}
         />
       ))}

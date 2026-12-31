@@ -82,6 +82,15 @@ async function loadAround(trx: TenantDb, workspaceId: string, rows: readonly Row
 
 type Around = Awaited<ReturnType<typeof loadAround>>[number];
 
+function warningsOf({ body, author_name }: Pick<Around, 'body' | 'author_name'>) {
+  const { hiddenCharacters, hiddenText, textDirection } = contentWarnings([
+    [body ?? '', author_name ?? ''],
+  ]);
+  return hiddenCharacters === 0 && !textDirection
+    ? null
+    : { hiddenCharacters, hiddenText, textDirection };
+}
+
 function line(row: Around) {
   return {
     id: encodePublicId('audienceComment', row.id),
@@ -89,16 +98,8 @@ function line(row: Around) {
     authorName: row.author_name,
     text: row.body,
     writtenAt: row.written_at?.toISOString(),
+    warnings: warningsOf(row),
   };
-}
-
-function warningsOf({ body, author_name }: Row) {
-  const { hiddenCharacters, hiddenText, textDirection } = contentWarnings([
-    [body ?? '', author_name ?? ''],
-  ]);
-  return hiddenCharacters === 0 && !textDirection
-    ? null
-    : { hiddenCharacters, hiddenText, textDirection };
 }
 
 function commentDto(row: Row, around: readonly Around[]): AudienceCommentDto {

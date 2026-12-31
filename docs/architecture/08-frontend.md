@@ -183,9 +183,9 @@
   - Each entry shows the channel, a line of the post, the author, the comment it stands under, the text and the answers the channel gave on the network, with "Open on Instagram". A post that also goes to channels the reader can't see shows neither its text nor a link to it.
   - Text is plain: no link in a comment is clickable and no picture is loaded from the network. A note names hidden characters and reversed text.
   - "Mark as done" carries the version on screen, so a text its writer changed meanwhile is read before it is dismissed. "Remove from Kronaut" asks first.
-  - "Check now" waits until every channel it asked for reports a newer read, at most 90 seconds, then loads the list again. The first post read counts, so the text says that reading goes on, not that it is over.
+  - "Check now" waits until every channel it asked for reports a newer read, at most 90 seconds, then loads the list again. When none came and the network refuses a channel, it asks to connect that channel again. The first post read counts, so the text says that reading goes on, not that it is over. When nothing can be read, the page says why: no live post, or a channel that has to be connected again (`reconnectIds`).
   - A channel that has to be connected again is named above the list.
-  - The post page shows the same comments per channel under "Comments on Instagram", apart from "Post comments", which are the members' own. It says so when the comments are no longer read: 30 days after publishing, when the post is gone from the network, or while the channel has to be connected again (`reading`). "There are no comments to show" appears only after a complete read of a post that is still being read.
+  - The post page shows the same comments per channel under "Comments on Instagram", apart from "Post comments", which are the members' own. It says so when the comments are no longer read: 30 days after publishing, when the post is gone from the network, or while the channel has to be connected again (`reading`). "There are no comments to show" appears only once every page of the list is loaded, and after a complete read of a post that is still being read.
 - **Mobile and extension:**
   - A PWA for review/approve/status (Phase 3).
   - The extension does share-current-page only (WXT, later). It never reads third-party cookies.
