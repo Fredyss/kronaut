@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -6,11 +7,13 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { lockPost } from '../../access/post-access/lock.ts';
 import { fillEvergreen } from '../../actors/evergreen/fill.ts';
 import { finishPutBack } from '../../actors/media/video/process-finish.ts';
 import { advanceSeries } from '../../actors/series/advance.ts';
+import { holdOriginals } from '../../records/original-availability/original.ts';
 import { decided, openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
-import { whileHeld } from '../../testing/lock-wait.ts';
+import { isQueueFree, whileHeld } from '../../testing/lock-wait.ts';
 import type { PostDto } from './read/dto.ts';
 import {
   accountA,
@@ -133,34 +136,40 @@ describe('the media of a post are taken in the order of their ids', () => {
   });
 });
 
-describe('a converted upload', () => {
-  async function keyOf(mediaId: string): Promise<string> {
+describe('an upload that turns out to be a video there already', () => {
+  let upload: string;
+
+  beforeEach(async () => {
+    upload = await insertMedia('processing');
+  });
+
+  async function finish(): Promise<string> {
     const { storage_key } = await owner.withActor(SYSTEM, (trx) =>
       trx
         .selectFrom('media_assets')
         .select('storage_key')
-        .where('id', '=', idOf(mediaId))
+        .where('id', '=', idOf(first))
         .executeTakeFirstOrThrow(),
     );
-    return storage_key;
+    const store = { has: async () => true } as unknown as MediaStore;
+    return await finishPutBack({ db, store }, { workspaceId, id: idOf(upload) }, storage_key);
   }
 
-  it('is locked after the older video with the same file, as a draft with both takes them', async () => {
-    const upload = await insertMedia('processing');
-    expect(idOf(upload) > idOf(first)).toBe(true);
-    const key = await keyOf(first);
-    const store = { has: async () => true } as unknown as MediaStore;
-    const job = { workspaceId, id: idOf(upload) };
-    let held = false;
-    const outcome = await whileHeld(
-      owner,
-      hold(upload),
-      () => finishPutBack({ db, store }, job, key),
-      async () => {
-        held = await isHeld(first);
-      },
-    );
-    expect(held).toBe(true);
+  it('is finished while a draft or an import still uses the video', async () => {
+    const outcome = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
+      await holdOriginals(trx, workspaceId, [idOf(first)]);
+      return await Promise.race([finish(), setTimeout(5_000, 'waited')]);
+    });
+    expect(outcome).toBe('duplicate');
+  });
+
+  it('waits for a draft that has the upload, without holding the video meanwhile', async () => {
+    let held = true;
+    const draft = (trx: TenantDb) => holdOriginals(trx, workspaceId, [idOf(upload)]);
+    const outcome = await whileHeld(owner, draft, finish, async () => {
+      held = await isHeld(first);
+    });
+    expect(held).toBe(false);
     expect(outcome).toBe('duplicate');
   });
 });
@@ -211,6 +220,24 @@ function occurrencesOf(post: PostDto) {
   );
 }
 
+async function readCopy(id: string | null | undefined): Promise<PostDto> {
+  const response = await call('GET', `posts/${encodePublicId('post', id ?? '')}`, ownerAuth);
+  return (await response.json()) as PostDto;
+}
+
+async function approvedCopy(post: PostDto): Promise<string> {
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('sessions')
+      .set({ reauthenticated_at: new Date(now.epochMilliseconds) })
+      .execute(),
+  );
+  const [copy] = await copiesOf(post);
+  expect(copy).toMatchObject({ state: 'draft' });
+  await decided(await openRequestOf(await readCopy(copy?.id)), 'approve', ownerAuth);
+  return copy?.id ?? '';
+}
+
 describe('the evergreen task', () => {
   it('has finished one copy before it starts the next', async () => {
     const channel = await channelWith('two-copies', '12:00', '17:00');
@@ -230,24 +257,43 @@ describe('the evergreen task', () => {
     const early = await evergreen(channel, first);
     const late = await evergreen(channel, second);
     await fill();
-    await owner.withActor(CLI, (trx) =>
-      trx
-        .updateTable('sessions')
-        .set({ reauthenticated_at: new Date(now.epochMilliseconds) })
-        .execute(),
-    );
-    for (const post of [early, late]) {
-      const [copy] = await copiesOf(post);
-      expect(copy).toMatchObject({ state: 'draft' });
-      const path = `posts/${encodePublicId('post', copy?.id ?? '')}`;
-      const pending = (await (await call('GET', path, ownerAuth)).json()) as PostDto;
-      await decided(await openRequestOf(pending), 'approve', ownerAuth);
-    }
+    await approvedCopy(early);
+    await approvedCopy(late);
     await whileHeld(owner, hold(second), fill, async () => {
       expect(await copiesOf(early)).toMatchObject([{ state: 'scheduled' }]);
       expect(await copiesOf(late)).toMatchObject([{ state: 'draft' }]);
     });
     expect(await copiesOf(late)).toMatchObject([{ state: 'scheduled' }]);
+  });
+
+  async function queueFreeWhileOpen(copyId: string, channel: string): Promise<boolean> {
+    let free = false;
+    const person = (trx: TenantDb) => lockPost(trx, workspaceId, copyId);
+    await whileHeld(owner, person, fill, async () => {
+      free = await isQueueFree(owner, decodePublicId('socialAccount', channel) ?? '');
+    });
+    return free;
+  }
+
+  it('leaves the queue to a person who has an approved copy open', async () => {
+    await setPolicy({ mode: 'required', allow_self_approval: true });
+    const channel = await channelWith('approved-open', '12:00');
+    const post = await evergreen(channel, first);
+    await fill();
+    const copy = await approvedCopy(post);
+    expect(await queueFreeWhileOpen(copy, channel)).toBe(true);
+    expect(await copiesOf(post)).toMatchObject([{ state: 'scheduled' }]);
+  });
+
+  it('leaves the queue to a person who has a copy open that missed its slot', async () => {
+    await setPolicy({ mode: 'required', allow_self_approval: true });
+    const channel = await channelWith('missed-open', '12:00');
+    const post = await evergreen(channel, first);
+    await fill();
+    const [copy] = await copiesOf(post);
+    now = Temporal.Instant.from('2027-01-04T13:00:00Z');
+    expect(await queueFreeWhileOpen(copy?.id ?? '', channel)).toBe(true);
+    expect(await openRequestOf(await readCopy(copy?.id))).toMatchObject({ state: 'voided' });
   });
 
   it('tries a post whose copy fails once in a run, and leaves its slot free', async () => {

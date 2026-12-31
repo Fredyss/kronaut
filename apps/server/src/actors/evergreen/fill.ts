@@ -3,6 +3,7 @@ import { encodePublicId } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
+import { lockPost } from '../../access/post-access/lock.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { blocksRepeats } from '../../base/providers/providers.ts';
 import { lockOpen } from '../../base/workspaces/open.ts';
@@ -117,25 +118,27 @@ async function isolated(trx: TenantDb, run: Run, channel: Channel, work: Work) {
 
 // One post in each transaction. A copy takes its videos in the order of their ids, but a second one in the same
 // transaction could take a lower id after a higher one, and then it and a person's request would wait for each other.
-async function inChannel<T>(
+async function inWorkspace<T>(
   run: Run,
   channel: Channel,
   act: (trx: TenantDb, scope: ChannelScope) => Promise<T>,
 ): Promise<T | undefined> {
   return await run.deps.db.withTenant(channel.workspaceId, SYSTEM, async (trx) => {
     if (!(await lockOpen(trx, channel.workspaceId))) return undefined;
-    await lockQueues(trx, [channel.accountId]);
     return await act(trx, { ...channel, now: run.now });
   });
 }
 
 async function settleWaiting(run: Run, channel: Channel): Promise<void> {
-  const waiting = await inChannel(run, channel, async (trx, scope) => {
+  const waiting = await inWorkspace(run, channel, async (trx, scope) => {
     run.counts.voided += await voidMissed(trx, scope);
     return await waitingCopies(trx, scope);
   });
   for (const { copy_id } of waiting ?? []) {
-    await inChannel(run, channel, async (trx, scope) => {
+    await inWorkspace(run, channel, async (trx, scope) => {
+      // The copy before the queue, as when a person schedules it.
+      await lockPost(trx, channel.workspaceId, copy_id);
+      await lockQueues(trx, [channel.accountId]);
       const copy = (await waitingCopies(trx, scope)).find((one) => one.copy_id === copy_id);
       if (copy === undefined) return;
       await isolated(trx, run, channel, { pool: copy, act: (env) => settleCopy(trx, env, copy) });
@@ -155,6 +158,7 @@ async function fillNext(
   scope: ChannelScope,
   { slotAt, tried }: Filled,
 ): Promise<Filled | null> {
+  await lockQueues(trx, [scope.accountId]);
   const ref = { ...scope, postId: null, until: untilOf(run.now) };
   const { free } = await freeSlots(trx, ref, MAX_SLOTS);
   const claimed = await claimedSlots(trx, scope, free);
@@ -173,7 +177,7 @@ async function fillChannel(run: Run, channel: Channel): Promise<void> {
   let last: Filled | null | undefined = { slotAt: 0, tried: [] };
   while (last && last.tried.length < MAX_SLOTS) {
     const before: Filled = last;
-    last = await inChannel(run, channel, (trx, scope) => fillNext(trx, run, scope, before));
+    last = await inWorkspace(run, channel, (trx, scope) => fillNext(trx, run, scope, before));
   }
 }
 
