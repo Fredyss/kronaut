@@ -115,6 +115,7 @@ async function prepare(kernel: Kernel, req: Authorized): Promise<Prepared> {
     headers: request.headers,
     clientIp: req.clientIp,
     via: req.via,
+    accessEmail: req.accessEmail,
     dispatch: (call) =>
       dispatchRoute(
         {

@@ -57,6 +57,7 @@ import { setupLinkRoutes } from './identity/auth/second-factor/setup-link-routes
 import { setupRoutes } from './identity/auth/second-factor/setup-routes.ts';
 import { guardSession } from './identity/auth/session-guard.ts';
 import { signInRoutes } from './identity/auth/sign-in.ts';
+import { signUpRoutes } from './identity/auth/sign-up/routes.ts';
 import { webhookRoutes } from './identity/webhooks/endpoints/endpoint-routes.ts';
 import type { DeletionLog } from './infrastructure/deletion-log/log.ts';
 import type { CronTask } from './infrastructure/jobs/cron-tasks.ts';
@@ -135,6 +136,7 @@ function accountRoutes(deps: AuthDeps) {
   return [
     ...authRoutes(deps),
     ...signInRoutes(deps),
+    ...signUpRoutes(deps),
     ...passkeySignInRoutes(deps),
     ...passkeyProofRoutes(deps),
     ...passkeyAddRoutes(deps),

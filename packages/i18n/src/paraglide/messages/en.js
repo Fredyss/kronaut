@@ -252,6 +252,7 @@
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
 /** @typedef {{}} Login_Factor_UnsureInputs */
+/** @typedef {{}} Login_New_HereInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
@@ -264,6 +265,8 @@
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
 /** @typedef {{}} Media_DownloadInputs */
+/** @typedef {{}} Media_Download_FailedInputs */
+/** @typedef {{}} Media_Download_SlowInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -301,6 +304,8 @@
 /** @typedef {{}} Notifications_OlderInputs */
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
+/** @typedef {{}} Page_FailedInputs */
+/** @typedef {{}} Page_ReloadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Password_UnchangedInputs */
@@ -1540,6 +1545,10 @@ export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs
 	return /** @type {LocalizedString} */ (`You were signed out while your second step was being changed, so the change may be done already. Sign in again and look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.`)
 };
 
+export const login_new_here = /** @type {(inputs: Login_New_HereInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`New here? Set up your account`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`or`)
 };
@@ -1586,6 +1595,14 @@ export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedSt
 
 export const media_download = /** @type {(inputs: Media_DownloadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Download`)
+};
+
+export const media_download_failed = /** @type {(inputs: Media_Download_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The file couldn't be downloaded. Try again.`)
+};
+
+export const media_download_slow = /** @type {(inputs: Media_Download_SlowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This is taking longer than usual. The download will start by itself.`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {
@@ -1736,6 +1753,14 @@ export const notifications_title = /** @type {(inputs: Notifications_TitleInputs
 
 export const notifications_unread = /** @type {(inputs: Notifications_UnreadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Unread`)
+};
+
+export const page_failed = /** @type {(inputs: Page_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This page couldn't be loaded.`)
+};
+
+export const page_reload = /** @type {(inputs: Page_ReloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Load it again`)
 };
 
 export const password_min_length = /** @type {(inputs: Password_Min_LengthInputs) => LocalizedString} */ (i) => {

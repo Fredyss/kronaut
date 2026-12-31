@@ -66,6 +66,7 @@ export interface HttpDeps {
   readonly routeBodyLimits?: Readonly<Record<string, number>>;
   readonly access?: AccessGate;
   readonly accessExemptAgentAuth?: boolean;
+  readonly accessSignUp?: boolean;
   readonly web?: WebApp;
   readonly instanceAdmins?: readonly string[];
   readonly sourceUrl?: string;

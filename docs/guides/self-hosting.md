@@ -104,6 +104,8 @@ These are the dashboard names as of 2026-10-24. Sources:
    | `kronaut` | `example.com` | `http://app:3000` |
    | `media` | `example.com` | `http://media:3000` |
 
+5. Let nothing in front of `media.example.com` add `X-Frame-Options` or a `frame-ancestors` policy to its answers. "Download" fetches a file in a hidden frame, and Safari's engine refuses it with such a header. In Cloudflare, leave **Add security headers** off under **Rules > Settings > Managed Transforms**, because it adds that header ([Cloudflare's page](https://developers.cloudflare.com/rules/transform/managed-transforms/reference/), checked 2026-12-30).
+
 ### Direct media
 
 Cloudflare's Free, Pro and Business plans don't allow video through their network without one of its paid services ([Cloudflare's page](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/), checked 2026-12-27). If you publish video, let `media.example.com` reach your server directly. The app stays behind the tunnel and Access. The cost: anyone can look up your server's address, and ports 80 and 443 are open, so nothing else on the server may use them.
@@ -117,6 +119,7 @@ The `media-tls` container (Caddy) gets a certificate from Let's Encrypt or ZeroS
 
 - **Limits:** at most 128 downloads run at the same time and the rest wait, so a burst of requests can't use up the server's memory. A download is cut off after 15 minutes, waiting included, so the largest video (300 MB) needs about 3 Mbit/s of upload speed for each network that fetches it at the same time. A flood, or many slow downloads at once, can still slow down or stop media while it lasts; the app is behind the tunnel and isn't on this address.
 - **Your own `compose.override.yaml`:** Docker stops reading it by itself once `COMPOSE_FILE` is set. Add `:compose.override.yaml` at the end if you use one.
+- **A proxy of your own in front:** the rule about frame headers in [Tunnel](#tunnel) holds for it too.
 - **Turn it off:** take `compose.media.yaml` out of `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`, delete the `A` record, add the `media` route from [Tunnel](#tunnel) back and close ports 80 and 443.
 
 ### Access
@@ -205,6 +208,7 @@ docker compose ps
   ```
 
   It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. With [email set up](#notification-email-optional), Kronaut also mails the new person a link of their own, valid for 3 days, so you don't have to send them the printed one. Add `--locale sk` or `--locale cs` for a Slovak or Czech account and email. An address in `KRONAUT_INSTANCE_ADMINS`, such as your own, gets no link by email. Before you add someone's address there, wait until they have set their password: a link they were already sent keeps working. Kronaut then offers a second step for signing in, which keeps a stolen password from opening your account: a passkey (a fingerprint, a face or the PIN of your device) or an authenticator app. Passkeys need HTTPS and a host name in `KRONAUT_PUBLIC_URL`, or `localhost`. You can also do it later under Settings → Account: the link for it comes by email or, without email, from `docker compose run --rm cli kronaut user second-factor-link <email>`. `docker compose run --rm cli kronaut user reset-password <email>` prints a new password link, and mails one too if that person is new and has no password yet. If someone loses their passkeys, authenticator app and recovery codes, `docker compose run --rm cli kronaut user clear-second-factor <email>` removes them all and prints a link to set up a new one ([Operations](../architecture/11-operations.md)).
+- **Let people sign up by themselves (optional):** put `ACCESS_SIGN_UP=true` in `.env` and run `docker compose up -d`. Then you only add a person's address to the Access application's Allow policy. They open Kronaut, pass Access, name their workspace and choose a password. Everyone the policy lets in can do this, so keep it to people you want to have an account. Each gets a workspace of their own and can't see yours. Use Access's **One-time PIN**, or an identity provider that checks its users' addresses, because Kronaut trusts the address Access names. An address in `KRONAUT_INSTANCE_ADMINS` still needs the command above.
 - **Instance health page:** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` if you left it empty in step 2, and run `docker compose up -d`. Settings → System then shows the publishing SLOs, background jobs, provider incidents, and API version sunsets, and Settings → Networks shows each network's state and setup guide. Both are off while the variable is empty.
 - **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then run `docker compose up -d`.
 
@@ -472,6 +476,7 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
   - Run `docker compose logs cloudflared`. "Provided Tunnel token is not valid" means the token file is wrong: rewrite it as in step 3, rerun `init-secrets.sh`, then run `docker compose restart cloudflared`.
   - Check that the route Service URLs are exactly `http://app:3000` and `http://media:3000`. With [direct media](#direct-media) there is no `media` route.
   - `cloudflared` waits for `app` to be healthy, so check `docker compose ps` first.
+- **"Download" always says that the file couldn't be downloaded:** check that your browser reaches `https://media.example.com/m/x`, which answers 404. If it fails only in Safari, something in front of that address adds a frame header; see [Tunnel](#tunnel).
 - **`migrate` fails:** run `docker compose logs migrate`.
   - `password authentication failed`: the secrets were regenerated after the database volume was created. The init script in `postgres-init/` creates the login roles only on the volume's first start. Restore the old `secrets/`, or, on a stack with no data yet, run `docker compose down -v` and start again.
   - A checksum error is a real migration problem. Don't edit the schema by hand.

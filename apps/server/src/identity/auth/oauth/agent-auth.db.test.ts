@@ -322,7 +322,9 @@ describe('revocation endpoint (RFC 7009)', () => {
 describe('Cloudflare Access (ACCESS_EXEMPT_AGENT_AUTH)', () => {
   const access = {
     verify: async (token: string | null) =>
-      token === 'good' ? ({ ok: true } as const) : ({ ok: false, reason: 'missing' } as const),
+      token === 'good'
+        ? ({ ok: true, email: null } as const)
+        : ({ ok: false, reason: 'missing' } as const),
   };
 
   it('lets chat apps reach the agent-auth paths and MCP without an assertion', async () => {

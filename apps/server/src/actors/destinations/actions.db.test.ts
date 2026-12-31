@@ -98,6 +98,16 @@ describe('destinations.mark_published', () => {
     },
   );
 
+  it('empties the error of the try before', async () => {
+    const target = await postIn('unconfirmed');
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations set last_error_code = 'auth_revoked', last_error_message = 'no'
+           where id = ${target.destinationId}`.execute(trx),
+    );
+    const post = await ok(await act(target, 'mark-published'));
+    expect(post.destinations[0]).toMatchObject({ state: 'published', lastErrorCode: null });
+  });
+
   it('refuses a failed destination and a stale version', async () => {
     const failed = await postIn('failed');
     const refused = await act(failed, 'mark-published');

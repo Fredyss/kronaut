@@ -132,6 +132,29 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Passkey_TitleInputs */
 /** @typedef {{}} Passkey_UnsupportedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Address_ChangedInputs */
+/** @typedef {{}} Sign_Up_BackInputs */
+/** @typedef {{}} Sign_Up_ClosedInputs */
+/** @typedef {{}} Sign_Up_ConfirmInputs */
+/** @typedef {{}} Sign_Up_ContinueInputs */
+/** @typedef {{}} Sign_Up_DoneInputs */
+/** @typedef {{}} Sign_Up_Done_BodyInputs */
+/** @typedef {{}} Sign_Up_Have_AccountInputs */
+/** @typedef {{}} Sign_Up_Other_AccountInputs */
+/** @typedef {{}} Sign_Up_PasswordInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Password_SubtitleInputs */
+/** @typedef {{}} Sign_Up_Password_TitleInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Ready_ForInputs */
+/** @typedef {{}} Sign_Up_Set_PasswordInputs */
+/** @typedef {{ step: NonNullable<unknown>, of: NonNullable<unknown> }} Sign_Up_StepInputs */
+/** @typedef {{}} Sign_Up_SubmitInputs */
+/** @typedef {{}} Sign_Up_SubmittingInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_SubtitleInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_TakenInputs */
+/** @typedef {{}} Sign_Up_TitleInputs */
+/** @typedef {{}} Sign_Up_WorkspaceInputs */
+/** @typedef {{}} Sign_Up_Workspace_HintInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Sign_Up_Workspace_RefusedInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
@@ -2102,4 +2125,349 @@ export const passkey_used = /** @type {((inputs: Passkey_UsedInputs, options?: {
 	if (locale === "sk") return __sk.passkey_used(inputs)
 	if (locale === "cs") return __cs.passkey_used(inputs)
 	return __en.passkey_used(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You are here as {email} now, so nothing was saved." |
+*
+* @param {Sign_Up_Address_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_address_changed = /** @type {((inputs: Sign_Up_Address_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Address_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_address_changed(inputs)
+	if (locale === "cs") return __cs.sign_up_address_changed(inputs)
+	return __en.sign_up_address_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Back" |
+*
+* @param {Sign_Up_BackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_back = /** @type {((inputs?: Sign_Up_BackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_BackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_back(inputs)
+	if (locale === "cs") return __cs.sign_up_back(inputs)
+	return __en.sign_up_back(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can't create an account here by yourself. Ask the person who runs this Kronaut." |
+*
+* @param {Sign_Up_ClosedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_closed = /** @type {((inputs?: Sign_Up_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_closed(inputs)
+	if (locale === "cs") return __cs.sign_up_closed(inputs)
+	return __en.sign_up_closed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Repeat the password" |
+*
+* @param {Sign_Up_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_confirm = /** @type {((inputs?: Sign_Up_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_confirm(inputs)
+	if (locale === "cs") return __cs.sign_up_confirm(inputs)
+	return __en.sign_up_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Continue" |
+*
+* @param {Sign_Up_ContinueInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_continue = /** @type {((inputs?: Sign_Up_ContinueInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_ContinueInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_continue(inputs)
+	if (locale === "cs") return __cs.sign_up_continue(inputs)
+	return __en.sign_up_continue(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your account is ready" |
+*
+* @param {Sign_Up_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_done = /** @type {((inputs?: Sign_Up_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_done(inputs)
+	if (locale === "cs") return __cs.sign_up_done(inputs)
+	return __en.sign_up_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can protect it better now, so a stolen password isn't enough to get in. Or do it later in the settings, under Account." |
+*
+* @param {Sign_Up_Done_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_done_body = /** @type {((inputs?: Sign_Up_Done_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Done_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_done_body(inputs)
+	if (locale === "cs") return __cs.sign_up_done_body(inputs)
+	return __en.sign_up_done_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "I already have an account" |
+*
+* @param {Sign_Up_Have_AccountInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_have_account = /** @type {((inputs?: Sign_Up_Have_AccountInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Have_AccountInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_have_account(inputs)
+	if (locale === "cs") return __cs.sign_up_have_account(inputs)
+	return __en.sign_up_have_account(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sign in to another account" |
+*
+* @param {Sign_Up_Other_AccountInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_other_account = /** @type {((inputs?: Sign_Up_Other_AccountInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Other_AccountInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_other_account(inputs)
+	if (locale === "cs") return __cs.sign_up_other_account(inputs)
+	return __en.sign_up_other_account(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Password" |
+*
+* @param {Sign_Up_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_password = /** @type {((inputs?: Sign_Up_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_password(inputs)
+	if (locale === "cs") return __cs.sign_up_password(inputs)
+	return __en.sign_up_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Next time, sign in with {email} and this password." |
+*
+* @param {Sign_Up_Password_SubtitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_password_subtitle = /** @type {((inputs: Sign_Up_Password_SubtitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Password_SubtitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_password_subtitle(inputs)
+	if (locale === "cs") return __cs.sign_up_password_subtitle(inputs)
+	return __en.sign_up_password_subtitle(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose a password" |
+*
+* @param {Sign_Up_Password_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_password_title = /** @type {((inputs?: Sign_Up_Password_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Password_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_password_title(inputs)
+	if (locale === "cs") return __cs.sign_up_password_title(inputs)
+	return __en.sign_up_password_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your account for {email} is waiting for you. Choose a password for it. Next time, sign in with this address and that password." |
+*
+* @param {Sign_Up_Ready_ForInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_ready_for = /** @type {((inputs: Sign_Up_Ready_ForInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Ready_ForInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_ready_for(inputs)
+	if (locale === "cs") return __cs.sign_up_ready_for(inputs)
+	return __en.sign_up_ready_for(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save and continue" |
+*
+* @param {Sign_Up_Set_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_set_password = /** @type {((inputs?: Sign_Up_Set_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Set_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_set_password(inputs)
+	if (locale === "cs") return __cs.sign_up_set_password(inputs)
+	return __en.sign_up_set_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Step {step} of {of}" |
+*
+* @param {Sign_Up_StepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_step = /** @type {((inputs: Sign_Up_StepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_StepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_step(inputs)
+	if (locale === "cs") return __cs.sign_up_step(inputs)
+	return __en.sign_up_step(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Create my account" |
+*
+* @param {Sign_Up_SubmitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_submit = /** @type {((inputs?: Sign_Up_SubmitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_SubmitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_submit(inputs)
+	if (locale === "cs") return __cs.sign_up_submit(inputs)
+	return __en.sign_up_submit(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Creating your account…" |
+*
+* @param {Sign_Up_SubmittingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_submitting = /** @type {((inputs?: Sign_Up_SubmittingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_SubmittingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_submitting(inputs)
+	if (locale === "cs") return __cs.sign_up_submitting(inputs)
+	return __en.sign_up_submitting(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You came in as {email}. Set up your account in two short steps." |
+*
+* @param {Sign_Up_SubtitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_subtitle = /** @type {((inputs: Sign_Up_SubtitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_SubtitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_subtitle(inputs)
+	if (locale === "cs") return __cs.sign_up_subtitle(inputs)
+	return __en.sign_up_subtitle(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{email} already has an account. Sign in with your password." |
+*
+* @param {Sign_Up_TakenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_taken = /** @type {((inputs: Sign_Up_TakenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_TakenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_taken(inputs)
+	if (locale === "cs") return __cs.sign_up_taken(inputs)
+	return __en.sign_up_taken(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Welcome to Kronaut" |
+*
+* @param {Sign_Up_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_title = /** @type {((inputs?: Sign_Up_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_title(inputs)
+	if (locale === "cs") return __cs.sign_up_title(inputs)
+	return __en.sign_up_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Name your workspace" |
+*
+* @param {Sign_Up_WorkspaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_workspace = /** @type {((inputs?: Sign_Up_WorkspaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_WorkspaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_workspace(inputs)
+	if (locale === "cs") return __cs.sign_up_workspace(inputs)
+	return __en.sign_up_workspace(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your posts and channels live here. Use your company or your own name. You can't change it later." |
+*
+* @param {Sign_Up_Workspace_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_workspace_hint = /** @type {((inputs?: Sign_Up_Workspace_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Workspace_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_workspace_hint(inputs)
+	if (locale === "cs") return __cs.sign_up_workspace_hint(inputs)
+	return __en.sign_up_workspace_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use a name with 1 to {max} characters." |
+*
+* @param {Sign_Up_Workspace_RefusedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const sign_up_workspace_refused = /** @type {((inputs: Sign_Up_Workspace_RefusedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sign_Up_Workspace_RefusedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.sign_up_workspace_refused(inputs)
+	if (locale === "cs") return __cs.sign_up_workspace_refused(inputs)
+	return __en.sign_up_workspace_refused(inputs)
 });

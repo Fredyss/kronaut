@@ -1,13 +1,19 @@
-import { actorSetting, type Database, type TenantDb } from '@kronaut/db';
+import type { Database, TenantDb } from '@kronaut/db';
 import { locales } from '@kronaut/i18n/runtime';
-import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../identity/auth/email.ts';
+import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../base/config/email-address.ts';
 import { isInstanceAdmin } from '../../identity/auth/instance-admins.ts';
 import { issueResetToken, resetLink } from '../../identity/auth/one-time-tokens/reset-token.ts';
 import { restoreMark } from '../../identity/auth/one-time-tokens/restore-mark.ts';
 import { revokeAllSessions } from '../../identity/auth/revoke-sessions.ts';
+import {
+  IANA_TZ,
+  insertOwner,
+  NAME_MAX_LENGTH,
+  slugify,
+} from '../../identity/auth/sign-up/new-owner.ts';
+import { lookupLogin } from '../../identity/auth/store.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
 import { CommandError, UsageError } from './errors.ts';
@@ -40,28 +46,8 @@ export interface CreatedOwner extends IssuedLink {
   readonly workspaceId: string;
 }
 
-interface LoginRow {
-  readonly user_id: string;
-  readonly password_hash: string | null;
-  readonly second_factor: 'working' | 'stuck' | 'none';
-}
-
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const IANA_TZ = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/;
 const EMAIL = /^[^\s@]+@[^\s@]+$/;
-const NAME_MAX_LENGTH = 120;
-const SLUG_MAX_LENGTH = 63;
-
-function slugify(name: string): string {
-  return name
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+/, '')
-    .slice(0, SLUG_MAX_LENGTH)
-    .replace(/-+$/, '');
-}
 
 function text(label: string, value: string): string {
   const cleaned = value.trim().normalize('NFC');
@@ -113,12 +99,6 @@ function uniqueViolation(err: unknown, constraint: string): boolean {
   return pgError.code === '23505' && pgError.constraint === constraint;
 }
 
-async function actAs(trx: TenantDb, userId: string): Promise<void> {
-  await sql`select set_config('app.actor', ${actorSetting({ kind: 'user', id: userId })}, true)`.execute(
-    trx,
-  );
-}
-
 // The worker keeps the list it started with, so an address added since then is caught only here.
 async function mailFirstPassword(
   trx: TenantDb,
@@ -155,18 +135,12 @@ export async function createOwner(
   let created: CreatedOwnerRow;
   try {
     created = await deps.db.withActor({ kind: 'system' }, async (trx) => {
-      const user = await sql<{ id: string }>`
-        select auth_create_user(${address}, ${normalizeEmail(address)}, ${name}, null, ${language}) as id
-      `.execute(trx);
-      const userId = user.rows[0]?.id;
-      if (userId === undefined) throw new Error('auth_create_user returned no id');
-      await actAs(trx, userId);
-      const provisioned = await sql<{ workspace_id: string }>`
-        select workspace_id from provision_organization(${name}, ${workspace}, ${workspaceSlug}, ${zone})
-      `.execute(trx);
-      const workspaceId = provisioned.rows[0]?.workspace_id;
-      if (workspaceId === undefined)
-        throw new Error('provision_organization returned no workspace');
+      const existing = await lookupLogin(trx, normalizeEmail(address), rpIdOf(deps.publicUrl));
+      if (existing !== undefined) throw new CommandError((m) => m.user_email_taken({}));
+      const { userId, workspaceId } = await insertOwner(trx, {
+        ...{ email: address, name, workspace, slug: workspaceSlug, timezone: zone },
+        locale: language,
+      });
       await trx
         .insertInto('security_events')
         .values({
@@ -203,14 +177,10 @@ export async function findAccount(
   db: Database,
   rawEmail: string,
   rpId: string,
-): Promise<LoginRow | undefined> {
-  return await db.withActor({ kind: 'system' }, async (trx) => {
-    const result = await sql<LoginRow>`
-      select user_id, password_hash, second_factor
-        from auth_login_lookup(${normalizeEmail(rawEmail)}, ${rpId})
-    `.execute(trx);
-    return result.rows[0];
-  });
+): ReturnType<typeof lookupLogin> {
+  return await db.withActor({ kind: 'system' }, (trx) =>
+    lookupLogin(trx, normalizeEmail(rawEmail), rpId),
+  );
 }
 
 export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {

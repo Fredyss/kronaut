@@ -927,6 +927,67 @@ export type AuthSetupLinkOpenResponses = {
 
 export type AuthSetupLinkOpenResponse = AuthSetupLinkOpenResponses[keyof AuthSetupLinkOpenResponses];
 
+export type AuthSignUpOfferData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/sign-up';
+};
+
+export type AuthSignUpOfferErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthSignUpOfferError = AuthSignUpOfferErrors[keyof AuthSignUpOfferErrors];
+
+export type AuthSignUpOfferResponses = {
+    /**
+     * OK
+     */
+    200: {
+        state: 'closed';
+    } | {
+        email: string;
+        state: 'new' | 'no_password' | 'ready';
+    };
+};
+
+export type AuthSignUpOfferResponse = AuthSignUpOfferResponses[keyof AuthSignUpOfferResponses];
+
+export type AuthSignUpData = {
+    body: {
+        email: string;
+        locale: 'en' | 'sk' | 'cs';
+        password: string;
+        timezone: string;
+        workspace?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/sign-up';
+};
+
+export type AuthSignUpErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthSignUpError = AuthSignUpErrors[keyof AuthSignUpErrors];
+
+export type AuthSignUpResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AuthSignUpResponse = AuthSignUpResponses[keyof AuthSignUpResponses];
+
 export type AuthTotpConfirmData = {
     body: {
         code: string;

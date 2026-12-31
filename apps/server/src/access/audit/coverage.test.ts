@@ -168,6 +168,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'identity/auth/reauth.db.test.ts': {
     'auth.reauthenticate': 'auth.reauthenticated',
   },
+  'identity/auth/sign-up/sign-up.db.test.ts': {
+    'auth.sign_up': 'user.signed_up',
+  },
   'identity/auth/second-factor/setup-link.db.test.ts': {
     'auth.setup_link': 'user.setup_link_mailed',
     'auth.setup_link_open': 'user.setup_link_opened',

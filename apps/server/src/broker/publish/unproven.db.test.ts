@@ -56,7 +56,7 @@ function destination() {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('post_destinations')
-      .select(['state', 'state_reason', 'last_error_code'])
+      .select(['state', 'state_reason', 'last_error_code', 'last_error_message'])
       .where('id', '=', seeded.destinationId)
       .executeTakeFirstOrThrow(),
   );
@@ -164,7 +164,11 @@ describe('a schedule that a later refusal ends', () => {
     expect(await destination()).toMatchObject({ state: 'verifying', last_error_code: code });
     fake.scriptVerify({ kind: 'absent' });
     await check();
-    expect(await destination()).toMatchObject({ state: 'failed', state_reason: reason });
+    expect(await destination()).toMatchObject({
+      state: 'failed',
+      state_reason: reason,
+      last_error_code: code,
+    });
     expect(await asksPerson()).toBe(false);
   });
 });
@@ -293,6 +297,93 @@ it('a later part in doubt is the only one whose item says so', async () => {
   await checkPastTheWindow();
   expect(await destination()).toMatchObject({ state: 'unconfirmed' });
   expect(await partStates(seeded)).toEqual(['confirmed', 'unconfirmed', 'pending']);
+  fake.configureChain({});
+});
+
+const FOR_GOOD: ProviderError = { kind: 'permanent', code: 'no', detail: 'not allowed' };
+const REFUSED = { last_error_code: 'no', last_error_message: 'not allowed' };
+const NO_ERROR = { last_error_code: null, last_error_message: null };
+
+it('a post that a check finds live keeps no error of the refusal before', async () => {
+  seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`) });
+  await again(refusal(UNPROVEN));
+  await again(refusal(FOR_GOOD));
+  expect(await destination()).toMatchObject({ state: 'verifying', ...REFUSED });
+  fake.scriptVerify({ kind: 'found', remoteId: 'r-2' });
+  await check();
+  expect(await destination()).toMatchObject({ state: 'published', ...NO_ERROR });
+});
+
+it('a post that a check frees for another try keeps no error of the try before', async () => {
+  seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`) });
+  await again(refusal(UNPROVEN));
+  await again(beforeSend(FOR_GOOD));
+  expect(await destination()).toMatchObject({ state: 'verifying', ...REFUSED });
+  fake.scriptVerify({ kind: 'absent' });
+  await check();
+  expect(await destination()).toMatchObject({ state: 'retry_wait', ...NO_ERROR });
+});
+
+it('a post that a person is asked about keeps the error of its last try', async () => {
+  seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`) });
+  await again(refusal(UNPROVEN));
+  await again(beforeSend(FOR_GOOD));
+  await checkPastTheWindow();
+  expect(await destination()).toMatchObject({ state: 'unconfirmed', ...REFUSED });
+});
+
+it.each([
+  ['the tries have run out', 'attempts_exhausted', sql`attempt_count = 6`],
+  ['it is too late', 'late_window_exceeded', TOO_LATE],
+])(
+  'a post that a check ends because %s keeps the error of its last try',
+  async (_, reason, row) => {
+    seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`) });
+    await again(refusal(UNPROVEN));
+    await again(beforeSend(FOR_GOOD));
+    await updateDestination(seeded, row);
+    fake.scriptVerify({ kind: 'absent' });
+    await check();
+    expect(await destination()).toMatchObject({
+      state: 'failed',
+      state_reason: reason,
+      ...REFUSED,
+    });
+  },
+);
+
+it('a part confirmed late leaves no error, although the post still asks a person', async () => {
+  allowParts();
+  seeded = await seed({
+    appId: await createApp(`app-${crypto.randomUUID()}`),
+    items: [reply('two')],
+  });
+  const giveUp = async () => {
+    await updateDestination(
+      seeded,
+      sql`version = version + 1, state = 'verifying', state_reason = 'ambiguous_response',
+          lease_until = null`,
+    );
+    await updateDestination(
+      seeded,
+      sql`version = version + 1, state = 'unconfirmed', last_error_code = 'no',
+          last_error_message = 'not allowed'`,
+    );
+  };
+  await again({ ...LIVE, afterPublic: giveUp } as FakeBehaviour);
+  fake.configureChain({});
+  expect(await destination()).toMatchObject({ state: 'unconfirmed', ...NO_ERROR });
+  expect(await partStates(seeded)).toEqual(['confirmed', 'pending']);
+});
+
+it('a part that a check finds live leaves no error to the parts after it', async () => {
+  await laterPartWaits();
+  await again(refusal(FOR_GOOD));
+  expect(await destination()).toMatchObject({ state: 'verifying', ...REFUSED });
+  fake.scriptVerify({ kind: 'found', remoteId: 'r-3' });
+  await check();
+  expect(await destination()).toMatchObject({ state: 'retry_wait', ...NO_ERROR });
+  expect(await partStates(seeded)).toEqual(['confirmed', 'confirmed', 'pending']);
   fake.configureChain({});
 });
 

@@ -80,6 +80,7 @@ function context(restricted: boolean, state = fresh(restricted)) {
     setCookies: [],
     state,
     acceptLanguage: null,
+    accessEmail: null,
     headers: new Headers(),
     clientIp: null,
     via: null,

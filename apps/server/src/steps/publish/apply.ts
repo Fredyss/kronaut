@@ -16,6 +16,7 @@ import {
   type DestinationUpdate,
   transition,
 } from './transition.ts';
+import { NO_ERROR } from './unfrozen.ts';
 
 export interface PlanContext {
   readonly job: DestinationJob;
@@ -32,9 +33,20 @@ function mainPostSet({ confirm, item }: ChainStep): DestinationUpdate {
   };
 }
 
+// A post in doubt keeps the error of its last try, also when a check then ends it as failed: the plan of a check that
+// comes too late for another try has no error of its own. A part that turned out live leaves none behind.
+function errorSet({ plan, confirm }: ChainStep): DestinationUpdate {
+  const { lastError, state } = plan;
+  if (lastError !== undefined) {
+    return { last_error_code: lastError.code, last_error_message: lastError.message };
+  }
+  const explains = state === 'verifying' || state === 'unconfirmed' || state === 'failed';
+  return explains && confirm === undefined ? {} : NO_ERROR;
+}
+
 function destinationSet(step: ChainStep): DestinationUpdate {
   const { plan: planned } = step;
-  const set: DestinationUpdate = { lease_until: null, ...mainPostSet(step) };
+  const set: DestinationUpdate = { lease_until: null, ...mainPostSet(step), ...errorSet(step) };
   if (planned.state === 'published') {
     set.claimed_attempt_id = null;
     set.resolution = planned.resolution ?? 'api';
@@ -44,10 +56,6 @@ function destinationSet(step: ChainStep): DestinationUpdate {
   if (planned.uncounted === true) set.attempt_count = sql`greatest(attempt_count - 1, 0)`;
   if (planned.runAt !== undefined) set.run_at = toDate(planned.runAt);
   if (planned.deadlineAt !== undefined) set.deadline_at = toDate(planned.deadlineAt);
-  if (planned.lastError !== undefined) {
-    set.last_error_code = planned.lastError.code;
-    set.last_error_message = planned.lastError.message;
-  }
   return set;
 }
 

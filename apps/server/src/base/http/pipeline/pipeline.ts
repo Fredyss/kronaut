@@ -47,6 +47,7 @@ export interface Inbound {
   readonly clientIp: string | null;
   readonly idempotencyRetentionMs: number;
   readonly via: Via | null;
+  readonly accessEmail: string | null;
 }
 
 const NOT_FOUND = 'Not found.';
@@ -71,7 +72,8 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
   const { request, requestId, logger } = arrival;
   const url = new URL(request.url);
   // A tool's in-process route call comes from a request that already passed Access, possibly exempted.
-  if (arrival.via === undefined) await checkAccess(deps, request, url, logger);
+  const accessEmail =
+    arrival.via === undefined ? await checkAccess(deps, request, url, logger) : null;
   const matched = kernel.route(request.method, url.pathname);
   if (matched.kind === 'not_found') {
     const page = serveWeb(kernel, request, requestId);
@@ -100,6 +102,7 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
     clientIp: ip,
     idempotencyRetentionMs: arrival.idempotencyRetentionMs ?? IDEMPOTENCY_RETENTION_MS,
     via: arrival.via ?? null,
+    accessEmail,
   };
   return await served(kernel, { ...inbound, matched, raw, raised });
 }
