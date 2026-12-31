@@ -104,7 +104,7 @@ export function AppShell() {
     <div className="flex min-h-svh">
       <Rail workspace={workspace} />
       <div className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
-        <header className="flex items-center min-h-14 gap-4 border-b px-4 py-2 md:px-6">
+        <header className="relative flex items-center min-h-14 gap-4 border-b px-4 py-2 md:px-6">
           {workspace === undefined ? null : (
             <span className="flex min-w-0 items-center gap-2 text-sm">
               <span className="sr-only">{m.workspace_label()}</span>
