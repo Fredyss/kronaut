@@ -1,6 +1,6 @@
 import type { PostMetric, PostMetrics, ProviderError } from '@kronaut/core';
 import * as z from 'zod';
-import { countOf } from './analytics.ts';
+import { countOf, type ReadAgain, wholeOf } from './analytics.ts';
 import { toProviderFailure } from './failure.ts';
 
 const entry = z.looseObject({
@@ -17,18 +17,25 @@ export type Insights = z.infer<typeof insights>;
 
 export type InsightNames = Readonly<Record<string, PostMetric>>;
 
-export function insightValue(body: Insights | undefined, name: string): number | null {
+export function insightValue(
+  body: Insights | undefined,
+  name: string,
+  parse: (value: unknown) => number | null = countOf,
+): number | null {
   for (const item of body?.data ?? []) {
     const parsed = entry.safeParse(item).data;
     if (parsed?.name !== name) continue;
-    return countOf(parsed.total_value?.value ?? parsed.values?.at(-1)?.value);
+    return parse(parsed.total_value?.value ?? parsed.values?.at(-1)?.value);
   }
   return null;
 }
 
 export function insightMetrics(body: Insights | undefined, names: InsightNames): PostMetrics {
   return Object.fromEntries(
-    Object.entries(names).map(([name, metric]) => [metric, insightValue(body, name)]),
+    Object.entries(names).map(([name, metric]) => [
+      metric,
+      insightValue(body, name, metric === 'avg_watch_ms' ? wholeOf : countOf),
+    ]),
   );
 }
 
@@ -49,17 +56,34 @@ export async function insightsOrNone(read: () => Promise<Insights>): Promise<Ins
   }
 }
 
-// The basic counts were already read, so a failed insights call must not cost them; a transient one writes nothing, so it can't overwrite earlier values with NULL.
+interface ExtraNames {
+  readonly names: InsightNames;
+  readonly optional?: InsightNames;
+}
+
+// The basic counts were already read, so a failed insights call must not cost them; a transient one writes nothing, so it can't overwrite earlier values with NULL, and asks for another try.
 export async function extraInsights(
-  read: () => Promise<Insights>,
-  names: InsightNames,
+  read: (names: InsightNames) => Promise<Insights>,
+  { names, optional = {} }: ExtraNames,
+  again: ReadAgain,
 ): Promise<PostMetrics> {
+  const all = { ...names, ...optional };
   try {
-    return insightMetrics(await read(), names);
+    return insightMetrics(await read(all), all);
   } catch (error) {
-    const { kind } = toProviderFailure(error, 'none').error;
-    if (kind === 'transient') return {};
-    if (kind === 'permanent') return insightMetrics(undefined, names);
+    const failure = toProviderFailure(error, 'none').error;
+    if (failure.kind === 'transient') {
+      again(failure);
+      return {};
+    }
+    // Meta refuses the whole request for one metric it doesn't know, so the others are asked for again without the optional ones.
+    if (failure.kind === 'permanent' && !noData(failure) && Object.keys(optional).length > 0) {
+      return {
+        ...insightMetrics(undefined, optional),
+        ...(await extraInsights(read, { names }, again)),
+      };
+    }
+    if (failure.kind === 'permanent') return insightMetrics(undefined, all);
     throw error;
   }
 }
