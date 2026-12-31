@@ -22,9 +22,10 @@ async function assetOf(client: Client, workspaceId: string, mediaId: string) {
 }
 
 // These answers aren't kept. The server takes the note about a damaged file away once it has read the file again and
-// found it good, and it deletes a video any time after its day has come.
-function soonOver({ original, clearsOn }: MediaAsset): boolean {
-  return original === 'damaged' || (clearsOn !== null && Date.parse(clearsOn) <= Date.now());
+// found it good, it deletes a video any time after its day has come, and publishing can go on any time.
+function soonOver({ original, clearsOn, clearingPaused }: MediaAsset): boolean {
+  const due = clearsOn !== null && (clearingPaused || Date.parse(clearsOn) <= Date.now());
+  return original === 'damaged' || due;
 }
 export function mediaQuery(client: Client, workspaceId: string, ids: readonly string[]) {
   return queryOptions({

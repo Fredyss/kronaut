@@ -99,6 +99,23 @@
       }
     }
   ],
+  "storage_days_fewer_paused": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} video ({size}). Pokud už čekalo aspoň nový počet dní, jeho soubor se natrvalo smaže 24 hodin poté, co bude zveřejňování pokračovat.",
+        "countPlural=few": "Dny, které video už čekalo, se počítají. Už nejsou potřeba {shown} videa ({size}). Soubory těch, která už čekala aspoň nový počet dní, se natrvalo smažou 24 hodin poté, co bude zveřejňování pokračovat.",
+        "countPlural=many": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} videa ({size}). Soubory těch, která už čekala aspoň nový počet dní, se natrvalo smažou 24 hodin poté, co bude zveřejňování pokračovat.",
+        "countPlural=*": "Dny, které video už čekalo, se počítají. Už není potřeba {shown} videí ({size}). Soubory těch, která už čekala aspoň nový počet dní, se natrvalo smažou 24 hodin poté, co bude zveřejňování pokračovat."
+      }
+    }
+  ],
   "storage_days_wrong": "Zadejte celé číslo od 1 do {max}.",
   "storage_days_save": "Uložit",
   "storage_days_saved": "Počet dní je uložený. Mazání je pořád pozastavené.",
@@ -158,8 +175,8 @@
   "storage_held_in_use_hint": "Koncept, naplánovaný příspěvek nebo takový, který ještě není na všech svých kanálech. Pokud se zveřejnění na některém kanálu nepovedlo, v části „K řešení“ ho zkuste znovu nebo zrušte.",
   "storage_held_repeats": "V nadčasovém příspěvku nebo v sérii",
   "storage_held_repeats_hint": "Zveřejní se znovu.",
-  "storage_held_never_published": "Nikdy nezveřejněná",
-  "storage_held_never_published_hint": "Pokud je nepotřebujete, smažte je v knihovně. Příspěvek, který takové video ještě používá, je potřeba smazat dřív.",
+  "storage_held_no_published_post": "V žádném zveřejněném příspěvku",
+  "storage_held_no_published_post_hint": "Žádný příspěvek s nimi nevyšel, nebo byl smazán před více než 30 dny. Pokud je nepotřebujete, smažte je v knihovně. Příspěvek, který takové video ještě používá, je potřeba smazat dřív.",
   "storage_held_thumbnail_damaged": "Poškozený náhled",
   "storage_held_thumbnail_damaged_hint": "Kronaut nejdřív sám vytvoří nový náhled.",
   "storage_unnamed": "Video bez názvu",

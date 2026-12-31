@@ -360,6 +360,7 @@ describe('after a restore', () => {
     await card('Deleting is paused after a restore');
     expect(screen.queryByText('Next deletion')).toBeNull();
     await press('Go on deleting');
+    await screen.findByText('Deleting video files needs your password.');
     await givePassword();
     await screen.findByText('Deleting goes on, and every wait starts from the beginning');
     expect(writes()).toEqual([CONFIRM, PASSWORD, CONFIRM]);
@@ -431,7 +432,7 @@ describe('the videos that stay', () => {
       'damaged',
       'in_use',
       'repeats',
-      'never_published',
+      'no_published_post',
       'thumbnail_damaged',
     ];
     const held = reasons.map((reason) => ({
@@ -447,7 +448,7 @@ describe('the videos that stay', () => {
       'Súbor je poškodený alebo chýba',
       'Ešte ich používa príspevok',
       'V nadčasovom príspevku alebo v sérii',
-      'Nikdy neuverejnené',
+      'V žiadnom uverejnenom príspevku',
       'Poškodený náhľad',
     ]);
     expect(region.getByText(/^Niekto pri nich zvolil „Ponechať“/)).toBeDefined();

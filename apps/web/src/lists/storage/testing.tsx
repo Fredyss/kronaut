@@ -35,6 +35,8 @@ interface Server {
   confirmed: boolean;
   refuse: (() => Response) | null;
   unread: boolean;
+  // The next change is made, but its answer gets lost.
+  lose: boolean;
   // Holds every answer back until it is over.
   wait: Promise<unknown> | null;
   readonly calls: string[];
@@ -67,10 +69,13 @@ export function show(clearing: Clearing, role = 'owner', locale = 'en') {
     confirmed: true,
     refuse: null,
     unread: false,
+    lose: false,
     wait: null,
     calls: [],
     bodies: [],
   };
+  // Like the real server: a request with a known key gets the old answer, and changes nothing.
+  const answers = new Map<string, Response>();
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (raw) => {
@@ -88,7 +93,13 @@ export function show(clearing: Clearing, role = 'owner', locale = 'en') {
       server.calls.push(call);
       if (call === CHANGE) server.bodies.push(body);
       await server.wait;
-      return answer(server, call, body);
+      const key = request.headers.get('idempotency-key');
+      if (key === null) return answer(server, call, body);
+      const reply = answers.get(key) ?? answer(server, call, body);
+      answers.set(key, reply);
+      if (!server.lose) return reply.clone();
+      server.lose = false;
+      throw new TypeError('Failed to fetch');
     },
   });
   const history = createMemoryHistory({ initialEntries: ['/settings/storage'] });

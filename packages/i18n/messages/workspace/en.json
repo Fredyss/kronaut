@@ -95,6 +95,21 @@
       }
     }
   ],
+  "storage_days_fewer_paused": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "The days a video has waited already count. {shown} video isn't needed any more ({size}). If it has waited long enough for the new number, its file goes 24 hours after publishing goes on again, for good.",
+        "countPlural=*": "The days a video has waited already count. {shown} videos aren't needed any more ({size}). Those that have waited long enough for the new number lose their files 24 hours after publishing goes on again, for good."
+      }
+    }
+  ],
   "storage_days_wrong": "Enter a whole number from 1 to {max}.",
   "storage_days_save": "Save",
   "storage_days_saved": "The number of days is saved. Deleting is still paused.",
@@ -150,8 +165,8 @@
   "storage_held_in_use_hint": "A draft, a scheduled post, or one that isn't out on all its channels. If it failed on a channel, send it again or cancel it under “Needs action”.",
   "storage_held_repeats": "In an evergreen post or a series",
   "storage_held_repeats_hint": "They go out again.",
-  "storage_held_never_published": "Never published",
-  "storage_held_never_published_hint": "If you don't need them, delete them in the library. A post that still uses one has to be deleted first.",
+  "storage_held_no_published_post": "Not in any published post",
+  "storage_held_no_published_post_hint": "No post with them went out, or it was deleted more than 30 days ago. If you don't need them, delete them in the library. A post that still uses one has to be deleted first.",
   "storage_held_thumbnail_damaged": "Thumbnail damaged",
   "storage_held_thumbnail_damaged_hint": "Kronaut makes a new thumbnail by itself first.",
   "storage_unnamed": "Video without a name",

@@ -23,8 +23,7 @@ function useQuestion(workspaceId: string, days: number | null, onAsk: () => void
   const [typed, setTyped] = useState<string | null>(null);
   const change = useChangeDays(workspaceId);
   const asking = typed !== null;
-  const does = asking ? 'answer' : days === null ? 'ask' : 'turn off';
-  const { busy, press } = useOnePress(does, change.isPending);
+  const { busy, press } = useOnePress(days === null ? 'ask' : 'turn off', change.isPending);
   const control = useRef<HTMLButtonElement>(null);
   // The question and the password take turns, so neither knows where the focus was before the first of them.
   useEffect(() => {
@@ -83,6 +82,7 @@ export function ClearingCard({ workspaceId, clearing, numbers, onAsk }: Clearing
         <DaysForm
           days={days}
           waiting={clearing.needsConfirmation ? NONE : clearing.clearable}
+          publishingPaused={clearing.publishingPaused}
           pending={change.isPending}
           onSave={change.mutate}
         />

@@ -470,6 +470,7 @@
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Video_ClearedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Video_Clears_OnInputs */
+/** @typedef {{}} Video_Clears_PausedInputs */
 /** @typedef {{}} Video_KeepInputs */
 /** @typedef {{}} Video_KeptInputs */
 /** @typedef {{}} Video_UnkeepInputs */
@@ -2439,6 +2440,10 @@ export const video_cleared = /** @type {(inputs: Video_ClearedInputs) => Localiz
 
 export const video_clears_on = /** @type {(inputs: Video_Clears_OnInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`The video file will be deleted on ${i?.date}.`)
+};
+
+export const video_clears_paused = /** @type {(inputs: Video_Clears_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video file will be deleted, but not while publishing is paused on this server.`)
 };
 
 export const video_keep = /** @type {(inputs: Video_KeepInputs) => LocalizedString} */ () => {

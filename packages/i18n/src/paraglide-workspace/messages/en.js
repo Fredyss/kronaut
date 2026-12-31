@@ -9,6 +9,7 @@
 /** @typedef {{}} Storage_DaysInputs */
 /** @typedef {{}} Storage_Days_ChangeInputs */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
+/** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_Fewer_PausedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
 /** @typedef {{}} Storage_Days_SavedInputs */
@@ -21,8 +22,8 @@
 /** @typedef {{}} Storage_Held_IntroInputs */
 /** @typedef {{}} Storage_Held_KeptInputs */
 /** @typedef {{}} Storage_Held_Kept_HintInputs */
-/** @typedef {{}} Storage_Held_Never_PublishedInputs */
-/** @typedef {{}} Storage_Held_Never_Published_HintInputs */
+/** @typedef {{}} Storage_Held_No_Published_PostInputs */
+/** @typedef {{}} Storage_Held_No_Published_Post_HintInputs */
 /** @typedef {{}} Storage_Held_RepeatsInputs */
 /** @typedef {{}} Storage_Held_Repeats_HintInputs */
 /** @typedef {{}} Storage_Held_Thumbnail_DamagedInputs */
@@ -151,6 +152,12 @@ export const storage_days_fewer = /** @type {(inputs: Storage_Days_FewerInputs) 
 	return /** @type {LocalizedString} */ (`The days a video has waited already count. ${i?.shown} videos aren't needed any more (${i?.size}). Those that have waited long enough for the new number lose their files after 24 hours, for good.`)
 };
 
+export const storage_days_fewer_paused = /** @type {(inputs: Storage_Days_Fewer_PausedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`The days a video has waited already count. ${i?.shown} video isn't needed any more (${i?.size}). If it has waited long enough for the new number, its file goes 24 hours after publishing goes on again, for good.`);
+	return /** @type {LocalizedString} */ (`The days a video has waited already count. ${i?.shown} videos aren't needed any more (${i?.size}). Those that have waited long enough for the new number lose their files 24 hours after publishing goes on again, for good.`)
+};
+
 export const storage_days_hint = /** @type {(inputs: Storage_Days_HintInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`From 1 to ${i?.max}. The wait starts once every post with the video is out on all its channels.`)
 };
@@ -199,12 +206,12 @@ export const storage_held_kept_hint = /** @type {(inputs: Storage_Held_Kept_Hint
 	return /** @type {LocalizedString} */ (`Someone chose “Keep”. To change that, open the video and choose “Don't keep”.`)
 };
 
-export const storage_held_never_published = /** @type {(inputs: Storage_Held_Never_PublishedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Never published`)
+export const storage_held_no_published_post = /** @type {(inputs: Storage_Held_No_Published_PostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not in any published post`)
 };
 
-export const storage_held_never_published_hint = /** @type {(inputs: Storage_Held_Never_Published_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`If you don't need them, delete them in the library. A post that still uses one has to be deleted first.`)
+export const storage_held_no_published_post_hint = /** @type {(inputs: Storage_Held_No_Published_Post_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No post with them went out, or it was deleted more than 30 days ago. If you don't need them, delete them in the library. A post that still uses one has to be deleted first.`)
 };
 
 export const storage_held_repeats = /** @type {(inputs: Storage_Held_RepeatsInputs) => LocalizedString} */ () => {

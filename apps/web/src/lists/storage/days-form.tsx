@@ -8,11 +8,13 @@ interface DaysFormProps {
   readonly days: number;
   // The videos whose wait goes on, so fewer days reach them. None while every wait is to start again.
   readonly waiting: Amount;
+  readonly publishingPaused: boolean;
   readonly pending: boolean;
   onSave(days: number): void;
 }
 
-export function DaysForm({ days, waiting, pending, onSave }: DaysFormProps) {
+export function DaysForm(props: DaysFormProps) {
+  const { days, waiting, publishingPaused, pending, onSave } = props;
   const [saved, setSaved] = useState(days);
   const [typed, setTyped] = useState(String(days));
   const [tried, setTried] = useState(false);
@@ -27,6 +29,9 @@ export function DaysForm({ days, waiting, pending, onSave }: DaysFormProps) {
   const next = daysOf(typed);
   const idle = pending || next === days;
   const fewer = next !== null && next < days && waiting.count > 0;
+  const fewerText = publishingPaused
+    ? workspaceText.storage_days_fewer_paused
+    : workspaceText.storage_days_fewer;
   const hints = [
     workspaceText.storage_days_hint({ max: DAYS_MAX }),
     workspaceText.storage_days_change(),
@@ -56,7 +61,7 @@ export function DaysForm({ days, waiting, pending, onSave }: DaysFormProps) {
         onValueChange={setTyped}
       />
       <p id={fewerId} role="status" className="font-medium text-sm empty:hidden">
-        {fewer ? workspaceText.storage_days_fewer(shown(waiting)) : null}
+        {fewer ? fewerText(shown(waiting)) : null}
       </p>
       <Button
         type="submit"

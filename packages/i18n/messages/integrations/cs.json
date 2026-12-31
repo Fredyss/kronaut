@@ -326,6 +326,7 @@
   "integrations_paused_agent": "Vrátil se se zálohou. Pokud ho stále používáte, potvrďte ho, jinak ho odvolejte. Aplikace se možná bude muset znovu přihlásit.",
   "integrations_paused_confirm": "Potvrdit",
   "integrations_paused_confirm_named": "Potvrdit {name}",
+  "integrations_paused_password": "K potvrzení toho, co se vrátilo se zálohou, je potřeba zadat heslo.",
   "integrations_paused_confirmed": "Potvrzeno. Znovu to funguje.",
   "integrations_paused_agent_first": "Nejdřív potvrďte agenta.",
   "integrations_paused_not_approver": "Toto schválení nemůžete potvrdit. Může to vlastník nebo administrátor, který smí schvalovat příspěvky na tomto kanálu. Dá se také zrušit a udělit znovu.",

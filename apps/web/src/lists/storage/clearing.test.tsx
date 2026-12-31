@@ -9,11 +9,11 @@ const success = () => Response.json({ clearAfterDays: 30 });
 const change = () => useChangeDays('ws_1').mutateAsync;
 const confirm = () => useConfirmClearing('ws_1', () => undefined).mutateAsync;
 
-writeContract(change, { kind: 'replace', input: 30, success });
+writeContract(change, { kind: 'set', input: 30, success });
 refreshContract(change, null, MEDIA);
 refreshContract(change, null, POSTS);
 
-writeContract(confirm, { kind: 'replace', input: undefined, success });
+writeContract(confirm, { kind: 'set', input: undefined, success });
 refreshContract(confirm, undefined, MEDIA);
 refreshContract(confirm, undefined, POSTS);
 

@@ -1,6 +1,5 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { sql } from 'kysely';
 import * as z from 'zod';
 import { iso } from '../../../base/http/time.ts';
 import { readSettings } from '../../../records/original-availability/clearing-settings.ts';
@@ -10,6 +9,7 @@ import {
   type StoredVideo,
   storedVideos,
 } from '../../../records/original-availability/held.ts';
+import { isPaused } from '../check/paused.ts';
 
 export const DAYS_MAX = 365;
 export const HELD_MAX = 10;
@@ -57,18 +57,12 @@ function earliest(videos: readonly StoredVideo[]): Date | null {
   return dates.reduce<Date | null>((a, b) => (a === null || b < a ? b : a), null);
 }
 
-// The task that sets the dates and deletes the files visits no workspace then.
-async function publishingPaused(trx: TenantDb): Promise<boolean> {
-  const { rows } = await sql<{ paused: boolean }>`select instance_paused() as paused`.execute(trx);
-  return rows[0]?.paused === true;
-}
-
 export async function clearingSettings(trx: TenantDb, workspaceId: string) {
   const settings = await readSettings(trx, workspaceId);
   return ClearingSettingsSchema.parse({
     clearAfterDays: settings?.clear_after_days ?? null,
     needsConfirmation: settings !== undefined && settings.paused_at !== null,
-    publishingPaused: await publishingPaused(trx),
+    publishingPaused: await isPaused(trx),
   });
 }
 

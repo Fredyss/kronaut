@@ -18,9 +18,9 @@ const TEXTS = {
     why: workspaceText.storage_held_repeats,
     hint: workspaceText.storage_held_repeats_hint,
   },
-  never_published: {
-    why: workspaceText.storage_held_never_published,
-    hint: workspaceText.storage_held_never_published_hint,
+  no_published_post: {
+    why: workspaceText.storage_held_no_published_post,
+    hint: workspaceText.storage_held_no_published_post_hint,
   },
   thumbnail_damaged: {
     why: workspaceText.storage_held_thumbnail_damaged,

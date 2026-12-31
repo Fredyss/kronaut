@@ -155,6 +155,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
 /** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
 /** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
+/** @typedef {{}} Integrations_Paused_PasswordInputs */
 /** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Review_AskInputs */
@@ -2588,6 +2589,21 @@ export const integrations_paused_not_approver = /** @type {((inputs?: Integratio
 	if (locale === "sk") return __sk.integrations_paused_not_approver(inputs)
 	if (locale === "cs") return __cs.integrations_paused_not_approver(inputs)
 	return __en.integrations_paused_not_approver(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Confirming what came back with a backup needs your password." |
+*
+* @param {Integrations_Paused_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_password = /** @type {((inputs?: Integrations_Paused_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_password(inputs)
+	if (locale === "cs") return __cs.integrations_paused_password(inputs)
+	return __en.integrations_paused_password(inputs)
 });
 /**
 * | output |

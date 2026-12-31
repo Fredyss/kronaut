@@ -99,6 +99,23 @@
       }
     }
   ],
+  "storage_days_fewer_paused": [
+    {
+      "declarations": [
+        "input count",
+        "input shown",
+        "input size",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebné {shown} video ({size}). Ak už čakalo aspoň nový počet dní, jeho súbor sa natrvalo vymaže 24 hodín po tom, ako bude uverejňovanie pokračovať.",
+        "countPlural=few": "Dni, ktoré video už čakalo, sa počítajú. Už nie sú potrebné {shown} videá ({size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa natrvalo vymažú 24 hodín po tom, ako bude uverejňovanie pokračovať.",
+        "countPlural=many": "Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebných {shown} videa ({size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa natrvalo vymažú 24 hodín po tom, ako bude uverejňovanie pokračovať.",
+        "countPlural=*": "Dni, ktoré video už čakalo, sa počítajú. Už nie je potrebných {shown} videí ({size}). Súbory tých, ktoré už čakali aspoň nový počet dní, sa natrvalo vymažú 24 hodín po tom, ako bude uverejňovanie pokračovať."
+      }
+    }
+  ],
   "storage_days_wrong": "Zadajte celé číslo od 1 do {max}.",
   "storage_days_save": "Uložiť",
   "storage_days_saved": "Počet dní je uložený. Vymazávanie je stále pozastavené.",
@@ -158,8 +175,8 @@
   "storage_held_in_use_hint": "Koncept, naplánovaný príspevok alebo taký, ktorý ešte nie je na všetkých svojich kanáloch. Ak sa uverejnenie na niektorom kanáli nepodarilo, v časti „Na riešenie“ ho skúste znova alebo zrušte.",
   "storage_held_repeats": "V nadčasovom príspevku alebo v sérii",
   "storage_held_repeats_hint": "Uverejnia sa znova.",
-  "storage_held_never_published": "Nikdy neuverejnené",
-  "storage_held_never_published_hint": "Ak ich nepotrebujete, vymažte ich v knižnici. Príspevok, ktorý také video ešte používa, treba vymazať skôr.",
+  "storage_held_no_published_post": "V žiadnom uverejnenom príspevku",
+  "storage_held_no_published_post_hint": "Žiadny príspevok s nimi nevyšiel, alebo bol vymazaný pred viac ako 30 dňami. Ak ich nepotrebujete, vymažte ich v knižnici. Príspevok, ktorý také video ešte používa, treba vymazať skôr.",
   "storage_held_thumbnail_damaged": "Poškodený náhľad",
   "storage_held_thumbnail_damaged_hint": "Kronaut najprv sám vytvorí nový náhľad.",
   "storage_unnamed": "Video bez názvu",

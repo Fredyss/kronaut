@@ -11,7 +11,7 @@ export const HELD_REASONS = [
   'damaged',
   'in_use',
   'repeats',
-  'never_published',
+  'no_published_post',
   'thumbnail_damaged',
 ] as const;
 
@@ -111,7 +111,7 @@ export async function storedVideos(trx: TenantDb, asked: VideosAsked): Promise<S
                   when a.damaged_at is not null then 'damaged'
                   when ${usedBy(unsettled)} then 'in_use'
                   when ${usedBy(repeats)} then 'repeats'
-                  when o.id is null then 'never_published'
+                  when o.id is null then 'no_published_post'
                   when not exists (
                     select 1 from media_renditions t
                      where t.workspace_id = a.workspace_id and t.media_asset_id = a.id

@@ -57,7 +57,7 @@ export function useChangeDays(workspaceId: string) {
   const show = useShowAnswer(workspaceId);
   return useKeyedWrite(
     {
-      kind: 'replace',
+      kind: 'set',
       failsOffline: true,
       request: (clearAfterDays: number | null) => ({
         path: { workspaceId },
@@ -80,7 +80,7 @@ export function useConfirmClearing(workspaceId: string, onDone: () => void) {
   const show = useShowAnswer(workspaceId);
   return useKeyedWrite(
     {
-      kind: 'replace',
+      kind: 'set',
       failsOffline: true,
       request: () => ({ operation: 'confirm', path: { workspaceId } }),
       route: (client, keyed) => mediaClearingConfirm({ client, ...keyed }),

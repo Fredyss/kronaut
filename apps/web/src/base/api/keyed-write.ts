@@ -39,7 +39,7 @@ type KeyedWrite<I, T> = UseMutationResult<T, unknown, I> & {
 };
 
 // Resending these can't double the effect; copy and repeatable-create can, once their window ends.
-const SAFE_RETRY: ReadonlySet<WriteKind> = new Set(['create', 'delete', 'replace']);
+const SAFE_RETRY: ReadonlySet<WriteKind> = new Set(['create', 'delete', 'replace', 'set']);
 
 function reported(error: unknown, says: Says | undefined): void {
   const failure = failureOf(error, says);

@@ -153,6 +153,7 @@
 /** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
 /** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
 /** @typedef {{}} Integrations_Paused_Not_ApproverInputs */
+/** @typedef {{}} Integrations_Paused_PasswordInputs */
 /** @typedef {{}} Integrations_Paused_Self_ApprovalInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Review_AskInputs */
@@ -903,6 +904,10 @@ export const integrations_paused_needs_consent = /** @type {(inputs: Integration
 
 export const integrations_paused_not_approver = /** @type {(inputs: Integrations_Paused_Not_ApproverInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Toto schválení nemůžete potvrdit. Může to vlastník nebo administrátor, který smí schvalovat příspěvky na tomto kanálu. Dá se také zrušit a udělit znovu.`)
+};
+
+export const integrations_paused_password = /** @type {(inputs: Integrations_Paused_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K potvrzení toho, co se vrátilo se zálohou, je potřeba zadat heslo.`)
 };
 
 export const integrations_paused_self_approval = /** @type {(inputs: Integrations_Paused_Self_ApprovalInputs) => LocalizedString} */ () => {

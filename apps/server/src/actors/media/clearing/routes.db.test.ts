@@ -344,7 +344,7 @@ describe('what the setting does with the videos there are', () => {
       { reason: 'damaged', count: 1, bytes: 100, names: ['damaged'] },
       { reason: 'in_use', count: 1, bytes: 100, names: ['in a draft'] },
       { reason: 'repeats', count: 1, bytes: 100, names: ['evergreen'] },
-      { reason: 'never_published', count: 1, bytes: 100, names: ['unused'] },
+      { reason: 'no_published_post', count: 1, bytes: 100, names: ['unused'] },
       { reason: 'thumbnail_damaged', count: 1, bytes: 100, names: ['bare'] },
     ]);
     expect(overview.held[1]?.videos[0]?.mediaId).toBe(damaged);
@@ -353,7 +353,7 @@ describe('what the setting does with the videos there are', () => {
   it(`names the newest ${HELD_MAX} videos of each reason and counts them all`, async () => {
     for (let n = 1; n <= HELD_MAX + 1; n += 1) await video(`video ${n}`);
     const [unused] = (await read()).held;
-    expect(unused).toMatchObject({ reason: 'never_published', count: HELD_MAX + 1 });
+    expect(unused).toMatchObject({ reason: 'no_published_post', count: HELD_MAX + 1 });
     expect(unused?.videos.map(({ name }) => name)).toEqual(
       Array.from({ length: HELD_MAX }, (_, index) => `video ${HELD_MAX + 1 - index}`),
     );
