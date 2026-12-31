@@ -246,9 +246,7 @@ describe('adding a passkey beside another second factor (AUTH-07)', () => {
   it('lets an account whose passkeys are all for another host back in', async () => {
     const who = await withFactor(rig, label());
     await rig.rows(sql`
-      update users set totp_secret_ciphertext = null, totp_nonce = null,
-                       totp_wrapped_dek = null, totp_kek_version = null
-       where id = ${who.id}`);
+      update users set totp_seed_id = null where id = ${who.id}`);
     await addTestPasskey(rig.root, who.id, { rpId: OTHER_HOST });
     expect(await me(rig, who.cookie)).toMatchObject({ state: 'stuck' });
     const alone = await post(rig, 'passkeys/options', { password: PASSWORD }, who.cookie);

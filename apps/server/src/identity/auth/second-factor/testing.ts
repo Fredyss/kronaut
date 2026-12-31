@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Keyring } from '@kronaut/credentials';
-import type { Database } from '@kronaut/db';
+import type { Database, TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import { sealTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
 import type { CodeKind } from './account.ts';
@@ -16,6 +16,24 @@ export interface TestFactor {
   codeAt(now: Temporal.Instant, steps?: number): string;
 }
 
+export async function useTestSeed(
+  trx: TenantDb,
+  keyring: Keyring,
+  userId: string,
+  seed: Buffer,
+): Promise<void> {
+  const { id } = await trx
+    .insertInto('user_totp_seeds')
+    .values({ user_id: userId, ...sealTotpSeed(keyring, userId, seed) })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  await trx
+    .updateTable('users')
+    .set({ totp_seed_id: id, totp_last_step: null })
+    .where('id', '=', userId)
+    .execute();
+}
+
 export async function addTestFactor(
   owner: Database,
   keyring: Keyring,
@@ -23,19 +41,8 @@ export async function addTestFactor(
   event = 'user.second_factor_added',
 ): Promise<TestFactor> {
   const seed = randomBytes(SEED_BYTES);
-  const sealed = sealTotpSeed(keyring, userId, seed);
   await owner.withActor(CLI, async (trx) => {
-    await trx
-      .updateTable('users')
-      .set({
-        totp_secret_ciphertext: sealed.ciphertext,
-        totp_nonce: sealed.nonce,
-        totp_wrapped_dek: sealed.wrappedDek,
-        totp_kek_version: sealed.kekVersion,
-        totp_last_step: null,
-      })
-      .where('id', '=', userId)
-      .execute();
+    await useTestSeed(trx, keyring, userId, seed);
     await trx.insertInto('security_events').values({ user_id: userId, kind: event }).execute();
   });
   return { seed, codeAt: (now, steps = 0) => totpCode(seed, stepAt(now) + steps) };
