@@ -112,7 +112,7 @@ export async function writeListedArchive(
 
   const write = async ({ handle, workDir }: OpenArchive, staging: Staging): Promise<Manifest> => {
     const { snapshot, dump } = await dumpDatabase(deps, join(workDir, DUMP_NAME));
-    await requireRoom(mediaDir, last, options.freeBytes);
+    await requireRoom({ backupDir, mediaDir, last, archiveBytes: dump.size }, options.freeBytes);
     const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
     const run: MediaRun = {
       ...{ backupDir, stagingDir: staging.dir, recipient, encrypter, mediaDir, now, logger, last },

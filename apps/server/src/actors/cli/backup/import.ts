@@ -8,7 +8,7 @@ import type { Logger } from 'pino';
 import type { DeletionLog } from '../../../infrastructure/deletion-log/log.ts';
 import { type CliText, CommandError } from '../errors.ts';
 import { ArchiveError } from './archive.ts';
-import { takeBackupLock } from './lock.ts';
+import { type LastingLock, takeLastingLock } from './lock.ts';
 import { FULL_FORMAT, MANIFEST_MAX_BYTES, type Manifest, parseManifest } from './manifest.ts';
 import { type CopySource, openCopy, opens } from './media-copies.ts';
 import { type MediaCopy, type MediaList, parseMediaList } from './media-list.ts';
@@ -47,6 +47,7 @@ interface Copies {
   readonly source: CopySource;
   readonly good: readonly MediaCopy[];
   readonly damaged: number;
+  readonly lock: LastingLock;
 }
 
 async function readSmall(stream: Entry): Promise<Buffer> {
@@ -100,11 +101,13 @@ async function checkCopies(
   deps: ImportDeps,
   list: MediaList | null,
   source: Omit<CopySource, 'recipient'>,
+  lock: LastingLock,
 ): Promise<Copies> {
   const from = { ...source, recipient: list?.recipient ?? '' };
   const good: MediaCopy[] = [];
   let damaged = 0;
   for (const copy of list?.copies.values() ?? []) {
+    await lock.keep();
     if (await opens(from, copy)) {
       good.push(copy);
       continue;
@@ -116,7 +119,7 @@ async function checkCopies(
     const total = good.length + damaged;
     throw new CommandError((m) => m.media_copies_damaged({ count: damaged, total }));
   }
-  return { source: from, good, damaged };
+  return { source: from, good, damaged, lock };
 }
 
 // False when the copy broke after its check and the operator said to go on without such files.
@@ -149,7 +152,7 @@ async function restoreArchive(
   deps: ImportDeps,
   archive: FileHandle,
   decrypter: Decrypter,
-  copies: Copies,
+  { good, source, lock }: Copies,
 ): Promise<{ epoch: number; broken: number }> {
   const store = createLocalStore(deps.mediaDir);
   let epoch: number | undefined;
@@ -165,8 +168,9 @@ async function restoreArchive(
         await store.putUnchecked(entry.key, stream as AsyncIterable<Uint8Array>);
       }
     });
-    for (const copy of copies.good) {
-      if (!(await restoreCopy(deps, store, copies.source, copy))) broken += 1;
+    for (const copy of good) {
+      await lock.keep();
+      if (!(await restoreCopy(deps, store, source, copy))) broken += 1;
     }
   } catch (error) {
     if (epoch === undefined) throw error;
@@ -183,6 +187,7 @@ async function restoreArchive(
 
 async function importLocked(
   deps: ImportDeps,
+  lock: LastingLock,
   file: string,
   identityFile: string,
 ): Promise<ImportResult> {
@@ -195,7 +200,7 @@ async function importLocked(
     const scanned = await scanArchive(archive, decrypter);
     checkManifest(scanned, deps.keyring);
     const backupDir = dirname(resolve(file));
-    const copies = await checkCopies(deps, scanned.list, { backupDir, decrypter });
+    const copies = await checkCopies(deps, scanned.list, { backupDir, decrypter }, lock);
     await requireUnchanged(archive, stats);
     await prepareDatabase(deps.migrationUrl);
     const { epoch, broken } = await restoreArchive(deps, archive, decrypter, copies);
@@ -218,10 +223,9 @@ export async function importArchive(
   file: string,
   identityFile: string,
 ): Promise<ImportResult> {
-  const lock = await takeBackupLock(deps.migrationUrl);
-  if (lock === null) throw new CommandError((m) => m.backup_running({}));
+  const lock = await takeLastingLock(deps.migrationUrl);
   try {
-    return await importLocked(deps, file, identityFile);
+    return await importLocked(deps, lock, file, identityFile);
   } finally {
     await lock.release();
   }

@@ -15,7 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createKeyring } from '@kronaut/credentials';
-import { createDatabase, takeSessionLock } from '@kronaut/db';
+import { createDatabase, type SessionLock, takeSessionLock } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore } from '@kronaut/media';
 import { generateIdentity, identityToRecipient } from 'age-encryption';
@@ -37,6 +37,8 @@ const START = Temporal.Instant.from('2026-10-01T03:30:00Z');
 const KEPT = `${'ab'.repeat(32)}.jpg`;
 const ERASED = `${'cd'.repeat(32)}.mp4`;
 const LATER = `${'ef'.repeat(32)}.png`;
+
+const CUT_LOCK = `select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'kronaut-lock'`;
 
 const logger = pino({ level: 'silent' });
 const pg = spawnPgTools(dockerLauncher(POSTGRES_IMAGE));
@@ -232,7 +234,11 @@ describe('backups that keep each media file once', () => {
     await expect(runBackup({ ...depsAt(0), ...full }, dir)).rejects.toThrow('not enough free disk');
     expect(await readdir(dir, { recursive: true })).toEqual(['media-copies']);
     await backUp(0);
-    await runBackup({ ...depsAt(1), ...full }, dir);
+    const second = await runBackup({ ...depsAt(1), ...full }, dir);
+    const none = { freeBytes: async () => 1000 };
+    await expect(runBackup({ ...depsAt(2), ...none }, dir)).rejects.toThrow('not enough free disk');
+    await rm(await copyPath(second, KEPT));
+    await expect(runBackup({ ...depsAt(2), ...full }, dir)).rejects.toThrow('not enough free disk');
   });
 
   it('gives the space of its copies back when it fails, and keeps those of older backups', async () => {
@@ -263,6 +269,18 @@ describe('backups that keep each media file once', () => {
     expect(await exists(fresh)).toBe(true);
   });
 
+  it('leaves the partial file of an export alone while its work dir is there', async () => {
+    const partial = join(dir, `${archiveName(at(-1))}.partial`);
+    await writeFile(partial, '');
+    const hourAgo = at(0).subtract({ minutes: 61 }).epochMilliseconds / 1000;
+    await utimes(partial, hourAgo, hourAgo);
+    const workDir = join(dir, '.kronaut-export-dumping');
+    await mkdir(workDir);
+    await writeFile(join(workDir, 'db.dump'), 'half');
+    await backUp(0);
+    expect(await exists(partial)).toBe(true);
+  });
+
   it('keeps backups out while an import still needs the copies', async () => {
     await live().putUnchecked(KEPT, randomBytes(100));
     const archive = await backUp(0);
@@ -281,6 +299,32 @@ describe('backups that keep each media file once', () => {
     await result;
     await expect(backup).rejects.toThrow('an import is still running');
     expect((await restoredFiles(deps.mediaDir)).size).toBe(1);
+  });
+
+  it('takes the lock again when an import lost it, and stops when a backup has it', async () => {
+    await live().putUnchecked(KEPT, randomBytes(100));
+    const archive = await backUp(0);
+    let url = '';
+    let taken: SessionLock | null = null;
+    const losing = (meanwhile: () => Promise<void>): typeof pg => ({
+      ...pg,
+      restore: async (...args) => {
+        await pg.restore(...args);
+        await psql(POSTGRES_IMAGE, test.ownerUrl, CUT_LOCK);
+        await meanwhile();
+      },
+    });
+    const kept = await restore(archive, { pg: losing(async () => undefined) });
+    expect(await kept.result).toMatchObject({ skippedMedia: 0 });
+
+    const beside = losing(async () => {
+      taken = await takeSessionLock(url, 'kronaut_backup');
+    });
+    const stopped = await restore(archive, { pg: beside });
+    url = stopped.deps.migrationUrl;
+    await expect(stopped.result).rejects.toThrow('another backup or an import is still running');
+    expect(taken).not.toBeNull();
+    await (taken as SessionLock | null)?.release();
   });
 
   it('copies the deletion log also when the database is away', async () => {
@@ -368,11 +412,7 @@ describe('backups that keep each media file once', () => {
       ...pg,
       dump: async (...args) => {
         await pg.dump(...args);
-        await psql(
-          POSTGRES_IMAGE,
-          test.ownerUrl,
-          `select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'kronaut-lock'`,
-        );
+        await psql(POSTGRES_IMAGE, test.ownerUrl, CUT_LOCK);
       },
     };
     await expect(runBackup({ ...depsAt(0), pg: cut }, dir)).rejects.toThrow(

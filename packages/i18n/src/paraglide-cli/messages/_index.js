@@ -419,7 +419,7 @@ export const backup_mode = /** @type {((inputs?: Backup_ModeInputs, options?: { 
 /**
 * | output |
 * | --- |
-* | "not enough free disk space for this backup: it needs {needed} with the reserve, and {free} are free. Nothing was changed; free some space, or move old archiv..." |
+* | "not enough free disk space for this backup: it needs {needed} with the reserve, and {free} are free. Nothing was changed; free some space and run it again" |
 *
 * @param {Backup_No_RoomInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

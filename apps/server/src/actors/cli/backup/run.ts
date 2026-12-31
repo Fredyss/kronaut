@@ -121,8 +121,10 @@ async function neededCopies(
   return needed;
 }
 
-// Whoever holds the lock knows that no backup is writing, but an export may be, and that one keeps its file fresh.
+// Whoever holds the lock knows that no backup is writing, but an export may be. While it dumps the database only its
+// work dir changes, and those of dead ones are gone by now.
 async function removeDeadPartials(dir: string, now: Temporal.Instant): Promise<void> {
+  if ((await readdir(dir)).some((name) => WORK_DIR.test(name))) return;
   for (const name of await listBackupNames(dir)) {
     if (!isPartialArchive(name)) continue;
     const found = await stat(join(dir, name)).catch(() => null);
@@ -157,9 +159,22 @@ async function copyDeletionLog({ deletionLog, logger }: BackupDeps, dir: string)
   if (added > 0) logger.info({ added }, 'deletion log copied');
 }
 
+export async function clearLeftovers(
+  dir: string,
+  now: Temporal.Instant,
+  logger: Logger,
+): Promise<void> {
+  for (const clear of [clearUnfinishedCopies, removeDeadPartials]) {
+    try {
+      await clear(dir, now);
+    } catch (err) {
+      logger.error({ error: describeError(err) }, 'cannot clean up interrupted backups');
+    }
+  }
+}
+
 async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise<string> {
-  await clearUnfinishedCopies(dir);
-  await removeDeadPartials(dir, deps.now);
+  await clearLeftovers(dir, deps.now, deps.logger);
   const { path } = await writeListedArchive(deps, {
     backupDir: dir,
     last: await newestList(deps, dir),
@@ -181,15 +196,12 @@ async function workWithoutDatabase(deps: BackupDeps, dir: string): Promise<void>
 
 // Two runs at once would remove copies the other one is about to list.
 async function lockOut(deps: BackupDeps, dir: string): Promise<SessionLock> {
-  let lock: SessionLock | null;
   try {
-    lock = await takeBackupLock(deps.migrationUrl);
+    return await takeBackupLock(deps.migrationUrl);
   } catch (err) {
-    await workWithoutDatabase(deps, dir);
+    if (!(err instanceof CommandError)) await workWithoutDatabase(deps, dir);
     throw err;
   }
-  if (lock === null) throw new CommandError((m) => m.backup_running({}));
-  return lock;
 }
 
 export async function runBackup(deps: BackupDeps, to: string): Promise<string> {

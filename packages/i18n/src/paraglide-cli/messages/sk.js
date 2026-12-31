@@ -217,7 +217,7 @@ export const backup_mode = /** @type {(inputs: Backup_ModeInputs) => LocalizedSt
 };
 
 export const backup_no_room = /** @type {(inputs: Backup_No_RoomInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`na túto zálohu nie je na disku dosť miesta: s rezervou potrebuje ${i?.needed} a voľných je ${i?.free}. Nič sa nezmenilo; uvoľnite miesto alebo presuňte staré archívy inam a spustite ju znova`)
+	return /** @type {LocalizedString} */ (`na túto zálohu nie je na disku dosť miesta: s rezervou potrebuje ${i?.needed} a voľných je ${i?.free}. Nič sa nezmenilo; uvoľnite miesto a spustite ju znova`)
 };
 
 export const backup_running = /** @type {(inputs: Backup_RunningInputs) => LocalizedString} */ () => {

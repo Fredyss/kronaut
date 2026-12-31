@@ -1,10 +1,10 @@
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { removeStaleWorkDirs } from './run.ts';
+import { clearLeftovers, removeStaleWorkDirs } from './run.ts';
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
 const logger = pino({ level: 'silent' });
@@ -76,4 +76,21 @@ describe('removeStaleWorkDirs', () => {
   it('logs instead of throwing when the dir cannot be read', async () => {
     await expect(removeStaleWorkDirs(join(dir, 'missing'), NOW, logger)).resolves.toBeUndefined();
   });
+});
+
+describe('clearLeftovers', () => {
+  it.skipIf(process.getuid?.() === 0)(
+    'goes on when unfinished copies cannot be removed',
+    async () => {
+      const stuck = join(dir, 'media-copies', '.new-stuck');
+      await mkdir(stuck, { recursive: true });
+      await writeFile(join(stuck, 'copy'), 'x');
+      await chmod(stuck, 0o500);
+      await entry('kronaut-20261026T023000Z.age.partial', 61, 'file');
+      await clearLeftovers(dir, NOW, logger);
+      expect(await readdir(dir)).toEqual(['media-copies']);
+      expect(await readdir(stuck)).toEqual(['copy']);
+      await chmod(stuck, 0o700);
+    },
+  );
 });

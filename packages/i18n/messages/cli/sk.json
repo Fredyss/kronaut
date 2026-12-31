@@ -83,7 +83,7 @@
   "backup_mode": "očakáva sa `backup run` alebo `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME musí mať tvar HH:MM (24-hodinový čas)",
   "backup_running": "ešte beží iná záloha alebo import; skúste to znova, keď sa skončí",
-  "backup_no_room": "na túto zálohu nie je na disku dosť miesta: s rezervou potrebuje {needed} a voľných je {free}. Nič sa nezmenilo; uvoľnite miesto alebo presuňte staré archívy inam a spustite ju znova",
+  "backup_no_room": "na túto zálohu nie je na disku dosť miesta: s rezervou potrebuje {needed} a voľných je {free}. Nič sa nezmenilo; uvoľnite miesto a spustite ju znova",
   "backup_lock_lost": "počas zálohy sa prerušilo spojenie s databázou, takže mohla začať iná; spustite ju znova",
   "import_done": "epocha obnovy {epoch}; uverejňovanie je pozastavené v karanténe po obnove",
   "import_media_skipped": [

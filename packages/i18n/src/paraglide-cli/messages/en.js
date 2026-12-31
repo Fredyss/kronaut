@@ -217,7 +217,7 @@ export const backup_mode = /** @type {(inputs: Backup_ModeInputs) => LocalizedSt
 };
 
 export const backup_no_room = /** @type {(inputs: Backup_No_RoomInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`not enough free disk space for this backup: it needs ${i?.needed} with the reserve, and ${i?.free} are free. Nothing was changed; free some space, or move old archives elsewhere, and run it again`)
+	return /** @type {LocalizedString} */ (`not enough free disk space for this backup: it needs ${i?.needed} with the reserve, and ${i?.free} are free. Nothing was changed; free some space and run it again`)
 };
 
 export const backup_running = /** @type {(inputs: Backup_RunningInputs) => LocalizedString} */ () => {

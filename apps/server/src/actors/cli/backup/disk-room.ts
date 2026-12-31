@@ -2,6 +2,7 @@ import { statfs } from 'node:fs/promises';
 import { CommandError } from '../errors.ts';
 import { gigabytes } from '../format.ts';
 import { listMedia, mediaState } from './live-media.ts';
+import { isIntact } from './media-copies.ts';
 import type { MediaCopy } from './media-list.ts';
 
 // The database often shares this disk and stops when it is full.
@@ -14,26 +15,29 @@ export async function freeBytes(dir: string): Promise<number> {
   return bavail * bsize;
 }
 
-async function bytesToCopy(
-  mediaDir: string,
-  last: ReadonlyMap<string, MediaCopy>,
-): Promise<number> {
+export interface RoomNeeds {
+  readonly backupDir: string;
+  readonly mediaDir: string;
+  readonly last: ReadonlyMap<string, MediaCopy>;
+  readonly archiveBytes: number;
+}
+
+async function bytesToCopy({ backupDir, mediaDir, last }: RoomNeeds): Promise<number> {
   let bytes = 0;
   for (const key of await listMedia(mediaDir)) {
     const live = await mediaState(mediaDir, key);
-    if (live !== null && last.get(key)?.bytes !== live.bytes) bytes += live.bytes;
+    if (live === null) continue;
+    const copy = last.get(key);
+    const stays = copy?.bytes === live.bytes && (await isIntact(backupDir, copy, false));
+    if (!stays) bytes += live.bytes;
   }
   return bytes;
 }
 
-export async function requireRoom(
-  mediaDir: string,
-  last: ReadonlyMap<string, MediaCopy>,
-  free: () => Promise<number>,
-): Promise<void> {
-  const copying = await bytesToCopy(mediaDir, last);
-  if (copying === 0) return;
-  const needed = copying + SPARE_BYTES;
+export async function requireRoom(needs: RoomNeeds, free: () => Promise<number>): Promise<void> {
+  const copying = await bytesToCopy(needs);
+  // Without new files only the archive has to fit, so a server low on space still gets its backup.
+  const needed = needs.archiveBytes + (copying === 0 ? 0 : copying + SPARE_BYTES);
   const available = await free();
   if (available >= needed) return;
   throw new CommandError((m, locale) =>
