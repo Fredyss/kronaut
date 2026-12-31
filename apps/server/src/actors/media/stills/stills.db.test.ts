@@ -61,7 +61,7 @@ async function video({ aiGenerated = false, broken = false } = {}): Promise<stri
   const bytes = broken ? Buffer.from(randomUUID()) : Buffer.concat([file, freeBox()]);
   const sha256 = createHash('sha256').update(bytes).digest();
   const key = storageKey(workspaceId, sha256);
-  await media.store.put(key, bytes);
+  await media.store.put(key, bytes, sha256);
   const { id } = await media.db.withTenant(workspaceId, asUser(media.a), (trx) =>
     trx
       .insertInto('media_assets')
@@ -205,6 +205,29 @@ describe.skipIf(!hasFfmpeg)('a moment of a video as its cover', () => {
     expect((await asset(cover?.mediaId ?? '')).aiGenerated).toBe(false);
     expect((await send('POST', `media/${clip}/ai-generated`, {})).status).toBe(200);
     expect((await asset(cover?.mediaId ?? '')).aiGenerated).toBe(true);
+  });
+
+  it("can't be taken from a video whose file was cleared, and the cover it has stays", async () => {
+    const clip = await video();
+    const post = await draft(clip, { atMs: 1200 });
+    const before = coverOf(post);
+    await media.db.withTenant(media.a.workspaceId, asUser(media.a), (trx) =>
+      trx
+        .updateTable('media_assets')
+        .set({ original_purged_at: new Date() })
+        .where('id', '=', uuidOf({ id: clip }))
+        .execute(),
+    );
+    const edit = (cover: unknown) =>
+      send('PATCH', `posts/${post.id}`, { expectedVersion: post.version, ...body(clip, cover) });
+    expect(await refusal(await edit({ atMs: 1300 }))).toEqual({
+      status: 422,
+      code: 'validation_failed',
+      details: [{ path: 'body.items.0.media.0.cover.atMs', code: 'media_cleared' }],
+    });
+    const kept = await edit({ mediaId: before?.mediaId });
+    expect(kept.status).toBe(200);
+    expect(coverOf((await kept.json()) as Post)).toEqual(before);
   });
 
   it('needs the right to add media for the whole workspace, but a picture does not', async () => {

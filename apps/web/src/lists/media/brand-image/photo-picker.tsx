@@ -51,7 +51,7 @@ export function PhotoPicker(props: PhotoPickerProps) {
   const library = useInfiniteQuery(libraryQuery(client, workspaceId, 'image'));
   const images = library.data?.pages
     .flatMap((page) => page.items)
-    .filter((asset) => asset.state === 'ready');
+    .filter((asset) => asset.original === 'stored');
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const nameOf = (asset: LibraryAsset) =>
     asset.altText ??

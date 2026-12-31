@@ -163,6 +163,7 @@ export async function clonePost(
       other_key_edited: otherKeyWrote(post, owner.owner_grant_id),
     },
     ignoreGroupPicks: true,
+    copiedMedia: new Set(source.media.map((m) => m.media_asset_id)),
     authorize: (units) => deps.acting.authorize('posts:draft', { workspaceId, units }),
   });
   await copyPostTags(trx, workspaceId, input.sourceId, copyId);

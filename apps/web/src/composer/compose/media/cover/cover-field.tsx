@@ -9,6 +9,7 @@ import type { Cover } from '../../content/contents.ts';
 import { IMAGE_TYPES } from '../media.ts';
 import { AiField } from '../media-fields.tsx';
 import type { VideoSlot } from '../use-media.ts';
+import { isCleared } from '../use-video.ts';
 import { LibraryPicker } from './library-picker.tsx';
 import { MomentPicker } from './moment-picker.tsx';
 
@@ -48,12 +49,13 @@ type Openers = Readonly<Record<'moment' | 'library', RefObject<HTMLButtonElement
 interface ChoicesProps {
   readonly panel: Panel;
   readonly disabled: boolean;
+  readonly moments: boolean;
   readonly openers: Openers;
   onPanel(panel: Panel): void;
   onFile(file: File): void;
 }
 
-function Choices({ panel, disabled, openers, onPanel, onFile }: ChoicesProps) {
+function Choices({ panel, disabled, moments, openers, onPanel, onFile }: ChoicesProps) {
   const input = useRef<HTMLInputElement>(null);
   const picked = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -83,7 +85,7 @@ function Choices({ panel, disabled, openers, onPanel, onFile }: ChoicesProps) {
         hidden
         onChange={picked}
       />
-      {toggle('moment', composeText.compose_cover_moment())}
+      {moments ? toggle('moment', composeText.compose_cover_moment()) : null}
       <Button
         type="button"
         size="sm"
@@ -185,6 +187,7 @@ export function CoverField({ workspaceId, video, channels, disabled }: CoverFiel
         <Choices
           panel={panel}
           disabled={disabled}
+          moments={!isCleared(video.entry)}
           openers={openers}
           onPanel={setPanel}
           onFile={(file) => {
@@ -200,7 +203,7 @@ export function CoverField({ workspaceId, video, channels, disabled }: CoverFiel
             disabled={disabled}
             onClick={() => {
               remove();
-              openers.moment.current?.focus();
+              (openers.moment.current ?? openers.library.current)?.focus();
             }}
           >
             {composeText.compose_cover_remove()}

@@ -13,6 +13,7 @@ import type { BrokerAnswer, BrokerInput } from '../../../base/broker/actions.ts'
 import { faultOf } from '../../../base/broker/provider-fault.ts';
 import { canRefresh } from '../../../base/providers/expiry.ts';
 import { inWorkspace, networkContext } from '../../../broker-steps/network/deps.ts';
+import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
 import { type CoverWait, coverRow, lockCover } from '../../../records/video-covers/covers.ts';
 import { endAfterTry, ended, type VideoCoverEnd } from '../../../records/video-covers/ends.ts';
 import type { PublishRunDeps } from '../deps.ts';
@@ -80,12 +81,12 @@ async function fileKey(deps: PublishRunDeps, workspaceId: string, mediaId: strin
   const row = await inWorkspace(deps, workspaceId, (trx) =>
     trx
       .selectFrom('media_assets')
-      .select(['storage_key', 'state', 'original_purged_at'])
+      .select(['storage_key', ...ORIGINAL_COLUMNS])
       .where('workspace_id', '=', workspaceId)
       .where('id', '=', mediaId)
       .executeTakeFirst(),
   );
-  return row?.state === 'ready' && row.original_purged_at === null ? row.storage_key : null;
+  return row !== undefined && originalOf(row) === 'stored' ? row.storage_key : null;
 }
 
 async function readPicture(

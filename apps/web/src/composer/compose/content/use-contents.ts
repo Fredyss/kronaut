@@ -16,6 +16,7 @@ import {
   editImages,
   effective,
   type PickedImage,
+  replaceVideo,
   reset,
   startingWith,
 } from './contents.ts';
@@ -60,6 +61,7 @@ function useContentMedia(
     editVideo: (patch) =>
       edit((c) => (c.video === null ? c : { ...c, video: { ...c.video, ...patch } })),
     patchFile,
+    replaceVideo: (id, by) => setContents((current) => replaceVideo(current, id, by)),
   });
 }
 

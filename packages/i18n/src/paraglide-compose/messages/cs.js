@@ -149,15 +149,19 @@
 /** @typedef {{}} Compose_Text_PlaceholderInputs */
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
+/** @typedef {{}} Compose_Video_AgainInputs */
 /** @typedef {{}} Compose_Video_Ai_HintInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
 /** @typedef {{}} Compose_Video_Alt_LabelInputs */
+/** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
+/** @typedef {{}} Compose_Video_ClearedInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
+/** @typedef {{}} Compose_Video_OtherInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_PreviewInputs */
 /** @typedef {{}} Compose_Video_ProcessingInputs */
 /** @typedef {{}} Compose_Video_ProgressInputs */
@@ -805,6 +809,10 @@ export const compose_use_default = /** @type {(inputs: Compose_Use_DefaultInputs
 	return /** @type {LocalizedString} */ (`Použít obsah ze záložky Všechny kanály`)
 };
 
+export const compose_video_again = /** @type {(inputs: Compose_Video_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidat video znovu`)
+};
+
 export const compose_video_ai_hint = /** @type {(inputs: Compose_Video_Ai_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Instagram, Facebook, TikTok a YouTube ho označí jako vytvořené pomocí AI. Ostatní sítě takové označení nemají.`)
 };
@@ -814,7 +822,7 @@ export const compose_video_ai_label = /** @type {(inputs: Compose_Video_Ai_Label
 };
 
 export const compose_video_ai_marked = /** @type {(inputs: Compose_Video_Ai_MarkedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Video je v tomto pracovním prostoru označené jako vytvořené pomocí AI a toto označení nejde odstranit.`)
+	return /** @type {LocalizedString} */ (`Video je v celém pracovním prostoru označené jako vytvořené pomocí AI. Označení můžete odebrat v knihovně médií, pokud ho nepřidal API klíč ani agent.`)
 };
 
 export const compose_video_alt_hint = /** @type {(inputs: Compose_Video_Alt_HintInputs) => LocalizedString} */ (i) => {
@@ -829,8 +837,16 @@ export const compose_video_alt_label = /** @type {(inputs: Compose_Video_Alt_Lab
 	return /** @type {LocalizedString} */ (`Alternativní text k videu`)
 };
 
+export const compose_video_back = /** @type {(inputs: Compose_Video_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Je to stejný soubor, takže video je zpět v každém příspěvku, který ho používá.`)
+};
+
 export const compose_video_bad_type = /** @type {(inputs: Compose_Video_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: přidat jde jen videa MP4, QuickTime a WebM.`)
+};
+
+export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor tohoto videa byl po zveřejnění smazán. Koncept můžete uložit i tak. Pokud ho chcete zveřejnit, přidejte video znovu.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {
@@ -843,6 +859,10 @@ export const compose_video_hint = /** @type {(inputs: Compose_Video_HintInputs) 
 
 export const compose_video_limit = /** @type {(inputs: Compose_Video_LimitInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Příspěvek může obsahovat jen jedno video.`)
+};
+
+export const compose_video_other = /** @type {(inputs: Compose_Video_OtherInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Není to stejný soubor, proto se přidal jako nové video. Tento příspěvek už používá nové. Do ostatních příspěvků ho musíte přidat sami.`)
 };
 
 export const compose_video_preview = /** @type {(inputs: Compose_Video_PreviewInputs) => LocalizedString} */ (i) => {

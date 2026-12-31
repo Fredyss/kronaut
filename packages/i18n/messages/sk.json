@@ -9,6 +9,9 @@
   "login_submit": "Prihlásiť sa",
   "login_submitting": "Prihlasujeme vás…",
   "login_session_expired": "Platnosť prihlásenia vypršala. Prihláste sa znova.",
+  "login_factor_unsure": "Počas zmeny druhého kroku ste boli odhlásení, takže zmena už možno platí. Prihláste sa znova a pozrite sa do nastavení v časti Účet. Ak tam máte druhý krok nastavený, vytvorte si nové záložné kódy, lebo tie staré už nemusia fungovať.",
+  "login_password_unsure": "Počas ukladania nového hesla ste boli odhlásení, takže nové heslo už možno platí. Prihláste sa novým heslom. Ak to nepôjde, použite staré.",
+  "login_changes_unsure": "Počas zmeny hesla a druhého kroku ste boli odhlásení, takže obe zmeny už možno platia. Prihláste sa novým heslom, a ak to nepôjde, starým. Potom sa pozrite do nastavení v časti Účet. Ak tam máte druhý krok nastavený, vytvorte si nové záložné kódy, lebo tie staré už nemusia fungovať.",
   "login_password_set": "Heslo je nastavené. Teraz sa ním môžete prihlásiť.",
   "factor_bar_text": "Pridajte si druhý krok prihlásenia",
   "factor_bar_hide": "Skryť na týždeň",
@@ -43,6 +46,7 @@
   "error_not_editable": "Už sa to nedá zmeniť.",
   "error_destination_live": "Už je to uverejnené alebo sa to práve uverejňuje, preto sa to nedá zmeniť.",
   "error_in_use": "Ešte sa to používa, preto sa to nedá odstrániť.",
+  "error_media_cleared": "Súbor bol po uverejnení vymazaný. Ak ho chcete použiť, nahrajte ho znova.",
   "error_limit_reached": "Dosiahli ste limit. Pred pridaním ďalšej položky jednu odstráňte.",
   "error_try_again": "Neprešlo to. Skúste to znova.",
   "error_too_large": "Je to príliš veľké.",
@@ -55,6 +59,8 @@
   "workspace_label": "Pracovný priestor",
   "account_menu": "Účet",
   "account_logout": "Odhlásiť sa",
+  "account_logout_codes": "Nové záložné kódy ešte nemáte uložené. Najprv si ich uložte a potom sa odhláste.",
+  "change_wait": "Chvíľu počkajte, zmena sa ešte ukladá.",
   "locale_label": "Jazyk",
   "locale_en": "English",
   "locale_sk": "Slovenčina",
@@ -210,6 +216,7 @@
   "issue_post_type_unavailable": "Tento typ príspevku nie je pre kanál dostupný.",
   "issue_provider_unavailable": "Táto sieť nie je na tomto serveri momentálne dostupná.",
   "issue_not_ready": "Obrázok sa ešte spracúva. Skúste to o chvíľu.",
+  "issue_media_cleared": "Video bolo po uverejnení vymazané. Ak chcete príspevok uverejniť, pridajte ho znova.",
   "issue_unknown_post_type": "Tento typ príspevku sieť nepozná.",
   "issue_too_large": "Príspevok je príliš veľký.",
   "issue_generic": "Niečo sa pokazilo. Viac prezradia technické podrobnosti.",
@@ -238,6 +245,9 @@
   "destination_state_canceled": "Zrušený",
   "post_scheduled_at": "Termín: {when}",
   "post_view": "Zobraziť príspevok",
+  "post_view_on": "Zobraziť na sieti {network}",
+  "video_cleared": "Video bolo po uverejnení vymazané",
+  "media_download": "Stiahnuť",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -495,6 +505,7 @@
       }
     }
   ],
+  "evergreen_media_cleared": "Video tohto príspevku bolo po uverejnení vymazané. Duplikujte príspevok a do kópie pridajte video znova. Ak je to ten istý súbor, vráti sa aj sem.",
   "evergreen_copies": "Posledné kópie",
   "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Štatistiky",

@@ -44,6 +44,13 @@ describe('network previews', () => {
     },
   );
 
+  it('shows only the picture of a video whose file is gone', () => {
+    show('pro-feed', { video: null, poster: 'blob:cover' });
+    const picture = screen.getByRole('img', { name: 'Video preview' });
+    expect(picture.getAttribute('src')).toBe('blob:cover');
+    expect(document.querySelector('video')).toBeNull();
+  });
+
   it('shows a reel upright, not as the feed card of its network', () => {
     show('media-grid', { publishType: 'reel' });
     expect(screen.getByRole('article', { name: 'Ada' }).className).toContain('aspect-9/16');

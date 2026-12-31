@@ -54,6 +54,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} First_Passkey_Notice_BodyInputs */
 /** @typedef {{}} First_Passkey_Notice_ExpectedInputs */
 /** @typedef {{}} First_Passkey_Notice_UnexpectedInputs */
+/** @typedef {{}} First_Password_AgainInputs */
+/** @typedef {{}} First_Password_BodyInputs */
+/** @typedef {{}} First_Password_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} First_Password_OpenInputs */
+/** @typedef {{}} First_Password_PrivateInputs */
+/** @typedef {{}} First_Password_SubjectInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
@@ -887,6 +893,96 @@ export const first_passkey_notice_unexpected = /** @type {((inputs?: First_Passk
 	if (locale === "sk") return __sk.first_passkey_notice_unexpected(inputs)
 	if (locale === "cs") return __cs.first_passkey_notice_unexpected(inputs)
 	return __en.first_passkey_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If a page asks you to sign in or enter a code before you see Kronaut, do that first, then open the link from this email again." |
+*
+* @param {First_Password_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_password_again = /** @type {((inputs?: First_Password_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Password_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_password_again(inputs)
+	if (locale === "cs") return __cs.first_password_again(inputs)
+	return __en.first_password_again(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An account was made for you in Kronaut, where you plan and publish social media posts." |
+*
+* @param {First_Password_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_password_body = /** @type {((inputs?: First_Password_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Password_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_password_body(inputs)
+	if (locale === "cs") return __cs.first_password_body(inputs)
+	return __en.first_password_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The link works once, for 3 days. If it no longer works, ask the person who runs this Kronaut for a new one." |
+*
+* @param {First_Password_ExpiryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_password_expiry = /** @type {((inputs?: First_Password_ExpiryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Password_ExpiryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_password_expiry(inputs)
+	if (locale === "cs") return __cs.first_password_expiry(inputs)
+	return __en.first_password_expiry(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open this link and choose your password: {url}" |
+*
+* @param {First_Password_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_password_open = /** @type {((inputs: First_Password_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Password_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_password_open(inputs)
+	if (locale === "cs") return __cs.first_password_open(inputs)
+	return __en.first_password_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Don't forward this email: anyone with the link can choose the password. If you didn't expect it, ignore it." |
+*
+* @param {First_Password_PrivateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_password_private = /** @type {((inputs?: First_Password_PrivateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Password_PrivateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_password_private(inputs)
+	if (locale === "cs") return __cs.first_password_private(inputs)
+	return __en.first_password_private(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set your password for Kronaut" |
+*
+* @param {First_Password_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_password_subject = /** @type {((inputs?: First_Password_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Password_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_password_subject(inputs)
+	if (locale === "cs") return __cs.first_password_subject(inputs)
+	return __en.first_password_subject(inputs)
 });
 /**
 * | output |

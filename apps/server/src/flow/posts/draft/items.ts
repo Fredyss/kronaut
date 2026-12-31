@@ -11,6 +11,10 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import type { PostRef } from '../../../access/post-access/locks.ts';
+import {
+  holdOriginals,
+  type OriginalState,
+} from '../../../records/original-availability/original.ts';
 import type { Resolving } from '../deps.ts';
 import { CoverInput, resolveCover } from './cover.ts';
 
@@ -89,38 +93,33 @@ async function resolveDoc(
   return doc;
 }
 
+// A post keeps a cleared video it has, so its text can still be saved, but no post gets a new one.
+function mediaIssue(original: OriginalState | null | undefined, has: boolean): string | null {
+  if (original === undefined) return 'not_found';
+  if (original === null) return 'not_ready';
+  return original === 'cleared' && !has ? 'media_cleared' : null;
+}
+
 async function resolveMedia(
   resolving: Resolving,
   item: ItemBody,
   path: string,
 ): Promise<ResolvedItem['media']> {
-  const { trx, workspaceId, details } = resolving;
+  const { trx, workspaceId, details, had } = resolving;
   const refs = item.media ?? [];
   const ids = refs.map((ref) => decodePublicId('media', ref.mediaId));
   const known = ids.filter((id) => id !== null);
-  const rows =
-    known.length === 0
-      ? []
-      : await trx
-          .selectFrom('media_assets')
-          .select(['id', 'kind', 'state', 'duration_ms'])
-          .where('workspace_id', '=', workspaceId)
-          .where('id', 'in', known)
-          .where('deleted_at', 'is', null)
-          // Waits out a concurrent library delete, which holds FOR UPDATE until it commits.
-          .forKeyShare()
-          .execute();
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  const originals = await holdOriginals(trx, workspaceId, known);
   const media: ResolvedMedia[] = [];
   for (const [index, ref] of refs.entries()) {
-    const id = ids[index];
-    const row = id === null || id === undefined ? undefined : byId.get(id);
+    const id = ids[index] ?? null;
     const at = `${path}.media.${index}`;
-    if (row === undefined) details.push({ path: `${at}.mediaId`, code: 'not_found' });
-    else if (row.state !== 'ready') details.push({ path: `${at}.mediaId`, code: 'not_ready' });
-    else {
-      const coverId = await resolveCover(resolving, ref.cover, row, `${at}.cover`);
-      media.push({ assetId: row.id, altText: ref.altText?.normalize('NFC') ?? null, coverId });
+    const original = id === null ? undefined : originals.get(id);
+    const code = mediaIssue(original, id !== null && had?.has(id) === true);
+    if (code !== null) details.push({ path: `${at}.mediaId`, code });
+    else if (id !== null) {
+      const coverId = await resolveCover(resolving, ref.cover, id, `${at}.cover`);
+      media.push({ assetId: id, altText: ref.altText?.normalize('NFC') ?? null, coverId });
     }
   }
   return media;

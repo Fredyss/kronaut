@@ -10,6 +10,10 @@ Ask in plain words, for example:
 
 `list_channels` shows where it can post and what each network takes. `get_brand_context` gives it your brands, signatures and templates.
 
+To plan from what worked, it reads `get_analytics_summary`: the totals, each channel's numbers and the ten best posts of a range of days. Ask, for example:
+
+> Which posts did best last month? Plan three more like them.
+
 ## 2. It writes a draft
 
 `draft_campaign` makes one draft with a destination on each channel. For an image or a video, `add_media_from_url` first fetches it from an `https` link. A video can carry a `cover`: `{"mediaId": "…"}` for an image from the library, or `{"atMs": 3400}` for a moment of the video. A moment adds a picture to the library, so it needs a key that may upload media and has access to the whole workspace.

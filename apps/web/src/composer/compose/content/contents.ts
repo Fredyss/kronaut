@@ -115,6 +115,19 @@ export function editImages(
   return { base: apply(contents.base), customized };
 }
 
+// A moment belongs to the file it was picked from; an image fits any video.
+function withFile({ altText, cover }: PickedVideo, id: string): PickedVideo {
+  return { id, altText, cover: cover?.kind === 'image' ? cover : null };
+}
+
+export function replaceVideo(contents: Contents, id: string, by: string): Contents {
+  const apply = (content: Content): Content =>
+    content.video?.id === id ? { ...content, video: withFile(content.video, by) } : content;
+  const customized = new Map<string, Content>();
+  for (const [key, content] of contents.customized) customized.set(key, apply(content));
+  return { base: apply(contents.base), customized };
+}
+
 export interface FirstUse<T> {
   readonly image: T;
   readonly content: number;

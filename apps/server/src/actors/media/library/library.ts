@@ -1,7 +1,7 @@
 import { storedDoc } from '@kronaut/compose';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { type RawBuilder, sql } from 'kysely';
+import { sql } from 'kysely';
 import * as z from 'zod';
 import { excerptOf, loadMains } from '../../../access/post-access/reads.ts';
 import { cursorAfter, cursorPageFields } from '../../../base/http/cursor-page.ts';
@@ -9,7 +9,9 @@ import { issueDetails } from '../../../base/http/input.ts';
 import { invalid } from '../../../base/http/issues.ts';
 import { iso } from '../../../base/http/time.ts';
 import { PostSummarySchema } from '../../../flow/posts/read/dto.ts';
+import { frozenWith, postsUsing } from '../../../records/original-availability/use.ts';
 import type { MediaSigner } from '../access.ts';
+import type { AssetTarget } from '../media-audit.ts';
 import { LibraryAssetSchema, PREVIEW_COLUMNS, withPreviews } from '../preview.ts';
 
 export const LIBRARY_DEFAULT_LIMIT = 50;
@@ -34,6 +36,7 @@ export const UsageSchema = z.object({
       excerpt: z.string(),
       publishSummary: PostSummarySchema.shape.publishSummary,
       scheduledAt: z.iso.datetime().nullable(),
+      links: z.array(z.object({ provider: z.string(), url: z.string() })),
     }),
   ),
 });
@@ -59,32 +62,6 @@ export function libraryFilter(query: Readonly<Record<string, string | undefined>
   const { kind, cursor, limit } = parsed.data;
   const after = cursorAfter('media', cursor);
   return { kind: kind ?? null, after, limit: limit ?? LIBRARY_DEFAULT_LIMIT };
-}
-
-function postsUsing(workspaceId: RawBuilder<unknown>, mediaId: RawBuilder<unknown>) {
-  return sql<{ post_id: string }>`
-    SELECT i.post_id FROM item_media im
-      JOIN variant_items i ON i.workspace_id = im.workspace_id AND i.id = im.item_id
-      JOIN posts p ON p.workspace_id = i.workspace_id AND p.id = i.post_id AND p.deleted_at IS NULL
-     WHERE im.workspace_id = ${workspaceId}
-       AND (im.media_asset_id = ${mediaId} OR im.cover_asset_id = ${mediaId})
-    UNION
-    SELECT d.post_id FROM destination_media dm
-      JOIN post_destinations d ON d.workspace_id = dm.workspace_id AND d.id = dm.destination_id
-      JOIN posts p ON p.workspace_id = d.workspace_id AND p.id = d.post_id AND p.deleted_at IS NULL
-     WHERE dm.workspace_id = ${workspaceId} AND dm.media_asset_id = ${mediaId}`;
-}
-
-export function usedByPost(workspaceId: string, mediaId: string) {
-  return sql<boolean>`EXISTS (${postsUsing(sql.val(workspaceId), sql.val(mediaId))})`;
-}
-
-// Counts deleted posts too: until one is erased, its rows still point at the asset.
-export function referenced(workspaceId: string, mediaId: string) {
-  return sql<boolean>`(
-    EXISTS (SELECT 1 FROM item_media WHERE workspace_id = ${workspaceId}
-             AND (media_asset_id = ${mediaId} OR cover_asset_id = ${mediaId}))
-    OR EXISTS (SELECT 1 FROM destination_media WHERE workspace_id = ${workspaceId} AND media_asset_id = ${mediaId}))`;
 }
 
 export interface LibraryScope {
@@ -135,6 +112,23 @@ export async function listLibrary(
   };
 }
 
+async function linksOf(
+  trx: TenantDb,
+  { workspaceId, mediaId }: AssetTarget,
+  postIds: readonly string[],
+) {
+  const rows = await trx
+    .selectFrom('post_destinations as d')
+    .select(['d.id', 'd.post_id', 'd.provider', 'd.remote_url'])
+    .where('d.workspace_id', '=', workspaceId)
+    .where('d.post_id', 'in', postIds)
+    .where('d.remote_url', 'is not', null)
+    .where(frozenWith(mediaId))
+    .orderBy('d.id')
+    .execute();
+  return Map.groupBy(rows, (row) => row.post_id);
+}
+
 export async function usageOf(trx: TenantDb, workspaceId: string, mediaId: string): Promise<Usage> {
   const posts = await trx
     .selectFrom('posts as p')
@@ -154,11 +148,9 @@ export async function usageOf(trx: TenantDb, workspaceId: string, mediaId: strin
     .limit(USAGE_MAX_POSTS)
     .execute();
   if (posts.length === 0) return { items: [] };
-  const mains = await loadMains(
-    trx,
-    workspaceId,
-    posts.map((post) => post.id),
-  );
+  const ids = posts.map((post) => post.id);
+  const mains = await loadMains(trx, workspaceId, ids);
+  const links = await linksOf(trx, { workspaceId, mediaId }, ids);
   const mainOf = new Map(mains.map((main) => [main.post_id, main]));
   return UsageSchema.parse({
     items: posts.map((post) => {
@@ -169,6 +161,7 @@ export async function usageOf(trx: TenantDb, workspaceId: string, mediaId: strin
         excerpt: main === undefined ? '' : excerptOf(storedDoc(main.doc)),
         publishSummary: post.publish_summary,
         scheduledAt: iso(post.scheduled_at),
+        links: (links.get(post.id) ?? []).map((d) => ({ provider: d.provider, url: d.remote_url })),
       };
     }),
   });

@@ -92,7 +92,7 @@ function toImage(
 }
 
 export function libraryImage(asset: Omit<MediaAsset, 'playUrl'>): PickedImage | null {
-  if (asset.kind !== 'image' || asset.state !== 'ready' || !isKnown(asset)) return null;
+  if (asset.kind !== 'image' || asset.original !== 'stored' || !isKnown(asset)) return null;
   return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
 }
 
@@ -184,6 +184,7 @@ function toVideos(assets: Assets, contents: Contents): VideoRegistry {
       aiGenerated: asset.aiGenerated,
       aiFailed: false,
       phase: { kind: 'ready', asset: facts },
+      replaces: null,
     });
   }
   return entries;

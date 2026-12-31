@@ -2,6 +2,7 @@ import type { CoverRef, MediaRef, PublishContext, StepEffect } from '@kronaut/co
 import { holdLinks, secretFreeLogger } from '../../base/broker/secrets.ts';
 import { createBaseContext } from '../../base/providers/providers.ts';
 import { inWorkspace } from '../../broker-steps/network/deps.ts';
+import { ORIGINAL_COLUMNS, originalOf } from '../../records/original-availability/original.ts';
 import { setsCoverLater } from '../../records/video-covers/covers.ts';
 import { stepsFor } from '../../steps/publish/chain.ts';
 import type { Begun, RunInput } from './begin.ts';
@@ -25,12 +26,12 @@ async function storageKey(deps: PublishRunDeps, workspaceId: string, mediaId: st
   const row = await inWorkspace(deps, workspaceId, (trx) =>
     trx
       .selectFrom('media_assets')
-      .select(['storage_key', 'state', 'original_purged_at'])
+      .select(['storage_key', ...ORIGINAL_COLUMNS])
       .where('workspace_id', '=', workspaceId)
       .where('id', '=', mediaId)
       .executeTakeFirst(),
   );
-  if (row === undefined || row.state !== 'ready' || row.original_purged_at !== null) {
+  if (row === undefined || originalOf(row) !== 'stored') {
     throw new Error('media asset is not available');
   }
   return row.storage_key;

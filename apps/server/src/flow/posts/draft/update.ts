@@ -21,6 +21,7 @@ import {
 } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { postPolicy } from '../../../policy/approval-policy/policy.ts';
+import { mediaOfPost } from '../../../records/original-availability/use.ts';
 import { closeRequest, type VoidReason } from '../../../steps/approvals/locked.ts';
 import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
 import type { DraftRouteDeps, Resolving } from '../deps.ts';
@@ -209,7 +210,8 @@ export function updateRoutes(deps: DraftRouteDeps): BoundRoute[] {
           const post = await ctx.tenant(async (trx) => {
             const locked = await lockCurrent(trx, workspaceId, postId);
             const details: IssueDetail[] = [];
-            const resolving = { trx, workspaceId, details, stills };
+            const had = await mediaOfPost(trx, { workspaceId, postId });
+            const resolving = { trx, workspaceId, details, had, stills };
             const resolved =
               body.destinations === undefined
                 ? undefined

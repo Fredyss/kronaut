@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Actor, Database } from '@kronaut/db';
 import {
@@ -18,9 +18,11 @@ import type { Logger } from 'pino';
 import * as z from 'zod';
 import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { removeIfUnreferenced } from '../key-lock.ts';
+import { hasConverted } from '../same-file.ts';
 import type { Staging } from '../staging.ts';
 import {
   finishMedia,
+  finishPutBack,
   type ProcessedVideo,
   type RejectedReason,
   rejectMedia,
@@ -130,37 +132,42 @@ async function probeSource(source: string, tools: VideoToolOptions | undefined, 
   return probe;
 }
 
-async function storeVerified(
-  store: MediaStore,
-  key: string,
-  data: Uint8Array | AsyncIterable<Uint8Array>,
-  expected: Hashed,
-): Promise<void> {
-  const stored = await store.put(key, data);
-  if (!stored.sha256.equals(expected.sha256) || stored.bytes !== expected.bytes) {
-    throw new Error('media store wrote different bytes');
-  }
-}
-
 // Two videos can open on the same picture, and a rendition's storage key is unique.
 function ownPosterKey(job: MediaJob, posterSha256: Buffer): string {
   const digest = createHash('sha256').update(job.id).update(posterSha256).digest();
   return storageKey(job.workspaceId, digest);
 }
 
-async function convert(deps: MediaProcessDeps, job: MediaJob, key: string, final: boolean) {
-  const dir = deps.staging.directory(key);
-  const source = join(dir, 'source');
-  const master = join(dir, 'master.mp4');
-  const sourceSha256 = await joinParts(deps.staging, key, source);
-  const probe = await probeSource(source, deps.tools, final);
-  await tool(() => convertVideo(source, master, probe, deps.tools), final);
+interface Source {
+  readonly path: string;
+  readonly sha256: Buffer;
+}
+
+async function putBack(deps: MediaProcessDeps, job: MediaJob, source: Source) {
+  const { workspaceId } = job;
+  const known = await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
+    hasConverted(trx, { workspaceId, kind: 'video' }, source.sha256),
+  );
+  if (!known) return 'unknown';
+  const key = storageKey(workspaceId, source.sha256);
+  await deps.store.put(key, createReadStream(source.path), source.sha256);
+  const outcome = await finishPutBack(deps, job, key);
+  if (outcome !== 'duplicate') {
+    await removeIfUnreferenced(deps.db, deps.store, workspaceId, key);
+  }
+  return outcome;
+}
+
+async function convert(deps: MediaProcessDeps, job: MediaJob, source: Source, final: boolean) {
+  const master = join(dirname(source.path), 'master.mp4');
+  const probe = await probeSource(source.path, deps.tools, final);
+  await tool(() => convertVideo(source.path, master, probe, deps.tools), final);
   const out = await tool(() => probeVideo(master, deps.tools), final);
   if (out.video === null || out.durationMs === null) throw new VideoRejected('video_unreadable');
   if ((await stat(master)).size > VIDEO_MAX_BYTES) throw new VideoRejected('video_too_large');
   const hashed = await hashFile(master);
   const masterKey = storageKey(job.workspaceId, hashed.sha256);
-  await storeVerified(deps.store, masterKey, createReadStream(master), hashed);
+  await deps.store.put(masterKey, createReadStream(master), hashed.sha256);
   const durationMs = out.durationMs;
   const poster = await tool(() => extractPoster(master, durationMs, deps.tools), final);
   const posterHash = {
@@ -168,11 +175,11 @@ async function convert(deps: MediaProcessDeps, job: MediaJob, key: string, final
     bytes: poster.byteLength,
   };
   const posterKey = ownPosterKey(job, posterHash.sha256);
-  await storeVerified(deps.store, posterKey, poster, posterHash);
+  await deps.store.put(posterKey, poster, posterHash.sha256);
   return {
     key: masterKey,
     sha256: hashed.sha256,
-    sourceSha256,
+    sourceSha256: source.sha256,
     bytes: hashed.bytes,
     width: out.video.width,
     height: out.video.height,
@@ -195,8 +202,13 @@ async function settle(
   final: boolean,
 ): Promise<{ outcome: MediaProcessOutcome; reason?: RejectedReason | 'video_duplicate' }> {
   try {
-    const video = await convert(deps, job, key, final);
-    const outcome = await finishMedia(deps.db, deps.store, job, video);
+    const path = join(deps.staging.directory(key), 'source');
+    const source = { path, sha256: await joinParts(deps.staging, key, path) };
+    const back = await putBack(deps, job, source);
+    if (back === 'skipped') return { outcome: back };
+    if (back === 'duplicate') return { outcome: back, reason: 'video_duplicate' };
+    const video = await convert(deps, job, source, final);
+    const outcome = await finishMedia(deps, job, video);
     if (outcome !== 'ready') {
       for (const stored of [video.key, video.poster.key]) {
         await removeIfUnreferenced(deps.db, deps.store, job.workspaceId, stored);

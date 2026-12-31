@@ -31,6 +31,12 @@ const ReviewDestinationSchema = z.object({
   publishType: z.string(),
   state: z.enum(DESTINATION_STATES),
   scheduledAt: z.iso.datetime().nullable(),
+  remoteUrl: z
+    .string()
+    .nullable()
+    .describe(
+      'The published post on its network, in place of a video whose file was deleted after publishing; null otherwise.',
+    ),
   items: z.array(ReviewItemSchema),
 });
 
@@ -83,7 +89,7 @@ function loadDestinations(trx: TenantDb, workspaceId: string, postIds: readonly 
     )
     .select(['d.id', 'd.post_id', 'd.variant_id', 'v.is_default', 'a.display_name'])
     .select(['d.provider', 'd.publish_type', 'd.state', 'd.scheduled_at'])
-    .select(['d.frozen_signature', 'd.delivery_mode', 'a.capabilities'])
+    .select(['d.frozen_signature', 'd.delivery_mode', 'd.remote_url', 'a.capabilities'])
     .where('d.workspace_id', '=', workspaceId)
     .where('d.post_id', 'in', postIds)
     .orderBy('a.created_at')
@@ -143,6 +149,11 @@ function itemsFor(destination: DestinationRow, shown: Shown): LooseItem[] {
     }));
 }
 
+function linkForCleared(destination: DestinationRow, items: readonly LooseItem[]): string | null {
+  const cleared = items.some(({ media }) => media.some(({ original }) => original === 'cleared'));
+  return cleared ? destination.remote_url : null;
+}
+
 // Media URLs are signed only here, after the cookie lookup found the link live, and die within minutes, so a revoked link stops showing media soon after.
 export async function reviewPosts(
   trx: TenantDb,
@@ -170,14 +181,8 @@ export async function reviewPosts(
       scheduleTz: slot.tz,
       destinations: destinations
         .filter((d) => d.post_id === post.id)
-        .map((d) => ({
-          id: encodePublicId('destination', d.id),
-          channelName: d.display_name,
-          network: d.provider,
-          publishType: d.publish_type,
-          state: d.state,
-          scheduledAt: iso(d.scheduled_at),
-          items: itemsFor(d, {
+        .map((d) => {
+          const own = itemsFor(d, {
             items,
             media,
             signature: signatureOf(d, request),
@@ -186,8 +191,18 @@ export async function reviewPosts(
               deliveryMode: d.delivery_mode,
               capabilities: d.capabilities,
             }),
-          }),
-        })),
+          });
+          return {
+            id: encodePublicId('destination', d.id),
+            channelName: d.display_name,
+            network: d.provider,
+            publishType: d.publish_type,
+            state: d.state,
+            scheduledAt: iso(d.scheduled_at),
+            remoteUrl: linkForCleared(d, own),
+            items: own,
+          };
+        }),
       approval: request?.shown ?? null,
     });
   });

@@ -1,6 +1,7 @@
 import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
 import type { Moment, Resolving } from '../deps.ts';
 
 // atMs has no use beside mediaId, so a cover that was read from a post can be sent back as it is.
@@ -18,12 +19,6 @@ export const CoverInput = z
   );
 
 type CoverBody = z.output<typeof CoverInput>;
-
-interface Coverable {
-  readonly id: string;
-  readonly kind: string;
-  readonly duration_ms: number | null;
-}
 
 interface MediaWithCover {
   readonly mediaId: string;
@@ -58,7 +53,7 @@ async function libraryImage(trx: TenantDb, workspaceId: string, mediaId: string)
       ? undefined
       : await trx
           .selectFrom('media_assets')
-          .select(['id', 'kind', 'state'])
+          .select(['id', 'kind', ...ORIGINAL_COLUMNS])
           .where('workspace_id', '=', workspaceId)
           .where('id', '=', id)
           .where('deleted_at', 'is', null)
@@ -67,10 +62,24 @@ async function libraryImage(trx: TenantDb, workspaceId: string, mediaId: string)
           .executeTakeFirst();
   if (row === undefined) return { code: 'not_found' };
   if (row.kind !== 'image') return { code: 'not_an_image' };
-  return row.state === 'ready' ? { id: row.id } : { code: 'not_ready' };
+  const original = originalOf(row);
+  if (original === null) return { code: 'not_ready' };
+  return original === 'stored' ? { id: row.id } : { code: 'media_cleared' };
 }
 
-async function pictureOf({ trx, stills }: Resolving, video: Coverable, atMs: number) {
+function loadCovered({ trx, workspaceId }: Resolving, id: string) {
+  return trx
+    .selectFrom('media_assets')
+    .select(['id', 'kind', 'duration_ms', ...ORIGINAL_COLUMNS])
+    .where('workspace_id', '=', workspaceId)
+    .where('id', '=', id)
+    .executeTakeFirstOrThrow();
+}
+
+type Covered = Awaited<ReturnType<typeof loadCovered>>;
+
+async function pictureOf({ trx, stills }: Resolving, video: Covered, atMs: number) {
+  if (originalOf(video) === 'cleared') return { code: 'media_cleared' };
   if (video.duration_ms === null || atMs > video.duration_ms) return { code: 'after_the_end' };
   if (stills === undefined) return { code: 'moment_not_supported_here' };
   const id = await stills.save(trx, { videoId: video.id, atMs });
@@ -80,11 +89,12 @@ async function pictureOf({ trx, stills }: Resolving, video: Coverable, atMs: num
 export async function resolveCover(
   resolving: Resolving,
   cover: CoverBody,
-  video: Coverable,
+  videoId: string,
   path: string,
 ): Promise<string | null> {
   if (cover == null) return null;
   const { trx, workspaceId, details } = resolving;
+  const video = await loadCovered(resolving, videoId);
   if (video.kind !== 'video') {
     details.push({ path, code: 'cover_needs_video' });
     return null;

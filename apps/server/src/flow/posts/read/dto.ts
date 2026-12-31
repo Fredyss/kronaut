@@ -3,6 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { hidesGroups } from '../../../base/http/grant-scopes.ts';
 import { iso, plainLocal } from '../../../base/http/time.ts';
+import { OriginalSchema } from '../../../records/original-availability/original.ts';
 import { loadPostTags, PostTagSchema, tagFields } from '../../../steps/tags/read.ts';
 import { loadApproval, PostApprovalSchema } from './approval-read.ts';
 import { PostAskSchema } from './asked.ts';
@@ -111,6 +112,7 @@ export const ThumbnailSchema = z.object({
   kind: z.enum(['image', 'video']),
   url: z.url(),
   durationMs: z.number().int().nonnegative().nullable(),
+  original: OriginalSchema,
 });
 
 export const PostSummarySchema = PostSchema.pick({

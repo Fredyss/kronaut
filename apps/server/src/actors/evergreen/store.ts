@@ -3,11 +3,14 @@ import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { auditActor } from '../../access/audit/write.ts';
+import { destinationRows } from '../../access/post-access/locks.ts';
 import { postUnits } from '../../access/post-access/units.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { NarrowedResource } from '../../base/http/read-scope.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { ownerColumns } from '../../flow/posts/owner/owner.ts';
+import { clearedMedia, holdPostOriginals, loadContent } from '../../flow/posts/schedule/content.ts';
+import { preflightFailed } from '../../flow/posts/schedule/preflight.ts';
 
 export const RECENT = 10;
 
@@ -83,8 +86,17 @@ async function audit(trx: TenantDb, ctx: RequestContext, target: EvergreenTarget
     .execute();
 }
 
+async function refuseCleared(trx: TenantDb, target: EvergreenTarget): Promise<void> {
+  await holdPostOriginals(trx, target);
+  const rows = await destinationRows(trx, target.workspaceId, target.postId).execute();
+  const using = rows.map((row, index) => ({ index, variantId: row.variant_id }));
+  const details = clearedMedia(await loadContent(trx, target), using);
+  if (details.length > 0) throw preflightFailed(details);
+}
+
 export async function markEvergreen(trx: TenantDb, ctx: RequestContext, target: EvergreenTarget) {
   const { workspaceId, postId } = target;
+  await refuseCleared(trx, target);
   const owner = { owner_user_id: null, owner_grant_id: null, ...ownerColumns(ctx.principal) };
   const changed = await trx
     .insertInto('evergreen_posts')

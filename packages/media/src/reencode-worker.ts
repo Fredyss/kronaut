@@ -9,10 +9,23 @@ import {
 
 const PIXEL_LIMIT_RE = /exceeds pixel limit/i;
 
-function encode(pipeline: Sharp, format: ReencodeFormat): Sharp {
-  if (format === 'jpeg') return pipeline.jpeg({ quality: 90 });
-  if (format === 'png') return pipeline.png();
-  return pipeline.webp({ quality: 90 });
+// The later ones are for an image that a new encoding makes larger than it may be.
+const QUALITIES = [90, 75, 50] as const;
+const SAME_PALETTE = { palette: true, quality: 100, dither: 0 } as const;
+const FILTERED = { adaptiveFiltering: true } as const;
+
+async function* encodings(pipeline: Sharp, format: ReencodeFormat): AsyncGenerator<Sharp> {
+  if (format === 'png') {
+    yield pipeline.clone().png();
+    const { isPalette } = await pipeline.metadata();
+    yield pipeline.clone().png(isPalette ? SAME_PALETTE : FILTERED);
+    return;
+  }
+  for (const quality of QUALITIES) {
+    yield format === 'jpeg'
+      ? pipeline.clone().jpeg({ quality })
+      : pipeline.clone().webp({ quality });
+  }
 }
 
 async function run(job: ReencodeJob): Promise<ReencodeReply> {
@@ -24,13 +37,17 @@ async function run(job: ReencodeJob): Promise<ReencodeReply> {
     })
       .rotate()
       .toColorspace('srgb');
-    const { data, info } = await encode(pipeline, job.format).toBuffer({ resolveWithObject: true });
-    return {
-      ok: true,
-      bytes: new Uint8Array(data),
-      width: info.width,
-      height: info.pageHeight ?? info.height,
-    };
+    for await (const encoding of encodings(pipeline, job.format)) {
+      const { data, info } = await encoding.toBuffer({ resolveWithObject: true });
+      if (data.byteLength > job.maxBytes) continue;
+      return {
+        ok: true,
+        bytes: new Uint8Array(data),
+        width: info.width,
+        height: info.pageHeight ?? info.height,
+      };
+    }
+    return { ok: false, kind: 'too_large', message: `no encoding fits ${job.maxBytes} bytes` };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return {

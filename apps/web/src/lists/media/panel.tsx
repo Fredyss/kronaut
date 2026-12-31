@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as mediaText } from '../../i18n/media.ts';
+import { DownloadButton } from '../../records/media/download-button.tsx';
 import type { LibraryAsset } from '../../records/media/library.ts';
 import { kindLabel } from './format.ts';
 import { AiLabel, AltTextForm, Details, Usage } from './panel-sections.tsx';
@@ -79,14 +80,16 @@ function useDialogFocus(panel: RefObject<HTMLDivElement | null>, onClose: () => 
   }, [onClose]);
 }
 
-interface UseImageProps extends Pick<PanelProps, 'asset' | 'canDraft' | 'onMakeAgain'> {
+interface UseAssetProps
+  extends Pick<PanelProps, 'workspaceId' | 'asset' | 'canDraft' | 'onMakeAgain'> {
   readonly altUnsaved: boolean;
 }
 
-function UseImage({ asset, canDraft, onMakeAgain, altUnsaved }: UseImageProps) {
+function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: UseAssetProps) {
   const hintId = useId();
-  const usable = canDraft && asset.kind === 'image' && asset.state === 'ready';
-  if (!usable && onMakeAgain === null) return null;
+  if (asset.original === 'cleared') return <p className="text-sm">{m.video_cleared()}</p>;
+  if (asset.original !== 'stored' && onMakeAgain === null) return null;
+  const usable = canDraft && asset.kind === 'image' && asset.original === 'stored';
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
@@ -106,6 +109,7 @@ function UseImage({ asset, canDraft, onMakeAgain, altUnsaved }: UseImageProps) {
             {mediaText.media_brand_again()}
           </Button>
         )}
+        <DownloadButton workspaceId={workspaceId} asset={asset} />
       </div>
       {usable && altUnsaved ? (
         <p id={hintId} className="text-muted-foreground text-xs">
@@ -146,7 +150,8 @@ export function AssetPanel({ workspaceId, asset, canDraft, onMakeAgain, onClose 
         <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
           <Preview asset={asset} iconClassName="size-12" alt={asset.altText ?? ''} whole />
         </div>
-        <UseImage
+        <UseAsset
+          workspaceId={workspaceId}
           asset={asset}
           canDraft={canDraft}
           onMakeAgain={onMakeAgain}

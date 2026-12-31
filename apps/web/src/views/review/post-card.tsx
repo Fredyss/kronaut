@@ -6,6 +6,7 @@ import { minutesText } from '../../base/locale/minutes.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m } from '../../i18n/review.ts';
 import { docParagraphs } from '../../records/posts/doc.ts';
+import { NetworkLink } from '../../records/posts/network-link.tsx';
 import { Comments } from './comments.tsx';
 import { Decision } from './decision.tsx';
 import { MediaList } from './media-list.tsx';
@@ -60,6 +61,11 @@ export function DestinationView({ destination, outsideApproval }: DestinationPro
         <span>{destination.channelName}</span>
         <span className="font-normal text-muted-foreground">{network.name()}</span>
       </h3>
+      <NetworkLink
+        provider={destination.network}
+        url={destination.remoteUrl}
+        className="self-start text-sm underline underline-offset-4"
+      />
       {outsideApproval ? (
         <p className="text-muted-foreground text-sm">{m.review_outside_approval()}</p>
       ) : null}

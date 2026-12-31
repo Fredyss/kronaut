@@ -151,15 +151,19 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Text_PlaceholderInputs */
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
+/** @typedef {{}} Compose_Video_AgainInputs */
 /** @typedef {{}} Compose_Video_Ai_HintInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
 /** @typedef {{}} Compose_Video_Alt_LabelInputs */
+/** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
+/** @typedef {{}} Compose_Video_ClearedInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
+/** @typedef {{}} Compose_Video_OtherInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_PreviewInputs */
 /** @typedef {{}} Compose_Video_ProcessingInputs */
 /** @typedef {{}} Compose_Video_ProgressInputs */
@@ -2448,6 +2452,21 @@ export const compose_use_default = /** @type {((inputs?: Compose_Use_DefaultInpu
 /**
 * | output |
 * | --- |
+* | "Add the video again" |
+*
+* @param {Compose_Video_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_again = /** @type {((inputs?: Compose_Video_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_again(inputs)
+	if (locale === "cs") return __cs.compose_video_again(inputs)
+	return __en.compose_video_again(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Instagram, Facebook, TikTok and YouTube mark it as made with AI. The other networks have no such label." |
 *
 * @param {Compose_Video_Ai_HintInputs} inputs
@@ -2478,7 +2497,7 @@ export const compose_video_ai_label = /** @type {((inputs?: Compose_Video_Ai_Lab
 /**
 * | output |
 * | --- |
-* | "This video is marked as AI-generated in this workspace, and the label can't be removed." |
+* | "This video is marked as AI-generated in the whole workspace. You can remove the label in the media library, unless an API key or agent set it." |
 *
 * @param {Compose_Video_Ai_MarkedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -2524,6 +2543,21 @@ export const compose_video_alt_label = /** @type {((inputs?: Compose_Video_Alt_L
 /**
 * | output |
 * | --- |
+* | "This is the same file, so the video is back in every post that uses it." |
+*
+* @param {Compose_Video_BackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_back = /** @type {((inputs?: Compose_Video_BackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_BackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_back(inputs)
+	if (locale === "cs") return __cs.compose_video_back(inputs)
+	return __en.compose_video_back(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "{name}: only MP4, QuickTime and WebM videos can be added." |
 *
 * @param {Compose_Video_Bad_TypeInputs} inputs
@@ -2535,6 +2569,21 @@ export const compose_video_bad_type = /** @type {((inputs: Compose_Video_Bad_Typ
 	if (locale === "sk") return __sk.compose_video_bad_type(inputs)
 	if (locale === "cs") return __cs.compose_video_bad_type(inputs)
 	return __en.compose_video_bad_type(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The file of this video was deleted after publishing. You can save the draft as it is. To publish it, add the video again." |
+*
+* @param {Compose_Video_ClearedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_cleared = /** @type {((inputs?: Compose_Video_ClearedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_ClearedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_cleared(inputs)
+	if (locale === "cs") return __cs.compose_video_cleared(inputs)
+	return __en.compose_video_cleared(inputs)
 });
 /**
 * | output |
@@ -2580,6 +2629,21 @@ export const compose_video_limit = /** @type {((inputs?: Compose_Video_LimitInpu
 	if (locale === "sk") return __sk.compose_video_limit(inputs)
 	if (locale === "cs") return __cs.compose_video_limit(inputs)
 	return __en.compose_video_limit(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This isn't the same file, so it was added as a new video. This post uses it now. In other posts you have to add it yourself." |
+*
+* @param {Compose_Video_OtherInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_other = /** @type {((inputs?: Compose_Video_OtherInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_OtherInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_other(inputs)
+	if (locale === "cs") return __cs.compose_video_other(inputs)
+	return __en.compose_video_other(inputs)
 });
 /**
 * | output |

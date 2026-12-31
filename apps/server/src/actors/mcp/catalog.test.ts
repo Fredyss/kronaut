@@ -32,6 +32,7 @@ const MATRIX = [
   ['list_media', 'media.list', 'media:read', 'none'],
   ['get_channel_metrics', 'analytics.channel_metrics', 'analytics:read', 'none'],
   ['make_brand_image', 'brand_images.make', 'media:write', 'required'],
+  ['get_analytics_summary', 'analytics.summary', 'analytics:read', 'none'],
 ];
 
 const ADR_0030 = [
@@ -58,7 +59,8 @@ const ADR_0086 = [
   'get_channel_metrics',
 ];
 const ADR_0105 = ['make_brand_image'];
-const FROZEN = [...ADR_0030, ...ADR_0086, ...ADR_0105];
+const ADR_0128 = ['get_analytics_summary'];
+const FROZEN = [...ADR_0030, ...ADR_0086, ...ADR_0105, ...ADR_0128];
 const STARRED = [
   'draft_campaign',
   'update_draft',
@@ -71,7 +73,7 @@ const STARRED = [
 ];
 
 describe('mcp tool catalog', () => {
-  it('has exactly the frozen tool names (ADR-0030, ADR-0086, then ADR-0105)', () => {
+  it('has exactly the frozen tool names (ADR-0030, ADR-0086, ADR-0105, then ADR-0128)', () => {
     expect(TOOL_DEFINITIONS.map((tool) => tool.name)).toEqual(FROZEN);
   });
 

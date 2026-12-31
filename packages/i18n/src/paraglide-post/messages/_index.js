@@ -85,6 +85,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Media_AltInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Media_Download_NamedInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Media_FileInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Media_ImageInputs */
 /** @typedef {{}} Media_No_AltInputs */
@@ -1387,6 +1388,21 @@ export const media_alt = /** @type {((inputs: Media_AltInputs, options?: { local
 	if (locale === "sk") return __sk.media_alt(inputs)
 	if (locale === "cs") return __cs.media_alt(inputs)
 	return __en.media_alt(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Download: {name}" |
+*
+* @param {Media_Download_NamedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_download_named = /** @type {((inputs: Media_Download_NamedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Download_NamedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_download_named(inputs)
+	if (locale === "cs") return __cs.media_download_named(inputs)
+	return __en.media_download_named(inputs)
 });
 /**
 * | output |

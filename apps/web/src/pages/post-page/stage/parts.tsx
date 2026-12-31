@@ -34,12 +34,17 @@ export function itemLabel({ role, position }: Item): string | null {
 }
 
 interface PartsProps {
+  readonly workspaceId: string;
   readonly items: readonly Item[];
   readonly assets: Assets;
   readonly loading: boolean;
 }
 
-function Body({ item, assets, loading }: Omit<PartsProps, 'items'> & { readonly item: Item }) {
+interface BodyProps extends Omit<PartsProps, 'items'> {
+  readonly item: Item;
+}
+
+function Body({ workspaceId, item, assets, loading }: BodyProps) {
   return (
     <>
       <ItemText doc={item.doc} className="text-sm" />
@@ -48,16 +53,16 @@ function Body({ item, assets, loading }: Omit<PartsProps, 'items'> & { readonly 
           <Pieces item={item} assets={assets} loading={loading} />
         </div>
       )}
-      <MediaFacts item={item} assets={assets} loading={loading} />
+      <MediaFacts workspaceId={workspaceId} item={item} assets={assets} loading={loading} />
     </>
   );
 }
 
-export function Parts({ items, assets, loading }: PartsProps) {
+export function Parts({ workspaceId, items, assets, loading }: PartsProps) {
   const { locale } = useLocale();
   return items.map((item) => {
     const label = itemLabel(item);
-    const body = <Body item={item} assets={assets} loading={loading} />;
+    const body = <Body workspaceId={workspaceId} item={item} assets={assets} loading={loading} />;
     if (label === null) {
       return (
         <div key={item.position} className="flex flex-col gap-2">

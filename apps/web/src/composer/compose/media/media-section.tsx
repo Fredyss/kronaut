@@ -131,6 +131,7 @@ export function MediaSection(props: MediaSectionProps) {
           video={video}
           name={name}
           disabled={pending}
+          onAdd={() => document.getElementById(fileId)?.click()}
           onRemove={() => removed(video.remove)}
         />
       )}
