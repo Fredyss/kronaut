@@ -28,24 +28,6 @@
   "rest_cancel_title": "Zrušit to, co se ještě neodeslalo?",
   "rest_cancel_body": "Zveřejněný příspěvek zůstane. Odpovědi a první komentář, které ještě nevyšly, se už neodešlou.",
   "rest_cancel_keep": "Ponechat",
-  "cover_result_title": "Úvodní obrázek",
-  "cover_result_waiting": "Kronaut nastaví úvodní obrázek, až bude video připravené. Zkouší to do {when}.",
-  "cover_result_stopping": "Kronaut skončí po pokusu, který právě probíhá.",
-  "cover_result_set": "Úvodní obrázek je nastavený.",
-  "cover_result_not_set": "Úvodní obrázek není nastavený.",
-  "cover_result_unclear": "Úvodní obrázek možná chybí. Podívejte se na video.",
-  "cover_result_stopped": "Kronaut už úvodní obrázek nenastavuje.",
-  "cover_result_stopped_unclear": "Kronaut už úvodní obrázek nenastavuje. Jedna odpověď byla nejasná, takže už může být nastavený.",
-  "cover_result_waits_processing": "Poslední pokus: síť video ještě zpracovává.",
-  "cover_result_waits_network": "Poslední pokus: síť obrázek nepřevzala.",
-  "cover_result_waits_quota": "Poslední pokus: limit sítě je vyčerpaný.",
-  "cover_result_waits_unclear": "Poslední pokus: odpověď byla nejasná, proto Kronaut pošle stejný obrázek znovu.",
-  "cover_result_waits_channel": "Poslední pokus: kanál je potřeba znovu připojit.",
-  "cover_result_waits_app": "Poslední pokus: aplikace sítě nefunguje. Může ji zkontrolovat správce.",
-  "cover_result_stop": "Přestat nastavovat úvodní obrázek",
-  "cover_result_stop_title": "Přestat nastavovat úvodní obrázek?",
-  "cover_result_stop_body": "Udělejte to, když jste obrázek v síti nastavili sami, aby ho Kronaut nepřepsal. Video zůstane zveřejněné. Znovu to spustit nejde.",
-  "cover_result_stop_keep": "Zkoušet dál",
   "channel_cancel": "Zrušit tento kanál",
   "channel_cancel_title": "Zrušit tento kanál?",
   "channel_cancel_body": "Na tomto kanálu příspěvek nevyjde. Ostatní kanály zůstanou, jak jsou.",
@@ -157,25 +139,6 @@
     }
   ],
   "short_link_clicks_unread": "Kliknutí se ještě nenačetla",
-  "post_short_links_title": "Zkrácené odkazy",
-  "post_short_link_pending": "Zkrátí se při zveřejnění",
-  "post_short_link_failed": [
-    {
-      "declarations": ["input kind"],
-      "selectors": ["kind"],
-      "match": {
-        "kind=unauthorized": "Odkaz se nezkrátil: zkracovač odmítl klíč API.",
-        "kind=refused": "Odkaz se nezkrátil: zkracovač ho odmítl.",
-        "kind=rate_limited": "Odkaz se nezkrátil: zkracovač dostal příliš mnoho požadavků.",
-        "kind=unavailable": "Odkaz se nezkrátil: zkracovač nebyl dostupný.",
-        "kind=timed_out": "Odkaz se nezkrátil: zkracovač neodpověděl včas.",
-        "kind=url_blocked": "Odkaz se nezkrátil: adresa zkracovače není povolená.",
-        "kind=conflict": "Odkaz se nezkrátil: zkracovač už má pod tímto označením jiný odkaz.",
-        "kind=invalid_response": "Odkaz se nezkrátil: odpovědi zkracovače se nedalo porozumět.",
-        "kind=*": "Odkaz se nezkrátil."
-      }
-    }
-  ],
   "series_next": "Další: {when} ({tz})",
   "series_stop": "Zastavit sérii",
   "series_stop_body": "Zastavit tuto sérii? Již vytvořené příspěvky zůstanou, jak jsou.",
@@ -205,5 +168,42 @@
   ],
   "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.",
   "evergreen_copies": "Poslední kopie",
-  "evergreen_copy": "{channel}, {when}"
+  "evergreen_copy": "{channel}, {when}",
+  "cover_result_title": "Úvodní obrázek",
+  "cover_result_waiting": "Kronaut nastaví úvodní obrázek, až bude video připravené. Zkouší to do {when}.",
+  "cover_result_stopping": "Kronaut skončí po pokusu, který právě probíhá.",
+  "cover_result_set": "Úvodní obrázek je nastavený.",
+  "cover_result_not_set": "Úvodní obrázek není nastavený.",
+  "cover_result_unclear": "Úvodní obrázek možná chybí. Podívejte se na video.",
+  "cover_result_stopped": "Kronaut už úvodní obrázek nenastavuje.",
+  "cover_result_stopped_unclear": "Kronaut už úvodní obrázek nenastavuje. Jedna odpověď byla nejasná, takže už může být nastavený.",
+  "cover_result_waits_processing": "Poslední pokus: síť video ještě zpracovává.",
+  "cover_result_waits_network": "Poslední pokus: síť obrázek nepřevzala.",
+  "cover_result_waits_quota": "Poslední pokus: limit sítě je vyčerpaný.",
+  "cover_result_waits_unclear": "Poslední pokus: odpověď byla nejasná, proto Kronaut pošle stejný obrázek znovu.",
+  "cover_result_waits_channel": "Poslední pokus: kanál je potřeba znovu připojit.",
+  "cover_result_waits_app": "Poslední pokus: aplikace sítě nefunguje. Může ji zkontrolovat správce.",
+  "cover_result_stop": "Přestat nastavovat úvodní obrázek",
+  "cover_result_stop_title": "Přestat nastavovat úvodní obrázek?",
+  "cover_result_stop_body": "Udělejte to, když jste obrázek v síti nastavili sami, aby ho Kronaut nepřepsal. Video zůstane zveřejněné. Znovu to spustit nejde.",
+  "cover_result_stop_keep": "Zkoušet dál",
+  "post_short_links_title": "Zkrácené odkazy",
+  "post_short_link_pending": "Zkrátí se při zveřejnění",
+  "post_short_link_failed": [
+    {
+      "declarations": ["input kind"],
+      "selectors": ["kind"],
+      "match": {
+        "kind=unauthorized": "Odkaz se nezkrátil: zkracovač odmítl klíč API.",
+        "kind=refused": "Odkaz se nezkrátil: zkracovač ho odmítl.",
+        "kind=rate_limited": "Odkaz se nezkrátil: zkracovač dostal příliš mnoho požadavků.",
+        "kind=unavailable": "Odkaz se nezkrátil: zkracovač nebyl dostupný.",
+        "kind=timed_out": "Odkaz se nezkrátil: zkracovač neodpověděl včas.",
+        "kind=url_blocked": "Odkaz se nezkrátil: adresa zkracovače není povolená.",
+        "kind=conflict": "Odkaz se nezkrátil: zkracovač už má pod tímto označením jiný odkaz.",
+        "kind=invalid_response": "Odkaz se nezkrátil: odpovědi zkracovače se nedalo porozumět.",
+        "kind=*": "Odkaz se nezkrátil."
+      }
+    }
+  ]
 }

@@ -6,13 +6,6 @@ import { providerUi } from '../../base/providers/ui.ts';
 import { m as channelsText } from '../../i18n/channels.ts';
 import { type Channel, channelMetricsQuery } from './queries.ts';
 
-const DAY_MS = 86_400_000;
-const CHANGE_DAYS = 30;
-
-function utcDay(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
 function Count({ value }: { readonly value: number | null }) {
   const number = useNumberFormat();
   if (value !== null) return channelsText.channels_followers({ value: number(value) });
@@ -67,12 +60,7 @@ function FollowerCount({ workspaceId, channel }: FollowersProps) {
   const client = useApiClient();
   const signed = useSignedFormat();
   const enabled = channel.status === 'active' && providerUi(channel.provider).followers === true;
-  const today = Date.now();
-  const range = { from: utcDay(today - (CHANGE_DAYS - 1) * DAY_MS), to: utcDay(today) };
-  const series = useQuery({
-    ...channelMetricsQuery(client, workspaceId, channel.id, range),
-    enabled,
-  });
+  const series = useQuery({ ...channelMetricsQuery(client, workspaceId, channel.id), enabled });
   const data = enabled ? series.data : undefined;
   const latest = data?.followers.at(-1) ?? data?.before;
   if (latest === undefined || latest === null) return null;

@@ -28,24 +28,6 @@
   "rest_cancel_title": "Cancel what is still to be sent?",
   "rest_cancel_body": "The live post stays. Replies and the first comment that haven't gone out yet won't be sent.",
   "rest_cancel_keep": "Keep it",
-  "cover_result_title": "Cover",
-  "cover_result_waiting": "Kronaut sets the cover once the video is ready. It tries until {when}.",
-  "cover_result_stopping": "Kronaut stops after the try that is under way.",
-  "cover_result_set": "The cover is set.",
-  "cover_result_not_set": "The cover isn't set.",
-  "cover_result_unclear": "The cover may be missing. Please look at the video.",
-  "cover_result_stopped": "Kronaut no longer sets the cover.",
-  "cover_result_stopped_unclear": "Kronaut no longer sets the cover. One answer was unclear, so it may be set already.",
-  "cover_result_waits_processing": "Last try: the network is still processing the video.",
-  "cover_result_waits_network": "Last try: the network couldn't take the picture.",
-  "cover_result_waits_quota": "Last try: the network's limit was used up.",
-  "cover_result_waits_unclear": "Last try: the answer was unclear, so Kronaut sends the same picture again.",
-  "cover_result_waits_channel": "Last try: the channel needs to be connected again.",
-  "cover_result_waits_app": "Last try: the network app isn't working. An administrator can check it.",
-  "cover_result_stop": "Stop setting the cover",
-  "cover_result_stop_title": "Stop setting the cover?",
-  "cover_result_stop_body": "Do this when you have set a picture on the network yourself, so that Kronaut doesn't replace it. The video stays live. You can't start it again.",
-  "cover_result_stop_keep": "Keep trying",
   "channel_cancel": "Cancel this channel",
   "channel_cancel_title": "Cancel this channel?",
   "channel_cancel_body": "The post won't go out on this channel. Other channels stay as they are.",
@@ -151,25 +133,6 @@
     }
   ],
   "short_link_clicks_unread": "Clicks not counted yet",
-  "post_short_links_title": "Short links",
-  "post_short_link_pending": "Will be shortened when published",
-  "post_short_link_failed": [
-    {
-      "declarations": ["input kind"],
-      "selectors": ["kind"],
-      "match": {
-        "kind=unauthorized": "Not shortened: the shortener refused the API key.",
-        "kind=refused": "Not shortened: the shortener refused this link.",
-        "kind=rate_limited": "Not shortened: the shortener got too many requests.",
-        "kind=unavailable": "Not shortened: the shortener couldn't be reached.",
-        "kind=timed_out": "Not shortened: the shortener took too long to answer.",
-        "kind=url_blocked": "Not shortened: the shortener's address isn't allowed.",
-        "kind=conflict": "Not shortened: the shortener already has a different link under this ID.",
-        "kind=invalid_response": "Not shortened: the shortener's answer couldn't be read.",
-        "kind=*": "Not shortened."
-      }
-    }
-  ],
   "series_next": "Next: {when} ({tz})",
   "series_stop": "Stop series",
   "series_stop_body": "Stop this series? Posts already created stay as they are.",
@@ -199,5 +162,42 @@
   ],
   "evergreen_media_cleared": "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.",
   "evergreen_copies": "Recent copies",
-  "evergreen_copy": "{channel}, {when}"
+  "evergreen_copy": "{channel}, {when}",
+  "cover_result_title": "Cover",
+  "cover_result_waiting": "Kronaut sets the cover once the video is ready. It tries until {when}.",
+  "cover_result_stopping": "Kronaut stops after the try that is under way.",
+  "cover_result_set": "The cover is set.",
+  "cover_result_not_set": "The cover isn't set.",
+  "cover_result_unclear": "The cover may be missing. Please look at the video.",
+  "cover_result_stopped": "Kronaut no longer sets the cover.",
+  "cover_result_stopped_unclear": "Kronaut no longer sets the cover. One answer was unclear, so it may be set already.",
+  "cover_result_waits_processing": "Last try: the network is still processing the video.",
+  "cover_result_waits_network": "Last try: the network couldn't take the picture.",
+  "cover_result_waits_quota": "Last try: the network's limit was used up.",
+  "cover_result_waits_unclear": "Last try: the answer was unclear, so Kronaut sends the same picture again.",
+  "cover_result_waits_channel": "Last try: the channel needs to be connected again.",
+  "cover_result_waits_app": "Last try: the network app isn't working. An administrator can check it.",
+  "cover_result_stop": "Stop setting the cover",
+  "cover_result_stop_title": "Stop setting the cover?",
+  "cover_result_stop_body": "Do this when you have set a picture on the network yourself, so that Kronaut doesn't replace it. The video stays live. You can't start it again.",
+  "cover_result_stop_keep": "Keep trying",
+  "post_short_links_title": "Short links",
+  "post_short_link_pending": "Will be shortened when published",
+  "post_short_link_failed": [
+    {
+      "declarations": ["input kind"],
+      "selectors": ["kind"],
+      "match": {
+        "kind=unauthorized": "Not shortened: the shortener refused the API key.",
+        "kind=refused": "Not shortened: the shortener refused this link.",
+        "kind=rate_limited": "Not shortened: the shortener got too many requests.",
+        "kind=unavailable": "Not shortened: the shortener couldn't be reached.",
+        "kind=timed_out": "Not shortened: the shortener took too long to answer.",
+        "kind=url_blocked": "Not shortened: the shortener's address isn't allowed.",
+        "kind=conflict": "Not shortened: the shortener already has a different link under this ID.",
+        "kind=invalid_response": "Not shortened: the shortener's answer couldn't be read.",
+        "kind=*": "Not shortened."
+      }
+    }
+  ]
 }

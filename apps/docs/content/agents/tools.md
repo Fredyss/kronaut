@@ -43,7 +43,7 @@ An agent sees a tool only when its key has the permission. Tools that write take
 |---|---|---|
 | `get_publish_status` | See posts | The state of the post, of each channel, of the approval and of a live video's cover. |
 | `get_post_metrics` | See analytics | A published post's numbers for each channel, with watch time for videos. |
-| `get_channel_metrics` | See analytics | A channel's followers day by day. |
+| `get_channel_metrics` | See analytics | A channel's followers day by day, and its [best times to post](/guides/results#best-times-to-post). |
 
 ## Text from outside is marked
 
