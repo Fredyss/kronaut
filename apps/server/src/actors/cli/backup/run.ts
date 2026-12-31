@@ -12,8 +12,14 @@ import type { ExportDeps } from './export.ts';
 import { requireHeld, takeBackupLock } from './lock.ts';
 import { clearUnfinishedCopies, removeCopiesExcept } from './media-copies.ts';
 import { type MediaCopy, type MediaList, readMediaList } from './media-list.ts';
-import { writeListedArchive } from './nightly.ts';
-import { isPartialArchive, listNameOf, listsNewestFirst, planRotation } from './rotation.ts';
+import { type NightlyOptions, writeListedArchive } from './nightly.ts';
+import {
+  isPartialArchive,
+  listNameOf,
+  listsNewestFirst,
+  madeAt,
+  planRotation,
+} from './rotation.ts';
 import { type BackupStatus, describeError } from './schedule.ts';
 
 const STATUS_FILE = 'last-backup.json';
@@ -94,14 +100,18 @@ async function readList(deps: ExportDeps, path: string): Promise<MediaList | nul
   }
 }
 
-async function knownCopies(deps: ExportDeps, dir: string): Promise<Map<string, MediaCopy>> {
+type Known = Pick<NightlyOptions, 'last' | 'lastRun'>;
+
+async function knownCopies(deps: ExportDeps, dir: string): Promise<Known> {
   const known = new Map<string, MediaCopy>();
+  let lastRun: Temporal.Instant | null = null;
   for (const name of listsNewestFirst(await listBackupNames(dir), deps.now)) {
     const list = await readList(deps, join(dir, name));
     if (list?.recipient !== deps.recipient) continue;
+    lastRun ??= madeAt(name);
     for (const [key, copy] of list.copies) if (!known.has(key)) known.set(key, copy);
   }
-  return known;
+  return { last: known, lastRun };
 }
 
 // The server can't look into an archive, so while one has no readable list, any copy may belong to it.
@@ -175,7 +185,7 @@ async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise
   await clearLeftovers(dir, deps.now, deps.logger);
   const { path } = await writeListedArchive(deps, {
     backupDir: dir,
-    last: await knownCopies(deps, dir),
+    ...(await knownCopies(deps, dir)),
     beforeNaming: requireLock,
     freeBytes: () => (deps.freeBytes ?? freeBytes)(dir),
   });

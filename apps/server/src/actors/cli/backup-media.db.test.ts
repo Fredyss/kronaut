@@ -221,16 +221,44 @@ describe('backups that keep each media file once', () => {
       },
     };
     const refused = await restore(archive, { pg: breaking });
-    await expect(refused.result).rejects.toThrow('copying media failed');
+    await expect(refused.result).rejects.toThrow(
+      /copying media failed: 1 of 2 media files .* add --skip-damaged-media/,
+    );
     await writeFile(path, sealed);
     const { deps, result } = await restore(archive, { pg: breaking, skipDamagedMedia: true });
     expect(await result).toMatchObject({ skippedMedia: 1 });
     expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, good]]));
   });
 
-  it('starts no copy without room for all of them, and needs none when nothing is new', async () => {
+  it('logs which file it could not restore, and why', async () => {
     await live().putUnchecked(KEPT, randomBytes(100));
-    const full = { freeBytes: async () => 1024 ** 3 };
+    const archive = await backUp(0);
+    const logs: unknown[] = [];
+    let target = '';
+    const blocking: typeof pg = {
+      ...pg,
+      restore: async (...args) => {
+        await pg.restore(...args);
+        await writeFile(target, 'a file where the folder belongs');
+      },
+    };
+    const { deps, result } = await restore(archive, {
+      pg: blocking,
+      logger: pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) }),
+    });
+    target = deps.mediaDir;
+    await expect(result).rejects.toThrow('copying media failed');
+    expect(logs).toContainEqual(
+      expect.objectContaining({
+        ...{ level: 50, key: KEPT, msg: 'cannot restore a media file' },
+        error: expect.stringMatching(/^(ENOTDIR|EEXIST)$/),
+      }),
+    );
+  });
+
+  it('starts no copy without room for all of them, and needs none when nothing is new', async () => {
+    await live().putUnchecked(KEPT, randomBytes(5_000_000));
+    const full = { freeBytes: async () => 8_000_000 };
     await expect(runBackup({ ...depsAt(0), ...full }, dir)).rejects.toThrow('not enough free disk');
     expect(await readdir(dir, { recursive: true })).toEqual(['media-copies']);
     await backUp(0);
@@ -340,11 +368,11 @@ describe('backups that keep each media file once', () => {
   });
 
   it('knows its copies also after a wrong clock and after a kill before the archive had its name', async () => {
-    const full = { freeBytes: async () => 1024 ** 3 };
-    await live().putUnchecked(KEPT, randomBytes(100));
+    const full = { freeBytes: async () => 8_000_000 };
+    await live().putUnchecked(KEPT, randomBytes(5_000_000));
     const wrong = await backUp(1500);
     await runBackup({ ...depsAt(0), ...full }, dir);
-    await live().putUnchecked(LATER, randomBytes(100));
+    await live().putUnchecked(LATER, randomBytes(5_000_000));
     const second = await backUp(1);
     await rm(second);
     const copy = await stat(await copyPath(second, LATER));

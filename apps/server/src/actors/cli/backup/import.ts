@@ -14,6 +14,7 @@ import { type CopySource, openCopy, opens } from './media-copies.ts';
 import { type MediaCopy, type MediaList, parseMediaList } from './media-list.ts';
 import { type PgTools, requireMajor } from './pg-tools.ts';
 import { type Entry, loadIdentity, openArchive, requireUnchanged, walkArchive } from './reader.ts';
+import { describeError } from './schedule.ts';
 import {
   checkTarget,
   type ImportTarget,
@@ -122,7 +123,7 @@ async function checkCopies(
   return { source: from, good, damaged, lock };
 }
 
-// False when the copy broke after its check and the operator said to go on without such files.
+// False when the copy broke after its check.
 async function restoreCopy(
   deps: ImportDeps,
   store: MediaStore,
@@ -142,7 +143,7 @@ async function restoreCopy(
     await store.putUnchecked(copy.key, read());
     return true;
   } catch (error) {
-    if (!unreadable || deps.skipDamagedMedia !== true) throw error;
+    if (!unreadable) throw error;
     deps.logger.warn({ key: copy.key, copy: copy.name }, 'a media copy is missing or damaged');
     return false;
   }
@@ -157,6 +158,7 @@ async function restoreArchive(
   const store = createLocalStore(deps.mediaDir);
   let epoch: number | undefined;
   let broken = 0;
+  let current: string | undefined;
   try {
     await walkArchive(archive, decrypter, async (entry, stream) => {
       if (entry.kind === 'dump') {
@@ -165,16 +167,23 @@ async function restoreArchive(
         await deps.pg.restore(deps.migrationUrl, Readable.from(stream), QUARANTINE);
         epoch = await readEpoch(deps.migrationUrl);
       } else if (entry.kind === 'media') {
+        current = entry.key;
         await store.putUnchecked(entry.key, stream as AsyncIterable<Uint8Array>);
       }
     });
     for (const copy of good) {
       await lock.holdOn();
-      if (!(await restoreCopy(deps, store, source, copy))) broken += 1;
+      current = copy.key;
+      if (await restoreCopy(deps, store, source, copy)) continue;
+      broken += 1;
+      if (deps.skipDamagedMedia !== true) {
+        throw new CommandError((m) => m.media_copies_damaged({ count: 1, total: good.length }));
+      }
     }
   } catch (error) {
     if (epoch === undefined) throw error;
     const restored = epoch;
+    deps.logger.error({ key: current, error: describeError(error) }, 'cannot restore a media file');
     const reason: CliText =
       error instanceof CommandError ? error.text : (m) => m.unexpected_error({});
     throw new CommandError((m, locale) =>

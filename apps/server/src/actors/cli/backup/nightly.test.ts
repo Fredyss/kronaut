@@ -48,7 +48,14 @@ async function store(key: string, bytes: Buffer): Promise<void> {
 
 type Last = ReadonlyMap<string, MediaCopy>;
 
-async function night(day: number, last: Last = new Map(), to = recipient, room = true) {
+interface Night {
+  readonly to?: string;
+  readonly room?: boolean;
+  readonly lastRunDay?: number;
+}
+
+async function night(day: number, last: Last = new Map(), options: Night = {}) {
+  const { to = recipient, room = true, lastRunDay = day - 1 } = options;
   const counts: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
   const copies = new Map<string, MediaCopy>();
   const staging = await stageCopies(backupDir);
@@ -58,6 +65,7 @@ async function night(day: number, last: Last = new Map(), to = recipient, room =
     store: createLocalStore(mediaDir),
     hasRoom: async () => room,
     now: START.add({ hours: 24 * day }),
+    lastRun: START.add({ hours: 24 * lastRunDay }),
     logger: pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) }),
   };
   for await (const copy of copyChangedMedia(run, counts)) copies.set(copy.key, copy);
@@ -172,13 +180,28 @@ describe('media copies', () => {
     expect(logs).toHaveLength(1);
   });
 
+  it('finds changed bytes also when backups run on one weekday only', async () => {
+    for (const key of Array.from({ length: 12 }, (_, i) => `${i.toString(16).repeat(64)}.jpg`)) {
+      await store(key, randomBytes(100));
+    }
+    const { copies } = await night(0);
+    for (const copy of copies.values()) {
+      const sealed = await readFile(pathOf(copy));
+      sealed[sealed.length - 1] = (sealed.at(-1) ?? 0) ^ 1;
+      await writeFile(pathOf(copy), sealed);
+    }
+    await night(7, copies, { lastRunDay: 0 });
+    expect(logs).toHaveLength(12);
+    for (const copy of copies.values()) expect(await opens(sourceFor(identity), copy)).toBe(true);
+  });
+
   it('keeps the entry of the last list when there is no room to copy a file anew', async () => {
     const bytes = randomBytes(500);
     await store(KEY, bytes);
     const { copies } = await night(0);
     await store(OTHER, randomBytes(10));
     await rm(pathOf(only(copies)));
-    const full = await night(1, copies, recipient, false);
+    const full = await night(1, copies, { room: false });
     expect(full.copies).toEqual(copies);
     expect(full.counts).toEqual({ files: 1, bytes: 500, skipped: 1 });
     expect(logs.map((log) => log.level)).toEqual([50, 50]);
@@ -204,7 +227,7 @@ describe('media copies', () => {
     const first = await night(0);
     const newIdentity = await generateIdentity();
     const newRecipient = await identityToRecipient(newIdentity);
-    const second = await night(1, new Map(), newRecipient);
+    const second = await night(1, new Map(), { to: newRecipient });
     expect(await opens(sourceFor(newIdentity, newRecipient), only(second.copies))).toBe(true);
     expect(await content(only(first.copies))).toEqual(bytes);
   });

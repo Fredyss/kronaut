@@ -38,13 +38,20 @@ export interface MediaRun extends CopyTarget {
   readonly now: Temporal.Instant;
   readonly logger: Logger;
   readonly last: ReadonlyMap<string, MediaCopy>;
+  readonly lastRun: Temporal.Instant | null;
   readonly hasRoom: HasRoom;
 }
 
+const dayOf = (at: Temporal.Instant): number => Math.floor(at.epochMilliseconds / DAY_MS);
+
 // Each copy is read in full once a week, a seventh of them each night.
-function readTonight(name: string, now: Temporal.Instant): boolean {
-  const day = Math.floor(now.epochMilliseconds / DAY_MS);
-  return Number.parseInt(name.slice(0, 8), 16) % READ_EVERY_DAYS === day % READ_EVERY_DAYS;
+// After days without a run, their turns come too. A last run in the future says nothing, so then all are read.
+function readTonight(name: string, { now, lastRun }: MediaRun): boolean {
+  const today = dayOf(now);
+  const passed = lastRun === null ? READ_EVERY_DAYS : today - dayOf(lastRun);
+  const turns = passed < 0 ? READ_EVERY_DAYS : Math.max(1, passed);
+  const turn = Number.parseInt(name.slice(0, 8), 16) % READ_EVERY_DAYS;
+  return (today - turn) % READ_EVERY_DAYS < turns;
 }
 
 async function holdsSameBytes(run: MediaRun, last: MediaCopy, live: FileState): Promise<boolean> {
@@ -59,7 +66,7 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
   if (live === null) return null;
   const last = run.last.get(key);
   const same = last !== undefined && (await holdsSameBytes(run, last, live));
-  if (same && (await isIntact(run.backupDir, last, readTonight(last.name, run.now)))) {
+  if (same && (await isIntact(run.backupDir, last, readTonight(last.name, run)))) {
     return { ...last, mtimeMs: live.mtimeMs };
   }
   if (!(await run.hasRoom(key, live.bytes))) {
@@ -100,6 +107,7 @@ export async function* copyChangedMedia(
 export interface NightlyOptions {
   readonly backupDir: string;
   readonly last: ReadonlyMap<string, MediaCopy>;
+  readonly lastRun: Temporal.Instant | null;
   readonly beforeNaming: () => Promise<void>;
   readonly freeBytes: () => Promise<number>;
 }
@@ -109,7 +117,7 @@ export async function writeListedArchive(
   options: NightlyOptions,
 ): Promise<ExportResult> {
   const { recipient, mediaDir, now, logger } = deps;
-  const { backupDir, last } = options;
+  const { backupDir, last, lastRun } = options;
   const encrypter = backupEncrypter(recipient);
   const name = archiveName(now);
 
@@ -130,6 +138,7 @@ export async function writeListedArchive(
         now,
         logger,
         last,
+        lastRun,
         hasRoom,
       },
       store: createLocalStore(mediaDir),

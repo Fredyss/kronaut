@@ -6,7 +6,7 @@ import { isIntact } from './media-copies.ts';
 import type { MediaCopy } from './media-list.ts';
 
 // The database often shares this disk and stops when it is full.
-const SPARE_BYTES = 1024 ** 3;
+const MAX_SPARE_BYTES = 1024 ** 3;
 // A line has about 290: three hashes, the names of its fields, sizes and a date.
 const LIST_LINE_BYTES = 400;
 
@@ -46,14 +46,18 @@ async function planCopies({ backupDir, mediaDir, last }: RoomNeeds): Promise<Pla
   return { files: keys.length, copies };
 }
 
+// As much again as the copies take, so one small photo never costs a server low on space the backup of its database.
+function withSpare(bytes: number): number {
+  return bytes + Math.min(bytes, MAX_SPARE_BYTES);
+}
+
 export async function requireRoom(needs: RoomNeeds, free: () => Promise<number>): Promise<HasRoom> {
   const { files, copies } = await planCopies(needs);
   // The list is written twice, beside the archive and inside it.
   const archive = needs.dumpBytes + 2 * files * LIST_LINE_BYTES;
   let open = 0;
   for (const bytes of copies.values()) open += bytes;
-  // Without new files only the archive has to fit, so a server low on space still gets its backup.
-  const needed = archive + (copies.size === 0 ? 0 : open + SPARE_BYTES);
+  const needed = archive + withSpare(open);
   const available = await free();
   if (available < needed) {
     throw new CommandError((m, locale) =>
@@ -65,7 +69,7 @@ export async function requireRoom(needs: RoomNeeds, free: () => Promise<number>)
   }
   return async (key, bytes) => {
     const planned = copies.get(key);
-    if (planned === undefined) return (await free()) >= archive + open + bytes + SPARE_BYTES;
+    if (planned === undefined) return (await free()) >= archive + withSpare(open + bytes);
     copies.delete(key);
     open -= planned;
     return true;

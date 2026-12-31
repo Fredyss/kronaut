@@ -69,6 +69,11 @@ export function listsNewestFirst(names: readonly string[], now: Temporal.Instant
   );
 }
 
+export function madeAt(list: string): Temporal.Instant | null {
+  const archive = archiveOfList(list);
+  return archive === null ? null : parseArchiveName(archive);
+}
+
 function listsWithout(names: readonly string[], kept: ReadonlySet<string>): string[] {
   return names.filter((name) => {
     const archive = archiveOfList(name);
