@@ -1,13 +1,13 @@
 import type { AnalyticsInput, AnalyticsResult, BaseContext, PostMetrics } from '@kronaut/core';
 import * as z from 'zod';
-import { countOf, eachPost } from '../_kit/analytics.ts';
+import { countOf, eachPost, type ReadAgain } from '../_kit/analytics.ts';
 import { permanent } from '../_kit/failure.ts';
 import { extraInsights, type InsightNames, insights } from '../_kit/meta-insights.ts';
 import { graphCall } from './graph.ts';
 import { INSIGHTS_SCOPE } from './manifest.ts';
 import { GRAPH_VERSION } from './oauth.ts';
 import { postId } from './publish.ts';
-import { type PageAuth, pageOf, readUrl } from './publish-input.ts';
+import { pageOf, readUrl } from './publish-input.ts';
 import type { FacebookCredentials } from './runtime.ts';
 
 const FIELDS =
@@ -37,9 +37,9 @@ function postMetrics(post: z.infer<typeof counts>): PostMetrics {
   };
 }
 
-async function postInsights(ctx: BaseContext, page: PageAuth, id: string): Promise<PostMetrics> {
-  const url = readUrl(page, `${id}/insights`, INSIGHT_QUERY);
-  return extraInsights(() => graphCall(ctx, 'none', { url }, insights), POST_INSIGHTS);
+function postInsights(ctx: BaseContext, url: URL, again: ReadAgain): Promise<PostMetrics> {
+  const read = () => graphCall(ctx, 'none', { url }, insights);
+  return extraInsights(read, { names: POST_INSIGHTS }, again);
 }
 
 export async function postAnalytics(
@@ -50,11 +50,13 @@ export async function postAnalytics(
   const granted = input.credentials.scopes?.includes(INSIGHTS_SCOPE) === true;
   return eachPost(
     input.remoteIds,
-    async (id) => {
+    async (id, again) => {
       if (!postId.safeParse(id).success) throw permanent('remote_id_unsupported');
       const url = readUrl(page, id, { fields: FIELDS });
       const metrics = postMetrics(await graphCall(ctx, 'none', { url }, counts));
-      return granted ? { ...metrics, ...(await postInsights(ctx, page, id)) } : metrics;
+      if (!granted) return metrics;
+      const extra = readUrl(page, `${id}/insights`, INSIGHT_QUERY);
+      return { ...metrics, ...(await postInsights(ctx, extra, again)) };
     },
     GRAPH_VERSION,
   );

@@ -62,15 +62,18 @@ export class PostResults {
   }
 }
 
+// For numbers that are right but lack a part another try can bring: they are kept, and the post is read again.
+export type ReadAgain = (error: ProviderError) => void;
+
 export async function eachPost(
   remoteIds: readonly string[],
-  read: (remoteId: string) => Promise<PostMetrics>,
+  read: (remoteId: string, again: ReadAgain) => Promise<PostMetrics>,
   apiVersion: string,
 ): Promise<AnalyticsResult> {
   const results = new PostResults();
   for (const remoteId of new Set(remoteIds)) {
     try {
-      results.ok(remoteId, await read(remoteId));
+      results.ok(remoteId, await read(remoteId, (error) => results.fail(remoteId, error)));
     } catch (error) {
       results.catch([remoteId], error);
     }

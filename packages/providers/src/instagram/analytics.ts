@@ -7,7 +7,7 @@ import type {
   PostMetrics,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { countOf, eachPost } from '../_kit/analytics.ts';
+import { countOf, eachPost, type ReadAgain } from '../_kit/analytics.ts';
 import { permanent } from '../_kit/failure.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
 import { graphGet } from '../_kit/meta-graph.ts';
@@ -46,6 +46,7 @@ async function readMedia(
   ctx: BaseContext,
   input: AnalyticsInput<InstagramCredentials>,
   id: string,
+  again: ReadAgain,
 ): Promise<PostMetrics> {
   if (!graphId.safeParse(id).success) throw permanent('remote_id_invalid');
   const counts = await graphGet(ctx, 'none', readUrl(input, id, { fields: MEDIA_FIELDS }), media);
@@ -57,7 +58,8 @@ async function readMedia(
     const url = readUrl(input, `${id}/insights`, { metric: Object.keys(asked).join(',') });
     return graphGet(ctx, 'none', url, insights);
   };
-  const extra = await extraInsights(read, names, type === 'reel' ? REEL_WATCH_TIME : {});
+  const optional = type === 'reel' ? REEL_WATCH_TIME : {};
+  const extra = await extraInsights(read, { names, optional }, again);
   return { ...basic, ...extra };
 }
 
@@ -65,7 +67,7 @@ export function mediaAnalytics(
   ctx: BaseContext,
   input: AnalyticsInput<InstagramCredentials>,
 ): Promise<AnalyticsResult> {
-  return eachPost(input.remoteIds, (id) => readMedia(ctx, input, id), GRAPH_VERSION);
+  return eachPost(input.remoteIds, (id, again) => readMedia(ctx, input, id, again), GRAPH_VERSION);
 }
 
 export async function accountMetrics(
