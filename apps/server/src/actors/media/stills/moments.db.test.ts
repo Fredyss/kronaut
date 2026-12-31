@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
+import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
@@ -251,6 +252,39 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
       trx.selectFrom('media_assets').select('ai_generated').where('id', 'in', pictures).execute(),
     );
     expect(labels).toEqual([{ ai_generated: true }, { ai_generated: true }]);
+  });
+
+  it('holds a library image picked as a cover before it takes the picture of a moment', async () => {
+    const [older, one, other] = [
+      await addVideo(media, file),
+      await addVideo(media, file),
+      await addVideo(media, file),
+    ];
+    const [image, still] = await (
+      await saveMoments([
+        { videoId: uuidOf({ id: older }), atMs: 3700 },
+        { videoId: uuidOf({ id: older }), atMs: 3900 },
+      ])
+    )();
+    if (image === undefined || still === undefined) throw new Error('two pictures');
+    const { tenant } = context();
+    let saving: Promise<Response> | undefined;
+    await tenant(async (trx) => {
+      await sql`select 1 from media_assets where id = ${image} for update`.execute(trx);
+      const items = [
+        {
+          doc: doc('Main'),
+          media: [
+            { mediaId: one, cover: { atMs: 3900 } },
+            { mediaId: other, cover: { mediaId: encodePublicId('media', image) } },
+          ],
+        },
+      ];
+      saving = media.call(media.a, 'POST', 'posts', { body: { items }, key: randomUUID() });
+      await waiting(trx, 1);
+      await sql`select 1 from media_assets where id = ${still} for update`.execute(trx);
+    });
+    expect((await saving)?.status).toBe(201);
   });
 
   it.each(['POST', 'PATCH'] as const)(
