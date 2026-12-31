@@ -161,7 +161,7 @@ async function runPart(
   if (signal.aborted) return { kind: 'refused', reason: 'stopping' };
   const early = tokenIsOver(deps, begun);
   if (early) {
-    const renewed = await refresh(deps, begun);
+    const renewed = await renew(deps, flagTarget(begun));
     if (renewed !== 'refreshed') {
       return { kind: 'failed', error: faultOf({ kind: 'auth_expired' }), refresh: renewed };
     }
