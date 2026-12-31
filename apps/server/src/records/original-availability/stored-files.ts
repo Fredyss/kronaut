@@ -6,6 +6,7 @@ import type { RequestContext } from '../../base/http/request.ts';
 import { graceOver } from '../../base/workspaces/open.ts';
 import { lockStorageKeys } from './key-lock.ts';
 import { ORIGINAL_COLUMNS, ORIGINAL_STORED, originalOf } from './original.ts';
+import { lockMediaToChange } from './wait.ts';
 
 export type FileState = FileCheck['state'];
 
@@ -186,12 +187,21 @@ export async function stillDamaged(
   );
   const { workspaceId } = media;
   const damaged = new Set<string>();
+  const good: MarkedOriginal[] = [];
   // Asked again under the locks: whoever held them may have found a file good or put it back.
   const mediaIds = marked.map(({ id }) => id);
-  for (const { id, key, sha256 } of await markedOriginals(trx, { workspaceId, mediaIds })) {
-    const { state } = await store.check(key, sha256);
-    if (state !== 'good') damaged.add(id);
-    else await mark({ workspaceId, kind: 'original', key }, true).execute(trx);
+  for (const file of await markedOriginals(trx, { workspaceId, mediaIds })) {
+    const { state } = await store.check(file.key, file.sha256);
+    if (state === 'good') good.push(file);
+    else damaged.add(file.id);
+  }
+  await lockMediaToChange(
+    trx,
+    workspaceId,
+    good.map(({ id }) => id),
+  );
+  for (const { key } of good) {
+    await mark({ workspaceId, kind: 'original', key }, true).execute(trx);
   }
   return damaged;
 }
