@@ -36,6 +36,9 @@ async function openComposer(page: Page): Promise<void> {
   };
   for (const [path, json] of Object.entries(answers))
     await page.route(`**/v1/workspaces/*/${path}*`, (route) => route.fulfill({ json }));
+  await page.route('**/v1/workspaces/*/channels/tt/metrics*', (route) =>
+    route.fulfill({ json: { followers: [], before: null, bestTimes: { ...BEST, times: [] } } }),
+  );
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto(appUrl('/compose'));
   await expect(
@@ -74,13 +77,28 @@ test('keeps long names in the content and the time of a post on a small phone', 
   expect((await page.getByLabel(signature).boundingBox())?.width).toBe(16);
   await page.getByRole('button', { name: composeEn.compose_out_label({}) }).click();
   await page.getByRole('radio', { name: en.compose_schedule({}) }).check();
-  await expectReadable(
-    page
-      .getByRole('list', { name: en.best_times_title({}) })
-      .getByText(NAME)
-      .first(),
-  );
+  const lines = page.getByRole('list', { name: en.best_times_title({}) }).getByText(NAME);
+  await expect(lines).toHaveCount(2);
+  for (const index of [0, 1]) await expectReadable(lines.nth(index));
   await expectReadable(page.getByText(en.compose_queue_empty({ channel: NAME })).first());
+});
+
+test('breaks a long channel name in the reasons why a post was not saved', async ({ page }) => {
+  await openComposer(page);
+  await page.route('**/v1/workspaces/*/posts', (route) => {
+    const details = [{ path: 'body.destinations.0.accountId', code: 'invalid' }];
+    return route.fulfill({
+      status: 422,
+      json: { error: { code: 'unprocessable', message: 'x', requestId: 'r', details } },
+    });
+  });
+  await page.getByRole('textbox', { name: composeEn.compose_text_label({}) }).fill('Hello');
+  await page.getByRole('checkbox', { name: NAME }).first().check();
+  await page
+    .getByRole('button', { name: en.compose_publish_now({}) })
+    .last()
+    .click();
+  await expectReadable(page.getByRole('alert').getByText(NAME));
 });
 
 test('keeps a long tag name of the calendar on a small phone', async ({ page }) => {

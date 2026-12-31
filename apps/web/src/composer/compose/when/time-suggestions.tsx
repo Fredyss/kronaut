@@ -65,7 +65,7 @@ function ChannelLine({
   }
   return (
     <li className="flex flex-wrap items-center gap-2">
-      <span className="wrap-break-word min-w-0">{name}</span>
+      <span className="min-w-0">{name}</span>
       {best.times.map((time) => (
         <TimeButton key={time.nextAt} best={best} time={time} when={when} pending={pending} />
       ))}
