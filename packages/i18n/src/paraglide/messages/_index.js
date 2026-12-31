@@ -166,7 +166,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{}} Evergreen_Media_DamagedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -321,6 +320,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Media_DamagedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -2986,21 +2986,6 @@ export const evergreen_media_cleared = /** @type {((inputs?: Evergreen_Media_Cle
 	return __en.evergreen_media_cleared(inputs)
 });
 /**
-* | output |
-* | --- |
-* | "The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then co..." |
-*
-* @param {Evergreen_Media_DamagedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const evergreen_media_damaged = /** @type {((inputs?: Evergreen_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.evergreen_media_damaged(inputs)
-	if (locale === "cs") return __cs.evergreen_media_damaged(inputs)
-	return __en.evergreen_media_damaged(inputs)
-});
-/**
 * | reason | output |
 * | --- | --- |
 * | "owner_lost" | "Removed: its owner can no longer schedule posts." |
@@ -5316,6 +5301,21 @@ export const post_images = /** @type {((inputs: Post_ImagesInputs, options?: { l
 	if (locale === "sk") return __sk.post_images(inputs)
 	if (locale === "cs") return __cs.post_images(inputs)
 	return __en.post_images(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then co..." |
+*
+* @param {Post_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_media_damaged = /** @type {((inputs?: Post_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_media_damaged(inputs)
+	if (locale === "cs") return __cs.post_media_damaged(inputs)
+	return __en.post_media_damaged(inputs)
 });
 /**
 * | output |

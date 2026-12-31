@@ -5,6 +5,7 @@ import { SeriesSection } from '../../../content/series/section.tsx';
 import { ANALYTICS_ROLES } from '../../../records/analytics/roles.ts';
 import { AnalyticsSection } from '../../../records/analytics/section.tsx';
 import type { Channel } from '../../../records/channels/queries.ts';
+import { useNoteInStep } from '../../../records/media/use-note-in-step.ts';
 import { canceledLive, DRAFT_ROLES, editableBy } from '../../../records/posts/permissions.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { summaryLabel } from '../../../records/posts/summary.ts';
@@ -14,7 +15,7 @@ import { boundSlot } from '../../../views/approvals/summary.tsx';
 import { useApproval } from '../../../views/approvals/use-approval.ts';
 import { EVERGREEN_ROLES, EvergreenSection } from '../../../views/evergreen/section.tsx';
 import { isSettled, PublishedActions } from '../published.tsx';
-import type { Assets } from '../stage/versions.ts';
+import { type Assets, hasDamaged } from '../stage/versions.ts';
 import { Checks } from './checks.tsx';
 import { Destinations } from './destinations.tsx';
 import { When } from './when.tsx';
@@ -81,6 +82,8 @@ export function Info(props: InfoProps) {
   const { workspaceId, post, role, channels, assets, loading } = props;
   const format = useFormat(post.scheduleTz);
   const stats = ANALYTICS_ROLES.has(role);
+  const failed = post.destinations.some(({ lastErrorCode }) => lastErrorCode === 'media_damaged');
+  useNoteInStep(workspaceId, { shown: hasDamaged(assets), said: failed ? true : null });
   return (
     <div className={cn('flex flex-col gap-8 px-5 py-6 lg:px-6', PLAIN)}>
       <Head workspaceId={workspaceId} post={post} role={role} />

@@ -22,7 +22,7 @@ const target = { scheduleLocal: '2027-01-06T10:00:00', scheduleTz: 'Europe/Vienn
 
 writeContract(
   () => {
-    const move = useMove('ws_1');
+    const move = useMove('ws_1', 'owner');
     return () => move.send(post, target, { back: null });
   },
   { kind: 'create', input: undefined },

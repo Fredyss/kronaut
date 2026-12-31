@@ -137,6 +137,27 @@ describe('a channel that failed on its file', () => {
   });
 });
 
+it('shows the note on the file when a channel failed on it after the page had read it as good', async () => {
+  const media = [{ mediaId: 'img_1', position: 0, altText: 'A lamp' }];
+  const file = { id: 'img_1', kind: 'image', width: 1, height: 1, playUrl: null, previewUrl: null };
+  let reads = 0;
+  openPage('/posts/post_1', ({ path }) => {
+    if (path === `${WS}/media/img_1`) reads += 1;
+    return {
+      [`${WS}/posts`]: { items: [], truncated: false },
+      [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
+        publishSummary: 'failed',
+        approval: null,
+        items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
+        destinations: [destinationOf('dest_1', 'bluesky', FAILED)],
+      }),
+      [`${WS}/media/img_1`]: { ...file, original: reads > 1 ? 'damaged' : 'stored' },
+    };
+  });
+  expect((await screen.findAllByText('File damaged or missing')).length).toBeGreaterThan(0);
+  expect(reads).toBe(2);
+});
+
 it('drops the note and the line under "Checked" when the damaged file can be downloaded', async () => {
   vi.stubGlobal('fetch', async () => new Response());
   const media = [{ mediaId: 'img_1', position: 0, altText: 'A lamp' }];

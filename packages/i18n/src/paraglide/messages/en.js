@@ -164,7 +164,6 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{}} Evergreen_Media_DamagedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -319,6 +318,7 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Media_DamagedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -1172,10 +1172,6 @@ export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_Clear
 	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. If you still have the file, add it to any draft and save the draft. The video then comes back to this post too.`)
 };
 
-export const evergreen_media_damaged = /** @type {(inputs: Evergreen_Media_DamagedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too.`)
-};
-
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
 	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Removed: its owner can no longer schedule posts.`);
 	return /** @type {LocalizedString} */ (`Removed: a copy couldn't be created.`)
@@ -1803,6 +1799,10 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} image`);
 	return /** @type {LocalizedString} */ (`${i?.count} images`)
+};
+
+export const post_media_damaged = /** @type {(inputs: Post_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too.`)
 };
 
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {

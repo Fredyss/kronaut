@@ -96,7 +96,7 @@ function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: Use
   return (
     <div className="flex flex-col gap-2">
       {asset.original === 'damaged' ? (
-        <p className="text-sm">{mediaText.media_file_damaged()}</p>
+        <p className="text-sm">{canDraft ? mediaText.media_file_damaged() : m.file_damaged()}</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         {!postable ? null : altUnsaved ? (

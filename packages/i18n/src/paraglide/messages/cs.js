@@ -164,7 +164,6 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{}} Evergreen_Media_DamagedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -319,6 +318,7 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Media_DamagedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -1180,10 +1180,6 @@ export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_Clear
 	return /** @type {LocalizedString} */ (`Video tohoto příspěvku bylo po zveřejnění smazáno. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Video se tak vrátí i do tohoto příspěvku.`)
 };
 
-export const evergreen_media_damaged = /** @type {(inputs: Evergreen_Media_DamagedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa v tomto příspěvku je poškozený nebo chybí. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Soubor se tak vrátí i do tohoto příspěvku.`)
-};
-
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
 	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Vyřazen: jeho vlastník už nemůže plánovat příspěvky.`);
 	return /** @type {LocalizedString} */ (`Vyřazen: kopii se nepodařilo vytvořit.`)
@@ -1823,6 +1819,10 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} obrázky`);
 	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} obrázku`);
 	return /** @type {LocalizedString} */ (`${i?.count} obrázků`)
+};
+
+export const post_media_damaged = /** @type {(inputs: Post_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa v tomto příspěvku je poškozený nebo chybí. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Soubor se tak vrátí i do tohoto příspěvku.`)
 };
 
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {

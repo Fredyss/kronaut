@@ -28,7 +28,7 @@ interface EvergreenScope {
 const REFUSED: Says = {
   details: {
     media_cleared: () => m.evergreen_media_cleared(),
-    media_damaged: () => m.evergreen_media_damaged(),
+    media_damaged: () => m.post_media_damaged(),
   },
 };
 
