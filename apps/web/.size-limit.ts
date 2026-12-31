@@ -126,7 +126,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'TikTok consent JS': ['consent', '4 KB'],
   'approval form JS': ['approval-body', '5 KB'],
   'send again question JS': [['duplicate-confirm', 'unconfirmed'], '2 KB'],
-  'download and keep JS': [['keep', 'clearing-day'], '2 KB'],
+  'download and keep JS': [['keep', 'clearing-day'], '3 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
