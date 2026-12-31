@@ -1,0 +1,281 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  truncate,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createKeyring } from '@kronaut/credentials';
+import { createDatabase, takeSessionLock } from '@kronaut/db';
+import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { createLocalStore } from '@kronaut/media';
+import { generateIdentity, identityToRecipient } from 'age-encryption';
+import { sql } from 'kysely';
+import { pino } from 'pino';
+import { Temporal } from 'temporal-polyfill';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
+import { exportArchive } from './backup/export.ts';
+import { type ImportDeps, importArchive } from './backup/import.ts';
+import { readMediaList } from './backup/media-list.ts';
+import { spawnPgTools } from './backup/pg-tools.ts';
+import { archiveName, listNameOf } from './backup/rotation.ts';
+import { runBackup } from './backup/run.ts';
+import { decryptAll, untar } from './testing/archive.ts';
+import { dockerLauncher, psql } from './testing.ts';
+
+const START = Temporal.Instant.from('2026-10-01T03:30:00Z');
+const KEPT = `${'ab'.repeat(32)}.jpg`;
+const ERASED = `${'cd'.repeat(32)}.mp4`;
+const LATER = `${'ef'.repeat(32)}.png`;
+
+const logger = pino({ level: 'silent' });
+const pg = spawnPgTools(dockerLauncher(POSTGRES_IMAGE));
+
+let test: TestDatabase;
+let identity: string;
+let recipient: string;
+let work: string;
+let dir: string;
+let mediaDir: string;
+let identityFile: string;
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  const app = createDatabase({ connectionString: test.appUrl });
+  await app.withActor({ kind: 'system' }, (trx) =>
+    sql`select instance_fence(${randomUUID()}::uuid)`.execute(trx),
+  );
+  await app.destroy();
+  identity = await generateIdentity();
+  recipient = await identityToRecipient(identity);
+  return () => test.stop();
+});
+
+beforeEach(async () => {
+  work = await mkdtemp(join(tmpdir(), 'kronaut-backup-media-'));
+  dir = join(work, 'backups');
+  mediaDir = join(work, 'media');
+  identityFile = join(work, 'identity.txt');
+  await mkdir(dir);
+  await writeFile(identityFile, `${identity}\n`);
+});
+
+afterEach(async () => {
+  await rm(work, { recursive: true, force: true });
+});
+
+const at = (day: number) => START.add({ hours: 24 * day });
+
+const depsAt = (day: number) => ({
+  ...{ migrationUrl: test.ownerUrl, recipient, mediaDir, pg, logger, now: at(day) },
+  deletionLog: join(work, 'deletions.jsonl'),
+});
+
+const backUp = (day: number) => runBackup(depsAt(day), dir);
+const live = () => createLocalStore(mediaDir);
+
+async function copyPath(archive: string, key: string): Promise<string> {
+  const name = (await readMediaList(listNameOf(archive))).copies.get(key)?.name ?? '';
+  expect(name).not.toBe('');
+  return join(dir, 'media', name.slice(0, 2), name);
+}
+
+const exists = (path: string) =>
+  stat(path).then(
+    () => true,
+    () => false,
+  );
+
+async function restore(archive: string, overrides: Partial<ImportDeps> = {}) {
+  const dbname = `r${randomBytes(6).toString('hex')}`;
+  await psql(POSTGRES_IMAGE, test.ownerUrl, `create database ${dbname}`);
+  const url = new URL(test.ownerUrl);
+  url.pathname = `/${dbname}`;
+  const deps: ImportDeps = {
+    ...{ migrationUrl: url.toString(), mediaDir: join(work, dbname), pg, logger },
+    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    deletionLog: deletionLogIn(join(work, `data-${dbname}`), logger),
+    ...overrides,
+  };
+  return { deps, result: importArchive(deps, archive, identityFile) };
+}
+
+async function restoredFiles(root: string): Promise<Map<string, Buffer>> {
+  const entries = await readdir(root, { recursive: true, withFileTypes: true });
+  const files = entries.filter((entry) => entry.isFile());
+  const read = files.map(
+    async (file) => [file.name, await readFile(join(file.parentPath, file.name))] as const,
+  );
+  return new Map(await Promise.all(read));
+}
+
+async function tables(url: string): Promise<number> {
+  const db = createDatabase({ connectionString: url });
+  try {
+    const { rows } = await db.withActor({ kind: 'cli' }, (trx) =>
+      sql<{ n: number }>`select count(*)::int as n from pg_class
+        where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')`.execute(trx),
+    );
+    return rows[0]?.n ?? -1;
+  } finally {
+    await db.destroy();
+  }
+}
+
+describe('backups that keep each media file once', () => {
+  it('restores every kept day in full from one copy of each file', async () => {
+    const [kept, erased, later] = [randomBytes(150_000), randomBytes(90_000), randomBytes(1_000)];
+    await live().putUnchecked(KEPT, kept);
+    await live().putUnchecked(ERASED, erased);
+    const first = await backUp(0);
+    await live().delete(ERASED);
+    await live().putUnchecked(LATER, later);
+    const second = await backUp(1);
+
+    expect(
+      (await readdir(join(dir, 'media'), { recursive: true })).filter((n) => n.length > 60),
+    ).toHaveLength(3);
+    const inside = await untar(await decryptAll(second, identity));
+    expect([...inside.keys()]).toEqual(['db.dump', 'media.jsonl', 'manifest.json']);
+    expect(JSON.parse(String(inside.get('manifest.json')))).toMatchObject({
+      format: 2,
+      media: { files: 2, bytes: 151_000, skipped: 0 },
+    });
+
+    for (const [archive, files] of [
+      [first, { [KEPT]: kept, [ERASED]: erased }],
+      [second, { [KEPT]: kept, [LATER]: later }],
+    ] as const) {
+      const { deps, result } = await restore(archive);
+      expect(await result).toMatchObject({ skippedMedia: 0 });
+      expect(await restoredFiles(deps.mediaDir)).toEqual(new Map(Object.entries(files)));
+    }
+  });
+
+  it('drops an erased file with the last backup that held it, and not before', async () => {
+    await live().putUnchecked(KEPT, randomBytes(100));
+    await live().putUnchecked(ERASED, randomBytes(100));
+    const first = await backUp(0);
+    const [kept, erased] = [await copyPath(first, KEPT), await copyPath(first, ERASED)];
+    await live().delete(ERASED);
+    let gone = -1;
+    for (let day = 1; day <= 40 && gone < 0; day += 1) {
+      await backUp(day);
+      const listed = await exists(first);
+      expect(await exists(erased)).toBe(listed);
+      expect(await exists(listNameOf(first))).toBe(listed);
+      if (!listed) gone = day;
+    }
+    expect(gone).toBeGreaterThan(0);
+    expect(gone).toBeLessThanOrEqual(35);
+    expect(await exists(kept)).toBe(true);
+  });
+
+  it('refuses before it restores anything when copies are missing or damaged, unless told to go on', async () => {
+    const good = randomBytes(100);
+    await live().putUnchecked(KEPT, good);
+    await live().putUnchecked(ERASED, randomBytes(100));
+    await live().putUnchecked(LATER, randomBytes(100));
+    const archive = await backUp(0);
+    await rm(await copyPath(archive, ERASED));
+    await truncate(await copyPath(archive, LATER), 230);
+
+    const refused = await restore(archive);
+    await expect(refused.result).rejects.toThrow('2 of 3 media files of this backup are missing');
+    expect(await tables(refused.deps.migrationUrl)).toBe(0);
+    expect(await exists(refused.deps.mediaDir)).toBe(false);
+
+    const alone = join(work, 'alone.age');
+    await copyFile(archive, alone);
+    await expect((await restore(alone)).result).rejects.toThrow('3 of 3 media files');
+
+    const { deps, result } = await restore(archive, { skipDamagedMedia: true });
+    expect(await result).toMatchObject({ skippedMedia: 2 });
+    expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, good]]));
+  });
+
+  it('restores from a copy of the whole directory elsewhere', async () => {
+    const bytes = randomBytes(100);
+    await live().putUnchecked(KEPT, bytes);
+    const archive = await backUp(0);
+    const elsewhere = join(work, 'elsewhere');
+    await cp(dir, elsewhere, { recursive: true });
+    await rm(dir, { recursive: true });
+    const { deps, result } = await restore(archive.replace(dir, elsewhere));
+    await result;
+    expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, bytes]]));
+  });
+
+  it('removes no copy while a kept backup has no readable list', async () => {
+    await live().putUnchecked(ERASED, randomBytes(100));
+    const old = join(dir, archiveName(at(0)));
+    await exportArchive(depsAt(0), old);
+    const first = await backUp(1);
+    const erased = await copyPath(first, ERASED);
+    await live().delete(ERASED);
+    await rm(first);
+    await backUp(2);
+    expect(await exists(erased)).toBe(true);
+    await rm(old);
+    const damaged = await backUp(3);
+    const list = await readFile(listNameOf(damaged));
+    await live().putUnchecked(LATER, randomBytes(100));
+    await writeFile(listNameOf(damaged), list.subarray(0, 40));
+    await writeFile(erased, 'x').catch(() =>
+      mkdir(join(erased, '..')).then(() => writeFile(erased, 'x')),
+    );
+    await backUp(4);
+    expect(await exists(erased)).toBe(true);
+    await rm(damaged);
+    await backUp(5);
+    expect(await exists(erased)).toBe(false);
+  });
+
+  it('still makes and restores one complete file with export', async () => {
+    const bytes = randomBytes(70_000);
+    await live().putUnchecked(KEPT, bytes);
+    const { path, manifest } = await exportArchive(depsAt(0), join(work, 'full.age'));
+    expect(manifest.format).toBe(1);
+    const { deps, result } = await restore(path);
+    await result;
+    expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, bytes]]));
+  });
+
+  it('runs one backup at a time and leaves nothing behind when it is refused', async () => {
+    const lock = await takeSessionLock(test.ownerUrl, 'kronaut_backup');
+    onTestFinished(() => lock?.release());
+    await expect(backUp(0)).rejects.toThrow('another backup is still running');
+    expect(await readdir(dir)).toEqual([]);
+    await lock?.release();
+    await backUp(0);
+  });
+
+  it('names no archive and removes nothing once it lost its lock', async () => {
+    await live().putUnchecked(KEPT, randomBytes(100));
+    const cut: typeof pg = {
+      ...pg,
+      dump: async (...args) => {
+        await pg.dump(...args);
+        await psql(
+          POSTGRES_IMAGE,
+          test.ownerUrl,
+          `select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'kronaut-lock'`,
+        );
+      },
+    };
+    await expect(runBackup({ ...depsAt(0), pg: cut }, dir)).rejects.toThrow(
+      'connection to the database was lost',
+    );
+    expect(await readdir(dir)).toEqual(['media']);
+    await backUp(0);
+  });
+});

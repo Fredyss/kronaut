@@ -1,0 +1,126 @@
+import { createReadStream, createWriteStream } from 'node:fs';
+import { link, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { toDate } from '@kronaut/core';
+import { createLocalStore, type MediaStore } from '@kronaut/media';
+import type { Logger } from 'pino';
+import type { Temporal } from 'temporal-polyfill';
+import { DUMP_NAME, LIST_NAME } from './archive.ts';
+import { createArchiveFile, writeSealedTar } from './archive-file.ts';
+import { dumpDatabase } from './dump.ts';
+import { addManifest, type ExportDeps, type ExportResult, logDone } from './export.ts';
+import { type FileState, listMedia, mediaState } from './live-media.ts';
+import { LISTED_FORMAT, type MediaCounts } from './manifest.ts';
+import { type CopyTarget, copyMedia, hashMedia, isIntact } from './media-copies.ts';
+import { copyName, formatMediaList, type MediaCopy, type MediaList } from './media-list.ts';
+import { requireMajor } from './pg-tools.ts';
+import { archiveName, listNameOf } from './rotation.ts';
+import { backupEncrypter } from './seal.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const READ_EVERY_DAYS = 7;
+
+export interface MediaRun extends CopyTarget {
+  readonly mediaDir: string;
+  readonly store: MediaStore;
+  readonly now: Temporal.Instant;
+  readonly logger: Logger;
+  readonly last: ReadonlyMap<string, MediaCopy>;
+}
+
+// Each copy is read in full once a week, a seventh of them each night.
+function readTonight(name: string, now: Temporal.Instant): boolean {
+  const day = Math.floor(now.epochMilliseconds / DAY_MS);
+  return Number.parseInt(name.slice(0, 8), 16) % READ_EVERY_DAYS === day % READ_EVERY_DAYS;
+}
+
+async function holdsSameBytes(run: MediaRun, last: MediaCopy, live: FileState): Promise<boolean> {
+  if (last.bytes !== live.bytes) return false;
+  if (last.mtimeMs === live.mtimeMs) return true;
+  const sha256 = await hashMedia(run.store, last.key);
+  return sha256 !== null && copyName(run.recipient, last.key, sha256) === last.name;
+}
+
+async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null> {
+  const live = await mediaState(run.mediaDir, key);
+  if (live === null) return null;
+  const last = run.last.get(key);
+  const same = last !== undefined && (await holdsSameBytes(run, last, live));
+  if (same && (await isIntact(run.backupDir, last, readTonight(last.name, run.now)))) {
+    return { ...last, mtimeMs: live.mtimeMs };
+  }
+  const sealed = await copyMedia(run, run.store, key);
+  if (sealed === null) return null;
+  if (same && sealed.name === last.name) {
+    run.logger.warn({ key }, 'a media copy was damaged or missing and has been made anew');
+  } else if (same) {
+    run.logger.error(
+      { key },
+      'a media copy was damaged or missing, and the stored file has changed since it was made',
+    );
+  }
+  return { key, mtimeMs: live.mtimeMs, ...sealed };
+}
+
+export async function* copyChangedMedia(
+  run: MediaRun,
+  counts: MediaCounts,
+): AsyncGenerator<MediaCopy> {
+  for (const key of await listMedia(run.mediaDir)) {
+    const copy = await currentCopy(run, key);
+    if (copy === null) {
+      counts.skipped += 1;
+      continue;
+    }
+    counts.files += 1;
+    counts.bytes += copy.bytes;
+    yield copy;
+  }
+}
+
+export interface NightlyOptions {
+  readonly backupDir: string;
+  readonly last: MediaList | null;
+  readonly beforeNaming: () => Promise<void>;
+}
+
+export async function writeListedArchive(
+  deps: ExportDeps,
+  { backupDir, last, beforeNaming }: NightlyOptions,
+): Promise<ExportResult> {
+  const { recipient, mediaDir, now, logger } = deps;
+  const encrypter = backupEncrypter(recipient);
+  const name = archiveName(now);
+  const { path, result: manifest } = await createArchiveFile(
+    join(backupDir, name),
+    () => requireMajor(deps.pg, 'pg_dump'),
+    async ({ handle, workDir }) => {
+      const { snapshot, dump } = await dumpDatabase(deps, join(workDir, DUMP_NAME));
+      const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
+      const run: MediaRun = {
+        ...{ backupDir, recipient, encrypter, mediaDir, now, logger },
+        store: createLocalStore(mediaDir),
+        last: last?.recipient === recipient ? last.copies : new Map(),
+      };
+      const listPath = join(workDir, LIST_NAME);
+      await pipeline(
+        Readable.from(formatMediaList(recipient, copyChangedMedia(run, media))),
+        createWriteStream(listPath, { flags: 'wx', mode: 0o600, flush: true }),
+      );
+      const written = await writeSealedTar(handle, encrypter, toDate(now), async (add) => {
+        await add(DUMP_NAME, dump.size, dump.read());
+        await add(LIST_NAME, (await stat(listPath)).size, createReadStream(listPath));
+        return await addManifest(add, now, snapshot, { format: LISTED_FORMAT, media });
+      });
+      await beforeNaming();
+      // The list goes first: an archive without one stops the clean-up, a list without an archive is just removed.
+      await link(listPath, join(backupDir, listNameOf(name)));
+      return written;
+    },
+  );
+  const exported = { path, manifest };
+  logDone(deps, exported);
+  return exported;
+}

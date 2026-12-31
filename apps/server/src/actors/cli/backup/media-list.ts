@@ -1,0 +1,137 @@
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { isStorageKey } from '@kronaut/media';
+import * as z from 'zod';
+import { ArchiveError } from './archive.ts';
+
+const LIST_FORMAT = 1;
+const LINE_MAX = 4096;
+const HASH = /^[0-9a-f]{64}$/;
+
+const count = z.number().int().nonnegative();
+const hash = z.string().regex(HASH);
+
+const headSchema = z.strictObject({ format: z.literal(LIST_FORMAT), recipient: z.string() });
+const copySchema = z.strictObject({
+  key: z.string().refine(isStorageKey),
+  bytes: count,
+  mtimeMs: z.number(),
+  name: hash,
+  sealedBytes: count,
+  sealedSha256: hash,
+});
+const endSchema = z.strictObject({ files: count, sha256: hash });
+
+// `name` says what is inside the copy, `sealedSha256` what the encrypted file looks like from outside.
+export type MediaCopy = z.infer<typeof copySchema>;
+
+export interface MediaList {
+  readonly recipient: string;
+  readonly copies: ReadonlyMap<string, MediaCopy>;
+}
+
+export function isCopyName(value: string): boolean {
+  return HASH.test(value);
+}
+
+// The server can't open its own copies, so the name proves the content: a new backup key, or other bytes under the
+// same storage key, give another name, and a copy made anew after damage takes the old one's place in every archive.
+export function copyName(recipient: string, key: string, sha256: Uint8Array): string {
+  return createHash('sha256')
+    .update(`kronaut-media-copy/v1\n${recipient}\n${key}\n`)
+    .update(sha256)
+    .digest('hex');
+}
+
+const line = (value: object): string => `${JSON.stringify(value)}\n`;
+
+// The last line counts and hashes the others, because a list that lost a name would let the clean-up remove its copy.
+export async function* formatMediaList(
+  recipient: string,
+  copies: AsyncIterable<MediaCopy>,
+): AsyncGenerator<string> {
+  const written = createHash('sha256');
+  let files = 0;
+  const head = line({ format: LIST_FORMAT, recipient });
+  written.update(head);
+  yield head;
+  for await (const copy of copies) {
+    const text = line(copy);
+    written.update(text);
+    files += 1;
+    yield text;
+  }
+  yield line({ files, sha256: written.digest('hex') });
+}
+
+const invalid = () => new ArchiveError((m) => m.media_list_invalid({}));
+
+async function* splitLines(source: AsyncIterable<Uint8Array | string>): AsyncGenerator<string> {
+  const decoder = new TextDecoder();
+  let rest = '';
+  for await (const chunk of source) {
+    const parts = (
+      rest + (typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true }))
+    ).split('\n');
+    rest = parts.pop() ?? '';
+    if (rest.length > LINE_MAX) throw invalid();
+    yield* parts;
+  }
+  if (rest !== '') throw invalid();
+}
+
+function parseLine<T>(schema: z.ZodType<T>, text: string): T | null {
+  try {
+    return schema.safeParse(JSON.parse(text)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function listReader() {
+  const copies = new Map<string, MediaCopy>();
+  const seen = createHash('sha256');
+  let recipient: string | undefined;
+  let ended = false;
+
+  const addBody = (text: string): void => {
+    seen.update(`${text}\n`);
+    if (recipient === undefined) {
+      recipient = parseLine(headSchema, text)?.recipient;
+      if (recipient === undefined) throw invalid();
+      return;
+    }
+    const copy = parseLine(copySchema, text);
+    if (copy === null || copies.has(copy.key)) throw invalid();
+    copies.set(copy.key, copy);
+  };
+
+  return {
+    add(text: string): void {
+      if (ended) throw invalid();
+      const end = parseLine(endSchema, text);
+      if (end === null) {
+        addBody(text);
+        return;
+      }
+      if (end.files !== copies.size || end.sha256 !== seen.digest('hex')) throw invalid();
+      ended = true;
+    },
+    finish(): MediaList {
+      if (recipient === undefined || !ended) throw invalid();
+      return { recipient, copies };
+    },
+  };
+}
+
+export async function parseMediaList(
+  source: AsyncIterable<Uint8Array | string>,
+): Promise<MediaList> {
+  const reader = listReader();
+  for await (const text of splitLines(source)) reader.add(text);
+  return reader.finish();
+}
+
+export async function readMediaList(path: string): Promise<MediaList> {
+  return await parseMediaList(createReadStream(path));
+}

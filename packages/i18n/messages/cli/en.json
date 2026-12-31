@@ -81,7 +81,19 @@
   "expected_one_archive": "expected one archive file",
   "backup_mode": "expected `backup run` or `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME must be HH:MM (24-hour)",
+  "backup_running": "another backup is still running; try again when it is done",
+  "backup_lock_lost": "the connection to the database was lost during the backup, so another one may have started; run it again",
   "import_done": "restore epoch {epoch}; publishing is paused in restore quarantine",
+  "import_media_skipped": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} media file was missing or damaged in the backup and is not restored; the log above names it",
+        "countPlural=*": "{count} media files were missing or damaged in the backup and are not restored; the log above names them"
+      }
+    }
+  ],
   "import_next": "run `kronaut migrate`, have owners and admins confirm API keys, agents, standing approvals and webhooks in the app, review the quarantined posts, then run `kronaut release`",
   "db_url_invalid": "the database URL is not a valid postgres:// URL",
   "db_url_password": "the database URL has a malformed password",
@@ -113,6 +125,17 @@
   "archive_missing_dump": "archive is missing db.dump",
   "archive_missing_manifest": "archive is missing manifest.json",
   "archive_media_mismatch": "the media entries do not match the manifest",
+  "media_list_invalid": "the archive's list of media files is damaged",
+  "media_copies_damaged": [
+    {
+      "declarations": ["input count", "input total", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} of {total} media files of this backup is missing, damaged or unreadable. The files lie in the folder `media` beside the archive, so copy the whole backup directory. To restore without that file, add --skip-damaged-media",
+        "countPlural=*": "{count} of {total} media files of this backup are missing, damaged or unreadable. The files lie in the folder `media` beside the archive, so copy the whole backup directory. To restore without those files, add --skip-damaged-media"
+      }
+    }
+  ],
   "manifest_too_large": "manifest.json is too large",
   "manifest_invalid_json": "manifest.json is not valid JSON",
   "manifest_wrong_format": "manifest.json is not a format {format} manifest",

@@ -8,7 +8,7 @@ Date: 2026-12-30
 
 This builds [ADR-0123](../adr/0123-published-videos-can-be-cleared.md), [ADR-0124](../adr/0124-stored-media-files-are-encrypted.md) and [ADR-0125](../adr/0125-a-program-copies-published-posts-to-the-customers-disk.md).
 
-Today every video stays on the server for good, readable by whoever copies the media folder, and the nightly backups hold it up to 11 more times.
+Today every video stays on the server for good, readable by whoever copies the media folder, and the backups hold one more copy of it.
 
 After this PRD:
 

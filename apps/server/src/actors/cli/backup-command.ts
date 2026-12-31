@@ -59,7 +59,7 @@ export async function importCommand(args: readonly string[]): Promise<void> {
     args: [...args],
     strict: true,
     allowPositionals: true,
-    options: { identity: { type: 'string' } },
+    options: { identity: { type: 'string' }, 'skip-damaged-media': { type: 'boolean' } },
   });
   const [file, ...extra] = positionals;
   if (file === undefined || extra.length > 0)
@@ -67,7 +67,7 @@ export async function importCommand(args: readonly string[]): Promise<void> {
   if (values.identity === undefined)
     throw new UsageError((m) => m.option_required({ option: '--identity' }));
   const started = Temporal.Now.instant();
-  const { epoch } = await importArchive(
+  const { epoch, skippedMedia } = await importArchive(
     {
       migrationUrl: requireEnv(process.env, 'KRONAUT_MIGRATION_DATABASE_URL'),
       mediaDir: mediaDir(),
@@ -75,12 +75,14 @@ export async function importCommand(args: readonly string[]): Promise<void> {
       pg: spawnPgTools(),
       logger: stderrLogger,
       deletionLog: deletionLog(),
+      skipDamagedMedia: values['skip-damaged-media'] === true,
     },
     file,
     values.identity,
   );
   const lines = [
     messages.import_done({ epoch }),
+    ...(skippedMedia > 0 ? [messages.import_media_skipped({ count: skippedMedia })] : []),
     messages.restore_check_people({}),
     messages.import_next({}),
     undoReminder(started),

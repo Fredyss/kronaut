@@ -4,6 +4,8 @@ const KEEP_DAILY = 7;
 const KEEP_WEEKLY = 4;
 
 const ARCHIVE = /^kronaut-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.age$/;
+const ARCHIVE_SUFFIX = '.age';
+const LIST_SUFFIX = '.media';
 const PARTIAL_SUFFIX = '.partial';
 const MAX_AGE = { hours: 24 } as const;
 
@@ -46,6 +48,23 @@ export function parseArchiveName(name: string): Temporal.Instant | null {
   } catch {
     return null;
   }
+}
+
+export function listNameOf(archive: string): string {
+  return `${archive.slice(0, -ARCHIVE_SUFFIX.length)}${LIST_SUFFIX}`;
+}
+
+function archiveOfList(name: string): string | null {
+  if (!name.endsWith(LIST_SUFFIX)) return null;
+  const archive = `${name.slice(0, -LIST_SUFFIX.length)}${ARCHIVE_SUFFIX}`;
+  return parseArchiveName(archive) === null ? null : archive;
+}
+
+function listsWithout(names: readonly string[], kept: ReadonlySet<string>): string[] {
+  return names.filter((name) => {
+    const archive = archiveOfList(name);
+    return archive !== null && !kept.has(archive);
+  });
 }
 
 function archivesNewestFirst(names: readonly string[]): Archive[] {
@@ -111,6 +130,7 @@ export function planRotation(names: readonly string[], now: Temporal.Instant): R
     keep: archives.filter((archive) => kept.has(archive.name)).map((archive) => archive.name),
     remove: [
       ...archives.filter((archive) => !kept.has(archive.name)).map((archive) => archive.name),
+      ...listsWithout(names, kept),
       ...names.filter((name) => isStalePartial(name, now)),
     ],
   };

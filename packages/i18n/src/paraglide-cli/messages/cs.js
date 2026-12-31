@@ -15,7 +15,9 @@
 /** @typedef {{}} Archive_Repeats_MediaInputs */
 /** @typedef {{}} Archive_UndecryptableInputs */
 /** @typedef {{}} Archive_UnopenableInputs */
+/** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
+/** @typedef {{}} Backup_RunningInputs */
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
@@ -56,6 +58,7 @@
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
 /** @typedef {{ epoch: NonNullable<unknown> }} Import_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Import_Media_SkippedInputs */
 /** @typedef {{}} Import_NextInputs */
 /** @typedef {{}} Key_ActiveInputs */
 /** @typedef {{ kid: NonNullable<unknown> }} Key_In_UseInputs */
@@ -67,7 +70,9 @@
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
+/** @typedef {{ count: NonNullable<unknown>, total: NonNullable<unknown> }} Media_Copies_DamagedInputs */
 /** @typedef {{ epoch: NonNullable<unknown>, reason: NonNullable<unknown> }} Media_Copy_FailedInputs */
+/** @typedef {{}} Media_List_InvalidInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
 /** @typedef {{}} No_SchemaInputs */
@@ -202,8 +207,16 @@ export const archive_unopenable = /** @type {(inputs: Archive_UnopenableInputs) 
 	return /** @type {LocalizedString} */ (`soubor archivu nelze otevřít`)
 };
 
+export const backup_lock_lost = /** @type {(inputs: Backup_Lock_LostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`během zálohy se přerušilo spojení s databází, takže mohla začít jiná; spusťte ji znovu`)
+};
+
 export const backup_mode = /** @type {(inputs: Backup_ModeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`očekává se \`backup run\` nebo \`backup schedule\``)
+};
+
+export const backup_running = /** @type {(inputs: Backup_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`jiná záloha ještě běží; zkuste to znovu, až skončí`)
 };
 
 export const backup_time_invalid = /** @type {(inputs: Backup_Time_InvalidInputs) => LocalizedString} */ () => {
@@ -366,6 +379,13 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`epocha obnovy ${i?.epoch}; zveřejňování je pozastaveno v karanténě po obnově`)
 };
 
+export const import_media_skipped = /** @type {(inputs: Import_Media_SkippedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor v záloze chyběl nebo byl poškozený a neobnovil se; jeho název je v záznamu výše`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory v záloze chyběly nebo byly poškozené a neobnovily se; jejich názvy jsou v záznamu výše`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů v záloze chybělo nebo bylo poškozených a neobnovilo se; jejich názvy jsou v záznamu výše`)
+};
+
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`spusťte \`kronaut migrate\`, nechte vlastníky a administrátory potvrdit v aplikaci API klíče, agenty, trvalá schválení a webhooky, zkontrolujte příspěvky v karanténě a pak spusťte \`kronaut release\``)
 };
@@ -415,8 +435,19 @@ export const manifest_wrong_format = /** @type {(inputs: Manifest_Wrong_FormatIn
 	return /** @type {LocalizedString} */ (`manifest.json není manifest formátu ${i?.format}`)
 };
 
+export const media_copies_damaged = /** @type {(inputs: Media_Copies_DamagedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor této zálohy z ${i?.total} chybí, je poškozený nebo ho nelze přečíst. Soubory jsou ve složce \`media\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez tohoto souboru, přidejte --skip-damaged-media`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory této zálohy z ${i?.total} chybí, jsou poškozené nebo je nelze přečíst. Soubory jsou ve složce \`media\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů této zálohy z ${i?.total} chybí, je poškozených nebo je nelze přečíst. Soubory jsou ve složce \`media\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media`)
+};
+
 export const media_copy_failed = /** @type {(inputs: Media_Copy_FailedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`databáze je obnovená a v karanténě (epocha obnovy ${i?.epoch}), ale kopírování médií selhalo: ${i?.reason}`)
+};
+
+export const media_list_invalid = /** @type {(inputs: Media_List_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`seznam mediálních souborů v archivu je poškozený`)
 };
 
 export const never_started = /** @type {(inputs: Never_StartedInputs) => LocalizedString} */ () => {

@@ -17,7 +17,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Archive_Repeats_MediaInputs */
 /** @typedef {{}} Archive_UndecryptableInputs */
 /** @typedef {{}} Archive_UnopenableInputs */
+/** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
+/** @typedef {{}} Backup_RunningInputs */
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
@@ -58,6 +60,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
 /** @typedef {{ epoch: NonNullable<unknown> }} Import_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Import_Media_SkippedInputs */
 /** @typedef {{}} Import_NextInputs */
 /** @typedef {{}} Key_ActiveInputs */
 /** @typedef {{ kid: NonNullable<unknown> }} Key_In_UseInputs */
@@ -69,7 +72,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
+/** @typedef {{ count: NonNullable<unknown>, total: NonNullable<unknown> }} Media_Copies_DamagedInputs */
 /** @typedef {{ epoch: NonNullable<unknown>, reason: NonNullable<unknown> }} Media_Copy_FailedInputs */
+/** @typedef {{}} Media_List_InvalidInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
 /** @typedef {{}} No_SchemaInputs */
@@ -383,6 +388,21 @@ export const archive_unopenable = /** @type {((inputs?: Archive_UnopenableInputs
 /**
 * | output |
 * | --- |
+* | "the connection to the database was lost during the backup, so another one may have started; run it again" |
+*
+* @param {Backup_Lock_LostInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const backup_lock_lost = /** @type {((inputs?: Backup_Lock_LostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backup_Lock_LostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.backup_lock_lost(inputs)
+	if (locale === "cs") return __cs.backup_lock_lost(inputs)
+	return __en.backup_lock_lost(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "expected `backup run` or `backup schedule`" |
 *
 * @param {Backup_ModeInputs} inputs
@@ -394,6 +414,21 @@ export const backup_mode = /** @type {((inputs?: Backup_ModeInputs, options?: { 
 	if (locale === "sk") return __sk.backup_mode(inputs)
 	if (locale === "cs") return __cs.backup_mode(inputs)
 	return __en.backup_mode(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "another backup is still running; try again when it is done" |
+*
+* @param {Backup_RunningInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const backup_running = /** @type {((inputs?: Backup_RunningInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backup_RunningInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.backup_running(inputs)
+	if (locale === "cs") return __cs.backup_running(inputs)
+	return __en.backup_running(inputs)
 });
 /**
 * | output |
@@ -996,6 +1031,22 @@ export const import_done = /** @type {((inputs: Import_DoneInputs, options?: { l
 	return __en.import_done(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} media file was missing or damaged in the backup and is not restored; the log above names it" |
+* | * | "{count} media files were missing or damaged in the backup and are not restored; the log above names them" |
+*
+* @param {Import_Media_SkippedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const import_media_skipped = /** @type {((inputs: Import_Media_SkippedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Import_Media_SkippedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.import_media_skipped(inputs)
+	if (locale === "cs") return __cs.import_media_skipped(inputs)
+	return __en.import_media_skipped(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "run `kronaut migrate`, have owners and admins confirm API keys, agents, standing approvals and webhooks in the app, review the quarantined posts, then run `k..." |
@@ -1163,6 +1214,22 @@ export const manifest_wrong_format = /** @type {((inputs: Manifest_Wrong_FormatI
 	return __en.manifest_wrong_format(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} of {total} media files of this backup is missing, damaged or unreadable. The files lie in the folder `media` beside the archive, so copy the whole ba..." |
+* | * | "{count} of {total} media files of this backup are missing, damaged or unreadable. The files lie in the folder `media` beside the archive, so copy the whole b..." |
+*
+* @param {Media_Copies_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_copies_damaged = /** @type {((inputs: Media_Copies_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Copies_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_copies_damaged(inputs)
+	if (locale === "cs") return __cs.media_copies_damaged(inputs)
+	return __en.media_copies_damaged(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "the database is restored and quarantined (restore epoch {epoch}), but copying media failed: {reason}" |
@@ -1176,6 +1243,21 @@ export const media_copy_failed = /** @type {((inputs: Media_Copy_FailedInputs, o
 	if (locale === "sk") return __sk.media_copy_failed(inputs)
 	if (locale === "cs") return __cs.media_copy_failed(inputs)
 	return __en.media_copy_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the archive's list of media files is damaged" |
+*
+* @param {Media_List_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_list_invalid = /** @type {((inputs?: Media_List_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_List_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_list_invalid(inputs)
+	if (locale === "cs") return __cs.media_list_invalid(inputs)
+	return __en.media_list_invalid(inputs)
 });
 /**
 * | output |

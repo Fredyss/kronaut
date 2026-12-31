@@ -1,6 +1,12 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { archiveName, needsCatchUp, parseArchiveName, planRotation } from './rotation.ts';
+import {
+  archiveName,
+  listNameOf,
+  needsCatchUp,
+  parseArchiveName,
+  planRotation,
+} from './rotation.ts';
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
 
@@ -98,6 +104,19 @@ describe('planRotation', () => {
 
   it('deletes nothing when there are fewer than 7 archives', () => {
     expect(planRotation(nightly(6), NOW).remove).toEqual([]);
+  });
+
+  it('removes the media list of each archive that goes, and one whose archive is missing', () => {
+    const archives = nightly(9);
+    const lists = archives.map(listNameOf);
+    const orphan = listNameOf('kronaut-20261026T010000Z.age');
+    const { keep, remove } = planRotation([...archives, ...lists, orphan, 'mine.media'], NOW);
+    expect(keep).toHaveLength(8);
+    expect(remove).toEqual([
+      'kronaut-20261019T033000Z.age',
+      'kronaut-20261019T033000Z.media',
+      orphan,
+    ]);
   });
 
   it('never touches unknown files and removes only stale .partial files', () => {

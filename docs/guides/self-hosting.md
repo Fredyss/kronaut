@@ -12,7 +12,7 @@ To serve a website and docs from the same server, read [Website and docs](websit
 - `sudo` for a few steps on files that belong to the container users: backing up `secrets/`, copying archives and importing one.
 - A domain on Cloudflare. The free plan is enough, and so is Cloudflare One (Zero Trust) on its free tier.
 - About 1.5 GB of free RAM: the stack idles at about 400 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
-- About 10 GB of free disk for the image build, plus room for your media and backups.
+- About 10 GB of free disk for the image build, plus room for your media and backups. The backups take about as much again as your media, plus what was deleted in the last 5 weeks and 11 copies of the database.
 - `git`, `openssl` and a POSIX `sh` on the host.
 
 ### Firewall (recommended)
@@ -347,7 +347,7 @@ Telegram has no server app. Each workspace brings its own bot: an owner or admin
 Run the commands in this section from `infra/compose`. The `backup` service starts with the stack and makes an encrypted archive every night, once the [Backup key](#backup-key) is set.
 
 - **Another backup directory:** `init-secrets.sh` prepares only the default, `data/backups`. If you point `KRONAUT_BACKUP_DIR` in `.env` elsewhere, create that directory and give it to the container user: `sudo chown 65532:65532 <directory>`. A path that doesn't exist yet would be created by Docker as root, and every backup would fail with `EACCES`.
-- **Nightly backup:** runs at `KRONAUT_BACKUP_TIME` (default `03:30`) in `KRONAUT_BACKUP_TIMEZONE` (default `UTC`), both set in `.env`. At startup it runs one at once if the newest archive is older than 24 h. It keeps one archive for each of the last 7 days plus one from each of the 4 weeks before them, about a month back, and deletes the rest. Work folders left by an interrupted backup (`.kronaut-export-*`) are removed too. Other files in `data/backups/` are left alone.
+- **Nightly backup:** runs at `KRONAUT_BACKUP_TIME` (default `03:30`) in `KRONAUT_BACKUP_TIMEZONE` (default `UTC`), both set in `.env`. At startup it runs one at once if the newest archive is older than 24 h. It keeps one archive for each of the last 7 days plus one from each of the 4 weeks before them, about a month back, and deletes the rest. The archives hold the database; each photo and video lies once in `data/backups/media/`, encrypted, and goes when no kept archive needs it. Work folders left by an interrupted backup (`.kronaut-export-*`) are removed too. Other files in `data/backups/` are left alone.
 - **Check the last run:**
 
   ```sh
@@ -363,8 +363,8 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   docker compose run --rm cli kronaut backup run --dir /backup
   ```
 
-  It prints the archive path and rotates like the nightly run. `docker compose run --rm cli kronaut export --out /backup/<file>.age` still writes a single archive without rotation.
-- **Copy archives and `deletions.jsonl` off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from root's cron, since only uid 65532 and root can read them.
+  It prints the archive path and rotates like the nightly run. If another backup is running, it says so and stops. `docker compose run --rm cli kronaut export --out /backup/<file>.age` writes one file with everything in it, media included, and removes nothing. It is as large as all your media, so delete it when you no longer need it.
+- **Copy the whole backup directory off the host,** at a time when no backup runs. `data/backups/` is lost with the host, so until you do this, a broken disk or someone who gets into the server takes your files and all backups at once. Sync the archives, `media/` and `deletions.jsonl` together, for example from root's cron, since only uid 65532 and root can read them: an archive without `media/` brings back no photo or video. Let the sync delete what is gone here (`rsync -a --delete`), or deleted files stay there for good. If the other place can keep versions of its own for a few days, turn that on, because such a sync also passes on a loss.
 - **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, go to `kronaut/infra/compose` and unpack the copy from step 2:
 
   ```sh
@@ -375,16 +375,20 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   If the restored `.env` sets another `KRONAUT_BACKUP_DIR`, prepare that directory as above and use it instead of `../../data/backups` in the commands below.
 
-  Then put the archive and, briefly, the identity file into `data/backups/` and import:
+  Then put the backup directory back, with `media/` in it, and, briefly, the identity file, and import. An archive from `kronaut export`, or from before media had a folder of its own, needs no `media/`.
 
   ```sh
-  sudo install -o 65532 -g 65532 -m 0600 /path/to/<file>.age /path/to/kronaut-identity.txt ../../data/backups/
+  sudo cp -a /path/to/backups/. ../../data/backups/
+  sudo install -m 0600 /path/to/kronaut-identity.txt ../../data/backups/
+  sudo chown -R 65532:65532 ../../data/backups
   docker compose build
   docker compose up -d postgres
   docker compose run --rm cli kronaut import /backup/<file>.age --identity /backup/kronaut-identity.txt
   sudo rm ../../data/backups/kronaut-identity.txt
   docker compose up -d
   ```
+
+  If it says that media files are missing or damaged, nothing has been restored yet: check that all of `media/` is there and belongs to uid 65532. If those files are lost, run it again with `--skip-damaged-media`, and it restores the rest.
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
@@ -404,6 +408,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
   - **From a version of December 2026 or older:** run `docker compose stop app` first, then upgrade as above. The upgrade writes down which posts have been sent and which may be live, so nothing may be sending meanwhile. Posts due in those minutes go out afterwards.
   - **Going back after that upgrade** works only by [restoring](#6-backups-upgrades-and-logs) the backup from before it, because an older version doesn't know what was sent since. So check that last night's backup is there before you start, or make a fresh one.
+  - **To the version that keeps each media file once in the backups:** nothing to do. The first backup after it copies all media into `data/backups/media/`, so it needs as much free space as your media. The archives from before stay importable and go within 5 weeks, and the space with them. An older version can't import the new archives, so keep the last one from before the upgrade until you are sure you won't go back.
   - If you run more than one `app` container, stop every old one before anyone adds a passkey. A version that knows no passkeys would still let that person's password alone confirm changes.
 - **Moving to another address:** a passkey works only at the host it was made for, so a new host in `KRONAUT_PUBLIC_URL` ends every passkey. Before the move, have everyone check that they still have recovery codes. Afterwards they sign in with their password and an authenticator code or a recovery code, and `docker compose run --rm cli kronaut user second-factor-missing` lists who needs to set up a second factor again. Settings → Account shows the old passkeys as made for another address; remove them there, and then in the password manager.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.
