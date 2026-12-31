@@ -5,6 +5,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as mediaText } from '../../i18n/media.ts';
 import { DownloadButton } from '../../records/media/download-button.tsx';
+import { usable } from '../../records/media/original.ts';
 import { kindLabel } from './format.ts';
 import { AiLabel, AltTextForm, Details, Usage } from './panel-sections.tsx';
 import type { OpenAsset } from './queries.ts';
@@ -89,17 +90,16 @@ interface UseAssetProps
 function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: UseAssetProps) {
   const hintId = useId();
   if (asset.original === 'cleared') return <p className="text-sm">{m.video_cleared()}</p>;
-  const damaged =
-    asset.original === 'damaged' ? (
-      <p className="text-sm">{mediaText.media_file_damaged()}</p>
-    ) : null;
-  if (asset.original !== 'stored' && onMakeAgain === null) return damaged;
-  const usable = canDraft && asset.kind === 'image' && asset.original === 'stored';
+  const there = usable(asset.original);
+  if (!there && onMakeAgain === null) return null;
+  const postable = canDraft && asset.kind === 'image' && there;
   return (
     <div className="flex flex-col gap-2">
-      {damaged}
+      {asset.original === 'damaged' ? (
+        <p className="text-sm">{mediaText.media_file_damaged()}</p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
-        {!usable ? null : altUnsaved ? (
+        {!postable ? null : altUnsaved ? (
           <Button size="sm" disabled aria-describedby={hintId}>
             {mediaText.media_create_post()}
           </Button>
@@ -117,7 +117,7 @@ function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: Use
         )}
         <DownloadButton workspaceId={workspaceId} asset={asset} />
       </div>
-      {usable && altUnsaved ? (
+      {postable && altUnsaved ? (
         <p id={hintId} className="text-muted-foreground text-xs">
           {mediaText.media_create_post_unsaved()}
         </p>

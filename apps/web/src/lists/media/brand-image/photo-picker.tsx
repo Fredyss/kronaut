@@ -5,6 +5,8 @@ import { useApiClient } from '../../../base/api/client.ts';
 import { useLocale } from '../../../base/locale/context.ts';
 import { LoadState } from '../../../base/ui/load-state.tsx';
 import { m as mediaText } from '../../../i18n/media.ts';
+import { goneNote, usable } from '../../../records/media/original.ts';
+import { useGoodAgain } from '../../../records/media/use-good-again.ts';
 import { KindIcon } from '../kind-icon.tsx';
 import { type LibraryAsset, libraryQuery } from '../queries.ts';
 import { Preview } from '../tile.tsx';
@@ -34,30 +36,49 @@ function PhotoTile({ group, label, checked, children, onPick }: PhotoTileProps) 
   );
 }
 
+type LibraryTileProps = Omit<PhotoTileProps, 'label' | 'children'> & {
+  readonly asset: LibraryAsset;
+};
+
+function LibraryTile({ asset, ...tile }: LibraryTileProps) {
+  const { locale } = useLocale();
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+  const name =
+    asset.altText ??
+    mediaText.media_brand_photo_of({ date: date.format(new Date(asset.createdAt)) });
+  const note = goneNote(asset.original);
+  return (
+    <PhotoTile {...tile} label={note === null ? name : `${name}, ${note}`}>
+      {note === null ? (
+        <Preview asset={asset} iconClassName="size-6" />
+      ) : (
+        <span className="px-1">{note}</span>
+      )}
+    </PhotoTile>
+  );
+}
+
 interface PhotoPickerProps {
   readonly workspaceId: string;
   readonly photoId: string | null;
   readonly required: boolean;
   readonly error: string | null;
+  readonly drawn: boolean;
   readonly upload: PhotoUploadState;
   onChange(photoId: string | null): void;
 }
 
 export function PhotoPicker(props: PhotoPickerProps) {
-  const { workspaceId, photoId, required, error, upload, onChange } = props;
+  const { workspaceId, photoId, required, error, drawn, upload, onChange } = props;
   const client = useApiClient();
-  const { locale } = useLocale();
   const group = useId();
   const library = useInfiniteQuery(libraryQuery(client, workspaceId, 'image'));
   const images = library.data?.pages
     .flatMap((page) => page.items)
-    .filter((asset) => asset.original === 'stored');
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-  const nameOf = (asset: LibraryAsset) =>
-    asset.altText ??
-    mediaText.media_brand_photo_of({ date: date.format(new Date(asset.createdAt)) });
-  const elsewhere =
-    photoId !== null && images !== undefined && !images.some((asset) => asset.id === photoId);
+    .filter((asset) => usable(asset.original));
+  const picked = images?.find((asset) => asset.id === photoId);
+  useGoodAgain(workspaceId, { damaged: picked?.original === 'damaged', worked: drawn });
+  const elsewhere = photoId !== null && images !== undefined && picked === undefined;
   const label = mediaText.media_brand_photo();
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
@@ -91,15 +112,13 @@ export function PhotoPicker(props: PhotoPickerProps) {
             </PhotoTile>
           ) : null}
           {images.map((asset) => (
-            <PhotoTile
+            <LibraryTile
               key={asset.id}
+              asset={asset}
               group={group}
-              label={nameOf(asset)}
               checked={asset.id === photoId}
               onPick={() => onChange(asset.id)}
-            >
-              <Preview asset={asset} iconClassName="size-6" />
-            </PhotoTile>
+            />
           ))}
         </div>
       )}

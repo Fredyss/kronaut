@@ -6,7 +6,9 @@ import { Icon } from '../../../base/ui/icon.tsx';
 import { destinationIndex, issueMessage } from '../../../composer/compose/issues.ts';
 import { m } from '../../../i18n/post.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
+import { useGoodAgain } from '../../../records/media/use-good-again.ts';
 import { type Post, postKey } from '../../../records/posts/queries.ts';
+import type { Assets } from '../stage/versions.ts';
 
 function preflightQuery(client: Client, workspaceId: string, { id, version }: Post) {
   return queryOptions({
@@ -54,11 +56,16 @@ interface ChecksProps {
   readonly workspaceId: string;
   readonly post: Post;
   readonly channels: Channels;
+  readonly assets: Assets;
 }
 
-export function Checks({ workspaceId, post, channels }: ChecksProps) {
+export function Checks({ workspaceId, post, channels, assets }: ChecksProps) {
   const client = useApiClient();
   const { data, isError } = useQuery(preflightQuery(client, workspaceId, post));
+  useGoodAgain(workspaceId, {
+    damaged: [...assets.values()].some(({ original }) => original === 'damaged'),
+    worked: data?.issues.every(({ code }) => code !== 'media_damaged') === true,
+  });
   const live = post.destinations.filter(({ state }) => state !== 'canceled');
   const used = live.flatMap((d) => channels.get(d.accountId) ?? []);
   const offline = used.filter((channel) => channel.status !== 'active');

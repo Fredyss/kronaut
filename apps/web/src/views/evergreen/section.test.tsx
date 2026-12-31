@@ -6,7 +6,7 @@ import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
-import { keysOver, lost, ok, writeContract } from '../../base/api/testing.tsx';
+import { keysOver, lost, ok, refreshContract, writeContract } from '../../base/api/testing.tsx';
 import { useToggle } from './section.tsx';
 
 afterEach(cleanup);
@@ -15,6 +15,10 @@ writeContract(() => useToggle({ workspaceId: 'ws_1', postId: 'p1' }).mutateAsync
   kind: 'replace',
   input: true,
 });
+
+refreshContract(() => useToggle({ workspaceId: 'ws_1', postId: 'p1' }).mutateAsync, true, [
+  'media',
+]);
 
 it('marks again under a new key after a lost mark and an unmark', async () => {
   const keys = await keysOver(

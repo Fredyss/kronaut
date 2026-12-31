@@ -93,7 +93,7 @@ export function Info(props: InfoProps) {
         shared={{ workspaceId, assets, loading, stats, format }}
       />
       {post.approval?.state === 'open' ? (
-        <Checks workspaceId={workspaceId} post={post} channels={channels} />
+        <Checks workspaceId={workspaceId} post={post} channels={channels} assets={assets} />
       ) : null}
       {post.seriesId === null ? null : (
         <SeriesSection workspaceId={workspaceId} seriesId={post.seriesId} />

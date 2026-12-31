@@ -132,7 +132,7 @@ describe('media library', () => {
     ]);
   });
 
-  it('says that the file of an image is damaged, and how it comes back', async () => {
+  it('says that the file of an image is damaged, and still lets the server try it', async () => {
     mount();
     fireEvent.click(
       await screen.findByRole('button', {
@@ -141,8 +141,9 @@ describe('media library', () => {
     );
     const panel = await screen.findByRole('dialog');
     within(panel).getByText(/^The stored file is damaged or missing\. If you still have it,/);
-    expect(within(panel).queryByRole('link', { name: 'Create post with this image' })).toBeNull();
-    expect(within(panel).queryByRole('button', { name: 'Download' })).toBeNull();
+    const post = within(panel).getByRole('link', { name: 'Create post with this image' });
+    expect(post.getAttribute('href')).toBe('/compose?image=media_damaged');
+    expect(within(panel).getByRole('button', { name: 'Download' })).toBeTruthy();
   });
 
   it('offers the download of a file that is there', async () => {

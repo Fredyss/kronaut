@@ -57,6 +57,13 @@ describe('a new post from a library image', () => {
     );
   });
 
+  it('has an image whose file is damaged, with the note and a way to add it again', async () => {
+    mount(answer({ ...ASSET, original: 'damaged', previewUrl: null }), URL_WITH_IMAGE);
+    await screen.findByText(/^The stored file of this image is damaged or missing\./);
+    expect(screen.getByRole('button', { name: 'Add the image again' })).toBeDefined();
+    expect(screen.getByDisplayValue('A lamp')).toBeDefined();
+  });
+
   it('can be left at once, and asks once something was written', async () => {
     const { router } = mount(answer(ASSET), URL_WITH_IMAGE);
     const text = await screen.findByLabelText('Text');

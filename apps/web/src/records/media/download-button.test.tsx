@@ -24,7 +24,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function show(answer: () => Response, original: 'stored' | 'cleared' | null = 'stored') {
+type Original = 'stored' | 'cleared' | 'damaged' | null;
+
+function show(answer: () => Response, original: Original = 'stored') {
   const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -60,6 +62,21 @@ describe('the download button', () => {
     await waitFor(() => expect(frames()).toEqual([FILE, FILE]));
     expect(calls).toHaveLength(2);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('reads the media again when a file that counted as damaged can be downloaded', async () => {
+    const { refreshed } = show(() => Response.json({ url: FILE }), 'damaged');
+    fireEvent.click(button());
+    await waitFor(() => expect(frames()).toEqual([FILE]));
+    expect(refreshed).toHaveBeenCalledExactlyOnceWith({ queryKey: ['media', 'ws_1'] });
+  });
+
+  it('says that a file is still damaged', async () => {
+    const error = { code: 'media_damaged', message: '' };
+    show(() => Response.json({ error }, { status: 409 }), 'damaged');
+    fireEvent.click(button());
+    await screen.findByText('The stored file is damaged or missing. Upload it again to use it.');
+    expect(frames()).toEqual([]);
   });
 
   it('says when the file could not be downloaded, and changes nothing', async () => {
