@@ -24,7 +24,7 @@ export function Preview({
   alt = '',
   whole = false,
 }: {
-  readonly asset: LibraryAsset;
+  readonly asset: Pick<LibraryAsset, 'kind' | 'previewUrl'>;
   readonly iconClassName: string;
   readonly alt?: string;
   readonly whole?: boolean;

@@ -1,3 +1,4 @@
+import type { BrandImagesMakeResponse } from '@kronaut/sdk';
 import { Button, Modal } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -16,7 +17,7 @@ import { noteQuery } from './writes.ts';
 interface MakeDialogProps {
   readonly workspaceId: string;
   readonly basedOn: string | null;
-  onMade(mediaId: string): void;
+  onMade(made: BrandImagesMakeResponse): void;
   onClose(): void;
 }
 

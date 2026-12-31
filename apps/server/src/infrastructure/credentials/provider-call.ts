@@ -1,7 +1,11 @@
 import type { CredentialKind, RefreshInput } from '@kronaut/core';
 import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
-import { loadCredential, type RefreshableCredential } from './credential-store.ts';
+import {
+  loadCredential,
+  type RefreshableCredential,
+  type StoredCredential,
+} from './credential-store.ts';
 import { loadProviderApp, type StoredProviderApp } from './provider-app-store.ts';
 
 export interface ProviderCallDeps {
@@ -18,18 +22,20 @@ export interface CallAccount {
 
 export interface ProviderCall {
   readonly fence: { readonly id: string; readonly version: number };
+  readonly accessExpiresAt: Date | null;
   readonly app: StoredProviderApp;
   input<C>(parse: (value: unknown) => C): RefreshInput<C>;
 }
 
 function providerCall(
-  fence: ProviderCall['fence'],
+  credential: Pick<StoredCredential, 'id' | 'version' | 'accessExpiresAt' | 'value'>,
   app: StoredProviderApp,
   account: { readonly providerAccountId: string; readonly handle: string | null },
-  value: unknown,
 ): ProviderCall {
+  const { id, version, accessExpiresAt, value } = credential;
   return {
-    fence,
+    fence: { id, version },
+    accessExpiresAt,
     app,
     input: (parse) => ({
       app: app.app,
@@ -65,9 +71,8 @@ export async function openAccountCall(
     { publicBaseUrl: deps.publicBaseUrl },
   );
   if (app === null) return 'no_app';
-  const fence = { id: credential.id, version: credential.version };
   const shown = { providerAccountId: account.provider_account_id, handle: account.handle };
-  return providerCall(fence, app, shown, credential.value);
+  return providerCall(credential, app, shown);
 }
 
 export async function openCredentialCall(
@@ -82,5 +87,5 @@ export async function openCredentialCall(
     { publicBaseUrl: deps.publicBaseUrl, keys: { use: 'bound', keyId: row.clientKeyId } },
   );
   if (app === null) return 'no_app';
-  return providerCall({ id: row.id, version: row.version }, app, row, row.value);
+  return providerCall(row, app, row);
 }

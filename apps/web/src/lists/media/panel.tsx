@@ -5,22 +5,23 @@ import { m } from '../../base/locale/i18n.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as mediaText } from '../../i18n/media.ts';
 import { DownloadButton } from '../../records/media/download-button.tsx';
-import type { LibraryAsset } from '../../records/media/library.ts';
 import { kindLabel } from './format.ts';
 import { AiLabel, AltTextForm, Details, Usage } from './panel-sections.tsx';
+import type { OpenAsset } from './queries.ts';
 import { Preview } from './tile.tsx';
 import { type AssetActions, useAssetActions } from './use-asset-actions.ts';
 
 interface PanelProps {
   readonly workspaceId: string;
-  readonly asset: LibraryAsset;
+  readonly asset: OpenAsset;
   readonly canDraft: boolean;
   readonly onMakeAgain: (() => void) | null;
   onClose(): void;
 }
 
-function DeleteSection({ asset, actions }: { asset: LibraryAsset; actions: AssetActions }) {
+function DeleteSection({ asset, actions }: { asset: OpenAsset; actions: AssetActions }) {
   const [confirming, setConfirming] = useState(false);
+  if (asset.usageCount === null) return null;
   if (asset.usageCount > 0) {
     return (
       <div className="flex flex-wrap items-center gap-3">

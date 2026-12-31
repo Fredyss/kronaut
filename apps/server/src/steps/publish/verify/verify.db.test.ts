@@ -360,6 +360,36 @@ describe('verifier', () => {
     });
   });
 
+  it('counts the time to process from the end of the upload, not from its start', async () => {
+    fake.configure({ mode: 'deterministic_id', windowMs: WINDOW_MS, poll: true });
+    const seeded = await seed();
+    fake.script({ kind: 'pending', pollAfterMs: 5000, afterPublic: true });
+    await publish(seeded);
+    const poll = async () => {
+      await makeDue(seeded);
+      fake.scriptPoll({ kind: 'pending', pollAfterMs: 5000 });
+      await verify(seeded);
+      return await destination(seeded);
+    };
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update destination_sends set opened_at = now() - interval '3 hours'
+           where destination_id = ${seeded.destinationId}`.execute(trx),
+    );
+    expect(await poll()).toMatchObject({
+      state: 'verifying',
+      state_reason: 'provider_processing',
+    });
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update publish_attempts set finished_at = now() - interval '2 hours'
+                 where destination_id = ${seeded.destinationId} and kind = 'publish'`.execute(trx);
+    });
+    expect(await poll()).toMatchObject({
+      state: 'unconfirmed',
+      state_reason: 'verify_window_elapsed',
+    });
+  });
+
   it('re-adds a missing verify job from the reconciliation sweep', async () => {
     const seeded = await ambiguous();
     await updateDestination(seeded, sql`run_at = now() + interval '5 minutes'`);
