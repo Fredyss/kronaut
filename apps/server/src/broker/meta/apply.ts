@@ -2,13 +2,17 @@ import type { Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { auditChannel } from '../../access/channels/audit/system-audit.ts';
+import { DATA_DELETION_REQUESTED } from '../../access/channels/retention-rules.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import { takesMetaCallbacks } from '../../base/providers/meta-callbacks.ts';
 import { flagAccount } from '../../broker-steps/refresh/incidents.ts';
-import { deleteCredentials, markDisconnected, wipeProfile } from '../../broker-steps/wipe/wipe.ts';
+import {
+  deleteCredentials,
+  markDisconnected,
+  wipeEverything,
+} from '../../broker-steps/wipe/wipe.ts';
 
-const DATA_DELETION_REASON = 'data_deletion_requested';
 const DELETED = 'channel.data_deleted';
 const DEAUTHORIZED = 'channel.deauthorized';
 const BY_ACCOUNT_ID: ReadonlySet<string> = new Set(['instagram', 'threads']);
@@ -53,9 +57,10 @@ async function deleteData(step: Step): Promise<void> {
   const { trx, account } = step;
   const channel = { workspaceId: step.request.workspaceId, accountId: account.id };
   await deleteCredentials(trx, channel);
-  if (account.status === 'disconnected' && account.status_reason === DATA_DELETION_REASON) return;
-  await markDisconnected(trx, channel, DATA_DELETION_REASON);
-  await wipeProfile(trx, channel);
+  if (account.status === 'disconnected' && account.status_reason === DATA_DELETION_REQUESTED)
+    return;
+  await wipeEverything(trx, channel);
+  await markDisconnected(trx, channel, DATA_DELETION_REQUESTED);
   await audit(step, DELETED);
 }
 
