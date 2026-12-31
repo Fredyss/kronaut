@@ -1,5 +1,4 @@
 import type { TenantDb } from '@kronaut/db';
-import type { SealedTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
 import { restoreMark } from '../one-time-tokens/restore-mark.ts';
 import { bindingOf } from '../one-time-tokens/signed-token.ts';
 import { countPasskeys } from '../passkeys/passkey-store.ts';
@@ -24,7 +23,7 @@ export interface LockedAccount {
   readonly secondFactor: 'working' | 'stuck' | 'none';
   readonly app: AppState;
   readonly passkeys: Passkeys;
-  readonly seed: SealedTotpSeed | null;
+  readonly seedId: string | null;
   readonly lastStep: number | null;
   readonly counts: Readonly<Record<CodeKind, CodeCount>>;
 }
@@ -51,24 +50,22 @@ export function secondFactorOf(
 function readLocked(trx: TenantDb, userId: string) {
   return trx
     .selectFrom('users')
-    .select(['password_hash', 'totp_secret_ciphertext', 'totp_nonce', 'totp_wrapped_dek'])
-    .select(['totp_kek_version', 'totp_last_step', 'totp_failures', 'recovery_failures'])
-    .select(['totp_off_at', 'recovery_off_at'])
+    .select(['password_hash', 'totp_seed_id', 'totp_last_step'])
+    .select(['totp_failures', 'totp_off_at', 'recovery_failures', 'recovery_off_at'])
     .where('id', '=', userId)
     .where('erased_at', 'is', null)
     .forNoKeyUpdate()
     .executeTakeFirst();
 }
 
-type UserRow = NonNullable<Awaited<ReturnType<typeof readLocked>>>;
+interface AppRow {
+  readonly totp_seed_id: string | null;
+  readonly totp_off_at: Date | null;
+}
 
-function sealedSeed(row: UserRow): SealedTotpSeed | null {
-  const { totp_secret_ciphertext: ciphertext, totp_nonce: nonce } = row;
-  const { totp_wrapped_dek: wrappedDek, totp_kek_version: kekVersion } = row;
-  if (ciphertext === null || nonce === null || wrappedDek === null || kekVersion === null) {
-    return null;
-  }
-  return { ciphertext, nonce, wrappedDek, kekVersion };
+function appStateOf({ totp_seed_id: seedId, totp_off_at: offAt }: AppRow): AppState {
+  if (seedId === null) return 'none';
+  return offAt === null ? 'on' : 'off';
 }
 
 // Always before any session row, so a sign-in, a confirmation and an operator's clear can't deadlock.
@@ -80,13 +77,12 @@ export async function lockAccount(
   const row = await readLocked(trx, userId);
   if (row === undefined) return null;
   const passkeys = await countPasskeys(trx, userId, rpId);
-  const seed = sealedSeed(row);
-  const app = seed === null ? 'none' : row.totp_off_at === null ? 'on' : 'off';
+  const app = appStateOf(row);
   return {
     userId,
     passwordHash: row.password_hash,
     secondFactor: secondFactorOf(app, passkeys),
-    ...{ app, passkeys, seed },
+    ...{ app, passkeys, seedId: row.totp_seed_id },
     lastStep: row.totp_last_step === null ? null : Number(row.totp_last_step),
     counts: {
       totp: { failures: row.totp_failures, off: row.totp_off_at !== null },
@@ -95,18 +91,23 @@ export async function lockAccount(
   };
 }
 
-async function readAppState(trx: TenantDb, userId: string): Promise<AppState> {
-  const user = await trx
+function readAppRow(trx: TenantDb, userId: string): Promise<AppRow | undefined> {
+  return trx
     .selectFrom('users')
-    .select(['totp_kek_version', 'totp_off_at'])
+    .select(['totp_seed_id', 'totp_off_at'])
     .where('id', '=', userId)
     .executeTakeFirst();
-  if (user === undefined || user.totp_kek_version === null) return 'none';
-  return user.totp_off_at === null ? 'on' : 'off';
+}
+
+// Which secret a code belongs to, read without a lock. Null while no code of an app would count.
+export async function readSeedId(trx: TenantDb, userId: string): Promise<string | null> {
+  const row = await readAppRow(trx, userId);
+  return row === undefined || appStateOf(row) !== 'on' ? null : row.totp_seed_id;
 }
 
 export async function readFactors(trx: TenantDb, userId: string, rpId: string): Promise<Factors> {
-  const app = await readAppState(trx, userId);
+  const row = await readAppRow(trx, userId);
+  const app = row === undefined ? 'none' : appStateOf(row);
   const passkeys = await countPasskeys(trx, userId, rpId);
   return { app, passkeys, secondFactor: secondFactorOf(app, passkeys) };
 }

@@ -39,6 +39,7 @@ const typed = new Set<string>();
 let test: TestDatabase;
 let root: Database;
 let db: Database;
+let brokerDb: Database;
 let instance: TestInstance;
 let now = Temporal.Now.instant();
 let people = 0;
@@ -162,9 +163,10 @@ beforeAll(async () => {
   test = await startTestDatabase();
   root = createDatabase({ connectionString: test.ownerUrl });
   db = createDatabase({ connectionString: test.appUrl });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   await installJobQueue(test.ownerUrl, root);
   const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
-  instance = createTestInstance({ db, keyring, logger, clock: () => now });
+  instance = createTestInstance({ db, brokerDb, keyring, logger, clock: () => now });
 });
 
 beforeEach(() => {
@@ -184,7 +186,7 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-  await Promise.all([db?.destroy(), root?.destroy()]);
+  await Promise.all([db?.destroy(), brokerDb?.destroy(), root?.destroy()]);
   await test?.stop();
 });
 
@@ -432,12 +434,7 @@ describe('a sign-in challenge (AUTH-06)', () => {
       await asOwner(async (trx) => {
         await trx
           .updateTable('users')
-          .set({
-            totp_secret_ciphertext: null,
-            totp_nonce: null,
-            totp_wrapped_dek: null,
-            totp_kek_version: null,
-          })
+          .set({ totp_seed_id: null })
           .where('id', '=', who.id)
           .execute();
         await trx.insertInto('security_events').values({ user_id: who.id, kind: event }).execute();

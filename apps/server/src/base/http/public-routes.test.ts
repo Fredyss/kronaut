@@ -1,7 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineRoute } from '@kronaut/contract';
-import { createKeyring } from '@kronaut/credentials';
 import type { Database } from '@kronaut/db';
 import { createLocalStore } from '@kronaut/media';
 import { pino } from 'pino';
@@ -68,7 +67,6 @@ const routes: BoundRoute[] = [
     staging: createStaging('/nonexistent'),
     exportFiles: exportFilesIn('/nonexistent'),
     deletionLog: deletionLogIn('/nonexistent', deps.logger),
-    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
     providers: createProviderRegistry([], []),
     broker: { call: () => Promise.reject(new Error('no broker')) },
   }),

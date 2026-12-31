@@ -129,6 +129,7 @@
   | `workspace_exports` rows | 30 d |
   | `deletion_receipts`, `deletions.jsonl` | forever |
   | expired `sessions`, `ephemeral_kv` and `channel_connects` | purged daily |
+  | secrets of authenticator apps that nobody uses (replaced, removed or never confirmed) | 1 d |
   | `inbound_events` | 30 d |
   | `cron_runs` | 90 d |
   | `worker_heartbeats` | 7 d |
@@ -157,7 +158,7 @@
 - **Credential broker (`--role=broker`, [ADR-0095](../adr/0095-credential-broker.md))**
   - **Start:** it needs `KRONAUT_BROKER_DATABASE_URL`, at least one KEK (`KRONAUT_KEK_<v>`) and the socket directory. A KEK added to `app` must be added to `broker` too. It refuses to start when its login or role has more rights than intended ([Security](06-security.md)), when another broker answers on the socket, or when the socket's path holds something else.
   - **Its login:** `kronaut migrate` creates `kronaut_broker_login` from the secret `broker_login_password`, or sets its password again, on every run (a fresh volume gets it from `postgres-init` first). It sends Postgres a SCRAM verifier, so the password never reaches the database log.
-  - **When it is down:** a running app keeps working, and `/readyz` stays green. Webhooks wait without using up an attempt, and adding, rotating, moving or deleting an endpoint, changing the link shortener, connecting or disconnecting a channel and changing a network's own app answer 503. A person who comes back from a network meanwhile connects again. Live options show as unreachable, token revokes and scheduled refreshes, short links, click counts, statistics, the daily clean-up of channel data and Meta's deletion requests run later, and Meta's callbacks answer 503. A deleted workspace that still has a connected channel stays until the broker answers; its task fails every hour meanwhile. The public documents in `/oauth/` stay up. Compose starts `app` only after `broker` is healthy, so a broker that can't start also holds up an upgrade. Settings → System shows `broker` as `unreachable` or `not_answering`. A `ping` gives up after 5 s.
+  - **When it is down:** a running app keeps working, and `/readyz` stays green. Webhooks wait without using up an attempt, and adding, rotating, moving or deleting an endpoint, changing the link shortener, connecting or disconnecting a channel and changing a network's own app answer 503. So does everything that takes or sets up an authenticator code; people sign in with a passkey or a recovery code meanwhile. A person who comes back from a network meanwhile connects again. Live options show as unreachable, token revokes and scheduled refreshes, short links, click counts, statistics, the daily clean-up of channel data and Meta's deletion requests run later, and Meta's callbacks answer 503. A deleted workspace that still has a connected channel stays until the broker answers; its task fails every hour meanwhile. The public documents in `/oauth/` stay up. Compose starts `app` only after `broker` is healthy, so a broker that can't start also holds up an upgrade. Settings → System shows `broker` as `unreachable` or `not_answering`. A `ping` gives up after 5 s.
   - **Publishing:** while the broker is down no post is claimed, so none loses an attempt; due posts go out once it answers. When it dies in the middle of a send, the post is checked and never sent again by itself. Told to stop, it takes no new work, ends each run before its public step, and finishes a send that has started. It reads media from the data volume, read-only.
   - **Memory:** the files of all running sends together stay within 384 MiB; more wait their turn. Measured at that cap, the process peaks at about 800 MB, so its limit is 1 GB.
   - **When it hangs:** a thread of its own pings the process every 15 s, over a second socket in the container's `/tmp`, and kills it after four missed answers, so Docker starts it again. The compose health check uses the same socket and only reports.
@@ -207,19 +208,4 @@
   - **Lost phone and recovery codes:** `kronaut user clear-second-factor <email>`. If it says that someone has been guessing, run `kronaut user reset-password <email>`, wait until the person has set a new password, then run it again. Check that the request really comes from that person first: afterwards the password alone opens the account. Tell the person yourself when mail isn't set up or publishing is paused, because the email about it isn't sent then or can be dropped. The command then prints a setup link: give it to that person only, over a channel you trust. It needs `KRONAUT_SECRET` and `KRONAUT_PUBLIC_URL` as well as both database addresses, which the `cli` service has.
   - **Someone who can't get the setup email:** `kronaut user second-factor-link <email>` prints a link that lets them add a passkey or an authenticator app. It works once, for 15 minutes, and only with their password.
   - **Who still lacks one:** `kronaut user second-factor-missing` prints one address per line, also for someone whose only second factor is a switched-off app or a passkey of another host, and for the owner of a closed workspace. An address in `KRONAUT_INSTANCE_ADMINS` without an account goes to stderr.
-  - **Going back to a version before `0058_second_factor`:** it refuses to sign in anyone with an authenticator app. While the newer version is still installed, list those people and clear each one:
-
-    ```sh
-    docker compose exec postgres psql -U kronaut -d kronaut -At -c "SELECT email FROM users WHERE totp_secret_ciphertext IS NOT NULL ORDER BY email"
-    ```
-  - **Going back to a version before `0082_passkeys`:** that version knows no passkeys. It refuses to sign in anyone who has a passkey and no authenticator app, and its `reset-password` prints a link that doesn't work for them. While the newer version is still installed, list those people and clear each one:
-
-    ```sh
-    docker compose exec postgres psql -U kronaut -d kronaut -At -c "SELECT email FROM users u WHERE totp_secret_ciphertext IS NULL AND EXISTS (SELECT 1 FROM user_passkeys p WHERE p.user_id = u.id) ORDER BY email"
-    ```
-
-    Then stop the app and end every session, because in an open one that version takes the password alone as proof from someone with a passkey:
-
-    ```sh
-    docker compose exec postgres psql -U kronaut -d kronaut -c "DELETE FROM sessions"
-    ```
+  - **Going back to a version before `0096_authenticator_secrets`** works only by restoring a backup from before that upgrade. The older version can't read the moved secrets, so it signs nobody in.

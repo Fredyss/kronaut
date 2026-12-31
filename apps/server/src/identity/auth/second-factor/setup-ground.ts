@@ -19,15 +19,20 @@ import { setupRightUntil } from './state.ts';
 // What allowed a setup to start: a proof, or the 15-minute right of the session.
 export type Ground = 'proof' | 'right';
 
-async function groundFor(
+interface Asked {
+  readonly session: SessionInfo;
+  readonly proof: Proof;
+}
+
+// The right alone, or null when a proof has to decide. Throws when neither is there, which counts as no failure.
+async function groundByRight(
   trx: TenantDb,
-  ctx: RequestContext,
-  deps: AuthDeps,
-  wanted: { readonly account: LockedAccount; readonly session: SessionInfo; readonly proof: Proof },
-): Promise<Ground | Refusal> {
-  const { account, session, proof } = wanted;
-  const hasFactor = account.secondFactor !== 'none';
-  const until = await setupRightUntil(trx, session.sessionId, { hasFactor, now: ctx.now });
+  { now }: Pick<RequestContext, 'now'>,
+  { secondFactor }: Factors,
+  { session, proof }: Asked,
+): Promise<Ground | null> {
+  const hasFactor = secondFactor !== 'none';
+  const until = await setupRightUntil(trx, session.sessionId, { hasFactor, now });
   const given = isGiven(proof);
   if (until !== null && !(hasFactor && given)) return 'right';
   if (!hasFactor) {
@@ -40,34 +45,40 @@ async function groundFor(
       details: [{ path: 'body', code: 'proof_needed' }],
     });
   }
-  return (await refuseProof(trx, ctx, deps, wanted)) ?? 'proof';
+  return null;
 }
 
-type Begin<T> = (
+type Begin<P, T> = (
   trx: TenantDb,
   ctx: RequestContext,
-  of: { readonly account: LockedAccount; readonly ground: Ground },
+  of: { readonly account: LockedAccount; readonly ground: Ground; readonly prepared: P },
 ) => Promise<T>;
 
-interface Wanted {
+interface Wanted<P> {
   readonly session: SessionInfo;
   readonly body: SentProof;
   // Throws when there is no room for another. Asked before the line of proofs, and again under the lock.
   readonly mayStart?: (factors: Factors) => void;
+  // What can't wait for the lock. When it throws, no proof is used up and nothing is counted.
+  readonly prepare: () => Promise<P>;
 }
 
 // Runs `begin` under the lock once the session may set up another way to sign in.
-export async function startOnGround<T>(
+export async function startOnGround<P, T>(
   deps: AuthDeps,
   arrived: RequestContext,
-  { session, body, mayStart = () => undefined }: Wanted,
-  begin: Begin<T>,
+  { session, body, mayStart = () => undefined, prepare }: Wanted<P>,
+  begin: Begin<P, T>,
 ): Promise<T> {
   const sent = await readProof(deps, arrived, session, body);
-  const factors = await beforeLock(deps, session, async (_trx, found) => found);
-  mayStart(factors);
-  // Without a second factor nothing sent is checked: the right alone decides.
-  const proof = factors.secondFactor === 'none' ? NO_PROOF : sent;
+  const proof = await beforeLock(deps, session, async (trx, factors) => {
+    mayStart(factors);
+    // Without a second factor nothing sent is checked: the right alone decides.
+    const judged = factors.secondFactor === 'none' ? NO_PROOF : sent;
+    await groundByRight(trx, arrived, factors, { session, proof: judged });
+    return judged;
+  });
+  const prepared = await prepare();
   const run = () =>
     deps.db.withActor(
       actorOf(session),
@@ -75,9 +86,11 @@ export async function startOnGround<T>(
         const account = await lockForSession(trx, deps, session);
         const ctx = underLock(deps, arrived);
         mayStart(account);
-        const ground = await groundFor(trx, ctx, deps, { account, session, proof });
-        if (typeof ground !== 'string') return { refusal: ground };
-        return { begun: await begin(trx, ctx, { account, ground }) };
+        const right = await groundByRight(trx, ctx, account, { session, proof });
+        const refusal =
+          right === null ? await refuseProof(trx, ctx, deps, { account, session, proof }) : null;
+        if (refusal !== null) return { refusal };
+        return { begun: await begin(trx, ctx, { account, ground: right ?? 'proof', prepared }) };
       },
     );
   const result = await (isGiven(proof) ? oneProofAtATime(session.userId, run) : run());

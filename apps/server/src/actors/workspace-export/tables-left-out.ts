@@ -8,6 +8,7 @@ export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
     'review_sessions',
     'sessions',
     'user_recovery_codes',
+    'user_totp_seeds',
   ],
   'how one person signs in, in every workspace': ['user_passkeys'],
   'only the id, name and email of a member go out, in members.json': ['users'],

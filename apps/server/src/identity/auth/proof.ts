@@ -8,6 +8,7 @@ import { verifyPassword } from './password.ts';
 import type { AuthDeps } from './routes.ts';
 import type { LockedAccount } from './second-factor/account.ts';
 import { clearWrongCodes, countWrongCode } from './second-factor/attempts.ts';
+import { appChanged, type CheckedCode, checkCode } from './second-factor/checked-code.ts';
 import { useCode } from './second-factor/codes.ts';
 import { PASSKEY_REFUSED, proofError } from './second-factor/proof-error.ts';
 
@@ -29,6 +30,7 @@ interface TypedProof {
   readonly kind: 'typed';
   readonly password: string;
   readonly code: string | undefined;
+  readonly checked: CheckedCode | null;
 }
 
 export type Proof = TypedProof | { readonly kind: 'passkey'; readonly checked: CheckedPasskey };
@@ -39,21 +41,29 @@ export interface SentProof {
   readonly passkey?: PasskeyAnswer | undefined;
 }
 
-export const NO_PROOF: Proof = { kind: 'typed', password: '', code: undefined };
+export const NO_PROOF: Proof = { kind: 'typed', password: '', code: undefined, checked: null };
+
+function hasCode(code: string | undefined): code is string {
+  return code !== undefined && code !== '';
+}
 
 export function isGiven(proof: Proof): boolean {
   return proof.kind === 'passkey' || proof.password !== '' || proof.code !== undefined;
 }
 
-// Throws for a passkey that is refused before any lock, where nothing was written that has to stay. Call it before
-// joining the line, as every refusal that isn't counted: it could keep the person's own confirmations out for free.
+// Throws for a passkey that is refused before any lock, where nothing was written that has to stay, and when the broker
+// can't check a code. Call it before joining the line, as every refusal that isn't counted: it could keep the person's
+// own confirmations out for free.
 export async function readProof(
   deps: AuthDeps,
   ctx: RequestContext,
   session: SessionInfo,
   { password = '', code, passkey }: SentProof,
 ): Promise<Proof> {
-  if (passkey === undefined) return { kind: 'typed', password, code };
+  if (passkey === undefined) {
+    const checked = hasCode(code) ? await checkCode(deps, session.userId, code) : null;
+    return { kind: 'typed', password, code, checked };
+  }
   const checked = await checkPasskey(deps, ctx, session, passkey);
   if (checked === null) throw proofError(PASSKEY_REFUSED);
   return { kind: 'passkey', checked };
@@ -65,11 +75,16 @@ async function verifyTyped(
   deps: AuthDeps,
   { account, proof }: { readonly account: LockedAccount; readonly proof: TypedProof },
 ): Promise<'password' | 'code' | null> {
-  if (!(await verifyPassword(account.passwordHash, proof.password))) return 'password';
+  const { password, code, checked } = proof;
+  // Before the password, so that the answer says nothing about it.
+  if (hasCode(code) && appChanged(account, checked)) {
+    throw new HttpError('conflict', 'The authenticator app has just changed. Try again.');
+  }
+  if (!(await verifyPassword(account.passwordHash, password))) return 'password';
   if (account.secondFactor === 'none') return null;
-  if (account.app !== 'on' || proof.code === undefined || proof.code === '') return 'code';
+  if (account.app !== 'on' || checked === null) return 'code';
   const key = deps.keys.loginAttempt;
-  const typed = { kind: 'totp', code: proof.code } as const;
+  const typed = { kind: 'totp', checked } as const;
   if (await useCode(trx, ctx, deps, { account, typed })) {
     await clearWrongCodes(trx, key, account.userId, ['totp']);
     return null;

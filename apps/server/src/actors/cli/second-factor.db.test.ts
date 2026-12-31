@@ -35,6 +35,7 @@ let test: TestDatabase;
 let owner: Database;
 let db: Database;
 let operator: Database;
+let brokerDb: Database;
 let instance: TestInstance;
 const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
 const logger = pino({ level: 'silent' });
@@ -45,11 +46,12 @@ beforeAll(async () => {
   await installJobQueue(test.ownerUrl, owner);
   db = createDatabase({ connectionString: test.appUrl });
   operator = createDatabase({ connectionString: test.operatorUrl });
-  instance = createTestInstance({ db, keyring });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
+  instance = createTestInstance({ db, brokerDb, keyring });
 });
 
 afterAll(async () => {
-  await Promise.all([db?.destroy(), owner?.destroy(), operator?.destroy()]);
+  await Promise.all([db?.destroy(), owner?.destroy(), operator?.destroy(), brokerDb?.destroy()]);
   await test?.stop();
 });
 
@@ -113,7 +115,7 @@ async function resetPassword(id: string, password = NEW_PASSWORD, status = 200):
 
 async function factorOf(id: string) {
   const [row] = await rows(sql<{ seed: boolean; step: string | null; codes: number }>`
-    select totp_secret_ciphertext is not null as seed, totp_last_step as step,
+    select totp_seed_id is not null as seed, totp_last_step as step,
            (select count(*)::int from user_recovery_codes where user_id = u.id) as codes
       from users u where id = ${id}`);
   return row;

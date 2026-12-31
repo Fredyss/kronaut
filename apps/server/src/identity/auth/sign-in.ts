@@ -26,6 +26,7 @@ import {
 } from './second-factor/account.ts';
 import { clearWrongCodes, codeWait, countWrongCode } from './second-factor/attempts.ts';
 import { CHALLENGE } from './second-factor/challenge.ts';
+import { appChanged, checkCode } from './second-factor/checked-code.ts';
 import { CODE_MAX_LENGTH, type TypedCode, usableKinds, useCode } from './second-factor/codes.ts';
 import { lookupLogin } from './store.ts';
 
@@ -74,7 +75,7 @@ const loginCodeRoute = defineRoute({
   response: SignedIn,
   summary: 'Finish signing in with a code',
   description:
-    'Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since.',
+    'Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; a recovery code still works.',
   tags: ['auth'],
 });
 
@@ -161,6 +162,7 @@ async function judgeCode(
   const key = deps.keys.loginAttempt;
   if (typed.kind === 'totp' && account.app === 'none') return { kind: 'incorrect' };
   if (counts[typed.kind].off) return { kind: 'switched_off' };
+  if (typed.kind === 'totp' && appChanged(account, typed.checked)) return { kind: 'stale' };
   const seconds = await codeWait(trx, key, typed.kind, userId);
   if (seconds > 0) return { kind: 'waiting', seconds };
   if (!(await useCode(trx, ctx, deps, { account, typed }))) {
@@ -196,7 +198,9 @@ function bindLoginCode(deps: AuthDeps) {
     const verified = verify(ctx.now);
     if (verified === null) throw codeRefusal({ kind: 'stale' });
     const { userId, binding } = verified;
-    const typed: TypedCode = { kind: body.method, code: body.code };
+    const { method: kind, code } = body;
+    const typed: TypedCode =
+      kind === 'totp' ? { kind, checked: await checkCode(deps, userId, code) } : { kind, code };
     const result = await deps.db.withActor(
       { kind: 'user', id: userId },
       async (trx): Promise<CodeResult> => {
