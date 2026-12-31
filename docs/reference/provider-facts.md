@@ -408,7 +408,7 @@ YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, 
 - **Errors** (Y2, Y7).
   - 400: `invalidTitle`, `invalidDescription`, `invalidTags`, `invalidCategoryId`, `mediaBodyRequired`, and `uploadLimitExceeded`, which is the channel's own daily upload limit, not API quota.
   - 401: `authorizationRequired`, and `youtubeSignupRequired` when the account has no channel.
-  - 403: `forbidden`, `forbiddenPrivacySetting`, `insufficientPermissions`, `quotaExceeded` (any method), and `rateLimitExceeded` (any method: "Wait and retry the request", Y7, checked 2026-12-31). The Analytics API lists no reasons of its own, so its 403 with `rateLimitExceeded` or `userRateLimitExceeded` is taken as passing; every other 403 isn't.
+  - 403: `forbidden`, `forbiddenPrivacySetting`, `insufficientPermissions`, `quotaExceeded` (any method), and `rateLimitExceeded` (any method: "Wait and retry the request", Y7, checked 2026-12-31). The Analytics API lists no reasons of its own, so Google's general list counts (Y20, checked 2026-12-31): a 403 with `rateLimitExceeded`, `userRateLimitExceeded`, `concurrentLimitExceeded` or `servingLimitExceeded` names a limit of the moment and is taken as passing. Every other 403 is not, among them spent quotas (`quotaExceeded`, `dailyLimitExceeded`), `accessNotConfigured` and `limitExceeded`, which can also mean missing access.
 - **Channel** (Y6, Y13, re-verified 2026-11-16). `channels.list part=snippet mine=true` returns `id`, `snippet.title`, `snippet.customUrl` and `snippet.thumbnails`; with `part=snippet,statistics` (1 unit, shared bucket) also `statistics.subscriberCount`, a string rounded down to 3 significant figures, and `statistics.hiddenSubscriberCount`. How Brand Account channels are picked at consent isn't documented.
   - Kronaut reads `part=snippet,statistics` once a day per active channel, takes the item whose `id` is the channel's: followers are `subscriberCount` (NULL when hidden or not a digit string), and title, custom URL and channel URL refresh the stored profile.
 - **Statistics** (Y4, Y9, Y3). `videos.list part=statistics` gives `viewCount`, `likeCount` and `commentCount`; `dislikeCount` goes only to the owner.
@@ -868,6 +868,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - Y17 https://youtubeanalytics.googleapis.com/$discovery/rest?version=v2
 - Y18 https://developers.google.com/youtube/analytics/metrics and https://developers.google.com/youtube/analytics/channel_reports
 - Y19 https://developers.google.com/youtube/analytics/revision_history
+- Y20 https://developers.google.com/youtube/v3/docs/core_errors
 - G1 https://developers.google.com/identity/protocols/oauth2
 - G2 https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 - G3 https://developers.google.com/identity/protocols/oauth2/web-server

@@ -136,6 +136,13 @@ describe('instagram analytics', () => {
     const { posts, failed } = await analytics(later, WITH_INSIGHTS, 'reel');
     expect(posts[MEDIA]).toEqual({ likes: 12, comments: 3, avg_watch_ms: null });
     expect(failed?.[MEDIA]).toMatchObject({ kind: 'transient' });
+    for (const code of [1, 2]) {
+      const passing = scriptedHttp([counts, refused(code)]);
+      const read = await analytics(passing, WITH_INSIGHTS, 'reel');
+      expect(read.posts[MEDIA]).toEqual({ likes: 12, comments: 3 });
+      expect(read.failed?.[MEDIA]).toMatchObject({ kind: 'transient' });
+      passing.assertDone();
+    }
     const noPermission = scriptedHttp([counts, refused(10)]);
     const without = await analytics(noPermission, WITH_INSIGHTS, 'reel');
     expect(without.posts[MEDIA]).toMatchObject({ views: null });
@@ -185,6 +192,10 @@ describe('instagram analytics', () => {
     const gone = scriptedHttp([{ ...counts, status: 400, json: { error: { code: 100 } } }]);
     expect((await analytics(gone, WITH_INSIGHTS)).failed?.[MEDIA]).toMatchObject({
       kind: 'permanent',
+    });
+    const passing = scriptedHttp([{ ...counts, status: 400, json: { error: { code: 2 } } }]);
+    expect((await analytics(passing, WITH_INSIGHTS)).failed?.[MEDIA]).toMatchObject({
+      kind: 'transient',
     });
     const limited = scriptedHttp([
       counts,

@@ -18,6 +18,8 @@ const SECOND_MS = 1000;
 const PASSING_REASONS: ReadonlySet<string> = new Set([
   'rateLimitExceeded',
   'userRateLimitExceeded',
+  'concurrentLimitExceeded',
+  'servingLimitExceeded',
 ]);
 
 const report = z.looseObject({
