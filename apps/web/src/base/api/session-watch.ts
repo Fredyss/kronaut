@@ -19,7 +19,7 @@ export function watchSession(queryClient: QueryClient, askAgain: () => void): vo
   });
 }
 
-// A sign-out empties the cache, so a request from before it says nothing about the session of the next sign-in.
+// Signing out and signing in empty the cache, so a request that isn't in it says nothing about this session.
 export function isOfThisSession(
   queryClient: QueryClient,
   mutation: Mutation<unknown, unknown, unknown, unknown>,
