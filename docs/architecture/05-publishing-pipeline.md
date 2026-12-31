@@ -395,6 +395,8 @@ The approval events are written in the transaction that opens or decides the req
 | short link clicks (`short_link_clicks`, see [Short links](#short-links)) | 15 min |
 | account capabilities refresh (`account_capabilities_refresh`: Mastodon `/api/v2/instance`, once per host, for accounts whose limits are over 24 h old; a failing server keeps the old values) | daily |
 | media GC | hourly |
+| look at the stored files (`media_check`, see [Operations](11-operations.md)) | daily |
+| count of the damaged files for the system page (`damaged_files`) | hourly |
 | tenant-table retention purge (`notification_retention`, `credential_retention`: per workspace via `sweep_workspaces`; `credential_retention` also runs the per-provider `dataRetention` purge, ADR-0060) | daily |
 | erasing deleted posts (`post_retention`, see [Operations](11-operations.md)) | daily |
 | ended connections (`oauth_grant_sweep`): revokes `oauth` grants whose refresh family ran out and repeats cover left behind (see [When a connection ends](#when-a-connection-ends)) | daily |

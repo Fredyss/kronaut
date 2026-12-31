@@ -412,7 +412,7 @@ One migration per slice; the numbers are given at build time. Every new table an
 - **`cold_copy_outstanding`:** workspace, grant, post, asset, `since`. It refers to the asset and the post and goes with them. A withdrawal removes the rows of that key, because its posts are listed in full again.
 - **`access_grants`:** `media:copy` in the allowlist of scopes, and the CHECK that a grant with it is an API key for the whole workspace without another scope; `copy_every_days` and `copy_last_run_at`.
 - **`worker_heartbeats`:** from slice 4 on `converter_away_since`, empty while the converter works or nothing waits for it.
-- **`cron_runs`** takes the outcome of every run of `media_check` and `media_encrypt`. One that finds none of its files, or no room for a temporary file, ends as an error with that reason, which the system page shows as it does today.
+- **`cron_runs`** takes the outcome of every run of `media_check` and `media_encrypt`. One that finds none of its files, or no room for a temporary file, ends as an error with that reason, which the system page shows as it does today. An hourly task, `damaged_files`, counts the marks of every workspace, and its run keeps the counts for that page. So no database function has to read the rows of all workspaces.
 - **`instance_state`:** the media key fingerprints and the newest version that every file has reached, written only through the entry points of ADR-0124 and by an import, and when publishing was last released, written by `instance_release()`.
 
 ## Slices
