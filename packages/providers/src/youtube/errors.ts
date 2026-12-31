@@ -110,7 +110,7 @@ export const failureFromBody: BodyFailure = ({ status }, text, effect, now) => {
 };
 
 // Google answers a short rate limit with 403, like a spent quota or an API that is switched off; only the reason tells them apart.
-export const readFailure: BodyFailure = (response, text, effect, now) => {
+export const failureOnRead: BodyFailure = (response, text, effect, now) => {
   const reason = reasonOf(text);
   return response.status === 403 && reason !== undefined && PASSING_REASONS.has(reason)
     ? new ProviderFailure({ kind: 'transient', detail: `403/${reason}` })
