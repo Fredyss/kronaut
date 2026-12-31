@@ -27,7 +27,7 @@ import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
 import type { DraftRouteDeps, Resolving } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { changedParts, type PostPart } from './changed-parts.ts';
-import { momentsIn, takesMoments } from './cover.ts';
+import { holdMedia, momentsIn, takesMoments } from './cover.ts';
 import {
   DestinationsInput,
   type ExistingDestination,
@@ -226,6 +226,7 @@ export function updateRoutes(deps: DraftRouteDeps): BoundRoute[] {
             ctx.authorize('posts:draft', { workspaceId, postId, units });
             checkVersion(locked, body.expectedVersion);
             const existing = await editableDestinations(trx, workspaceId, postId);
+            await holdMedia(resolving, body);
             const items =
               body.items === undefined
                 ? undefined

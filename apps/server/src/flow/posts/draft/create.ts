@@ -12,7 +12,7 @@ import { type BoundRoute, bindPreparedRoute } from '../../../base/http/request.t
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import type { DraftRouteDeps, TakenStills } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
-import { momentsIn, takesMoments } from './cover.ts';
+import { holdMedia, momentsIn, takesMoments } from './cover.ts';
 import { DestinationsInput, insertDestinations, resolveDestinations } from './destinations.ts';
 import { ItemsInput, resolveItems } from './items.ts';
 import {
@@ -82,6 +82,7 @@ export async function insertDraft(
     ignore: spec.ignoreGroupPicks,
   });
   spec.authorize(units);
+  await holdMedia(resolving, body);
   const items = await resolveItems(resolving, body.items, 'body.items');
   const variants = await resolveVariants(resolving, body.variants ?? [], listed);
   if (items === null || details.length > 0) throw unprocessable(details);
