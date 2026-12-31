@@ -1,4 +1,4 @@
-import { hashKey, type QueryClient } from '@tanstack/react-query';
+import { hashKey, type Mutation, type QueryClient } from '@tanstack/react-query';
 import { ME_KEY } from './me.ts';
 import { sessionWorks, settlesAt } from './session-change.ts';
 
@@ -17,4 +17,13 @@ export function watchSession(queryClient: QueryClient, askAgain: () => void): vo
     if (due === undefined) return;
     timer = setTimeout(() => settlesAt() !== undefined && askAgain(), due - Date.now());
   });
+}
+
+// A sign-out empties the cache, so a request from before it says nothing about the session of the next sign-in.
+export function isOfThisSession(
+  queryClient: QueryClient,
+  mutation: Mutation<unknown, unknown, unknown, unknown>,
+): boolean {
+  const known: readonly unknown[] = queryClient.getMutationCache().getAll();
+  return known.includes(mutation);
 }

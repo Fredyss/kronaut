@@ -4,35 +4,41 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
-import { type Me, meQuery } from '../../base/api/me.ts';
+import { askAccountAgain, isSignedIn, keepInAccount } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as accountText } from '../../i18n/account.ts';
 
 const DISPLAY_NAME_MAX_LENGTH = 80;
 
+interface Save {
+  readonly displayName: string | null;
+  readonly userId: string;
+}
+
 interface DisplayNameFormProps extends ControlIds {
+  readonly userId: string;
   readonly stored: string | null;
 }
 
-export function DisplayNameForm({ stored, ...ids }: DisplayNameFormProps) {
+export function DisplayNameForm({ userId, stored, ...ids }: DisplayNameFormProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const [value, setValue] = useState(stored ?? '');
   const save = useMutation({
-    mutationFn: async (displayName: string | null) =>
+    mutationFn: async ({ displayName }: Save) =>
       (await authMeUpdate({ client, body: { displayName } })).data.user,
-    onSuccess: (user) => {
-      queryClient.setQueryData(meQuery(client).queryKey, (old: Me | undefined) =>
-        old?.user.id === user.id
-          ? { ...old, user: { ...old.user, displayName: user.displayName } }
-          : old,
-      );
-      setValue(user.displayName ?? '');
+    onSuccess: ({ id, displayName }, saved) => {
+      if (!isSignedIn(queryClient, saved.userId)) return;
+      // Another tab can have signed in as somebody else, and then it is their name.
+      keepInAccount(queryClient, id, { displayName });
+      setValue(displayName ?? '');
       toast(accountText.account_name_saved());
     },
-    onError: (error) => {
-      if (!isUnauthenticated(error)) toast(accountText.account_name_failed(), 'destructive');
+    onError: (error, failed) => {
+      if (isUnauthenticated(error) || !isSignedIn(queryClient, failed.userId)) return;
+      toast(accountText.account_name_failed(), 'destructive');
     },
+    onSettled: (_user, _error, save) => askAccountAgain(queryClient, save.userId),
   });
   const next = value.trim();
   const changed = next !== (stored ?? '');
@@ -41,7 +47,8 @@ export function DisplayNameForm({ stored, ...ids }: DisplayNameFormProps) {
       className="flex items-center gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        if (changed && !save.isPending) save.mutate(next === '' ? null : next);
+        if (changed && !save.isPending)
+          save.mutate({ displayName: next === '' ? null : next, userId });
       }}
     >
       <Input

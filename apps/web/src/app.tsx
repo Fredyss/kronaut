@@ -23,7 +23,7 @@ import { accountLocale } from './base/api/locale-choice.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
 import { resendCrossedRequests } from './base/api/resend.ts';
 import { recallChanges, sessionEnded } from './base/api/session-change.ts';
-import { watchSession } from './base/api/session-watch.ts';
+import { isOfThisSession, watchSession } from './base/api/session-watch.ts';
 import { loadNextLocale, m } from './base/locale/i18n.ts';
 import { runOnceFree, useKeepPage } from './base/ui/use-stay.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
@@ -270,7 +270,8 @@ export function createApp(client: Client, history?: RouterHistory) {
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError: (error, query) => expired(error, query.meta) }),
     mutationCache: new MutationCache({
-      onError: (error, _variables, _context, mutation) => expired(error, mutation.meta),
+      onError: (error, _variables, _context, mutation) =>
+        isOfThisSession(queryClient, mutation) ? expired(error, mutation.meta) : undefined,
     }),
     defaultOptions: { queries: { retry } },
   });
