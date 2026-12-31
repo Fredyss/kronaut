@@ -3,6 +3,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { call, db, login, stopPosts, store } from '../../../flow/posts/testing.ts';
 import { markRestored } from '../../../testing/restore.ts';
+import { look, uploadAgain } from './testing/files.ts';
 import { clearingFirst, eventFirst } from './testing/order.ts';
 import { now, pass, run, startAnew, tally } from './testing/runs.ts';
 import { query, sent, startClearing, type Video, video } from './testing.ts';
@@ -35,6 +36,19 @@ beforeEach(async () => {
   await pass(24.1);
 });
 
+// The server stops between the two steps of a clearing.
+async function begin(): Promise<void> {
+  const crash = { ...store, has: () => Promise.reject(new Error('the server stopped')) };
+  await expect(run({ store: crash })).rejects.toThrow('"failed":1');
+  expect(await now(clip)).toBe('begun');
+}
+
+async function damaged(): Promise<boolean | undefined> {
+  const [row] = await query(sql<{ damaged: boolean }>`
+    select damaged_at is not null as damaged from media_assets where id = ${clip.id}`);
+  return row?.damaged;
+}
+
 const restore = () => markRestored(db, test.operatorUrl);
 
 describe('after a restore', () => {
@@ -57,13 +71,58 @@ describe('after a restore', () => {
   });
 
   it('a clearing that had only begun before isn’t ended, and the file stays', async () => {
-    const crash = { ...store, has: () => Promise.reject(new Error('the server stopped')) };
-    await expect(run({ store: crash })).rejects.toThrow('"failed":1');
-    expect(await now(clip)).toBe('begun');
+    await begin();
     await restore();
     await release();
     expect(await run()).toEqual(tally());
     expect(await now(clip)).toBe('cleared, file left');
+  });
+
+  // The clearing ended after the backup, and an upload put the file back later.
+  it.each([
+    ['by an upload', () => uploadAgain(clip)],
+    ['by hand', async () => undefined],
+  ])(
+    'a good file that takes the place of a damaged one %s is still there after both jobs',
+    async (_how, tell) => {
+      await begin();
+      await restore();
+      await release();
+      await store.delete(clip.key);
+      await store.putUnchecked(clip.key, Buffer.from('other bytes'));
+      expect(await run()).toEqual(tally());
+      await look();
+      expect(await now(clip)).toBe('cleared, file left');
+      await store.put(clip.key, clip.bytes, clip.sha256);
+      await tell();
+      expect(await run()).toEqual(tally());
+      await query(sql`delete from media_checks`);
+      await look(8);
+      expect(await now(clip)).toBe('stored');
+      expect(await run()).toEqual(tally());
+      expect(await damaged()).toBe(false);
+      expect((await store.check(clip.key, clip.sha256)).state).toBe('good');
+    },
+  );
+
+  it('a video that was cleared after the backup counts as damaged and isn’t cleared, until its file is back', async () => {
+    await store.delete(clip.key);
+    await restore();
+    await release();
+    await look();
+    expect(await damaged()).toBe(true);
+    await call('POST', 'media-clearing/confirm', await login('owner'));
+    expect(await run()).toEqual(tally());
+    await pass(1000);
+    expect(await run()).toEqual(tally());
+    expect(await now(clip)).toBe('file lost');
+    await store.put(clip.key, clip.bytes, clip.sha256);
+    await uploadAgain(clip);
+    expect(await damaged()).toBe(false);
+    expect(await run()).toEqual(tally());
+    await pass(24.1);
+    expect(await run()).toEqual(tally({ cleared: 1 }));
+    expect(await now(clip)).toBe('cleared');
   });
 });
 

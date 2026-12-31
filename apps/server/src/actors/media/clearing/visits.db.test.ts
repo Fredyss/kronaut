@@ -87,6 +87,19 @@ describe('time in which nobody looked', () => {
     await goesAfter(3);
   });
 
+  it('doesn’t count for these 24 hours either when the setting changed while publishing was paused', async () => {
+    await turnOn(30);
+    await pass(100);
+    await setPause(true);
+    await away(5);
+    await turnOn(1);
+    await away(40);
+    expect(await run()).toEqual(tally());
+    await setPause(false);
+    expect(await run()).toEqual(tally());
+    await goesAfter(24);
+  });
+
   it('ends no wait either when it passes during a run', async () => {
     expect(await beginVisit(db, workspaceId)).toBe('clear');
     await away(240);
