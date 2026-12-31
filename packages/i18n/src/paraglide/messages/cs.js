@@ -242,6 +242,8 @@
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
 /** @typedef {{}} Media_DownloadInputs */
+/** @typedef {{}} Media_Download_FailedInputs */
+/** @typedef {{}} Media_Download_SlowInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -1474,6 +1476,14 @@ export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedSt
 
 export const media_download = /** @type {(inputs: Media_DownloadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Stáhnout`)
+};
+
+export const media_download_failed = /** @type {(inputs: Media_Download_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor se nepodařilo stáhnout. Zkuste to znovu.`)
+};
+
+export const media_download_slow = /** @type {(inputs: Media_Download_SlowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trvá to déle než obvykle. Stahování se spustí samo.`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {

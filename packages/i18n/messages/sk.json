@@ -243,6 +243,8 @@
   "post_view_on": "Zobraziť na sieti {network}",
   "video_cleared": "Video bolo po uverejnení vymazané",
   "media_download": "Stiahnuť",
+  "media_download_failed": "Súbor sa nepodarilo stiahnuť. Skúste to znova.",
+  "media_download_slow": "Trvá to dlhšie ako zvyčajne. Sťahovanie sa spustí samo.",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
