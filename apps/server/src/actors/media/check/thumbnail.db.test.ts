@@ -57,7 +57,8 @@ async function deletedLongAgo({ id }: KeptVideo) {
 
 const storedFiles = async () =>
   (await readdir(s.fx.root, { recursive: true })).filter((path) => /\/[0-9a-f]{64}/.test(path));
-const incoming = () => readdir(join(s.fx.root, '.staging', '.incoming'));
+// The folder comes with the first temporary file.
+const incoming = () => readdir(join(s.fx.root, '.staging', '.incoming')).catch(() => []);
 
 describe('a damaged thumbnail', () => {
   it('is made anew from the original under a key of its own, and the old file goes', async () => {
