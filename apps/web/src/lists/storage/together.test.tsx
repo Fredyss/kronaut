@@ -95,6 +95,11 @@ describe('days saved on a page that someone else has overtaken', () => {
     await reads(shown);
     await waitFor(() => expect(field).toHaveProperty('value', '60'));
     expect(setNow()).toBeUndefined();
+    await typeDays('060');
+    shown.server.clearing = ON;
+    await reads(shown);
+    await waitFor(() => expect(field).toHaveProperty('value', '14'));
+    expect(setNow()).toBeUndefined();
     await typeDays('007');
     shown.server.clearing = { ...ON, clearAfterDays: 7 };
     await reads(shown);
