@@ -1,6 +1,6 @@
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App, createApp } from '../../app.tsx';
 import type { Clearing } from './clearing.ts';
 
@@ -108,6 +108,10 @@ export function show(clearing: Clearing, role = 'owner', locale = 'en') {
   const writes = () => server.calls.filter((call) => !call.startsWith('GET '));
   return { server, queryClient, writes };
 }
+
+// After "Not now" the switch ignores what still belongs to that press.
+export const afterTheSamePress = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 500)));
 
 export const card = (name: string) => screen.findByRole('region', { name });
 export const dialog = () => screen.findByRole('dialog', { name: /^Delete video files/ });

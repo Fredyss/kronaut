@@ -211,7 +211,7 @@ export const storage_held_no_published_post = /** @type {(inputs: Storage_Held_N
 };
 
 export const storage_held_no_published_post_hint = /** @type {(inputs: Storage_Held_No_Published_Post_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No post with them went out, or it was deleted more than 30 days ago. If you don't need them, delete them in the library. A post that still uses one has to be deleted first.`)
+	return /** @type {LocalizedString} */ (`Either no post with them went out, or the one that did was deleted more than 30 days ago. If you don't need them, delete them in the library. A post that still uses one has to be deleted first.`)
 };
 
 export const storage_held_repeats = /** @type {(inputs: Storage_Held_RepeatsInputs) => LocalizedString} */ () => {

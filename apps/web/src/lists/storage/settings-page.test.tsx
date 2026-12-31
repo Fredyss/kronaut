@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 import {
+  afterTheSamePress,
   CHANGE,
   CONFIRM,
   card,
@@ -195,6 +196,7 @@ describe('turning the deleting on', () => {
     await press('Not now');
     await noDialog();
     expect(writes()).toEqual([]);
+    await afterTheSamePress();
     await flip();
     expect(within(await dialog()).getByRole('spinbutton')).toHaveProperty('value', '30');
   });

@@ -176,7 +176,7 @@
   "storage_held_repeats": "V nadčasovém příspěvku nebo v sérii",
   "storage_held_repeats_hint": "Zveřejní se znovu.",
   "storage_held_no_published_post": "V žádném zveřejněném příspěvku",
-  "storage_held_no_published_post_hint": "Žádný příspěvek s nimi nevyšel, nebo byl smazán před více než 30 dny. Pokud je nepotřebujete, smažte je v knihovně. Příspěvek, který takové video ještě používá, je potřeba smazat dřív.",
+  "storage_held_no_published_post_hint": "Buď s nimi nevyšel žádný příspěvek, nebo ten, který vyšel, byl smazán před více než 30 dny. Pokud je nepotřebujete, smažte je v knihovně. Příspěvek, který takové video ještě používá, je potřeba smazat dřív.",
   "storage_held_thumbnail_damaged": "Poškozený náhled",
   "storage_held_thumbnail_damaged_hint": "Kronaut nejdřív sám vytvoří nový náhled.",
   "storage_unnamed": "Video bez názvu",

@@ -186,7 +186,7 @@ The [check of a file](#damaged-files) before a publish is a transaction of its o
 ### What people see
 
 - **Settings → Storage:** the switch, the days, "Only after a cold copy", how much space videos take, how many would be cleared and how much space that frees, and the videos that are held back with the reason. Turning it on shows those numbers first.
-- **Post page and library:** "The video file will be deleted on 12 January", with "Keep" and "Download". The date is the earliest one: `free_since` and the days, and at least 24 hours after the setting last changed. There is none while the video doesn't wait, so also until the first run after its last post went out, while clearing is off, and while it waits for a confirmation. The next hourly run after that time deletes the file.
+- **Post page and library:** "The video file will be deleted on 12 January", with "Keep" and "Download". The date is the earliest one: `free_since` and the days, and at least 24 hours after the setting last changed. There is none while the video doesn't wait, so also until the first run after its last post went out, while clearing is off, and while it waits for a confirmation. While publishing is paused on the whole server the pages name no day, and "Keep" stays. The next hourly run after that time deletes the file.
 - **No mail for each video.** The date is visible beforehand, and the audit log records each clearing.
 
 "Keep", "Don't keep", the setting and "Go on deleting" each say what shall be so. So no press is ever answered with the result of an earlier one:

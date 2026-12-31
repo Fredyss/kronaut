@@ -166,7 +166,7 @@
   "storage_held_repeats": "In an evergreen post or a series",
   "storage_held_repeats_hint": "They go out again.",
   "storage_held_no_published_post": "Not in any published post",
-  "storage_held_no_published_post_hint": "No post with them went out, or it was deleted more than 30 days ago. If you don't need them, delete them in the library. A post that still uses one has to be deleted first.",
+  "storage_held_no_published_post_hint": "Either no post with them went out, or the one that did was deleted more than 30 days ago. If you don't need them, delete them in the library. A post that still uses one has to be deleted first.",
   "storage_held_thumbnail_damaged": "Thumbnail damaged",
   "storage_held_thumbnail_damaged_hint": "Kronaut makes a new thumbnail by itself first.",
   "storage_unnamed": "Video without a name",

@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 import {
+  afterTheSamePress,
   CHANGE,
   CONFIRM,
   card,
@@ -80,12 +81,16 @@ describe('a second press', () => {
     });
   });
 
-  it('on the switch right after "Not now" asks again, because nothing has changed', async () => {
+  it('on "Not now" doesn’t ask again, and half a second later the switch does', async () => {
     show(OFF);
     await flip();
     await dialog();
     await press('Not now');
     await waitFor(() => expect(document.activeElement).toBe(control()));
+    fireEvent.click(control());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(control().getAttribute('aria-disabled')).toBe('false');
+    await afterTheSamePress();
     fireEvent.click(control());
     expect(await dialog()).toBeDefined();
   });

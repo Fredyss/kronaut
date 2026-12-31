@@ -10,6 +10,9 @@ import { type Numbers, TurnOnDialog } from './turn-on-dialog.tsx';
 
 const NONE = { count: 0, bytes: 0 };
 
+// Enter twice, or held down, on "Not now": the switch has the focus by then.
+const SAME_PRESS_MS = 400;
+
 interface ClearingCardProps {
   readonly workspaceId: string;
   readonly clearing: Clearing;
@@ -24,6 +27,7 @@ function useQuestion(workspaceId: string, days: number | null, onAsk: () => void
   const change = useChangeDays(workspaceId);
   const asking = typed !== null;
   const { busy, press } = useOnePress(days === null ? 'ask' : 'turn off', change.isPending);
+  const left = useOnePress(asking ? 'answer' : 'ask', false, SAME_PRESS_MS);
   const control = useRef<HTMLButtonElement>(null);
   // The question and the password take turns, so neither knows where the focus was before the first of them.
   useEffect(() => {
@@ -53,7 +57,7 @@ function useQuestion(workspaceId: string, days: number | null, onAsk: () => void
       setTyped(null);
       change.reset();
     },
-    toggle: (on: boolean) => press(() => flip(on)),
+    toggle: (on: boolean) => press(() => left.press(() => flip(on))),
   };
 }
 

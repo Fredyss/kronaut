@@ -22,7 +22,14 @@ afterEach(() => {
 });
 
 const LIST = ['saved-texts', 'ws_1'];
-const KINDS: readonly WriteKind[] = ['create', 'repeatable-create', 'replace', 'copy', 'delete'];
+const KINDS: readonly WriteKind[] = [
+  'create',
+  'repeatable-create',
+  'replace',
+  'copy',
+  'delete',
+  'set',
+];
 
 interface Probe {
   readonly kind?: WriteKind;
@@ -124,6 +131,7 @@ describe('failures', () => {
     ['create', true],
     ['delete', true],
     ['replace', true],
+    ['set', true],
     ['copy', false],
     ['repeatable-create', false],
   ])('promises a %s retry is safe: %s', (kind, safe) => {

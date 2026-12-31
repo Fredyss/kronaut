@@ -217,7 +217,7 @@ export const storage_held_no_published_post = /** @type {(inputs: Storage_Held_N
 };
 
 export const storage_held_no_published_post_hint = /** @type {(inputs: Storage_Held_No_Published_Post_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Žádný příspěvek s nimi nevyšel, nebo byl smazán před více než 30 dny. Pokud je nepotřebujete, smažte je v knihovně. Příspěvek, který takové video ještě používá, je potřeba smazat dřív.`)
+	return /** @type {LocalizedString} */ (`Buď s nimi nevyšel žádný příspěvek, nebo ten, který vyšel, byl smazán před více než 30 dny. Pokud je nepotřebujete, smažte je v knihovně. Příspěvek, který takové video ještě používá, je potřeba smazat dřív.`)
 };
 
 export const storage_held_repeats = /** @type {(inputs: Storage_Held_RepeatsInputs) => LocalizedString} */ () => {
