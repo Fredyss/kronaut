@@ -100,6 +100,7 @@
   "compose_video_back": "Je to ten istý súbor, takže video je späť v každom príspevku, ktorý ho používa.",
   "compose_video_other": "Nie je to ten istý súbor, preto sa pridal ako nové video. Tento príspevok už používa nové. Do ostatných príspevkov ho musíte pridať sami.",
   "compose_image_damaged": "Uložený súbor tohto obrázka je poškodený alebo chýba. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť, pridajte obrázok znova. Ten istý súbor ho vráti do každého príspevku, ktorý ho používa. Iný súbor sa pridá ako nový obrázok, a to len do tohto príspevku.",
+  "compose_image_replaced": "Tento súbor nahradí poškodený obrázok v celom príspevku. Ak ste vybrali nesprávny súbor alebo sa nedá nahrať, pridajte obrázok znova.",
   "compose_image_again": "Pridať obrázok znova",
   "compose_error_post_changed": "Príspevok sa od otvorenia zmenil. Načítajte ho znova, aby ste videli najnovšiu verziu; vaše úpravy tu sa stratia.",
   "compose_error_now_draft": "Príspevok je teraz koncept. Ďalším uložením budete pokračovať.",
