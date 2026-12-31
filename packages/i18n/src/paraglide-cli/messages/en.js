@@ -435,8 +435,8 @@ export const manifest_wrong_format = /** @type {(inputs: Manifest_Wrong_FormatIn
 
 export const media_copies_damaged = /** @type {(inputs: Media_Copies_DamagedInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} of ${i?.total} media files of this backup is missing, damaged or unreadable. The files lie in the folder \`media\` beside the archive, so copy the whole backup directory. To restore without that file, add --skip-damaged-media`);
-	return /** @type {LocalizedString} */ (`${i?.count} of ${i?.total} media files of this backup are missing, damaged or unreadable. The files lie in the folder \`media\` beside the archive, so copy the whole backup directory. To restore without those files, add --skip-damaged-media`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} of ${i?.total} media files of this backup is missing, damaged or unreadable. The files lie in the folder \`media-copies\` beside the archive, so copy the whole backup directory. To restore without that file, add --skip-damaged-media`);
+	return /** @type {LocalizedString} */ (`${i?.count} of ${i?.total} media files of this backup are missing, damaged or unreadable. The files lie in the folder \`media-copies\` beside the archive, so copy the whole backup directory. To restore without those files, add --skip-damaged-media`)
 };
 
 export const media_copy_failed = /** @type {(inputs: Media_Copy_FailedInputs) => LocalizedString} */ (i) => {

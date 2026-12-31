@@ -1216,8 +1216,8 @@ export const manifest_wrong_format = /** @type {((inputs: Manifest_Wrong_FormatI
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "{count} of {total} media files of this backup is missing, damaged or unreadable. The files lie in the folder `media` beside the archive, so copy the whole ba..." |
-* | * | "{count} of {total} media files of this backup are missing, damaged or unreadable. The files lie in the folder `media` beside the archive, so copy the whole b..." |
+* | "one" | "{count} of {total} media files of this backup is missing, damaged or unreadable. The files lie in the folder `media-copies` beside the archive, so copy the w..." |
+* | * | "{count} of {total} media files of this backup are missing, damaged or unreadable. The files lie in the folder `media-copies` beside the archive, so copy the ..." |
 *
 * @param {Media_Copies_DamagedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

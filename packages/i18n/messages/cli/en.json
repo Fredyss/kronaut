@@ -131,8 +131,8 @@
       "declarations": ["input count", "input total", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} of {total} media files of this backup is missing, damaged or unreadable. The files lie in the folder `media` beside the archive, so copy the whole backup directory. To restore without that file, add --skip-damaged-media",
-        "countPlural=*": "{count} of {total} media files of this backup are missing, damaged or unreadable. The files lie in the folder `media` beside the archive, so copy the whole backup directory. To restore without those files, add --skip-damaged-media"
+        "countPlural=one": "{count} of {total} media files of this backup is missing, damaged or unreadable. The files lie in the folder `media-copies` beside the archive, so copy the whole backup directory. To restore without that file, add --skip-damaged-media",
+        "countPlural=*": "{count} of {total} media files of this backup are missing, damaged or unreadable. The files lie in the folder `media-copies` beside the archive, so copy the whole backup directory. To restore without those files, add --skip-damaged-media"
       }
     }
   ],

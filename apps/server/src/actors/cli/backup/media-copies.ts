@@ -10,7 +10,9 @@ import { isErrno } from './archive-file.ts';
 import { copyName, isCopyName, type MediaCopy } from './media-list.ts';
 import { sealInto } from './seal.ts';
 
-const COPIES_DIR = 'media';
+// Never `media`: with the data directory as backup directory, the clean-up would run over the stored files.
+const COPIES_DIR = 'media-copies';
+const COPY_SUFFIX = '.age';
 const TMP_DIR = '.tmp';
 const SHARD_LENGTH = 2;
 
@@ -19,7 +21,8 @@ export type SealedFile = Pick<MediaCopy, 'bytes' | 'name' | 'sealedBytes' | 'sea
 const copiesDir = (backupDir: string): string => join(backupDir, COPIES_DIR);
 const shardDir = (backupDir: string, name: string): string =>
   join(copiesDir(backupDir), name.slice(0, SHARD_LENGTH));
-const copyPath = (backupDir: string, name: string): string => join(shardDir(backupDir, name), name);
+const copyPath = (backupDir: string, name: string): string =>
+  join(shardDir(backupDir, name), `${name}${COPY_SUFFIX}`);
 
 interface Tally {
   bytes: number;
@@ -124,14 +127,23 @@ export async function isIntact(
 export async function removeCopiesExcept(
   backupDir: string,
   needed: ReadonlySet<string>,
+  requireLock: () => Promise<void>,
 ): Promise<number> {
   let removed = 0;
   const root = copiesDir(backupDir);
   for (const shard of await readdir(root).catch(ignoreMissing)) {
     if (shard.length !== SHARD_LENGTH) continue;
-    for (const name of await readdir(join(root, shard))) {
-      if (!isCopyName(name) || !name.startsWith(shard) || needed.has(name)) continue;
-      await rm(join(root, shard, name), { force: true });
+    await requireLock();
+    for (const file of await readdir(join(root, shard))) {
+      const name = file.slice(0, -COPY_SUFFIX.length);
+      if (
+        !file.endsWith(COPY_SUFFIX) ||
+        !isCopyName(name) ||
+        !name.startsWith(shard) ||
+        needed.has(name)
+      )
+        continue;
+      await rm(join(root, shard, file), { force: true });
       removed += 1;
     }
   }

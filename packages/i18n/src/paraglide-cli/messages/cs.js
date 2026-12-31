@@ -437,9 +437,9 @@ export const manifest_wrong_format = /** @type {(inputs: Manifest_Wrong_FormatIn
 
 export const media_copies_damaged = /** @type {(inputs: Media_Copies_DamagedInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor této zálohy z ${i?.total} chybí, je poškozený nebo ho nelze přečíst. Soubory jsou ve složce \`media\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez tohoto souboru, přidejte --skip-damaged-media`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory této zálohy z ${i?.total} chybí, jsou poškozené nebo je nelze přečíst. Soubory jsou ve složce \`media\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media`);
-	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů této zálohy z ${i?.total} chybí, je poškozených nebo je nelze přečíst. Soubory jsou ve složce \`media\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediální soubor této zálohy z ${i?.total} chybí, je poškozený nebo ho nelze přečíst. Soubory jsou ve složce \`media-copies\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez tohoto souboru, přidejte --skip-damaged-media`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediální soubory této zálohy z ${i?.total} chybí, jsou poškozené nebo je nelze přečíst. Soubory jsou ve složce \`media-copies\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálních souborů této zálohy z ${i?.total} chybí, je poškozených nebo je nelze přečíst. Soubory jsou ve složce \`media-copies\` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media`)
 };
 
 export const media_copy_failed = /** @type {(inputs: Media_Copy_FailedInputs) => LocalizedString} */ (i) => {

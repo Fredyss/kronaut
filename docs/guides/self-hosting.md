@@ -347,7 +347,7 @@ Telegram has no server app. Each workspace brings its own bot: an owner or admin
 Run the commands in this section from `infra/compose`. The `backup` service starts with the stack and makes an encrypted archive every night, once the [Backup key](#backup-key) is set.
 
 - **Another backup directory:** `init-secrets.sh` prepares only the default, `data/backups`. If you point `KRONAUT_BACKUP_DIR` in `.env` elsewhere, create that directory and give it to the container user: `sudo chown 65532:65532 <directory>`. A path that doesn't exist yet would be created by Docker as root, and every backup would fail with `EACCES`.
-- **Nightly backup:** runs at `KRONAUT_BACKUP_TIME` (default `03:30`) in `KRONAUT_BACKUP_TIMEZONE` (default `UTC`), both set in `.env`. At startup it runs one at once if the newest archive is older than 24 h. It keeps one archive for each of the last 7 days plus one from each of the 4 weeks before them, about a month back, and deletes the rest. The archives hold the database; each photo and video lies once in `data/backups/media/`, encrypted, and goes when no kept archive needs it. Work folders left by an interrupted backup (`.kronaut-export-*`) are removed too. Other files in `data/backups/` are left alone.
+- **Nightly backup:** runs at `KRONAUT_BACKUP_TIME` (default `03:30`) in `KRONAUT_BACKUP_TIMEZONE` (default `UTC`), both set in `.env`. At startup it runs one at once if the newest archive is older than 24 h. It keeps one archive for each of the last 7 days plus one from each of the 4 weeks before them, about a month back, and deletes the rest. The archives hold the database; each photo and video lies once in `data/backups/media-copies/`, encrypted, and goes when no kept archive needs it. Work folders left by an interrupted backup (`.kronaut-export-*`) are removed too. Other files in `data/backups/` are left alone.
 - **Check the last run:**
 
   ```sh
@@ -356,6 +356,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   ```
 
   `{"ok":true,"at":"…","file":"kronaut-….age"}` means the last attempt worked; `"ok":false` carries an `error`. A failed run is retried after 1 h, at most twice.
+  - If the log says `a stored media file has other bytes than at the last backup`, the photo or video on the server is damaged. Older backups still hold it whole for up to 5 weeks, so upload it again or restore from one of them before then.
   - On the very first start the backup can run before `app` has finished starting. It then says `the instance has never started; start the server once, then export` and succeeds at the retry. To check the setup at once, make a manual backup: the path it prints is the proof, since only the nightly service writes `last-backup.json`.
 - **Manual backup:**
 
@@ -364,7 +365,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   ```
 
   It prints the archive path and rotates like the nightly run. If another backup is running, it says so and stops. `docker compose run --rm cli kronaut export --out /backup/<file>.age` writes one file with everything in it, media included, and removes nothing. It is as large as all your media, so delete it when you no longer need it.
-- **Copy the whole backup directory off the host,** at a time when no backup runs. `data/backups/` is lost with the host, so until you do this, a broken disk or someone who gets into the server takes your files and all backups at once. Sync the archives, `media/` and `deletions.jsonl` together, for example from root's cron, since only uid 65532 and root can read them: an archive without `media/` brings back no photo or video. Let the sync delete what is gone here (`rsync -a --delete`), or deleted files stay there for good. If the other place can keep versions of its own for a few days, turn that on, because such a sync also passes on a loss.
+- **Copy the whole backup directory off the host,** at a time when no backup runs. `data/backups/` is lost with the host, so until you do this, a broken disk or someone who gets into the server takes your files and all backups at once. Sync the archives, `media-copies/` and `deletions.jsonl` together, for example from root's cron, since only uid 65532 and root can read them: an archive without `media-copies/` brings back no photo or video. Let the sync delete what is gone here (`rsync -a --delete`), or deleted files stay there for good. If the other place can keep versions of its own for a few days, turn that on, because such a sync also passes on a loss.
 - **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, go to `kronaut/infra/compose` and unpack the copy from step 2:
 
   ```sh
@@ -375,7 +376,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   If the restored `.env` sets another `KRONAUT_BACKUP_DIR`, prepare that directory as above and use it instead of `../../data/backups` in the commands below.
 
-  Then put the backup directory back, with `media/` in it, and, briefly, the identity file, and import. An archive from `kronaut export`, or from before media had a folder of its own, needs no `media/`.
+  Then put the backup directory back, with `media-copies/` in it, and, briefly, the identity file, and import. An archive from `kronaut export`, or from before media had a folder of its own, needs no `media-copies/`.
 
   ```sh
   sudo cp -a /path/to/backups/. ../../data/backups/
@@ -388,7 +389,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   docker compose up -d
   ```
 
-  If it says that media files are missing or damaged, nothing has been restored yet: check that all of `media/` is there and belongs to uid 65532. If those files are lost, run it again with `--skip-damaged-media`, and it restores the rest.
+  If it says that media files are missing or damaged, nothing has been restored yet: check that all of `media-copies/` is there and belongs to uid 65532. If those files are lost, run it again with `--skip-damaged-media`, and it restores the rest.
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
@@ -408,7 +409,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
   - **From a version of December 2026 or older:** run `docker compose stop app` first, then upgrade as above. The upgrade writes down which posts have been sent and which may be live, so nothing may be sending meanwhile. Posts due in those minutes go out afterwards.
   - **Going back after that upgrade** works only by [restoring](#6-backups-upgrades-and-logs) the backup from before it, because an older version doesn't know what was sent since. So check that last night's backup is there before you start, or make a fresh one.
-  - **To the version that keeps each media file once in the backups:** nothing to do. The first backup after it copies all media into `data/backups/media/`, so it needs as much free space as your media. The archives from before stay importable and go within 5 weeks, and the space with them. An older version can't import the new archives, so keep the last one from before the upgrade until you are sure you won't go back.
+  - **To the version that keeps each media file once in the backups:** nothing to do. The first backup after it copies all media into `data/backups/media-copies/`, so it needs as much free space as your media. The archives from before stay importable and go within 5 weeks, and the space with them. An older version can't import the new archives, so keep the last one from before the upgrade until you are sure you won't go back.
   - If you run more than one `app` container, stop every old one before anyone adds a passkey. A version that knows no passkeys would still let that person's password alone confirm changes.
 - **Moving to another address:** a passkey works only at the host it was made for, so a new host in `KRONAUT_PUBLIC_URL` ends every passkey. Before the move, have everyone check that they still have recovery codes. Afterwards they sign in with their password and an authenticator code or a recovery code, and `docker compose run --rm cli kronaut user second-factor-missing` lists who needs to set up a second factor again. Settings → Account shows the old passkeys as made for another address; remove them there, and then in the password manager.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.

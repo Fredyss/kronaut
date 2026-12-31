@@ -437,9 +437,9 @@ export const manifest_wrong_format = /** @type {(inputs: Manifest_Wrong_FormatIn
 
 export const media_copies_damaged = /** @type {(inputs: Media_Copies_DamagedInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediálny súbor tejto zálohy z ${i?.total} chýba, je poškodený alebo sa nedá prečítať. Súbory sú v priečinku \`media\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez tohto súboru, pridajte --skip-damaged-media`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediálne súbory tejto zálohy z ${i?.total} chýbajú, sú poškodené alebo sa nedajú prečítať. Súbory sú v priečinku \`media\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez týchto súborov, pridajte --skip-damaged-media`);
-	return /** @type {LocalizedString} */ (`${i?.count} mediálnych súborov tejto zálohy z ${i?.total} chýba, je poškodených alebo sa nedá prečítať. Súbory sú v priečinku \`media\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez týchto súborov, pridajte --skip-damaged-media`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediálny súbor tejto zálohy z ${i?.total} chýba, je poškodený alebo sa nedá prečítať. Súbory sú v priečinku \`media-copies\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez tohto súboru, pridajte --skip-damaged-media`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediálne súbory tejto zálohy z ${i?.total} chýbajú, sú poškodené alebo sa nedajú prečítať. Súbory sú v priečinku \`media-copies\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez týchto súborov, pridajte --skip-damaged-media`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálnych súborov tejto zálohy z ${i?.total} chýba, je poškodených alebo sa nedá prečítať. Súbory sú v priečinku \`media-copies\` vedľa archívu, preto skopírujte celý priečinok so zálohami. Ak chcete obnoviť dáta bez týchto súborov, pridajte --skip-damaged-media`)
 };
 
 export const media_copy_failed = /** @type {(inputs: Media_Copy_FailedInputs) => LocalizedString} */ (i) => {

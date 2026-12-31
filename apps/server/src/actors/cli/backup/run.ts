@@ -129,8 +129,7 @@ async function rotate(deps: ExportDeps, dir: string, requireLock: Held): Promise
     deps.logger.warn('no media copies removed: a kept backup has no readable list of its media');
     return;
   }
-  await requireLock();
-  const copies = await removeCopiesExcept(dir, needed);
+  const copies = await removeCopiesExcept(dir, needed, requireLock);
   if (copies > 0) deps.logger.info({ copies }, 'media copies no backup needs removed');
 }
 

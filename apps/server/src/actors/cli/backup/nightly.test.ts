@@ -38,7 +38,8 @@ afterEach(async () => {
 });
 
 const livePath = (key: string) => join(mediaDir, key.slice(0, 2), key);
-const pathOf = (copy: MediaCopy) => join(backupDir, 'media', copy.name.slice(0, 2), copy.name);
+const pathOf = (copy: MediaCopy) =>
+  join(backupDir, 'media-copies', copy.name.slice(0, 2), `${copy.name}.age`);
 
 async function store(key: string, bytes: Buffer): Promise<void> {
   await rm(livePath(key), { force: true });
@@ -79,7 +80,10 @@ async function content(copy: MediaCopy): Promise<Buffer> {
 }
 
 async function allCopies(): Promise<string[]> {
-  const entries = await readdir(join(backupDir, 'media'), { recursive: true, withFileTypes: true });
+  const entries = await readdir(join(backupDir, 'media-copies'), {
+    recursive: true,
+    withFileTypes: true,
+  });
   return entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
 }
 
@@ -127,6 +131,7 @@ describe('media copies', () => {
     const second = await night(1, first.copies);
     expect(await content(only(first.copies))).toEqual(old);
     expect(await content(only(second.copies))).toEqual(changed);
+    expect(logs.map((log) => log.level)).toEqual([50]);
   });
 
   it('replaces a copy that is gone or has another size at once, for the older backups too', async () => {
@@ -192,14 +197,26 @@ describe('media copies', () => {
     expect(await opens(sourceFor(identity), one)).toBe(false);
   });
 
+  it('stops the clean-up when the lock is lost', async () => {
+    await store(KEY, randomBytes(500));
+    await night(0);
+    const lost = () => Promise.reject(new Error('lost'));
+    await expect(removeCopiesExcept(backupDir, new Set(), lost)).rejects.toThrow('lost');
+    expect(await allCopies()).toHaveLength(1);
+  });
+
   it('removes only copies nobody needs, and nothing it doesn’t know', async () => {
     await store(KEY, randomBytes(500));
     await store(OTHER, randomBytes(500));
     const { copies } = await night(0);
-    const notes = join(backupDir, 'media', only(copies).name.slice(0, 2), 'notes.txt');
+    const notes = join(backupDir, 'media-copies', only(copies).name.slice(0, 2), 'notes.txt');
     await writeFile(notes, 'mine');
-    expect(await removeCopiesExcept(backupDir, new Set([only(copies, OTHER).name]))).toBe(1);
-    expect((await allCopies()).sort()).toEqual([only(copies, OTHER).name, 'notes.txt'].sort());
-    expect(await removeCopiesExcept(join(work, randomUUID()), new Set())).toBe(0);
+    expect(
+      await removeCopiesExcept(backupDir, new Set([only(copies, OTHER).name]), async () => {}),
+    ).toBe(1);
+    expect((await allCopies()).sort()).toEqual(
+      [`${only(copies, OTHER).name}.age`, 'notes.txt'].sort(),
+    );
+    expect(await removeCopiesExcept(join(work, randomUUID()), new Set(), async () => {})).toBe(0);
   });
 });

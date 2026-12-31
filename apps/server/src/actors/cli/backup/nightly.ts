@@ -53,12 +53,12 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
   }
   const sealed = await copyMedia(run, run.store, key);
   if (sealed === null) return null;
-  if (same && sealed.name === last.name) {
+  if (last !== undefined && sealed.name === last.name) {
     run.logger.warn({ key }, 'a media copy was damaged or missing and has been made anew');
-  } else if (same) {
+  } else if (last !== undefined) {
     run.logger.error(
       { key },
-      'a media copy was damaged or missing, and the stored file has changed since it was made',
+      'a stored media file has other bytes than at the last backup; older backups keep the copy from before',
     );
   }
   return { key, mtimeMs: live.mtimeMs, ...sealed };

@@ -133,9 +133,9 @@
       "declarations": ["input count", "input total", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} mediální soubor této zálohy z {total} chybí, je poškozený nebo ho nelze přečíst. Soubory jsou ve složce `media` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez tohoto souboru, přidejte --skip-damaged-media",
-        "countPlural=few": "{count} mediální soubory této zálohy z {total} chybí, jsou poškozené nebo je nelze přečíst. Soubory jsou ve složce `media` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media",
-        "countPlural=*": "{count} mediálních souborů této zálohy z {total} chybí, je poškozených nebo je nelze přečíst. Soubory jsou ve složce `media` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media"
+        "countPlural=one": "{count} mediální soubor této zálohy z {total} chybí, je poškozený nebo ho nelze přečíst. Soubory jsou ve složce `media-copies` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez tohoto souboru, přidejte --skip-damaged-media",
+        "countPlural=few": "{count} mediální soubory této zálohy z {total} chybí, jsou poškozené nebo je nelze přečíst. Soubory jsou ve složce `media-copies` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media",
+        "countPlural=*": "{count} mediálních souborů této zálohy z {total} chybí, je poškozených nebo je nelze přečíst. Soubory jsou ve složce `media-copies` vedle archivu, proto zkopírujte celou složku se zálohami. Chcete-li obnovit data bez těchto souborů, přidejte --skip-damaged-media"
       }
     }
   ],

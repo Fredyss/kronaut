@@ -86,7 +86,7 @@ const live = () => createLocalStore(mediaDir);
 async function copyPath(archive: string, key: string): Promise<string> {
   const name = (await readMediaList(listNameOf(archive))).copies.get(key)?.name ?? '';
   expect(name).not.toBe('');
-  return join(dir, 'media', name.slice(0, 2), name);
+  return join(dir, 'media-copies', name.slice(0, 2), `${name}.age`);
 }
 
 const exists = (path: string) =>
@@ -142,7 +142,7 @@ describe('backups that keep each media file once', () => {
     const second = await backUp(1);
 
     expect(
-      (await readdir(join(dir, 'media'), { recursive: true })).filter((n) => n.length > 60),
+      (await readdir(join(dir, 'media-copies'), { recursive: true })).filter((n) => n.length > 60),
     ).toHaveLength(3);
     const inside = await untar(await decryptAll(second, identity));
     expect([...inside.keys()]).toEqual(['db.dump', 'media.jsonl', 'manifest.json']);
@@ -215,6 +215,21 @@ describe('backups that keep each media file once', () => {
     expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, bytes]]));
   });
 
+  it('leaves the stored files alone when the backups go into the data directory itself', async () => {
+    const [bytes, key] = [randomBytes(100), 'ab'.repeat(32)];
+    await live().putUnchecked(key, bytes);
+    const uploading = join(mediaDir, '.tmp', 'upload');
+    await writeFile(uploading, 'half');
+    await runBackup(depsAt(0), work);
+    await runBackup(depsAt(1), work);
+    expect(await restoredFiles(mediaDir)).toEqual(
+      new Map([
+        [key, bytes],
+        ['upload', Buffer.from('half')],
+      ]),
+    );
+  });
+
   it('removes no copy while a kept backup has no readable list', async () => {
     await live().putUnchecked(ERASED, randomBytes(100));
     const old = join(dir, archiveName(at(0)));
@@ -275,7 +290,7 @@ describe('backups that keep each media file once', () => {
     await expect(runBackup({ ...depsAt(0), pg: cut }, dir)).rejects.toThrow(
       'connection to the database was lost',
     );
-    expect(await readdir(dir)).toEqual(['media']);
+    expect(await readdir(dir)).toEqual(['media-copies']);
     await backUp(0);
   });
 });
