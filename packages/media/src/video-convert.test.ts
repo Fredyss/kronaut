@@ -115,13 +115,23 @@ describe.skipIf(!hasFfmpeg)('video tools against ffmpeg', () => {
       const last = Buffer.from(await extractStill(input, 3966));
       expect(last.equals(early)).toBe(false);
       expect(last.equals(await extractStill(input, 60_000))).toBe(true);
-      const shown = join(dir, 'last.png');
-      const args = ['-y', '-ss', '3.966', '-i', input, '-frames:v', '1', shown];
-      expect(spawnSync('ffmpeg', args).status).toBe(0);
-      const mean = async (file: string | Buffer) =>
-        (await sharp(file).stats()).channels.slice(0, 3).map((channel) => channel.mean);
-      const [want, got] = [await mean(shown), await mean(last)];
-      for (const [index, value] of got.entries()) expect(value).toBeCloseTo(want[index] ?? 0, -1);
+    },
+    SLOW_MS,
+  );
+
+  it(
+    'keeps the colours of the video in a still and in the poster',
+    async () => {
+      const [input, master] = [join(dir, 'colour.mp4'), join(dir, 'colour-master.mp4')];
+      const colour = ['-f', 'lavfi', '-i', 'color=0x20C040:s=320x240:r=30:d=2', input];
+      expect(spawnSync('ffmpeg', ['-y', ...colour]).status).toBe(0);
+      await convertVideo(input, master, await probeVideo(input));
+      for (const picture of [await extractStill(master, 500), await extractPoster(master, 2000)]) {
+        const { channels } = await sharp(picture).stats();
+        const [red = 0, green = 0, blue = 0] = channels.map(({ mean }) => mean);
+        const off = [red - 0x20, green - 0xc0, blue - 0x40].map(Math.abs);
+        expect(Math.max(...off)).toBeLessThan(8);
+      }
     },
     SLOW_MS,
   );

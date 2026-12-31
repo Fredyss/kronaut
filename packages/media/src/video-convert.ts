@@ -13,6 +13,12 @@ export const POSTER_MAX_SIDE = 768;
 const STILL_TIMEOUT_MS = 20_000;
 const ONE_FRAME = ['-frames:v', '1'] as const;
 
+// The image's own ffmpeg writes no other picture format, and JPEG expects BT.601 colours.
+const AS_JPEG = [
+  ...['-vf', 'scale=out_color_matrix=bt601:out_range=full'],
+  ...['-c:v', 'mjpeg', '-q:v', '2', '-f', 'image2pipe', '-'],
+] as const;
+
 export async function convertVideo(
   input: string,
   output: string,
@@ -34,10 +40,7 @@ export async function extractPoster(
   const seconds = Math.min(1, durationMs / 2000).toFixed(3);
   const frame = await runTool(
     options.ffmpeg ?? 'ffmpeg',
-    [
-      ...['-hide_banner', '-nostdin', '-ss', seconds, '-i', master],
-      ...['-frames:v', '1', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2pipe', '-'],
-    ],
+    [...['-hide_banner', '-nostdin', '-ss', seconds, '-i', master], ...ONE_FRAME, ...AS_JPEG],
     options.timeoutMs ?? VIDEO_TOOL_TIMEOUT_MS,
   );
   if (frame.byteLength === 0) throw new VideoToolError('failed', 'ffmpeg produced no poster frame');
@@ -57,12 +60,6 @@ const FROM_THE_END = [
 ] as const;
 
 const JPEG_START = Buffer.from([0xff, 0xd8, 0xff]);
-
-// The image's own ffmpeg writes no other picture format, and JPEG expects BT.601 colours.
-const AS_JPEG = [
-  ...['-vf', 'scale=out_color_matrix=bt601:out_range=full'],
-  ...['-c:v', 'mjpeg', '-q:v', '2', '-f', 'image2pipe', '-'],
-] as const;
 
 async function lastPicture(run: Promise<Buffer>): Promise<Buffer | VideoToolError> {
   try {

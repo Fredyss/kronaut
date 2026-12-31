@@ -286,6 +286,42 @@ describe('the cover of a video in the composer', () => {
     },
   );
 
+  it('sends the first draft again when it may be saved, even if there was no turn since', async () => {
+    const answers = [
+      () => Response.error(),
+      () => {
+        const error = { code: 'unavailable', message: '' };
+        return Response.json({ error }, { status: 503, headers: { 'Retry-After': '30' } });
+      },
+    ];
+    const page = await compose((call) =>
+      call.method === 'POST' && call.path === '/v1/workspaces/ws_1/posts'
+        ? answers.shift()?.()
+        : undefined,
+    );
+    const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+    const creates = () =>
+      page.mutations().filter((call) => call.path === '/v1/workspaces/ws_1/posts');
+    openMoments(12);
+    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+    for (const count of [1, 2]) {
+      publish();
+      await waitFor(() => expect(creates()).toHaveLength(count));
+      await screen.findByRole('alert');
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Publish now' })).toHaveProperty(
+          'disabled',
+          false,
+        ),
+      );
+    }
+    fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
+    publish();
+    await waitFor(() => expect(page.router.state.location.pathname).toBe('/posts/post_1'));
+    expect(creates()).toHaveLength(3);
+    expect(creates()[2]?.body).toEqual(creates()[0]?.body);
+  });
+
   it('is named when its upload fails', async () => {
     await compose((call) =>
       call.path === MEDIA && call.method === 'POST'

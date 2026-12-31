@@ -111,7 +111,7 @@ describe('post stage', () => {
     expect(screen.getByRole('button', { name: 'Download: Cover' })).toBeDefined();
   });
 
-  it("shows the cover without a note while the channel isn't known", async () => {
+  it("shows the cover without a note while the channel isn't known, and says when its address is over", async () => {
     const cover = { mediaId: 'img_1', atMs: 900 };
     const media = [{ mediaId: 'vid_1', position: 0, altText: null, cover }];
     mount(
@@ -123,6 +123,8 @@ describe('post stage', () => {
     );
     expect(await screen.findByRole('img', { name: 'Cover' })).toBeDefined();
     expect(screen.queryByText(/without this cover/)).toBeNull();
+    fireEvent.error(screen.getByRole('img', { name: 'Cover' }));
+    expect(screen.getByText("This picture can't be shown.")).toBeDefined();
   });
 
   it('asks for a new address when the one it plays has expired', async () => {
