@@ -1,6 +1,11 @@
 import { type AuthSignUpData, authSignUp } from '@kronaut/sdk';
 import { Button, Input, Label } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type ComponentProps, type FormEvent, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
@@ -10,10 +15,14 @@ import { useLocale } from '../../../base/locale/context.ts';
 import { m as shared } from '../../../base/locale/i18n.ts';
 import { m } from '../../../i18n/account.ts';
 import { passwordHint, passwordProblem, policyMessage } from '../password-policy.ts';
-import { rememberSignUp, signUpOffer } from './sign-up-offer.ts';
+import { hasSignedUp, rememberSignUp, signUpOffer } from './sign-up-offer.ts';
 import { cleanName, isName, NAME_MAX_LENGTH } from './workspace-name.ts';
 
 const SIGN_UP = ['sign-up'];
+
+export function isSigningUp(queryClient: QueryClient): boolean {
+  return queryClient.isMutating({ mutationKey: SIGN_UP }) > 0;
+}
 
 interface Outcomes {
   readonly onNameRefused: (() => void) | undefined;
@@ -73,6 +82,15 @@ export function useSignUp({ onNameRefused, onAddressRefused }: Outcomes) {
       await navigate({ to: '/second-factor', replace: true, state: { hasSignedUp: true } });
     },
   });
+}
+
+// What became of an attempt that was under way when this page opened. It belongs to an earlier visit, so its answer
+// doesn't come here.
+export function useEarlier(wasUnderWay: boolean, signUp: SignUp): 'running' | 'failed' | null {
+  const queryClient = useQueryClient();
+  const isRunning = useIsMutating({ mutationKey: SIGN_UP }) > 0;
+  if (!wasUnderWay || !signUp.isIdle) return null;
+  return isRunning || hasSignedUp(queryClient) ? 'running' : 'failed';
 }
 
 interface FieldProps extends ComponentProps<typeof Input> {
@@ -151,7 +169,7 @@ export function PasswordStep({ email, workspace, signUp, onBack }: PasswordStepP
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // isPending is only known after the next render, which a second click can be ahead of.
-    if (signUp.isPending || queryClient.isMutating({ mutationKey: SIGN_UP }) > 0) return;
+    if (signUp.isPending || isSigningUp(queryClient)) return;
     const form = new FormData(event.currentTarget);
     const password = String(form.get('password') ?? '');
     const same = password === String(form.get('confirm') ?? '');

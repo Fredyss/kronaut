@@ -8,6 +8,7 @@ import {
   open,
   PASSWORD,
   refusal,
+  type Server,
 } from './testing.tsx';
 
 // happy-dom's localStorage keeps the first method it sees, so spies need a fresh Storage.
@@ -36,9 +37,10 @@ describe('while the account is being made, and when that fails', () => {
     expect(sent).toHaveLength(1);
   });
 
-  async function leaveWhileSaving(answer?: () => Response) {
+  async function leaveWhileSaving(answer?: () => Response, server: Partial<Server> = {}) {
     const late = Promise.withResolvers<void>();
-    const opened = open('/', { saved: late.promise, ...(answer === undefined ? {} : { answer }) });
+    const given = answer === undefined ? {} : { answer };
+    const opened = open('/', { saved: late.promise, ...given, ...server });
     await nameWorkspace();
     await choosePassword();
     await screen.findByRole('button', { name: 'Creating your account…' });
@@ -59,6 +61,53 @@ describe('while the account is being made, and when that fails', () => {
     fireEvent.click(button);
     await screen.findByRole('heading', { name: 'Your account is ready' });
     expect(sent).toHaveLength(1);
+  });
+
+  it('sends again when the button is pressed after an attempt that failed', async () => {
+    const { sent } = open('/', { answer: refusal('internal', 500) });
+    await nameWorkspace();
+    for (const attempts of [1, 2, 3]) {
+      await choosePassword();
+      await screen.findByRole('button', { name: 'Create my account' });
+      await screen.findByRole('alert');
+      expect(sent).toHaveLength(attempts);
+    }
+  });
+
+  async function comeBack(answer?: () => Response, server: Partial<Server> = {}) {
+    const left = await leaveWhileSaving(answer, server);
+    await act(() => left.router.navigate({ to: '/login', search: { reason: 'has_account' } }));
+    await screen.findByRole('heading', { name: 'Sign in' });
+    await act(() => left.router.navigate({ to: '/sign-up' }));
+    await screen.findByText('Loading…');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByText('Loading…')).toBeDefined();
+    return left;
+  }
+
+  it('waits for the attempt when the person leaves the page and comes back', async () => {
+    const page = Promise.withResolvers<void>();
+    const { sent, late } = await comeBack(undefined, { signedIn: page.promise });
+    late.resolve();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByText('Loading…')).toBeDefined();
+    page.resolve();
+    await screen.findByRole('heading', { name: 'Your account is ready' });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('says that the attempt failed when the person came back, until the next one', async () => {
+    const { sent, late } = await comeBack(refusal('unprocessable', 422));
+    late.resolve();
+    expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.');
+    await nameWorkspace();
+    await choosePassword();
+    await waitFor(() => expect(sent).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1));
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await screen.findByLabelText('Name your workspace');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows the same attempt when going back and forward while the account is being made', async () => {

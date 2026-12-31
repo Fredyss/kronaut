@@ -1,6 +1,6 @@
 import type { AuthSignUpOfferResponse } from '@kronaut/sdk';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@kronaut/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
@@ -13,9 +13,11 @@ import { m } from '../../../i18n/account.ts';
 import { AuthLayout } from '../auth-layout.tsx';
 import { rememberAccountHere } from './has-account.ts';
 import {
+  isSigningUp,
   PasswordStep,
   refusesName,
   type SignUp,
+  useEarlier,
   useSignUp,
   WorkspaceStep,
 } from './sign-up-form.tsx';
@@ -49,6 +51,14 @@ function Screen({ title, step, text, children }: ScreenProps) {
       </CardHeader>
       <CardContent className="flex flex-col gap-5">{children}</CardContent>
     </Card>
+  );
+}
+
+function Notice({ text }: { readonly text: string }) {
+  return (
+    <p role="alert" className="wrap-anywhere mb-4 rounded-md border bg-card p-3 text-sm">
+      {text}
+    </p>
   );
 }
 
@@ -127,28 +137,40 @@ function NewPerson({ email, steps, signUp }: NewPersonProps) {
 }
 
 interface OfferedProps {
+  readonly wasUnderWay: boolean;
   readonly offer: AuthSignUpOfferResponse | undefined;
   readonly error: unknown;
   onAddressRefused(email: string | null): void;
 }
 
 // Holds the attempt, which outlives its form. Offer would ask the server again once the cache is cleared.
-function Offered({ offer, error, onAddressRefused }: OfferedProps) {
+function Offered({ wasUnderWay, offer, error, onAddressRefused }: OfferedProps) {
   const steps = useSteps();
   const signUp = useSignUp({
     onNameRefused: steps.named === undefined ? undefined : steps.back,
     onAddressRefused,
   });
+  const earlier = useEarlier(wasUnderWay, signUp);
+  if (earlier === 'running') return <LoadState failed={false} />;
+  const notice = earlier === 'failed' ? <Notice text={apiErrorMessage('internal')} /> : null;
   if (offer?.state === 'new') {
-    return <NewPerson email={offer.email} steps={steps} signUp={signUp} />;
+    return (
+      <>
+        {notice}
+        <NewPerson email={offer.email} steps={steps} signUp={signUp} />
+      </>
+    );
   }
   if (offer?.state === 'no_password') {
     const { email } = offer;
     return (
-      <Screen title={m.sign_up_title()} text={m.sign_up_ready_for({ email })}>
-        <PasswordStep email={email} workspace={null} signUp={signUp} />
-        <ToSignIn label={m.sign_up_other_account()} />
-      </Screen>
+      <>
+        {notice}
+        <Screen title={m.sign_up_title()} text={m.sign_up_ready_for({ email })}>
+          <PasswordStep email={email} workspace={null} signUp={signUp} />
+          <ToSignIn label={m.sign_up_other_account()} />
+        </Screen>
+      </>
     );
   }
   const problem = error === null ? m.sign_up_closed() : apiErrorMessage(errorCode(error));
@@ -164,18 +186,26 @@ function Offered({ offer, error, onAddressRefused }: OfferedProps) {
 
 function Offer() {
   const offer = useQuery(signUpOffer(useApiClient()));
+  const queryClient = useQueryClient();
+  const [wasUnderWay, setWasUnderWay] = useState(() => isSigningUp(queryClient));
   const [refused, setRefused] = useState<string | null>(null);
   if (offer.isPending) return <p className="text-muted-foreground text-sm">{shared.loading()}</p>;
+  // Called with null when the form is sent, which ends both notices.
+  const tell = (address: string | null) => {
+    setRefused(address);
+    setWasUnderWay(false);
+  };
   const email = offer.data?.state === 'closed' ? undefined : offer.data?.email;
   const hasChanged = refused !== null && email !== undefined && email !== refused;
   return (
     <>
-      {hasChanged ? (
-        <p role="alert" className="wrap-anywhere mb-4 rounded-md border bg-card p-3 text-sm">
-          {m.sign_up_address_changed({ email })}
-        </p>
-      ) : null}
-      <Offered offer={offer.data} error={offer.error} onAddressRefused={setRefused} />
+      {hasChanged ? <Notice text={m.sign_up_address_changed({ email })} /> : null}
+      <Offered
+        wasUnderWay={wasUnderWay}
+        offer={offer.data}
+        error={offer.error}
+        onAddressRefused={tell}
+      />
     </>
   );
 }

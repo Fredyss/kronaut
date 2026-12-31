@@ -22,9 +22,13 @@ export function rememberSignUp(queryClient: QueryClient): void {
   queryClient.setQueryData(SIGNED_UP, true);
 }
 
+export function hasSignedUp(queryClient: QueryClient): boolean {
+  return queryClient.getQueryData(SIGNED_UP) !== undefined;
+}
+
 export function skipWhenSignedUp(queryClient: QueryClient): void {
   if (queryClient.getQueryData(ME_KEY) !== undefined) throw redirect({ to: '/', replace: true });
-  if (queryClient.getQueryData(SIGNED_UP) === undefined) return;
+  if (!hasSignedUp(queryClient)) return;
   throw redirect({ to: '/second-factor', replace: true, state: { hasSignedUp: true } });
 }
 

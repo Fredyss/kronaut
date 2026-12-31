@@ -18,7 +18,7 @@ export const me = {
 
 type State = 'new' | 'no_password' | 'ready' | 'closed';
 
-interface Server {
+export interface Server {
   readonly state?: State;
   readonly answer?: () => Response;
   readonly after?: State | readonly State[];
