@@ -1,8 +1,8 @@
 import { type Client, mediaUpload } from '@kronaut/sdk';
 import { toBase64 } from '../../../base/api/file-bytes.ts';
 import { freshPatience, type Patience, whenFree } from '../../../base/api/when-free.ts';
-import { distinctImages } from '../content/contents.ts';
 import type { ComposeImage, ComposeInput } from './compose-input.ts';
+import { distinctImages } from './distinct-images.ts';
 import {
   type FailedImage,
   MarkedImageError,
