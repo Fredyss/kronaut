@@ -4,14 +4,14 @@ import { sql } from 'kysely';
 import { brandInScope } from '../../../access/post-access/reads.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
-import type { StoredBytes } from '../../../records/original-availability/stored-files.ts';
+import { MARKED, type StoredBytes } from '../../../records/original-availability/stored-files.ts';
 import { auditBrand, type BrandRef } from '../store.ts';
 import { lockActiveBrand } from './brand-lock.ts';
 import type { StyleInput, Tone } from './dto.ts';
 
 type LogoIds = StyleInput['logos'];
 
-const LOGO_COLUMNS = ['id', 'storage_key', 'sha256', 'bytes', 'width', 'height'] as const;
+const LOGO_COLUMNS = ['id', 'storage_key', 'sha256', 'bytes', 'width', 'height', MARKED] as const;
 
 export interface LogoRow extends StoredBytes {
   readonly id: string;

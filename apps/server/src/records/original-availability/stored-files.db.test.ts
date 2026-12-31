@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { type FileCheck, type MediaStore, storageKey } from '@kronaut/media';
@@ -19,6 +19,7 @@ import {
   checkOriginals,
   damagedAmong,
   markedOriginals,
+  readStored,
   type StoredFile,
   type StoredFilesDeps,
   stillDamaged,
@@ -29,7 +30,7 @@ const OTHER = Buffer.from('the pixture');
 
 let test: TestDatabase;
 let deps: StoredFilesDeps;
-const logger = { info: vi.fn(), error: vi.fn() };
+const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -163,6 +164,36 @@ describe('a mark', () => {
     expect(spy.mock.calls.map(([key]) => key).sort()).toEqual([back.key, still.key].sort());
     expect(await ask()).toEqual(new Set([still.assetId]));
     expect(spy).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('the bytes of a stored file', () => {
+  const sha256 = createHash('sha256').update(BYTES).digest();
+  const read = (storage_key: string, marked: boolean, using = deps) =>
+    readStored(
+      using,
+      { workspaceId, kind: 'original' },
+      { storage_key, sha256, bytes: String(BYTES.length), marked },
+    );
+
+  it('take the mark away when they are what was saved', async () => {
+    const { assetId, key } = await storedImage();
+    await damage(key);
+    expect(await read(key, false)).toBeNull();
+    expect(await marked(assetId)).toBeInstanceOf(Date);
+    await putBack(key);
+    expect(Buffer.from((await read(key, true)) ?? [])).toEqual(BYTES);
+    expect(await marked(assetId)).toBeNull();
+  });
+
+  it('are read once when the row already says what the read finds', async () => {
+    const { key } = await storedImage();
+    const { using, spy } = answering();
+    expect(await read(key, false, using)).not.toBeNull();
+    await damage(key);
+    expect(await read(key, true, using)).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });
 
