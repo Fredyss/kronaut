@@ -10,6 +10,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { formatDuration } from '../../composer/compose/media/video-text.ts';
 import { m as mediaText } from '../../i18n/media.ts';
 import type { LibraryAsset } from '../../records/media/library.ts';
+import { NetworkLink } from '../../records/posts/network-link.tsx';
 import { summaryLabel } from '../../records/posts/summary.ts';
 import { formatBytes, kindLabel } from './format.ts';
 import { type UsagePost, usageQuery } from './queries.ts';
@@ -28,7 +29,9 @@ export function Details({ asset }: { readonly asset: LibraryAsset }) {
   const format = useFormat(null);
   const number = new Intl.NumberFormat(locale);
   const rows: [string, string][] = [[mediaText.media_type(), asset.mime ?? kindLabel(asset)]];
-  if (asset.bytes !== null) rows.push([mediaText.media_size(), formatBytes(asset.bytes, locale)]);
+  if (asset.bytes !== null && asset.original !== 'cleared') {
+    rows.push([mediaText.media_size(), formatBytes(asset.bytes, locale)]);
+  }
   if (asset.width !== null && asset.height !== null) {
     const width = number.format(asset.width);
     const height = number.format(asset.height);
@@ -152,6 +155,14 @@ function UsageRow({ post }: { readonly post: UsagePost }) {
           ? null
           : ` · ${mediaText.media_usage_scheduled({ when: format(post.scheduledAt) })}`}
       </span>
+      {post.links.map(({ provider, url }) => (
+        <NetworkLink
+          key={url}
+          provider={provider}
+          url={url}
+          className="self-start text-xs underline underline-offset-4"
+        />
+      ))}
     </li>
   );
 }

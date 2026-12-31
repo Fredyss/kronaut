@@ -5,7 +5,7 @@ import type { Cover, PickedVideo } from '../content/contents.ts';
 import { type CoverState, useCover } from './cover/use-cover.ts';
 import { MAX_VIDEO_BYTES, VIDEO_TYPES } from './media.ts';
 import type { FilePatch, ImagesState } from './use-images.ts';
-import type { VideoEntry, VideosState } from './use-video.ts';
+import { replaceable, type VideoEntry, type VideosState } from './use-video.ts';
 import { formatMegabytes } from './video-text.ts';
 
 export interface VideoSlot {
@@ -27,6 +27,7 @@ interface MediaTarget {
   readonly setVideo: (id: string | null) => void;
   readonly editVideo: (patch: Partial<Pick<PickedVideo, 'altText' | 'cover'>>) => void;
   readonly patchFile: (id: string, patch: FilePatch) => void;
+  readonly replaceVideo: (id: string, by: string) => void;
 }
 
 const isVideo = (file: File) => file.type.startsWith('video/');
@@ -49,7 +50,7 @@ function slotFor(target: MediaTarget, cover: CoverState): VideoSlot | null {
 }
 
 export function useMedia(target: MediaTarget) {
-  const { channelId, images, video, videos, setVideo, editVideo, patchFile } = target;
+  const { channelId, images, video, videos, setVideo, editVideo, replaceVideo, patchFile } = target;
   const cover = useCover({
     owner: `${channelId ?? ''}:${video?.id ?? ''}`,
     cover: video?.cover ?? null,
@@ -61,15 +62,20 @@ export function useMedia(target: MediaTarget) {
   const [problems, setProblems] = useState<readonly string[]>([]);
   const maxVideoSize = formatMegabytes(MAX_VIDEO_BYTES, locale);
 
+  const current = video === null ? undefined : videos.entries.get(video.id);
+  const replaces = current === undefined ? null : replaceable(current);
+
   const pickVideo = (file: File, withImages: boolean): string | null => {
     if (withImages || images.images.length > 0) return composeText.compose_media_exclusive();
-    if (video !== null) return composeText.compose_video_limit();
+    if (video !== null && replaces === null) return composeText.compose_video_limit();
     if (!VIDEO_TYPES.includes(file.type))
       return composeText.compose_video_bad_type({ name: file.name });
     if (file.size > MAX_VIDEO_BYTES) {
       return composeText.compose_video_too_big({ name: file.name, max: maxVideoSize });
     }
-    setVideo(videos.add(file));
+    const added = videos.add(file, current);
+    if (video === null) setVideo(added);
+    else replaceVideo(video.id, added);
     return null;
   };
   const pick = (files: readonly File[]) => {

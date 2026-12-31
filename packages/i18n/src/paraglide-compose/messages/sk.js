@@ -148,14 +148,18 @@
 /** @typedef {{}} Compose_Text_PlaceholderInputs */
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
+/** @typedef {{}} Compose_Video_AgainInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
 /** @typedef {{}} Compose_Video_Alt_LabelInputs */
+/** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
+/** @typedef {{}} Compose_Video_ClearedInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
+/** @typedef {{}} Compose_Video_OtherInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_PreviewInputs */
 /** @typedef {{}} Compose_Video_ProcessingInputs */
 /** @typedef {{}} Compose_Video_ProgressInputs */
@@ -799,12 +803,16 @@ export const compose_use_default = /** @type {(inputs: Compose_Use_DefaultInputs
 	return /** @type {LocalizedString} */ (`Použiť obsah zo záložky Všetky kanály`)
 };
 
+export const compose_video_again = /** @type {(inputs: Compose_Video_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridať video znova`)
+};
+
 export const compose_video_ai_label = /** @type {(inputs: Compose_Video_Ai_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Video je vytvorené pomocou AI`)
 };
 
 export const compose_video_ai_marked = /** @type {(inputs: Compose_Video_Ai_MarkedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Video je v tomto pracovnom priestore označené ako vytvorené pomocou AI a toto označenie sa nedá odstrániť.`)
+	return /** @type {LocalizedString} */ (`Video je v celom pracovnom priestore označené ako vytvorené pomocou AI. Označenie môžete odstrániť v knižnici médií, ak ho nepridal API kľúč ani agent.`)
 };
 
 export const compose_video_alt_hint = /** @type {(inputs: Compose_Video_Alt_HintInputs) => LocalizedString} */ (i) => {
@@ -819,8 +827,16 @@ export const compose_video_alt_label = /** @type {(inputs: Compose_Video_Alt_Lab
 	return /** @type {LocalizedString} */ (`Alternatívny text k videu`)
 };
 
+export const compose_video_back = /** @type {(inputs: Compose_Video_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Je to ten istý súbor, takže video je späť v každom príspevku, ktorý ho používa.`)
+};
+
 export const compose_video_bad_type = /** @type {(inputs: Compose_Video_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: pridať sa dajú iba videá MP4, QuickTime a WebM.`)
+};
+
+export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbor tohto videa bol po uverejnení vymazaný. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť, pridajte video znova.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {
@@ -833,6 +849,10 @@ export const compose_video_hint = /** @type {(inputs: Compose_Video_HintInputs) 
 
 export const compose_video_limit = /** @type {(inputs: Compose_Video_LimitInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Príspevok môže obsahovať len jedno video.`)
+};
+
+export const compose_video_other = /** @type {(inputs: Compose_Video_OtherInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nie je to ten istý súbor, preto sa pridal ako nové video. Tento príspevok už používa nové. Do ostatných príspevkov ho musíte pridať sami.`)
 };
 
 export const compose_video_preview = /** @type {(inputs: Compose_Video_PreviewInputs) => LocalizedString} */ (i) => {

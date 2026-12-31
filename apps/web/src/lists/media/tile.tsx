@@ -54,16 +54,16 @@ export function MediaTile({ asset, onOpen }: TileProps) {
     <li>
       <button
         type="button"
-        aria-label={label}
+        aria-label={state === null ? label : `${label}, ${state}`}
         onClick={onOpen}
         className="flex w-full flex-col overflow-hidden rounded-xl bg-card text-left text-muted-foreground hover:bg-accent dark:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-muted">
           <Preview asset={asset} iconClassName="size-10" />
-          <span className="absolute top-2 left-2 flex flex-wrap gap-1">
+          <span className="absolute inset-x-2 top-2 flex flex-wrap gap-1">
             {asset.aiGenerated ? <AiBadge /> : null}
             {state === null ? null : (
-              <span className="rounded-full bg-background px-2 py-0.5 text-xs">{state}</span>
+              <span className="rounded-lg bg-background px-2 py-0.5 text-xs">{state}</span>
             )}
           </span>
         </span>

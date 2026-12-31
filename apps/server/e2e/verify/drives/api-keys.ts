@@ -69,5 +69,21 @@ export const apiKeys: Drive = {
         await expect(row).toContainText(integrationsEn.integrations_api_keys_status_revoked({}));
       },
     },
+    {
+      name: 'Find the link that adds Kronaut to Claude',
+      run: async (page) => {
+        await page
+          .getByRole('button', {
+            name: integrationsEn.integrations_agent_claude_app({}),
+            exact: true,
+          })
+          .click();
+        const link = page.getByRole('link', {
+          name: integrationsEn.integrations_agent_add_to_claude({}),
+        });
+        await expect(link).toHaveAttribute('href', /[?&]connectorUrl=http[^&]+%2Fmcp$/);
+        await link.scrollIntoViewIfNeeded();
+      },
+    },
   ],
 };

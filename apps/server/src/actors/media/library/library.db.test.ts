@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { encodePublicId } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
@@ -63,7 +63,7 @@ function remove(asset: { id: string }) {
 }
 
 async function ingestAsAgent(data: Uint8Array) {
-  const prepared = await prepareImage({ bytes: data });
+  const prepared = await prepareImage({ bytes: data }, async () => false);
   const actor: Actor = { kind: 'grant', id: agent.id };
   return await fx.db.withTenant(a.workspaceId, actor, async (trx) => {
     const recorder = await workerRecorder(trx, a.workspaceId, actor);
@@ -169,6 +169,7 @@ describe('media library', () => {
         excerpt: '',
         publishSummary: 'draft',
         scheduledAt: null,
+        links: [],
       },
     ]);
 
@@ -243,7 +244,8 @@ describe('media library', () => {
     await postUsing(used);
     const thumb = randomBytes(32);
     const thumbKey = storageKey(a.workspaceId, thumb);
-    await fx.store.put(thumbKey, new Uint8Array([1, 2, 3]));
+    const picture = new Uint8Array([1, 2, 3]);
+    await fx.store.put(thumbKey, picture, createHash('sha256').update(picture).digest());
     await tenant((trx) =>
       trx
         .insertInto('media_renditions')
@@ -275,6 +277,7 @@ describe('media library', () => {
       skipped: 1,
       orphaned: 0,
       incoming: 0,
+      temporary: 0,
       importsStalled: 0,
       importsDeleted: 0,
     });
@@ -328,8 +331,6 @@ describe('media library', () => {
       poster: { key: storageKey(a.workspaceId, randomBytes(32)), sha256: hash, bytes: 3 },
     };
     const job = { workspaceId: a.workspaceId, id };
-    await expect(finishMedia(fx.db, fx.store, job, video)).rejects.toBeInstanceOf(
-      StoredObjectMissing,
-    );
+    await expect(finishMedia(fx, job, video)).rejects.toBeInstanceOf(StoredObjectMissing);
   });
 });

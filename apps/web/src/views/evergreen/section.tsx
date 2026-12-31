@@ -10,9 +10,9 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
+import { errorStatus } from '../../base/api/errors.ts';
+import { failureText, type Says } from '../../base/api/write-failure.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import { type Post, postKey } from '../../records/posts/queries.ts';
@@ -23,6 +23,8 @@ interface EvergreenScope {
   readonly workspaceId: string;
   readonly postId: string;
 }
+
+const REFUSED: Says = { details: { media_cleared: () => m.evergreen_media_cleared() } };
 
 function evergreenQuery(client: Client, path: EvergreenScope) {
   return queryOptions({
@@ -48,7 +50,7 @@ export function useToggle(path: EvergreenScope) {
     },
     onError: (error) => {
       key.failed(error);
-      if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
+      if (errorStatus(error) !== 401) toast(failureText(error, REFUSED), 'destructive');
     },
   });
 }

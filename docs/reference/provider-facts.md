@@ -671,6 +671,25 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
   - Checked 2026-10-29: `followers_count` is a Total Value metric (`data[].total_value.value`) and takes no `since`/`until`; the 100-follower minimum applies only to demographics. The code exchange returns `{access_token, token_type, user_id}` and no scopes; `GET https://graph.threads.com/v1.0/debug_token?input_token=…&access_token=TH|{app-id}|{app-secret}` returns `data.is_valid` and `data.scopes` (the granted permissions). No error code for a missing insights permission is documented. Sources: https://developers.facebook.com/docs/threads/insights, https://developers.facebook.com/docs/threads/get-started/get-access-tokens-and-permissions, https://developers.facebook.com/documentation/threads/troubleshooting/debug-access-token.md
 - **LinkedIn.** Member post statistics (`memberCreatorPostAnalytics`) need `r_member_postAnalytics`, which comes only with the Community Management API for registered legal organizations. `w_member_social` gives no stats. Source: https://learn.microsoft.com/en-us/linkedin/marketing/community-management/members/post-statistics?view=li-lms-2026-10
 
+**Audience comments** (checked 2026-12-30 against the official docs linked below; some pages came from a copy of the docs fetched since October 2026. The source of [PRD-021](../specs/PRD-021-answering-comments.md); check a network again before building it)
+
+- **Instagram.** `GET /{ig-media-id}/comments` returns at most 50 top-level comments a request, newest first, and can't filter by time; replies need the field expansion `replies` (M66). Fields: `id`, `text`, `timestamp`, `username`, `from` (`id`, `username`), `parent_id`, `hidden`, `replies` (M68). `username` needs `instagram_business_manage_comments` with Instagram Login and `instagram_manage_comments` with Unified Login.
+  - Ads: the docs disagree. For a post boosted as an ad, the response has the comments of the post and of the ad media (M70); comments on ads are "not supported" there and need the Marketing API (M66). Not tested.
+  - Not returned: comments of restricted accounts until they are approved, and comments on age-gated media (M68).
+  - Answer: `POST /{ig-comment-id}/replies` with `message`, returning `{id}`. Only top-level comments can be answered: an answer to a reply lands under the top-level comment. Hidden comments and live video can't be answered. No length limit is given (M69).
+  - Access: Standard Access for accounts the operator owns or manages and added to the app, Advanced Access for others (M70). Advanced Access needs App Review and Business Verification (M21). Whether Standard Access returns comments of people without a role in the app isn't documented; M21 says some features may not work until Advanced Access.
+  - Rate limit: 4,800 calls times the account's impressions in 24 hours, per app and account (M21). Meta recommends webhooks (`comments`) over polling (M70).
+- **Meta Platform Terms** (M71), Facebook, Instagram and Threads alike: delete data once it isn't needed for the purpose, or when the person or Meta asks; no profiles of people without their consent; sharing with a third party only when the user expressly directs it, or with a service provider.
+- **Facebook Page.** `GET /{object-id}/comments` needs what reading the object needs; user content on a Page is `pages_read_user_content`, which Kronaut doesn't request. `filter=stream` returns replies too (M67, M46). Answering uses the same edge on a comment with `pages_manage_engagement`; `can_comment` says whether it takes one.
+- **Threads.** `GET /{media-id}/replies` (top level) and `/conversation` (all depths), with `username` and `is_reply_owned_by_me` (T11). Reading needs `threads_read_replies`, answering `threads_manage_replies`; people without a role in the app can grant a permission only after App Review (T5).
+- **Bluesky.** `app.bsky.feed.getPostThread` needs no auth; `depth` 0 to 1000, default 6; parts can be `notFoundPost` or `blockedPost` (B20). An answer is a post with `reply: {root, parent}`.
+- **Mastodon.** `GET /api/v1/statuses/:id/context`: 60 descendants and depth 20 without a token, 4,096 with `read:statuses` (MA1).
+- **YouTube.** `commentThreads.list` and `comments.list` cost 1 unit, `comments.insert` 50, from the shared 10,000 a day (Y1). `comments.insert` needs `youtube.force-ssl` (Y15), which Kronaut doesn't request. API data that isn't statistics is refreshed or deleted within 30 days, and the user has the final say over what is posted (Y8).
+- **X.** Reading a post costs $0.005; the account's own mentions $0.001 where the reader owns the app (X1). Since 2026-02-23 self-serve apps may reply through the API only when the post's author mentioned or quoted the replying account (X24). Whether a reply under the account's own post counts as a mention isn't stated.
+- **LinkedIn.** Reading needs `r_organization_social_feed`, or the closed `r_member_social_feed` (L26); the Community Management API is for registered legal organizations only (L7). Members' comments may be stored for 48 hours and their profile data for 24 (L27).
+- **TikTok.** The Content Posting API has no comments. TikTok API for Business documents "Get comments on an owned video"; its access rules weren't readable (K16).
+- **Pinterest.** No comment endpoint was found in the v5 reference; Pin analytics give a count only.
+
 **Network app setup** (checked 2026-11-30 against the official docs linked below; the source of the setup guides, ADR-0073 and ADR-0074). Console labels are quoted as the docs spell them; a label the docs don't show is marked "not confirmed" and the guides avoid it.
 
 - **Bluesky.** No developer console and no registration: the `client_id` is the URL of a client metadata JSON that the authorization server fetches. It must be `https://`, with no port, answer 200 without a redirect with `application/json`, and its document's `client_id` must equal the URL. Kronaut serves it at `/oauth/bluesky/oauth-client-metadata.json`, so `KRONAUT_PUBLIC_URL` must be public HTTPS on the default port. `transition:generic` is still defined, but the spec plans to deprecate and later remove the transitional scopes, with no date. No setup caveat applies. Sources: https://atproto.com/specs/oauth, https://atproto.com/specs/permission
@@ -753,6 +772,10 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - M65 https://developers.facebook.com/docs/graph-api/reference/video/
 - M66 https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-media/comments
 - M67 https://developers.facebook.com/docs/graph-api/reference/object/comments
+- M68 https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment
+- M69 https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment/replies
+- M70 https://developers.facebook.com/documentation/instagram-platform/comment-moderation
+- M71 https://developers.facebook.com/terms/dfc_platform_terms/
 - T1 https://developers.facebook.com/docs/threads/posts
 - T2 https://developers.facebook.com/docs/threads/overview
 - T3 https://developers.facebook.com/docs/threads/get-started/get-access-tokens-and-permissions
@@ -763,6 +786,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - T8 https://developers.facebook.com/docs/threads/threads-media
 - T9 https://developers.facebook.com/docs/threads/reference/publishing
 - T10 https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/create-replies
+- T11 https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/replies-and-conversations
 - B1 https://bsky.network/docs/rate-limits (docs.bsky.app now 308-redirects to bsky.network)
 - B2 https://atproto.com/specs/oauth
 - B3 https://github.com/bluesky-social/bsky/tree/main/lexicons (canonical for `app.bsky.*`: app/bsky/feed/post, embed/images, embed/gallery, embed/external, embed/video, richtext/facet, video/getUploadLimits, authCreatePosts)
@@ -782,6 +806,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - B17 Live checks on 2026-10-23: a Bluesky-hosted PDS's `/.well-known/oauth-protected-resource`, its unauthenticated `getRecord` miss, and `use_dpop_nonce` responses from bsky.social `/oauth/par`, `/oauth/token` and the PDS
 - B18 https://github.com/bluesky-social/bsky-docs/blob/main/docs/tutorials/video.mdx
 - B19 Live check on 2026-10-27: unauthenticated `GET https://video.bsky.app/xrpc/app.bsky.video.getUploadLimits` returned 401
+- B20 https://github.com/bluesky-social/atproto/blob/main/lexicons/app/bsky/feed/getPostThread.json
 - MA1 https://docs.joinmastodon.org/methods/statuses/
 - MA2 https://docs.joinmastodon.org/api/rate-limits/
 - MA3 https://docs.joinmastodon.org/methods/media/
@@ -816,6 +841,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - L24 https://learn.microsoft.com/en-us/linkedin/shared/api-guide/concepts/rate-limits
 - L25 https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/migration-faq (last updated 2023)
 - L26 https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/comments-api
+- L27 https://learn.microsoft.com/en-us/linkedin/marketing/data-storage-requirements
 - Y1 https://developers.google.com/youtube/v3/determine_quota_cost
 - Y2 https://developers.google.com/youtube/v3/docs/videos/insert
 - Y3 https://developers.google.com/youtube/v3/revision_history
@@ -830,6 +856,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - Y12 https://support.google.com/youtube/answer/15424877
 - Y13 https://developers.google.com/youtube/v3/docs/channels
 - Y14 https://developers.google.com/youtube/v3/docs/videos/batchGetStats
+- Y15 https://developers.google.com/youtube/v3/docs/comments/insert
 - G1 https://developers.google.com/identity/protocols/oauth2
 - G2 https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 - G3 https://developers.google.com/identity/protocols/oauth2/web-server
@@ -860,6 +887,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - K13 https://developers.tiktok.com/doc/tiktok-api-v2-get-user-info
 - K14 https://developers.tiktok.com/doc/getting-started-create-an-app
 - K15 https://developers.tiktok.com/doc/content-posting-api-get-started
+- K16 https://business-api.tiktok.com/portal/docs/get-comments-on-an-owned-video/v1.3
 - X1 https://docs.x.com/x-api/getting-started/pricing
 - X2 https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code
 - X3 https://docs.x.com/x-api/fundamentals/rate-limits
@@ -883,6 +911,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - X21 https://docs.x.com/x-api/posts/get-posts-by-ids (checked 2026-11-26)
 - X22 https://docs.x.com/x-api/fundamentals/metrics (checked 2026-11-26)
 - X23 https://docs.x.com/developer-terms/policy (checked 2026-11-26)
+- X24 https://docs.x.com/changelog
 - P1 https://developers.pinterest.com/docs/getting-started/set-up-authentication-and-authorization/
 - P2 https://developers.pinterest.com/docs/key-concepts/access-tiers/
 - P3 https://developers.pinterest.com/docs/reference/rate-limits/

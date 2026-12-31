@@ -4,7 +4,15 @@ import type { MediaStore } from '@kronaut/media';
 const unused = () => Promise.reject(new Error('an export only opens files'));
 
 export function storeOf(open: MediaStore['open']): MediaStore {
-  return { open, put: unused, has: unused, delete: unused, withFile: unused };
+  return {
+    open,
+    put: unused,
+    putUnchecked: unused,
+    has: unused,
+    delete: unused,
+    removeTemporaryBefore: unused,
+    withFile: unused,
+  };
 }
 
 export function stuckStore(): MediaStore {

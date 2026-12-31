@@ -1,5 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Account_LogoutInputs */
+/** @typedef {{}} Account_Logout_CodesInputs */
 /** @typedef {{}} Account_MenuInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Analytics_As_OfInputs */
 /** @typedef {{ metric: NonNullable<unknown> }} Analytics_MetricInputs */
@@ -52,6 +53,7 @@
 /** @typedef {{}} Calendar_TitleInputs */
 /** @typedef {{}} Calendar_UntitledInputs */
 /** @typedef {{}} Calendar_View_DayInputs */
+/** @typedef {{}} Change_WaitInputs */
 /** @typedef {{}} Channel_Status_ActiveInputs */
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
@@ -156,6 +158,7 @@
 /** @typedef {{}} Error_Invalid_RequestInputs */
 /** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
+/** @typedef {{}} Error_Media_ClearedInputs */
 /** @typedef {{}} Error_Not_EditableInputs */
 /** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
@@ -167,6 +170,7 @@
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
+/** @typedef {{}} Evergreen_Media_ClearedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -202,6 +206,7 @@
 /** @typedef {{}} Issue_In_PastInputs */
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
+/** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -229,6 +234,7 @@
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Changes_UnsureInputs */
 /** @typedef {{}} Login_Code_App_HintInputs */
 /** @typedef {{}} Login_Code_App_OffInputs */
 /** @typedef {{}} Login_Code_App_Off_SessionInputs */
@@ -245,16 +251,19 @@
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_Factor_UnsureInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
+/** @typedef {{}} Login_Password_UnsureInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
 /** @typedef {{}} Login_SubmitInputs */
 /** @typedef {{}} Login_SubmittingInputs */
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
+/** @typedef {{}} Media_DownloadInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -331,6 +340,7 @@
 /** @typedef {{}} Post_Summary_ScheduledInputs */
 /** @typedef {{}} Post_TitleInputs */
 /** @typedef {{}} Post_ViewInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Post_View_OnInputs */
 /** @typedef {{}} Provider_BlueskyInputs */
 /** @typedef {{}} Provider_DiscordInputs */
 /** @typedef {{}} Provider_Discord_BotInputs */
@@ -463,6 +473,7 @@
 /** @typedef {{}} Tiktok_UnreachableInputs */
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
+/** @typedef {{}} Video_ClearedInputs */
 /** @typedef {{}} Warning_DirectionInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
@@ -484,6 +495,10 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const account_logout = /** @type {(inputs: Account_LogoutInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sign out`)
+};
+
+export const account_logout_codes = /** @type {(inputs: Account_Logout_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your new recovery codes aren't saved yet. Save them first, then sign out.`)
 };
 
 export const account_menu = /** @type {(inputs: Account_MenuInputs) => LocalizedString} */ () => {
@@ -708,6 +723,10 @@ export const calendar_untitled = /** @type {(inputs: Calendar_UntitledInputs) =>
 
 export const calendar_view_day = /** @type {(inputs: Calendar_View_DayInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Day`)
+};
+
+export const change_wait = /** @type {(inputs: Change_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Wait a moment, your change is still being saved.`)
 };
 
 export const channel_status_active = /** @type {(inputs: Channel_Status_ActiveInputs) => LocalizedString} */ () => {
@@ -1130,6 +1149,10 @@ export const error_logout_failed = /** @type {(inputs: Error_Logout_FailedInputs
 	return /** @type {LocalizedString} */ (`Signing out didn't work. Try again.`)
 };
 
+export const error_media_cleared = /** @type {(inputs: Error_Media_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The file was deleted after publishing. Upload it again to use it.`)
+};
+
 export const error_not_editable = /** @type {(inputs: Error_Not_EditableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`It can't be changed anymore.`)
 };
@@ -1172,6 +1195,10 @@ export const evergreen_copy = /** @type {(inputs: Evergreen_CopyInputs) => Local
 
 export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Evergreen`)
+};
+
+export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.`)
 };
 
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
@@ -1317,6 +1344,10 @@ export const issue_invalid_time_zone = /** @type {(inputs: Issue_Invalid_Time_Zo
 	return /** @type {LocalizedString} */ (`The time zone isn't recognised.`)
 };
 
+export const issue_media_cleared = /** @type {(inputs: Issue_Media_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video was deleted after publishing. Add it again to publish this post.`)
+};
+
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This kind of post can't include images.`)
 };
@@ -1425,6 +1456,10 @@ export const locale_sk = /** @type {(inputs: Locale_SkInputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Slovenčina`)
 };
 
+export const login_changes_unsure = /** @type {(inputs: Login_Changes_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your password and your second step were being changed, so both changes may be done already. Sign in with the new password, or with the old one if that fails. Then look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.`)
+};
+
 export const login_code_app_hint = /** @type {(inputs: Login_Code_App_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Open your authenticator app and enter the 6-digit code for Kronaut.`)
 };
@@ -1489,6 +1524,10 @@ export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Email`)
 };
 
+export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your second step was being changed, so the change may be done already. Sign in again and look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`or`)
 };
@@ -1509,6 +1548,10 @@ export const login_password_set = /** @type {(inputs: Login_Password_SetInputs) 
 	return /** @type {LocalizedString} */ (`Your password is set. Sign in with it now.`)
 };
 
+export const login_password_unsure = /** @type {(inputs: Login_Password_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your new password was being saved, so it may work already. Sign in with the new password. If that fails, use the old one.`)
+};
+
 export const login_session_expired = /** @type {(inputs: Login_Session_ExpiredInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your session has expired. Sign in again.`)
 };
@@ -1527,6 +1570,10 @@ export const login_subtitle = /** @type {(inputs: Login_SubtitleInputs) => Local
 
 export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sign in`)
+};
+
+export const media_download = /** @type {(inputs: Media_DownloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Download`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {
@@ -1849,6 +1896,10 @@ export const post_title = /** @type {(inputs: Post_TitleInputs) => LocalizedStri
 
 export const post_view = /** @type {(inputs: Post_ViewInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`View post`)
+};
+
+export const post_view_on = /** @type {(inputs: Post_View_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`View on ${i?.network}`)
 };
 
 export const provider_bluesky = /** @type {(inputs: Provider_BlueskyInputs) => LocalizedString} */ () => {
@@ -2396,6 +2447,10 @@ export const tiktok_your_brand = /** @type {(inputs: Tiktok_Your_BrandInputs) =>
 
 export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`You're promoting yourself or your own business.`)
+};
+
+export const video_cleared = /** @type {(inputs: Video_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video deleted after publishing`)
 };
 
 export const warning_direction = /** @type {(inputs: Warning_DirectionInputs) => LocalizedString} */ () => {

@@ -10,6 +10,7 @@ import { unprocessable } from '../../../base/http/issues.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { createTurns } from '../../../base/http/turns.ts';
 import type { Moment, Stills } from '../../../flow/posts/deps.ts';
+import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
 import { drawnImage, ingestImage, type PreparedImage } from '../ingest.ts';
 import { recorderOf } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
@@ -30,10 +31,14 @@ interface Video {
   readonly duration_ms: number | null;
 }
 
-async function readyVideos(trx: TenantDb, workspaceId: string, moments: readonly Moment[]) {
-  const rows: Video[] = await trx
+async function readyVideos(
+  trx: TenantDb,
+  workspaceId: string,
+  moments: readonly Moment[],
+): Promise<Map<string, Video>> {
+  const rows = await trx
     .selectFrom('media_assets')
-    .select(['id', 'storage_key', 'original_name', 'duration_ms'])
+    .select(['id', 'storage_key', 'original_name', 'duration_ms', ...ORIGINAL_COLUMNS])
     .where('workspace_id', '=', workspaceId)
     .where(
       'id',
@@ -41,11 +46,9 @@ async function readyVideos(trx: TenantDb, workspaceId: string, moments: readonly
       moments.map((moment) => moment.videoId),
     )
     .where('kind', '=', 'video')
-    .where('state', '=', 'ready')
     .where('deleted_at', 'is', null)
-    .where('original_purged_at', 'is', null)
     .execute();
-  return new Map(rows.map((row) => [row.id, row]));
+  return new Map(rows.filter((row) => originalOf(row) === 'stored').map((row) => [row.id, row]));
 }
 
 function nameOf({ original_name }: Video, atMs: number): string {

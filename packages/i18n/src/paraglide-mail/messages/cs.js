@@ -51,6 +51,12 @@
 /** @typedef {{}} First_Passkey_Notice_BodyInputs */
 /** @typedef {{}} First_Passkey_Notice_ExpectedInputs */
 /** @typedef {{}} First_Passkey_Notice_UnexpectedInputs */
+/** @typedef {{}} First_Password_AgainInputs */
+/** @typedef {{}} First_Password_BodyInputs */
+/** @typedef {{}} First_Password_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} First_Password_OpenInputs */
+/** @typedef {{}} First_Password_PrivateInputs */
+/** @typedef {{}} First_Password_SubjectInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_BodyInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_ExpectedInputs */
 /** @typedef {{}} Last_Passkey_Removed_Notice_SubjectInputs */
@@ -296,6 +302,30 @@ export const first_passkey_notice_expected = /** @type {(inputs: First_Passkey_N
 
 export const first_passkey_notice_unexpected = /** @type {(inputs: First_Passkey_Notice_UnexpectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, má vaše přihlášení v rukou někdo jiný. Hned se ozvěte správci tohoto Kronautu.`)
+};
+
+export const first_password_again = /** @type {(inputs: First_Password_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud se před Kronautem objeví stránka, která chce přihlášení nebo kód, nejdřív ji vyplňte a pak otevřete odkaz z tohoto e-mailu znovu.`)
+};
+
+export const first_password_body = /** @type {(inputs: First_Password_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Kronautu, kde se plánují a zveřejňují příspěvky na sociální sítě, pro vás někdo vytvořil účet.`)
+};
+
+export const first_password_expiry = /** @type {(inputs: First_Password_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz funguje jednou a platí 3 dny. Pokud už nefunguje, požádejte o nový toho, kdo tento Kronaut provozuje.`)
+};
+
+export const first_password_open = /** @type {(inputs: First_Password_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Otevřete tento odkaz a zvolte si heslo: ${i?.url}`)
+};
+
+export const first_password_private = /** @type {(inputs: First_Password_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento e-mail nepřeposílejte: heslo si může zvolit každý, kdo má odkaz. Pokud jste ho nečekali, ignorujte ho.`)
+};
+
+export const first_password_subject = /** @type {(inputs: First_Password_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavte si heslo do Kronautu`)
 };
 
 export const last_passkey_removed_notice_body = /** @type {(inputs: Last_Passkey_Removed_Notice_BodyInputs) => LocalizedString} */ () => {

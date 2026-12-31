@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { errorCode } from '../../base/api/errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { CodeField } from './code-field.tsx';
-import { usePasskeyPrompt } from './passkey-prompt.ts';
+import { promptProblem, usePasskeyPrompt } from './passkey-prompt.ts';
 import { type Proof, type ProofWays, useProofWays, type Way, wayOf } from './second-factor.ts';
 import { SetUpLink, stalePasskeysText } from './stale-passkeys.tsx';
 
@@ -36,7 +36,12 @@ function PasskeyPart({ pending, error, onConfirm, onClose, children }: PartProps
   const busy = pending || prompt.isPending;
   return (
     <div className="flex flex-col gap-3">
-      {busy ? null : <Failure error={prompt.error ?? error} text={m.reauth_passkey_failed()} />}
+      {busy ? null : (
+        <Failure
+          error={prompt.error ?? error}
+          text={prompt.error === null ? m.reauth_passkey_failed() : promptProblem(prompt.error)}
+        />
+      )}
       <Button
         ref={button}
         type="button"

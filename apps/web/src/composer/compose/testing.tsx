@@ -174,6 +174,7 @@ export const MEDIA_ASSET = {
   height: 1,
   sha256: null,
   state: 'ready',
+  original: 'stored',
   aiGenerated: false,
 };
 

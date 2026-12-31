@@ -1,5 +1,12 @@
 import type { TenantDb } from '@kronaut/db';
 import type { PostRef } from '../../../access/post-access/locks.ts';
+import type { IssueDetail } from '../../../base/http/errors.ts';
+import {
+  holdOriginals,
+  ORIGINAL_COLUMNS,
+  originalOf,
+} from '../../../records/original-availability/original.ts';
+import { mediaOfPost } from '../../../records/original-availability/use.ts';
 
 async function loadMedia(trx: TenantDb, workspaceId: string, itemIds: readonly string[]) {
   return await trx
@@ -38,6 +45,7 @@ async function loadMedia(trx: TenantDb, workspaceId: string, itemIds: readonly s
       'a.duration_ms',
       'a.ai_generated',
     ])
+    .select(ORIGINAL_COLUMNS.map((column) => `a.${column}` as const))
     .where('m.workspace_id', '=', workspaceId)
     .where('m.item_id', 'in', itemIds)
     .orderBy('m.position')
@@ -64,7 +72,38 @@ export async function loadContent(trx: TenantDb, input: PostRef) {
   return { variants, items, media };
 }
 
-type MediaRow = Awaited<ReturnType<typeof loadContent>>['media'][number];
+type Content = Awaited<ReturnType<typeof loadContent>>;
+type MediaRow = Content['media'][number];
+
+interface Using {
+  readonly index: number;
+  readonly variantId: string | null;
+}
+
+function clearedPaths({ items, media }: Content, variantId: string | undefined): string[] {
+  const own = items.filter((item) => item.variant_id === variantId);
+  return own.flatMap((item, itemIndex) => {
+    const pieces = media.filter((m) => m.item_id === item.id);
+    return pieces.flatMap((piece, index) =>
+      originalOf(piece) === 'cleared' ? [`items.${itemIndex}.media.${index}`] : [],
+    );
+  });
+}
+
+export function clearedMedia(content: Content, destinations: readonly Using[]): IssueDetail[] {
+  const fallback = content.variants.find((variant) => variant.is_default)?.id;
+  return destinations.flatMap(({ index, variantId }) =>
+    clearedPaths(content, variantId ?? fallback).map((path) => ({
+      path: `destinations.${index}.${path}`,
+      code: 'media_cleared',
+    })),
+  );
+}
+
+// Held before the content is read, so no original goes between that read and the commit.
+export async function holdPostOriginals(trx: TenantDb, post: PostRef): Promise<void> {
+  await holdOriginals(trx, post.workspaceId, [...(await mediaOfPost(trx, post))]);
+}
 
 function coverSnapshot(row: MediaRow) {
   if (row.cover_id === null) return {};

@@ -1,15 +1,26 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createLocalStore, type MediaStore } from './local-store.ts';
+import { createLocalStore, MediaHashError, type MediaStore } from './local-store.ts';
 
 const KEY = '0123456789abcdef'.repeat(4);
 const KEY_WITH_EXT = `${KEY}.jpg`;
 const OTHER_KEY = 'fedcba9876543210'.repeat(4);
+const ANY = Buffer.alloc(32);
 
 let dir: string;
 let root: string;
@@ -45,6 +56,10 @@ function sha256(data: Uint8Array): Buffer {
   return createHash('sha256').update(data).digest();
 }
 
+function put(key: string, data: Uint8Array) {
+  return store.put(key, data, sha256(data));
+}
+
 async function pathExists(path: string): Promise<boolean> {
   try {
     await stat(path);
@@ -75,10 +90,8 @@ describe('local store round trip', () => {
     expect(await store.has(KEY)).toBe(false);
     expect(await store.open(KEY)).toBeNull();
 
-    const result = await store.put(KEY, data);
+    const result = await put(KEY, data);
     expect(result.bytes).toBe(data.byteLength);
-    expect(Buffer.isBuffer(result.sha256)).toBe(true);
-    expect(result.sha256.equals(sha256(data))).toBe(true);
 
     expect(await store.has(KEY)).toBe(true);
     const opened = await store.open(KEY);
@@ -94,7 +107,7 @@ describe('local store round trip', () => {
   });
 
   it('opens an inclusive byte range and reports the full size', async () => {
-    await store.put(KEY, Buffer.from('0123456789'));
+    await put(KEY, Buffer.from('0123456789'));
     const opened = await store.open(KEY, { start: 2, end: 5 });
     expect(opened?.size).toBe(10);
     expect((await readAll(opened?.stream ?? Readable.from([]))).toString()).toBe('2345');
@@ -109,7 +122,7 @@ describe('local store round trip', () => {
   });
 
   it('stores under a two-character shard directory', async () => {
-    await store.put(KEY_WITH_EXT, Buffer.from('x'));
+    await put(KEY_WITH_EXT, Buffer.from('x'));
     expect(await readdir(join(root, KEY.slice(0, 2)))).toEqual([KEY_WITH_EXT]);
   });
 
@@ -126,24 +139,21 @@ describe('local store round trip', () => {
       }
     }
 
-    const result = await store.put(KEY, source());
+    const result = await store.put(KEY, source(), sha256(Buffer.concat(parts)));
     const whole = Buffer.concat(parts);
     expect(result.bytes).toBe(whole.byteLength);
-    expect(result.sha256.equals(sha256(whole))).toBe(true);
 
     expect((await readStored(KEY)).equals(whole)).toBe(true);
   });
 
   it('handles an empty body and a large body', async () => {
-    const empty = await store.put(KEY, new Uint8Array(0));
+    const empty = await put(KEY, new Uint8Array(0));
     expect(empty.bytes).toBe(0);
-    expect(empty.sha256.equals(sha256(new Uint8Array(0)))).toBe(true);
     expect((await readStored(KEY)).byteLength).toBe(0);
 
     const large = Buffer.alloc(5 * 1024 * 1024 + 3, 0x5a);
-    const result = await store.put(OTHER_KEY, large);
+    const result = await put(OTHER_KEY, large);
     expect(result.bytes).toBe(large.byteLength);
-    expect(result.sha256.equals(sha256(large))).toBe(true);
     const opened = await store.open(OTHER_KEY);
     if (opened === null) {
       throw new Error('missing object');
@@ -154,26 +164,25 @@ describe('local store round trip', () => {
 
   it('accepts a Node readable stream as the source', async () => {
     const data = Buffer.from('from a readable');
-    const result = await store.put(KEY, Readable.from([data.subarray(0, 4), data.subarray(4)]));
-    expect(result.sha256.equals(sha256(data))).toBe(true);
+    await store.put(KEY, Readable.from([data.subarray(0, 4), data.subarray(4)]), sha256(data));
     expect((await readStored(KEY)).equals(data)).toBe(true);
   });
 
   it('delete is idempotent', async () => {
     await expect(store.delete(KEY)).resolves.toBeUndefined();
-    await store.put(KEY, Buffer.from('x'));
+    await put(KEY, Buffer.from('x'));
     await expect(store.delete(KEY)).resolves.toBeUndefined();
     await expect(store.delete(KEY)).resolves.toBeUndefined();
     expect(await store.has(KEY)).toBe(false);
   });
 
   it('leaves no temp files behind after a successful put', async () => {
-    await store.put(KEY, Buffer.from('x'));
+    await put(KEY, Buffer.from('x'));
     expect(await tmpEntries()).toEqual([]);
   });
 
   it('creates files and directories without group write or world access', async () => {
-    await store.put(KEY, Buffer.from('x'));
+    await put(KEY, Buffer.from('x'));
     const file = await stat(join(root, KEY.slice(0, 2), KEY));
     expect(file.mode & 0o137).toBe(0);
     for (const path of [root, join(root, '.tmp'), join(root, KEY.slice(0, 2))]) {
@@ -183,12 +192,42 @@ describe('local store round trip', () => {
 });
 
 describe('content addressing', () => {
-  it('keeps the existing file when the key is already present', async () => {
-    await store.put(KEY, Buffer.from('first'));
-    const second = await store.put(KEY, Buffer.from('second!'));
-    expect(second.bytes).toBe(7);
-    expect(second.sha256.equals(sha256(Buffer.from('second!')))).toBe(true);
+  it('keeps a good file that is already there', async () => {
+    await put(KEY, Buffer.from('first'));
+    const before = await stat(join(root, KEY.slice(0, 2), KEY));
+    await put(KEY, Buffer.from('first'));
+    const after = await stat(join(root, KEY.slice(0, 2), KEY));
 
+    expect(after.ino).toBe(before.ino);
+    expect((await readStored(KEY)).toString()).toBe('first');
+    expect(await tmpEntries()).toEqual([]);
+  });
+
+  it('puts the right bytes in place of a damaged file', async () => {
+    await put(KEY, Buffer.from('first'));
+    await writeFile(join(root, KEY.slice(0, 2), KEY), 'fir');
+
+    await put(KEY, Buffer.from('first'));
+
+    expect((await readStored(KEY)).toString()).toBe('first');
+    expect(await tmpEntries()).toEqual([]);
+  });
+
+  it('refuses other bytes than the hash names, whether a file is there or not', async () => {
+    const wrong = () => store.put(KEY, Buffer.from('second!'), sha256(Buffer.from('first')));
+
+    await expect(wrong()).rejects.toThrow(MediaHashError);
+    expect(await store.has(KEY)).toBe(false);
+
+    await put(KEY, Buffer.from('first'));
+    await expect(wrong()).rejects.toThrow(MediaHashError);
+    expect((await readStored(KEY)).toString()).toBe('first');
+    expect(await tmpEntries()).toEqual([]);
+  });
+
+  it('writes unchecked bytes only where nothing lies yet', async () => {
+    await store.putUnchecked(KEY, Buffer.from('first'));
+    await store.putUnchecked(KEY, Buffer.from('second!'));
     expect((await readStored(KEY)).toString()).toBe('first');
     expect(await tmpEntries()).toEqual([]);
   });
@@ -202,12 +241,13 @@ describe('content addressing', () => {
     }
 
     const results = await Promise.all(
-      Array.from({ length: 12 }, (_, index) => store.put(KEY, index % 2 === 0 ? data : chunked())),
+      Array.from({ length: 12 }, (_, index) =>
+        store.put(KEY, index % 2 === 0 ? data : chunked(), sha256(data)),
+      ),
     );
 
     for (const result of results) {
       expect(result.bytes).toBe(data.byteLength);
-      expect(result.sha256.equals(sha256(data))).toBe(true);
     }
     expect((await readStored(KEY)).equals(data)).toBe(true);
     expect(await tmpEntries()).toEqual([]);
@@ -235,7 +275,7 @@ describe('invalid keys', () => {
   ];
 
   it.each(invalid)('rejects %j without touching the filesystem', async (key) => {
-    await expect(store.put(key, Buffer.from('x'))).rejects.toThrow(TypeError);
+    await expect(store.put(key, Buffer.from('x'), ANY)).rejects.toThrow(TypeError);
     await expect(store.open(key)).rejects.toThrow(TypeError);
     await expect(store.has(key)).rejects.toThrow(TypeError);
     await expect(store.delete(key)).rejects.toThrow(TypeError);
@@ -243,8 +283,8 @@ describe('invalid keys', () => {
   });
 
   it('rejects a body of the wrong type before touching the filesystem', async () => {
-    await expect(store.put(KEY, 'text' as unknown as Uint8Array)).rejects.toThrow(TypeError);
-    await expect(store.put(KEY, null as unknown as Uint8Array)).rejects.toThrow(TypeError);
+    await expect(store.put(KEY, 'text' as unknown as Uint8Array, ANY)).rejects.toThrow(TypeError);
+    await expect(store.put(KEY, null as unknown as Uint8Array, ANY)).rejects.toThrow(TypeError);
     expect(await pathExists(root)).toBe(false);
   });
 });
@@ -257,7 +297,7 @@ describe('failed puts', () => {
       throw new Error('upstream failed');
     }
 
-    await expect(store.put(KEY, failing())).rejects.toThrow('upstream failed');
+    await expect(store.put(KEY, failing(), ANY)).rejects.toThrow('upstream failed');
     expect(await tmpEntries()).toEqual([]);
     expect(await store.has(KEY)).toBe(false);
     expect(await store.open(KEY)).toBeNull();
@@ -269,21 +309,40 @@ describe('failed puts', () => {
       yield 'not bytes' as unknown as Uint8Array;
     }
 
-    await expect(store.put(KEY, wrong())).rejects.toThrow(TypeError);
+    await expect(store.put(KEY, wrong(), ANY)).rejects.toThrow(TypeError);
     expect(await tmpEntries()).toEqual([]);
     expect(await store.has(KEY)).toBe(false);
   });
 
   it('does not disturb an existing object when a later put fails', async () => {
-    await store.put(KEY, Buffer.from('good'));
+    await put(KEY, Buffer.from('good'));
     async function* failing(): AsyncGenerator<Uint8Array> {
       yield Buffer.from('bad');
       throw new Error('boom');
     }
 
-    await expect(store.put(KEY, failing())).rejects.toThrow('boom');
+    await expect(store.put(KEY, failing(), ANY)).rejects.toThrow('boom');
     expect((await readStored(KEY)).toString()).toBe('good');
     expect(await tmpEntries()).toEqual([]);
+  });
+});
+
+describe('temporary files', () => {
+  it('removes those from before a moment and nothing else', async () => {
+    expect(await store.removeTemporaryBefore(new Date())).toBe(0);
+    await put(KEY, Buffer.from('kept'));
+    const [old, young] = ['old', 'young'].map((name) => join(root, '.tmp', name));
+    if (old === undefined || young === undefined) throw new Error('two paths');
+    await writeFile(old, 'left behind');
+    await writeFile(young, 'being written');
+    const moment = new Date('2026-01-02T00:00:00Z');
+    await utimes(old, moment, new Date('2026-01-01T23:59:59Z'));
+    await utimes(young, moment, moment);
+
+    expect(await store.removeTemporaryBefore(moment)).toBe(1);
+
+    expect(await tmpEntries()).toEqual(['young']);
+    expect((await readStored(KEY)).toString()).toBe('kept');
   });
 });
 
@@ -310,7 +369,7 @@ describe('symlinks and non-regular files', () => {
 
   it('refuses to put over a symlink and leaves the target untouched', async () => {
     await symlink(target, join(root, KEY.slice(0, 2), KEY));
-    await expect(store.put(KEY, Buffer.from('overwrite'))).rejects.toThrow();
+    await expect(put(KEY, Buffer.from('overwrite'))).rejects.toThrow();
     expect((await readFile(target)).toString()).toBe(secret);
     expect(await tmpEntries()).toEqual([]);
   });
@@ -323,7 +382,7 @@ describe('symlinks and non-regular files', () => {
   });
 
   it('lends out the path of a file, and nothing for what is no file', async () => {
-    await store.put(KEY, Buffer.from('x'));
+    await put(KEY, Buffer.from('x'));
     const read = (path: string) => readFile(path, 'utf8');
     expect(await store.withFile(KEY, read)).toBe('x');
     expect(await store.withFile(OTHER_KEY, read)).toBeNull();
@@ -341,14 +400,14 @@ describe('symlinks and non-regular files', () => {
     await mkdir(join(root, KEY.slice(0, 2), KEY));
     await expect(store.open(KEY)).rejects.toThrow('not a regular file');
     expect(await store.has(KEY)).toBe(false);
-    await expect(store.put(KEY, Buffer.from('x'))).rejects.toThrow('not a regular file');
+    await expect(put(KEY, Buffer.from('x'))).rejects.toThrow('not a regular file');
     expect(await tmpEntries()).toEqual([]);
   });
 
   it('refuses to put over a dangling symlink', async () => {
     const missing = join(dir, 'missing');
     await symlink(missing, join(root, KEY.slice(0, 2), KEY));
-    await expect(store.put(KEY, Buffer.from('x'))).rejects.toThrow('not a regular file');
+    await expect(put(KEY, Buffer.from('x'))).rejects.toThrow('not a regular file');
     expect(await pathExists(missing)).toBe(false);
     expect(await tmpEntries()).toEqual([]);
   });

@@ -148,14 +148,18 @@
 /** @typedef {{}} Compose_Text_PlaceholderInputs */
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
+/** @typedef {{}} Compose_Video_AgainInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
 /** @typedef {{}} Compose_Video_Alt_LabelInputs */
+/** @typedef {{}} Compose_Video_BackInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
+/** @typedef {{}} Compose_Video_ClearedInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Compose_Video_HintInputs */
 /** @typedef {{}} Compose_Video_LimitInputs */
+/** @typedef {{}} Compose_Video_OtherInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_PreviewInputs */
 /** @typedef {{}} Compose_Video_ProcessingInputs */
 /** @typedef {{}} Compose_Video_ProgressInputs */
@@ -791,12 +795,16 @@ export const compose_use_default = /** @type {(inputs: Compose_Use_DefaultInputs
 	return /** @type {LocalizedString} */ (`Use the content from All channels`)
 };
 
+export const compose_video_again = /** @type {(inputs: Compose_Video_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add the video again`)
+};
+
 export const compose_video_ai_label = /** @type {(inputs: Compose_Video_Ai_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The video is AI-generated`)
 };
 
 export const compose_video_ai_marked = /** @type {(inputs: Compose_Video_Ai_MarkedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This video is marked as AI-generated in this workspace, and the label can't be removed.`)
+	return /** @type {LocalizedString} */ (`This video is marked as AI-generated in the whole workspace. You can remove the label in the media library, unless an API key or agent set it.`)
 };
 
 export const compose_video_alt_hint = /** @type {(inputs: Compose_Video_Alt_HintInputs) => LocalizedString} */ (i) => {
@@ -809,8 +817,16 @@ export const compose_video_alt_label = /** @type {(inputs: Compose_Video_Alt_Lab
 	return /** @type {LocalizedString} */ (`Alt text for the video`)
 };
 
+export const compose_video_back = /** @type {(inputs: Compose_Video_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This is the same file, so the video is back in every post that uses it.`)
+};
+
 export const compose_video_bad_type = /** @type {(inputs: Compose_Video_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: only MP4, QuickTime and WebM videos can be added.`)
+};
+
+export const compose_video_cleared = /** @type {(inputs: Compose_Video_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The file of this video was deleted after publishing. You can save the draft as it is. To publish it, add the video again.`)
 };
 
 export const compose_video_existing = /** @type {(inputs: Compose_Video_ExistingInputs) => LocalizedString} */ () => {
@@ -823,6 +839,10 @@ export const compose_video_hint = /** @type {(inputs: Compose_Video_HintInputs) 
 
 export const compose_video_limit = /** @type {(inputs: Compose_Video_LimitInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`A post can have only one video.`)
+};
+
+export const compose_video_other = /** @type {(inputs: Compose_Video_OtherInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This isn't the same file, so it was added as a new video. This post uses it now. In other posts you have to add it yourself.`)
 };
 
 export const compose_video_preview = /** @type {(inputs: Compose_Video_PreviewInputs) => LocalizedString} */ (i) => {

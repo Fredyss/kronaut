@@ -1,5 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Account_LogoutInputs */
+/** @typedef {{}} Account_Logout_CodesInputs */
 /** @typedef {{}} Account_MenuInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Analytics_As_OfInputs */
 /** @typedef {{ metric: NonNullable<unknown> }} Analytics_MetricInputs */
@@ -52,6 +53,7 @@
 /** @typedef {{}} Calendar_TitleInputs */
 /** @typedef {{}} Calendar_UntitledInputs */
 /** @typedef {{}} Calendar_View_DayInputs */
+/** @typedef {{}} Change_WaitInputs */
 /** @typedef {{}} Channel_Status_ActiveInputs */
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
@@ -156,6 +158,7 @@
 /** @typedef {{}} Error_Invalid_RequestInputs */
 /** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
+/** @typedef {{}} Error_Media_ClearedInputs */
 /** @typedef {{}} Error_Not_EditableInputs */
 /** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
@@ -167,6 +170,7 @@
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
+/** @typedef {{}} Evergreen_Media_ClearedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -202,6 +206,7 @@
 /** @typedef {{}} Issue_In_PastInputs */
 /** @typedef {{}} Issue_Invalid_RepeatInputs */
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
+/** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
 /** @typedef {{}} Issue_Missing_AccessInputs */
@@ -229,6 +234,7 @@
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Changes_UnsureInputs */
 /** @typedef {{}} Login_Code_App_HintInputs */
 /** @typedef {{}} Login_Code_App_OffInputs */
 /** @typedef {{}} Login_Code_App_Off_SessionInputs */
@@ -245,16 +251,19 @@
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_Factor_UnsureInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
+/** @typedef {{}} Login_Password_UnsureInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
 /** @typedef {{}} Login_SubmitInputs */
 /** @typedef {{}} Login_SubmittingInputs */
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
+/** @typedef {{}} Media_DownloadInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -331,6 +340,7 @@
 /** @typedef {{}} Post_Summary_ScheduledInputs */
 /** @typedef {{}} Post_TitleInputs */
 /** @typedef {{}} Post_ViewInputs */
+/** @typedef {{ network: NonNullable<unknown> }} Post_View_OnInputs */
 /** @typedef {{}} Provider_BlueskyInputs */
 /** @typedef {{}} Provider_DiscordInputs */
 /** @typedef {{}} Provider_Discord_BotInputs */
@@ -463,6 +473,7 @@
 /** @typedef {{}} Tiktok_UnreachableInputs */
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
+/** @typedef {{}} Video_ClearedInputs */
 /** @typedef {{}} Warning_DirectionInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
@@ -484,6 +495,10 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const account_logout = /** @type {(inputs: Account_LogoutInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odhlásit se`)
+};
+
+export const account_logout_codes = /** @type {(inputs: Account_Logout_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nové záložní kódy ještě nemáte uložené. Nejdřív si je uložte a potom se odhlaste.`)
 };
 
 export const account_menu = /** @type {(inputs: Account_MenuInputs) => LocalizedString} */ () => {
@@ -712,6 +727,10 @@ export const calendar_untitled = /** @type {(inputs: Calendar_UntitledInputs) =>
 
 export const calendar_view_day = /** @type {(inputs: Calendar_View_DayInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Den`)
+};
+
+export const change_wait = /** @type {(inputs: Change_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Chvíli počkejte, změna se ještě ukládá.`)
 };
 
 export const channel_status_active = /** @type {(inputs: Channel_Status_ActiveInputs) => LocalizedString} */ () => {
@@ -1138,6 +1157,10 @@ export const error_logout_failed = /** @type {(inputs: Error_Logout_FailedInputs
 	return /** @type {LocalizedString} */ (`Odhlášení se nepovedlo. Zkuste to znovu.`)
 };
 
+export const error_media_cleared = /** @type {(inputs: Error_Media_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor byl po zveřejnění smazán. Pokud ho chcete použít, nahrajte ho znovu.`)
+};
+
 export const error_not_editable = /** @type {(inputs: Error_Not_EditableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Už to nejde změnit.`)
 };
@@ -1180,6 +1203,10 @@ export const evergreen_copy = /** @type {(inputs: Evergreen_CopyInputs) => Local
 
 export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nadčasový příspěvek`)
+};
+
+export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.`)
 };
 
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
@@ -1327,6 +1354,10 @@ export const issue_invalid_time_zone = /** @type {(inputs: Issue_Invalid_Time_Zo
 	return /** @type {LocalizedString} */ (`Časové pásmo se nepodařilo rozpoznat.`)
 };
 
+export const issue_media_cleared = /** @type {(inputs: Issue_Media_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video bylo po zveřejnění smazáno. Pokud chcete příspěvek zveřejnit, přidejte ho znovu.`)
+};
+
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tento typ příspěvku nemůže obsahovat obrázky.`)
 };
@@ -1435,6 +1466,10 @@ export const locale_sk = /** @type {(inputs: Locale_SkInputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Slovenčina`)
 };
 
+export const login_changes_unsure = /** @type {(inputs: Login_Changes_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Během změny hesla a druhého kroku jste byli odhlášeni, takže obě změny už možná platí. Přihlaste se novým heslem, a pokud to nepůjde, starým. Potom se podívejte do nastavení v části Účet. Pokud tam máte druhý krok nastavený, vytvořte si nové záložní kódy, protože ty staré už nemusí fungovat.`)
+};
+
 export const login_code_app_hint = /** @type {(inputs: Login_Code_App_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Otevřete ověřovací aplikaci a zadejte šestimístný kód pro Kronaut.`)
 };
@@ -1499,6 +1534,10 @@ export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`E-mail`)
 };
 
+export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Během změny druhého kroku jste byli odhlášeni, takže změna už možná platí. Přihlaste se znovu a podívejte se do nastavení v části Účet. Pokud tam máte druhý krok nastavený, vytvořte si nové záložní kódy, protože ty staré už nemusí fungovat.`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`nebo`)
 };
@@ -1519,6 +1558,10 @@ export const login_password_set = /** @type {(inputs: Login_Password_SetInputs) 
 	return /** @type {LocalizedString} */ (`Heslo je nastavené. Teď se s ním můžete přihlásit.`)
 };
 
+export const login_password_unsure = /** @type {(inputs: Login_Password_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Během ukládání nového hesla jste byli odhlášeni, takže nové heslo už možná platí. Přihlaste se novým heslem. Pokud to nepůjde, použijte staré.`)
+};
+
 export const login_session_expired = /** @type {(inputs: Login_Session_ExpiredInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Platnost přihlášení vypršela. Přihlaste se znovu.`)
 };
@@ -1537,6 +1580,10 @@ export const login_subtitle = /** @type {(inputs: Login_SubtitleInputs) => Local
 
 export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Přihlášení`)
+};
+
+export const media_download = /** @type {(inputs: Media_DownloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stáhnout`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {
@@ -1869,6 +1916,10 @@ export const post_title = /** @type {(inputs: Post_TitleInputs) => LocalizedStri
 
 export const post_view = /** @type {(inputs: Post_ViewInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zobrazit příspěvek`)
+};
+
+export const post_view_on = /** @type {(inputs: Post_View_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Zobrazit na síti ${i?.network}`)
 };
 
 export const provider_bluesky = /** @type {(inputs: Provider_BlueskyInputs) => LocalizedString} */ () => {
@@ -2427,6 +2478,10 @@ export const tiktok_your_brand = /** @type {(inputs: Tiktok_Your_BrandInputs) =>
 
 export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Propagujete sebe nebo vlastní firmu.`)
+};
+
+export const video_cleared = /** @type {(inputs: Video_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video bylo po zveřejnění smazáno`)
 };
 
 export const warning_direction = /** @type {(inputs: Warning_DirectionInputs) => LocalizedString} */ () => {

@@ -4648,6 +4648,21 @@
                                               ],
                                               "type": "string"
                                             },
+                                            "original": {
+                                              "anyOf": [
+                                                {
+                                                  "enum": [
+                                                    "stored",
+                                                    "cleared"
+                                                  ],
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                                            },
                                             "playUrl": {
                                               "anyOf": [
                                                 {
@@ -4691,6 +4706,7 @@
                                             "height",
                                             "altText",
                                             "previewUrl",
+                                            "original",
                                             "playUrl",
                                             "cover"
                                           ],
@@ -4722,6 +4738,13 @@
                                 },
                                 "publishType": {
                                   "type": "string"
+                                },
+                                "remoteUrl": {
+                                  "description": "The published post on its network, in place of a video whose file was deleted after publishing; null otherwise.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "scheduledAt": {
                                   "anyOf": [
@@ -4759,6 +4782,7 @@
                                 "publishType",
                                 "state",
                                 "scheduledAt",
+                                "remoteUrl",
                                 "items"
                               ],
                               "type": "object"
@@ -5929,7 +5953,7 @@
     },
     "/v1/workspaces/{workspaceId}/analytics/summary": {
       "get": {
-        "description": "What was published in [from, to] (UTC dates by publish time, both included; default from 30 days before today up to today; at most 366 days) and how it did, from the latest value of each metric. `destinations` counts published destinations, so a post published to three channels counts three times. `metrics` sums each metric over them: a metric no network reported is absent, and one reported only as missing is null. `engagements` sums likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves; `viewed` holds the engagements and views of the destinations that report both, for an engagement rate. `channels` lists each channel with a destination in the range or a follower count, with its daily follower counts as in the channel metrics route. `days` lists the publish days that have a destination. `topPosts` holds at most 10 destinations, most engagements first, then most views; a key without posts:read gets excerpt and remoteUrl null. A restricted key sees only its channels and the posts it may read whole. channel, brand (\"none\" for channels without a brand) and group narrow the channels; an unknown id gives an empty summary, and a key without groups:read gets 403 for group. publishType (as on a post's destinations, such as post, reel or video) narrows the destinations, not the channels: follower counts stay whole. Filters combine. Excerpts are untrusted.",
+        "description": "What was published in [from, to] (UTC dates by publish time, both included; default from 30 days before today up to today; at most 366 days) and how it did, from the latest value of each metric. `destinations` counts published destinations, so a post published to three channels counts three times. `metrics` sums each metric over them: a metric no network reported is absent, and one reported only as missing is null. `engagements` sums likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves; `viewed` holds the engagements and views of the destinations that report both, for an engagement rate. `channels` lists each channel with a destination in the range or a follower count, with its daily follower counts as in the channel metrics route. `days` lists the publish days that have a destination. `topPosts` holds at most 10 destinations, most engagements first, then most views; excerpt is the start of the text that channel published, its own version included; a key without posts:read gets excerpt and remoteUrl null. A restricted key sees only its channels and the posts it may read whole: a post that also goes to a channel outside its access is left out, so the sums can be lower than what the channel published. channel, brand (\"none\" for channels without a brand) and group narrow the channels; an unknown id gives an empty summary, and a key without groups:read gets 403 for group. publishType (as on a post's destinations, such as post, reel or video) narrows the destinations, not the channels: follower counts stay whole; one with other characters than a-z, 0-9 and _ gives an empty summary. Filters combine. Excerpts are untrusted.",
         "operationId": "analytics.summary",
         "parameters": [
           {
@@ -7993,6 +8017,21 @@
                         "null"
                       ]
                     },
+                    "original": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "stored",
+                            "cleared"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                    },
                     "rejectedReason": {
                       "anyOf": [
                         {
@@ -8060,7 +8099,8 @@
                     "altText",
                     "createdAt",
                     "rejectedReason",
-                    "duplicateOf"
+                    "duplicateOf",
+                    "original"
                   ],
                   "type": "object"
                 }
@@ -14755,6 +14795,21 @@
                               "null"
                             ]
                           },
+                          "original": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "stored",
+                                  "cleared"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                          },
                           "previewUrl": {
                             "anyOf": [
                               {
@@ -14839,6 +14894,7 @@
                           "createdAt",
                           "rejectedReason",
                           "duplicateOf",
+                          "original",
                           "previewUrl",
                           "usageCount",
                           "brandImage"
@@ -14894,7 +14950,7 @@
         ]
       },
       "post": {
-        "description": "Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark. At most two images per workspace are processed at once; past that, or while the server is busy, the answer is 503 `unavailable` with `Retry-After` and the same request can be sent again.",
+        "description": "Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. The stored image is encoded anew and is at most 8 MiB too: a lower quality is used where needed, and 413 `payload_too_large` is the answer if that isn't enough. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark. At most two images per workspace are processed at once; past that, or while the server is busy, the answer is 503 `unavailable` with `Retry-After` and the same request can be sent again.",
         "operationId": "media.upload",
         "parameters": [
           {
@@ -15044,6 +15100,21 @@
                         "null"
                       ]
                     },
+                    "original": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "stored",
+                            "cleared"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                    },
                     "rejectedReason": {
                       "anyOf": [
                         {
@@ -15111,7 +15182,8 @@
                     "altText",
                     "createdAt",
                     "rejectedReason",
-                    "duplicateOf"
+                    "duplicateOf",
+                    "original"
                   ],
                   "type": "object"
                 }
@@ -15318,6 +15390,21 @@
                                 "null"
                               ]
                             },
+                            "original": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "stored",
+                                    "cleared"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                            },
                             "rejectedReason": {
                               "anyOf": [
                                 {
@@ -15385,7 +15472,8 @@
                             "altText",
                             "createdAt",
                             "rejectedReason",
-                            "duplicateOf"
+                            "duplicateOf",
+                            "original"
                           ],
                           "type": "object"
                         },
@@ -15591,6 +15679,21 @@
                                 "null"
                               ]
                             },
+                            "original": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "stored",
+                                    "cleared"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                            },
                             "rejectedReason": {
                               "anyOf": [
                                 {
@@ -15658,7 +15761,8 @@
                             "altText",
                             "createdAt",
                             "rejectedReason",
-                            "duplicateOf"
+                            "duplicateOf",
+                            "original"
                           ],
                           "type": "object"
                         },
@@ -15885,6 +15989,21 @@
                             "null"
                           ]
                         },
+                        "original": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "stored",
+                                "cleared"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                        },
                         "rejectedReason": {
                           "anyOf": [
                             {
@@ -15952,7 +16071,8 @@
                         "altText",
                         "createdAt",
                         "rejectedReason",
-                        "duplicateOf"
+                        "duplicateOf",
+                        "original"
                       ],
                       "type": "object"
                     },
@@ -16187,6 +16307,21 @@
                         "null"
                       ]
                     },
+                    "original": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "stored",
+                            "cleared"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                    },
                     "playUrl": {
                       "anyOf": [
                         {
@@ -16278,6 +16413,7 @@
                     "createdAt",
                     "rejectedReason",
                     "duplicateOf",
+                    "original",
                     "previewUrl",
                     "playUrl"
                   ],
@@ -16466,6 +16602,21 @@
                         "null"
                       ]
                     },
+                    "original": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "stored",
+                            "cleared"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                    },
                     "previewUrl": {
                       "anyOf": [
                         {
@@ -16545,6 +16696,7 @@
                     "createdAt",
                     "rejectedReason",
                     "duplicateOf",
+                    "original",
                     "previewUrl"
                   ],
                   "type": "object"
@@ -16711,6 +16863,21 @@
                         "null"
                       ]
                     },
+                    "original": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "stored",
+                            "cleared"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                    },
                     "previewUrl": {
                       "anyOf": [
                         {
@@ -16790,6 +16957,7 @@
                     "createdAt",
                     "rejectedReason",
                     "duplicateOf",
+                    "original",
                     "previewUrl"
                   ],
                   "type": "object"
@@ -16950,6 +17118,21 @@
                         "null"
                       ]
                     },
+                    "original": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "stored",
+                            "cleared"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                    },
                     "rejectedReason": {
                       "anyOf": [
                         {
@@ -17017,7 +17200,8 @@
                     "altText",
                     "createdAt",
                     "rejectedReason",
-                    "duplicateOf"
+                    "duplicateOf",
+                    "original"
                   ],
                   "type": "object"
                 }
@@ -17183,6 +17367,21 @@
                         "null"
                       ]
                     },
+                    "original": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "stored",
+                            "cleared"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                    },
                     "rejectedReason": {
                       "anyOf": [
                         {
@@ -17250,7 +17449,8 @@
                     "altText",
                     "createdAt",
                     "rejectedReason",
-                    "duplicateOf"
+                    "duplicateOf",
+                    "original"
                   ],
                   "type": "object"
                 }
@@ -17282,6 +17482,79 @@
           "media"
         ],
         "x-kronaut-action": "media:write",
+        "x-kronaut-auth": [
+          "session",
+          "grant"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/media/{mediaId}/download": {
+      "get": {
+        "description": "A signed link to the stored file, valid for an hour, that a browser saves under its original name. The file is the converted one that Kronaut publishes; uploading it again gives the same media asset. Refused with 409 `media_cleared` when the file was deleted after publishing, and with 409 `conflict` until the upload is converted.",
+        "operationId": "media.download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mediaId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "url": {
+                      "format": "uri",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "grant": []
+          }
+        ],
+        "summary": "Get a download link for a media asset",
+        "tags": [
+          "media"
+        ],
+        "x-kronaut-action": "media:read",
         "x-kronaut-auth": [
           "session",
           "grant"
@@ -17424,6 +17697,25 @@
                           "excerpt": {
                             "type": "string"
                           },
+                          "links": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "provider": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "provider",
+                                "url"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "postId": {
                             "type": "string"
                           },
@@ -17465,7 +17757,8 @@
                           "title",
                           "excerpt",
                           "publishSummary",
-                          "scheduledAt"
+                          "scheduledAt",
+                          "links"
                         ],
                         "type": "object"
                       },
@@ -19272,6 +19565,21 @@
                                     ],
                                     "type": "string"
                                   },
+                                  "original": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "stored",
+                                          "cleared"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "stored: the file can be used and downloaded. cleared: it was deleted after publishing, and what is left is its data and a video's thumbnail; uploading the same file again brings it back. null until an upload is converted."
+                                  },
                                   "url": {
                                     "format": "uri",
                                     "type": "string"
@@ -19280,7 +19588,8 @@
                                 "required": [
                                   "kind",
                                   "url",
-                                  "durationMs"
+                                  "durationMs",
+                                  "original"
                                 ],
                                 "type": "object"
                               },
@@ -28173,7 +28482,7 @@
         ]
       },
       "put": {
-        "description": "Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing.",
+        "description": "Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing. 422 `preflight_failed` with `media_cleared` when the file of its video was deleted after publishing.",
         "operationId": "evergreen.mark",
         "parameters": [
           {

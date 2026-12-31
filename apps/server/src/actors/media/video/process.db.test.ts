@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,6 +28,8 @@ import { type MediaProcessDeps, runMediaProcess } from './process.ts';
 import { VIDEO_PART_SIZE } from './upload.ts';
 import { videoUploadRoute } from './upload-routes.ts';
 
+// Any conversion fails with these, so a video that still gets through was not converted.
+const NO_TOOLS = { ffmpeg: './no-ffmpeg', ffprobe: './no-ffprobe' };
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
 const CLI: Actor = { kind: 'cli' };
 
@@ -59,6 +62,7 @@ interface Row {
   source_sha256: Buffer | null;
   ai_generated: boolean;
   deleted_at: Date | null;
+  original_purged_at: Date | null;
 }
 
 function ffmpeg(args: string[]): void {
@@ -171,6 +175,21 @@ async function restage(key: string, data: Uint8Array, sizes: number[]): Promise<
 
 async function expectGone(key: string): Promise<void> {
   await expect(stat(staging.directory(key))).rejects.toMatchObject({ code: 'ENOENT' });
+}
+
+async function fileOf(key: string): Promise<Uint8Array> {
+  const opened = await fx.store.open(key);
+  if (opened === null) throw new Error('no such file');
+  const chunks: Buffer[] = [];
+  for await (const chunk of opened.stream) chunks.push(Buffer.from(chunk));
+  return new Uint8Array(Buffer.concat(chunks));
+}
+
+async function clear(id: string, key: string): Promise<void> {
+  await asOwner((trx) =>
+    sql`update media_assets set original_purged_at = now() where id = ${id}`.execute(trx),
+  );
+  await fx.store.delete(key);
 }
 
 async function expectRejected(data: Uint8Array, reason: string): Promise<void> {
@@ -306,6 +325,73 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
     ]);
   });
 
+  it('puts a cleared video back from its downloaded file, without converting it', async () => {
+    const { mediaId, job } = await upload(b, await video('cleared', 4, 605));
+    expect(await runMediaProcess(deps, job)).toBe('ready');
+    const { storage_key: key } = await row(job.id);
+    const master = await fileOf(key);
+    await clear(job.id, key);
+    const response = await fx.call(b, 'GET', `media/${mediaId}`);
+    const read = mediaGetRoute.response.parse(await response.json());
+    expect(read).toMatchObject({ original: 'cleared', playUrl: null });
+    expect(read.previewUrl).not.toBeNull();
+
+    const back = await upload(b, master);
+    expect(await runMediaProcess({ ...deps, tools: NO_TOOLS }, back.job)).toBe('duplicate');
+    expect(await row(back.job.id)).toMatchObject({
+      rejected_reason: 'video_duplicate',
+      duplicate_of_id: job.id,
+    });
+    expect(await row(job.id)).toMatchObject({ state: 'ready', original_purged_at: null });
+    expect(await fileOf(key)).toEqual(master);
+    expect((await mediaTrail(fx.db, b, job.id)).map((entry) => entry.action)).toEqual([
+      'media.restored',
+    ]);
+    await expectGone(back.key);
+  });
+
+  it('puts a cleared or deleted video back when its source is converted again', async () => {
+    const source = await video('source', 4, 604);
+    const { job } = await upload(b, source);
+    expect(await runMediaProcess(deps, job)).toBe('ready');
+    const { storage_key: key } = await row(job.id);
+    await clear(job.id, key);
+    await asOwner((trx) =>
+      sql`update media_assets set deleted_at = now() where id = ${job.id}`.execute(trx),
+    );
+    expect(await runMediaProcess(deps, (await upload(b, source)).job)).toBe('duplicate');
+    expect(await row(job.id)).toMatchObject({ original_purged_at: null, deleted_at: null });
+    expect(await fx.store.has(key)).toBe(true);
+  });
+
+  it('keeps a cleared video cleared when another file is uploaded', async () => {
+    const { job } = await upload(b, await video('cleared-too', 4, 606));
+    expect(await runMediaProcess(deps, job)).toBe('ready');
+    await clear(job.id, (await row(job.id)).storage_key);
+    const other = await upload(b, await video('another', 4, 607));
+    expect(await runMediaProcess(deps, other.job)).toBe('ready');
+    expect((await row(job.id)).original_purged_at).not.toBeNull();
+  });
+
+  it('converts the downloaded file when its video goes while it is put back', async () => {
+    const { job } = await upload(b, await video('going', 4, 608));
+    expect(await runMediaProcess(deps, job)).toBe('ready');
+    const { storage_key: key } = await row(job.id);
+    const again = await upload(b, await fileOf(key));
+    let puts = 0;
+    const put: MediaStore['put'] = async (...args) => {
+      puts += 1;
+      if (puts === 1) {
+        await asOwner((trx) => sql`delete from media_assets where id = ${job.id}`.execute(trx));
+      }
+      return await fx.store.put(...args);
+    };
+    const store = { ...fx.store, put };
+    expect(await runMediaProcess({ ...deps, store }, again.job)).toBe('ready');
+    expect((await row(again.job.id)).storage_key).not.toBe(key);
+    expect(await fx.store.has(key)).toBe(false);
+  });
+
   it('names the key that restores a video, and whoever marked it while it converted', async () => {
     const data = await video('by-key', 4, 620);
     const key = await fx.grant(b, ['media:write', 'media:read']);
@@ -356,7 +442,7 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
   it('throws on missing tools and leaves the row processing with its parts', async () => {
     const data = await video('missing', 4, 700);
     const { job, key } = await upload(a, data);
-    const missing = { ...deps, tools: { ffmpeg: './no-ffmpeg', ffprobe: './no-ffprobe' } };
+    const missing = { ...deps, tools: NO_TOOLS };
     await expect(runMediaProcess(missing, job)).rejects.toMatchObject({ kind: 'missing' });
     expect((await row(job.id)).state).toBe('processing');
     expect(await staging.parts(key)).toEqual(new Map([[1, data.byteLength]]));

@@ -41,7 +41,7 @@ export function renderOpenApi(): string {
   const routes = apiRoutes({
     http,
     store: createLocalStore('/nonexistent'),
-    signer: { sign: () => 'http://localhost/' },
+    signer: { sign: () => 'http://localhost/', signDownload: () => 'http://localhost/' },
     cronTasks: [],
     staging: createStaging('/nonexistent'),
     exportFiles: exportFilesIn('/nonexistent'),

@@ -2,6 +2,7 @@ import type { TenantDb } from '@kronaut/db';
 import type { IssueDetail } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
+import type { OriginalState } from '../../records/original-availability/original.ts';
 
 export interface PostRouteDeps {
   readonly providers: ProviderRegistry;
@@ -30,6 +31,7 @@ export interface MediaPreview {
   readonly kind: 'image' | 'video';
   readonly previewUrl: string | null;
   readonly durationMs: number | null;
+  readonly original: OriginalState | null;
 }
 
 export interface MediaPreviews {
@@ -47,4 +49,5 @@ export interface Resolving {
   readonly details: IssueDetail[];
   // Missing where drafts are made in bulk or by a job: there a cover can only be an image.
   readonly stills?: TakenStills | undefined;
+  readonly had?: ReadonlySet<string>;
 }

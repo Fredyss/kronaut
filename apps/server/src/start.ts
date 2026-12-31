@@ -31,6 +31,7 @@ import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeli
 import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
 import { cronTaskList } from './cron.ts';
+import { firstPasswordDeps } from './identity/auth/first-password.ts';
 import { securityNoticeTask } from './identity/auth/security-notice.ts';
 import { type DeletionLog, deletionLogIn } from './infrastructure/deletion-log/log.ts';
 import { registerDeletionLog } from './infrastructure/deletion-log/register.ts';
@@ -114,7 +115,12 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     [JOBS.metaLifecycle]: metaLifecycleTask({ db, broker: boot.broker, logger }),
     [JOBS.shortLinks]: shortLinksTask(boot),
     [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
-    [JOBS.securityNotice]: securityNoticeTask({ db, mailer: email?.mailer ?? null, logger }),
+    [JOBS.securityNotice]: securityNoticeTask({
+      db,
+      mailer: email?.mailer ?? null,
+      logger,
+      firstPassword: firstPasswordDeps(config),
+    }),
     [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),
     [JOBS.workspaceStopPosts]: stopPostsTask({ db, logger }),
     [JOBS.workspaceNotice]: workspaceNoticeTask({ db, email, logger }),

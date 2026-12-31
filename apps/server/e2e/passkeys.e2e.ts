@@ -13,9 +13,18 @@ async function press(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name, exact: true }).click();
 }
 
+async function expectAskedBeforeReload(page: Page): Promise<void> {
+  const asked = page.waitForEvent('dialog');
+  await page.evaluate('setTimeout(() => location.reload())');
+  const dialog = await asked;
+  expect(dialog.type()).toBe('beforeunload');
+  await dialog.dismiss();
+}
+
 async function saveCodes(page: Page, within: Locator): Promise<string[]> {
   await expect(page.getByRole('heading', { name: accountEn.factor_codes_title({}) })).toBeFocused();
   const codes = await within.getByRole('listitem').allInnerTexts();
+  await expectAskedBeforeReload(page);
   await page.getByRole('checkbox', { name: accountEn.factor_codes_saved({}) }).check();
   await press(page, accountEn.factor_done({}));
   return codes;
@@ -32,6 +41,16 @@ async function signInWithPasskey(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: PASSKEY_NEWCOMER.name })).toBeVisible();
 }
 
+// The browser goes back first, and then the page returns it: two moves.
+async function expectStaysOnBack(page: Page): Promise<void> {
+  await page.evaluate(`new Promise((resolve) => {
+    let moves = 0;
+    addEventListener('popstate', () => ++moves === 2 && resolve());
+    history.back();
+  })`);
+  await expect(page).toHaveURL(/add=passkey/);
+}
+
 test('goes from the first link to a passkey, signs in with it alone, then swaps it for another (AUTH-07)', async ({
   page,
 }) => {
@@ -46,7 +65,16 @@ test('goes from the first link to a passkey, signs in with it alone, then swaps 
   await press(page, accountEn.passkey_make({}));
   await expect(page.getByRole('alert')).toHaveText(accountEn.passkey_not_made({}));
   await laptop.verifies(true);
+  const answer = Promise.withResolvers<void>();
+  await page.route('**/v1/auth/passkeys', async (route) => {
+    await answer.promise;
+    await route.continue();
+  });
+  const asked = page.waitForRequest('**/v1/auth/passkeys');
   await press(page, accountEn.passkey_make({}));
+  await asked;
+  await expectStaysOnBack(page);
+  answer.resolve();
   expect(await saveCodes(page, page.getByRole('main'))).toHaveLength(10);
 
   await signOut(page);

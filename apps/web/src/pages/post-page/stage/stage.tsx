@@ -35,12 +35,13 @@ function MainCover({ version, assets }: MainCoverProps) {
 }
 
 interface StageProps {
+  readonly workspaceId: string;
   readonly versions: readonly Version[];
   readonly assets: Assets;
   readonly loading: boolean;
 }
 
-export function Stage({ versions, assets, loading }: StageProps) {
+export function Stage({ workspaceId, versions, assets, loading }: StageProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const version = versions.find(({ id }) => id === picked) ?? versions[0];
   if (version === undefined) return null;
@@ -61,11 +62,11 @@ export function Stage({ versions, assets, loading }: StageProps) {
         <PostCard version={version} assets={assets} loading={loading} />
         {main === undefined ? null : (
           <div className={reelOf(version, assets) === null ? undefined : 'text-center'}>
-            <MediaFacts item={main} assets={assets} loading={loading} />
+            <MediaFacts workspaceId={workspaceId} item={main} assets={assets} loading={loading} />
           </div>
         )}
         {loading ? null : <MainCover version={version} assets={assets} />}
-        <Parts items={rest} assets={assets} loading={loading} />
+        <Parts workspaceId={workspaceId} items={rest} assets={assets} loading={loading} />
       </article>
     </div>
   );

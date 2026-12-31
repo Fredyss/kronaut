@@ -65,6 +65,7 @@
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Media_AltInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Media_Download_NamedInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Media_FileInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Media_ImageInputs */
 /** @typedef {{}} Media_No_AltInputs */
@@ -371,6 +372,10 @@ export const item_reply = /** @type {(inputs: Item_ReplyInputs) => LocalizedStri
 
 export const media_alt = /** @type {(inputs: Media_AltInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Alt text: ${i?.text}`)
+};
+
+export const media_download_named = /** @type {(inputs: Media_Download_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Download: ${i?.name}`)
 };
 
 export const media_file = /** @type {(inputs: Media_FileInputs) => LocalizedString} */ (i) => {

@@ -6,7 +6,7 @@ import { type CoverChannels, CoverField } from './cover/cover-field.tsx';
 import { MAX_ALT_TEXT } from './media.ts';
 import { AiField, AltField } from './media-fields.tsx';
 import type { VideoSlot } from './use-media.ts';
-import { isMarked, type VideoPhase } from './use-video.ts';
+import { isCleared, isMarked, type VideoEntry, type VideoPhase } from './use-video.ts';
 import { formatDuration, rejectionText } from './video-text.ts';
 
 function PhaseStatus({
@@ -79,24 +79,53 @@ function AiFailed({ disabled, onRetry }: { readonly disabled: boolean; onRetry()
   );
 }
 
+function PutBack({ entry }: { readonly entry: VideoEntry }) {
+  const { phase, replaces } = entry;
+  if (replaces === null || phase.kind !== 'ready') return null;
+  return (
+    <p role="status" className="text-sm">
+      {phase.asset.id === replaces
+        ? composeText.compose_video_back()
+        : composeText.compose_video_other()}
+    </p>
+  );
+}
+
+function Cleared({ disabled, onAdd }: { readonly disabled: boolean; onAdd(): void }) {
+  return (
+    <div className="flex flex-col items-start gap-2 text-sm">
+      <p>{composeText.compose_video_cleared()}</p>
+      <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onAdd}>
+        {composeText.compose_video_again()}
+      </Button>
+    </div>
+  );
+}
+
 interface VideoDetailsProps {
   readonly workspaceId: string;
   readonly coverChannels: CoverChannels;
   readonly video: VideoSlot;
   readonly name: string;
   readonly disabled: boolean;
+  onAdd(): void;
   onRemove(): void;
 }
 
 export function VideoDetails(props: VideoDetailsProps) {
-  const { workspaceId, coverChannels, video, name, disabled, onRemove } = props;
+  const { workspaceId, coverChannels, video, name, disabled, onAdd, onRemove } = props;
   const { entry } = video;
   const marked = isMarked(entry);
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
       <div className="flex flex-col gap-1.5">
         <p className="break-all font-medium text-sm">{name}</p>
-        <PhaseStatus phase={entry.phase} disabled={disabled} onRetry={video.retry} />
+        {isCleared(entry) ? (
+          <Cleared disabled={disabled} onAdd={onAdd} />
+        ) : (
+          <PhaseStatus phase={entry.phase} disabled={disabled} onRetry={video.retry} />
+        )}
+        <PutBack entry={entry} />
       </div>
       <AltField
         label={composeText.compose_video_alt_label()}

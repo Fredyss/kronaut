@@ -37,7 +37,14 @@ beforeAll(async () => {
   operator = createDatabase({ connectionString: test.operatorUrl });
   const keys = deriveHttpKeys(randomBytes(32));
   const logger = pino({ base: null }, { write: (line: string) => logLines.push(line) });
-  deps = { db, resetKey: keys.reset, publicUrl: new URL(BASE), now: NOW, logger };
+  deps = {
+    db,
+    resetKey: keys.reset,
+    publicUrl: new URL(BASE),
+    instanceAdmins: [],
+    now: NOW,
+    logger,
+  };
   const httpDeps = {
     db,
     keys,
