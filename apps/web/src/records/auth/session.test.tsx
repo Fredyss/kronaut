@@ -132,14 +132,30 @@ describe('a page that had a session before', () => {
     expect(loadedAt).toEqual(['/']);
   });
 
-  it('ends nothing with a late refusal while it goes', async () => {
+  it.each([
+    [401, 'unauthenticated'],
+    [404, 'not_found'],
+  ])('takes no late answer while it goes: %i', async (status, code) => {
     const { server, history, saves, loadPage, askAgain } = open('/settings/notifications');
     fireEvent.click(await screen.findByRole('switch', { name: 'Failures' }, COLD));
     await waitFor(() => expect(saves).toHaveLength(1));
     server.account = BOB;
     await askAgain();
     expect(loadPage).toHaveBeenCalled();
+    await act(async () => saves[0]?.(refused(status, code)));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(history.location.pathname).toBe('/settings/notifications');
+    expect(screen.queryByText(/notification settings weren't saved/)).toBeNull();
+  });
+
+  it('ends nothing with a refusal that came just before it goes', async () => {
+    const { server, history, saves, loadPage, askAgain } = open('/settings/notifications');
+    fireEvent.click(await screen.findByRole('switch', { name: 'Failures' }, COLD));
+    await waitFor(() => expect(saves).toHaveLength(1));
+    server.account = BOB;
     await act(async () => saves[0]?.(refused(401, 'unauthenticated')));
+    await askAgain();
+    expect(loadPage).toHaveBeenCalled();
     await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
     expect(history.location.pathname).toBe('/settings/notifications');
   });

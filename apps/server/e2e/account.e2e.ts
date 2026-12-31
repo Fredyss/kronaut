@@ -51,6 +51,31 @@ test('sets a password, signs out, rejects a wrong password and signs in', async 
   await page.context().storageState({ path: AUTH_FILE });
 });
 
+test('shows nothing of a session when the next page is stopped on its way', async ({ page }) => {
+  await page.goto(appUrl('/login'));
+  await signIn(page, password);
+  await expectSignedIn(page);
+  await page.getByRole('link', { name: en.nav_channels({}), exact: true }).click();
+  await expect(page).toHaveURL(/\/channels$/);
+
+  const next = Promise.withResolvers<void>();
+  await page.route(/\/login$/, async (route) => {
+    await next.promise;
+    await route.continue().catch(() => undefined);
+  });
+  const asked = page.waitForRequest(/\/login$/);
+  await page.getByRole('button', { name: OWNER.name }).click();
+  await page.getByRole('button', { name: en.account_logout({}) }).click();
+  await asked;
+  // Playwright's own calls wait for the page that is on its way.
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Page.stopLoading');
+  await expect(page.locator('body')).toBeHidden();
+  await browser.send('Runtime.evaluate', { expression: 'history.back()' });
+  await expect(page.getByRole('heading', { name: en.login_title({}) })).toBeVisible();
+  next.resolve();
+});
+
 test('leaves nothing of a session on the page when it ends', async ({ page, context }) => {
   const asked: string[] = [];
   page.on('dialog', (dialog) => {

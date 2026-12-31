@@ -117,7 +117,7 @@ it.each([
   const mayGo = vi.fn(async () => {
     throw new Error('held');
   });
-  holdRequests(client, mayGo);
+  holdRequests(client, mayGo, () => undefined);
   await client.request({ method, url }).catch(() => undefined);
   expect(mayGo).toHaveBeenCalledExactlyOnceWith(kind);
   expect(sent).not.toHaveBeenCalled();

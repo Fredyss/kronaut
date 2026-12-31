@@ -253,7 +253,12 @@ function openAnew(href = window.location.href, keepsState = false): void {
   const state = (window.history.state ?? {}) as Partial<ParsedLocation['state']>;
   const { key, __TSR_key, __TSR_index } = state;
   window.history.replaceState(keepsState ? state : { key, __TSR_key, __TSR_index }, '', href);
-  window.location.reload();
+  // A step back or Esc can stop the load, and nothing of this page may stay on the screen then.
+  document.body.hidden = true;
+  const load = () => window.location.reload();
+  window.addEventListener('popstate', load);
+  window.addEventListener('pageshow', load);
+  load();
 }
 
 export function createApp(client: Client, history?: RouterHistory, loadPage = openAnew) {

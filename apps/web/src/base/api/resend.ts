@@ -22,17 +22,22 @@ function kindOf({ method, url }: Request): RequestKind {
   return SESSION_PATH.test(pathname) ? 'session' : 'other';
 }
 
-// `mayGo` can let a request wait or fail.
+// `mayGo` can let a request wait or fail, `mayArrive` its answer.
 export function holdRequests(
   client: Client,
   mayGo: (kind: RequestKind) => Promise<void> | undefined,
+  mayArrive: () => Promise<void> | undefined,
 ): void {
   const send = client.getConfig().fetch;
   if (send === undefined) return;
   client.setConfig({
     fetch: async (input, init) => {
       await mayGo(kindOf(input instanceof Request ? input : new Request(input, init)));
-      return send(input, init);
+      try {
+        return await send(input, init);
+      } finally {
+        await mayArrive();
+      }
     },
   });
 }
