@@ -231,6 +231,31 @@ describe('what else goes out', () => {
     const link = screen.getByRole('link', { name: 'https://example.com/surf' });
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
   });
+
+  it('makes no link of a YouTube title or tag that is a web address', async () => {
+    const settings = { title: 'https://example.com/film', tags: ['https://a.example/x', 'surf'] };
+    mount(
+      { destinations: [destinationOf('dest_1', 'youtube', { settings })] },
+      CHANNELS(channelOf('youtube')),
+    );
+    expect(await screen.findByText('https://a.example/x, surf')).toBeDefined();
+    expect(screen.queryByRole('link', { name: /example/ })).toBeNull();
+  });
+
+  it('makes a link of the link of a pin only, not of its title or board', async () => {
+    const settings = {
+      boardId: 'https://example.com/board',
+      title: 'https://example.com/title',
+      link: 'https://example.com/surf',
+    };
+    mount(
+      { destinations: [destinationOf('dest_1', 'pinterest', { settings })] },
+      CHANNELS(channelOf('pinterest')),
+    );
+    expect(await screen.findByText('Board')).toBeDefined();
+    const links = screen.getAllByRole('link', { name: /example/ });
+    expect(links.map((link) => link.textContent)).toEqual(['https://example.com/surf']);
+  });
 });
 
 describe('checks', () => {

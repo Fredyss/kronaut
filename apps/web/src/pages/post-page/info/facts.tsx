@@ -9,6 +9,7 @@ type Settings = Destination['settings'];
 interface Fact {
   readonly label: string | null;
   readonly value: string;
+  readonly isLink?: boolean;
 }
 
 function text(value: unknown): string | null {
@@ -46,7 +47,7 @@ function pinterestFacts({ boardId, title, link }: Settings, channel: Channel | u
   return [
     { label: m.fact_board(), value: known?.label ?? board ?? m.fact_missing() },
     { label: m.fact_title(), value: text(title) ?? m.fact_missing() },
-    { label: m.fact_link(), value: text(link) ?? m.fact_missing() },
+    { label: m.fact_link(), value: text(link) ?? m.fact_missing(), isLink: true },
   ];
 }
 
@@ -85,8 +86,8 @@ function factsOf(
   }
 }
 
-function Value({ value }: { readonly value: string }) {
-  const href = httpsUrl(value);
+function Value({ value, isLink = false }: Omit<Fact, 'label'>) {
+  const href = isLink ? httpsUrl(value) : null;
   if (href === null) return value;
   return (
     <a
@@ -110,16 +111,16 @@ export function Facts({
   const { locale } = useLocale();
   const facts = factsOf(destination, channel, locale);
   if (facts.length === 0) return null;
-  const named = facts.flatMap(({ label, value }) => (label === null ? [] : [{ label, value }]));
+  const named = facts.flatMap(({ label, ...fact }) => (label === null ? [] : [{ label, ...fact }]));
   return (
     <>
       {named.length === 0 ? null : (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
-          {named.map(({ label, value }) => (
+          {named.map(({ label, ...fact }) => (
             <div key={label} className="contents">
               <dt className="text-muted-foreground">{label}</dt>
               <dd className="break-words">
-                <Value value={value} />
+                <Value {...fact} />
               </dd>
             </div>
           ))}
