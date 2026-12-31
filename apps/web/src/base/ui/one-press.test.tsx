@@ -20,11 +20,19 @@ function mount() {
     acted,
     rerender,
     busy: () => result.current.busy,
-    press: () => act(() => result.current.press(() => acted.push(result.current.does))),
+    press() {
+      act(() => {
+        result.current.press(() => acted.push(result.current.does));
+      });
+    },
   };
 }
 
-const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+function pass(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
 
 it('acts at once, and again after a refusal, because the button still does the same', () => {
   const { acted, busy, press, rerender } = mount();
