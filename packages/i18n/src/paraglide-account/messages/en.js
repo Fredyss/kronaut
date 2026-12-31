@@ -130,6 +130,29 @@
 /** @typedef {{}} Passkey_TitleInputs */
 /** @typedef {{}} Passkey_UnsupportedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Passkey_UsedInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Address_ChangedInputs */
+/** @typedef {{}} Sign_Up_BackInputs */
+/** @typedef {{}} Sign_Up_ClosedInputs */
+/** @typedef {{}} Sign_Up_ConfirmInputs */
+/** @typedef {{}} Sign_Up_ContinueInputs */
+/** @typedef {{}} Sign_Up_DoneInputs */
+/** @typedef {{}} Sign_Up_Done_BodyInputs */
+/** @typedef {{}} Sign_Up_Have_AccountInputs */
+/** @typedef {{}} Sign_Up_Other_AccountInputs */
+/** @typedef {{}} Sign_Up_PasswordInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Password_SubtitleInputs */
+/** @typedef {{}} Sign_Up_Password_TitleInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_Ready_ForInputs */
+/** @typedef {{}} Sign_Up_Set_PasswordInputs */
+/** @typedef {{ step: NonNullable<unknown>, of: NonNullable<unknown> }} Sign_Up_StepInputs */
+/** @typedef {{}} Sign_Up_SubmitInputs */
+/** @typedef {{}} Sign_Up_SubmittingInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_SubtitleInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Sign_Up_TakenInputs */
+/** @typedef {{}} Sign_Up_TitleInputs */
+/** @typedef {{}} Sign_Up_WorkspaceInputs */
+/** @typedef {{}} Sign_Up_Workspace_HintInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Sign_Up_Workspace_RefusedInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -661,4 +684,96 @@ export const passkey_unsupported = /** @type {(inputs: Passkey_UnsupportedInputs
 
 export const passkey_used = /** @type {(inputs: Passkey_UsedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`last used ${i?.date}`)
+};
+
+export const sign_up_address_changed = /** @type {(inputs: Sign_Up_Address_ChangedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`You are here as ${i?.email} now, so nothing was saved.`)
+};
+
+export const sign_up_back = /** @type {(inputs: Sign_Up_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Back`)
+};
+
+export const sign_up_closed = /** @type {(inputs: Sign_Up_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can't create an account here by yourself. Ask the person who runs this Kronaut.`)
+};
+
+export const sign_up_confirm = /** @type {(inputs: Sign_Up_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Repeat the password`)
+};
+
+export const sign_up_continue = /** @type {(inputs: Sign_Up_ContinueInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Continue`)
+};
+
+export const sign_up_done = /** @type {(inputs: Sign_Up_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your account is ready`)
+};
+
+export const sign_up_done_body = /** @type {(inputs: Sign_Up_Done_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can protect it better now, so a stolen password isn't enough to get in. Or do it later in the settings, under Account.`)
+};
+
+export const sign_up_have_account = /** @type {(inputs: Sign_Up_Have_AccountInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`I already have an account`)
+};
+
+export const sign_up_other_account = /** @type {(inputs: Sign_Up_Other_AccountInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sign in to another account`)
+};
+
+export const sign_up_password = /** @type {(inputs: Sign_Up_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Password`)
+};
+
+export const sign_up_password_subtitle = /** @type {(inputs: Sign_Up_Password_SubtitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Next time, sign in with ${i?.email} and this password.`)
+};
+
+export const sign_up_password_title = /** @type {(inputs: Sign_Up_Password_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Choose a password`)
+};
+
+export const sign_up_ready_for = /** @type {(inputs: Sign_Up_Ready_ForInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Your account for ${i?.email} is waiting for you. Choose a password for it. Next time, sign in with this address and that password.`)
+};
+
+export const sign_up_set_password = /** @type {(inputs: Sign_Up_Set_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save and continue`)
+};
+
+export const sign_up_step = /** @type {(inputs: Sign_Up_StepInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Step ${i?.step} of ${i?.of}`)
+};
+
+export const sign_up_submit = /** @type {(inputs: Sign_Up_SubmitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Create my account`)
+};
+
+export const sign_up_submitting = /** @type {(inputs: Sign_Up_SubmittingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Creating your account…`)
+};
+
+export const sign_up_subtitle = /** @type {(inputs: Sign_Up_SubtitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`You came in as ${i?.email}. Set up your account in two short steps.`)
+};
+
+export const sign_up_taken = /** @type {(inputs: Sign_Up_TakenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.email} already has an account. Sign in with your password.`)
+};
+
+export const sign_up_title = /** @type {(inputs: Sign_Up_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Welcome to Kronaut`)
+};
+
+export const sign_up_workspace = /** @type {(inputs: Sign_Up_WorkspaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Name your workspace`)
+};
+
+export const sign_up_workspace_hint = /** @type {(inputs: Sign_Up_Workspace_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your posts and channels live here. Use your company or your own name. You can't change it later.`)
+};
+
+export const sign_up_workspace_refused = /** @type {(inputs: Sign_Up_Workspace_RefusedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Use a name with 1 to ${i?.max} characters.`)
 };

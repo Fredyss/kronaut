@@ -4,6 +4,7 @@
   "loading": "Loading…",
   "login_title": "Sign in",
   "login_subtitle": "Plan and publish your posts from one place.",
+  "login_new_here": "New here? Set up your account",
   "login_email": "Email",
   "login_password": "Password",
   "login_submit": "Sign in",
@@ -88,6 +89,8 @@
   "password_unchanged": "That is your current password. Choose a different one.",
   "not_found_title": "Page not found",
   "not_found_back": "Go to the start page",
+  "page_failed": "This page couldn't be loaded.",
+  "page_reload": "Load it again",
   "dismiss": "Dismiss",
   "nav_label": "Main",
   "nav_channels": "Channels",
@@ -242,6 +245,8 @@
   "post_view_on": "View on {network}",
   "video_cleared": "Video deleted after publishing",
   "media_download": "Download",
+  "media_download_failed": "The file couldn't be downloaded. Try again.",
+  "media_download_slow": "This is taking longer than usual. The download will start by itself.",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

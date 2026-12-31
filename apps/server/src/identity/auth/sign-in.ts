@@ -3,11 +3,11 @@ import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import { EMAIL_MAX_LENGTH, normalizeEmail } from '../../base/config/email-address.ts';
 import { constantTimeEqual } from '../../base/crypto/crypto.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { rpIdOf } from '../../infrastructure/passkeys/site.ts';
-import { EMAIL_MAX_LENGTH, normalizeEmail } from './email.ts';
 import { underLock } from './events.ts';
 import { clearAttempts, type LoginAttempt } from './login-attempts.ts';
 import {

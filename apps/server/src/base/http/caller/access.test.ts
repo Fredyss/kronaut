@@ -94,6 +94,7 @@ function jwks(...keys: Signer[]): Served {
   return { status: 200, body: { keys: keys.map((key) => key.jwk) } };
 }
 
+const VOUCHED = { ok: true, email: 'owner@example.test' };
 const verifiers: AccessVerifier[] = [];
 
 function verifier(http: HttpClient, now: () => Temporal.Instant = () => NOW): AccessVerifier {
@@ -115,7 +116,7 @@ describe('Cloudflare Access verifier', () => {
     const { http } = certsServer(jwks(key));
     const access = verifier(http);
     await access.refresh();
-    expect(await access.verify(await token(key))).toEqual({ ok: true });
+    expect(await access.verify(await token(key))).toEqual(VOUCHED);
   });
 
   it('accepts a service token assertion, which has no email, and checks its audience', async () => {
@@ -132,7 +133,7 @@ describe('Cloudflare Access verifier', () => {
         .setExpirationTime(NOW_S + 300);
       return remember(await jwt.sign(key.pair.privateKey));
     };
-    expect(await access.verify(await service(AUD))).toEqual({ ok: true });
+    expect(await access.verify(await service(AUD))).toEqual({ ok: true, email: null });
     expect(await access.verify(await service('another-aud'))).toEqual({
       ok: false,
       reason: 'audience',
@@ -165,7 +166,7 @@ describe('Cloudflare Access verifier', () => {
     for (const [value, reason] of cases) {
       expect(await access.verify(value), reason).toEqual({ ok: false, reason });
     }
-    expect(await access.verify(await token(key, { exp: NOW_S - 59 }))).toEqual({ ok: true });
+    expect(await access.verify(await token(key, { exp: NOW_S - 59 }))).toEqual(VOUCHED);
   });
 
   it('refetches once on an unknown kid and at most once per minute', async () => {
@@ -177,7 +178,7 @@ describe('Cloudflare Access verifier', () => {
     const access = verifier(http, () => now);
     await access.refresh();
     state.serve = jwks(first, rotated);
-    expect(await access.verify(await token(rotated))).toEqual({ ok: true });
+    expect(await access.verify(await token(rotated))).toEqual(VOUCHED);
     expect(state.calls).toBe(2);
     now = NOW.add({ seconds: 59 });
     expect(await access.verify(await token(stranger))).toEqual({
@@ -198,7 +199,7 @@ describe('Cloudflare Access verifier', () => {
     await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
     expect(state.calls).toBe(2);
     expect(lines.slice(before).some((line) => line.includes('"level":40'))).toBe(true);
-    expect(await access.verify(await token(key))).toEqual({ ok: true });
+    expect(await access.verify(await token(key))).toEqual(VOUCHED);
   });
 
   it('fails refresh without a usable key set', async () => {
@@ -255,7 +256,7 @@ describe('Cloudflare Access verifier', () => {
     await newer;
     replies[0]?.(jwks(old));
     await older;
-    expect(await access.verify(await token(rotated))).toEqual({ ok: true });
+    expect(await access.verify(await token(rotated))).toEqual(VOUCHED);
   });
 
   it('makes boot fail when the first key fetch fails', async () => {

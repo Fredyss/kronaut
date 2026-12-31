@@ -24,6 +24,12 @@ function panel(page: Page) {
   return page.getByRole('dialog', { name: mediaEn.media_kind_image({}) });
 }
 
+async function downloadIt(page: Page): Promise<void> {
+  await panel(page)
+    .getByRole('button', { name: en.media_download({}) })
+    .click();
+}
+
 async function makeImage(page: Page, text: string): Promise<void> {
   const form = dialog(page);
   await form
@@ -105,25 +111,28 @@ export const brandImages: Drive = {
     {
       name: 'Download it',
       run: async (page) => {
+        const tabs: Page[] = [];
+        page.context().on('page', (tab) => tabs.push(tab));
         const download = page.waitForEvent('download');
-        await panel(page)
-          .getByRole('button', { name: en.media_download({}) })
-          .click();
+        await downloadIt(page);
         expect((await download).suggestedFilename()).toMatch(/\.jpg$/);
         await expect(panel(page)).toBeVisible();
+        expect(tabs).toEqual([]);
       },
     },
     {
-      name: 'Keep what is typed when the file cannot be fetched',
+      name: 'Say when the file cannot be fetched, and keep what is typed',
       run: async (page, ctx) => {
         const alt = panel(page).getByRole('textbox', { name: mediaEn.media_alt_label({}) });
+        const failed = page.getByText(en.media_download_failed({}));
         await alt.fill('Not saved yet');
         await page.context().route(DOWNLOAD, (route) => route.fulfill({ status: 503 }));
-        const beside = page.context().waitForEvent('page');
-        await panel(page)
-          .getByRole('button', { name: en.media_download({}) })
-          .click();
-        await (await beside).close();
+        await downloadIt(page);
+        await expect(failed).toHaveCount(1);
+        await page.context().unroute(DOWNLOAD);
+        await page.context().route(DOWNLOAD, (route) => route.abort('connectionrefused'));
+        await downloadIt(page);
+        await expect(failed).toHaveCount(2);
         await page.context().unroute(DOWNLOAD);
         await expect(alt).toHaveValue('Not saved yet');
         await alt.fill(`${changed(ctx)}.`);

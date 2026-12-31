@@ -241,6 +241,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
 /** @typedef {{}} Login_Factor_UnsureInputs */
+/** @typedef {{}} Login_New_HereInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
@@ -253,6 +254,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
 /** @typedef {{}} Media_DownloadInputs */
+/** @typedef {{}} Media_Download_FailedInputs */
+/** @typedef {{}} Media_Download_SlowInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -287,6 +290,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notifications_OlderInputs */
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
+/** @typedef {{}} Page_FailedInputs */
+/** @typedef {{}} Page_ReloadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Password_UnchangedInputs */
@@ -4103,6 +4108,21 @@ export const login_factor_unsure = /** @type {((inputs?: Login_Factor_UnsureInpu
 /**
 * | output |
 * | --- |
+* | "New here? Set up your account" |
+*
+* @param {Login_New_HereInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_new_here = /** @type {((inputs?: Login_New_HereInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_New_HereInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_new_here(inputs)
+	if (locale === "cs") return __cs.login_new_here(inputs)
+	return __en.login_new_here(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "or" |
 *
 * @param {Login_OrInputs} inputs
@@ -4279,6 +4299,36 @@ export const media_download = /** @type {((inputs?: Media_DownloadInputs, option
 	if (locale === "sk") return __sk.media_download(inputs)
 	if (locale === "cs") return __cs.media_download(inputs)
 	return __en.media_download(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The file couldn't be downloaded. Try again." |
+*
+* @param {Media_Download_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_download_failed = /** @type {((inputs?: Media_Download_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Download_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_download_failed(inputs)
+	if (locale === "cs") return __cs.media_download_failed(inputs)
+	return __en.media_download_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This is taking longer than usual. The download will start by itself." |
+*
+* @param {Media_Download_SlowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_download_slow = /** @type {((inputs?: Media_Download_SlowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Download_SlowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_download_slow(inputs)
+	if (locale === "cs") return __cs.media_download_slow(inputs)
+	return __en.media_download_slow(inputs)
 });
 /**
 * | output |
@@ -4790,6 +4840,36 @@ export const notifications_unread = /** @type {((inputs?: Notifications_UnreadIn
 	if (locale === "sk") return __sk.notifications_unread(inputs)
 	if (locale === "cs") return __cs.notifications_unread(inputs)
 	return __en.notifications_unread(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This page couldn't be loaded." |
+*
+* @param {Page_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const page_failed = /** @type {((inputs?: Page_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Page_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.page_failed(inputs)
+	if (locale === "cs") return __cs.page_failed(inputs)
+	return __en.page_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Load it again" |
+*
+* @param {Page_ReloadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const page_reload = /** @type {((inputs?: Page_ReloadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Page_ReloadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.page_reload(inputs)
+	if (locale === "cs") return __cs.page_reload(inputs)
+	return __en.page_reload(inputs)
 });
 /**
 * | countPlural | output |

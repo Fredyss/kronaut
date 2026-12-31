@@ -41,18 +41,17 @@ function exempt(deps: AccessDeps, request: Request, path: string): boolean {
   return deps.accessExemptAgentAuth === true && agentAuthExempt(request, path);
 }
 
+// Answers the address that Access vouched for, null without a check or a person.
 export async function checkAccess(
   deps: AccessDeps,
   request: Request,
   url: URL,
   logger: Logger,
-): Promise<void> {
+): Promise<string | null> {
   const gate = deps.access;
-  if (gate !== undefined && !exempt(deps, request, url.pathname)) {
-    const verdict = await gate.verify(request.headers.get(ACCESS_HEADER));
-    if (!verdict.ok) {
-      logger.warn({ reason: verdict.reason }, 'Access assertion rejected');
-      throw new HttpError('forbidden', ACCESS_DENIED);
-    }
-  }
+  if (gate === undefined || exempt(deps, request, url.pathname)) return null;
+  const verdict = await gate.verify(request.headers.get(ACCESS_HEADER));
+  if (verdict.ok) return verdict.email;
+  logger.warn({ reason: verdict.reason }, 'Access assertion rejected');
+  throw new HttpError('forbidden', ACCESS_DENIED);
 }

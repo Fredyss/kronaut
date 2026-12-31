@@ -15,8 +15,8 @@
 
 - Adds a brand, uploads a logo drawn in the browser, checks the example image and saves the style.
 - Makes a headline image from it and checks that its panel opens with the texts as alt text.
-- Makes it again with another headline and downloads that one.
-- Presses **Download** once more while the media address answers 503, and checks that an alt text that isn't saved yet stays.
+- Makes it again with another headline and downloads that one, without a new tab.
+- Presses **Download** while the media address answers 503 and while it can't be reached, and checks that the app says so and that an alt text that isn't saved yet stays.
 - Starts a new post with that image from its panel.
 
 ## Gotchas

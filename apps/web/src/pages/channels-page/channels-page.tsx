@@ -32,12 +32,6 @@ const AddChannelDialog = lazy(() =>
   })),
 );
 
-export interface ChannelsSearch {
-  readonly connected?: string;
-  readonly error?: string;
-  readonly pick?: string;
-}
-
 const route = getRouteApi('/app/channels');
 
 const HANDLE_HOST = /^@[^@\s]+@([^@\s]+)$/;

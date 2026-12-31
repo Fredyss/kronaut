@@ -64,6 +64,8 @@ export interface RequestContext {
   readonly clientIp: string | null;
   readonly acceptLanguage: string | null;
   readonly via: Via | null;
+  // The address Cloudflare Access vouched for on this request. It never replaces a session.
+  readonly accessEmail: string | null;
   tenant<T>(fn: (db: TenantDb) => Promise<T>, use?: TenantUse): Promise<T>;
   readonly authorize: <A extends Action>(
     action: A,

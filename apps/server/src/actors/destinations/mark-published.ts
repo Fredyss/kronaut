@@ -7,6 +7,7 @@ import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { recordPostSettlement } from '../../identity/webhooks/events.ts';
 import { transition } from '../../steps/publish/transition.ts';
+import { NO_ERROR } from '../../steps/publish/unfrozen.ts';
 import { auditResolution, DestinationParams, lockMove, lockTarget, movableTo } from './locked.ts';
 
 const MARKABLE = movableTo('published');
@@ -46,7 +47,11 @@ export function markPublishedRoutes(): BoundRoute[] {
         await transition(trx, destinationRef(workspaceId, postId, row, row.frozen_post_version), {
           state: 'published',
           reason: null,
-          set: { resolution: 'manual', published_at: sql<Date>`coalesce(published_at, now())` },
+          set: {
+            ...NO_ERROR,
+            resolution: 'manual',
+            published_at: sql<Date>`coalesce(published_at, now())`,
+          },
         });
         await trx
           .updateTable('destination_items')

@@ -176,7 +176,7 @@ export async function startConnect(
   instanceWith = (other) => createTestInstance({ ...options, keys, broker: other }).app;
   const access: AccessGate = {
     verify: async (token) =>
-      token === GOOD_ASSERTION ? { ok: true } : { ok: false, reason: 'missing' },
+      token === GOOD_ASSERTION ? { ok: true, email: null } : { ok: false, reason: 'missing' },
   };
   gated = createTestInstance({ ...options, keys, access }).app;
 
