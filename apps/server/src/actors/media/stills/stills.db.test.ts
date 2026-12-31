@@ -1,18 +1,21 @@
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encodePublicId } from '@kronaut/core';
 import { createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { storageKey } from '@kronaut/media';
+import { sql } from 'kysely';
+import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { type Auth, openTransactions } from '../../../base/http/testing.ts';
 import { doc } from '../../../flow/posts/testing.ts';
 import type { MediaAssetDto } from '../dto.ts';
-import { asUser, type MediaDb, startMediaDb, uuidOf } from '../testing/db.ts';
+import { collectMedia } from '../gc.ts';
+import { asUser, type MediaDb, stagingUnder, startMediaDb, uuidOf } from '../testing/db.ts';
 import { pngFixture } from '../testing.ts';
 import { createStills } from './stills.ts';
 
@@ -117,6 +120,13 @@ async function asset(id: string): Promise<MediaAssetDto & { aiGenerated: boolean
   const response = await media.call(media.a, 'GET', `media/${id}`);
   expect(response.status).toBe(200);
   return (await response.json()) as MediaAssetDto;
+}
+
+const SILENT = pino({ level: 'silent' });
+
+async function storedFiles(): Promise<string[]> {
+  const entries = await readdir(media.root, { recursive: true, withFileTypes: true });
+  return entries.flatMap((entry) => (entry.isFile() ? [entry.name] : [])).sort();
 }
 
 function countOf(table: 'media_assets' | 'posts') {
@@ -247,10 +257,104 @@ describe.skipIf(!hasFfmpeg)('a moment of a video as its cover', () => {
 
   it('adds nothing to the library when the draft is refused', async () => {
     const clip = await video();
-    const before = await countOf('media_assets');
+    const post = await draft(clip, null);
+    const before = [await countOf('media_assets'), await storedFiles()];
     const content = { ...body(clip, { atMs: 1 }), variants: [{ items: [{ doc: doc('unused') }] }] };
     expect((await send('POST', 'posts', content)).status).toBe(422);
-    expect(await countOf('media_assets')).toBe(before);
+    const [main] = body(clip, { atMs: 2 }).items;
+    const reply = { doc: doc('reply'), media: [{ mediaId: 'media_unknown' }] };
+    const edit = { expectedVersion: post.version, items: [main, reply] };
+    expect((await send('PATCH', `posts/${post.id}`, edit)).status).toBe(422);
+    expect([await countOf('media_assets'), await storedFiles()]).toEqual(before);
+  });
+
+  it('keeps the file of a picture that is there already when the draft is refused', async () => {
+    const clip = await video();
+    await draft(clip, { atMs: 600 });
+    const before = await storedFiles();
+    const content = {
+      ...body(clip, { atMs: 600 }),
+      variants: [{ items: [{ doc: doc('unused') }] }],
+    };
+    expect((await send('POST', 'posts', content)).status).toBe(422);
+    expect(await storedFiles()).toEqual(before);
+  });
+
+  // Ends or narrows the key while its picture is being taken.
+  async function whileTaking(change: (grantId: string) => Promise<unknown>) {
+    const clip = await video();
+    const { id, auth } = await media.grant(media.a, [
+      'posts:read',
+      'posts:draft',
+      'media:read',
+      'media:write',
+    ]);
+    const before = [await countOf('media_assets'), await countOf('posts')];
+    const { withFile } = media.store;
+    const spy = vi.spyOn(media.store, 'withFile').mockImplementation(async (key, use) => {
+      await change(id);
+      return await withFile(key, use);
+    });
+    try {
+      const answer = await refusal(await send('POST', 'posts', body(clip, { atMs: 1 }), auth));
+      expect([await countOf('media_assets'), await countOf('posts')]).toEqual(before);
+      return answer;
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  const onGrant = (set: { revoked_at: Date } | { scopes: string[] }) => (id: string) =>
+    owner.withActor({ kind: 'cli' }, (trx) =>
+      trx.updateTable('access_grants').set(set).where('id', '=', id).execute(),
+    );
+
+  it('saves nothing for a key that is revoked while the picture is taken', async () => {
+    expect(await whileTaking(onGrant({ revoked_at: new Date() }))).toMatchObject({ status: 401 });
+  });
+
+  it.each([
+    ['write drafts', ['posts:read', 'media:write']],
+    ['add media', ['posts:read', 'posts:draft']],
+  ])('saves nothing for a key that may no longer %s by then', async (_, scopes) => {
+    expect(await whileTaking(onGrant({ scopes }))).toMatchObject({ status: 403 });
+  });
+
+  it("can't be another workspace's picture or a moment of its video", async () => {
+    const clip = await video();
+    const theirs = await media.ingest(media.b, pngFixture({ width: 18, height: 32 }));
+    expect(await refusal(await send('POST', 'posts', body(clip, { mediaId: theirs.id })))).toEqual({
+      status: 422,
+      code: 'unprocessable',
+      details: [{ path: 'body.items.0.media.0.cover.mediaId', code: 'not_found' }],
+    });
+    const spy = vi.spyOn(media.store, 'withFile');
+    const path = 'posts';
+    const response = await media.call(media.b, 'POST', path, {
+      body: body(clip, { atMs: 1 }),
+      key: randomUUID(),
+    });
+    expect(await refusal(response)).toMatchObject({
+      status: 422,
+      details: [{ path: 'body.items.0.media.0.mediaId', code: 'not_found' }],
+    });
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('is kept while only a deleted post uses it', async () => {
+    const post = await draft(await video(), { atMs: 1700 });
+    const cover = uuidOf({ id: coverOf(post)?.mediaId ?? '' });
+    await owner.withActor({ kind: 'cli' }, async (trx) => {
+      await sql`update posts set deleted_at = now()`.execute(trx);
+      await sql`update media_assets set deleted_at = now() - interval '31 days' where id = ${cover}`.execute(
+        trx,
+      );
+    });
+    const before = await storedFiles();
+    const staging = stagingUnder(media.root);
+    await collectMedia(media.db, { staging, store: media.store, logger: SILENT });
+    expect(await storedFiles()).toEqual(before);
   });
 
   it.each([
@@ -300,7 +404,7 @@ describe.skipIf(!hasFfmpeg)('a moment of a video as its cover', () => {
       tenant: (fn: (trx: TenantDb) => Promise<unknown>) =>
         media.db.withTenant(workspaceId, asUser(media.a), fn),
     } as unknown as RequestContext;
-    const stills = createStills({ store: media.store, allMs: 0 });
+    const stills = createStills({ db: media.db, store: media.store, allMs: 0 });
     await expect(stills.take(ctx, workspaceId, [{ videoId: clip, atMs: 0 }])).rejects.toMatchObject(
       { code: 'unavailable', details: [{ code: 'took_too_long' }] },
     );

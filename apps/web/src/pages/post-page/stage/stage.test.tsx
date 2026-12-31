@@ -87,7 +87,7 @@ describe('post stage', () => {
       },
       {
         ...asset('vid_1', 'video'),
-        ...asset('img_1', 'image'),
+        ...asset('img_1', 'image', { original: 'stored' }),
         ...CHANNELS(
           channelOf('instagram'),
           channelOf('threads'),
@@ -108,6 +108,7 @@ describe('post stage', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /By hand/ }));
     expect(await screen.findByText(/^This post is published by hand in Instagram/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Download: Cover' })).toBeDefined();
   });
 
   it('asks for a new address when the one it plays has expired', async () => {

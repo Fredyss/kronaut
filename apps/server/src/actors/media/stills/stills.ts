@@ -1,7 +1,8 @@
-import type { TenantDb } from '@kronaut/db';
+import type { Database, TenantDb } from '@kronaut/db';
 import {
   extractStill,
   type MediaStore,
+  storageKey,
   VideoToolError,
   type VideoToolOptions,
 } from '@kronaut/media';
@@ -12,6 +13,7 @@ import { createTurns } from '../../../base/http/turns.ts';
 import type { Moment, Stills } from '../../../flow/posts/deps.ts';
 import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
 import { drawnImage, ingestImage, type PreparedImage } from '../ingest.ts';
+import { removeIfUnreferenced } from '../key-lock.ts';
 import { recorderOf } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
 
@@ -80,6 +82,7 @@ async function pictureOf(
 }
 
 export interface StillsDeps {
+  readonly db: Database;
   readonly store: MediaStore;
   readonly tools?: VideoToolOptions;
   readonly allMs?: number;
@@ -104,16 +107,18 @@ async function takeAll(deps: StillsDeps, { asked, videos, deadline, pictures }: 
 
 interface Saving {
   readonly ctx: RequestContext;
-  readonly store: MediaStore;
+  readonly deps: StillsDeps;
   readonly workspaceId: string;
 }
 
 async function saveStill(
   trx: TenantDb,
-  { ctx, store, workspaceId }: Saving,
+  { ctx, deps: { db, store }, workspaceId }: Saving,
   { videoId, atMs }: Moment,
   picture: PreparedImage,
 ): Promise<string | null> {
+  // The right can end while the picture is taken.
+  ctx.authorize('media:write', { workspaceId });
   // Locked, so an AI label set on the video meanwhile waits and then reaches the picture too.
   const video = await trx
     .selectFrom('media_assets')
@@ -129,6 +134,9 @@ async function saveStill(
     aiLocked: video.ai_locked,
     recorder: await recorderOf(trx, workspaceId, ctx),
   };
+  // A draft that is refused after this takes its rows back, and nothing else would find the file.
+  const key = storageKey(workspaceId, picture.sha256);
+  ctx.onRollback(() => removeIfUnreferenced(db, store, workspaceId, key));
   const imageId = internalId('media', (await ingestImage(trx, store, target, picture)).id);
   await trx
     .insertInto('media_stills')
@@ -159,7 +167,7 @@ export function createStills(deps: StillsDeps): Stills {
         async save(trx, moment) {
           const picture = pictures.get(keyOf(moment));
           if (picture === undefined) return null;
-          return await saveStill(trx, { ctx, store: deps.store, workspaceId }, moment, picture);
+          return await saveStill(trx, { ctx, deps, workspaceId }, moment, picture);
         },
       };
     },
