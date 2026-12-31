@@ -12,6 +12,7 @@ import {
 } from '../../../base/http/testing.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import { SESSION_COOKIE } from '../session.ts';
+import { lookupLogin } from '../store.ts';
 
 const ADMIN = 'admin@example.test';
 const PASSWORD = 'canary-7d1e passphrase';
@@ -231,6 +232,26 @@ describe('signing up with the address Access vouched for (AUTH-09)', () => {
       expect(await accounts(stored)).toEqual([
         { id: expect.any(String), password_hash: expect.any(String) },
       ]);
+    },
+  );
+
+  it.each([
+    ['the older account first', 'one', ['one@žilina.test', 'one@xn--ilina-tib.test']],
+    ['the newer account first', 'two', ['two@xn--ilina-tib.test', 'two@žilina.test']],
+  ])(
+    'opens the account with the spelling of today also when a mailbox has two, %s',
+    async (_order, name, stored) => {
+      const ids = new Map<string, string | undefined>();
+      for (const email of stored) {
+        const [made] = await asOwner(sql<{ id: string }>`
+        select auth_create_user(${email}, ${email}, 'Made before', null, 'en') as id`);
+        ids.set(email, made?.id);
+      }
+      const email = `${name}@xn--ilina-tib.test`;
+      const found = await db.withActor({ kind: 'system' }, (trx) =>
+        lookupLogin(trx, email, new URL(BASE).hostname),
+      );
+      expect(found?.user_id).toBe(ids.get(email));
     },
   );
 
