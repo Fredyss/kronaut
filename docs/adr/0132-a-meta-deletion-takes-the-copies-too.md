@@ -5,7 +5,7 @@
 - **Deciders:** Frederik Schlentc
 - **Area:** Providers, security
 - **Amends:** [ADR-0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) (what a deletion removes besides the profile and the tokens, and what the status page says to a person who asks again), [ADR-0060](0060-provider-data-retention.md) (its purge also clears the channel's name on the posts)
-- **Enforced by:** `apps/server/src/actors/meta/deleted-data.db.test.ts`
+- **Enforced by:** `apps/server/src/actors/meta/deleted-data.db.test.ts`, `apps/server/src/actors/meta/asked-twice.db.test.ts` (asking again)
 
 ## Decision
 

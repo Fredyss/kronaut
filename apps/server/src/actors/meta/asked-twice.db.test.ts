@@ -148,3 +148,14 @@ it('knows of a request that came first and was done last', async () => {
   expect(await run(first.id)).toBe(0);
   expect(await page(first.code)).toBe(await page(second.code));
 });
+
+it('keeps the own number of each of two requests that arrive together', async () => {
+  await connect('facebook', 'gus', '1');
+  await connect('facebook', 'gus', '2');
+  const [first, second] = [await take('facebook', 'gus'), await take('facebook', 'gus')];
+  expect(await run(first.id)).toBe(2);
+  await connect('facebook', 'gus', '3');
+  expect(await run(second.id)).toBe(1);
+  expect(await page(first.code)).toMatch(/data of 2 channels\./);
+  expect(await page(second.code)).toMatch(/data of 1 channel\./);
+});
