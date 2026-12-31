@@ -16,6 +16,7 @@ import { type YoutubeSettings, youtubeManifest } from './manifest.ts';
 import type { YoutubeCredentials } from './oauth.ts';
 import {
   initiate,
+  type Progress,
   queryStatus,
   type Session,
   sendChunks,
@@ -93,10 +94,23 @@ async function start(upload: Upload, state: State, metadata: unknown): Promise<O
   return { session: { ...upload, uri }, offset: 0, state: opened };
 }
 
+// The send is open by now, and a refused question says nothing about the bytes that an earlier attempt sent.
+async function earlierProgress(session: Session): Promise<Progress> {
+  try {
+    return await queryStatus(session, 'public');
+  } catch (error) {
+    if (!isProviderFailure(error) || error.error.kind === 'ambiguous') throw error;
+    throw new ProviderFailure({ kind: 'ambiguous', detail: `upload_state_${error.error.kind}` });
+  }
+}
+
 async function open(upload: Upload, state: State, metadata: unknown): Promise<Opened | string> {
   if (state.sessionUri === undefined) return start(upload, state, metadata);
   const session = { ...upload, uri: sessionTarget(state.sessionUri) };
-  const progress = await queryStatus(session, state.sentAt === undefined ? 'private' : 'public');
+  const progress =
+    state.sentAt === undefined
+      ? await queryStatus(session, 'private')
+      : await earlierProgress(session);
   if (progress.kind === 'done') return progress.videoId;
   if (progress.kind === 'incomplete') return { session, offset: progress.offset, state };
   if (state.sentAt !== undefined)
@@ -109,8 +123,8 @@ export async function publishVideo(ctx: PublishContext, input: Input): Promise<P
   const initial = stateOf(input.state);
   if (initial.videoId !== undefined) return { kind: 'published', ...watch(initial.videoId) };
   const metadata = metadataOf(input.settings, video);
-  if (initial.sentAt !== undefined) await ctx.step('upload_video');
   const bytes = await ctx.media.read(video.ref.id);
+  if (initial.sentAt !== undefined) await ctx.step('upload_video');
   const upload: Upload = { ctx, token: input.credentials.accessToken, total: bytes.byteLength };
   const opened = await open(upload, initial, metadata);
   if (typeof opened === 'string') return completed(ctx, initial, opened);

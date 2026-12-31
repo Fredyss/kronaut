@@ -1,14 +1,18 @@
 import type { DB } from '@kronaut/db';
-import { sql, type UpdateObject } from 'kysely';
+import type { UpdateObject } from 'kysely';
 import { APPROVAL_UNBOUND } from '../../policy/approval-policy/scheduling-permission/bindings.ts';
 
-// A new schedule is a new publish. Checkpoints, the attempt budget and a cancel request belong to the previous one.
+export const NO_ERROR = {
+  last_error_code: null,
+  last_error_message: null,
+} satisfies UpdateObject<DB, 'post_destinations'>;
+
+// A new schedule is a new publish. An agreed re-send, the attempt budget and a cancel request belong to the previous one.
 export const FRESH_PUBLISH: UpdateObject<DB, 'post_destinations'> = {
   attempt_count: 0,
   claimed_attempt_id: null,
-  provider_state: sql`'{}'::jsonb`,
-  last_error_code: null,
-  last_error_message: null,
+  resend_send_id: null,
+  ...NO_ERROR,
   cancel_requested_at: null,
 };
 

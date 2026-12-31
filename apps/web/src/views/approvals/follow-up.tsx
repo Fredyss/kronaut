@@ -6,6 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { approvalBody } from '../../composer/compose/submit/approval-body.ts';
 import type { ScheduleWhen } from '../../composer/compose/submit/compose-input.ts';
+import { DuplicateConfirm } from '../../records/posts/duplicate-confirm.tsx';
 import { postRefusal } from '../../records/posts/refusal.ts';
 import { jobOf, type PostScope, useApprovalCall } from './actions.ts';
 import { approvalErrorMessage } from './messages.ts';
@@ -59,13 +60,23 @@ interface ApprovedSlot {
 function useSchedule({ scope, version }: FollowUpProps, done?: () => void) {
   const client = useApiClient();
   const action = useApprovalCall(scope);
-  const run = (when: ScheduleWhen) => {
-    const body = { expectedVersion: version, ...when };
+  const [asked, setAsked] = useState<ScheduleWhen | null>(null);
+  const send = (when: ScheduleWhen, acknowledged: object) => {
+    const body = { expectedVersion: version, ...when, ...acknowledged };
     const job = jobOf({ path: scope, body }, (keyed) => postsSchedule({ client, ...keyed }));
     action.mutate({ ...job, ...(done === undefined ? {} : { done }) });
   };
-  const changed = postRefusal(action.error) === 'approval_required';
-  return { pending: action.isPending, error: messageOf(action.error), run, changed };
+  const run = (when: ScheduleWhen) => {
+    setAsked(when);
+    send(when, {});
+  };
+  const refusal = postRefusal(action.error);
+  const risk =
+    refusal === 'duplicate_risk' && asked !== null
+      ? { onConfirm: () => send(asked, { acknowledgeDuplicate: true }), onClose: action.reset }
+      : null;
+  const changed = refusal === 'approval_required';
+  return { pending: action.isPending, error: messageOf(action.error), run, changed, risk };
 }
 
 export function useScheduleApproved(target: FollowUpProps, slot: ApprovedSlot, done?: () => void) {
@@ -86,8 +97,10 @@ function Changed({ scope, version }: FollowUpProps) {
 }
 
 export function ScheduleApproved({ scope, version, slot }: FollowUpProps & { slot: ApprovedSlot }) {
-  const { pending, error, schedule, changed } = useScheduleApproved({ scope, version }, slot);
-  if (changed) return <Changed scope={scope} version={version} />;
+  const target = { scope, version };
+  const { pending, error, schedule, changed, risk } = useScheduleApproved(target, slot);
+  if (changed) return <Changed {...target} />;
+  if (risk !== null) return <DuplicateConfirm pending={pending} {...risk} />;
   return (
     <div className="flex flex-col gap-2">
       <div>
@@ -105,9 +118,10 @@ export function ScheduleApproved({ scope, version, slot }: FollowUpProps & { slo
 }
 
 export function ScheduleUnbound({ scope, version }: FollowUpProps) {
-  const { pending, error, run, changed } = useSchedule({ scope, version });
+  const { pending, error, run, changed, risk } = useSchedule({ scope, version });
   const [open, setOpen] = useState(false);
   if (changed) return <Changed scope={scope} version={version} />;
+  if (risk !== null) return <DuplicateConfirm pending={pending} {...risk} />;
   if (!open) {
     return (
       <div>

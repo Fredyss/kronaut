@@ -11,11 +11,11 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { registerSecretApp } from '../../../actors/cli/provider-apps.ts';
 import { createTestUser, requestAs, type TestRequest } from '../../../base/http/testing.ts';
+import { flagApp } from '../../../broker-steps/refresh/incidents.ts';
 import {
   loadProviderApp,
   sealWorkspaceAppSecret,
 } from '../../../infrastructure/credentials/credential-store.ts';
-import { flagApp } from '../../../steps/publish/incidents.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
 import { whileDemoted } from '../../../testing/lock-wait.ts';
 import {

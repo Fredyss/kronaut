@@ -3,7 +3,7 @@ import type { Actor } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { refreshCredential } from '../../steps/publish/refresh/refresh.ts';
+import { refreshCredential } from '../../broker-steps/refresh/refresh.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
 import { listChannels } from './list.ts';
 
@@ -72,7 +72,7 @@ async function refresh(accountId: string): Promise<void> {
       .executeTakeFirstOrThrow(),
   );
   const target = { workspaceId: fixture.workspaceId, credentialId: id, expectedVersion: version };
-  expect(await refreshCredential(fixture.deps, target, 'skip')).toMatchObject({
+  expect(await refreshCredential(fixture.refreshDeps, target, 'skip')).toMatchObject({
     kind: 'refreshed',
   });
 }

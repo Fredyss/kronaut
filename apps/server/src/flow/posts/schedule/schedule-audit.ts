@@ -13,6 +13,8 @@ export interface ScheduleRecord
 export interface ScheduleCover {
   readonly requestId: string | undefined;
   readonly standingId: string | undefined;
+  // The send a person agreed to repeat.
+  readonly resendOf: string | undefined;
 }
 
 function sourceArgs({ requestId, standingId }: ScheduleCover) {
@@ -34,6 +36,10 @@ export async function auditScheduled(
     action: rescheduled ? 'destination.rescheduled' : 'destination.scheduled',
     errorCode: null,
     approvalRequestId: cover.requestId,
-    args: { mode, ...sourceArgs(cover) },
+    args: {
+      mode,
+      ...sourceArgs(cover),
+      ...(cover.resendOf === undefined ? {} : { resend_of: cover.resendOf }),
+    },
   });
 }

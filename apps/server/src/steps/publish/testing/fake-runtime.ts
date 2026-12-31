@@ -99,6 +99,7 @@ export async function fakePublish(
   if (behaviour === undefined) throw new Error('fake provider has no scripted behaviour');
   await upload(ctx, behaviour, events);
   if (behaviour.kind === 'pending') {
+    await behaviour.before?.();
     if (behaviour.afterPublic === true) {
       await ctx.step('publish');
       events.push('public');

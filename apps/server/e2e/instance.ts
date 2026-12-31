@@ -95,6 +95,7 @@ async function boot(
       logLevel: settings.logLevel,
       publicUrl: settings.publicUrl,
       mediaUrl: settings.mediaUrl,
+      dataDir,
     },
     { logger, env },
   );

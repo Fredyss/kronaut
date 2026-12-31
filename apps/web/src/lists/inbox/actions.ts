@@ -14,6 +14,7 @@ import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { issueMessage } from '../../composer/compose/issues.ts';
 import { m as inboxText } from '../../i18n/inbox.ts';
 import { type Post, postKey, postsKey } from '../../records/posts/queries.ts';
+import { postRefusal } from '../../records/posts/refusal.ts';
 import { type NeedsActionItem, needsActionKey } from './queries.ts';
 
 export type ResolveKind = 'mark' | 'send' | 'cancel';
@@ -81,10 +82,6 @@ async function call({ client, workspaceId, item, kind, body }: Call, key: WriteK
   ).data;
 }
 
-function isDuplicateRisk(error: unknown): boolean {
-  return errorCode(error) === 'unprocessable' && detailCodes(error).includes('duplicate_risk');
-}
-
 function failureMessage(error: unknown): string {
   const code = detailCodes(error)[0];
   return code === undefined ? apiErrorMessage(errorCode(error)) : issueMessage(code);
@@ -98,7 +95,7 @@ function refresh(queryClient: QueryClient, workspaceId: string): Promise<void> {
 }
 
 function failed(error: unknown): Outcome {
-  if (isDuplicateRisk(error)) return 'duplicate_risk';
+  if (postRefusal(error) === 'duplicate_risk') return 'duplicate_risk';
   const kind = failureClass(error);
   if (kind === 'changed' || kind === 'refresh-and-retry') {
     toast(inboxText.inbox_changed());

@@ -1,19 +1,15 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { publishDeps, runPublish } from '../../../steps/publish/task.ts';
-import { FAKE_TEXT_MAX } from '../../../steps/publish/testing.ts';
+import { FAKE_TEXT_MAX, sendsOf } from '../../../steps/publish/testing.ts';
 import type { PostDto } from '../read/dto.ts';
 import {
   accountA,
   accountB,
-  BASE,
   CLI,
   call,
   create,
-  db,
   doc,
   draft,
   errorOf,
@@ -23,12 +19,10 @@ import {
   insertAccount,
   internal,
   jobRunAt,
-  keyring,
-  media,
   owner,
   ownerAuth,
   ownerId,
-  providers,
+  publishNow,
   revisionsOf,
   SYSTEM,
   scheduleCall,
@@ -36,7 +30,6 @@ import {
   startPosts,
   stopPosts,
   TZ,
-  workspaceId,
 } from '../testing.ts';
 import { UNFROZEN } from './freeze.ts';
 
@@ -91,24 +84,8 @@ describe('scheduling', () => {
   it('publishes what it froze', async () => {
     const post = await scheduled(await create(ownerAuth, draft()));
     const row = await destinationOf(post);
-    await owner.withActor(SYSTEM, (trx) =>
-      sql`update post_destinations set run_at = now() - interval '1 second' where id = ${row.id}`.execute(
-        trx,
-      ),
-    );
     fake.script({ kind: 'publish', remoteId: 'r-schedule' });
-    await runPublish(
-      publishDeps({
-        db,
-        providers,
-        keyring,
-        media,
-        logger: pino({ level: 'silent' }),
-        workerId: 'posts-test',
-        publicBaseUrl: BASE,
-      }),
-      { workspaceId, id: row.id },
-    );
+    await publishNow(row.id);
     expect(await destinationOf(post)).toMatchObject({
       state: 'published',
       remote_id: 'r-schedule',
@@ -246,22 +223,8 @@ describe('scheduling', () => {
   it('starts a reschedule from a clean attempt', async () => {
     const post = await scheduled(await create(ownerAuth, draft()));
     const { id } = await destinationOf(post);
-    const deps = publishDeps({
-      db,
-      providers,
-      keyring,
-      media,
-      logger: pino({ level: 'silent' }),
-      workerId: 'posts-test',
-      publicBaseUrl: BASE,
-    });
-    await owner.withActor(SYSTEM, (trx) =>
-      sql`update post_destinations set run_at = now() - interval '1 second' where id = ${id}`.execute(
-        trx,
-      ),
-    );
     fake.script({ kind: 'pending', pollAfterMs: 5000, checkpoint: { container: 'old' } });
-    await runPublish(deps, { workspaceId, id });
+    await publishNow(id);
     await owner.withActor(SYSTEM, (trx) =>
       sql`update post_destinations
              set attempt_count = 5, last_error_code = 'transient', last_error_message = 'blip'
@@ -270,8 +233,10 @@ describe('scheduling', () => {
     expect(await destinationOf(post)).toMatchObject({
       state: 'retry_wait',
       attempt_count: 5,
-      provider_state: { container: 'old' },
     });
+    expect(await sendsOf(owner, id)).toMatchObject([
+      { state: 'ready', provider_state: { container: 'old' } },
+    ]);
 
     const unschedule = await call('POST', `posts/${post.id}/unschedule`, ownerAuth, {
       expectedVersion: post.version,
@@ -281,7 +246,6 @@ describe('scheduling', () => {
     expect(await destinationOf(post)).toMatchObject({
       state: 'draft',
       attempt_count: 0,
-      provider_state: {},
       last_error_code: null,
       last_error_message: null,
     });
@@ -298,15 +262,9 @@ describe('scheduling', () => {
     expect(await destinationOf(post)).toMatchObject({
       state: 'scheduled',
       attempt_count: 0,
-      provider_state: {},
     });
-    await owner.withActor(SYSTEM, (trx) =>
-      sql`update post_destinations set run_at = now() - interval '1 second' where id = ${id}`.execute(
-        trx,
-      ),
-    );
     fake.script({ kind: 'publish', remoteId: 'r-fresh' });
-    await runPublish(deps, { workspaceId, id });
+    await publishNow(id);
     expect(fake.calls.at(-1)?.state).toEqual({});
     expect(await destinationOf(post)).toMatchObject({
       state: 'published',

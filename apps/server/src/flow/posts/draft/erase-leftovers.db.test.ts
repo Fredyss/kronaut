@@ -47,7 +47,7 @@ async function references(ids: ReadonlyMap<string, string>): Promise<Reference[]
   });
 }
 
-it('leaves nothing of an erased post but its audit rows and notifications', async () => {
+it('leaves nothing of an erased post but its audit rows, notifications and send records', async () => {
   const { workspaceId, label } = await fx.tenant('erase-all');
   const filled = await fillTenantTables(fx.owner, { label, workspaceId });
   const ids = new Map<string, string>();
@@ -80,6 +80,8 @@ it('leaves nothing of an erased post but its audit rows and notifications', asyn
   expect(left).toEqual([
     'audit_events.approval_request_id',
     'audit_events.post_id',
+    'destination_resends.destination_id',
+    'destination_sends.destination_id',
     'notifications.destination_id',
     'notifications.post_id',
   ]);

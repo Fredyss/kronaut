@@ -1,12 +1,15 @@
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
+import { type LinkMakerDeps, makeLinks } from '../../broker-steps/shorten/make-links.ts';
 import { readClicks } from '../../records/short-links/clicks.ts';
-import { type LinkMakerDeps, makeLinks } from '../../steps/publish/shorten/ensure.ts';
+
+const JOB_BUDGET_MS = 30_000;
 
 export async function ensureLinks(
-  deps: LinkMakerDeps,
+  deps: LinkMakerDeps & { readonly budgetMs?: number | undefined },
   { workspaceId, destinationId }: BrokerInput<'links.ensure'>,
 ): Promise<BrokerAnswer<'links.ensure'>> {
-  return { left: await makeLinks(deps, { workspaceId, id: destinationId }) };
+  const { budgetMs = JOB_BUDGET_MS } = deps;
+  return { left: await makeLinks(deps, { workspaceId, id: destinationId }, budgetMs) };
 }
 
 export function countClicks(

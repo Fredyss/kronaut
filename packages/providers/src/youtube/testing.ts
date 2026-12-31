@@ -3,6 +3,7 @@ import {
   type MediaRef,
   type ProviderLogger,
   type ProviderState,
+  type PublishContext,
   type PublishInput,
 } from '@kronaut/core';
 import type { Temporal } from 'temporal-polyfill';
@@ -51,6 +52,7 @@ export interface RunOptions {
   readonly settings?: YoutubeSettings;
   readonly ref?: Partial<MediaRef>;
   readonly now?: Temporal.Instant;
+  readonly read?: PublishContext['media']['read'];
 }
 
 export function input(options: RunOptions = {}): PublishInput<YoutubeCredentials, YoutubeSettings> {
@@ -124,7 +126,12 @@ async function call(action: Action, exchanges: readonly ScriptedExchange[], opti
     options.now ?? TEST_NOW,
   );
   const logged: unknown[] = [];
-  const ctx = { ...context.ctx, logger: recordingLogger(logged) };
+  const { media } = context.ctx;
+  const ctx = {
+    ...context.ctx,
+    media: { ...media, read: options.read ?? media.read },
+    logger: recordingLogger(logged),
+  };
   const runtime = youtubeRuntime;
   const invoke = action === 'publish' ? runtime.publish : runtime.verify;
   if (invoke === undefined) throw new Error(`youtube has no ${action}`);

@@ -207,6 +207,14 @@ async function refuseEmptyInLiveLink(trx: TenantDb, { workspaceId, postId }: Pos
   }
 }
 
+export function removedFrom(
+  existing: readonly ExistingDestination[],
+  next: readonly PlacedDestination[],
+): readonly ExistingDestination[] {
+  const wanted = new Set(next.map((d) => pairKey(d.accountId, d.publishType)));
+  return existing.filter((d) => !wanted.has(pairKey(d.social_account_id, d.publish_type)));
+}
+
 export async function replaceDestinations(
   trx: TenantDb,
   post: PostRef,
@@ -216,10 +224,7 @@ export async function replaceDestinations(
   const { workspaceId } = post;
   if (next.length === 0 && existing.length > 0) await refuseEmptyInLiveLink(trx, post);
   const byPair = new Map(existing.map((d) => [pairKey(d.social_account_id, d.publish_type), d]));
-  const wanted = new Set(next.map((d) => pairKey(d.accountId, d.publishType)));
-  const removed = existing
-    .filter((d) => !wanted.has(pairKey(d.social_account_id, d.publish_type)))
-    .map((d) => d.id);
+  const removed = removedFrom(existing, next).map((d) => d.id);
   const frozen = existing.filter((d) => d.frozen_post_version !== null).map((d) => d.id);
   await refuseLive(trx, workspaceId, [...removed, ...frozen]);
   if (removed.length > 0) {

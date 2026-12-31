@@ -7,9 +7,8 @@ import {
   enqueueVerify,
 } from '../../infrastructure/jobs/destination-jobs.ts';
 import { seedPulls } from '../../records/analytics/seed.ts';
-import { type ChainStep, chainStep, settleChainItems } from './chain-step.ts';
-import { type CredentialFence, flagAccount, flagApp } from './incidents.ts';
-import type { Plan, SideEffect } from './plan.ts';
+import { type ChainStep, chainStep, liveAtOf, settleChainItems } from './chain-step.ts';
+import type { Plan } from './plan.ts';
 import { stopWaitingPart } from './stop-waiting.ts';
 import {
   auditTransition,
@@ -17,64 +16,46 @@ import {
   type DestinationUpdate,
   transition,
 } from './transition.ts';
+import { NO_ERROR } from './unfrozen.ts';
 
 export interface PlanContext {
   readonly job: DestinationJob;
   readonly attemptId: string;
-  readonly socialAccountId: string;
-  readonly providerAppId: string;
-  readonly credential: CredentialFence;
   readonly firstPullHours: number | null;
 }
 
-async function applySideEffect(
-  trx: TenantDb,
-  context: PlanContext,
-  effect: SideEffect,
-): Promise<void> {
-  const { workspaceId } = context.job;
-  const correlationId = context.attemptId;
-  if (effect.kind === 'account') {
-    await flagAccount(trx, {
-      workspaceId,
-      socialAccountId: context.socialAccountId,
-      fence: context.credential,
-      incident: effect.incident,
-      correlationId,
-    });
-    return;
+function mainPostSet({ confirm, item }: ChainStep): DestinationUpdate {
+  if (confirm === undefined || (item !== undefined && item.position !== 0)) return {};
+  return {
+    remote_id: confirm.remoteId ?? null,
+    remote_url: confirm.remoteUrl ?? null,
+    published_at: toDate(liveAtOf(confirm)),
+  };
+}
+
+// A post in doubt keeps the error of its last try, also when a check then ends it as failed: the plan of a check that
+// comes too late for another try has no error of its own. A part that turned out live leaves none behind.
+function errorSet({ plan, confirm }: ChainStep): DestinationUpdate {
+  const { lastError, state } = plan;
+  if (lastError !== undefined) {
+    return { last_error_code: lastError.code, last_error_message: lastError.message };
   }
-  await flagApp(trx, {
-    workspaceId,
-    providerAppId: context.providerAppId,
-    code: effect.code,
-    correlationId,
-  });
+  const explains = state === 'verifying' || state === 'unconfirmed' || state === 'failed';
+  return explains && confirm === undefined ? {} : NO_ERROR;
 }
 
 function destinationSet(step: ChainStep): DestinationUpdate {
-  const { plan: planned, confirm } = step;
-  const set: DestinationUpdate = { lease_until: null };
-  if (confirm !== undefined) {
-    set.provider_state = sql`'{}'::jsonb`;
-    if (step.item === undefined || step.item.position === 0) {
-      set.remote_id = confirm.remoteId ?? null;
-      set.remote_url = confirm.remoteUrl ?? null;
-      set.published_at = sql<Date>`now()`;
-    }
-  }
+  const { plan: planned } = step;
+  const set: DestinationUpdate = { lease_until: null, ...mainPostSet(step), ...errorSet(step) };
   if (planned.state === 'published') {
     set.claimed_attempt_id = null;
     set.resolution = planned.resolution ?? 'api';
     if (planned.resolution === 'verified') set.verified_at = sql<Date>`now()`;
   }
   if (planned.reason === 'chain_next' || planned.reason === 'part_waiting') set.attempt_count = 0;
+  if (planned.uncounted === true) set.attempt_count = sql`greatest(attempt_count - 1, 0)`;
   if (planned.runAt !== undefined) set.run_at = toDate(planned.runAt);
   if (planned.deadlineAt !== undefined) set.deadline_at = toDate(planned.deadlineAt);
-  if (planned.lastError !== undefined) {
-    set.last_error_code = planned.lastError.code;
-    set.last_error_message = planned.lastError.message;
-  }
   return set;
 }
 
@@ -105,6 +86,5 @@ export async function applyPlan(
     if (await stopWaitingPart(trx, waiting, context.attemptId)) return;
   }
   await auditTransition(trx, ref, next, context.attemptId);
-  if (next.sideEffect !== undefined) await applySideEffect(trx, context, next.sideEffect);
   await enqueueNext(trx, context.job, next);
 }

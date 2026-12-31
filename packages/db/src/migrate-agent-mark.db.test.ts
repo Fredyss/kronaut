@@ -37,7 +37,7 @@ function seeded({ n, state, authored, dirty = false, content = false }: Seed): s
       values ('${W}', '${id(n)}', 'ui', ${dirty});
     insert into post_destinations (workspace_id, id, post_id, social_account_id, provider, account_label, publish_type,
         selection_source, state, agent_content, approval_required)
-      values ('${W}', '${id(n + 100)}', '${id(n)}', '${id(900)}', 'x', 'X', 'post', 'manual', '${state}',
+      values ('${W}', '${id(n + 100)}', '${id(n)}', '${id(900)}', 'mastodon', 'X', 'post', 'manual', '${state}',
         ${content}, ${content});
     ${revisions.join('\n')}`;
 }
@@ -64,6 +64,9 @@ it('marks posts by any mark of before and exempts only channels already on their
          execute format('alter table post_destinations drop constraint %I', c.conname);
        end loop;
      end $$;
+     insert into social_accounts (workspace_id, id, provider, provider_app_id, provider_account_id, account_kind,
+         handle, display_name)
+       values ('${W}', '${id(900)}', 'mastodon', '${id(902)}', 'a', 'user', 'x', 'X');
      ${seeds.map(seeded).join('\n')} commit;`,
   );
   await migrate({ connectionString: url });

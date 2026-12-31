@@ -13,6 +13,7 @@ import {
   queuedRunAt,
   SYSTEM,
   seed,
+  sends,
   startHarness,
   stopHarness,
   TEXT,
@@ -92,8 +93,10 @@ describe('publish job', () => {
     });
     expect(attempt?.public_send_at).not.toBeNull();
     const [item] = await items(seeded);
-    expect(item).toMatchObject({ state: 'confirmed', remote_id: 'r-1', rendered_text: TEXT });
-    expect(item?.rendered_sha256).toEqual(createHash('sha256').update(TEXT).digest());
+    expect(item).toMatchObject({ state: 'confirmed', remote_id: 'r-1', rendered_text: null });
+    const [send] = await sends(seeded);
+    expect(send).toMatchObject({ state: 'confirmed', remote_id: 'r-1', rendered_text: TEXT });
+    expect(send?.rendered_sha256).toEqual(createHash('sha256').update(TEXT).digest());
     expect(await audits(seeded)).toEqual([
       {
         action: 'destination.published',
@@ -257,7 +260,7 @@ describe('publish job', () => {
     });
   });
 
-  it('publishes without hashing when no approval or consent needs the hash', async () => {
+  it('sends nothing when the frozen content is not what its hash says', async () => {
     const seeded = await seed();
     await owner.withActor(SYSTEM, async (trx) => {
       await sql`set local session_replication_role = replica`.execute(trx);
@@ -265,9 +268,13 @@ describe('publish job', () => {
                    set snapshot = jsonb_set(snapshot, '{destinations,0,settings}', '{"ratio": 1.5}')
                  where post_id = ${seeded.postId}`.execute(trx);
     });
-    fake.script({ kind: 'publish', remoteId: 'r-lazy', url: 'https://fake.example.test/r-lazy' });
+    const calls = fake.calls.length;
     await publish(seeded);
-    expect((await destination(seeded)).state).toBe('published');
+    expect(await destination(seeded)).toMatchObject({
+      state: 'failed',
+      last_error_code: 'snapshot_invalid',
+    });
+    expect(fake.calls).toHaveLength(calls);
   });
 
   it('re-enqueues without an attempt while the account is busy', async () => {

@@ -136,6 +136,10 @@
 /** @typedef {{}} Destination_State_VerifyingInputs */
 /** @typedef {{}} Dialog_CloseInputs */
 /** @typedef {{}} DismissInputs */
+/** @typedef {{}} Duplicate_AckInputs */
+/** @typedef {{}} Duplicate_BodyInputs */
+/** @typedef {{}} Duplicate_ConfirmInputs */
+/** @typedef {{}} Duplicate_TitleInputs */
 /** @typedef {{}} Error_Approval_RequiredInputs */
 /** @typedef {{}} Error_ChangedInputs */
 /** @typedef {{}} Error_Destination_LiveInputs */
@@ -1044,6 +1048,22 @@ export const dialog_close = /** @type {(inputs: Dialog_CloseInputs) => Localized
 
 export const dismiss = /** @type {(inputs: DismissInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Dismiss`)
+};
+
+export const duplicate_ack = /** @type {(inputs: Duplicate_AckInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This may post twice`)
+};
+
+export const duplicate_body = /** @type {(inputs: Duplicate_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network may have received it. Sending it again could publish it twice.`)
+};
+
+export const duplicate_confirm = /** @type {(inputs: Duplicate_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Send again anyway`)
+};
+
+export const duplicate_title = /** @type {(inputs: Duplicate_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It may already be live`)
 };
 
 export const error_approval_required = /** @type {(inputs: Error_Approval_RequiredInputs) => LocalizedString} */ () => {

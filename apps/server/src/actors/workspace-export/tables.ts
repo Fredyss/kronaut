@@ -277,7 +277,8 @@ const PUBLISHING: readonly ExportedTable[] = [
      standing_approval_id agent_mark_exempt restore_held`,
     {
       left: {
-        'internal state': 'lease_until claimed_attempt_id provider_state provider_state_v',
+        'internal state':
+          'lease_until claimed_attempt_id provider_state provider_state_v resend_send_id',
       },
     },
   ),
@@ -286,6 +287,13 @@ const PUBLISHING: readonly ExportedTable[] = [
     `workspace_id destination_id position role state rendered_text rendered_sha256
      send_started_at confirmed_at remote_id remote_url reply_to_remote_id anchor delay_minutes`,
     { left: { 'internal state': 'provider_state' } },
+  ),
+  exported(
+    'destination_sends',
+    `workspace_id destination_id position role social_account_id provider publish_type settings media
+     content_hash frozen_at rendered_text rendered_sha256 state basis refusal resent opened_at
+     settled_at remote_id remote_url anchor created_at updated_at`,
+    { left: { 'internal state': 'provider_state run_id send_id attempt_id' } },
   ),
   exported('destination_media', 'workspace_id destination_id media_asset_id'),
   exported(

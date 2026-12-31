@@ -1,23 +1,15 @@
 import { decodePublicId } from '@kronaut/core';
-import { sql } from 'kysely';
-import { pino } from 'pino';
 import { expect } from 'vitest';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
-  BASE,
   call,
-  db,
   fake,
   internal,
-  keyring,
-  media,
   owner,
   ownerAuth,
-  providers,
+  publishNow,
   SYSTEM,
-  workspaceId,
 } from '../../flow/posts/testing.ts';
-import { publishDeps, runPublish } from '../publish/task.ts';
 
 export interface BrandDto {
   readonly id: string;
@@ -58,20 +50,6 @@ export function internalBrand(brand: BrandDto): string {
 
 export async function runDestination(destinationId: string): Promise<void> {
   const id = decodePublicId('destination', destinationId) ?? '';
-  await owner.withActor(SYSTEM, (trx) =>
-    sql`update post_destinations set run_at = now() - interval '1 second' where id = ${id}`.execute(
-      trx,
-    ),
-  );
   fake.script({ kind: 'publish', remoteId: `r-${id}` });
-  const deps = publishDeps({
-    db,
-    providers,
-    keyring,
-    media,
-    logger: pino({ level: 'silent' }),
-    workerId: 'brands-test',
-    publicBaseUrl: BASE,
-  });
-  await runPublish(deps, { workspaceId, id });
+  await publishNow(id);
 }

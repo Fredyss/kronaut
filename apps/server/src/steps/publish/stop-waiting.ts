@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { stopReason } from './cancel.ts';
+import { markDoubted } from './doubted-items.ts';
 import { endDestinationCover } from './standing-cover.ts';
 import {
   auditTransition,
@@ -42,6 +43,7 @@ function selectWaiting(trx: TenantDb, ref: DestinationRef) {
 }
 
 export async function skipOpenItems(trx: TenantDb, ref: DestinationRef): Promise<void> {
+  await markDoubted(trx, ref.workspaceId, [ref.id], 'unconfirmed');
   await trx
     .updateTable('destination_items')
     .set({ state: 'skipped' })
@@ -64,13 +66,14 @@ export async function stopWaitingPart(
     return true;
   };
   if (waiting.cancel_requested_at !== null) {
+    await stop({ state: 'canceled', reason: await stopReason(trx, ref.workspaceId) });
     await skipOpenItems(trx, ref);
-    return await stop({ state: 'canceled', reason: await stopReason(trx, ref.workspaceId) });
+    return true;
   }
   const { standing_approval_id: standingId, provider } = waiting;
   if (standingId !== null && (waiting.cover_revoked || waiting.scheduler_gone)) {
     const cause = { kind: 'claim', mainConfirmed: true, attemptId } as const;
-    await endDestinationCover(trx, { ref, provider, standingId, waited: null }, cause);
+    await endDestinationCover(trx, { ref, provider, standingId }, cause);
     return true;
   }
   return waiting.scheduler_gone ? await stop(BLOCKED) : false;

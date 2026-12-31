@@ -259,6 +259,7 @@ describe('the broker process', () => {
         logLevel: 'silent',
         publicUrl: url,
         mediaUrl: url,
+        dataDir: dir,
       },
       { logger: pino({ level: 'silent' }), env: { KRONAUT_KEK_1: KEK } },
     );

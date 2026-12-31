@@ -18,14 +18,13 @@ export interface ItemRow {
   readonly state: string;
   readonly remote_id: string | null;
   readonly anchor: unknown;
-  readonly rendered_text: string | null;
   readonly delay_minutes: number | null;
 }
 
 export function selectItems(trx: TenantDb, job: DestinationJob): Promise<ItemRow[]> {
   return trx
     .selectFrom('destination_items')
-    .select(['position', 'role', 'state', 'remote_id', 'anchor', 'rendered_text', 'delay_minutes'])
+    .select(['position', 'role', 'state', 'remote_id', 'anchor', 'delay_minutes'])
     .where('workspace_id', '=', job.workspaceId)
     .where('destination_id', '=', job.id)
     .orderBy('position')
@@ -97,24 +96,4 @@ export function frozenSkips(
     }
   }
   return skipped;
-}
-
-export interface CurrentInput {
-  readonly item: PublishItem;
-  readonly chain: readonly ChainLink[];
-}
-
-export function currentInput(
-  rows: readonly ItemRow[],
-  items: readonly PublishItem[],
-): CurrentInput | undefined {
-  const row = rows.length === 0 ? undefined : currentItem(rows);
-  const position = rows.length === 0 ? items[0]?.position : row?.position;
-  const item = items.find((candidate) => candidate.position === position);
-  if (item === undefined) return undefined;
-  const text = rows.find((candidate) => candidate.position === position)?.rendered_text;
-  return {
-    item: text === undefined || text === null ? item : { ...item, text },
-    chain: chainBefore(rows, item.position),
-  };
 }

@@ -178,6 +178,8 @@ function moveError(error: unknown): string {
       return calendarText.calendar_move_in_past();
     case 'outside_approved_schedule':
       return calendarText.calendar_move_reapproval();
+    case 'duplicate_risk':
+      return calendarText.calendar_move_duplicate();
     case 'version_conflict':
       return calendarText.calendar_move_changed();
     case 'approval_required':

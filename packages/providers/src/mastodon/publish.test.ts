@@ -133,6 +133,17 @@ describe('mastodon publish', () => {
     expect(idempotencyKey('dest-1', 1)).not.toBe(KEY);
   });
 
+  it('starts no send when the app has no server address', async () => {
+    const { ctx, events } = testPublishContext(scriptedHttp([]));
+    const post = input([main('Hi')]);
+    const { instanceHost: _host, ...app } = post.app;
+    expect(await failureOf(mastodonRuntime.publish(ctx, { ...post, app }))).toEqual({
+      kind: 'app_config',
+      code: 'instance_host_missing',
+    });
+    expect(events).toEqual(['step:upload_media']);
+  });
+
   it('refuses several items, empty posts and video', async () => {
     const reply: PublishItem = { position: 1, role: 'thread', text: 'Reply', media: [] };
     const video = { ...cat, mime: 'video/mp4' };

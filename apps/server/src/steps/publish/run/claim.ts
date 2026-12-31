@@ -1,16 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type {
-  DestinationState,
-  ItemRole,
-  PostTypeSpec,
-  PublishInput,
-  PublishItem,
-} from '@kronaut/core';
+import type { DestinationState, MediaRef, PostTypeSpec } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { type LockedPost, lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
-import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import { isOpen } from '../../../base/workspaces/open.ts';
 import {
   type DestinationJob,
@@ -18,13 +11,11 @@ import {
 } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { firstPullHours } from '../../../records/analytics/seed.ts';
 import { cancelClosed } from '../cancel.ts';
-import { currentInput, hasLateLimit, selectItems } from '../chain.ts';
-import { publishInput } from '../input.ts';
+import { currentItem, hasLateLimit, selectItems } from '../chain.ts';
 import type { PublishDeps } from '../task.ts';
 import { type DestinationRef, holdAfterRestore } from '../transition.ts';
-import { type ClaimAccount, checkAccess, checkContent, type Inputs } from './claim-checks.ts';
+import { checkAccess, checkContent, type Inputs } from './claim-checks.ts';
 import { resetItems } from './claim-items.ts';
-import { renderedTexts } from './render.ts';
 
 const CLAIMABLE = ['scheduled', 'retry_wait'] as const;
 const BUSY_RETRY_MIN_MS = 15_000;
@@ -35,20 +26,16 @@ export interface Claimed {
   readonly postId: string;
   readonly postVersion: number;
   readonly socialAccountId: string;
-  readonly providerAppId: string;
-  readonly credential: { readonly id: string; readonly version: number };
   readonly attemptId: string;
-  readonly attemptNo: number;
   readonly attemptCount: number;
+  readonly counted: boolean;
   readonly deadlineAt: Temporal.Instant | null;
   readonly afterRefresh: boolean;
-  readonly entry: ProviderEntry;
   readonly firstPullHours: number | null;
   readonly postType: PostTypeSpec;
   readonly position: number;
-  readonly role: ItemRole;
-  readonly items: readonly PublishItem[];
-  readonly input: PublishInput<unknown, unknown>;
+  readonly media: readonly MediaRef[];
+  readonly consent: unknown;
 }
 
 export type ClaimResult =
@@ -81,7 +68,6 @@ function selectClaimable(trx: TenantDb, job: DestinationJob) {
       'scheduled_at',
       'preflight_acked_codes',
       'attempt_count',
-      'provider_state',
       'restore_held',
       sql<boolean>`run_at <= now()`.as('due'),
       sql<boolean>`deadline_at < now()`.as('late'),
@@ -173,7 +159,7 @@ async function insertAttempt(
   attemptId: string,
   counted: boolean,
   position: number,
-): Promise<number> {
+): Promise<void> {
   const { deps, trx, job } = scope;
   const last = await trx
     .selectFrom('publish_attempts')
@@ -181,14 +167,13 @@ async function insertAttempt(
     .where('workspace_id', '=', job.workspaceId)
     .where('destination_id', '=', job.id)
     .executeTakeFirst();
-  const attemptNo = (last?.n ?? 0) + 1;
   await trx
     .insertInto('publish_attempts')
     .values({
       workspace_id: job.workspaceId,
       id: attemptId,
       destination_id: job.id,
-      attempt_no: attemptNo,
+      attempt_no: (last?.n ?? 0) + 1,
       kind: 'publish',
       worker_id: deps.workerId,
       post_version: scope.postVersion,
@@ -196,36 +181,21 @@ async function insertAttempt(
       item_position: position,
     })
     .execute();
-  return attemptNo;
 }
 
-async function claimAttempt(
-  scope: ClaimScope,
-  account: ClaimAccount,
-  inputs: Inputs,
-): Promise<ClaimResult> {
-  const { job, post, dest } = scope;
-  const { entry, prepared, resolved } = inputs;
-  const { items, postType } = prepared;
+async function claimAttempt(scope: ClaimScope, inputs: Inputs): Promise<ClaimResult> {
+  const { trx, job, post, dest } = scope;
+  const { entry, checked, resolved, consent } = inputs;
+  const { items, postType } = checked;
   const counted = !(dest.state === 'retry_wait' && dest.state_reason === 'provider_processing');
   const attemptId = randomUUID();
   const cas = await casClaim(scope, attemptId, counted);
   if (cas === undefined) return NOOP;
-  await resetItems(scope.trx, job, {
-    items,
-    frozen: resolved.items,
-    postType,
-    render: () =>
-      renderedTexts(scope.trx, job, {
-        resolved,
-        entry,
-        publishType: dest.publish_type,
-        capabilities: account.capabilities,
-      }),
-  });
-  const current = currentInput(await selectItems(scope.trx, job), items);
-  if (current === undefined) throw new Error('a claimed destination has no item left to send');
-  const attemptNo = await insertAttempt(scope, attemptId, counted, current.item.position);
+  await resetItems(trx, job, { items, frozen: resolved.items, postType });
+  const position = currentItem(await selectItems(trx, job))?.position;
+  const item = items.find((one) => one.position === position);
+  if (item === undefined) throw new Error('a claimed destination has no item left to send');
+  await insertAttempt(scope, attemptId, counted, item.position);
 
   return {
     kind: 'claimed',
@@ -233,30 +203,17 @@ async function claimAttempt(
       job,
       postId: post.id,
       postVersion: scope.postVersion,
-      socialAccountId: account.id,
-      providerAppId: account.provider_app_id,
-      credential: prepared.credential,
+      socialAccountId: dest.social_account_id,
       attemptId,
-      attemptNo,
       attemptCount: cas.attempt_count,
+      counted,
       deadlineAt: scope.lateLimit ? instant(scope.deadlineAt) : null,
       afterRefresh: dest.state === 'retry_wait' && dest.state_reason === 'auth_refreshed',
-      entry,
       firstPullHours: firstPullHours(entry.manifest, dest.publish_type),
       postType,
-      position: current.item.position,
-      role: current.item.role,
-      items: [current.item],
-      input: publishInput({
-        destinationId: job.id,
-        attemptNo,
-        publishType: dest.publish_type,
-        account,
-        ready: prepared,
-        current,
-        state: dest.provider_state,
-        consent: inputs.consent,
-      }),
+      position: item.position,
+      media: item.media,
+      consent,
     },
   };
 }
@@ -297,7 +254,7 @@ async function claimIn(
   const inputs = await checkContent(scope, access.account);
   if (inputs.kind === 'closed') return await settleClosed(trx, job, post.id);
   if (inputs.kind !== 'inputs') return inputs;
-  return await claimAttempt(scope, access.account, inputs);
+  return await claimAttempt(scope, inputs);
 }
 
 export async function claim(deps: PublishDeps, job: DestinationJob): Promise<ClaimResult> {

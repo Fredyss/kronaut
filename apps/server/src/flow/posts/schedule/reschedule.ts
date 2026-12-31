@@ -1,5 +1,6 @@
 import { defineRoute } from '@kronaut/contract';
 import type { Principal } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import {
   checkVersion,
@@ -12,10 +13,12 @@ import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { InstantFields, PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { refuseHeld } from '../draft/progress.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { authorizeSchedule } from './permission.ts';
+import { type KeptResend, RESEND_RULE, ResendField, refuseKeyAcknowledgement } from './resend.ts';
 import {
   CONSENT_RULE,
   ConsentField,
@@ -35,11 +38,11 @@ const postRescheduleRoute = defineRoute({
   auth: ['session', 'grant'],
   action: 'posts:schedule',
   params: PostParams,
-  body: z.object({ ...ScheduleCommon, ...ConsentField, ...InstantFields }),
+  body: z.object({ ...ScheduleCommon, ...ConsentField, ...ResendField, ...InstantFields }),
   response: PostSchema,
   idempotency: true,
   summary: 'Reschedule a post',
-  description: `Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. ${CONSENT_RULE}`,
+  description: `Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused, and so is one that may have gone out before a restore (409 destination_live): send it again or cancel it. ${CONSENT_RULE} ${RESEND_RULE} Moving only the time keeps the acknowledgement a person gave. For a key or agent, moving a post that another key's standing approval covers is 403 forbidden while a destination may already be live.`,
   tags: ['posts'],
 });
 
@@ -79,6 +82,27 @@ function keptBindings(rows: readonly LockedDestination[]): ReadonlyMap<string, s
   );
 }
 
+async function selectKeptResends(
+  trx: TenantDb,
+  workspaceId: string,
+  postId: string,
+): Promise<ReadonlyMap<string, KeptResend>> {
+  const rows = await trx
+    .selectFrom('post_destinations')
+    .select(['id', 'resend_send_id', 'content_hash'])
+    .where('workspace_id', '=', workspaceId)
+    .where('post_id', '=', postId)
+    .where('state', '=', 'scheduled')
+    .where('resend_send_id', 'is not', null)
+    .execute();
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      { sendId: row.resend_send_id as string, contentHash: row.content_hash as Buffer },
+    ]),
+  );
+}
+
 export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
   return [
     bindRoute(postRescheduleRoute, async ({ params, body }, ctx) => {
@@ -89,6 +113,7 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
         const units = await postUnits(trx, workspaceId, locked);
         authorizeUnschedule(ctx, workspaceId, postId, units);
         const permission = await authorizeSchedule(trx, ctx, { workspaceId, locked, units });
+        refuseKeyAcknowledgement(ctx.principal, body.acknowledgeDuplicate);
         checkVersion(locked, body.expectedVersion);
         const locks = await lockDestinations(trx, workspaceId, postId);
         checkReschedulable(locks);
@@ -98,12 +123,14 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
           locks.filter((row) => row.state === 'scheduled').map((row) => row.id),
         );
         const lost = lostCover(ctx.principal, locks);
+        await refuseKeyInDoubt(trx, workspaceId, ctx.principal, lost);
         const by = await requestEnder(trx, workspaceId, ctx);
         await endCoverLocked(trx, { by, workspaceId, postId, rows: lost });
         const rows = locks.filter((row) => !lost.includes(row));
         if (!rows.some((row) => row.state === 'scheduled')) {
           return await readPost(trx, workspaceId, postId, ctx.principal);
         }
+        const keptResends = await selectKeptResends(trx, workspaceId, postId);
         const moved = await unscheduleLocked(trx, workspaceId, postId, rows);
         const drafts = await destinationRows(trx, workspaceId, postId).execute();
         const run: ScheduleRun = {
@@ -118,6 +145,7 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
           body: { ...body, mode: 'instant' },
           only: moved,
           kept: keptBindings(rows),
+          keptResends,
         };
         await scheduleLocked(trx, run, drafts);
         return await readPost(trx, workspaceId, postId, ctx.principal);

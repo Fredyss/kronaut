@@ -229,7 +229,7 @@ describe('the structure rules', () => {
     const imports: ImportGraph = new Map([
       [server('start.ts'), [vault, store]],
       [server('actors/cli/context.ts'), [vault, store]],
-      [server('steps/publish/input.ts'), [store]],
+      [server('broker/publish/begin.ts'), [store]],
       [server('infrastructure/credentials/credential-seal.ts'), [vault]],
       [server('posts/list.ts'), [store]],
       [server('access/channels/connect.ts'), [vault, store]],

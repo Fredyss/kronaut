@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { EgressRequest, EgressResponse, HttpClient } from '@kronaut/egress';
 import { manifests } from '@kronaut/providers/manifests';
@@ -9,11 +8,11 @@ import { createProviderRegistry } from '../../base/providers/providers.ts';
 import type { PublishDeps } from './task.ts';
 import { runPublish } from './task.ts';
 import {
-  deps as fakeDeps,
   fixture,
   owner,
   SYSTEM,
   seed,
+  sends,
   startHarness,
   stopHarness,
   updateDestination,
@@ -86,18 +85,7 @@ const statusUrl = (id: string) =>
   `${GRAPH}/${id}?fields=status%2Cerror_message&access_token=${TOKEN}`;
 const permalinkUrl = `${GRAPH}/${POST_ID}?fields=permalink&access_token=${TOKEN}`;
 
-function image() {
-  return {
-    assetId: randomUUID(),
-    sha256: 'c'.repeat(64),
-    kind: 'image',
-    mime: 'image/png',
-    bytes: 4,
-    altText: null,
-    aiGenerated: false,
-    transform: null,
-  };
-}
+const BYTES = new Uint8Array([1, 2, 3, 4]);
 
 async function seedThreads(text: string, images = 0): Promise<Seeded> {
   const accountId = await fixture.connectAccount(appId, {
@@ -109,7 +97,7 @@ async function seedThreads(text: string, images = 0): Promise<Seeded> {
       scopes: ['threads_basic', 'threads_content_publish'],
     },
   });
-  const media = Array.from({ length: images }, image);
+  const media = await Promise.all(Array.from({ length: images }, () => fixture.storeImage(BYTES)));
   return await seed({ text, provider: 'threads', accountId, media });
 }
 
@@ -117,7 +105,7 @@ function destination(seeded: Seeded) {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('post_destinations')
-      .select(['state', 'state_reason', 'resolution', 'remote_id', 'remote_url', 'provider_state'])
+      .select(['state', 'state_reason', 'resolution', 'remote_id', 'remote_url'])
       .where('id', '=', seeded.destinationId)
       .executeTakeFirstOrThrow(),
   );
@@ -136,14 +124,9 @@ function forms(): Record<string, string>[] {
 beforeAll(async () => {
   test = await startTestDatabase();
   await startHarness(test, 'ws-threads');
-  deps = {
-    ...fakeDeps,
+  deps = fixture.publishWith({
     providers: createProviderRegistry(manifests, runtimes, () => http),
-    media: {
-      signedUrl: async (_workspace, mediaId) => `https://media.example.test/${mediaId}?sig=x`,
-      read: () => Promise.reject(new Error('threads fetches signed URLs')),
-    },
-  };
+  });
   appId = await fixture.createApp('1122334455667788', 'threads');
 });
 
@@ -165,8 +148,10 @@ describe('threads publishing end to end', () => {
     expect(await destination(seeded)).toMatchObject({
       state: 'retry_wait',
       state_reason: 'provider_processing',
-      provider_state: { container: '17890000000000001' },
     });
+    expect(await sends(seeded)).toMatchObject([
+      { provider_state: { container: '17890000000000001' } },
+    ]);
 
     await due(seeded);
     reply('GET', statusUrl('17890000000000001'), { json: { status: 'FINISHED' } });

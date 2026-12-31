@@ -5,7 +5,7 @@ import { lockPost } from '../../access/post-access/lock.ts';
 import { bumpPost, lockDestinations } from '../../access/post-access/locks.ts';
 import { lockToChange } from '../../base/workspaces/open.ts';
 import { cancelLocked, requestStop } from '../../steps/publish/cancel.ts';
-import { onlyPersonCancels } from '../../steps/publish/maybe-live.ts';
+import { heldByRestore } from '../../steps/publish/maybe-live.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const BATCH = 50;
@@ -34,7 +34,8 @@ async function postsToStop(trx: TenantDb, workspaceId: string): Promise<string[]
 async function stopPost(trx: TenantDb, workspaceId: string, postId: string): Promise<void> {
   if ((await lockPost(trx, workspaceId, postId)) === undefined) return;
   const locked = await lockDestinations(trx, workspaceId, postId);
-  const held = await onlyPersonCancels(trx, workspaceId, null, locked);
+  if (locked.length === 0) return;
+  const held = await heldByRestore(trx, workspaceId, locked);
   const rows = locked.filter((row) => !held.has(row.id));
   const waiting = rows.filter((row) => WAITING.has(row.state));
   const sending = rows.filter(

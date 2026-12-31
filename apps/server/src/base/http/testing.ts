@@ -21,6 +21,7 @@ import { SESSION_COOKIE } from '../../identity/auth/session.ts';
 import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import type { CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
 import { brokerHandlers } from '../../start-broker.ts';
+import { testFiles } from '../../testing/broker.ts';
 import { type BrokerClient, createBrokerClient, inProcess } from '../broker/client.ts';
 import { createDispatch } from '../broker/dispatch.ts';
 import { createProviderRegistry, type ProviderRegistry } from '../providers/providers.ts';
@@ -129,6 +130,7 @@ export function createTestInstance({
               now: brokerClock,
               webhookHttp,
               shortenerHttp,
+              files: testFiles({ store }),
             }),
         logger,
       ),

@@ -25,6 +25,7 @@ import {
   TZ,
   workspaceId,
 } from '../../flow/posts/testing.ts';
+import { insertSend } from '../../records/sends/testing.ts';
 import {
   addMember,
   decided,
@@ -391,6 +392,12 @@ describe('a revoke while a part waits', () => {
     );
   }
 
+  function inDoubt(target: InState) {
+    return owner.withActor(SYSTEM, (trx) =>
+      insertSend(trx, target.destinationId, { position: 1, state: 'open' }),
+    );
+  }
+
   it.each(['standing approval', 'key'])('stops it at once when the %s is revoked', async (what) => {
     const { target, revoke } = await covered();
     await revoke(what);
@@ -464,12 +471,7 @@ describe('a revoke while a part waits', () => {
     const { target, revoke } = await covered();
     await settle(target, `state_reason = 'rate_limited'`);
     await sending(target);
-    await owner.withActor(SYSTEM, (trx) =>
-      sql`insert into publish_attempts (workspace_id, destination_id, attempt_no, kind, worker_id,
-            post_version, item_position, public_send_at, outcome, finished_at)
-          values (${workspaceId}, ${target.destinationId}, 98, 'publish', 'test',
-            1, 1, now(), 'interrupted', now())`.execute(trx),
-    );
+    await inDoubt(target);
     await revoke('key');
     expect(await partsOf(target)).toEqual(['confirmed', 'sending']);
   });
@@ -488,6 +490,7 @@ describe('a revoke while a part waits', () => {
     const { target, revoke } = await covered();
     await settle(target, `state_reason = 'transient_error'`);
     await sending(target);
+    await inDoubt(target);
     await revoke('key');
     expect(await partsOf(target)).toEqual(['confirmed', 'sending']);
     const { version } = await destination(target.post);
