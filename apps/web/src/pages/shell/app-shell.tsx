@@ -9,6 +9,7 @@ import { isUnauthenticated } from '../../base/api/errors.ts';
 import { withinLimit } from '../../base/api/lost-answer.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { forgetChanges } from '../../base/api/session-change.ts';
+import { isOfThisSession } from '../../base/api/session-watch.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
 import { startHold, useHeld } from '../../base/ui/use-stay.ts';
@@ -40,13 +41,16 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
     // Offline it fails at once, and doesn't sign the person out later.
     networkMode: 'always',
     // No sign-in change starts now: its answer would find nobody.
-    onMutate: () => startHold('leaving'),
+    onMutate: () => ({
+      letGo: startHold('leaving'),
+      itself: queryClient.getMutationCache().findAll({ mutationKey: LOGOUT }).at(-1),
+    }),
     mutationFn: () => withinLimit(authLogout({ client }), LOGOUT_LIMIT_MS),
-    onSettled: (_answer, _error, _values, letGo) => letGo?.(),
+    onSettled: (_answer, _error, _values, started) => started?.letGo(),
     onSuccess: leave,
-    onError: async (error) => {
+    onError: async (error, _values, started) => {
       // The session ended another way meanwhile, so this says nothing about whoever has signed in since.
-      if (queryClient.isMutating({ mutationKey: LOGOUT }) === 0) return;
+      if (!isOfThisSession(queryClient, started?.itself)) return;
       if (isUnauthenticated(error)) await leave();
       else toast(m.error_logout_failed(), 'destructive');
     },

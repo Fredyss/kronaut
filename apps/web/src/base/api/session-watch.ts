@@ -1,4 +1,4 @@
-import { hashKey, type Mutation, type QueryClient } from '@tanstack/react-query';
+import { hashKey, type QueryClient } from '@tanstack/react-query';
 import { ME_KEY } from './me.ts';
 import { sessionWorks, settlesAt } from './session-change.ts';
 
@@ -20,10 +20,7 @@ export function watchSession(queryClient: QueryClient, askAgain: () => void): vo
 }
 
 // Signing out and signing in empty the cache, so a request that isn't in it says nothing about this session.
-export function isOfThisSession(
-  queryClient: QueryClient,
-  mutation: Mutation<unknown, unknown, unknown, unknown>,
-): boolean {
+export function isOfThisSession(queryClient: QueryClient, mutation: object | undefined): boolean {
   const known: readonly unknown[] = queryClient.getMutationCache().getAll();
   return known.includes(mutation);
 }

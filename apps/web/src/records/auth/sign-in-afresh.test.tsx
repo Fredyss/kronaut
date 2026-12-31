@@ -21,9 +21,10 @@ const refused = (status: number, code: string) =>
   Response.json({ error: { code, message: '' } }, { status });
 
 // Ada is signed in. The first question about the account after signing out gets no answer until the test gives one.
-function open(path: string, signingOut?: Promise<Response>) {
+function open(path: string, ...slowSignOuts: readonly Promise<Response>[]) {
   let account: object | null = person('usr_1', 'Ada');
   const signOut = Promise.withResolvers<void>();
+  let signOuts = 0;
   const late: ((response: Response) => void)[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -31,7 +32,8 @@ function open(path: string, signingOut?: Promise<Response>) {
       const { pathname } = new URL((input as Request).url);
       if (pathname === '/v1/auth/logout') {
         signOut.resolve();
-        if (signingOut !== undefined) return signingOut;
+        const slow = slowSignOuts[signOuts++];
+        if (slow !== undefined) return slow;
         account = null;
         return new Response(null, { status: 204 });
       }
@@ -69,8 +71,7 @@ warmUp(async () => {
 
 it('does not wait for what the page before asked after signing out', async () => {
   const { history, late } = open('/settings/account');
-  fireEvent.click(await screen.findByRole('button', { name: 'Ada' }, COLD));
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  await signOutAs('Ada');
   await screen.findByLabelText('Email', {}, COLD);
   await waitFor(() => expect(late).toHaveLength(1));
   await signInAsBob();
@@ -80,6 +81,13 @@ it('does not wait for what the page before asked after signing out', async () =>
   expect(history.location.pathname).toBe('/');
 });
 
+async function signOutAs(name: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name }, COLD));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+}
+
+const FAILED = "Signing out didn't work. Try again.";
+
 describe('a sign-out that fails after somebody else has signed in', () => {
   it.each([
     ['refused', () => refused(401, 'unauthenticated')],
@@ -87,8 +95,7 @@ describe('a sign-out that fails after somebody else has signed in', () => {
   ])('leaves them alone: %s', async (_how, failure) => {
     const signingOut = Promise.withResolvers<Response>();
     const { history, queryClient, isSigningOut } = open('/settings/account', signingOut.promise);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ada' }, COLD));
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await signOutAs('Ada');
     await isSigningOut;
     // What the refusal of another request does.
     await act(async () => {
@@ -102,7 +109,31 @@ describe('a sign-out that fails after somebody else has signed in', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
     expect(history.location.pathname).toBe('/');
     expect(screen.getByRole('button', { name: 'Bob' })).toBeDefined();
-    expect(screen.queryByText("Signing out didn't work. Try again.")).toBeNull();
+    expect(screen.queryByText(FAILED)).toBeNull();
+  });
+
+  it('leaves their own sign-out alone too', async () => {
+    const [first, second] = [Promise.withResolvers<Response>(), Promise.withResolvers<Response>()];
+    const { history, queryClient, isSigningOut } = open(
+      '/settings/account',
+      first.promise,
+      second.promise,
+    );
+    await signOutAs('Ada');
+    await isSigningOut;
+    await act(async () => {
+      queryClient.clear();
+      history.push('/login?reason=expired');
+    });
+    await signInAsBob();
+    await signOutAs('Bob');
+    await act(async () => first.resolve(refused(401, 'unauthenticated')));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(history.location.pathname).toBe('/');
+    expect(screen.queryByText(FAILED)).toBeNull();
+    await act(async () => second.resolve(refused(500, 'internal')));
+    expect(await screen.findByText(FAILED)).toBeDefined();
+    expect(history.location.pathname).toBe('/');
   });
 });
 
