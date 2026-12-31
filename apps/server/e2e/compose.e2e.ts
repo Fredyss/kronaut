@@ -270,3 +270,19 @@ test('schedules a long default after customizing Bluesky with short text', async
   await submit.click();
   await expect(page).toHaveURL(/\/posts\/[^/]+$/);
 });
+
+test('keeps the publish time readable beside the TikTok note on a tablet', async ({ page }) => {
+  await page.route('**/v1/workspaces/*/channels', async (route) => {
+    const response = await route.fetch();
+    const { items } = (await response.json()) as { items: readonly object[] };
+    const tiktok = { ...items[0], id: 'tiktok', provider: 'tiktok', needsConsent: true };
+    await route.fulfill({ response, json: { items: [{ ...tiktok, displayName: 'Bakery' }] } });
+  });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto(appUrl('/compose'));
+  await page.getByRole('checkbox', { name: 'Bakery' }).check();
+  await page.getByRole('radio', { name: en.compose_schedule({}) }).check();
+  await expect(page.getByText(composeEn.compose_consent_first({}))).toBeInViewport({ ratio: 1 });
+  for (const label of [en.compose_date({}), en.compose_time({})])
+    await expect(page.getByLabel(label, { exact: true })).toBeInViewport({ ratio: 1 });
+});
