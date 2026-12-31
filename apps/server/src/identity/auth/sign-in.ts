@@ -199,8 +199,9 @@ function bindLoginCode(deps: AuthDeps) {
     if (verified === null) throw codeRefusal({ kind: 'stale' });
     const { userId, binding } = verified;
     const { method: kind, code } = body;
+    const of = { userId, line: userId };
     const typed: TypedCode =
-      kind === 'totp' ? { kind, checked: await checkCode(deps, userId, code) } : { kind, code };
+      kind === 'totp' ? { kind, checked: await checkCode(deps, of, code) } : { kind, code };
     const result = await deps.db.withActor(
       { kind: 'user', id: userId },
       async (trx): Promise<CodeResult> => {

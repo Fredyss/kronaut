@@ -16,6 +16,7 @@ import { SetupProof } from '../proof-body.ts';
 import { actorOf, lockForSession } from '../reauth.ts';
 import { setRenewedCookie } from '../renew-session.ts';
 import type { AuthDeps } from '../routes.ts';
+import { askInLine } from './checked-code.ts';
 import { CODE_MAX_LENGTH } from './codes.ts';
 import { type Added, settleAdded } from './factor-change.ts';
 import { storeApp } from './factor-store.ts';
@@ -77,7 +78,8 @@ async function confirm(
   const pending = readAt(arrived.now);
   if (pending === null) return { kind: 'setup_expired' };
   const { seedId } = pending;
-  const { step } = await askBroker(deps.broker, 'totp.check', { userId, seedId, code });
+  const ask = () => askBroker(deps.broker, 'totp.check', { userId, seedId, code });
+  const { step } = await askInLine(sessionId, ask);
   return await deps.db.withActor(actorOf(session), async (trx) => {
     const account = await lockForSession(trx, deps, session);
     const ctx = underLock(deps, arrived);
@@ -101,10 +103,12 @@ function bindStart(deps: AuthDeps) {
   return bindRoute(startRoute, async ({ body }, arrived) => {
     const session = requireSession(arrived);
     const { userId, sessionId } = session;
+    const prepare = () =>
+      askInLine(sessionId, () => askBroker(deps.broker, 'totp.start', { userId }));
     const started = await startOnGround(
       deps,
       arrived,
-      { session, body, prepare: () => askBroker(deps.broker, 'totp.start', { userId }) },
+      { session, body, prepare },
       async (trx, { now }, { account, ground, prepared: { seedId, secret } }) => {
         const user = await readUser(trx, userId);
         const of = { account, sessionId };

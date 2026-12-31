@@ -125,6 +125,25 @@ describe('a refusal that counts as no failure (AUTH-06)', () => {
     expect((await post(rig, 'totp/start', {}, who.cookie)).status).toBe(422);
     expect(await seedsOf(who.id)).toEqual(before);
   });
+
+  it('makes no secret for a request that finds the line full', async () => {
+    const who = await person();
+    const before = (await seedsOf(who.id)).length;
+    const wrong = () => post(rig, 'totp/start', { password: WRONG }, who.cookie);
+    const answers = await Promise.all(Array.from({ length: 20 }, wrong));
+    const turnedAway = answers.filter(({ status }) => status === 429).length;
+    expect(turnedAway).toBeGreaterThan(0);
+    const made = (await seedsOf(who.id)).length - before;
+    expect(made).toBeLessThanOrEqual(answers.length - turnedAway);
+  });
+
+  it('asks the broker one thing at a time for one session', async () => {
+    const who = await withRight(rig, `behind-${++people}`);
+    const start = () => post(rig, 'totp/start', {}, who.cookie);
+    const statuses = (await Promise.all(Array.from({ length: 20 }, start))).map((r) => r.status);
+    expect(new Set(statuses)).toEqual(new Set([200, 429]));
+    expect(await seedsOf(who.id)).toHaveLength(statuses.filter((status) => status === 200).length);
+  });
 });
 
 function switchedOn(who: Coded, on: boolean) {
@@ -142,18 +161,33 @@ describe('an app that changes between the check of a code and the lock (AUTH-06)
     await rig.rows(sql`update users set totp_seed_id = ${seed?.id} where id = ${who.id}`);
   };
 
-  it('makes the code count for nothing in an open session, whatever the password', async () => {
-    const who = await person();
-    const body = (password: string) => ({ password, code: codeFor(rig, who.secret) });
-    const { events, counts } = await stateOf(who.id);
-    for (const password of [WRONG, PASSWORD]) {
-      rig.broker.onceChecked(() => swapped(who));
-      const response = await post(rig, 'reauthenticate', body(password), who.cookie);
-      expect(response.status).toBe(409);
-    }
-    expect(await stateOf(who.id)).toMatchObject({ events, counts });
-    expect((await post(rig, 'reauthenticate', body(PASSWORD), who.cookie)).status).toBe(200);
-  });
+  const removed = (who: Coded) =>
+    rig.rows(sql`update users set totp_seed_id = null where id = ${who.id}`);
+
+  it.each([
+    ['replaced', swapped],
+    ['switched off', (who: Coded) => switchedOn(who, false)],
+    ['removed', removed],
+  ])(
+    'counts nothing in an open session, whatever the password, when it is %s',
+    async (_, change) => {
+      const who = await person();
+      const [seed] = await seedsOf(who.id);
+      const body = (password: string) => ({ password, code: codeFor(rig, who.secret) });
+      const { events, sessions } = await stateOf(who.id);
+      const back = () =>
+        rig.rows(sql`update users set totp_seed_id = ${seed?.id}, totp_off_at = null,
+                                    totp_failures = 0 where id = ${who.id}`);
+      for (const password of [WRONG, PASSWORD]) {
+        rig.broker.onceChecked(() => change(who));
+        const response = await post(rig, 'reauthenticate', body(password), who.cookie);
+        expect(response.status).toBe(409);
+        await back();
+      }
+      expect(await stateOf(who.id)).toMatchObject({ events, sessions });
+      expect((await post(rig, 'reauthenticate', body(PASSWORD), who.cookie)).status).toBe(200);
+    },
+  );
 
   it('makes a sign-in start again', async () => {
     const who = await person();

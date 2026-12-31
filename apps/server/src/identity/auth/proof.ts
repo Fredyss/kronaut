@@ -8,23 +8,19 @@ import { verifyPassword } from './password.ts';
 import type { AuthDeps } from './routes.ts';
 import type { LockedAccount } from './second-factor/account.ts';
 import { clearWrongCodes, countWrongCode } from './second-factor/attempts.ts';
-import { appChanged, type CheckedCode, checkCode } from './second-factor/checked-code.ts';
+import {
+  appChanged,
+  type CheckedCode,
+  checkCode,
+  WAITING_LINE,
+} from './second-factor/checked-code.ts';
 import { useCode } from './second-factor/codes.ts';
 import { PASSKEY_REFUSED, proofError } from './second-factor/proof-error.ts';
 
 const WRONG_PASSWORD = 'The password is incorrect.';
 const WRONG_PASSWORD_OR_CODE = 'The password or the code is incorrect.';
 
-const MAX_WAITING_PER_PERSON = 4;
-const RETRY_AFTER_SECONDS = 5;
-
-export const oneProofAtATime = createWaitingLines({
-  maxWaiting: MAX_WAITING_PER_PERSON,
-  refusal: () =>
-    new HttpError('rate_limited', 'Too many requests. Try again later.', {
-      retryAfterSeconds: RETRY_AFTER_SECONDS,
-    }),
-});
+export const oneProofAtATime = createWaitingLines(WAITING_LINE);
 
 interface TypedProof {
   readonly kind: 'typed';
@@ -61,7 +57,8 @@ export async function readProof(
   { password = '', code, passkey }: SentProof,
 ): Promise<Proof> {
   if (passkey === undefined) {
-    const checked = hasCode(code) ? await checkCode(deps, session.userId, code) : null;
+    const of = { userId: session.userId, line: session.sessionId };
+    const checked = hasCode(code) ? await checkCode(deps, of, code) : null;
     return { kind: 'typed', password, code, checked };
   }
   const checked = await checkPasskey(deps, ctx, session, passkey);

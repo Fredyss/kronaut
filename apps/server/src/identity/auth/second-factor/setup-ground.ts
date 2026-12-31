@@ -59,7 +59,8 @@ interface Wanted<P> {
   readonly body: SentProof;
   // Throws when there is no room for another. Asked before the line of proofs, and again under the lock.
   readonly mayStart?: (factors: Factors) => void;
-  // What can't wait for the lock. When it throws, no proof is used up and nothing is counted.
+  // What can't wait for the lock. When it throws, no proof is used up and nothing is counted. It runs in the line of
+  // proofs, so a request that is turned away there costs nothing.
   readonly prepare: () => Promise<P>;
 }
 
@@ -78,9 +79,9 @@ export async function startOnGround<P, T>(
     await groundByRight(trx, arrived, factors, { session, proof: judged });
     return judged;
   });
-  const prepared = await prepare();
-  const run = () =>
-    deps.db.withActor(
+  const run = async () => {
+    const prepared = await prepare();
+    return await deps.db.withActor(
       actorOf(session),
       async (trx): Promise<{ readonly refusal: Refusal } | { readonly begun: T }> => {
         const account = await lockForSession(trx, deps, session);
@@ -93,6 +94,7 @@ export async function startOnGround<P, T>(
         return { begun: await begin(trx, ctx, { account, ground: right ?? 'proof', prepared }) };
       },
     );
+  };
   const result = await (isGiven(proof) ? oneProofAtATime(session.userId, run) : run());
   if ('refusal' in result) throw proofError(result.refusal);
   return result.begun;
