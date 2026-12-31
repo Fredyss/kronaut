@@ -71,6 +71,8 @@ export function nextRun(now: Temporal.Instant, daily: DailyTime): Temporal.Insta
 
 export function describeError(error: unknown): string {
   if (!(error instanceof Error)) return 'unknown error';
+  // An error of Postgres has a code that says nothing without a table, such as 57P03.
+  if ('severity' in error) return error.message;
   const { code } = error as Error & { code?: unknown };
   return typeof code === 'string' && code !== '' ? code : error.message;
 }

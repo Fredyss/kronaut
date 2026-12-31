@@ -177,7 +177,7 @@ export async function writeListedArchive(
     logDone(deps, exported);
     return exported;
   } catch (error) {
-    await staging.undo(options.beforeNaming).catch(() => undefined);
+    await staging.undo(join(backupDir, name), options.beforeNaming).catch(() => undefined);
     throw error;
   } finally {
     await staging.discard();

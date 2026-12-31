@@ -78,10 +78,18 @@ export function createDatabase(options: DatabaseOptions): Database {
   if (options.applicationName !== undefined) config.application_name = options.applicationName;
 
   const pool = new pg.Pool(config);
-  pool.on('error', options.onPoolError ?? ((err) => process.emitWarning(err)));
-  // The pool listens only to idle clients. One lost between two queries of a transaction would end the process, while
-  // its next query fails anyway.
-  pool.on('connect', (client) => client.on('error', () => undefined));
+  const onLost = options.onPoolError ?? ((err: Error) => process.emitWarning(err));
+  pool.on('error', onLost);
+  // The pool listens only to idle clients. One lost between two queries of a transaction would end the process. Its next
+  // query fails anyway, but without the reason, which is reported here.
+  const inUse = new WeakSet<pg.PoolClient>();
+  pool.on('acquire', (client) => inUse.add(client));
+  pool.on('release', (_error, client) => inUse.delete(client));
+  pool.on('connect', (client) =>
+    client.on('error', (error) => {
+      if (inUse.delete(client)) onLost(error);
+    }),
+  );
 
   const db = new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
 

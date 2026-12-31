@@ -1,10 +1,11 @@
 import type { FileHandle } from 'node:fs/promises';
-import { link, lstat, mkdtemp, open } from 'node:fs/promises';
+import { lstat, mkdtemp, open } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { Encrypter } from 'age-encryption';
 import type { Logger } from 'pino';
 import tar from 'tar-stream';
 import { CommandError } from '../errors.ts';
+import { isErrno, linkFile } from './disk-names.ts';
 import { tryRemove } from './removal.ts';
 import { sealInto } from './seal.ts';
 
@@ -24,10 +25,6 @@ export type AddEntry = (
 export interface OpenArchive {
   readonly handle: FileHandle;
   readonly workDir: string;
-}
-
-export function isErrno(error: unknown, code: string): boolean {
-  return error instanceof Error && (error as NodeJS.ErrnoException).code === code;
 }
 
 async function refuseExisting(path: string): Promise<void> {
@@ -128,12 +125,6 @@ export async function writeSealedTar<T>(
   return filled.value;
 }
 
-// A network disk can report a failure for a link that is there, when it loses the answer and asks again.
-async function isSameFile(one: string, other: string): Promise<boolean> {
-  const [a, b] = await Promise.all([one, other].map((path) => lstat(path).catch(() => null)));
-  return a != null && b != null && a.ino === b.ino && a.dev === b.dev;
-}
-
 // The archive gets its name only once `write` has finished, so a named archive is always a whole one.
 export async function createArchiveFile<T>(
   out: string,
@@ -151,9 +142,8 @@ export async function createArchiveFile<T>(
     workDir = await mkdtemp(join(dirname(target), '.kronaut-export-'));
     const result = await write({ handle, workDir });
     try {
-      await link(partial, target);
+      await linkFile(partial, target);
     } catch (error) {
-      if (await isSameFile(partial, target)) return { path: target, result };
       if (isErrno(error, 'EEXIST')) throw new CommandError((m) => m.output_exists({}));
       throw error;
     }

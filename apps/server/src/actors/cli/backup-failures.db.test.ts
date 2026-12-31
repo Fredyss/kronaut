@@ -80,7 +80,7 @@ async function restore(archive: string, change: (dbname: string) => Partial<PgTo
 
 describe('a backup that fails', () => {
   it.each([
-    ['its connection', null, 'not queryable'],
+    ['its connection', null, 'terminating connection due to administrator command'],
     ['its connection and the room on the disk', 'ENOSPC', 'ENOSPC'],
   ])('leaves nothing when the dump loses %s', async (_what, thrown, message) => {
     const dump: PgTools['dump'] = async (...args) => {
@@ -157,7 +157,24 @@ describe('an import that fails', () => {
         await owner(`alter database ${dbname} with allow_connections false`);
       },
     }));
-    await expect(failing).rejects.toThrow('restored and quarantined, but it could not be read');
+    await expect(failing).rejects.toThrow(/could not be read.*not currently accepting connections/);
+  });
+
+  it('says why a copy broke after its check', async () => {
+    const archive = await runBackup(await deps(), dir);
+    const failing = restore(archive, () => ({
+      restore: async (...args) => {
+        await pg.restore(...args);
+        await rm(join(dir, 'media-copies'), { recursive: true });
+      },
+    }));
+    await expect(failing).rejects.toThrow('damaged or unreadable');
+    expect(logs).toContainEqual(expect.objectContaining({ key: KEY, error: 'ENOENT' }));
+  });
+
+  it('gives the reason when it cannot read the identity file', async () => {
+    await rm(join(dir, '../identity.txt'));
+    await expect(restore(join(dir, 'none.age'))).rejects.toThrow('identity file: ENOENT');
   });
 
   it('gives the reason when it cannot open the archive', async () => {

@@ -1,13 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { link, lstat, mkdir, mkdtemp, open, readdir, rename } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, readdir, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import type { MediaStore } from '@kronaut/media';
 import type { Decrypter, Encrypter } from 'age-encryption';
 import type { Logger } from 'pino';
-import { isErrno } from './archive-file.ts';
+import { isErrno, isGone, linkFile, moveFile } from './disk-names.ts';
 import { copyName, isCopyName, type MediaCopy } from './media-list.ts';
 import { tryRemove } from './removal.ts';
 import { describeError } from './schedule.ts';
@@ -84,7 +84,7 @@ export interface MediaListFile {
 export interface Staging {
   readonly dir: string;
   publish(list: MediaListFile, replaced: Replaced): Promise<void>;
-  undo(requireLock: () => Promise<void>): Promise<void>;
+  undo(archive: string, requireLock: () => Promise<void>): Promise<void>;
   discard(): Promise<void>;
 }
 
@@ -94,14 +94,15 @@ export async function stageCopies(backupDir: string, logger: Logger): Promise<St
   await mkdir(root, { recursive: true, mode: 0o700 });
   const dir = await mkdtemp(join(root, STAGING_PREFIX));
   const placed: string[] = [];
-  const place = async (name: string): Promise<void> => {
+  const place = async (name: string, isNew: boolean): Promise<void> => {
     await mkdir(shardDir(backupDir, name), { recursive: true, mode: 0o700 });
-    await rename(join(dir, `${name}${COPY_SUFFIX}`), copyPath(backupDir, name));
+    if (isNew) placed.push(copyPath(backupDir, name));
+    await moveFile(join(dir, `${name}${COPY_SUFFIX}`), copyPath(backupDir, name));
   };
   // The next run reads the copy that stays and tries again, so it must not cost the backup of the database.
   const replace = async (name: string, key: string, damaged: boolean): Promise<void> => {
     try {
-      await place(name);
+      await place(name, false);
       if (damaged) {
         logger.warn({ key }, 'a media copy was damaged or missing and has been made anew');
       }
@@ -114,7 +115,10 @@ export async function stageCopies(backupDir: string, logger: Logger): Promise<St
     // The list goes first: if the run is killed after this, the next one knows the copies by it. An archive without a
     // list would stop the clean-up, while a list without an archive goes with the next rotation.
     async publish(list, replaced) {
-      await link(list.from, list.to);
+      await linkFile(list.from, list.to).catch((error: unknown) => {
+        if (!isErrno(error, 'EEXIST')) placed.push(list.to);
+        throw error;
+      });
       placed.push(list.to);
       for (const file of await readdir(dir)) {
         const name = file.slice(0, -COPY_SUFFIX.length);
@@ -123,12 +127,13 @@ export async function stageCopies(backupDir: string, logger: Logger): Promise<St
           await replace(name, old.key, old.damaged);
           continue;
         }
-        await place(name);
-        placed.push(copyPath(backupDir, name));
+        await place(name, true);
       }
     },
-    // Without the lock another run may already count on these copies. It knows them by the list, which goes last.
-    async undo(requireLock) {
+    // A named archive needs all of this, also when the disk reported that naming it failed. And without the lock
+    // another run may already count on these copies. It knows them by the list, which goes last.
+    async undo(archive, requireLock) {
+      if (!(await isGone(archive))) return;
       for (const path of placed.reverse()) {
         await requireLock();
         await tryRemove(path, logger);
@@ -176,7 +181,14 @@ export async function copyMedia(
 }
 
 export async function hasCopy(backupDir: string, name: string): Promise<boolean> {
-  return (await lstat(copyPath(backupDir, name)).catch(() => null)) !== null;
+  try {
+    await lstat(copyPath(backupDir, name));
+    return true;
+  } catch (error) {
+    // Taking one for new that an older backup lists would let a failed run remove it.
+    if (isErrno(error, 'ENOENT') || isErrno(error, 'ENOTDIR')) return false;
+    throw error;
+  }
 }
 
 export async function isIntact(

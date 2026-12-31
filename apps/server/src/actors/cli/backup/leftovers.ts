@@ -1,9 +1,9 @@
-import { readdir, rm, stat } from 'node:fs/promises';
+import { open, readdir, rm, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { Logger } from 'pino';
-import type { Temporal } from 'temporal-polyfill';
+import { Temporal } from 'temporal-polyfill';
 import { unfinishedCopies } from './media-copies.ts';
-import { tryRemove } from './removal.ts';
+import { remove, tryRemove } from './removal.ts';
 import { isPartialArchive } from './rotation.ts';
 import { describeError } from './schedule.ts';
 
@@ -11,11 +11,11 @@ const WORK_DIR = /^\.kronaut-export-/;
 const WORK_DIR_MAX_AGE_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * WORK_DIR_MAX_AGE_MS;
 const PARTIAL_SUFFIX = '.partial';
+const CLOCK_FILE = '.kronaut-clock';
 
 type Fresh = (mtimeMs: number) => boolean;
 
 // A date more than a day ahead comes from a wrong clock and says nothing about a run that is on.
-
 const freshAt =
   (now: Temporal.Instant, maxAgeMs = WORK_DIR_MAX_AGE_MS): Fresh =>
   (mtimeMs) => {
@@ -50,7 +50,7 @@ async function exportWriting(
 async function removeIfStale(path: string, isFresh: Fresh, logger: Logger): Promise<void> {
   try {
     if (await hasChanged(path, isFresh)) return;
-    await rm(path, { recursive: true, force: true });
+    await remove(path);
     logger.warn({ dir: basename(path) }, 'removed the work dir of an interrupted backup');
   } catch (err) {
     logger.error({ dir: basename(path), error: describeError(err) }, 'cannot remove a work dir');
@@ -124,6 +124,24 @@ export interface Leftovers {
   readonly holdsLock?: true;
 }
 
+// The files have their dates from the disk, and the clock of a network disk can be hours off.
+async function nowOnDisk(dir: string, now: Temporal.Instant): Promise<Temporal.Instant> {
+  const probe = join(dir, CLOCK_FILE);
+  try {
+    await rm(probe, { force: true });
+    const started = Temporal.Now.instant().epochMilliseconds;
+    const handle = await open(probe, 'wx', 0o600);
+    try {
+      return now.add({ milliseconds: Math.round((await handle.stat()).mtimeMs - started) });
+    } finally {
+      await handle.close();
+      await rm(probe, { force: true });
+    }
+  } catch {
+    return now;
+  }
+}
+
 // Without the lock a backup may be on, and it always changes one of these.
 async function mayBeRunning(
   dir: string,
@@ -136,8 +154,9 @@ async function mayBeRunning(
 
 export async function clearLeftovers(
   dir: string,
-  { now, logger, holdsLock }: Leftovers,
+  { now: ownNow, logger, holdsLock }: Leftovers,
 ): Promise<void> {
+  const now = await nowOnDisk(dir, ownNow);
   const failed = (err: unknown) =>
     logger.error({ error: describeError(err) }, 'cannot clean up interrupted backups');
   // Listed before the check, so those of a run that starts after it are not among them.

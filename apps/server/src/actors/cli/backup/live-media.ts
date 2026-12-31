@@ -1,7 +1,7 @@
 import { lstat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isStorageKey } from '@kronaut/media';
-import { isErrno } from './archive-file.ts';
+import { isErrno } from './disk-names.ts';
 
 const SHARD = /^[0-9a-f]{2}$/;
 

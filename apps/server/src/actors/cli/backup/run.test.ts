@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pino } from 'pino';
@@ -11,7 +11,7 @@ import { rotate, runBackup } from './run.ts';
 
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
-  return { ...real, rm: vi.fn(real.rm) };
+  return { ...real, rm: vi.fn(real.rm), unlink: vi.fn(real.unlink) };
 });
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
@@ -31,11 +31,21 @@ afterEach(async () => {
 
 async function keepStuck(name: string): Promise<void> {
   const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
-  vi.mocked(rm).mockImplementation(async (path, options) => {
+  const refuse = (path: unknown) => {
     if (String(path).endsWith(name)) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+  };
+  vi.mocked(rm).mockImplementation(async (path, options) => {
+    refuse(path);
     await real.rm(path, options);
   });
-  onTestFinished(() => void vi.mocked(rm).mockImplementation(real.rm));
+  vi.mocked(unlink).mockImplementation(async (path) => {
+    refuse(path);
+    await real.unlink(path);
+  });
+  onTestFinished(() => {
+    vi.mocked(rm).mockImplementation(real.rm);
+    vi.mocked(unlink).mockImplementation(real.unlink);
+  });
 }
 
 describe('runBackup', () => {

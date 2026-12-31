@@ -1,4 +1,14 @@
-import { chmod, mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  rm,
+  unlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pino } from 'pino';
@@ -8,7 +18,7 @@ import { clearLeftovers, removeStaleWorkDirs } from './leftovers.ts';
 
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
-  return { ...real, rm: vi.fn(real.rm) };
+  return { ...real, rm: vi.fn(real.rm), unlink: vi.fn(real.unlink), open: vi.fn(real.open) };
 });
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
@@ -31,11 +41,21 @@ function ago(minutes: number): Date {
 
 async function keepStuck(name: string): Promise<void> {
   const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
-  vi.mocked(rm).mockImplementation(async (path, options) => {
+  const refuse = (path: unknown) => {
     if (String(path).endsWith(name)) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+  };
+  vi.mocked(rm).mockImplementation(async (path, options) => {
+    refuse(path);
     await real.rm(path, options);
   });
-  onTestFinished(() => void vi.mocked(rm).mockImplementation(real.rm));
+  vi.mocked(unlink).mockImplementation(async (path) => {
+    refuse(path);
+    await real.unlink(path);
+  });
+  onTestFinished(() => {
+    vi.mocked(rm).mockImplementation(real.rm);
+    vi.mocked(unlink).mockImplementation(real.unlink);
+  });
 }
 
 async function entry(
@@ -112,6 +132,24 @@ describe('clearLeftovers', () => {
     expect(await readdir(dir)).toEqual([]);
   });
 
+  it('goes by the clock of the disk, which can be hours behind', async () => {
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    vi.mocked(open).mockImplementationOnce(async (path, flags, mode) => {
+      const handle = await real.open(path, flags, mode);
+      const mtimeMs = Date.now() - 90 * 60 * 1000;
+      return Object.assign(handle, { stat: async () => ({ mtimeMs }) }) as typeof handle;
+    });
+    await mkdir(join(dir, 'media-copies'));
+    await entry('media-copies/.new-live', 91, 'dir');
+    await clearLeftovers(dir, { now: NOW, logger });
+    expect(await readdir(join(dir, 'media-copies'))).toEqual(['.new-live']);
+    expect(await readdir(dir)).toEqual(['media-copies']);
+  });
+
+  it('never throws, also when the folder cannot be read', async () => {
+    await expect(clearLeftovers(join(dir, 'missing'), HELD)).resolves.toBeUndefined();
+  });
+
   it('removes the other work dirs when one cannot be removed', async () => {
     await keepStuck('.kronaut-export-a');
     await entry('.kronaut-export-a', 61, 'dir');
@@ -126,10 +164,13 @@ describe('clearLeftovers', () => {
     await entry('media-copies/.new-old', 61, 'dir');
     await entry('.kronaut-export-old', 61, 'dir');
     const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
-    vi.mocked(rm).mockImplementationOnce(async (path, options) => {
-      await mkdir(join(copies, '.new-live'));
+    vi.mocked(rm).mockImplementation(async (path, options) => {
+      if (String(path).endsWith('-old')) {
+        await mkdir(join(copies, '.new-live'), { recursive: true });
+      }
       await real.rm(path, options);
     });
+    onTestFinished(() => void vi.mocked(rm).mockImplementation(real.rm));
     await clearLeftovers(dir, { now: NOW, logger });
     expect(await readdir(copies)).toEqual(['.new-live']);
   });

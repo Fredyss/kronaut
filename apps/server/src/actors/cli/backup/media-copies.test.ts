@@ -1,12 +1,25 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { link, lstat, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pino } from 'pino';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { stageCopies } from './media-copies.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hasCopy, stageCopies } from './media-copies.ts';
+
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof import('node:fs/promises')>();
+  return {
+    ...real,
+    link: vi.fn(real.link),
+    lstat: vi.fn(real.lstat),
+    rename: vi.fn(real.rename),
+  };
+});
+
+const failure = () => Object.assign(new Error('EIO'), { code: 'EIO' });
 
 const FIRST = 'a'.repeat(64);
 const SECOND = 'b'.repeat(64);
+const ARCHIVE = 'kronaut-20261026T040000Z.age';
 const LIST = 'kronaut-20261026T040000Z.media';
 
 let dir: string;
@@ -41,22 +54,77 @@ async function failAtTheSecond(replaced = new Map()) {
 describe('stageCopies', () => {
   it('takes back what it had put in place when a later copy fails', async () => {
     const staging = await failAtTheSecond();
-    await staging.undo(async () => {});
+    await staging.undo(join(dir, ARCHIVE), async () => {});
     await staging.discard();
     expect(await files()).toEqual(['bb', 'list']);
   });
 
   it('never takes back a copy that took the place of another, as older backups list it', async () => {
     const staging = await failAtTheSecond(new Map([[FIRST, { key: 'a', damaged: false }]]));
-    await staging.undo(async () => {});
+    await staging.undo(join(dir, ARCHIVE), async () => {});
     await staging.discard();
     expect(await files()).toEqual([`${FIRST}.age`, 'bb', 'list']);
   });
 
   it('leaves the copies and their list when the lock is lost, as another run may use them', async () => {
     const staging = await failAtTheSecond();
-    await expect(staging.undo(() => Promise.reject(new Error('lost')))).rejects.toThrow('lost');
+    await expect(
+      staging.undo(join(dir, ARCHIVE), () => Promise.reject(new Error('lost'))),
+    ).rejects.toThrow('lost');
     await staging.discard();
     expect(await files()).toEqual([`${FIRST}.age`, 'bb', LIST, 'list'].sort());
+  });
+
+  it('takes the copies back before the list, so that a lock lost halfway leaves none without a name', async () => {
+    const staging = await failAtTheSecond();
+    const held = vi.fn(async () => {});
+    held.mockResolvedValueOnce().mockRejectedValueOnce(new Error('lost'));
+    await expect(staging.undo(join(dir, ARCHIVE), held)).rejects.toThrow('lost');
+    await staging.discard();
+    expect(await files()).toEqual(['bb', LIST, 'list'].sort());
+  });
+
+  it.each([
+    ['is there', async () => await writeFile(join(dir, ARCHIVE), 'x')],
+    ['may be there', async () => void vi.mocked(lstat).mockRejectedValueOnce(failure())],
+  ])('takes nothing back when the archive %s', async (_what, arrange) => {
+    const staging = await failAtTheSecond();
+    await arrange();
+    await staging.undo(join(dir, ARCHIVE), async () => {});
+    expect(await files()).toEqual(expect.arrayContaining([`${FIRST}.age`, LIST]));
+  });
+
+  it('goes on when the disk reports a failure for a list or a copy that is in place', async () => {
+    const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+    vi.mocked(link).mockImplementationOnce(async (from, to) => {
+      await real.link(from, to);
+      throw failure();
+    });
+    vi.mocked(rename).mockImplementationOnce(async (from, to) => {
+      await real.rename(from, to);
+      throw failure();
+    });
+    const staging = await stageCopies(dir, pino({ level: 'silent' }));
+    await writeFile(join(staging.dir, `${FIRST}.age`), 'x');
+    await writeFile(join(dir, 'list'), 'list');
+    await staging.publish({ from: join(dir, 'list'), to: join(dir, LIST) }, new Map());
+    expect(await files()).toEqual([`${FIRST}.age`, LIST, 'list'].sort());
+  });
+
+  it('takes the list and a copy back whose names the disk refused for real', async () => {
+    const staging = await stageCopies(dir, pino({ level: 'silent' }));
+    await writeFile(join(staging.dir, `${FIRST}.age`), 'x');
+    await writeFile(join(dir, 'list'), 'list');
+    vi.mocked(rename).mockRejectedValueOnce(failure());
+    const published = staging.publish({ from: join(dir, 'list'), to: join(dir, LIST) }, new Map());
+    await expect(published).rejects.toThrow('EIO');
+    await staging.undo(join(dir, ARCHIVE), async () => {});
+    await staging.discard();
+    expect(await files()).toEqual(['list']);
+  });
+
+  it('never takes a copy for missing that it cannot look at', async () => {
+    vi.mocked(lstat).mockRejectedValueOnce(failure());
+    await expect(hasCopy(dir, FIRST)).rejects.toThrow('EIO');
   });
 });

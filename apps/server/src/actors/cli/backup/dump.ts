@@ -18,12 +18,16 @@ export async function dumpDatabase(
   deps: DumpSource,
   path: string,
 ): Promise<{ snapshot: Snapshot; dump: SpooledFile }> {
+  let dumpError: unknown;
+  let lost: Error | undefined;
   const db = createDatabase({
     connectionString: deps.migrationUrl,
     applicationName: 'kronaut-export',
     maxConnections: 1,
+    onPoolError: (error) => {
+      lost ??= error;
+    },
   });
-  let dumpError: unknown;
   try {
     return await db.withActor({ kind: 'cli' }, async (trx) => {
       const columns = await sql<{ table_name: string; column_name: string }>`
@@ -70,7 +74,7 @@ export async function dumpDatabase(
     });
   } catch (error) {
     // Without a connection the rollback fails too, and its error would hide the first one.
-    throw dumpError ?? error;
+    throw dumpError ?? lost ?? error;
   } finally {
     await db.destroy();
   }

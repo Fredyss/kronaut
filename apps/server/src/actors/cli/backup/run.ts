@@ -6,7 +6,7 @@ import { copyNewLines } from '../../../infrastructure/deletion-log/copy.ts';
 import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
 import { freeBytes } from '../../../infrastructure/disk/free-bytes.ts';
 import { CommandError } from '../errors.ts';
-import { isErrno } from './archive-file.ts';
+import { isErrno } from './disk-names.ts';
 import type { ExportDeps } from './export.ts';
 import { clearLeftovers, type Leftovers, listBackupNames } from './leftovers.ts';
 import { requireHeld, takeBackupLock } from './lock.ts';
