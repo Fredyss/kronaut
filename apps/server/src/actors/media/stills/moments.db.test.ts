@@ -49,13 +49,28 @@ function context(logger: object = pino({ level: 'silent' })) {
   return { ctx: parts as unknown as RequestContext, tenant };
 }
 
-function oneWaits(trx: TenantDb) {
+function waiting(trx: TenantDb, requests: number) {
   return vi.waitFor(async () => {
     const { rows } = await sql<{ n: number }>`
-      select count(*)::int as n from pg_locks where locktype = 'transactionid' and not granted
+      select count(distinct pid)::int as n from pg_locks where not granted
     `.execute(trx);
-    expect(rows[0]?.n).toBe(1);
+    expect(rows[0]?.n).toBe(requests);
   }, 5000);
+}
+
+async function saveMoments(moments: readonly { videoId: string; atMs: number }[]) {
+  const { ctx, tenant } = context();
+  const stills = createStills({ db: media.db, store: media.store });
+  const taken = await stills.take(ctx, media.a.workspaceId, moments);
+  return () =>
+    tenant(async (trx) => {
+      const ids: string[] = [];
+      for (const moment of moments) {
+        const saved = await taken.save(trx, moment);
+        if ('id' in saved) ids.push(saved.id);
+      }
+      return ids;
+    });
 }
 
 // Sets the AI label of a video while a draft is being saved, which starts after the video is locked and before its
@@ -69,7 +84,7 @@ async function labelDuring<T>(videoId: string, save: () => Promise<T>): Promise<
     await sql`select id from media_assets where ${video} for update`.execute(trx);
     saving = save();
     saving.catch(() => undefined);
-    await oneWaits(trx);
+    await waiting(trx, 1);
     await sql`update media_assets set ai_generated = true where ${video}`.execute(trx);
   });
   if (saving === undefined) throw new Error('nothing was saved');
@@ -185,7 +200,7 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
           sql`update media_assets set ai_generated = true where id = ${outside}`.execute(labelling),
         );
         label.catch(() => undefined);
-        await oneWaits(trx);
+        await waiting(trx, 1);
         return [before, await taken.save(trx, second)];
       });
       await label;
@@ -196,6 +211,47 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
       expect(labels).toEqual([{ ai_generated: true }, { ai_generated: true }]);
     },
   );
+
+  it('and the label of another video take the pictures they share in the same order', async () => {
+    const [older, outside, one, other] = [
+      uuidOf({ id: await addVideo(media, file) }),
+      uuidOf({ id: await addVideo(media, file) }),
+      uuidOf({ id: await addVideo(media, file) }),
+      uuidOf({ id: await addVideo(media, file) }),
+    ];
+    const { tenant } = context();
+    const at = (videoId: string) => [3300, 3500].map((atMs) => ({ videoId, atMs }));
+    const pictures = await (await saveMoments(at(older)))();
+    await (await saveMoments(at(outside)))();
+    const lowest = pictures.toSorted()[0];
+    const draft = await saveMoments([
+      { videoId: one, atMs: 3300 },
+      { videoId: other, atMs: 3500 },
+    ]);
+    // Moves its row behind the other picture's, so that a label without an order would take that one first.
+    const lowestRow = sql`update media_assets set updated_at = now() where id = ${lowest}`;
+    await tenant((trx) => lowestRow.execute(trx));
+    let both: Promise<unknown[]> = Promise.resolve([]);
+    await tenant(async (trx) => {
+      await sql`select 1 from media_assets where id = ${lowest} for no key update`.execute(trx);
+      const saving = draft();
+      saving.catch(() => undefined);
+      await waiting(trx, 1);
+      const labelling = tenant(async (label) => {
+        await sql`set local enable_indexscan = off`.execute(label);
+        await sql`set local enable_bitmapscan = off`.execute(label);
+        await sql`update media_assets set ai_generated = true where id = ${outside}`.execute(label);
+      });
+      both = Promise.all([saving, labelling]);
+      both.catch(() => undefined);
+      await waiting(trx, 2);
+    });
+    expect((await both)[0]).toEqual(pictures);
+    const labels = await tenant((trx) =>
+      trx.selectFrom('media_assets').select('ai_generated').where('id', 'in', pictures).execute(),
+    );
+    expect(labels).toEqual([{ ai_generated: true }, { ai_generated: true }]);
+  });
 
   it.each(['POST', 'PATCH'] as const)(
     'can be saved while a video in a later part gets an AI label (%s)',
