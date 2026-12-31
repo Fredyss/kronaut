@@ -172,4 +172,20 @@ describe('rotate', () => {
     expect(old.filter((name) => left.includes(name))).toEqual([day(2)]);
     await expect(stat(copy)).rejects.toThrow('ENOENT');
   });
+
+  it('removes the other copies when one cannot be removed, and names it', async () => {
+    const stuck = `${'a'.repeat(64)}.age`;
+    const shard = join(dir, 'media-copies', 'aa');
+    await mkdir(shard, { recursive: true });
+    for (const name of [stuck, `${'a'.repeat(63)}b.age`]) await writeFile(join(shard, name), 'x');
+    await keepStuck(stuck);
+    const logs: unknown[] = [];
+    const recording = pino({}, { write: (line: string) => logs.push(JSON.parse(line)) });
+    await rotate({ logger: recording, now: NOW }, dir, async () => {});
+    expect(await readdir(shard)).toEqual([stuck]);
+    expect(logs).toMatchObject([
+      { level: 50, name: stuck, error: 'EACCES' },
+      { level: 30, copies: 1 },
+    ]);
+  });
 });
