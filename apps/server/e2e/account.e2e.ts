@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import * as accountEn from '@kronaut/i18n/account/messages/en';
+import * as calendarEn from '@kronaut/i18n/calendar/messages/en';
 import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
 import { expect, type Page, test } from '@playwright/test';
@@ -60,7 +61,14 @@ test('leaves nothing of a session on the page when it ends', async ({ page, cont
   await signIn(page, password);
   await expectSignedIn(page);
 
-  await page.goto(appUrl('/compose'));
+  const channels = page.getByRole('link', { name: en.nav_channels({}), exact: true });
+  await channels.click();
+  await expect(page).toHaveURL(/\/channels$/);
+  await page.getByRole('link', { name: en.calendar_title({}), exact: true }).click();
+  await page
+    .getByRole('link', { name: calendarEn.calendar_create_post({}), exact: true })
+    .first()
+    .click();
   await textField(page).fill('Not saved');
   const other = await context.newPage();
   await other.goto(appUrl('/'));
@@ -77,7 +85,16 @@ test('leaves nothing of a session on the page when it ends', async ({ page, cont
   await loaded;
   await expect(textField(page)).toHaveText('');
 
-  const channels = page.getByRole('link', { name: en.nav_channels({}), exact: true });
+  await textField(page).fill('Of the next person');
+  await page.goBack();
+  await page.getByRole('button', { name: en.post_discard_keep({}) }).click();
+  await expect(page).toHaveURL(/compose=new/);
+  await expect(textField(page)).toHaveText('Of the next person');
+  await page.goBack();
+  await page.getByRole('button', { name: en.post_discard_confirm({}) }).click();
+  await expect(page).not.toHaveURL(/compose/);
+
+  await page.goto(appUrl('/compose'));
   await channels.click();
   await expect(page).toHaveURL(/\/channels$/);
   await page.goBack();

@@ -212,7 +212,7 @@ describe('signing out (AUTH-07)', () => {
     expect(sent.some(({ path }) => path === 'logout')).toBe(false);
     fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
     await click('Sign out');
-    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/login'));
+    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/login', false));
     expect(sent.at(-1)?.path).toBe('logout');
   });
 });

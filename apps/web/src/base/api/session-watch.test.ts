@@ -17,6 +17,27 @@ const ME = { user: { id: 'usr_1' } };
 const watch = (queryClient: QueryClient, askAgain: () => void = () => undefined) =>
   watchSession(queryClient, { askAgain, loadAnew: () => undefined });
 
+it('holds requests while the page waits for its codes, and lets them go if the person comes back', async () => {
+  const queryClient = new QueryClient();
+  const askAgain = vi.fn();
+  const loadAnew = vi.fn();
+  const { untilSure } = watchSession(queryClient, { askAgain, loadAnew });
+  const answer = (id: string) =>
+    queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: () => ({ user: { id } }) });
+  await answer('usr_1');
+  expect(untilSure()).toBeUndefined();
+  await answer('usr_2');
+  expect(loadAnew).toHaveBeenCalledTimes(1);
+  const goes = vi.fn();
+  void untilSure()?.then(goes);
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(goes).not.toHaveBeenCalled();
+  expect(askAgain).not.toHaveBeenCalled();
+  await answer('usr_1');
+  expect(goes).toHaveBeenCalledTimes(1);
+  expect(untilSure()).toBeUndefined();
+});
+
 const lose = () =>
   trackChange('password', () => Promise.reject(toApiRequestError(null, 502))).catch(() => null);
 

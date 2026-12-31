@@ -92,7 +92,7 @@ describe('a session that ends (AUTH-07)', () => {
     become(null);
     await click('Ada');
     await click('Sign out');
-    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/login'), { timeout: 3000 });
+    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/login', false), { timeout: 3000 });
   });
 
   it.each([

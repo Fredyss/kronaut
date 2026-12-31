@@ -1,23 +1,26 @@
 import { ApiRequestError, type Client } from '@kronaut/sdk';
 import { MutationCache, QueryCache, QueryClient, type QueryMeta } from '@tanstack/react-query';
 import { isUnauthenticated } from '../../base/api/errors.ts';
-import { ME_KEY, meQuery } from '../../base/api/me.ts';
+import { askAccountAgain, ME_KEY, meQuery } from '../../base/api/me.ts';
 import { holdRequests, resendCrossedRequests } from '../../base/api/resend.ts';
 import { forgetChanges, recallChanges, sessionEnded } from '../../base/api/session-change.ts';
-import { watchSession } from '../../base/api/session-watch.ts';
+import { signedOut, watchSession } from '../../base/api/session-watch.ts';
 import { runOnceFree } from '../../base/ui/use-stay.ts';
 import type { LoginReason } from './login-search.ts';
 
 interface Page {
   toSignIn(reason: LoginReason): void;
-  loadAnew(href?: string): void;
+  // The state of the address can name what the person before was doing.
+  loadAnew(to: { readonly href?: string; readonly keepsState: boolean }): void;
 }
 
 interface Session {
   readonly queryClient: QueryClient;
-  // Nothing of the page outlives it: no form, no request and no answer that is still on its way.
-  end(href?: string): void;
+  signOut(): void;
 }
+
+// The page lives on for a moment, and what it sends then would go out as somebody else.
+const NEVER = new Promise<never>(() => undefined);
 
 export function lostReason(): LoginReason | undefined {
   const [first, second] = sessionEnded();
@@ -41,19 +44,22 @@ export function createSession(client: Client, page: Page): Session {
     defaultOptions: { queries: { retry } },
   });
   // An answer that was on its way can have brought a new cookie, so the session may work after all.
+  // An older question can still bring the person before, so its answer doesn't count.
   const checkSession = () => {
+    if (queryClient.getQueryData(ME_KEY) !== undefined) return askAccountAgain(queryClient);
     queryClient.fetchQuery({ ...meQuery(client), staleTime: 0 }).catch(() => undefined);
   };
-  watchSession(queryClient, {
+  const watch = watchSession(queryClient, {
     askAgain: checkSession,
-    loadAnew: () => {
-      if (!runOnceFree(checkSession)) end();
+    loadAnew: (isOwn) => {
+      if (!isOver && !runOnceFree(checkSession)) end({ keepsState: isOwn });
     },
   });
-  function end(href?: string): void {
+  // Nothing of the page outlives it: no form, no request and no answer that is still on its way.
+  function end(to: Parameters<Page['loadAnew']>[0]): void {
     isOver = true;
     forgetChanges();
-    page.loadAnew(href);
+    page.loadAnew(to);
   }
   function expired(error: unknown, meta: QueryMeta | undefined): void {
     if (isOver || !isUnauthenticated(error) || meta?.authAttempt === true) return;
@@ -69,7 +75,17 @@ export function createSession(client: Client, page: Page): Session {
     page.toSignIn(reason);
   }
   // First, so that it also holds a request that is sent once more.
-  holdRequests(client, () => isOver);
+  holdRequests(client, (asksWho) => {
+    if (isOver) return NEVER;
+    if (asksWho) return watch.asks();
+    return watch.untilSure()?.finally(() => (isOver ? NEVER : undefined));
+  });
   resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
-  return { queryClient, end };
+  return {
+    queryClient,
+    signOut: () => {
+      signedOut();
+      end({ href: '/login', keepsState: false });
+    },
+  };
 }

@@ -23,21 +23,20 @@ const SecondFactorBar = lazy(() => import('./second-factor-bar.tsx'));
 function AccountMenu({ name, email }: { readonly name: string; readonly email: string | null }) {
   const { open, toggle, root, button, panelId } = useDisclosure();
   const client = useApiClient();
-  const { endSession } = useRouteContext({ from: '__root__' });
+  const { signOut } = useRouteContext({ from: '__root__' });
   const held = useHeld();
-  const leave = () => endSession('/login');
   const logout = useMutation({
     // A session that has ended already is what this asks for.
     meta: { authAttempt: true },
     // Offline it fails at once, and doesn't sign the person out later.
     networkMode: 'always',
-    // No sign-in change starts now: its answer would find nobody.
+    // No sign-in change and no save of a post starts now: its answer would find nobody.
     onMutate: () => startHold('leaving'),
     mutationFn: () => withinLimit(authLogout({ client }), LOGOUT_LIMIT_MS),
     onSettled: (_answer, _error, _values, letGo) => letGo?.(),
-    onSuccess: leave,
+    onSuccess: signOut,
     onError: (error) => {
-      if (isUnauthenticated(error)) leave();
+      if (isUnauthenticated(error)) signOut();
       else toast(m.error_logout_failed(), 'destructive');
     },
   });
@@ -75,7 +74,7 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
             disabled={logout.isPending}
             onClick={() => {
               if (held === 'codes') toast(m.account_logout_codes(), 'destructive');
-              else if (held === 'change') toast(m.change_wait());
+              else if (held === 'change' || held === 'post') toast(m.change_wait());
               else logout.mutate();
             }}
           >

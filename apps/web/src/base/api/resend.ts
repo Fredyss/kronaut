@@ -10,12 +10,19 @@ function mayResend(request: Request): boolean {
   return type === null || type.startsWith('application/json');
 }
 
-// For a page that is about to go. It lives on for a moment, and what it sends then would go out as somebody else.
-export function holdRequests(client: Client, isOver: () => boolean): void {
+// `mayGo` is told whether the request asks who is signed in, and can let it wait or fail.
+export function holdRequests(
+  client: Client,
+  mayGo: (asksWho: boolean) => Promise<void> | undefined,
+): void {
   const send = client.getConfig().fetch;
   if (send === undefined) return;
   client.setConfig({
-    fetch: (input, init) => (isOver() ? new Promise(() => undefined) : send(input, init)),
+    fetch: async (input, init) => {
+      const { method, url } = input instanceof Request ? input : new Request(input, init);
+      await mayGo(method === 'GET' && new URL(url).pathname === '/v1/me');
+      return send(input, init);
+    },
   });
 }
 

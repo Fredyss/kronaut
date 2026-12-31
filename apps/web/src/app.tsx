@@ -37,7 +37,7 @@ export type RouterContext = {
   readonly queryClient: QueryClient;
   readonly client: Client;
   readonly openPath: () => string | undefined;
-  readonly endSession: (href?: string) => void;
+  readonly signOut: () => void;
 };
 
 function Root() {
@@ -246,25 +246,28 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-// The state of the address can name what the person before was doing. A reload keeps the pages behind it with the new
-// one: after a real change of the address, going back could show the old page as it was.
-function openAnew(href = window.location.href): void {
-  window.history.replaceState(null, '', href);
+// The router counts the pages of the tab in the state, and undoes a refused step back by it, so that stays. A reload
+// keeps the pages behind it with the new one: after a real change of the address, going back could show the old page as
+// it was.
+function openAnew(href = window.location.href, keepsState = false): void {
+  const { state } = window.history;
+  const { key, __TSR_key, __TSR_index } = state ?? {};
+  window.history.replaceState(keepsState ? state : { key, __TSR_key, __TSR_index }, '', href);
   window.location.reload();
 }
 
 export function createApp(client: Client, history?: RouterHistory, loadPage = openAnew) {
   let router: AppRouter | null = null;
-  const { queryClient, end } = createSession(client, {
+  const { queryClient, signOut } = createSession(client, {
     toSignIn: (reason) => void router?.navigate({ to: '/login', search: { reason } }),
-    loadAnew: (href) => {
+    loadAnew: ({ href, keepsState }) => {
       // Unsaved work of the session before can't ask to stay.
       router?.history.destroy();
-      loadPage(href);
+      loadPage(href, keepsState);
     },
   });
   const openPath = () => router?.state.resolvedLocation?.pathname;
-  router = buildRouter({ queryClient, client, openPath, endSession: end }, history);
+  router = buildRouter({ queryClient, client, openPath, signOut }, history);
   return { router, queryClient };
 }
 

@@ -104,7 +104,7 @@ describe('a page loaded again in the middle of a sign-in change (AUTH-07)', () =
     });
     await click('Ada');
     await click('Sign out');
-    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/login'));
+    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/login', false));
     await reload();
     openPage('/settings/account', { factor: APP });
     await screen.findByRole('button', { name: 'Make new codes' });

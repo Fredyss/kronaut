@@ -2,8 +2,9 @@ import { useBlocker } from '@tanstack/react-router';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 // `codes`: recovery codes on the screen that aren't saved yet. `change`: the answer to a sign-in change is on its way.
-// `shown`: saved codes that are still on the screen. `leaving`: the person is signing out.
-const STRONGEST_FIRST = ['codes', 'change', 'shown', 'leaving'] as const;
+// `shown`: saved codes that are still on the screen. `post`: a post is being saved, which takes a few requests: a
+// scheduled one is a draft in between. `leaving`: the person is signing out.
+const STRONGEST_FIRST = ['codes', 'change', 'shown', 'post', 'leaving'] as const;
 export type Hold = (typeof STRONGEST_FIRST)[number];
 
 const KEEPS_PAGE: readonly (Hold | null)[] = ['codes', 'change', 'shown'];
@@ -56,7 +57,7 @@ export function useHeld(): Hold | null {
   return useSyncExternalStore(subscribe, strongest);
 }
 
-// Whether no sign-in change may start now.
+// Whether no sign-in change and no save of a post may start now.
 export function isBusy(): boolean {
   return [...holds].some(({ hold }) => hold === 'change' || hold === 'leaving');
 }
