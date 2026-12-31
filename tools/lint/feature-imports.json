@@ -38,6 +38,7 @@
   "server/actors/destinations -> steps/publish/cancel.ts",
   "server/actors/destinations -> steps/publish/maybe-live.ts",
   "server/actors/destinations -> steps/publish/transition.ts",
+  "server/actors/destinations -> steps/publish/unfrozen.ts",
   "server/actors/evergreen -> access/audit/write.ts",
   "server/actors/evergreen -> access/post-access/locks.ts",
   "server/actors/evergreen -> access/post-access/units.ts",
