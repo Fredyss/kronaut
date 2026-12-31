@@ -99,6 +99,13 @@ const PASSING = [
   ['a temporary block', { status: 400, json: { error: { code: 368 } } }],
   ['a server error', { status: 400, json: { error: { code: -1, error_subcode: 2207001 } } }],
   ['insights that are missing right now', { status: 400, json: { error: { code: 2_932_010 } } }],
+  ...[3, 10, 100, 200, 283].map(
+    (code) =>
+      [
+        `insights missing right now under code ${code}`,
+        { status: 400, json: { error: { code, error_subcode: 2_932_010 } } },
+      ] as const,
+  ),
   ['a code nobody listed', { status: 400, json: { error: { code: 99_999 } } }],
   ['a timeout', { status: 408, text: '' }],
   ['a 425', { status: 425, text: '' }],
