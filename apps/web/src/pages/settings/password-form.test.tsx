@@ -52,7 +52,7 @@ function mount(factor: object, reply: () => Response = DONE): unknown[] {
     <QueryClientProvider client={queryClient}>
       <RouterContextProvider router={createRouter({ routeTree: createRootRoute() })}>
         <ApiClientContext value={client}>
-          <PasswordCard userId="usr_1" />
+          <PasswordCard />
         </ApiClientContext>
       </RouterContextProvider>
     </QueryClientProvider>,

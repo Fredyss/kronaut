@@ -1,6 +1,6 @@
 import { authMeUpdate } from '@kronaut/sdk';
 import { Button, type ControlIds, Input, toast } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { notifyManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
@@ -29,11 +29,14 @@ export function DisplayNameForm({ userId, stored, ...ids }: DisplayNameFormProps
   const save = useMutation({
     mutationFn: async ({ displayName }: Save) =>
       (await authMeUpdate({ client, body: { displayName } })).data.user,
-    onSuccess: ({ id, displayName }, { userId: savedBy }) => {
+    onSuccess: ({ id, displayName }, sent) => {
       // Another tab can have signed in as somebody else, and then it is their name.
-      if (![id, savedBy].some((user) => isSignedIn(queryClient, user))) return;
+      if (![id, sent.userId].some((user) => isSignedIn(queryClient, user))) return;
       keepInAccount(queryClient, id, { displayName });
-      setTyped(null);
+      // After the page has heard of the new name, or the old one would show in between. What was typed meanwhile stays.
+      notifyManager.schedule(() =>
+        setTyped((now) => (now?.trim() === (sent.displayName ?? '') ? null : now)),
+      );
       toast(accountText.account_name_saved());
     },
     onError: (error, failed) => {

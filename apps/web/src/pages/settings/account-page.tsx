@@ -81,7 +81,7 @@ export function AccountSettingsPage() {
           {(ids) => <ThemeSelect {...ids} />}
         </SettingsRow>
       </SettingsCard>
-      {user === undefined ? null : <PasswordCard userId={user.id} />}
+      {user === undefined ? null : <PasswordCard key={user.id} />}
       {me?.secondFactor === undefined ? null : <SecondFactorCard factor={me.secondFactor} />}
     </SettingsPage>
   );

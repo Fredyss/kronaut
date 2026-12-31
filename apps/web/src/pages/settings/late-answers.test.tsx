@@ -185,8 +185,43 @@ describe('when another tab has signed in as somebody else', () => {
     server.account = person('usr_2', 'bob');
     await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
     expect(await screen.findByRole('button', { name: 'bob@example.test' })).toBeDefined();
+    expect(screen.queryByLabelText('New password')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
     expect(field().value).toBe('');
   });
+});
+
+it('keeps what was typed while the name was being saved', async () => {
+  const { server, answer } = open();
+  await saveName();
+  fireEvent.change(nameField(), { target: { value: 'Grace Hopper' } });
+  server.account.user.displayName = 'Grace';
+  await answer(named());
+  expect(await screen.findByText('Name saved.')).toBeDefined();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(nameField().value).toBe('Grace Hopper');
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(false);
+});
+
+it('never shows the old name after a new one is saved', async () => {
+  const { answer, server } = open();
+  await saveName();
+  const shown: string[] = [];
+  const field = nameField();
+  const write = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  Object.defineProperty(field, 'value', {
+    configurable: true,
+    get: () => write?.get?.call(field) as string,
+    set: (value: string) => {
+      shown.push(value);
+      write?.set?.call(field, value);
+    },
+  });
+  server.account.user.displayName = 'Grace';
+  await answer(named());
+  expect(await screen.findByRole('button', { name: 'Grace' })).toBeDefined();
+  await waitFor(() => expect(field.value).toBe('Grace'));
+  expect(shown).not.toContain('');
 });
 
 it('shows a saved name in the field also after leaving the page meanwhile', async () => {
