@@ -248,7 +248,7 @@
   "issue_not_ready": "An image is still being processed. Try again in a moment.",
   "issue_media_cleared": "The video was deleted after publishing. Add it again to publish this post.",
   "issue_media_damaged": "The stored file of an image or video is damaged or missing. Add the image or video again to publish this post.",
-  "issue_media_damaged_sent": "The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post and add the image or video again in the copy. If it's the same file, it comes back to this post too, and the post can be sent again in Needs action. If it's another file, use the copy instead, but only on channels where this post isn't live.",
+  "issue_media_damaged_sent": "The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post, add the image or video again in the copy and save the copy. If it's the same file, it comes back to this post too, and the post can be sent again in Needs action. If it's another file, use the copy instead, but only on channels where this post isn't live.",
   "issue_media_damaged_part": "The stored file of an image or video is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too, and the post can be sent again in Needs action. Parts that are already live aren't sent again.",
   "issue_unknown_post_type": "The network doesn't know this kind of post.",
   "issue_too_large": "The post is too large.",

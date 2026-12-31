@@ -61,7 +61,7 @@ export function PublishedActions({ workspaceId, post, role }: PublishedProps) {
           {m.post_action_stats()}
         </Link>
       ) : null}
-      {canDuplicate(role) ? (
+      {canDuplicate(role) && post.destinations.length > 0 ? (
         <Button
           type="button"
           variant="outline"

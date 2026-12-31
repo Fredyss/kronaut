@@ -3601,7 +3601,7 @@ export const issue_media_damaged_part = /** @type {((inputs?: Issue_Media_Damage
 /**
 * | output |
 * | --- |
-* | "The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post and add the image or video again in the copy. If it's t..." |
+* | "The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post, add the image or video again in the copy and save the ..." |
 *
 * @param {Issue_Media_Damaged_SentInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

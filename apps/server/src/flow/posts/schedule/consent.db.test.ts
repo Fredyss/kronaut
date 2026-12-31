@@ -1,3 +1,4 @@
+import { buffer } from 'node:stream/consumers';
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
@@ -22,19 +23,23 @@ import {
   accountA,
   call,
   create,
+  doc,
   draft,
   errorOf,
   fake,
   grantAuth,
   inMinutes,
   insertGrant,
+  insertMedia,
   owner,
   ownerAuth,
+  publishNow,
   requested,
   SYSTEM,
   scheduleCall,
   startPosts,
   stopPosts,
+  store,
   TZ,
   workspaceId,
 } from '../testing.ts';
@@ -102,6 +107,20 @@ async function failPermanently(post: PostDto): Promise<{ readonly version: numbe
           'privacy_level_option_mismatch')`.execute(trx),
   );
   return { version: (await readBack(post)).destinations[0]?.version ?? 0 };
+}
+
+async function originalOf(mediaId: string): Promise<{ key: string; bytes: Buffer }> {
+  const id = decodePublicId('media', mediaId) ?? '';
+  const { storage_key: key } = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('media_assets')
+      .select('storage_key')
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow(),
+  );
+  const file = await store.open(key);
+  if (file === null) throw new Error('the file was never there');
+  return { key, bytes: await buffer(file.stream) };
 }
 
 async function bindingOf(post: PostDto): Promise<string | null> {
@@ -267,6 +286,28 @@ describe('after a permanent failure', () => {
     await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: true });
     expect((await scheduleCall(draftPost, at())).status).toBe(422);
     expect((await scheduleCall(draftPost, { ...at(), ...consentFor(post) })).status).toBe(200);
+  });
+});
+
+describe('after a post failed on its file', () => {
+  it('is sent again under the consent it had, once the file is back', async () => {
+    const mediaId = await insertMedia('ready');
+    const post = await create(ownerAuth, {
+      ...draft(),
+      items: [{ doc: doc('S obrázkom'), media: [{ mediaId }] }],
+    });
+    await ok(await scheduleCall(post, { ...at(), ...consentFor(post) }));
+    const { key, bytes } = await originalOf(mediaId);
+    await store.delete(key);
+    await store.putUnchecked(key, Buffer.from('other bytes'));
+    await publishNow(decodePublicId('destination', destId(post)) ?? '');
+    const [failed] = (await readBack(post)).destinations;
+    expect(failed).toMatchObject({ state: 'failed', stateReason: 'media_damaged' });
+    await store.delete(key);
+    await store.putUnchecked(key, bytes);
+    const body = { expectedVersion: failed?.version, ...at() };
+    const sent = await ok(await destinationCall(post, 'send-again', body));
+    expect(sent.destinations[0]?.state).toBe('scheduled');
   });
 });
 

@@ -82,12 +82,10 @@ async function call({ client, workspaceId, item, kind, body }: Call, key: WriteK
   ).data;
 }
 
-const LATER_PART = /(?:^|\.)items\.[1-9]/;
-
 function failureMessage(error: unknown): string {
   const detail = errorDetails(error)[0];
   if (detail === undefined) return apiErrorMessage(errorCode(error));
-  return sentIssueMessage(detail.code, LATER_PART.test(detail.path));
+  return sentIssueMessage(detail.code, false);
 }
 
 function refresh(queryClient: QueryClient, workspaceId: string): Promise<void> {
