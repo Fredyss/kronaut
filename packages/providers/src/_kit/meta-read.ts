@@ -8,6 +8,7 @@ const REFUSALS = new Set([3, 10, 100]);
 const NO_INSIGHTS = new Set([
   2_874_008, 2_932_001, 2_932_003, 2_932_004, 2_932_005, 2_932_006, 2_932_007, 2_932_009,
 ]);
+const NOT_RIGHT_NOW = 2_932_010;
 
 function graphCodes(error: ProviderError): readonly number[] {
   return 'detail' in error ? (error.detail ?? '').split('/').map(Number) : [];
@@ -22,7 +23,8 @@ function readError(error: ProviderError): ProviderError {
   const [code = 0] = codes;
   // The person has to unlock the account or get the role back. That says nothing about a post, so the channel waits.
   if (code === TOKEN_INVALID) return { kind: 'auth_expired' };
-  if (REFUSALS.has(code) || (code >= 200 && code <= 299)) return error;
+  const refused = REFUSALS.has(code) || (code >= 200 && code <= 299);
+  if (refused && !codes.includes(NOT_RIGHT_NOW)) return error;
   return { kind: 'transient', detail: error.detail ?? error.code };
 }
 
