@@ -12,7 +12,13 @@ import { usePageState } from '../../../base/ui/use-page-state.ts';
 import { m } from '../../../i18n/account.ts';
 import { AuthLayout } from '../auth-layout.tsx';
 import { rememberAccountHere } from './has-account.ts';
-import { PasswordStep, refusesName, useSignUp, WorkspaceStep } from './sign-up-form.tsx';
+import {
+  PasswordStep,
+  refusesName,
+  type SignUp,
+  useSignUp,
+  WorkspaceStep,
+} from './sign-up-form.tsx';
 import { signUpOffer } from './sign-up-offer.ts';
 
 const route = getRouteApi('/sign-up');
@@ -77,24 +83,25 @@ function useSteps() {
 
 interface NewPersonProps {
   readonly email: string;
-  onAddressRefused(email: string | null): void;
+  readonly steps: ReturnType<typeof useSteps>;
+  readonly signUp: SignUp;
 }
 
-function NewPerson({ email, onAddressRefused }: NewPersonProps) {
-  const { named, typed, name, back } = useSteps();
+function NewPerson({ email, steps, signUp }: NewPersonProps) {
+  const { named, typed, name, back } = steps;
   const isNamed = named !== undefined;
-  const signUp = useSignUp({ onNameRefused: () => isNamed && back(), onAddressRefused });
   // Someone can go back while the account is being made or the next page loads.
   const isWaiting = !isNamed && (signUp.isPending || signUp.isSuccess);
   const shows = isWaiting ? 'wait' : isNamed ? 'password' : 'name';
   const page = useRef<HTMLDivElement>(null);
-  const shown = useRef(shows);
+  const shown = useRef(signUp.isIdle ? shows : 'wait');
   useLayoutEffect(() => {
     const before = shown.current;
     if (before === shows) return;
     shown.current = shows;
-    // Whoever goes back from a problem has read it.
-    if (before === 'password' && shows === 'name' && !refusesName(signUp.error)) signUp.reset();
+    // Whoever goes on to the other step has read the problem. Only a refused name leads there itself.
+    const isRead = shows === 'name' ? !refusesName(signUp.error) : shows === 'password';
+    if (before !== 'wait' && isRead) signUp.reset();
     page.current?.querySelector<HTMLInputElement>('input:not([hidden])')?.focus();
   }, [shows, signUp]);
   if (isWaiting) return <LoadState failed={false} />;
@@ -111,25 +118,12 @@ function NewPerson({ email, onAddressRefused }: NewPersonProps) {
         </Screen>
       ) : (
         <Screen title={m.sign_up_title()} step={step} text={m.sign_up_subtitle({ email })}>
-          <WorkspaceStep
-            name={typed}
-            email={email}
-            signUp={signUp}
-            onNamed={(workspace) => {
-              signUp.reset();
-              name(workspace);
-            }}
-          />
+          <WorkspaceStep name={typed} email={email} signUp={signUp} onNamed={name} />
           <ToSignIn label={m.sign_up_have_account()} />
         </Screen>
       )}
     </div>
   );
-}
-
-function NewPassword({ email, onAddressRefused }: NewPersonProps) {
-  const signUp = useSignUp({ onAddressRefused });
-  return <PasswordStep email={email} workspace={null} signUp={signUp} />;
 }
 
 interface OfferedProps {
@@ -138,15 +132,21 @@ interface OfferedProps {
   onAddressRefused(email: string | null): void;
 }
 
+// Holds the attempt, which outlives its form. Offer would ask the server again once the cache is cleared.
 function Offered({ offer, error, onAddressRefused }: OfferedProps) {
+  const steps = useSteps();
+  const signUp = useSignUp({
+    onNameRefused: steps.named === undefined ? undefined : steps.back,
+    onAddressRefused,
+  });
   if (offer?.state === 'new') {
-    return <NewPerson email={offer.email} onAddressRefused={onAddressRefused} />;
+    return <NewPerson email={offer.email} steps={steps} signUp={signUp} />;
   }
   if (offer?.state === 'no_password') {
     const { email } = offer;
     return (
       <Screen title={m.sign_up_title()} text={m.sign_up_ready_for({ email })}>
-        <NewPassword email={email} onAddressRefused={onAddressRefused} />
+        <PasswordStep email={email} workspace={null} signUp={signUp} />
         <ToSignIn label={m.sign_up_other_account()} />
       </Screen>
     );

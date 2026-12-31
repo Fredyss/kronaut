@@ -14,7 +14,7 @@ import { rememberSignUp, signUpOffer } from './sign-up-offer.ts';
 import { cleanName, isName, NAME_MAX_LENGTH } from './workspace-name.ts';
 
 interface Outcomes {
-  onNameRefused?(): void;
+  readonly onNameRefused: (() => void) | undefined;
   // Null when the form is sent again.
   onAddressRefused(email: string | null): void;
 }
@@ -33,7 +33,7 @@ function refusesAddress(error: unknown): boolean {
   return errorDetails(error).some(({ code }) => code === 'address_changed');
 }
 
-type SignUp = ReturnType<typeof useSignUp>;
+export type SignUp = ReturnType<typeof useSignUp>;
 
 // The page itself says that the address changed, also when another form comes with the new one.
 function failure({ error, variables }: SignUp, email: string): string | null {
@@ -153,8 +153,9 @@ export function PasswordStep({ email, workspace, signUp, onBack }: PasswordStepP
     if (found === null)
       signUp.mutate({ email, password, ...(workspace === null ? {} : { workspace }) });
   };
-  // The first step says that the name was refused.
-  const isTold = workspace !== null && refusesName(signUp.error);
+  // The first step says that the name was refused. This form can also follow an attempt with a name.
+  const isTold =
+    workspace === null ? signUp.variables?.workspace !== undefined : refusesName(signUp.error);
   const message = problem ?? (isTold ? null : failure(signUp, email));
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
