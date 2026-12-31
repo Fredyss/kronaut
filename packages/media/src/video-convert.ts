@@ -11,6 +11,7 @@ import {
 
 export const POSTER_MAX_SIDE = 768;
 const STILL_TIMEOUT_MS = 20_000;
+const ONE_FRAME = ['-frames:v', '1'] as const;
 
 export async function convertVideo(
   input: string,
@@ -49,11 +50,32 @@ export async function extractPoster(
 
 // Where to look when nothing is left at the moment asked for: the last frame, or one near the end of a video
 // whose sound goes on without a picture.
-const NEAR_THE_END = [
-  ['-sseof', '-0.2', '-vf', 'reverse'],
-  ['-sseof', '-2'],
-  ['-sseof', '-20'],
+const FROM_THE_END = [
+  { from: '-0.2', frames: [] },
+  { from: '-2', frames: ONE_FRAME },
+  { from: '-20', frames: ONE_FRAME },
 ] as const;
+
+const JPEG_START = Buffer.from([0xff, 0xd8, 0xff]);
+
+// The image's own ffmpeg writes no other picture format, and JPEG expects BT.601 colours.
+const AS_JPEG = [
+  ...['-vf', 'scale=out_color_matrix=bt601:out_range=full'],
+  ...['-c:v', 'mjpeg', '-q:v', '2', '-f', 'image2pipe', '-'],
+] as const;
+
+async function lastPicture(run: Promise<Buffer>): Promise<Buffer | VideoToolError> {
+  try {
+    const pictures = await run;
+    const start = pictures.lastIndexOf(JPEG_START);
+    return start === -1
+      ? new VideoToolError('failed', 'ffmpeg produced no frame')
+      : pictures.subarray(start);
+  } catch (error) {
+    if (error instanceof VideoToolError && error.kind === 'failed') return error;
+    throw error;
+  }
+}
 
 export async function extractStill(
   master: string,
@@ -61,18 +83,22 @@ export async function extractStill(
   options: VideoToolOptions = {},
 ): Promise<Uint8Array> {
   const deadline = performance.now() + (options.timeoutMs ?? STILL_TIMEOUT_MS);
-  for (const [seek, at, ...filter] of [['-ss', (atMs / 1000).toFixed(3)], ...NEAR_THE_END]) {
-    const frame = await runTool(
-      options.ffmpeg ?? 'ffmpeg',
-      [
-        ...['-hide_banner', '-nostdin', seek as string, at as string, '-i', master],
-        ...['-map', '0:v:0', ...filter, '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', '-'],
-      ],
-      Math.max(1, deadline - performance.now()),
+  const take = (seek: readonly string[], frames: readonly string[]) =>
+    lastPicture(
+      runTool(
+        options.ffmpeg ?? 'ffmpeg',
+        [
+          ...['-hide_banner', '-nostdin', ...seek, '-i', master],
+          ...['-map', '0:v:0', ...frames, ...AS_JPEG],
+        ],
+        Math.max(1, deadline - performance.now()),
+      ),
     );
-    if (frame.byteLength > 0) {
-      return new Uint8Array(await sharp(frame).jpeg({ quality: 90 }).toBuffer());
-    }
+  let picture = await take(['-ss', (atMs / 1000).toFixed(3)], ONE_FRAME);
+  for (const { from, frames } of FROM_THE_END) {
+    if (!(picture instanceof VideoToolError)) break;
+    picture = await take(['-sseof', from], frames);
   }
-  throw new VideoToolError('failed', 'ffmpeg produced no frame');
+  if (picture instanceof VideoToolError) throw picture;
+  return new Uint8Array(await sharp(picture).jpeg({ quality: 90 }).toBuffer());
 }

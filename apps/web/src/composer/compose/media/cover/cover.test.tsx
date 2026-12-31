@@ -54,6 +54,8 @@ const PICTURE = {
   createdAt: '2026-10-24T08:00:00.000Z',
 };
 
+const MOMENT_PATH = 'body.items.0.media.0.cover.atMs';
+
 type Answers = (call: Call) => Response | undefined;
 
 const FIXED: Readonly<Record<string, readonly [number, unknown]>> = {
@@ -106,10 +108,11 @@ async function publishedCover({ mutations, router }: Awaited<ReturnType<typeof c
   return items.flatMap(({ media }) => media).map(({ cover }) => cover);
 }
 
-function openMoments(seconds: number) {
+function openMoments(seconds: number, videoWidth = 1080) {
   fireEvent.click(field().getByRole('button', { name: 'Choose a moment' }));
   const video = field().getByLabelText('Video for choosing the cover');
   Object.defineProperty(video, 'duration', { value: seconds, configurable: true });
+  Object.defineProperty(video, 'videoWidth', { value: videoWidth, configurable: true });
   fireEvent.loadedMetadata(video);
   return video;
 }
@@ -144,6 +147,27 @@ describe('the cover of a video in the composer', () => {
     await waitFor(() => expect(copy.getAttribute('src')).toBe('https://media.test/clip.mp4'));
     fireEvent.error(copy);
     expect(await field().findByText(/can't be played here/)).toBeDefined();
+  });
+
+  it.each([
+    ['plays only the sound of the file', 12, 0],
+    ['reads no length from the file', Number.POSITIVE_INFINITY, 1080],
+  ])("takes the moment from Kronaut's copy when the browser %s", async (_name, seconds, width) => {
+    await compose();
+    openMoments(seconds, width);
+    await waitFor(() =>
+      expect(field().getByLabelText('Video for choosing the cover').getAttribute('src')).toBe(
+        'https://media.test/clip.mp4',
+      ),
+    );
+  });
+
+  it("says that a moment can't be shown once the address of its video is over", async () => {
+    await compose();
+    openMoments(12);
+    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+    fireEvent.error(field().getByLabelText('Chosen cover'));
+    expect(field().getByText("This picture can't be shown.")).toBeDefined();
   });
 
   it('is an image that is uploaded with the post, with its AI label', async () => {
@@ -230,26 +254,37 @@ describe('the cover of a video in the composer', () => {
     expect(tries).toBe(2);
   });
 
-  it('can be removed after taking its moment was refused, and the post is saved without it', async () => {
-    const details = [{ path: 'body.items.0.media.0.cover.atMs', code: 'moment_too_slow' }];
-    const page = await compose((call) => {
-      const asked = JSON.stringify(call.body ?? null).includes('atMs');
-      if (call.method !== 'POST' || !call.path.endsWith('/posts') || !asked) return undefined;
-      const error = { code: 'unprocessable', message: '', details };
-      return Response.json({ error }, { status: 422 });
-    });
-    openMoments(12);
-    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
-    expect(
-      await screen.findByText(/^Taking the cover out of the video took too long/),
-    ).toBeDefined();
-    fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
-    await waitFor(() => expect(page.router.state.location.pathname).toBe('/posts/post_1'));
-    const creates = page.mutations().filter((call) => call.path === '/v1/workspaces/ws_1/posts');
-    expect(creates.map(({ body }) => JSON.stringify(body).includes('atMs'))).toEqual([true, false]);
-  });
+  it.each([
+    [
+      'was refused',
+      422,
+      { code: 'unprocessable', details: [{ path: MOMENT_PATH, code: 'moment_too_slow' }] },
+      /Taking the cover out of the video took too long/,
+    ],
+    ['had no turn for too long', 503, { code: 'unavailable' }, /./],
+  ])(
+    'can be removed after taking its moment %s, and the post is saved without it',
+    async (_name, status, error, text) => {
+      const page = await compose((call) => {
+        const asked = JSON.stringify(call.body ?? null).includes('atMs');
+        if (call.method !== 'POST' || !call.path.endsWith('/posts') || !asked) return undefined;
+        const headers = { 'Retry-After': '20' };
+        return Response.json({ error: { message: '', ...error } }, { status, headers });
+      });
+      openMoments(12);
+      fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+      expect((await screen.findByRole('alert')).textContent).toMatch(text);
+      const creates = () =>
+        page.mutations().filter((call) => call.path === '/v1/workspaces/ws_1/posts');
+      const before = creates().length;
+      fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+      await waitFor(() => expect(page.router.state.location.pathname).toBe('/posts/post_1'));
+      const after = creates().slice(before);
+      expect(after.map(({ body }) => JSON.stringify(body).includes('atMs'))).toEqual([false]);
+    },
+  );
 
   it('is named when its upload fails', async () => {
     await compose((call) =>

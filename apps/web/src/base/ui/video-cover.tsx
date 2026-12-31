@@ -1,4 +1,5 @@
 import { cn } from '@kronaut/ui';
+import { useState } from 'react';
 import { m } from '../locale/i18n.ts';
 
 interface Ratio {
@@ -7,7 +8,8 @@ interface Ratio {
 }
 
 export interface VideoCoverUse {
-  readonly setBy: 'kronaut' | 'person' | 'nobody';
+  // Unknown while the channel isn't read, or can't be.
+  readonly setBy: 'kronaut' | 'person' | 'nobody' | 'unknown';
   readonly shows: readonly Ratio[];
 }
 
@@ -19,6 +21,7 @@ export function videoCoverUse(postType: CoverRules | undefined, byHand: boolean)
   const rules = postType?.video?.cover ?? null;
   const shows = rules?.shows ?? [];
   if (byHand) return { setBy: 'person', shows };
+  if (postType === undefined) return { setBy: 'unknown', shows };
   return { setBy: rules === null ? 'nobody' : 'kronaut', shows };
 }
 
@@ -33,22 +36,42 @@ interface PictureProps {
 }
 
 export function VideoCoverImage({ picture, label, className }: PictureProps) {
-  if (picture.kind === 'moment') {
-    const src = `${picture.source}#t=${picture.atMs / 1000}`;
-    return (
-      <video key={src} src={src} muted playsInline aria-label={label} className={className}>
-        <track kind="captions" />
-      </video>
-    );
-  }
-  if (picture.url === null) {
+  const isMoment = picture.kind === 'moment';
+  const src = isMoment ? `${picture.source}#t=${picture.atMs / 1000}` : picture.url;
+  // A signed address stops working after an hour.
+  const [gone, setGone] = useState<string | null>(null);
+  const onError = () => setGone(src);
+  if (src === null || src === gone) {
     return (
       <p className={cn('grid place-items-center p-1 text-center text-muted-foreground', className)}>
         {m.cover_unavailable()}
       </p>
     );
   }
-  return <img src={picture.url} alt={label} referrerPolicy="no-referrer" className={className} />;
+  if (isMoment) {
+    return (
+      <video
+        key={src}
+        src={src}
+        muted
+        playsInline
+        aria-label={label}
+        onError={onError}
+        className={className}
+      >
+        <track kind="captions" />
+      </video>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={label}
+      referrerPolicy="no-referrer"
+      onError={onError}
+      className={className}
+    />
+  );
 }
 
 function noteFor({ setBy, shows }: VideoCoverUse, network: string | null): string | null {

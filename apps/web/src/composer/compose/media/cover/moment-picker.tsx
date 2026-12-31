@@ -65,8 +65,13 @@ function Frames({
     if (video.current !== null) video.current.currentTime = next / 1000;
   };
   const measure = () => {
-    const seconds = video.current?.duration ?? 0;
-    if (!Number.isFinite(seconds)) return;
+    if (video.current === null) return;
+    const { duration: seconds, videoWidth } = video.current;
+    // A browser that lacks the picture's codec still plays the sound, and says so only here.
+    if (videoWidth === 0 || !Number.isFinite(seconds)) {
+      onFail();
+      return;
+    }
     const length = Math.floor(seconds * 1000);
     setLengthMs(length);
     seek(Math.min(atMs, length));

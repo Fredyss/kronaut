@@ -25,7 +25,7 @@ const postImportRoute = defineRoute({
   idempotency: true,
   summary: 'Import posts',
   description:
-    'Creates one post per row, in order, and schedules it at a local time in a time zone or at the next free slot of each channel queue. When approval is needed, the post stays a draft and an approval request opens instead, bound to the row time if it has one; a queue row is then scheduled by hand after approval. All rows succeed or none: 422 lists every problem with a path under body.rows.<index>.',
+    'Creates one post per row, in order, and schedules it at a local time in a time zone or at the next free slot of each channel queue. When approval is needed, the post stays a draft and an approval request opens instead, bound to the row time if it has one; a queue row is then scheduled by hand after approval. The cover of a video has to be an image from the library here, not a moment of the video. All rows succeed or none: 422 lists every problem with a path under body.rows.<index>.',
   tags: ['posts'],
 });
 
@@ -41,7 +41,7 @@ const postImportCheckRoute = defineRoute({
   idempotency: false,
   summary: 'Check a post import',
   description:
-    'Runs an import exactly as posts.import would and rolls it back: nothing is created. Answers each row with the outcome it would have, or 422 with the same problems.',
+    'Runs an import exactly as posts.import would and rolls it back: nothing is created. The cover of a video has to be an image from the library here too. Answers each row with the outcome it would have, or 422 with the same problems.',
   tags: ['posts'],
 });
 

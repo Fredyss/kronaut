@@ -12,7 +12,7 @@ import { createTurns } from '../../../base/http/turns.ts';
 import type { Moment, SavedStill, StillProblem, Stills } from '../../../flow/posts/deps.ts';
 import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
 import { drawnImage, ingestImage, type PreparedImage } from '../ingest.ts';
-import { removeIfUnreferenced } from '../key-lock.ts';
+import { lockStorageKeys, removeIfUnreferenced } from '../key-lock.ts';
 import { recorderOf } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
 
@@ -78,7 +78,7 @@ async function pictureOf(
     return bytes === null ? 'moment_unreadable' : drawnImage(bytes, nameOf(video, atMs));
   } catch (err) {
     if (!(err instanceof VideoToolError)) throw err;
-    if (err.kind !== 'failed') logger.error({ err }, 'a cover could not be taken out of a video');
+    logger.error({ err }, 'a cover could not be taken out of a video');
     return problemOf(err);
   }
 }
@@ -168,8 +168,15 @@ export function createStills(deps: StillsDeps): Stills {
           await takeAll(deps, ctx, { asked, videos, deadline, pictures });
         });
       }
+      const keys = [...pictures.values()].flatMap((picture) =>
+        typeof picture === 'string' ? [] : [storageKey(workspaceId, picture.sha256)],
+      );
+      let lockedIn: TenantDb | null = null;
       return {
         async save(trx, moment) {
+          // All at once and in order, or two drafts with the same moments could wait for each other.
+          if (lockedIn !== trx) await lockStorageKeys(trx, keys);
+          lockedIn = trx;
           const picture = pictures.get(keyOf(moment));
           if (picture === undefined) return { code: 'moment_unreadable' };
           if (typeof picture === 'string') return { code: picture };

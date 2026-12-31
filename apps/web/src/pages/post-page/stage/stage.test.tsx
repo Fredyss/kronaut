@@ -111,6 +111,20 @@ describe('post stage', () => {
     expect(screen.getByRole('button', { name: 'Download: Cover' })).toBeDefined();
   });
 
+  it("shows the cover without a note while the channel isn't known", async () => {
+    const cover = { mediaId: 'img_1', atMs: 900 };
+    const media = [{ mediaId: 'vid_1', position: 0, altText: null, cover }];
+    mount(
+      {
+        items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
+        destinations: [destinationOf('dest_1', 'instagram', { publishType: 'reel' })],
+      },
+      { ...asset('vid_1', 'video'), ...asset('img_1', 'image'), ...CHANNELS() },
+    );
+    expect(await screen.findByRole('img', { name: 'Cover' })).toBeDefined();
+    expect(screen.queryByText(/without this cover/)).toBeNull();
+  });
+
   it('asks for a new address when the one it plays has expired', async () => {
     let reads = 0;
     const path = `${WS}/media/vid_1`;

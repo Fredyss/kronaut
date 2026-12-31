@@ -20,6 +20,11 @@ function isBusy(error: unknown): boolean {
   return !detailCodes(error).includes('took_too_long');
 }
 
+// Kronaut had no turn free, so this request changed nothing. Other busy answers name no time to wait.
+export function hadNoTurn(error: unknown): boolean {
+  return isBusy(error) && retryAfterSeconds(error) !== null;
+}
+
 function waitFor(error: unknown): number {
   const seconds = retryAfterSeconds(error);
   return seconds === null ? DEFAULT_WAIT_MS : Math.max(seconds * 1000, SHORTEST_WAIT_MS);
