@@ -31,20 +31,24 @@ test('lists the seeded Bluesky channel and offers Bluesky in the add dialog', as
 const SPACED = 'Bakery and Coffee Roasters '.repeat(3);
 const UNBROKEN = 'BakeryAndCoffeeRoasters'.repeat(3);
 
-async function openChannels(page: Page, name: string): Promise<Locator> {
+async function openChannels(
+  page: Page,
+  name: string,
+  groupNames: readonly string[] = [name],
+): Promise<Locator> {
   const brand = { id: 'brand', name, archivedAt: null };
-  const group = { id: 'group', name, channelIds: [] };
+  const groups = groupNames.map((of) => ({ id: of, name: of, channelIds: [] }));
   await page.route('**/v1/workspaces/*/brands', (route) =>
     route.fulfill({ json: { items: [brand] } }),
   );
   await page.route('**/v1/workspaces/*/groups', (route) =>
-    route.fulfill({ json: { items: [group] } }),
+    route.fulfill({ json: { items: groups } }),
   );
   await page.route('**/v1/workspaces/*/channels', async (route) => {
     const response = await route.fetch();
     const { items } = (await response.json()) as { items: readonly object[] };
     const [first] = items;
-    const channel = { ...first, displayName: name, brandId: brand.id, groupIds: [group.id] };
+    const channel = { ...first, displayName: name, brandId: brand.id, groupIds: groupNames };
     await route.fulfill({ response, json: { items: [channel] } });
   });
   await page.setViewportSize({ width: 320, height: 900 });
@@ -82,14 +86,39 @@ test('breaks long names without spaces on a small phone', async ({ page }) => {
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
 
-test('keeps the open group menu on the page on a small phone', async ({ page }) => {
+async function openGroupMenu(card: Locator): Promise<Locator> {
+  await card.getByRole('button', { name: /^Change the groups/ }).click();
+  const menu = card.getByRole('list', { name: /^Change the groups/ });
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+test('breaks a long name in the group menu on a small phone', async ({ page }) => {
   const card = await openChannels(page, UNBROKEN);
-  await card
-    .getByRole('button', { name: channelsEn.channels_groups_edit_of({ name: UNBROKEN }) })
-    .click();
-  const checkbox = card.getByRole('checkbox', { name: UNBROKEN });
-  await expect(checkbox).toBeVisible();
-  expect.soft((await checkbox.boundingBox())?.width).toBe(16);
-  expect(await rightEdge(card.getByText(UNBROKEN).last())).toBeLessThan(await rightEdge(card));
+  const menu = await openGroupMenu(card);
+  expect.soft((await menu.getByRole('checkbox').boundingBox())?.width).toBe(16);
+  expect(await rightEdge(menu.getByText(UNBROKEN))).toBeLessThan(await rightEdge(card));
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
+
+const GROUPS = ['Local shops', 'Bratislava old town', 'Bakeries', 'Coffee roasters'];
+const MORE_GROUPS = [...GROUPS, 'Restaurants', 'Hotels', 'Weekend markets at the lake'];
+
+// The groups put the button at the end of its line, where the menu has the least room.
+for (const [width, groups] of [
+  [320, ['Local shops']],
+  [700, GROUPS],
+  [1100, MORE_GROUPS],
+  [1280, MORE_GROUPS],
+] as const)
+  test(`keeps the group menu readable, by its card and on the page at ${width} px`, async ({
+    page,
+  }) => {
+    const card = await openChannels(page, CHANNEL.displayName, groups);
+    await page.setViewportSize({ width, height: 900 });
+    const menu = await openGroupMenu(card);
+    const box = await menu.boundingBox();
+    expect(box?.width).toBeGreaterThan(150);
+    expect(box?.x).toBeGreaterThan((await card.boundingBox())?.x ?? width);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
