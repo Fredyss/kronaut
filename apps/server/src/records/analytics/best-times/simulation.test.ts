@@ -35,6 +35,11 @@ describe('a channel whose hour makes no difference', () => {
     const share = shareWithTimes(NO_BEST_HOUR[name] ?? {}, { posts: 290, channels });
     expect(share).toBeLessThan(LIMIT);
   });
+
+  it('gets one more often just below 200 posts when an effect comes and goes, a known limit', () => {
+    const coming = NO_BEST_HOUR['weekends that do well in the second half, mostly at one hour'];
+    expect(shareWithTimes(coming ?? {}, { posts: 199, channels })).toBeLessThan(0.18);
+  });
 });
 
 describe('an hour that really does better', () => {
