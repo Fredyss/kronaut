@@ -250,8 +250,8 @@ const routeTree = rootRoute.addChildren([
 // keeps the pages behind it with the new one: after a real change of the address, going back could show the old page as
 // it was.
 function openAnew(href = window.location.href, keepsState = false): void {
-  const { state } = window.history;
-  const { key, __TSR_key, __TSR_index } = state ?? {};
+  const state = (window.history.state ?? {}) as Partial<ParsedLocation['state']>;
+  const { key, __TSR_key, __TSR_index } = state;
   window.history.replaceState(keepsState ? state : { key, __TSR_key, __TSR_index }, '', href);
   window.location.reload();
 }

@@ -74,12 +74,19 @@ export function createSession(client: Client, page: Page): Session {
     queryClient.clear();
     page.toSignIn(reason);
   }
+  const untilSure = async () => {
+    try {
+      await watch.untilSure();
+    } finally {
+      if (isOver) await NEVER;
+    }
+  };
   // First, so that it also holds a request that is sent once more.
   holdRequests(client, (kind) => {
     if (isOver) return NEVER;
     if (kind === 'sign-in') return undefined;
     if (kind === 'question') return watch.asks();
-    return watch.untilSure()?.finally(() => (isOver ? NEVER : undefined));
+    return untilSure();
   });
   resendCrossedRequests(client, () => queryClient.getQueryData(meQuery(client).queryKey)?.user.id);
   return {

@@ -1,7 +1,7 @@
 import { toApiRequestError } from '@kronaut/sdk';
 
 // Shorter than what any request has for its answer. One that has been given up must not go out later.
-export const WAIT_MS = 10_000;
+const WAIT_MS = 10_000;
 
 type Waiting = PromiseWithResolvers<void>;
 
