@@ -173,10 +173,10 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "V {count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.",
-        "countPlural=few": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.",
-        "countPlural=many": "V {count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.",
-        "countPlural=*": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať."
+        "countPlural=one": "V {count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=few": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=many": "V {count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=*": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100."
       }
     }
   ],

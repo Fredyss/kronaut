@@ -3,8 +3,8 @@ ALTER TABLE destination_metric_pulls ADD COLUMN week_read_at timestamptz;
 UPDATE destination_metric_pulls r SET week_read_at = s.observed_at
   FROM (
     SELECT d.workspace_id, d.id,
-           CASE WHEN bool_or(m.metric = 'views')
-             THEN min(m.observed_at) FILTER (WHERE m.metric = 'views' AND m.observed_at >= d.published_at + interval '168 hours')
+           CASE WHEN bool_or(m.metric = 'views' AND m.value IS NOT NULL)
+             THEN min(m.observed_at) FILTER (WHERE m.metric = 'views' AND m.value IS NOT NULL AND m.observed_at >= d.published_at + interval '168 hours')
              ELSE min(m.observed_at) FILTER (WHERE m.observed_at >= d.published_at + interval '168 hours')
            END AS observed_at
       FROM post_destinations d

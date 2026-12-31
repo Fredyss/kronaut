@@ -695,8 +695,8 @@ export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) 
 
 export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured post. More posts can show one.`);
-	return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured posts. More posts can show one.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured post. It takes about three months of posts, often more than 100.`);
+	return /** @type {LocalizedString} */ (`No time stands out clearly yet in ${i?.count} measured posts. It takes about three months of posts, often more than 100.`)
 };
 
 export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {

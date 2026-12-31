@@ -167,8 +167,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "No time stands out clearly yet in {count} measured post. More posts can show one.",
-        "countPlural=*": "No time stands out clearly yet in {count} measured posts. More posts can show one."
+        "countPlural=one": "No time stands out clearly yet in {count} measured post. It takes about three months of posts, often more than 100.",
+        "countPlural=*": "No time stands out clearly yet in {count} measured posts. It takes about three months of posts, often more than 100."
       }
     }
   ],

@@ -101,7 +101,7 @@ describe('best times on the Channels page', () => {
     await heading();
     expect(
       screen.getByText(
-        /^No time stands out clearly yet in 20 measured posts\. More posts can show one/,
+        /^No time stands out clearly yet in 20 measured posts\. It takes about three months of posts/,
       ),
     ).toBeDefined();
   });

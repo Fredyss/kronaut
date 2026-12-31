@@ -1234,8 +1234,8 @@ export const best_times_missing = /** @type {((inputs: Best_Times_MissingInputs,
 /**
 * | countPlural | output |
 * | --- | --- |
-* | "one" | "No time stands out clearly yet in {count} measured post. More posts can show one." |
-* | * | "No time stands out clearly yet in {count} measured posts. More posts can show one." |
+* | "one" | "No time stands out clearly yet in {count} measured post. It takes about three months of posts, often more than 100." |
+* | * | "No time stands out clearly yet in {count} measured posts. It takes about three months of posts, often more than 100." |
 *
 * @param {Best_Times_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

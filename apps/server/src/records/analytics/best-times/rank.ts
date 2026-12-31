@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import { type DatedPost, leadOf, periodsOf } from './lead.ts';
+import { type DatedPost, leadOf, periodsOf, plainLead } from './lead.ts';
 
 export const POSTS_NEEDED = 20;
 const POSTS_AT_A_TIME = 5;
@@ -82,6 +82,7 @@ interface Placed extends DatedPost, Slot {
 interface Group extends Slot {
   readonly posts: number;
   readonly chance: number;
+  readonly plain: number;
   readonly ratio: () => number;
 }
 
@@ -103,8 +104,7 @@ function usualMinute(posts: readonly Placed[]): number {
 }
 
 function groupsOf(posts: readonly Scored[], timezone: string): Group[] {
-  const inOrder = [...posts].sort((a, b) => Temporal.Instant.compare(a.at, b.at));
-  const placed = inOrder.map(placedIn(timezone));
+  const placed = posts.map(placedIn(timezone));
   const periods = periodsOf(placed);
   const lead = leadOf(placed);
   return [...new Set(placed.map(({ key }) => key))].flatMap((key) => {
@@ -115,17 +115,19 @@ function groupsOf(posts: readonly Scored[], timezone: string): Group[] {
     );
     const [first] = group;
     if (first === undefined || group.length < POSTS_AT_A_TIME) return [];
-    const found = lead(placed.map((post) => post.key === key));
+    const atTime = placed.map((post) => post.key === key);
+    const found = lead(atTime);
     if (found === null) return [];
     const { days, hour } = first;
-    return [{ days, hour, minute: usualMinute(group), posts: group.length, ...found }];
+    const plain = plainLead(placed, atTime);
+    return [{ days, hour, minute: usualMinute(group), posts: group.length, plain, ...found }];
   });
 }
 
 function ranked(posts: readonly Scored[], clock: Clock): BestTime[] {
   const groups = groupsOf(posts, clock.timezone);
   return groups
-    .filter(({ chance }) => chance * groups.length <= CHANCE)
+    .filter(({ chance, plain }) => chance * groups.length <= CHANCE && plain >= BETTER_BY)
     .map((group) => ({ ...group, ratio: group.ratio() }))
     .filter(({ ratio }) => ratio >= BETTER_BY)
     .sort((a, b) => b.ratio - a.ratio || b.posts - a.posts)

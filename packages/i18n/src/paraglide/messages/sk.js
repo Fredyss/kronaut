@@ -701,10 +701,10 @@ export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) 
 
 export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`V ${i?.count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.`);
-	return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Viac príspevkov to môže ukázať.`)
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`V ${i?.count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`V ${i?.count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.`);
+	return /** @type {LocalizedString} */ (`V ${i?.count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.`)
 };
 
 export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {

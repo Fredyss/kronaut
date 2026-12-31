@@ -82,7 +82,7 @@ describe('best times in the composer', () => {
     expect(within(list).queryByRole('button')).toBeNull();
     expect(list.textContent).toContain('Ada on Bluesky: Posts counted so far: 8 of 20 needed.');
     expect(list.textContent).toContain(
-      'Ada on LinkedIn: No time stands out clearly yet in 25 measured posts. More posts can show one.',
+      'Ada on LinkedIn: No time stands out clearly yet in 25 measured posts. It takes about three months of posts, often more than 100.',
     );
   });
 

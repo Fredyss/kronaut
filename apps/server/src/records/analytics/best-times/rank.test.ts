@@ -104,6 +104,45 @@ describe('rankTimes', () => {
     expect(time?.nextAt.toString()).toBe('2026-12-30T17:55:00Z');
   });
 
+  it.each([
+    [[9, 18], 300],
+    [[9, 13, 18], 300],
+    [[9, 13, 18], 130],
+    [[8, 11, 14, 18], 200],
+  ])('names the better one of the same hours every day: %j', (hours, views) => {
+    const days = Array.from({ length: 24 * 7 }, (_, day) => day).filter((day) => day % 7 < 5);
+    const posts = days.flatMap((day) =>
+      hours.map((hour) => ({
+        ...{ publishType: 'post', engagements: null },
+        publishedAt: MONDAY.add({ days: day })
+          .toZonedDateTime({ timeZone: TZ, plainTime: { hour } })
+          .toInstant(),
+        views: hour === 18 ? views : 100,
+      })),
+    );
+    expect(rank(posts).times).toMatchObject([{ hour: 18, ratio: views / 100 }]);
+  });
+
+  it('says how many times as much small numbers are', () => {
+    const daily = (hour: number, engagements: number) =>
+      weekly({ weeks: 20, hour, engagements }).map((post) => ({ ...post, engagements }));
+    const at = (low: number, high: number) =>
+      rank(daily(8, low), daily(9, low), daily(10, low), daily(18, high)).times;
+    expect(at(1, 2)).toMatchObject([{ hour: 18, ratio: 2 }]);
+    expect(at(1, 3)).toMatchObject([{ hour: 18, ratio: 3 }]);
+    expect(at(0, 1)).toEqual([]);
+  });
+
+  it('needs about three months of posts, however many there are', () => {
+    const daily = (weeks: number) =>
+      WORKDAYS.flatMap((day) => [
+        ...[8, 9, 10].flatMap((hour) => weekly({ weeks, hour, days: [day], views: 100 })),
+        ...weekly({ weeks, hour: 18, days: [day], views: 500 }),
+      ]);
+    expect(rank(daily(12)).times).toEqual([]);
+    expect(rank(daily(14)).times).toMatchObject([{ hour: 18 }]);
+  });
+
   it('is not misled by one post that took off', () => {
     const [viral, ...rest] = usual(20, [18]);
     if (viral === undefined) throw new Error('no post');

@@ -29,16 +29,18 @@ interface Slot {
   readonly type: string;
   readonly hour: number;
   readonly earlier: number;
+  readonly later: number;
 }
 
 export interface Channel {
   readonly reels?: number;
-  readonly hour?: (slot: Omit<Slot, 'hour' | 'earlier'>, random: Random) => number;
+  readonly hour?: (slot: Omit<Slot, 'hour' | 'earlier' | 'later'>, random: Random) => number;
   readonly factor?: (slot: Slot, random: Random) => number;
   readonly spread?: number;
   readonly weekSpread?: number;
   readonly typical?: number;
   readonly bursts?: boolean;
+  readonly slots?: readonly number[];
 }
 
 const HOURS = [9, 12, 15, GOOD_HOUR];
@@ -98,9 +100,27 @@ export const NO_BEST_HOUR: Readonly<Record<string, Channel>> = {
     hour: ({ type, day }, random) =>
       type === 'reel' && day > 90 && random() < 0.8 ? GOOD_HOUR : pick(HOURS, random),
   },
-  'posts that take views from later ones the same day': {
-    factor: ({ earlier }) => 1 / (earlier + 1),
+  'four good weeks, mostly at one hour': {
+    factor: ({ day }) => (boosted(day) ? 4 : 1),
+    hour: ({ day }, random) => (boosted(day) && random() < 0.6 ? GOOD_HOUR : pick(HOURS, random)),
   },
+  'weekends that do well in the second half, mostly at one hour': {
+    factor: (slot) => (weekend(slot) && slot.day > 90 ? 3 : 1),
+    hour: (slot, random) =>
+      weekend(slot) && slot.day > 90 && random() < 0.6 ? 9 : pick(HOURS, random),
+  },
+  'reels that do well on two weekdays, mostly at one hour': {
+    reels: 0.5,
+    factor: ({ type, dayOfWeek }) => (type === 'reel' && dayOfWeek < 3 ? 3 : 1),
+    hour: ({ type, dayOfWeek }, random) =>
+      type === 'reel' && dayOfWeek < 3 && random() < 0.6 ? GOOD_HOUR : pick(HOURS, random),
+  },
+  'two fixed hours a day': { slots: [9, 18] },
+  'three fixed hours a day, weaker weekends': {
+    slots: [9, 13, 18],
+    factor: (slot) => (weekend(slot) ? 0.5 : 1),
+  },
+  'four fixed hours a day': { slots: [8, 12, 16, 20] },
   'very uneven views': { spread: 1.6 },
   'good and bad weeks': { weekSpread: 0.7 },
   'about four views a post': { typical: 4 },
@@ -113,37 +133,65 @@ export const NO_BEST_HOUR: Readonly<Record<string, Channel>> = {
   },
 };
 
-// Only a comparison within a few days could tell these weeks from the hour, and most channels have too few posts for that.
-export const BOOSTED_WEEKS: Channel = {
-  factor: ({ day }) => (boosted(day) ? 4 : 1),
-  hour: ({ day }, random) => (boosted(day) && random() < 0.6 ? GOOD_HOUR : pick(HOURS, random)),
+// The posts of a day share its views, so its first or last hour really does get more.
+export const SHARED_VIEWS: Readonly<Record<string, Channel>> = {
+  'earlier posts take views from later ones': { factor: ({ earlier }) => 1 / (earlier + 1) },
+  'each new post pushes the older ones down': { factor: ({ later }) => 1 / (later + 1) },
 };
 
-export const betterEvenings = (factor: number): Channel => ({
-  factor: ({ hour }) => (hour === GOOD_HOUR ? factor : 1),
+// Good hours, but two weaker ones on Thursday and Friday. The hour at 15 only beats the bad one it shares its days with.
+export const OTHER_HOURS_LATER: Channel = {
+  hour: ({ dayOfWeek }, random) =>
+    pick(dayOfWeek === 4 || dayOfWeek === 5 ? [15, GOOD_HOUR] : [9, 12], random),
+  factor: ({ hour }) => (hour < 13 ? 2 : hour === 15 ? 1 : 0.4),
+};
+
+export const betterEvenings = (factor: number): Channel => betterAt(GOOD_HOUR, factor);
+
+export const betterAt = (best: number, factor: number, slots?: readonly number[]): Channel => ({
+  factor: ({ hour }) => (hour === best ? factor : 1),
+  ...(slots && { slots }),
 });
+
+const slotAt = (day: number, type: string, hour: number) => ({
+  ...{ day, type, hour },
+  dayOfWeek: FIRST.add({ days: day }).dayOfWeek,
+});
+
+// The same hours on every day that has posts at all.
+function fixedSlots(slots: readonly number[], count: number, random: Random) {
+  const share = count / (DAYS * slots.length);
+  const days = Array.from({ length: DAYS }, (_, day) => day).filter(() => random() < share);
+  return days.flatMap((day) => slots.map((hour) => slotAt(day, 'post', hour)));
+}
 
 function postsOf(channel: Channel, count: number, random: Random): MeasuredPost[] {
   const { reels = 0, spread = 0.7, weekSpread = 0, typical = 1000 } = channel;
   const hourOf = channel.hour ?? ((_, draw) => pick(HOURS, draw));
   const weeks = Array.from({ length: 27 }, () => Math.exp(weekSpread * normal(random)));
   const bursts = Array.from({ length: 8 }, () => Math.floor(random() * (DAYS - 4)));
-  const slots = Array.from({ length: count }, () => {
+  const random_ = Array.from({ length: channel.slots === undefined ? count : 0 }, () => {
     const day = channel.bursts
       ? pick(bursts, random) + Math.floor(random() * 4)
       : Math.floor(random() * DAYS);
     const { dayOfWeek } = FIRST.add({ days: day });
     const type = random() < reels ? 'reel' : 'post';
-    return { day, dayOfWeek, type, hour: hourOf({ day, dayOfWeek, type }, random) };
+    return slotAt(day, type, hourOf({ day, dayOfWeek, type }, random));
   });
+  const slots = channel.slots ? fixedSlots(channel.slots, count, random) : random_;
   return slots.map((slot) => {
     const { day, hour, type } = slot;
-    const earlier = slots.filter((other) => other.day === day && other.hour < hour).length;
-    const factor = channel.factor?.({ ...slot, earlier }, random) ?? 1;
+    const sameDay = slots.filter((other) => other.day === day);
+    const earlier = sameDay.filter((other) => other.hour < hour).length;
+    const later = sameDay.filter((other) => other.hour > hour).length;
+    const factor = channel.factor?.({ ...slot, earlier, later }, random) ?? 1;
     const views = typical * Math.exp(spread * normal(random)) * factor;
-    const at = FIRST.add({ days: day }).toZonedDateTime({ timeZone: 'UTC', plainTime: { hour } });
+    const local = FIRST.add({ days: day }).toZonedDateTime({
+      timeZone: 'UTC',
+      plainTime: { hour },
+    });
     return {
-      publishedAt: at.toInstant(),
+      publishedAt: local.toInstant(),
       publishType: type,
       views: Math.round(views * (weeks[Math.floor(day / 7)] ?? 1)),
       engagements: null,
@@ -156,10 +204,16 @@ interface Sample {
   readonly channels: number;
 }
 
-export function shareWithTimes(channel: Channel, { posts, channels }: Sample): number {
+// The hours named for each of the channels, best first.
+export function namedHours(channel: Channel, { posts, channels }: Sample): number[][] {
   const random = seeded(527);
-  const named = Array.from({ length: channels }, () =>
-    rankTimes(postsOf(channel, posts, random), { timezone: 'UTC', now: NOW }),
-  ).filter(({ times }) => times.length > 0);
-  return named.length / channels;
+  return Array.from({ length: channels }, () =>
+    rankTimes(postsOf(channel, posts, random), { timezone: 'UTC', now: NOW }).times.map(
+      ({ hour }) => hour,
+    ),
+  );
+}
+
+export function shareWithTimes(channel: Channel, sample: Sample): number {
+  return namedHours(channel, sample).filter((hours) => hours.length > 0).length / sample.channels;
 }
