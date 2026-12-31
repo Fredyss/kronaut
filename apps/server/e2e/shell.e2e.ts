@@ -1,6 +1,12 @@
 import * as en from '@kronaut/i18n/messages/en';
+import * as sk from '@kronaut/i18n/messages/sk';
 import { expect, test } from '@playwright/test';
 import { appUrl } from './env.ts';
+
+interface Scrolled {
+  readonly scrollWidth: number;
+  readonly clientWidth: number;
+}
 
 test('shows the pointer cursor on buttons and selects', async ({ page }) => {
   await page.goto(appUrl('/settings/account'));
@@ -58,4 +64,30 @@ for (const width of [320, 390, 640])
     const gap = (box?.y ?? 0) - (above?.y ?? 0) - (above?.height ?? 0);
     expect(gap).toBeGreaterThan(0);
     expect(gap).toBeLessThan(24);
+  });
+
+for (const width of [320, 390, 1280])
+  test(`shows the whole head of the notifications in Slovak at ${width} px`, async ({ page }) => {
+    await page.route('**/v1/me', async (route) => {
+      const response = await route.fetch();
+      const me = await response.text();
+      const body = me.replace(/"(\w*locale)":(?:null|"\w+")/gi, '"$1":"sk"');
+      await route.fulfill({ response, body });
+    });
+    const at = '2026-12-20T10:00:00.000Z';
+    const post = { postId: 'p', destinationId: null, excerpt: 'Hi', reason: null, state: null };
+    const channel = { socialAccountId: 'c', provider: 'bluesky', accountLabel: 'Ada' };
+    const item = { id: 'n', kind: 'failed', createdAt: at, readAt: null, accountHandle: 'ada' };
+    await page.route('**/v1/workspaces/*/notifications?*', (route) =>
+      route.fulfill({ json: { unread: 1, items: [{ ...item, ...post, ...channel }] } }),
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(appUrl('/settings/account'));
+    await page.getByRole('button', { name: sk.notifications_button({ count: 1 }) }).click();
+    const all = page.getByRole('button', { name: sk.notifications_mark_all({}), exact: true });
+    await expect(all).toBeInViewport({ ratio: 1 });
+    const hidden = await all
+      .locator('../..')
+      .evaluate((panel: Scrolled) => panel.scrollWidth - panel.clientWidth);
+    expect(hidden).toBe(0);
   });
