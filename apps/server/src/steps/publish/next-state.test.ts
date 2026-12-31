@@ -199,7 +199,7 @@ describe('what an answer adds while nothing went out', () => {
     [
       'a file has other bytes',
       { kind: 'file', state: 'damaged' },
-      { state: 'failed', reason: 'media_damaged', outcome: 'permanent', lastError: NO_FILE },
+      { state: 'failed', reason: 'media_damaged', outcome: 'retry_not_sent', lastError: NO_FILE },
     ],
     [
       'a file is away',

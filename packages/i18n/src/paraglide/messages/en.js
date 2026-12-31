@@ -1350,7 +1350,7 @@ export const issue_media_damaged_part = /** @type {(inputs: Issue_Media_Damaged_
 };
 
 export const issue_media_damaged_sent = /** @type {(inputs: Issue_Media_Damaged_SentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post and add the image or video again in the copy. If it's the same file, it comes back to this post too, and the post can be sent again in Needs action. If it's another file, use the copy instead, but only on channels where this post isn't live.`)
+	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post, add the image or video again in the copy and save the copy. If it's the same file, it comes back to this post too, and the post can be sent again in Needs action. If it's another file, use the copy instead, but only on channels where this post isn't live.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {

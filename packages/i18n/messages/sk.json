@@ -260,7 +260,7 @@
   "issue_not_ready": "Obrázok sa ešte spracúva. Skúste to o chvíľu.",
   "issue_media_cleared": "Video bolo po uverejnení vymazané. Ak chcete príspevok uverejniť, pridajte ho znova.",
   "issue_media_damaged": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak chcete príspevok uverejniť, pridajte obrázok alebo video znova.",
-  "issue_media_damaged_sent": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Na stránke tohto príspevku vyberte Duplikovať a do kópie pridajte obrázok alebo video znova. Ak je to ten istý súbor, vráti sa aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Ak je to iný súbor, použite namiesto tohto príspevku kópiu, ale len na kanáloch, na ktorých tento príspevok nie je uverejnený.",
+  "issue_media_damaged_sent": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Na stránke tohto príspevku vyberte Duplikovať, do kópie pridajte obrázok alebo video znova a kópiu uložte. Ak je to ten istý súbor, vráti sa aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Ak je to iný súbor, použite namiesto tohto príspevku kópiu, ale len na kanáloch, na ktorých tento príspevok nie je uverejnený.",
   "issue_media_damaged_part": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Časti, ktoré sú už uverejnené, sa znova neodošlú.",
   "issue_unknown_post_type": "Tento typ príspevku sieť nepozná.",
   "issue_too_large": "Príspevok je príliš veľký.",

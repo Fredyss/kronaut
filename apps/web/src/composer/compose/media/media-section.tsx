@@ -67,6 +67,7 @@ function AddTile({ fileId, media, pending }: MediaSectionProps) {
 interface Picked {
   readonly id: string | null;
   readonly count: number;
+  readonly byFocus?: boolean;
 }
 
 function shownIndex(images: readonly PickedImage[], picked: Picked | undefined): number {
@@ -78,13 +79,27 @@ function shownIndex(images: readonly PickedImage[], picked: Picked | undefined):
   return index === -1 ? images.length - 1 : index;
 }
 
+// Which image has its details open. The note on a damaged one can come while somebody works in the details of another:
+// those stay open, also afterwards, because a jump would take the focus or the next click.
+function useShown(images: readonly PickedImage[]) {
+  const [picked, setPicked] = useState<Picked>();
+  const pick = (id: string | null) => setPicked({ id, count: images.length });
+  const shown = shownIndex(images, picked);
+  const held = { id: images[shown]?.id ?? null, count: images.length, byFocus: true };
+  const free = (now: Picked | undefined) =>
+    now?.byFocus === true && shownIndex(images, now) === shownIndex(images, undefined);
+  const focus = {
+    onFocus: () => setPicked((now) => now ?? held),
+    onBlur: () => setPicked((now) => (free(now) ? undefined : now)),
+  };
+  return { shown, pick, focus };
+}
+
 export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
   const { problems, video } = media;
   const { images, setAlt, setAi, move, remove } = media.images;
-  const [picked, setPicked] = useState<Picked>();
-  const pick = (id: string | null) => setPicked({ id, count: images.length });
+  const { shown, pick, focus } = useShown(images);
   const detailsId = `${fileId}-details`;
-  const shown = shownIndex(images, picked);
   const image = images[shown];
   const name = video?.entry.file?.name ?? composeText.compose_video_existing();
   const removed = (removal: () => void) => {
@@ -141,22 +156,24 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
         />
       )}
       {image === undefined ? null : (
-        <ImageDetails
-          key={image.id}
-          id={detailsId}
-          image={image}
-          index={shown}
-          count={images.length}
-          disabled={pending}
-          onAlt={(altText) => setAlt(image.id, altText)}
-          onAi={(aiGenerated) => setAi(image.id, aiGenerated)}
-          onMove={(offset) => {
-            pick(image.id);
-            move(shown, offset);
-          }}
-          onRemove={() => removed(() => remove(image.id))}
-          onReplace={(file) => replace(image.id, file)}
-        />
+        <div {...focus}>
+          <ImageDetails
+            key={image.id}
+            id={detailsId}
+            image={image}
+            index={shown}
+            count={images.length}
+            disabled={pending}
+            onAlt={(altText) => setAlt(image.id, altText)}
+            onAi={(aiGenerated) => setAi(image.id, aiGenerated)}
+            onMove={(offset) => {
+              pick(image.id);
+              move(shown, offset);
+            }}
+            onRemove={() => removed(() => remove(image.id))}
+            onReplace={(file) => replace(image.id, file)}
+          />
+        </div>
       )}
     </section>
   );

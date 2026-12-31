@@ -36,6 +36,8 @@ export function useReadAgain(workspaceId: string, { contents, setContents, video
     const ids = storedIds(contents, videos.entries);
     if (ids.length === 0) return;
     const query = { ...mediaQuery(client, workspaceId, ids), staleTime: 0 };
+    // A read that still runs can be older than this refusal, and `fetchQuery` would take its answer.
+    await queryClient.cancelQueries({ queryKey: query.queryKey });
     const assets = await queryClient.fetchQuery(query).catch(() => []);
     setContents((current) => editImages(current, (image) => withNote(image, assets)));
     for (const asset of assets) videos.refresh(asset);
