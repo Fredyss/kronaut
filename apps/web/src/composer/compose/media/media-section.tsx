@@ -73,8 +73,8 @@ interface Picked {
 function shownIndex(images: readonly PickedImage[], picked: Picked | undefined): number {
   const added = picked !== undefined && images.length > picked.count;
   if (picked?.id === null && !added) return -1;
-  const shown = (image: PickedImage) =>
-    picked === undefined ? image.damaged : image.id === picked.id;
+  const isThere = images.some(({ id }) => id === picked?.id);
+  const shown = (image: PickedImage) => (isThere ? image.id === picked?.id : image.damaged);
   const index = added ? -1 : images.findIndex(shown);
   return index === -1 ? images.length - 1 : index;
 }
