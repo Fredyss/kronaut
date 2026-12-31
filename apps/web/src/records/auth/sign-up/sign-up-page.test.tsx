@@ -37,7 +37,7 @@ type State = 'new' | 'no_password' | 'ready' | 'closed';
 interface Server {
   readonly state?: State;
   readonly answer?: () => Response;
-  readonly after?: State;
+  readonly after?: State | readonly State[];
   readonly offer?: Promise<void>;
   readonly signedIn?: Promise<void>;
   readonly saved?: Promise<void>;
@@ -55,10 +55,11 @@ function refusal(code: string, status: number, details?: readonly object[]): () 
 }
 
 function open(path: string, server: Server = {}) {
-  const { state = 'new', answer, after = state, offer, signedIn, saved } = server;
+  const { state = 'new', answer, after = [], offer, signedIn, saved } = server;
   const { emailAfter = EMAIL } = server;
   const sent: unknown[] = [];
   let now = state;
+  const states = [after].flat();
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
@@ -76,7 +77,7 @@ function open(path: string, server: Server = {}) {
       }
       sent.push(await request.json());
       await saved;
-      now = after;
+      now = states.shift() ?? now;
       return answer?.() ?? new Response(null, { status: 204 });
     },
   });
@@ -375,6 +376,22 @@ describe('making an account', () => {
     const details = [{ path: 'workspace', code: 'name_invalid' }];
     const answer = refusal('unprocessable', 422, details);
     open('/', { state: 'no_password', after: 'new', answer });
+    await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
+    const field = await screen.findByLabelText('Name your workspace');
+    expect(screen.getByRole('alert').textContent).toBe(NAME_PROBLEM);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('asks for a name when that account was made and is gone after the person named a workspace', async () => {
+    const refusals = [
+      refusal('conflict', 409),
+      refusal('unprocessable', 422, [{ path: 'workspace', code: 'name_invalid' }]),
+    ];
+    const answer = () => (refusals.shift() ?? refusal('internal', 500))();
+    open('/', { answer, after: ['no_password', 'new'] });
+    await nameWorkspace();
+    await choosePassword();
+    await screen.findByRole('button', { name: 'Save and continue' });
     await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
     const field = await screen.findByLabelText('Name your workspace');
     expect(screen.getByRole('alert').textContent).toBe(NAME_PROBLEM);

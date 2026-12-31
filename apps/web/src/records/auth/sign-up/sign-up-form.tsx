@@ -55,9 +55,11 @@ export function useSignUp({ onNameRefused, onAddressRefused }: Outcomes) {
     meta: { authAttempt: true },
     // The answer changed since the page asked: the page then says so instead of this form.
     onMutate: () => onAddressRefused(null),
-    onError: async (error, { email }) => {
+    onError: async (error, { email, workspace }) => {
       const isNameRefused = refusesName(error);
-      if (isNameRefused && onNameRefused) return onNameRefused();
+      if (isNameRefused) onNameRefused?.();
+      // An attempt without a name: the account that only needed a password is gone.
+      if (isNameRefused && workspace !== undefined) return;
       if (refusesAddress(error)) onAddressRefused(email);
       if (!isNameRefused && !['conflict', 'forbidden'].includes(errorCode(error))) return;
       await queryClient.invalidateQueries({ queryKey: signUpOffer(client).queryKey });
