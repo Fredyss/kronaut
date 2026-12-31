@@ -4,6 +4,7 @@
   "loading": "Načítava sa…",
   "login_title": "Prihlásenie",
   "login_subtitle": "Plánujte a zverejňujte príspevky z jedného miesta.",
+  "login_new_here": "Ste tu prvýkrát? Nastavte si účet",
   "login_email": "E-mail",
   "login_password": "Heslo",
   "login_submit": "Prihlásiť sa",
@@ -90,6 +91,8 @@
   "password_unchanged": "Toto je vaše súčasné heslo. Zvoľte si iné.",
   "not_found_title": "Stránka sa nenašla",
   "not_found_back": "Prejsť na úvodnú stránku",
+  "page_failed": "Stránku sa nepodarilo načítať.",
+  "page_reload": "Načítať znova",
   "dismiss": "Zavrieť",
   "nav_label": "Hlavná navigácia",
   "nav_channels": "Kanály",
@@ -248,6 +251,8 @@
   "post_view_on": "Zobraziť na sieti {network}",
   "video_cleared": "Video bolo po uverejnení vymazané",
   "media_download": "Stiahnuť",
+  "media_download_failed": "Súbor sa nepodarilo stiahnuť. Skúste to znova.",
+  "media_download_slow": "Trvá to dlhšie ako zvyčajne. Sťahovanie sa spustí samo.",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

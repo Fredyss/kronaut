@@ -30,9 +30,12 @@ import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
-import type { ChannelsSearch } from './routes/channels.tsx';
+import { channelsSearch } from './pages/channels-page/search.ts';
+import { type LoginReason, loginSearch } from './records/auth/login-search.ts';
+import { rememberAccountHere } from './records/auth/sign-up/has-account.ts';
+import { isNewHere, skipWhenSignedUp } from './records/auth/sign-up/sign-up-offer.ts';
+import { LoadFailedPage } from './routes/load-failed.tsx';
 import { LocaleRoot } from './routes/locale-root.tsx';
-import { LoginPage, type LoginReason, loginSearch } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
 import { AppShell } from './routes/shell.tsx';
 import { settingsRoutes } from './settings-routes.tsx';
@@ -63,13 +66,30 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
   validateSearch: loginSearch,
-  component: LoginPage,
+  beforeLoad: async ({ context: { queryClient, client }, search: { next, reason } }) => {
+    if (reason === 'has_account') skipWhenSignedUp(queryClient);
+    if (reason !== undefined || !(await isNewHere(queryClient, client))) return;
+    throw redirect({ to: '/sign-up', search: next === undefined ? {} : { next }, replace: true });
+  },
+  component: lazyRouteComponent(() => import('./routes/login.tsx'), 'LoginPage'),
 });
 
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password',
   component: lazyRouteComponent(() => import('./routes/reset-password.tsx'), 'ResetPasswordPage'),
+});
+
+const signUpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-up',
+  validateSearch: ({ next }: Record<string, unknown>): { readonly next?: string } =>
+    typeof next === 'string' ? { next } : {},
+  beforeLoad: ({ context }) => skipWhenSignedUp(context.queryClient),
+  component: lazyRouteComponent(
+    () => import('./routes/settings/account-sign-up.tsx'),
+    'SignUpPage',
+  ),
 });
 
 const setupLinkRoute = createRoute({
@@ -101,6 +121,7 @@ function lostReason(): LoginReason | undefined {
 async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
     const me = await context.queryClient.ensureQueryData(meQuery(context.client));
+    rememberAccountHere();
     await loadNextLocale(accountLocale(context.queryClient, me)).catch(() => undefined);
   } catch (error) {
     if (isUnauthenticated(error)) {
@@ -178,26 +199,10 @@ const homeRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/calendar.tsx'), 'CalendarPage'),
 });
 
-const SEARCH_VALUE_MAX = 64;
-const PUBLIC_ID_LIST_MAX = 100 * 32;
-
-function searchValue(value: unknown, max = SEARCH_VALUE_MAX): string | undefined {
-  return typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined;
-}
-
 const channelsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/channels',
-  validateSearch: (search: Record<string, unknown>): ChannelsSearch => {
-    const connected = searchValue(search.connected, PUBLIC_ID_LIST_MAX);
-    const error = searchValue(search.error);
-    const pick = searchValue(search.pick);
-    return {
-      ...(connected === undefined ? {} : { connected }),
-      ...(error === undefined ? {} : { error }),
-      ...(pick === undefined ? {} : { pick }),
-    };
-  },
+  validateSearch: channelsSearch,
   component: lazyRouteComponent(() => import('./routes/channels.tsx'), 'ChannelsPage'),
 });
 
@@ -238,6 +243,7 @@ const postRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   resetPasswordRoute,
+  signUpRoute,
   setupLinkRoute,
   reviewRoute,
   signedInRoute.addChildren([agentConsentRoute, secondFactorRoute, accessReviewRoute]),
@@ -297,6 +303,7 @@ function buildRouter(context: RouterContext, history?: RouterHistory) {
     routeTree,
     context,
     defaultPreload: 'intent',
+    defaultErrorComponent: LoadFailedPage,
     parseSearch,
     stringifySearch,
     scrollRestoration: true,

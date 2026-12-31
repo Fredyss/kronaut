@@ -4,6 +4,7 @@
   "GET /healthz",
   "GET /oauth/:provider/:name",
   "GET /readyz",
+  "GET /v1/auth/sign-up",
   "GET /v1/meta/deletion/:code",
   "GET /v1/oauth/:provider/callback",
   "GET /v1/oauth/:provider/callback/:instance",
@@ -16,6 +17,7 @@
   "POST /v1/auth/login/passkey/options",
   "POST /v1/auth/password",
   "POST /v1/auth/setup-link/open",
+  "POST /v1/auth/sign-up",
   "POST /v1/meta/:provider/deauthorize",
   "POST /v1/meta/:provider/deletion",
   "POST /v1/review/open"

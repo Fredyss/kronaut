@@ -54,6 +54,7 @@ export interface ContextInput {
   readonly headers: Headers;
   readonly clientIp: string | null;
   readonly via: Via | null;
+  readonly accessEmail: string | null;
   readonly dispatch: (call: RouteCall) => Promise<RouteReply>;
 }
 
@@ -145,6 +146,7 @@ export function createContext(input: ContextInput): RequestContext {
     clientIp: input.clientIp,
     acceptLanguage: input.acceptLanguage,
     via: input.via,
+    accessEmail: input.accessEmail,
     async tenant(fn, use = bound.method === 'GET' ? 'read' : 'write') {
       const shared = state.shared;
       try {
