@@ -189,7 +189,8 @@ async function runPart(
   }
   if (begun.kind === 'answer') return begun.answer;
   if (signal.aborted) return { kind: 'refused', reason: 'stopping' };
-  if (!input.afterRefresh && tokenIsOver(deps, begun)) {
+  const early = !input.afterRefresh && tokenIsOver(deps, begun);
+  if (early) {
     const renewed = await refresh(deps, begun);
     if (renewed !== 'refreshed') {
       return { kind: 'failed', error: faultOf({ kind: 'auth_expired' }), refresh: renewed };
@@ -198,7 +199,8 @@ async function runPart(
     if (begun.kind === 'answer') return begun.answer;
     if (signal.aborted) return { kind: 'refused', reason: 'stopping' };
   }
-  return await send(deps, begun, input, signal);
+  // A network that refuses the new token too won't take another one.
+  return await send(deps, begun, { ...input, afterRefresh: input.afterRefresh || early }, signal);
 }
 
 export async function runPublish(

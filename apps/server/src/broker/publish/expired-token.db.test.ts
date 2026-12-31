@@ -40,6 +40,8 @@ beforeEach(async () => {
   seeded = await seed({ appId: await createApp(`app-${crypto.randomUUID()}`) });
 });
 
+const SOON = "now() + interval '30 seconds'";
+
 async function tokenEnds(at: string): Promise<void> {
   const { numAffectedRows } = await owner.withActor(SYSTEM, (trx) =>
     sql`update account_credentials set access_expires_at = ${sql.raw(at)}
@@ -62,7 +64,7 @@ const calls = () => ({ sent: publicSteps(), renewed: fake.refreshes.length });
 
 it.each([
   ['over', OVER],
-  ['over in a moment', "now() + interval '30 seconds'"],
+  ['over in a moment', SOON],
 ])('renews a token that is %s before it sends, and goes on with the new one', async (_, at) => {
   await tokenEnds(at);
   fake.scriptRefresh({ kind: 'issue', issued: FRESH });
@@ -92,6 +94,25 @@ it('renews once, also when the new token looks over too', async () => {
   await publish(seeded);
   expect(calls().renewed).toBe(renewed + 1);
   expect(await destination()).toMatchObject({ state: 'published' });
+});
+
+it('does not renew again when the network refuses the new token before it sends', async () => {
+  await tokenEnds(OVER);
+  fake.scriptRefresh({ kind: 'issue', issued: FRESH });
+  fake.script({ kind: 'fail', at: 'before_public', error: { kind: 'auth_expired' } });
+  const before = calls();
+  await publish(seeded);
+  expect(calls()).toEqual({ sent: before.sent, renewed: before.renewed + 1 });
+  expect(await destination()).toEqual({ state: 'blocked', state_reason: 'account_needs_reauth' });
+});
+
+it('waits for a new token while the old one has seconds left', async () => {
+  await tokenEnds(SOON);
+  fake.scriptRefresh({ kind: 'fail', error: { kind: 'transient' } });
+  const { sent } = calls();
+  await publish(seeded);
+  expect(calls().sent).toBe(sent);
+  expect(await destination()).toEqual({ state: 'retry_wait', state_reason: 'transient_error' });
 });
 
 it('sends once when a person confirmed to send again', async () => {
