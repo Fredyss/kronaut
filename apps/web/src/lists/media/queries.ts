@@ -54,6 +54,19 @@ export function assetQuery(client: Client, workspaceId: string, mediaId: string)
   });
 }
 
+// For a link from another page. The answer names no brand image and no count, and a link only ever leads to a video.
+export function linkedQuery(client: Client, workspaceId: string, mediaId: string) {
+  return queryOptions({
+    queryKey: [...libraryKey(workspaceId), 'linked', mediaId],
+    queryFn: async (): Promise<OpenAsset> => ({
+      ...(await mediaGet({ client, path: { workspaceId, mediaId } })).data,
+      brandImage: false,
+      usageCount: null,
+    }),
+    gcTime: 0,
+  });
+}
+
 export function putSaved(client: QueryClient, ref: Omit<AssetRef, 'client'>, saved: SavedFields) {
   const key = libraryKey(ref.workspaceId);
   client.setQueriesData<OwnAsset>({ queryKey: [...key, 'asset', ref.mediaId] }, (own) => ({

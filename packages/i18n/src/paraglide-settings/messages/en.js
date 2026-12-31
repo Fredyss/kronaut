@@ -209,6 +209,7 @@
 /** @typedef {{}} Settings_Short_Links_UnauthorizedInputs */
 /** @typedef {{}} Settings_Short_Links_UnreachableInputs */
 /** @typedef {{}} Settings_Source_Code_LinkInputs */
+/** @typedef {{}} Settings_Storage_NavInputs */
 /** @typedef {{}} Settings_Style_ArchivedInputs */
 /** @typedef {{}} Settings_Style_BackInputs */
 /** @typedef {{}} Settings_Style_ChangedInputs */
@@ -1224,6 +1225,10 @@ export const settings_short_links_unreachable = /** @type {(inputs: Settings_Sho
 
 export const settings_source_code_link = /** @type {(inputs: Settings_Source_Code_LinkInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Source code`)
+};
+
+export const settings_storage_nav = /** @type {(inputs: Settings_Storage_NavInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Storage`)
 };
 
 export const settings_style_archived = /** @type {(inputs: Settings_Style_ArchivedInputs) => LocalizedString} */ () => {

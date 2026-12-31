@@ -26,6 +26,8 @@ function asset(id: string, altText: string, brandImage = false) {
     sha256: 'a'.repeat(64),
     state: 'ready',
     original: 'stored',
+    kept: false,
+    clearsOn: null,
     aiGenerated: false,
     altText,
     createdAt: '2026-10-20T08:00:00.000Z',

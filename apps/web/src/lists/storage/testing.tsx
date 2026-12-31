@@ -1,0 +1,124 @@
+import { createApiClient } from '@kronaut/sdk';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { App, createApp } from '../../app.tsx';
+import type { Clearing } from './clearing.ts';
+
+const WS = '/v1/workspaces/ws_1';
+export const CHANGE = `PATCH ${WS}/media-clearing`;
+export const CONFIRM = `POST ${WS}/media-clearing/confirm`;
+export const PASSWORD = 'POST /v1/auth/reauthenticate';
+
+export const OFF: Clearing = {
+  clearAfterDays: null,
+  needsConfirmation: false,
+  stored: { count: 12, bytes: 4_730_000_000 },
+  clearable: { count: 8, bytes: 3_100_000_000 },
+  nextClearsOn: null,
+  held: [],
+};
+
+export const ON: Clearing = {
+  ...OFF,
+  clearAfterDays: 14,
+  nextClearsOn: '2030-01-14T10:00:00.000Z',
+};
+
+export function refusal(status: number, code: string, detail?: string): Response {
+  const details = detail === undefined ? {} : { details: [{ path: '', code: detail }] };
+  return Response.json({ error: { code, message: '', ...details } }, { status });
+}
+
+interface Server {
+  clearing: Clearing;
+  confirmed: boolean;
+  refuse: (() => Response) | null;
+  unread: boolean;
+  readonly calls: string[];
+  readonly bodies: unknown[];
+}
+
+function answer(server: Server, call: string, body: unknown): Response {
+  if (call === `GET ${WS}/media-clearing`) {
+    return server.unread ? refusal(403, 'forbidden') : Response.json(server.clearing);
+  }
+  if (call === PASSWORD) {
+    server.confirmed = true;
+    return Response.json({ reauthenticatedAt: '2026-12-24T10:00:00.000Z' });
+  }
+  if (call !== CHANGE && call !== CONFIRM) return refusal(404, 'not_found');
+  if (server.refuse !== null) return server.refuse();
+  const next = call === CHANGE ? (body as Pick<Clearing, 'clearAfterDays'>) : {};
+  const turnsOff = 'clearAfterDays' in next && next.clearAfterDays === null;
+  if (!server.confirmed && !turnsOff) return refusal(403, 'forbidden', 'reauth_required');
+  server.clearing = { ...server.clearing, ...next, needsConfirmation: false };
+  return Response.json(server.clearing);
+}
+
+export function show(clearing: Clearing, role = 'owner') {
+  const server: Server = {
+    clearing,
+    confirmed: true,
+    refuse: null,
+    unread: false,
+    calls: [],
+    bodies: [],
+  };
+  const client = createApiClient({
+    baseUrl: 'http://kronaut.test',
+    fetch: async (raw) => {
+      const request = raw as Request;
+      const call = `${request.method} ${new URL(request.url).pathname}`;
+      if (call === 'GET /v1/me') {
+        return Response.json({
+          user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
+          workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
+          closedWorkspaces: [],
+        });
+      }
+      const text = await request.text();
+      const body: unknown = text === '' ? null : JSON.parse(text);
+      server.calls.push(call);
+      if (call === CHANGE) server.bodies.push(body);
+      return answer(server, call, body);
+    },
+  });
+  const history = createMemoryHistory({ initialEntries: ['/settings/storage'] });
+  const { router, queryClient } = createApp(client, history);
+  render(<App router={router} queryClient={queryClient} client={client} />);
+  const writes = () => server.calls.filter((call) => !call.startsWith('GET '));
+  return { server, queryClient, writes };
+}
+
+export const card = (name: string) => screen.findByRole('region', { name });
+export const dialog = () => screen.findByRole('dialog', { name: /^Delete video files/ });
+const field = () => screen.findByRole('spinbutton', { name: 'Days to wait' });
+
+export async function flip(): Promise<void> {
+  const control = await screen.findByRole('switch');
+  await waitFor(() => {
+    if ((control as HTMLButtonElement).disabled) throw new Error('disabled');
+  });
+  fireEvent.click(control);
+}
+
+export async function typeDays(typed: string): Promise<HTMLElement> {
+  const days = await field();
+  fireEvent.change(days, { target: { value: typed } });
+  return days;
+}
+
+export async function press(name: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name }));
+}
+
+export async function givePassword(): Promise<void> {
+  const password = await screen.findByLabelText('Password', { selector: 'input' });
+  fireEvent.change(password, { target: { value: 'correct horse' } });
+  await press('Confirm');
+}
+
+export async function rows(name: string): Promise<string[]> {
+  const region = within(await card(name));
+  return region.getAllByText(/./, { selector: 'span' }).map((one) => one.textContent ?? '');
+}

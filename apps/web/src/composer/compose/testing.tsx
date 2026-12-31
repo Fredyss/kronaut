@@ -175,6 +175,8 @@ export const MEDIA_ASSET = {
   sha256: null,
   state: 'ready',
   original: 'stored',
+  kept: false,
+  clearsOn: null,
   aiGenerated: false,
 };
 

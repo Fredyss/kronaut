@@ -73,6 +73,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'review link settings route JS': ['sharing-review-links', '40 KB'],
   'feed settings route JS': ['settings-feeds', '40 KB'],
   'short link settings route JS': ['settings-short-links', '40 KB'],
+  'storage settings route JS': ['workspace-storage', '40 KB'],
   'workspace data settings route JS': ['workspace-data', '40 KB'],
   'workspace app settings route JS': ['settings-workspace-apps', '40 KB'],
   'webhook settings route JS': ['integrations-webhooks', '40 KB'],
@@ -106,7 +107,14 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],
   'standing approvals shared JS': [
-    ['standing', 'reauthenticate', 'password-dialog', 'confirmed', 'stale-passkeys'],
+    [
+      'standing',
+      'reauthenticate',
+      'password-dialog',
+      'confirmed',
+      'step-up-button',
+      'stale-passkeys',
+    ],
     '6 KB',
   ],
   'paged list JS': ['useInfiniteQuery', '1 KB'],
@@ -118,7 +126,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'TikTok consent JS': ['consent', '4 KB'],
   'approval form JS': ['approval-body', '5 KB'],
   'send again question JS': [['duplicate-confirm', 'unconfirmed'], '2 KB'],
-  'download JS': ['download-button', '1 KB'],
+  'download and keep JS': [['keep', 'clearing-day'], '2 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 

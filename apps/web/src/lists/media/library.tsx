@@ -8,6 +8,7 @@ import { m as mediaText } from '../../i18n/media.ts';
 import { AssetPanel } from './panel.tsx';
 import { type LibraryKind, libraryQuery } from './queries.ts';
 import { MediaTile } from './tile.tsx';
+import { useLinkedVideo } from './use-linked-video.ts';
 import { useOpenAsset } from './use-open-asset.ts';
 
 const MakeDialog = lazy(async () => ({
@@ -65,6 +66,7 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
   const library = useInfiniteQuery(libraryQuery(client, workspaceId, kind));
   const items = library.data?.pages.flatMap((page) => page.items);
   const { open, setOpened } = useOpenAsset(workspaceId, items);
+  const linkProblem = useLinkedVideo(workspaceId, setOpened);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -80,6 +82,11 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
           {m.error_generic()}
         </p>
       ) : null}
+      {linkProblem === null ? null : (
+        <p role="alert" className="text-destructive text-sm">
+          {linkProblem}
+        </p>
+      )}
       {items === undefined ? null : items.length === 0 ? (
         <EmptyState filtered={kind !== null} />
       ) : (

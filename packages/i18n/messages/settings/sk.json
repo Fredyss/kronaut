@@ -481,5 +481,6 @@
   "settings_style_example_point3": "Odpovedzte do jedného dňa",
   "settings_style_example_product": "Batoh na každý deň",
   "settings_style_example_price": "79 €",
-  "settings_workspace_data_nav": "Údaje pracovného priestoru"
+  "settings_workspace_data_nav": "Údaje pracovného priestoru",
+  "settings_storage_nav": "Úložisko"
 }

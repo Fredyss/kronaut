@@ -479,6 +479,11 @@
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Video_ClearedInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Video_Clears_OnInputs */
+/** @typedef {{}} Video_KeepInputs */
+/** @typedef {{}} Video_KeptInputs */
+/** @typedef {{}} Video_UnkeepInputs */
+/** @typedef {{}} Video_UnkeptInputs */
 /** @typedef {{}} Warning_DirectionInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
@@ -2484,6 +2489,26 @@ export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_Hint
 
 export const video_cleared = /** @type {(inputs: Video_ClearedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Video deleted after publishing`)
+};
+
+export const video_clears_on = /** @type {(inputs: Video_Clears_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The video file will be deleted on ${i?.date}.`)
+};
+
+export const video_keep = /** @type {(inputs: Video_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep`)
+};
+
+export const video_kept = /** @type {(inputs: Video_KeptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This video file is kept, so it isn't deleted after publishing.`)
+};
+
+export const video_unkeep = /** @type {(inputs: Video_UnkeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Don't keep`)
+};
+
+export const video_unkept = /** @type {(inputs: Video_UnkeptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video file isn't kept any more`)
 };
 
 export const warning_direction = /** @type {(inputs: Warning_DirectionInputs) => LocalizedString} */ () => {

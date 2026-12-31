@@ -1,7 +1,9 @@
 import { cn } from '@kronaut/ui';
+import { useId } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as postText } from '../../../i18n/post.ts';
 import { DownloadButton } from '../../../records/media/download-button.tsx';
+import { KeepButton, KeepNote } from '../../../records/media/keep.tsx';
 import { goneNote } from '../../../records/media/original.ts';
 import type { MediaAsset } from '../../../records/posts/post-media.ts';
 import type { Assets, Item } from './versions.ts';
@@ -62,8 +64,46 @@ interface MediaProps {
   readonly loading: boolean;
 }
 
+interface FileProps {
+  readonly workspaceId: string;
+  readonly asset: MediaAsset;
+  // What the file is called beside others of the same post.
+  readonly name: string | null;
+  readonly nameId: string;
+  readonly canKeep: boolean;
+}
+
+function FileLinks({ workspaceId, asset, name, nameId, canKeep }: FileProps) {
+  const noteId = useId();
+  const link = 'ml-2 h-auto p-0 text-[13px]';
+  return (
+    <>
+      <DownloadButton
+        workspaceId={workspaceId}
+        asset={asset}
+        label={name === null ? undefined : postText.media_download_named({ name })}
+        variant="link"
+        className={link}
+      />
+      <span className="block empty:hidden">
+        <KeepNote id={noteId} asset={asset} />
+        {canKeep ? (
+          <KeepButton
+            workspaceId={workspaceId}
+            asset={asset}
+            describedBy={name === null ? noteId : `${nameId} ${noteId}`}
+            variant="link"
+            className={link}
+          />
+        ) : null}
+      </span>
+    </>
+  );
+}
+
 interface MediaFactsProps extends MediaProps {
   readonly workspaceId: string;
+  readonly canKeep: boolean;
 }
 
 export function Pieces({ item, assets, loading }: MediaProps) {
@@ -99,7 +139,38 @@ function countLine(kinds: readonly (string | undefined)[]): string[] {
   ];
 }
 
-export function MediaFacts({ workspaceId, item, assets, loading }: MediaFactsProps) {
+interface FileFactsProps extends Pick<FileProps, 'workspaceId' | 'canKeep'> {
+  readonly piece: Item['media'][number];
+  readonly asset: MediaAsset | undefined;
+  // Null for the only file of a post.
+  readonly position: number | null;
+}
+
+function FileFacts({ workspaceId, piece, asset, position, canKeep }: FileFactsProps) {
+  const nameId = useId();
+  const text = altOf(piece);
+  const name = position === null ? null : mediaLabel(asset, position);
+  return (
+    <li className="break-words">
+      <span id={nameId}>
+        {name === null ? null : `${name} · `}
+        {text === null ? postText.media_no_alt() : postText.media_alt({ text })}
+      </span>
+      {asset === undefined ? null : (
+        <FileLinks
+          workspaceId={workspaceId}
+          asset={asset}
+          name={name}
+          nameId={nameId}
+          canKeep={canKeep}
+        />
+      )}
+    </li>
+  );
+}
+
+export function MediaFacts(props: MediaFactsProps) {
+  const { workspaceId, item, assets, loading, canKeep } = props;
   if (item.media.length === 0 || loading) return null;
   const counts = countLine(item.media.map(({ mediaId }) => assets.get(mediaId)?.kind));
   return (
@@ -114,26 +185,16 @@ export function MediaFacts({ workspaceId, item, assets, loading }: MediaFactsPro
         </p>
       )}
       <ul className="flex flex-col gap-0.5">
-        {item.media.map((piece, index) => {
-          const text = altOf(piece);
-          const asset = assets.get(piece.mediaId);
-          const name = item.media.length === 1 ? null : mediaLabel(asset, index + 1);
-          return (
-            <li key={`${piece.mediaId}-${piece.position}`} className="break-words">
-              {name === null ? null : `${name} · `}
-              {text === null ? postText.media_no_alt() : postText.media_alt({ text })}
-              {asset === undefined ? null : (
-                <DownloadButton
-                  workspaceId={workspaceId}
-                  asset={asset}
-                  label={name === null ? undefined : postText.media_download_named({ name })}
-                  variant="link"
-                  className="ml-2 h-auto p-0 text-[13px]"
-                />
-              )}
-            </li>
-          );
-        })}
+        {item.media.map((piece, index) => (
+          <FileFacts
+            key={`${piece.mediaId}-${piece.position}`}
+            workspaceId={workspaceId}
+            piece={piece}
+            asset={assets.get(piece.mediaId)}
+            position={item.media.length === 1 ? null : index + 1}
+            canKeep={canKeep}
+          />
+        ))}
       </ul>
     </div>
   );

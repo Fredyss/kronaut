@@ -1,4 +1,56 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ count: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
+/** @typedef {{}} Storage_Amount_NoneInputs */
+/** @typedef {{}} Storage_ClearableInputs */
+/** @typedef {{}} Storage_Clearable_HintInputs */
+/** @typedef {{}} Storage_Clearing_HintInputs */
+/** @typedef {{}} Storage_Clearing_SwitchInputs */
+/** @typedef {{}} Storage_Clearing_TitleInputs */
+/** @typedef {{}} Storage_DaysInputs */
+/** @typedef {{}} Storage_Days_ChangeInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
+/** @typedef {{}} Storage_Days_SaveInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
+/** @typedef {{}} Storage_Files_TitleInputs */
+/** @typedef {{}} Storage_Held_DamagedInputs */
+/** @typedef {{}} Storage_Held_Damaged_HintInputs */
+/** @typedef {{}} Storage_Held_In_UseInputs */
+/** @typedef {{}} Storage_Held_In_Use_HintInputs */
+/** @typedef {{}} Storage_Held_IntroInputs */
+/** @typedef {{}} Storage_Held_KeptInputs */
+/** @typedef {{}} Storage_Held_Kept_HintInputs */
+/** @typedef {{}} Storage_Held_Never_PublishedInputs */
+/** @typedef {{}} Storage_Held_Never_Published_HintInputs */
+/** @typedef {{}} Storage_Held_RepeatsInputs */
+/** @typedef {{}} Storage_Held_Repeats_HintInputs */
+/** @typedef {{}} Storage_Held_Thumbnail_DamagedInputs */
+/** @typedef {{}} Storage_Held_Thumbnail_Damaged_HintInputs */
+/** @typedef {{}} Storage_Held_TitleInputs */
+/** @typedef {{}} Storage_IntroInputs */
+/** @typedef {{}} Storage_Managers_OnlyInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Storage_MoreInputs */
+/** @typedef {{}} Storage_NextInputs */
+/** @typedef {{}} Storage_Next_NoneInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
+/** @typedef {{}} Storage_Next_SoonInputs */
+/** @typedef {{}} Storage_Off_DoneInputs */
+/** @typedef {{}} Storage_On_CancelInputs */
+/** @typedef {{}} Storage_On_ConfirmInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Storage_On_DoneInputs */
+/** @typedef {{}} Storage_On_GoneInputs */
+/** @typedef {{ count: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_On_NowInputs */
+/** @typedef {{}} Storage_On_Now_NoneInputs */
+/** @typedef {{}} Storage_On_StaysInputs */
+/** @typedef {{}} Storage_On_TitleInputs */
+/** @typedef {{}} Storage_On_WaitInputs */
+/** @typedef {{}} Storage_PasswordInputs */
+/** @typedef {{}} Storage_Restored_BodyInputs */
+/** @typedef {{}} Storage_Restored_ConfirmInputs */
+/** @typedef {{}} Storage_Restored_DoneInputs */
+/** @typedef {{}} Storage_Restored_TitleInputs */
+/** @typedef {{}} Storage_StoredInputs */
+/** @typedef {{}} Storage_TitleInputs */
+/** @typedef {{}} Storage_UnnamedInputs */
 /** @typedef {{}} Workspace_Data_AddressesInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Workspace_Data_AskedInputs */
 /** @typedef {{ who: NonNullable<unknown>, when: NonNullable<unknown> }} Workspace_Data_Asked_ByInputs */
@@ -45,7 +97,232 @@
 /** @typedef {{}} Workspace_Deletion_PostsInputs */
 /** @typedef {{}} Workspace_Deletion_TitleInputs */
 /** @typedef {{}} Workspace_Deletion_Wrong_NameInputs */
+import * as __paraglideRegistry from "../registry.js"
 
+
+export const storage_amount = /** @type {(inputs: Storage_AmountInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} video, ${i?.size}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} videá, ${i?.size}`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} videa, ${i?.size}`);
+	return /** @type {LocalizedString} */ (`${i?.count} videí, ${i?.size}`)
+};
+
+export const storage_amount_none = /** @type {(inputs: Storage_Amount_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žiadne`)
+};
+
+export const storage_clearable = /** @type {(inputs: Storage_ClearableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už nepotrebné`)
+};
+
+export const storage_clearable_hint = /** @type {(inputs: Storage_Clearable_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Každý príspevok s nimi je uverejnený na všetkých svojich kanáloch a nikto nezvolil, že sa majú ponechať.`)
+};
+
+export const storage_clearing_hint = /** @type {(inputs: Storage_Clearing_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vymaže sa iba súbor videa. Náhľad, príspevok, jeho text a odkazy zostanú.`)
+};
+
+export const storage_clearing_switch = /** @type {(inputs: Storage_Clearing_SwitchInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vymazávať súbory videí po uverejnení`)
+};
+
+export const storage_clearing_title = /** @type {(inputs: Storage_Clearing_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Po uverejnení`)
+};
+
+export const storage_days = /** @type {(inputs: Storage_DaysInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Koľko dní počkať`)
+};
+
+export const storage_days_change = /** @type {(inputs: Storage_Days_ChangeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Po zmene sa 24 hodín nič nevymaže.`)
+};
+
+export const storage_days_hint = /** @type {(inputs: Storage_Days_HintInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Od 1 do ${i?.max}. Čakanie sa začne, keď je každý príspevok s videom uverejnený na všetkých svojich kanáloch.`)
+};
+
+export const storage_days_save = /** @type {(inputs: Storage_Days_SaveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložiť`)
+};
+
+export const storage_days_wrong = /** @type {(inputs: Storage_Days_WrongInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Zadajte celé číslo od 1 do ${i?.max}.`)
+};
+
+export const storage_files_title = /** @type {(inputs: Storage_Files_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbory videí`)
+};
+
+export const storage_held_damaged = /** @type {(inputs: Storage_Held_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbor je poškodený alebo chýba`)
+};
+
+export const storage_held_damaged_hint = /** @type {(inputs: Storage_Held_Damaged_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbor sa vráti, keď ho znova pridáte do príspevku.`)
+};
+
+export const storage_held_in_use = /** @type {(inputs: Storage_Held_In_UseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ešte ich používa príspevok`)
+};
+
+export const storage_held_in_use_hint = /** @type {(inputs: Storage_Held_In_Use_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Koncept, naplánovaný príspevok alebo taký, ktorý ešte nie je na všetkých svojich kanáloch. Kanály, na ktorých sa uverejnenie nepodarilo, skúste znova alebo zrušte.`)
+};
+
+export const storage_held_intro = /** @type {(inputs: Storage_Held_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tieto súbory sa nevymažú, kým platí uvedený dôvod.`)
+};
+
+export const storage_held_kept = /** @type {(inputs: Storage_Held_KeptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ponechané`)
+};
+
+export const storage_held_kept_hint = /** @type {(inputs: Storage_Held_Kept_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Niekto pri nich v knižnici alebo pri príspevku zvolil „Ponechať“.`)
+};
+
+export const storage_held_never_published = /** @type {(inputs: Storage_Held_Never_PublishedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nikdy neuverejnené`)
+};
+
+export const storage_held_never_published_hint = /** @type {(inputs: Storage_Held_Never_Published_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ich nepotrebujete, vymažte ich v knižnici.`)
+};
+
+export const storage_held_repeats = /** @type {(inputs: Storage_Held_RepeatsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V nadčasovom príspevku alebo v sérii`)
+};
+
+export const storage_held_repeats_hint = /** @type {(inputs: Storage_Held_Repeats_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uverejnia sa znova.`)
+};
+
+export const storage_held_thumbnail_damaged = /** @type {(inputs: Storage_Held_Thumbnail_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poškodený náhľad`)
+};
+
+export const storage_held_thumbnail_damaged_hint = /** @type {(inputs: Storage_Held_Thumbnail_Damaged_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut najprv sám vytvorí nový náhľad.`)
+};
+
+export const storage_held_title = /** @type {(inputs: Storage_Held_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Videá, ktoré zostávajú`)
+};
+
+export const storage_intro = /** @type {(inputs: Storage_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Koľko miesta zaberajú vaše videá a či sa ich súbory po uverejnení vymažú.`)
+};
+
+export const storage_managers_only = /** @type {(inputs: Storage_Managers_OnlyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vidieť a meniť to môžu iba vlastníci a správcovia.`)
+};
+
+export const storage_more = /** @type {(inputs: Storage_MoreInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`a ${i?.count} ďalšie`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`a ${i?.count} ďalšie`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`a ${i?.count} ďalšieho`);
+	return /** @type {LocalizedString} */ (`a ${i?.count} ďalších`)
+};
+
+export const storage_next = /** @type {(inputs: Storage_NextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Najbližšie vymazanie`)
+};
+
+export const storage_next_none = /** @type {(inputs: Storage_Next_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nič nečaká na vymazanie`)
+};
+
+export const storage_next_on = /** @type {(inputs: Storage_Next_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`najskôr ${i?.date}`)
+};
+
+export const storage_next_soon = /** @type {(inputs: Storage_Next_SoonInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Termín sa určí do hodiny`)
+};
+
+export const storage_off_done = /** @type {(inputs: Storage_Off_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbory videí sa už nevymazávajú`)
+};
+
+export const storage_on_cancel = /** @type {(inputs: Storage_On_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Teraz nie`)
+};
+
+export const storage_on_confirm = /** @type {(inputs: Storage_On_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zapnúť`)
+};
+
+export const storage_on_done = /** @type {(inputs: Storage_On_DoneInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Súbory videí sa odteraz vymažú ${i?.count} deň po uverejnení`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Súbory videí sa odteraz vymažú ${i?.count} dni po uverejnení`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Súbory videí sa odteraz vymažú ${i?.count} dňa po uverejnení`);
+	return /** @type {LocalizedString} */ (`Súbory videí sa odteraz vymažú ${i?.count} dní po uverejnení`)
+};
+
+export const storage_on_gone = /** @type {(inputs: Storage_On_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čo sa vymaže, je preč. Kronaut súbor videa nevie vrátiť, preto si stiahnite, čo ešte chcete mať.`)
+};
+
+export const storage_on_now = /** @type {(inputs: Storage_On_NowInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebné ${i?.count} video (${i?.size}). Jeho súbor sa vymaže ako prvý.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Práve teraz už nie sú potrebné ${i?.count} videá (${i?.size}). Ich súbory sa vymažú ako prvé.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebných ${i?.count} videa (${i?.size}). Ich súbory sa vymažú ako prvé.`);
+	return /** @type {LocalizedString} */ (`Práve teraz už nie je potrebných ${i?.count} videí (${i?.size}). Ich súbory sa vymažú ako prvé.`)
+};
+
+export const storage_on_now_none = /** @type {(inputs: Storage_On_Now_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Práve teraz nie je žiadne video, ktorého súbor by sa mohol vymazať.`)
+};
+
+export const storage_on_stays = /** @type {(inputs: Storage_On_StaysInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Náhľad, príspevok, jeho text a odkazy zostanú. Videá v nadčasových príspevkoch a v bežiacich sériách sa nevymažú a jednotlivé videá môžete ponechať.`)
+};
+
+export const storage_on_title = /** @type {(inputs: Storage_On_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vymazávať súbory videí po uverejnení?`)
+};
+
+export const storage_on_wait = /** @type {(inputs: Storage_On_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dni sa počítajú odteraz a prvých 24 hodín sa nič nevymaže. Dátum vopred uvidíte pri príspevku aj v knižnici.`)
+};
+
+export const storage_password = /** @type {(inputs: Storage_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na vymazávanie súborov videí treba zadať heslo.`)
+};
+
+export const storage_restored_body = /** @type {(inputs: Storage_Restored_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento server bol obnovený zo zálohy. Záloha nevie, ktoré videá sa odvtedy niekto rozhodol ponechať ani či niekto toto nastavenie vypol. Skontrolujte oboje a potom nechajte vymazávanie pokračovať. Každé čakanie sa začne od začiatku.`)
+};
+
+export const storage_restored_confirm = /** @type {(inputs: Storage_Restored_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokračovať vo vymazávaní`)
+};
+
+export const storage_restored_done = /** @type {(inputs: Storage_Restored_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vymazávanie pokračuje a každé čakanie sa začína od začiatku`)
+};
+
+export const storage_restored_title = /** @type {(inputs: Storage_Restored_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vymazávanie je po obnovení zo zálohy pozastavené`)
+};
+
+export const storage_stored = /** @type {(inputs: Storage_StoredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložené teraz`)
+};
+
+export const storage_title = /** @type {(inputs: Storage_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Úložisko`)
+};
+
+export const storage_unnamed = /** @type {(inputs: Storage_UnnamedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video bez názvu`)
+};
 
 export const workspace_data_addresses = /** @type {(inputs: Workspace_Data_AddressesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Adresy webhookov a zdrojov RSS sú v ňom tak, ako ich niekto zadal. Takáto adresa môže obsahovať token.`)

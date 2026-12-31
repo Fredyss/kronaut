@@ -5,6 +5,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as mediaText } from '../../i18n/media.ts';
 import { DownloadButton } from '../../records/media/download-button.tsx';
+import { KeepButton, KeepNote } from '../../records/media/keep.tsx';
 import { usable } from '../../records/media/original.ts';
 import { kindLabel } from './format.ts';
 import { AiLabel, AltTextForm, Details, Usage } from './panel-sections.tsx';
@@ -89,6 +90,7 @@ interface UseAssetProps
 
 function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: UseAssetProps) {
   const hintId = useId();
+  const keepId = useId();
   if (asset.original === 'cleared') return <p className="text-sm">{m.video_cleared()}</p>;
   const there = usable(asset.original);
   if (!there && onMakeAgain === null) return null;
@@ -98,6 +100,7 @@ function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: Use
       {asset.original === 'damaged' ? (
         <p className="text-sm">{canDraft ? mediaText.media_file_damaged() : m.file_damaged()}</p>
       ) : null}
+      <KeepNote id={keepId} asset={asset} className="text-sm" />
       <div className="flex flex-wrap gap-2">
         {!postable ? null : altUnsaved ? (
           <Button size="sm" disabled aria-describedby={hintId}>
@@ -115,6 +118,9 @@ function UseAsset({ workspaceId, asset, canDraft, onMakeAgain, altUnsaved }: Use
             {mediaText.media_brand_again()}
           </Button>
         )}
+        {canDraft ? (
+          <KeepButton workspaceId={workspaceId} asset={asset} describedBy={keepId} />
+        ) : null}
         <DownloadButton workspaceId={workspaceId} asset={asset} />
       </div>
       {postable && altUnsaved ? (

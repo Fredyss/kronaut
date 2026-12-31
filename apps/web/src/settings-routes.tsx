@@ -121,15 +121,25 @@ function workspacePages(settingsRoute: SettingsRoute) {
   ] as const;
 }
 
-function workspaceDataPage(settingsRoute: SettingsRoute) {
-  return createRoute({
-    getParentRoute: () => settingsRoute,
-    path: 'workspace-data',
-    component: lazyRouteComponent(
-      () => import('./routes/settings/workspace-data.tsx'),
-      'WorkspaceDataSettingsPage',
-    ),
-  });
+function dataPages(settingsRoute: SettingsRoute) {
+  return [
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: 'storage',
+      component: lazyRouteComponent(
+        () => import('./routes/settings/workspace-storage.tsx'),
+        'StorageSettingsPage',
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: 'workspace-data',
+      component: lazyRouteComponent(
+        () => import('./routes/settings/workspace-data.tsx'),
+        'WorkspaceDataSettingsPage',
+      ),
+    }),
+  ] as const;
 }
 
 function integrationPages(settingsRoute: SettingsRoute) {
@@ -203,7 +213,7 @@ export function settingsRoutes(appRoute: AppRoute) {
   return settingsRoute.addChildren([
     ...accountPages(settingsRoute),
     ...workspacePages(settingsRoute),
-    workspaceDataPage(settingsRoute),
+    ...dataPages(settingsRoute),
     ...integrationPages(settingsRoute),
     ...operatorPages(settingsRoute),
   ]);
