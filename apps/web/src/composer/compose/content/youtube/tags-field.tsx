@@ -52,7 +52,7 @@ export function TagsField({ value, pending, onChange }: TagsFieldProps) {
   const shown = parseTags(typed).join(SEPARATOR) === stored ? typed : stored;
   const length = tagsLength(value);
   const judged = focused ? finishedTags(shown) : value;
-  const started = judged.length < value.length ? tagsProblems(value).shortTag : null;
+  const started = value.find((tag) => !judged.includes(tag)) ?? null;
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{composeText.compose_youtube_tags()}</Label>
