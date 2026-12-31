@@ -9,16 +9,20 @@ const NO_INSIGHTS = new Set([
   2_874_008, 2_932_001, 2_932_003, 2_932_004, 2_932_005, 2_932_006, 2_932_007, 2_932_009,
 ]);
 
-function refuses(code: number): boolean {
-  return REFUSALS.has(code) || NO_INSIGHTS.has(code) || (code >= 200 && code <= 299);
+function graphCodes(error: ProviderError): readonly number[] {
+  return 'detail' in error ? (error.detail ?? '').split('/').map(Number) : [];
 }
 
 function readError(error: ProviderError): ProviderError {
+  const codes = graphCodes(error);
+  // Meta may name these as the subcode of a general error, even of one that passes.
+  if (codes.some((code) => NO_INSIGHTS.has(code)))
+    return { kind: 'permanent', code: 'no_insights', detail: codes.join('/') };
   if (error.kind !== 'permanent') return error;
-  const code = Number(error.detail?.split('/')[0]);
+  const [code = 0] = codes;
   // The person has to unlock the account or get the role back. That says nothing about a post, so the channel waits.
   if (code === TOKEN_INVALID) return { kind: 'auth_expired' };
-  if (refuses(code)) return error;
+  if (REFUSALS.has(code) || (code >= 200 && code <= 299)) return error;
   return { kind: 'transient', detail: error.detail ?? error.code };
 }
 

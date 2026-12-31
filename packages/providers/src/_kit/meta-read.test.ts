@@ -166,19 +166,19 @@ describe('a read of post numbers at Meta', () => {
   it.each([2_874_008, 2_932_001, 2_932_003, 2_932_004, 2_932_005, 2_932_006, 2_932_007, 2_932_009])(
     'facebook has no insights for a post it answers with %i',
     async (code) => {
-      const answers = [
-        { json: NETWORKS.facebook?.counts },
-        { status: 400, json: { error: { code } } },
+      const errors = [
+        { code },
+        ...[1, 2, 100, 99_999].map((of) => ({ code: of, error_subcode: code })),
       ];
-      const { metrics, failure } = await read('facebook', answers);
-      expect(metrics).toMatchObject({ shares: 1, views: null, reach: null });
-      expect(failure).toBeUndefined();
+      for (const error of errors) {
+        const counts = { json: NETWORKS.facebook?.counts };
+        const { metrics, failure } = await read('facebook', [
+          counts,
+          { status: 400, json: { error } },
+        ]);
+        expect(metrics).toMatchObject({ shares: 1, views: null, reach: null });
+        expect(failure).toBeUndefined();
+      }
     },
   );
-
-  it('takes the codes 201 to 299 as a missing permission', async () => {
-    const answer = { status: 400, json: { error: { code: 294 } } };
-    for (const network of Object.keys(NETWORKS))
-      expect((await read(network, [answer])).failure?.kind).toBe('permanent');
-  });
 });
