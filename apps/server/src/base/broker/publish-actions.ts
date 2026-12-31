@@ -44,6 +44,8 @@ export const PUBLISH_ACTIONS = {
       Pending,
       z.strictObject({ kind: z.literal('refused'), reason: z.enum(RUN_REFUSALS) }),
       z.strictObject({ kind: z.literal('invalid'), code: Code }),
+      // The part needs a file that is missing, has other bytes or came without a link. Nothing was sent.
+      z.strictObject({ kind: z.literal('no_file') }),
       z.strictObject({
         kind: z.literal('failed'),
         error: ProviderFaultSchema,

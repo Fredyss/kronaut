@@ -5,7 +5,7 @@ import { contentHash } from '@kronaut/compose';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
-import { createLocalStore } from '@kronaut/media';
+import { createLocalStore, type MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -83,6 +83,7 @@ export interface PublishFixture {
   createApp(clientId: string, provider?: string): Promise<string>;
   connectAccount(app: string, credential?: SeedCredential): Promise<string>;
   seed(options?: SeedOptions): Promise<Seeded>;
+  readonly store: MediaStore;
   // Saves the file and answers how a snapshot names it.
   storeImage(bytes: Uint8Array, altText?: string | null): Promise<StoredImage>;
   // A second broker over the same database, for a test with other networks or limits.
@@ -326,6 +327,7 @@ export async function startPublishFixture(
         mediaBaseUrl: new URL(TEST_MEDIA_ORIGIN),
         clock: () => Temporal.Now.instant(),
       }),
+      store,
       logger,
       workerId: 'publish-test',
     });
@@ -371,6 +373,7 @@ export async function startPublishFixture(
     createApp,
     connectAccount,
     seed,
+    store,
     storeImage,
     publishWith,
     async stop() {

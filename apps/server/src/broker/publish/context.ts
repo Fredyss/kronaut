@@ -1,12 +1,13 @@
 import type { MediaRef, PublishContext, StepEffect } from '@kronaut/core';
+import type { Logger } from 'pino';
 import { holdLinks, secretFreeLogger } from '../../base/broker/secrets.ts';
 import { createBaseContext } from '../../base/providers/providers.ts';
 import { inWorkspace } from '../../broker-steps/network/deps.ts';
 import { ORIGINAL_COLUMNS, originalOf } from '../../records/original-availability/original.ts';
 import { stepsFor } from '../../steps/publish/chain.ts';
-import type { Begun, RunInput } from './begin.ts';
+import type { Begun, RunAnswer, RunInput } from './begin.ts';
 import type { PublishRunDeps } from './deps.ts';
-import { linkFor, MediaChanged, readChecked } from './media.ts';
+import { linkFor, MediaChanged, NoFile, readChecked } from './media.ts';
 import { saveState } from './record.ts';
 import { type WriteAheadRefusal, writeAhead } from './write-ahead.ts';
 
@@ -17,7 +18,7 @@ export interface RunContext {
   sendId(): string | null;
   effect(): StepEffect;
   refusal(): WriteAheadRefusal | null;
-  mediaChanged(): boolean;
+  mediaFault(): RunAnswer | null;
   end(): void;
 }
 
@@ -31,7 +32,7 @@ async function storageKey(deps: PublishRunDeps, workspaceId: string, mediaId: st
       .executeTakeFirst(),
   );
   if (row === undefined || originalOf(row) !== 'stored') {
-    throw new Error('media asset is not available');
+    throw new NoFile('media asset is not available');
   }
   return row.storage_key;
 }
@@ -40,13 +41,13 @@ function mediaFor(
   deps: PublishRunDeps,
   begun: Begun,
   links: RunInput['media'],
-  signal: AbortSignal,
+  { signal, logger }: { readonly signal: AbortSignal; readonly logger: Logger },
 ) {
   const { files } = deps;
   const { workspaceId } = begun.part;
   const { media } = begun.item;
   let room: Promise<() => void> | null = null;
-  let changed = false;
+  let fault: RunAnswer | null = null;
 
   function named(mediaId: string): MediaRef {
     const found = media.find((one) => one.id === mediaId);
@@ -54,23 +55,27 @@ function mediaFor(
     return found;
   }
 
+  // Named here, because the answer to the app doesn't say why, and there the same file may be fine.
   function checked(err: unknown): never {
-    if (err instanceof MediaChanged) changed = true;
+    if (err instanceof MediaChanged) fault = { kind: 'invalid', code: 'snapshot_invalid' };
+    if (err instanceof NoFile) {
+      fault = { kind: 'no_file' };
+      if (err.cause !== undefined) logger.warn({ err }, 'a file of this post can’t be read');
+    }
     throw err;
   }
 
   return {
-    changed: () => changed,
+    fault: () => fault,
     // The whole part takes its room at once, so two runs can't wait for each other halfway.
     release: () => void room?.then((free) => free()).catch(() => undefined),
     access: {
       async signedUrl(mediaId: string): Promise<string> {
         const { id } = named(mediaId);
-        const key = await storageKey(deps, workspaceId, id);
-        const link = links.find((one) => one.id.toLowerCase() === id.toLowerCase());
-        // The app couldn't sign one, which says nothing about the file, so the next try may have it.
-        if (link === undefined) throw new Error('media has no signed link');
         try {
+          const key = await storageKey(deps, workspaceId, id);
+          const link = links.find((one) => one.id.toLowerCase() === id.toLowerCase());
+          if (link === undefined) throw new NoFile('media has no signed link');
           return linkFor(files.mediaOrigin, key, link.url);
         } catch (err) {
           return checked(err);
@@ -78,7 +83,7 @@ function mediaFor(
       },
       async read(mediaId: string): Promise<Uint8Array> {
         const ref = named(mediaId);
-        const key = await storageKey(deps, workspaceId, ref.id);
+        const key = await storageKey(deps, workspaceId, ref.id).catch(checked);
         room ??= files.room.take(
           media.reduce((sum, one) => sum + one.bytes, 0),
           signal,
@@ -129,12 +134,13 @@ export function runContext(
   }
 
   const steps = stepsFor(content.postType, item.role);
-  const media = mediaFor(deps, begun, input.media, controller.signal);
   const logger = deps.logger.child({
     destinationId: part.destinationId,
     attemptId: begun.attemptId,
     provider: entry.manifest.id,
   });
+  const { signal } = controller;
+  const media = mediaFor(deps, begun, input.media, { signal, logger });
   holdLinks(begun.state);
   const ctx: PublishContext = {
     ...createBaseContext(entry, secretFreeLogger(logger), controller.signal, deps.now),
@@ -156,7 +162,7 @@ export function runContext(
     sendId: () => sendId,
     effect: () => (sendId === null ? effect : 'public'),
     refusal: () => refusal,
-    mediaChanged: () => media.changed(),
+    mediaFault: () => media.fault(),
     end() {
       stop.removeEventListener('abort', onStop);
       media.release();

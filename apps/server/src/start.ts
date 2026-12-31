@@ -142,6 +142,7 @@ async function startWorker(boot: Boot): Promise<void> {
       mediaBaseUrl: config.mediaUrl,
       clock,
     }),
+    store,
     logger,
     workerId: config.workerId,
     now: clock,

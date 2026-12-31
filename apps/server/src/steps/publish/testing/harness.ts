@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import type { ProviderRuntime, PublishContext, PublishInput } from '@kronaut/core';
 import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database } from '@kronaut/db';
+import type { HttpClient } from '@kronaut/egress';
 import { sql } from 'kysely';
+import { createProviderRegistry } from '../../../base/providers/providers.ts';
 import { insertSend } from '../../../records/sends/testing.ts';
 import { type PublishDeps, runPublish } from '../task.ts';
 import {
@@ -41,8 +44,26 @@ export const createUser = (label: string) => fixture.createUser(label);
 export const createApp = (clientId: string) => fixture.createApp(clientId);
 export const seed = (options?: SeedOptions) => fixture.seed(options);
 
-export function publish(seeded: Seeded): Promise<void> {
-  return runPublish(deps, { workspaceId, id: seeded.destinationId });
+export type UseMedia = (ctx: PublishContext, mediaId: string) => Promise<unknown>;
+
+// A network that uses the first file of the part, as `use` says, and then posts.
+export function publishUsing(
+  use: UseMedia,
+  options: Omit<Parameters<PublishFixture['publishWith']>[0], 'providers'> = {},
+): PublishDeps {
+  const send = async (ctx: PublishContext, input: PublishInput<unknown, unknown>) => {
+    await ctx.step('upload');
+    await use(ctx, input.items[0]?.media[0]?.id ?? '');
+    await ctx.step('publish');
+    return { kind: 'published', remoteId: 'r-1' } as const;
+  };
+  const runtime = { ...fake.runtime, publish: send } as ProviderRuntime;
+  const providers = createProviderRegistry([fake.manifest], [runtime], () => ({}) as HttpClient);
+  return fixture.publishWith({ providers, ...options });
+}
+
+export function publish(seeded: Seeded, using: PublishDeps = deps): Promise<void> {
+  return runPublish(using, { workspaceId, id: seeded.destinationId });
 }
 
 export const sends = (seeded: Seeded) => sendsOf(owner, seeded.destinationId);

@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { Database } from '@kronaut/db';
+import type { MediaStore } from '@kronaut/media';
 import type { Task } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -19,6 +20,7 @@ export interface PublishDeps {
   readonly broker: BrokerClient;
   readonly providers: ProviderRegistry;
   readonly media: MediaAccess;
+  readonly store: MediaStore;
   readonly logger: Logger;
   readonly workerId: string;
   readonly now: () => Temporal.Instant;

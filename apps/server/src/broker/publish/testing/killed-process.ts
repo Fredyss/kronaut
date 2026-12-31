@@ -43,8 +43,17 @@ async function broker(point: string, ledger: string): Promise<void> {
 
 async function worker(workspaceId: string, id: string): Promise<void> {
   const media = { signedUrl: () => Promise.reject(new Error('no media')) } as never;
+  const store = {} as never;
   const client = createBrokerClient(overSocket(socket));
-  const deps = publishDeps({ db, broker: client, providers, media, logger, workerId: 'killed' });
+  const deps = publishDeps({
+    db,
+    broker: client,
+    providers,
+    media,
+    store,
+    logger,
+    workerId: 'killed',
+  });
   await runPublish(deps, { workspaceId, id });
 }
 

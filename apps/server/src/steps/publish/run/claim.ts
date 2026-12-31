@@ -12,6 +12,7 @@ import {
 import { firstPullHours } from '../../../records/analytics/seed.ts';
 import { cancelClosed } from '../cancel.ts';
 import { currentItem, hasLateLimit, selectItems } from '../chain.ts';
+import { MEDIA_DAMAGED } from '../next-state.ts';
 import type { PublishDeps } from '../task.ts';
 import { type DestinationRef, holdAfterRestore } from '../transition.ts';
 import { checkAccess, checkContent, type Inputs } from './claim-checks.ts';
@@ -29,6 +30,8 @@ export interface Claimed {
   readonly attemptId: string;
   readonly attemptCount: number;
   readonly counted: boolean;
+  // A run before this one may have given the network the files of this part.
+  readonly mayBeUploaded: boolean;
   readonly deadlineAt: Temporal.Instant | null;
   readonly afterRefresh: boolean;
   readonly firstPullHours: number | null;
@@ -159,13 +162,15 @@ async function insertAttempt(
   attemptId: string,
   counted: boolean,
   position: number,
-): Promise<void> {
-  const { deps, trx, job } = scope;
+): Promise<{ readonly mayBeUploaded: boolean }> {
+  const { deps, trx, job, postVersion } = scope;
   const last = await trx
     .selectFrom('publish_attempts')
-    .select((eb) => eb.fn.max('attempt_no').as('n'))
+    .select(['attempt_no', 'post_version', 'item_position', 'error_code'])
     .where('workspace_id', '=', job.workspaceId)
     .where('destination_id', '=', job.id)
+    .orderBy('attempt_no', 'desc')
+    .limit(1)
     .executeTakeFirst();
   await trx
     .insertInto('publish_attempts')
@@ -173,14 +178,16 @@ async function insertAttempt(
       workspace_id: job.workspaceId,
       id: attemptId,
       destination_id: job.id,
-      attempt_no: (last?.n ?? 0) + 1,
+      attempt_no: (last?.attempt_no ?? 0) + 1,
       kind: 'publish',
       worker_id: deps.workerId,
-      post_version: scope.postVersion,
+      post_version: postVersion,
       counted,
       item_position: position,
     })
     .execute();
+  const samePart = last?.post_version === postVersion && last.item_position === position;
+  return { mayBeUploaded: samePart && last.error_code !== MEDIA_DAMAGED };
 }
 
 async function claimAttempt(scope: ClaimScope, inputs: Inputs): Promise<ClaimResult> {
@@ -195,7 +202,7 @@ async function claimAttempt(scope: ClaimScope, inputs: Inputs): Promise<ClaimRes
   const position = currentItem(await selectItems(trx, job))?.position;
   const item = items.find((one) => one.position === position);
   if (item === undefined) throw new Error('a claimed destination has no item left to send');
-  await insertAttempt(scope, attemptId, counted, item.position);
+  const { mayBeUploaded } = await insertAttempt(scope, attemptId, counted, item.position);
 
   return {
     kind: 'claimed',
@@ -207,6 +214,7 @@ async function claimAttempt(scope: ClaimScope, inputs: Inputs): Promise<ClaimRes
       attemptId,
       attemptCount: cas.attempt_count,
       counted,
+      mayBeUploaded,
       deadlineAt: scope.lateLimit ? instant(scope.deadlineAt) : null,
       afterRefresh: dest.state === 'retry_wait' && dest.state_reason === 'auth_refreshed',
       firstPullHours: firstPullHours(entry.manifest, dest.publish_type),

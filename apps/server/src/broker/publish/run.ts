@@ -134,7 +134,8 @@ function endedHere(run: RunContext, signal: AbortSignal): RunAnswer | null {
   // A post type can have a second public step. Refused there, the first one may be live.
   if (reason !== null) return run.sendId() === null ? { kind: 'refused', reason } : SETTLED;
   if (run.sendId() !== null) return null;
-  if (run.mediaChanged()) return { kind: 'invalid', code: 'snapshot_invalid' };
+  const fault = run.mediaFault();
+  if (fault !== null) return fault;
   return signal.aborted ? { kind: 'refused', reason: 'stopping' } : null;
 }
 

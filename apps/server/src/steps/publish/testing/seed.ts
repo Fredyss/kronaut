@@ -7,6 +7,7 @@ export interface SeedItem {
   readonly role: 'thread' | 'comment';
   readonly text: string;
   readonly delayMinutes?: number;
+  readonly media?: readonly unknown[];
 }
 
 export interface SnapshotOptions {
@@ -50,7 +51,7 @@ export function seedSnapshot(ids: SnapshotIds, options: SnapshotOptions) {
             role: item.role,
             doc: doc(item.text),
             docSchemaV: 1,
-            media: [],
+            media: item.media ?? [],
             ...(item.delayMinutes === undefined ? {} : { delayMinutes: item.delayMinutes }),
           })),
         ],

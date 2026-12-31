@@ -1,28 +1,24 @@
 import { Readable } from 'node:stream';
-import type { ProviderRuntime, PublishContext, PublishInput } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import type { HttpClient } from '@kronaut/egress';
 import type { MediaStore } from '@kronaut/media';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createProviderRegistry } from '../../base/providers/providers.ts';
 import {
-  fake,
   fixture,
   owner,
+  publishUsing,
   SYSTEM,
   seed,
   startHarness,
   stopHarness,
+  type UseMedia,
 } from '../../steps/publish/testing/harness.ts';
 import { TEST_MEDIA_ORIGIN } from '../../testing/broker.ts';
-import { createMediaRoom } from './media.ts';
+import { createMediaRoom, type MediaFiles } from './media.ts';
 import { invalid, record, run, SETTLED } from './testing.ts';
 
 const PICTURE = new TextEncoder().encode('the picture');
 const OTHER = new TextEncoder().encode('the pixture');
 const SIZE = PICTURE.byteLength;
-
-type Use = (ctx: PublishContext, mediaId: string) => Promise<unknown>;
 
 let test: TestDatabase;
 
@@ -37,34 +33,25 @@ afterAll(async () => {
 });
 
 // Gives the files in turn, and the last one from then on.
-function storeOf(...files: readonly Uint8Array[]): MediaStore {
+function storeOf(...files: readonly (Uint8Array | null)[]): MediaStore {
   let reads = 0;
   const open = async () => {
-    const bytes = files[Math.min(reads++, files.length - 1)] ?? PICTURE;
+    const bytes = files[Math.min(reads++, files.length - 1)];
+    if (bytes === null || bytes === undefined) return null;
     return { stream: Readable.from([Buffer.from(bytes)]), size: bytes.byteLength };
   };
   return { open } as unknown as MediaStore;
 }
 
-// A network that uses the one file of the post, as `use` says, and then posts.
-function brokerUsing(use: Use, files: Parameters<typeof fixture.publishWith>[0]['files']) {
-  const publish = async (ctx: PublishContext, input: PublishInput<unknown, unknown>) => {
-    await ctx.step('upload');
-    await use(ctx, input.items[0]?.media[0]?.id ?? '');
-    await ctx.step('publish');
-    return { kind: 'published', remoteId: 'r-1' } as const;
-  };
-  const runtime = { ...fake.runtime, publish } as ProviderRuntime;
-  const providers = createProviderRegistry([fake.manifest], [runtime], () => ({}) as HttpClient);
-  return fixture.publishWith({ providers, ...(files === undefined ? {} : { files }) }).broker;
-}
+const brokerUsing = (use: UseMedia, files: Partial<MediaFiles>) =>
+  publishUsing(use, { files }).broker;
 
 async function postWithPicture() {
   const image = await fixture.storeImage(PICTURE);
   return { image, seeded: await seed({ media: [image] }) };
 }
 
-const readTwice: Use = async (ctx, id) => {
+const readTwice: UseMedia = async (ctx, id) => {
   await ctx.media.read(id);
   await ctx.media.read(id);
 };
@@ -78,13 +65,14 @@ describe('a file of a post', () => {
   });
 
   it.each([
-    ['before it is read', [OTHER]],
-    ['between two reads', [PICTURE, OTHER]],
-    ['for one of another size', [new Uint8Array(SIZE + 1)]],
-  ])('stops the send when it was swapped %s', async (_, files) => {
+    ['was swapped before it is read', [OTHER]],
+    ['was swapped between two reads', [PICTURE, OTHER]],
+    ['was swapped for one of another size', [new Uint8Array(SIZE + 1)]],
+    ['is missing', [null]],
+  ])('stops the send when it %s, and says that it is the file', async (_, files) => {
     const { seeded } = await postWithPicture();
     const broker = brokerUsing(readTwice, { store: storeOf(...files) });
-    expect(await run(seeded, { broker })).toEqual(invalid);
+    expect(await run(seeded, { broker })).toEqual({ kind: 'no_file' });
     expect(await record(seeded)).toMatchObject({ state: 'ready', send_id: null });
   });
 
@@ -128,19 +116,18 @@ describe('a link to a file of a post', () => {
   });
 });
 
-it('waits for another try when the app could not sign the link', async () => {
+it('asks for the file when the app sent no link to it', async () => {
   const { seeded } = await postWithPicture();
   const broker = brokerUsing((ctx, id) => ctx.media.signedUrl(id), {});
-  const answer = await run(seeded, { broker, media: [] });
-  expect(answer).toMatchObject({ kind: 'failed', error: { kind: 'transient' } });
-  expect(await record(seeded)).toMatchObject({ state: 'ready' });
+  expect(await run(seeded, { broker, media: [] })).toEqual({ kind: 'no_file' });
+  expect(await record(seeded)).toMatchObject({ state: 'ready', send_id: null });
 });
 
 describe('several videos at once', () => {
   it('are never in memory beyond the room, and all go out', async () => {
     let held = 0;
     let most = 0;
-    const slowly: Use = async (ctx, id) => {
+    const slowly: UseMedia = async (ctx, id) => {
       const { byteLength } = await ctx.media.read(id);
       held += byteLength;
       most = Math.max(most, held);

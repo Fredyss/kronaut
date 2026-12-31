@@ -1,11 +1,4 @@
-import type {
-  ChainLink,
-  ItemAnchor,
-  ItemRole,
-  PostStep,
-  PostTypeSpec,
-  PublishItem,
-} from '@kronaut/core';
+import type { ChainLink, ItemAnchor, ItemRole, PostStep, PostTypeSpec } from '@kronaut/core';
 import type { JsonObject, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { DestinationJob } from '../../infrastructure/jobs/destination-jobs.ts';
@@ -81,7 +74,7 @@ export function stepsFor(postType: PostTypeSpec, role: ItemRole): readonly PostS
 
 export function frozenSkips(
   postType: PostTypeSpec,
-  items: readonly Pick<PublishItem, 'position' | 'role'>[],
+  items: readonly { readonly position: number; readonly role: string }[],
 ): Set<number> {
   const skipped = new Set<number>();
   let threads = 0;

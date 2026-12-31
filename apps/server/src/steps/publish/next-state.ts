@@ -22,10 +22,18 @@ import {
 export type RunAnswer = BrokerAnswer<'publish.run'>;
 type RefusedReason = Extract<RunAnswer, { kind: 'refused' }>['reason'];
 
-// `lost` also stands for the reaper, which has no answer at all.
-export type Answered = RunAnswer | { readonly kind: 'not_started' | 'lost' };
+// `lost` also stands for the reaper, which has no answer at all. The app looks at a file itself, so `no_file` never
+// gets here.
+export type Answered =
+  | Exclude<RunAnswer, { kind: 'no_file' }>
+  | NoAnswer
+  | { readonly kind: 'file'; readonly state: 'damaged' | 'away' };
 
-export const LOST: Answered = { kind: 'lost' };
+export interface NoAnswer {
+  readonly kind: 'not_started' | 'lost';
+}
+
+export const LOST: NoAnswer = { kind: 'lost' };
 
 export interface SendView {
   readonly part: SendRow | undefined;
@@ -42,6 +50,7 @@ export interface NextFacts extends AttemptFacts {
 }
 
 const SNAPSHOT_INVALID = 'snapshot_invalid';
+export const MEDIA_DAMAGED = 'media_damaged';
 
 const OUTCOME_OF: Readonly<Record<Refusal['kind'], AttemptOutcome>> = {
   absent: 'verify_absent',
@@ -97,6 +106,20 @@ function notRun(reason: RefusedReason, facts: NextFacts): Plan {
   }
 }
 
+// Other bytes stay other bytes. A file that is away may only wait for its disk, so it is tried again first.
+function unusableFile(state: 'damaged' | 'away', facts: AttemptFacts): Plan {
+  const planned = retry('transient_error', 'retry_not_sent', { ...facts, afterPublic: false });
+  const errorCode = MEDIA_DAMAGED;
+  if (state === 'away' && planned.state !== 'failed') return { ...planned, errorCode };
+  return {
+    state: 'failed',
+    reason: 'media_damaged',
+    outcome: state === 'away' ? planned.outcome : 'permanent',
+    errorCode,
+    lastError: { code: errorCode, message: null },
+  };
+}
+
 // Nothing of this attempt went out, so its answer decides.
 function byAnswer(answer: Answered, facts: NextFacts): Plan {
   const before = { ...facts, afterPublic: false } as const;
@@ -105,6 +128,8 @@ function byAnswer(answer: Answered, facts: NextFacts): Plan {
       return plan(answer, before);
     case 'invalid':
       return invalid(answer.code, facts);
+    case 'file':
+      return unusableFile(answer.state, facts);
     case 'failed': {
       const error = witnessBrokerAnswer(errorOf(answer.error));
       const { refresh } = answer;
