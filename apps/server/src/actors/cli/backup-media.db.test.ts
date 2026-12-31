@@ -41,6 +41,8 @@ const LATER = `${'ef'.repeat(32)}.png`;
 const CUT_LOCK = `select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'kronaut-lock'`;
 
 const logger = pino({ level: 'silent' });
+let logs: unknown[] = [];
+const recording = pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) });
 const pg = spawnPgTools(dockerLauncher(POSTGRES_IMAGE));
 
 let test: TestDatabase;
@@ -68,6 +70,7 @@ beforeEach(async () => {
   dir = join(work, 'backups');
   mediaDir = join(work, 'media');
   identityFile = join(work, 'identity.txt');
+  logs = [];
   await mkdir(dir);
   await writeFile(identityFile, `${identity}\n`);
 });
@@ -235,8 +238,6 @@ describe('backups that keep each media file once', () => {
     ['a complete one', async () => (await exportArchive(depsAt(0), join(dir, 'full.age'))).path],
   ])('logs which file of %s it could not restore, and why', async (_kind, make) => {
     await live().putUnchecked(KEPT, randomBytes(100));
-    const archive = await make();
-    const logs: unknown[] = [];
     let target = '';
     const blocking: typeof pg = {
       ...pg,
@@ -245,10 +246,7 @@ describe('backups that keep each media file once', () => {
         await writeFile(target, 'a file where the folder belongs');
       },
     };
-    const { deps, result } = await restore(archive, {
-      pg: blocking,
-      logger: pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) }),
-    });
+    const { deps, result } = await restore(await make(), { pg: blocking, logger: recording });
     target = deps.mediaDir;
     await expect(result).rejects.toThrow('copying media failed');
     expect(logs).toContainEqual(
@@ -264,12 +262,19 @@ describe('backups that keep each media file once', () => {
     for (const key of keys) await live().putUnchecked(key, randomBytes(100));
     const first = await backUp(0);
     for (const key of keys) {
-      const sealed = await readFile(await copyPath(first, key));
-      sealed[sealed.length - 1] = (sealed.at(-1) ?? 0) ^ 1;
-      await writeFile(await copyPath(first, key), sealed);
+      const path = await copyPath(first, key);
+      await writeFile(path, (await readFile(path)).fill(0, 200));
     }
     await backUp(7);
     expect(await (await restore(first)).result).toMatchObject({ skippedMedia: 0 });
+  });
+
+  it('names a complete archive from a wrong clock that stops the clean-up', async () => {
+    const archives = [archiveName(at(400))];
+    await exportArchive(depsAt(400), join(dir, ...archives));
+    await runBackup({ ...depsAt(0), logger: recording }, dir);
+    const msg = (text: string) => ({ archives, msg: expect.stringContaining(text) });
+    expect(logs.slice(1)).toMatchObject([msg('date in the future'), msg('no readable list')]);
   });
 
   it('starts no copy without room for all of them, and needs none when nothing is new', async () => {

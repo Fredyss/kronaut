@@ -90,6 +90,13 @@ function archivesNewestFirst(names: readonly string[]): Archive[] {
     .sort((a, b) => Temporal.Instant.compare(b.at, a.at));
 }
 
+// A backup made by hand while a run is on has a date slightly ahead, so only more than a day counts.
+export function fromFuture(names: readonly string[], now: Temporal.Instant): string[] {
+  return archivesNewestFirst(names)
+    .filter(({ at }) => olderThanMaxAge(now, at))
+    .map(({ name }) => name);
+}
+
 function olderThanMaxAge(at: Temporal.Instant, now: Temporal.Instant): boolean {
   return Temporal.Instant.compare(at.add(MAX_AGE), now) < 0;
 }

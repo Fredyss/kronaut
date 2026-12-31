@@ -1,4 +1,3 @@
-import { statfs } from 'node:fs/promises';
 import { CommandError } from '../errors.ts';
 import { gigabytes } from '../format.ts';
 import { listMedia, mediaState } from './live-media.ts';
@@ -9,13 +8,6 @@ import type { MediaCopy } from './media-list.ts';
 const MAX_SPARE_BYTES = 1024 ** 3;
 // A line has about 290: three hashes, the names of its fields, sizes and a date.
 const LIST_LINE_BYTES = 400;
-
-export type FreeBytes = (dir: string) => Promise<number>;
-
-export async function freeBytes(dir: string): Promise<number> {
-  const { bavail, bsize } = await statfs(dir);
-  return bavail * bsize;
-}
 
 export interface RoomNeeds {
   readonly backupDir: string;

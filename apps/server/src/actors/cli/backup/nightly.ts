@@ -46,7 +46,8 @@ const dayOf = (at: Temporal.Instant): number => Math.floor(at.epochMilliseconds 
 
 // Each copy is read in full once a week, a seventh of them each night.
 // After days without a run, their turns come too. A last run in the future says nothing, so then all are read.
-function readTonight(name: string, { now, lastRun }: MediaRun): boolean {
+function readTonight({ name, recheck }: MediaCopy, { now, lastRun }: MediaRun): boolean {
+  if (recheck) return true;
   const today = dayOf(now);
   const passed = lastRun === null ? READ_EVERY_DAYS : today - dayOf(lastRun);
   const turns = passed < 0 ? READ_EVERY_DAYS : Math.max(1, passed);
@@ -66,18 +67,19 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
   if (live === null) return null;
   const last = run.last.get(key);
   const same = last !== undefined && (await holdsSameBytes(run, last, live));
-  if (same && (await isIntact(run.backupDir, last, readTonight(last.name, run)))) {
-    return { ...last, mtimeMs: live.mtimeMs };
+  if (same && (await isIntact(run.backupDir, last, readTonight(last, run)))) {
+    return { ...last, mtimeMs: live.mtimeMs, recheck: undefined };
   }
   if (!(await run.hasRoom(key, live.bytes))) {
     run.logger.error({ key }, 'not enough free disk space to copy a stored media file anew');
-    return last ?? null;
+    return last === undefined ? null : { ...last, recheck: true };
   }
   const sealed = await copyMedia(run, run.store, key);
   if (sealed === null) return null;
+  const replaces = await hasCopy(run.backupDir, sealed.name);
   if (last !== undefined && sealed.name === last.name) {
     run.logger.warn({ key }, 'a media copy was damaged or missing and has been made anew');
-  } else if (last !== undefined && (await hasCopy(run.backupDir, sealed.name))) {
+  } else if (last !== undefined && replaces) {
     run.logger.info({ key }, 'a stored media file has the bytes of an older backup again');
   } else if (last !== undefined) {
     run.logger.error(
@@ -85,7 +87,7 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
       'a stored media file has other bytes than at the last backup; older backups keep the copy from before',
     );
   }
-  return { key, mtimeMs: live.mtimeMs, ...sealed };
+  return { key, mtimeMs: live.mtimeMs, ...sealed, ...(replaces && { recheck: true }) };
 }
 
 export async function* copyChangedMedia(

@@ -2,6 +2,7 @@ import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
 import {
   archiveName,
+  fromFuture,
   listNameOf,
   needsCatchUp,
   parseArchiveName,
@@ -137,6 +138,15 @@ describe('planRotation', () => {
       expect(keep).not.toContain(name);
       expect(remove).not.toContain(name);
     }
+  });
+});
+
+describe('fromFuture', () => {
+  it('names backups dated more than a day ahead, not one made by hand meanwhile', () => {
+    const now = Temporal.Instant.from('2026-10-01T03:30:00Z');
+    const ahead = archiveName(now.add({ hours: 25 }));
+    const names = [archiveName(now), archiveName(now.add({ hours: 24 })), ahead, 'notes.txt'];
+    expect(fromFuture(names, now)).toEqual([ahead]);
   });
 });
 

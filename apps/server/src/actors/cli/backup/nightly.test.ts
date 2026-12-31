@@ -41,6 +41,12 @@ const livePath = (key: string) => join(mediaDir, key.slice(0, 2), key);
 const pathOf = (copy: MediaCopy) =>
   join(backupDir, 'media-copies', copy.name.slice(0, 2), `${copy.name}.age`);
 
+async function flipLastByte(path: string): Promise<void> {
+  const sealed = await readFile(path);
+  sealed[sealed.length - 1] = (sealed.at(-1) ?? 0) ^ 1;
+  await writeFile(path, sealed);
+}
+
 async function store(key: string, bytes: Buffer): Promise<void> {
   await rm(livePath(key), { force: true });
   await createLocalStore(mediaDir).putUnchecked(key, bytes);
@@ -52,10 +58,11 @@ interface Night {
   readonly to?: string;
   readonly room?: boolean;
   readonly lastRunDay?: number;
+  readonly publish?: boolean;
 }
 
 async function night(day: number, last: Last = new Map(), options: Night = {}) {
-  const { to = recipient, room = true, lastRunDay = day - 1 } = options;
+  const { to = recipient, room = true, lastRunDay = day - 1, publish = true } = options;
   const counts: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
   const copies = new Map<string, MediaCopy>();
   const staging = await stageCopies(backupDir);
@@ -69,7 +76,7 @@ async function night(day: number, last: Last = new Map(), options: Night = {}) {
     logger: pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) }),
   };
   for await (const copy of copyChangedMedia(run, counts)) copies.set(copy.key, copy);
-  await staging.publish();
+  if (publish) await staging.publish();
   await staging.discard();
   return { copies, counts };
 }
@@ -171,9 +178,7 @@ describe('media copies', () => {
     await store(KEY, bytes);
     let { copies } = await night(0);
     const path = pathOf(only(copies));
-    const sealed = await readFile(path);
-    sealed[sealed.length - 1] = (sealed.at(-1) ?? 0) ^ 1;
-    await writeFile(path, sealed);
+    await flipLastByte(path);
     expect(await opens(sourceFor(identity), only(copies))).toBe(false);
     for (let day = 1; day <= 7; day += 1) ({ copies } = await night(day, copies));
     expect(await content(only(copies))).toEqual(bytes);
@@ -188,11 +193,7 @@ describe('media copies', () => {
       await store(key, randomBytes(100));
     }
     const { copies } = await night(0);
-    for (const copy of copies.values()) {
-      const sealed = await readFile(pathOf(copy));
-      sealed[sealed.length - 1] = (sealed.at(-1) ?? 0) ^ 1;
-      await writeFile(pathOf(copy), sealed);
-    }
+    for (const copy of copies.values()) await flipLastByte(pathOf(copy));
     await night(7, copies, { lastRunDay });
     expect(logs).toHaveLength(12);
     for (const copy of copies.values()) expect(await opens(sourceFor(identity), copy)).toBe(true);
@@ -205,11 +206,36 @@ describe('media copies', () => {
     await store(OTHER, randomBytes(10));
     await rm(pathOf(only(copies)));
     const full = await night(1, copies, { room: false });
-    expect(full.copies).toEqual(copies);
+    expect(full.copies).toEqual(new Map([[KEY, { ...only(copies), recheck: true }]]));
     expect(full.counts).toEqual({ files: 1, bytes: 500, skipped: 1 });
     expect(logs.map((log) => log.level)).toEqual([50, 50]);
     await night(2, full.copies);
     expect(await content(only(copies))).toEqual(bytes);
+  });
+
+  it('tries a damaged copy again every night until there is room, then reads it once more', async () => {
+    await store(KEY, randomBytes(500));
+    let { copies } = await night(0);
+    await flipLastByte(pathOf(only(copies)));
+    ({ copies } = await night(7, copies, { room: false, lastRunDay: 0 }));
+    ({ copies } = await night(8, copies, { room: false }));
+    expect(logs.map((log) => log.level)).toEqual([50, 50]);
+    ({ copies } = await night(9, copies));
+    expect(await opens(sourceFor(identity), only(copies))).toBe(true);
+    expect(only(copies).recheck).toBe(true);
+    ({ copies } = await night(10, copies));
+    expect(only(copies).recheck).toBeUndefined();
+    expect(logs.map((log) => log.level)).toEqual([50, 50, 40]);
+  });
+
+  it('repairs a copy the next night when the run ended before the new one got into place', async () => {
+    await store(KEY, randomBytes(500));
+    const { copies } = await night(0);
+    await flipLastByte(pathOf(only(copies)));
+    const killed = await night(7, copies, { lastRunDay: 0, publish: false });
+    expect(await opens(sourceFor(identity), only(killed.copies))).toBe(false);
+    await night(8, killed.copies);
+    expect(await opens(sourceFor(identity), only(killed.copies))).toBe(true);
   });
 
   it('says so when the damaged copy can’t be made anew, because the stored file changed unnoticed', async () => {

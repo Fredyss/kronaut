@@ -5,15 +5,16 @@ import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { copyNewLines } from '../../../infrastructure/deletion-log/copy.ts';
 import { DELETIONS_FILE } from '../../../infrastructure/deletion-log/lines.ts';
+import { freeBytes } from '../../../infrastructure/disk/free-bytes.ts';
 import { CommandError } from '../errors.ts';
 import { isErrno } from './archive-file.ts';
-import { type FreeBytes, freeBytes } from './disk-room.ts';
 import type { ExportDeps } from './export.ts';
 import { requireHeld, takeBackupLock } from './lock.ts';
 import { clearUnfinishedCopies, removeCopiesExcept } from './media-copies.ts';
 import { type MediaCopy, type MediaList, readMediaList } from './media-list.ts';
 import { type NightlyOptions, writeListedArchive } from './nightly.ts';
 import {
+  fromFuture,
   isPartialArchive,
   listNameOf,
   listsNewestFirst,
@@ -114,19 +115,25 @@ async function knownCopies(deps: ExportDeps, dir: string): Promise<Known> {
   return { last: known, lastRun };
 }
 
+interface Needed {
+  readonly needed: ReadonlySet<string>;
+  readonly withoutList: readonly string[];
+}
+
 // The server can't look into an archive, so while one has no readable list, any copy may belong to it.
 async function neededCopies(
   deps: ExportDeps,
   dir: string,
   archives: readonly string[],
-): Promise<Set<string> | null> {
+): Promise<Needed> {
   const needed = new Set<string>();
+  const withoutList: string[] = [];
   for (const archive of archives) {
     const list = await readList(deps, join(dir, listNameOf(archive)));
-    if (list === null) return null;
-    for (const copy of list.copies.values()) needed.add(copy.name);
+    if (list === null) withoutList.push(archive);
+    for (const copy of list?.copies.values() ?? []) needed.add(copy.name);
   }
-  return needed;
+  return { needed, withoutList };
 }
 
 // Whoever holds the lock knows that no backup is writing, but an export may be. While it dumps the database only its
@@ -147,9 +154,16 @@ async function rotate(deps: ExportDeps, dir: string, requireLock: Held): Promise
   await requireLock();
   for (const name of remove) await rm(join(dir, name), { force: true });
   if (remove.length > 0) deps.logger.info({ removed: remove }, 'old backups removed');
-  const needed = await neededCopies(deps, dir, keep);
-  if (needed === null) {
-    deps.logger.warn('no media copies removed: a kept backup has no readable list of its media');
+  const future = fromFuture(keep, deps.now);
+  if (future.length > 0) {
+    deps.logger.warn({ archives: future }, 'a kept backup has a date in the future');
+  }
+  const { needed, withoutList } = await neededCopies(deps, dir, keep);
+  if (withoutList.length > 0) {
+    deps.logger.warn(
+      { archives: withoutList },
+      'no media copies removed: a kept backup has no readable list of its media',
+    );
     return;
   }
   const copies = await removeCopiesExcept(dir, needed, requireLock);
@@ -158,7 +172,7 @@ async function rotate(deps: ExportDeps, dir: string, requireLock: Held): Promise
 
 export interface BackupDeps extends ExportDeps {
   readonly deletionLog: string;
-  readonly freeBytes?: FreeBytes;
+  readonly freeBytes?: typeof freeBytes;
 }
 
 // Rotation leaves this file alone: it must outlive every archive that still holds what was deleted.
