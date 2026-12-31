@@ -107,6 +107,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
 /** @typedef {{}} Post_Schedule_NoneInputs */
+/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
+/** @typedef {{}} Post_Short_Link_PendingInputs */
+/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Queue_All_DoneInputs */
 /** @typedef {{}} Queue_EmptyInputs */
@@ -1719,6 +1722,59 @@ export const post_schedule_none = /** @type {((inputs?: Post_Schedule_NoneInputs
 	if (locale === "sk") return __sk.post_schedule_none(inputs)
 	if (locale === "cs") return __cs.post_schedule_none(inputs)
 	return __en.post_schedule_none(inputs)
+});
+/**
+* | kind | output |
+* | --- | --- |
+* | "unauthorized" | "Not shortened: the shortener refused the API key." |
+* | "refused" | "Not shortened: the shortener refused this link." |
+* | "rate_limited" | "Not shortened: the shortener got too many requests." |
+* | "unavailable" | "Not shortened: the shortener couldn't be reached." |
+* | "timed_out" | "Not shortened: the shortener took too long to answer." |
+* | "url_blocked" | "Not shortened: the shortener's address isn't allowed." |
+* | "conflict" | "Not shortened: the shortener already has a different link under this ID." |
+* | "invalid_response" | "Not shortened: the shortener's answer couldn't be read." |
+* | * | "Not shortened." |
+*
+* @param {Post_Short_Link_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_short_link_failed = /** @type {((inputs: Post_Short_Link_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Link_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_short_link_failed(inputs)
+	if (locale === "cs") return __cs.post_short_link_failed(inputs)
+	return __en.post_short_link_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Will be shortened when published" |
+*
+* @param {Post_Short_Link_PendingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_short_link_pending = /** @type {((inputs?: Post_Short_Link_PendingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Link_PendingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_short_link_pending(inputs)
+	if (locale === "cs") return __cs.post_short_link_pending(inputs)
+	return __en.post_short_link_pending(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Short links" |
+*
+* @param {Post_Short_Links_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_short_links_title = /** @type {((inputs?: Post_Short_Links_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Short_Links_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_short_links_title(inputs)
+	if (locale === "cs") return __cs.post_short_links_title(inputs)
+	return __en.post_short_links_title(inputs)
 });
 /**
 * | output |
