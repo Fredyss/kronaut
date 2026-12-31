@@ -10,15 +10,16 @@ function mayResend(request: Request): boolean {
   return type === null || type.startsWith('application/json');
 }
 
-// `question`: who is signed in. `sign-in`: starts a session, whoever is signed in. `other`: goes out as that person.
-export type RequestKind = 'question' | 'sign-in' | 'other';
+// `question`: who is signed in. `session`: starts or ends a session, whoever is signed in. `other`: goes out as that
+// person.
+export type RequestKind = 'question' | 'session' | 'other';
 
-const SIGN_IN_PATH = /^\/v1\/auth\/(?:login(?:\/.*)?|password|setup-link\/open|sign-up)$/;
+const SESSION_PATH = /^\/v1\/auth\/(?:login(?:\/.*)?|logout|password|setup-link\/open|sign-up)$/;
 
 function kindOf({ method, url }: Request): RequestKind {
   const { pathname } = new URL(url);
   if (method === 'GET' && pathname === '/v1/me') return 'question';
-  return SIGN_IN_PATH.test(pathname) ? 'sign-in' : 'other';
+  return SESSION_PATH.test(pathname) ? 'session' : 'other';
 }
 
 // `mayGo` can let a request wait or fail.

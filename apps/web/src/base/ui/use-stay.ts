@@ -1,5 +1,6 @@
 import { useBlocker } from '@tanstack/react-router';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { LIMIT_MS } from '../api/lost-answer.ts';
 
 // `codes`: recovery codes on the screen that aren't saved yet. `change`: the answer to a sign-in change is on its way.
 // `shown`: saved codes that are still on the screen. `post`: a post is being saved, which takes a few requests: a
@@ -45,6 +46,18 @@ export function startHold(hold: Hold, onBlocked: () => void = () => undefined): 
     holds.delete(held);
     tell();
   };
+}
+
+// For work that mustn't be cut off in the middle, but can't hold the page for good either.
+export async function holdWhile<T>(hold: Hold, work: () => Promise<T>): Promise<T> {
+  const letGo = startHold(hold);
+  const timer = setTimeout(letGo, LIMIT_MS);
+  try {
+    return await work();
+  } finally {
+    clearTimeout(timer);
+    letGo();
+  }
 }
 
 function subscribe(listener: () => void): () => void {

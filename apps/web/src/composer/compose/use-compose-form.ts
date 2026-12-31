@@ -4,7 +4,7 @@ import { type Dispatch, type FormEvent, type SetStateAction, useState } from 're
 import { useApiClient } from '../../base/api/client.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { isBusy, startHold } from '../../base/ui/use-stay.ts';
+import { holdWhile, isBusy } from '../../base/ui/use-stay.ts';
 import type { PostTag } from '../../content/tags/tags.ts';
 import { approvalPolicyQuery, approvalRequired } from '../../records/approval-policy/queries.ts';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
@@ -66,9 +66,7 @@ function usePublish(
   const navigate = useNavigate();
   const [submit] = useState(() => createSubmitter(client, workspaceId, opened));
   const run = useMutation({
-    onMutate: () => startHold('post'),
-    mutationFn: (input: ComposeInput) => submit(input),
-    onSettled: (_post, _error, _input, letGo) => letGo?.(),
+    mutationFn: (input: ComposeInput) => holdWhile('post', () => submit(input)),
     onSuccess: async (post) => {
       await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
       queryClient.setQueryData(postKey(workspaceId, post.id), post);

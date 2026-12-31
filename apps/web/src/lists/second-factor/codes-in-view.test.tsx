@@ -193,6 +193,39 @@ describe('another account that comes under the page (AUTH-07)', () => {
     await click('Done');
     await waitFor(() => expect(loadPage).toHaveBeenCalledTimes(1));
   });
+
+  async function othersCodes() {
+    let me = async () => meIn('en', BOTH);
+    const { askAgain, ...page } = openPage('/settings/account', {
+      ...{ factor: BOTH, items: [PHONE], me: () => me() },
+      replies: {
+        'passkeys/pky_1/remove': () => Response.json({ recoveryCodes: CODES }),
+        logout: () => new Response(null, { status: 204 }),
+      },
+    });
+    await removePhone();
+    await screen.findByText(CODES[9] ?? '');
+    me = async () => meIn('en', BOTH, 'usr_2');
+    await act(askAgain);
+    me = () => new Promise(() => undefined);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'I saved them' }));
+    return page;
+  }
+
+  it('loads anew after them, and does not say that a session has expired', async () => {
+    const { history, loadPage } = await othersCodes();
+    await click('Done');
+    await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith(undefined, false));
+    expect(history.location.pathname).toBe('/settings/account');
+  });
+
+  it('signs out for real while they are still there', async () => {
+    const { sent, loadPage } = await othersCodes();
+    await click('Ada');
+    await click('Sign out');
+    await waitFor(() => expect(loadPage).toHaveBeenCalledExactlyOnceWith('/login', false));
+    expect(sent.at(-1)?.path).toBe('logout');
+  });
 });
 
 describe('signing out (AUTH-07)', () => {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { clearToasts, mount, post, warmComposer } from './testing.tsx';
+import { clearToasts, jpeg, mount, pickFiles, post, warmComposer } from './testing.tsx';
 
 vi.mock('./content/editor.tsx', async () => ({
   default: (await import('./testing.tsx')).MockEditor,
@@ -13,20 +13,23 @@ afterEach(() => {
 });
 
 const POSTS = '/v1/workspaces/ws_1/posts';
+const MEDIA = '/v1/workspaces/ws_1/media';
 const LOGOUT = '/v1/auth/logout';
 
 async function written() {
   const creating = Promise.withResolvers<Response>();
   const signingOut = Promise.withResolvers<Response>();
+  const uploading = Promise.withResolvers<Response>();
   const app = mount(({ method, path }) => {
     if (path === LOGOUT) return signingOut.promise;
+    if (method === 'POST' && path === MEDIA) return uploading.promise;
     return method === 'POST' && path === POSTS ? creating.promise : undefined;
   });
   fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Hello' } });
   fireEvent.click(await screen.findByRole('checkbox', { name: /Ada on Bluesky/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Ada' }));
   const sent = () => app.mutations().map(({ path }) => path);
-  return { creating, signingOut, sent };
+  return { creating, signingOut, uploading, sent };
 }
 
 async function fail(signingOut: PromiseWithResolvers<Response>): Promise<void> {
@@ -52,6 +55,18 @@ it('does not sign out between the requests of a save', async () => {
     expect(sent()).toContain(LOGOUT);
   }, 3000);
   await fail(signingOut);
+});
+
+it('does not sign out while a picture of a post that is being saved goes up', async () => {
+  const { uploading, sent } = await written();
+  pickFiles([jpeg('cat.jpg')]);
+  press('Publish now');
+  await waitFor(() => expect(sent()).toEqual([MEDIA]));
+  press('Sign out');
+  expect(await screen.findByText(/your change is still being saved/)).toBeDefined();
+  await act(async () => uploading.resolve(new Response(null, { status: 500 })));
+  await settled();
+  expect(sent()).toEqual([MEDIA]);
 });
 
 it('starts no save while the person signs out, and does when that fails', async () => {

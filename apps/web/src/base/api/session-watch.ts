@@ -1,7 +1,6 @@
-import { toApiRequestError } from '@kronaut/sdk';
 import { hashKey, type QueryClient } from '@tanstack/react-query';
 import { ME_KEY, type Me } from './me.ts';
-import { createQueue } from './request-queue.ts';
+import { createQueue, REFUSED } from './request-queue.ts';
 import { sessionWorks, settlesAt } from './session-change.ts';
 
 // Another value after every sign-in in this browser, and none after signing out. All tabs share the cookie, so a page
@@ -128,7 +127,7 @@ export function watchSession(queryClient: QueryClient, { askAgain, loadAnew }: W
     },
     untilSure: () => {
       if (!isUnsure()) return undefined;
-      if (isOfAnother) return Promise.reject(toApiRequestError(null, 401));
+      if (isOfAnother) return Promise.reject(REFUSED);
       const answer = queue.wait();
       makeSure();
       return answer;

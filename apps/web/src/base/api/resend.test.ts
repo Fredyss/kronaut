@@ -103,14 +103,14 @@ describe('a request that crosses a new session cookie', () => {
 it.each([
   ['GET', '/v1/me', 'question'],
   ['PATCH', '/v1/me', 'other'],
-  ['POST', '/v1/auth/login', 'sign-in'],
-  ['POST', '/v1/auth/login/passkey/options', 'sign-in'],
-  ['GET', '/v1/auth/sign-up', 'sign-in'],
-  ['POST', '/v1/auth/password', 'sign-in'],
+  ['POST', '/v1/auth/login', 'session'],
+  ['POST', '/v1/auth/login/passkey/options', 'session'],
+  ['GET', '/v1/auth/sign-up', 'session'],
+  ['POST', '/v1/auth/password', 'session'],
   ['POST', '/v1/auth/password/change', 'other'],
-  ['POST', '/v1/auth/setup-link/open', 'sign-in'],
+  ['POST', '/v1/auth/setup-link/open', 'session'],
   ['POST', '/v1/auth/setup-link', 'other'],
-  ['POST', '/v1/auth/logout', 'other'],
+  ['POST', '/v1/auth/logout', 'session'],
 ] as const)('%s %s is held as %s', async (method, url, kind) => {
   const sent = vi.fn(async () => Response.json({}));
   const client = createApiClient({ baseUrl: 'http://kronaut.test', fetch: sent });

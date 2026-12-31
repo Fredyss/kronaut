@@ -36,6 +36,7 @@ function retry(failures: number, error: unknown): boolean {
 export function createSession(client: Client, page: Page): Session {
   recallChanges();
   let isOver = false;
+  let keepsState = false;
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError: (error, query) => expired(error, query.meta) }),
     mutationCache: new MutationCache({
@@ -52,9 +53,13 @@ export function createSession(client: Client, page: Page): Session {
   const watch = watchSession(queryClient, {
     askAgain: checkSession,
     loadAnew: (isOwn) => {
-      if (!isOver && !runOnceFree(checkSession)) end({ keepsState: isOwn });
+      keepsState = isOwn;
+      if (!runOnceFree(leave)) leave();
     },
   });
+  function leave(): void {
+    if (!isOver) end({ keepsState });
+  }
   // Nothing of the page outlives it: no form, no request and no answer that is still on its way.
   function end(to: Parameters<Page['loadAnew']>[0]): void {
     isOver = true;
@@ -84,7 +89,7 @@ export function createSession(client: Client, page: Page): Session {
   // First, so that it also holds a request that is sent once more.
   holdRequests(client, (kind) => {
     if (isOver) return NEVER;
-    if (kind === 'sign-in') return undefined;
+    if (kind === 'session') return undefined;
     if (kind === 'question') return watch.asks();
     return untilSure();
   });
