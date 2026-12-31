@@ -56,8 +56,8 @@ function pathParams(route: Route): Record<string, z.ZodType> {
   return Object.fromEntries(Object.entries(shape).filter(([name]) => name !== 'workspaceId'));
 }
 
-// A key's consent is refused (ADR-0087), so no tool shows the field.
-const SESSION_ONLY_FIELD = 'consent';
+// A key that sends one of these is refused (ADR-0087, ADR-0108), so no tool shows them.
+const SESSION_ONLY = [{ consent: true }, { acknowledgeDuplicate: true }] as const;
 
 function isDiscriminable(
   schema: z.ZodType | undefined,
@@ -67,8 +67,8 @@ function isDiscriminable(
 
 function keyBody(body: z.ZodType): z.ZodType {
   if (body instanceof z.ZodObject) {
-    if (!Object.hasOwn(body.shape, SESSION_ONLY_FIELD)) return body;
-    return body.omit({ [SESSION_ONLY_FIELD]: true });
+    const shown = (mask: object) => Object.keys(mask).every((f) => Object.hasOwn(body.shape, f));
+    return SESSION_ONLY.filter(shown).reduce<z.ZodObject>((rest, mask) => rest.omit(mask), body);
   }
   if (body instanceof z.ZodDiscriminatedUnion) {
     const options = body.options.map((option) => keyBody(option as z.ZodType));

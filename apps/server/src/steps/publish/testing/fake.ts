@@ -39,6 +39,7 @@ export type FakeBehaviour =
       readonly pollAfterMs: number;
       readonly checkpoint?: ProviderState;
       readonly afterPublic?: boolean;
+      readonly before?: FakeHook;
     }
   | {
       readonly kind: 'fail';

@@ -1,10 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Inbox_CanceledInputs */
 /** @typedef {{}} Inbox_ChangedInputs */
-/** @typedef {{}} Inbox_Duplicate_AckInputs */
-/** @typedef {{}} Inbox_Duplicate_BodyInputs */
-/** @typedef {{}} Inbox_Duplicate_ConfirmInputs */
-/** @typedef {{}} Inbox_Duplicate_TitleInputs */
 /** @typedef {{}} Inbox_Empty_BodyInputs */
 /** @typedef {{}} Inbox_Empty_TitleInputs */
 /** @typedef {{}} Inbox_Mark_DoneInputs */
@@ -26,22 +22,6 @@ export const inbox_canceled = /** @type {(inputs: Inbox_CanceledInputs) => Local
 
 export const inbox_changed = /** @type {(inputs: Inbox_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This item changed in the meantime. The list now shows its latest state.`)
-};
-
-export const inbox_duplicate_ack = /** @type {(inputs: Inbox_Duplicate_AckInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This may post twice`)
-};
-
-export const inbox_duplicate_body = /** @type {(inputs: Inbox_Duplicate_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network may have received it. Sending it again could publish it twice.`)
-};
-
-export const inbox_duplicate_confirm = /** @type {(inputs: Inbox_Duplicate_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Send again anyway`)
-};
-
-export const inbox_duplicate_title = /** @type {(inputs: Inbox_Duplicate_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`It may already be live`)
 };
 
 export const inbox_empty_body = /** @type {(inputs: Inbox_Empty_BodyInputs) => LocalizedString} */ () => {

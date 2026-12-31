@@ -15,6 +15,7 @@ import {
   stopPosts,
   workspaceId,
 } from '../../flow/posts/testing.ts';
+import { insertSends } from '../../records/sends/testing.ts';
 import { act, destinationRow, type InState, ok, postIn } from './testing.ts';
 
 let test: TestDatabase;
@@ -43,8 +44,8 @@ async function heldAfterRestore(): Promise<InState> {
 
 async function stoppedAs(state: 'blocked' | 'failed', ...items: readonly ItemState[]) {
   const target = await postIn(state);
-  await owner.withActor(SYSTEM, (trx) =>
-    trx
+  await owner.withActor(SYSTEM, async (trx) => {
+    await trx
       .insertInto('destination_items')
       .values(
         items.map((state, position) => ({
@@ -57,8 +58,9 @@ async function stoppedAs(state: 'blocked' | 'failed', ...items: readonly ItemSta
           remote_id: state === 'confirmed' ? `r-${position}` : null,
         })),
       )
-      .execute(),
-  );
+      .execute();
+    await insertSends(trx, target.destinationId, items);
+  });
   return target;
 }
 

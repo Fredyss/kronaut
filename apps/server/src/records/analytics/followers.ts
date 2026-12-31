@@ -1,4 +1,4 @@
-import { analyticsScheduleOf, encodePublicId } from '@kronaut/core';
+import { analyticsScheduleOf, encodePublicId, toDate } from '@kronaut/core';
 import type { Actor, DB, TenantDb } from '@kronaut/db';
 import { type ExpressionBuilder, sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
@@ -159,6 +159,10 @@ async function readFollowers(run: Run, channel: FollowerChannel): Promise<void> 
   await db.withTenant(workspaceId, SYSTEM, async (trx) => {
     if (answer.kind === 'paused') {
       return await deferFollowerRead(trx, channel, new Date(answer.until));
+    }
+    // Nothing was read, because the channel or its app is switched off.
+    if (answer.kind === 'skipped') {
+      return await deferFollowerRead(trx, channel, toDate(now().add({ hours: 1 })));
     }
     if (answer.kind === 'failed' && answer.outcome === 'transient') {
       return await countAttempt(trx, channel, readAt.day);

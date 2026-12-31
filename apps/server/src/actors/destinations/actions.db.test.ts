@@ -19,6 +19,7 @@ import {
   TZ,
   workspaceId,
 } from '../../flow/posts/testing.ts';
+import { insertSends } from '../../records/sends/testing.ts';
 import { act, auditsOf, destinationRow, type InState, ok, postIn } from './testing.ts';
 
 let test: TestDatabase;
@@ -35,10 +36,10 @@ afterAll(async () => {
 
 function seedItems(
   target: InState,
-  states: readonly ('confirmed' | 'failed' | 'sending' | 'pending')[],
+  states: readonly ('confirmed' | 'failed' | 'sending' | 'unconfirmed' | 'pending')[],
 ) {
-  return owner.withActor(SYSTEM, (trx) =>
-    trx
+  return owner.withActor(SYSTEM, async (trx) => {
+    await trx
       .insertInto('destination_items')
       .values(
         states.map((state, position) => ({
@@ -53,8 +54,9 @@ function seedItems(
           remote_id: state === 'confirmed' ? `r-${position}` : null,
         })),
       )
-      .execute(),
-  );
+      .execute();
+    await insertSends(trx, target.destinationId, states);
+  });
 }
 
 function itemsOf(target: InState) {
@@ -95,6 +97,16 @@ describe('destinations.mark_published', () => {
       });
     },
   );
+
+  it('empties the error of the try before', async () => {
+    const target = await postIn('unconfirmed');
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations set last_error_code = 'auth_revoked', last_error_message = 'no'
+           where id = ${target.destinationId}`.execute(trx),
+    );
+    const post = await ok(await act(target, 'mark-published'));
+    expect(post.destinations[0]).toMatchObject({ state: 'published', lastErrorCode: null });
+  });
 
   it('refuses a failed destination and a stale version', async () => {
     const failed = await postIn('failed');
@@ -182,6 +194,24 @@ describe('destinations.send_again', () => {
       { position: 0, state: 'confirmed', remote_id: 'r-0' },
       { position: 1, state: 'pending', remote_id: null },
     ]);
+  });
+
+  it('shows a part that may be live as in flight until the confirmed re-send ends', async () => {
+    const target = await postIn('unconfirmed');
+    await seedItems(target, ['confirmed', 'unconfirmed', 'pending']);
+    const states = async () => (await itemsOf(target)).map((item) => item.state);
+    const post = await ok(
+      await act(target, 'send-again', { mode: 'asap', acknowledgeDuplicate: true }),
+    );
+    expect(await states()).toEqual(['confirmed', 'sending', 'pending']);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations set published_at = now() where id = ${target.destinationId}`.execute(
+        trx,
+      ),
+    );
+    const { version } = await destinationRow(target.destinationId);
+    await ok(await act({ ...target, post, version }, 'cancel'));
+    expect(await states()).toEqual(['confirmed', 'unconfirmed', 'skipped']);
   });
 
   it('asks for the duplicate acknowledgement when a failed destination has a part in flight', async () => {

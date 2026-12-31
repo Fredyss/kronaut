@@ -24,17 +24,21 @@ interface Post {
   readonly postType: string;
 }
 
+// The id comes from the broker's own record of the send, not from what the app wrote on the destination.
 async function postsOf(trx: TenantDb, input: Input): Promise<Post[]> {
   const rows = await trx
-    .selectFrom('post_destinations')
-    .select(['id', 'remote_id', 'publish_type'])
+    .selectFrom('destination_sends')
+    .select(['destination_id', 'remote_id', 'publish_type'])
     .where('workspace_id', '=', input.workspaceId)
     .where('social_account_id', '=', input.accountId)
-    .where('id', 'in', input.destinationIds)
-    .where('remote_id', 'is not', null)
+    .where('destination_id', 'in', input.destinationIds)
+    .where('position', '=', 0)
+    .where('state', '=', 'confirmed')
     .execute();
-  return rows.flatMap(({ id, remote_id, publish_type }) =>
-    remote_id === null ? [] : [{ destinationId: id, remoteId: remote_id, postType: publish_type }],
+  return rows.flatMap(({ destination_id, remote_id, publish_type }) =>
+    remote_id === null
+      ? []
+      : [{ destinationId: destination_id, remoteId: remote_id, postType: publish_type }],
   );
 }
 

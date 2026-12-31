@@ -2,7 +2,8 @@ declare const WITNESSED: unique symbol;
 
 export type Witnessed<T> = T & { readonly [WITNESSED]: true };
 
-export type Source = 'publish_error' | 'verify_answer' | 'recorded_attempt';
+// Both come from the broker: what it answered before anything was sent, and what it wrote down about a send.
+export type Source = 'broker_answer' | 'send_record';
 
 const witnessed = new WeakMap<object, Source>();
 
@@ -14,16 +15,12 @@ function witness<T extends object>(value: T, source: Source): Witnessed<T> {
   return value as Witnessed<T>;
 }
 
-export function witnessPublishError<T extends object>(value: T): Witnessed<T> {
-  return witness(value, 'publish_error');
+export function witnessBrokerAnswer<T extends object>(value: T): Witnessed<T> {
+  return witness(value, 'broker_answer');
 }
 
-export function witnessVerifyAnswer<T extends object>(value: T): Witnessed<T> {
-  return witness(value, 'verify_answer');
-}
-
-export function witnessRecordedAttempt<T extends object>(value: T): Witnessed<T> {
-  return witness(value, 'recorded_attempt');
+export function witnessSendRecord<T extends object>(value: T): Witnessed<T> {
+  return witness(value, 'send_record');
 }
 
 export function assertWitnessed(value: object, from: readonly Source[], holds: boolean): void {

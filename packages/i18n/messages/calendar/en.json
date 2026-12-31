@@ -37,6 +37,7 @@
   "calendar_move_changed": "Someone else changed this post in the meantime. The calendar now shows the latest version.",
   "calendar_move_approval": "This post needs an approval before it can be moved.",
   "calendar_move_unavailable": "This post can't be moved right now. It may already be publishing.",
+  "calendar_move_duplicate": "This post may already be live. Open it to change its time.",
   "calendar_move_failed": "The post couldn't be moved. Try again.",
   "home_empty_title": "Nothing scheduled yet",
   "home_empty_body": "Posts you schedule will show up here.",

@@ -141,7 +141,7 @@ function finish(
   s: SaveSession,
   post: Post,
   when: ScheduleWhen,
-  { request, consent }: Pick<ComposeInput, 'request' | 'consent'>,
+  { request, consent, acknowledgeDuplicate }: ComposeInput,
 ): Promise<Post> {
   const path = { workspaceId: s.workspaceId, postId: post.id };
   if (request !== null) {
@@ -156,7 +156,12 @@ function finish(
       },
     );
   }
-  const body = { expectedVersion: post.version, ...when, ...consentBody(post, consent, 'draft') };
+  const body = {
+    expectedVersion: post.version,
+    ...when,
+    ...consentBody(post, consent, 'draft'),
+    ...(acknowledgeDuplicate === true ? { acknowledgeDuplicate } : {}),
+  };
   return keyedWrite(s, 'schedule', JSON.stringify({ postId: post.id, body }), async (keyed) => {
     const headers = idempotency(keyed);
     return (await postsSchedule({ client: s.client, path, body, headers })).data;

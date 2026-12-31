@@ -86,7 +86,7 @@ async function graphRequestFailure(
   const answer = { status: response.status, ...codes };
   const error = guardPublicFailure(failure.error, answer, rules.refusals);
   // A downgraded answer keeps the container: verify reads it to learn whether the publish landed.
-  return error === failure.error ? failure : fail(error);
+  return error.kind === failure.error.kind ? { ...failure, error } : fail(error);
 }
 
 export interface GraphApi {

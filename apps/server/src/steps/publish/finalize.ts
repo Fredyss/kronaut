@@ -3,23 +3,20 @@ import { connectionWaitExpired, type TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { lockPost, SYSTEM } from '../../access/post-access/lock.ts';
+import { selectSends } from '../../records/sends/read.ts';
+import type { SendTarget } from '../../records/sends/standing.ts';
+import { accountBlockOf } from './account-block.ts';
 import { applyPlan } from './apply.ts';
 import { stopReason } from './cancel.ts';
 import { jsonb } from './chain.ts';
-import { type Plan, plan, type RunResult } from './plan.ts';
+import { type Answered, mayHaveSent, nextState, type SendView } from './next-state.ts';
+import type { Plan } from './plan.ts';
 import type { Claimed } from './run/claim.ts';
 import type { PublishDeps } from './task.ts';
 import type { DestinationRef } from './transition.ts';
 
 const FINALIZE_TRIES = 3;
 const RETRYABLE_SQLSTATES: ReadonlySet<string> = new Set(['40P01', '40001']);
-
-interface FinalizeRun {
-  readonly deps: PublishDeps;
-  readonly claimed: Claimed;
-  readonly result: RunResult;
-  readonly trx: TenantDb;
-}
 
 interface LockedRow {
   readonly state: string;
@@ -30,7 +27,7 @@ function attemptsOf(trx: TenantDb, claimed: Claimed) {
   const { workspaceId, id } = claimed.job;
   return trx
     .selectFrom('publish_attempts')
-    .select('started_at')
+    .select('finished_at')
     .where('workspace_id', '=', workspaceId)
     .where('destination_id', '=', id)
     .where((eb) =>
@@ -40,6 +37,7 @@ function attemptsOf(trx: TenantDb, claimed: Claimed) {
     );
 }
 
+// From the first time the network said that it is still processing. The wait and the upload before that don't count.
 async function asyncElapsedMs(
   trx: TenantDb,
   claimed: Claimed,
@@ -53,7 +51,7 @@ async function asyncElapsedMs(
   const row =
     counted ?? (await attemptsOf(trx, claimed).orderBy('attempt_no').limit(1).executeTakeFirst());
   if (row === undefined) return null;
-  return now.epochMilliseconds - new Date(row.started_at).getTime();
+  return row.finished_at === null ? 0 : now.epochMilliseconds - row.finished_at.getTime();
 }
 
 // A closed workspace stops its posts without a member's cancel, and a refused step says only that it was canceled.
@@ -71,25 +69,38 @@ async function honourCancel(
     state: 'canceled',
     reason: await stopReason(trx, workspaceId),
     outcome: planned.outcome,
-    ...(planned.sideEffect === undefined ? {} : { sideEffect: planned.sideEffect }),
   };
 }
 
-async function planFor(run: FinalizeRun, afterPublic: boolean): Promise<Plan> {
-  const { deps, claimed, result, trx } = run;
+async function channelBlock(trx: TenantDb, workspaceId: string, accountId: string) {
+  const { status } = await trx
+    .selectFrom('social_accounts')
+    .select('status')
+    .where('workspace_id', '=', workspaceId)
+    .where('id', '=', accountId)
+    .executeTakeFirstOrThrow();
+  return accountBlockOf(status);
+}
+
+async function planFor(
+  deps: PublishDeps,
+  trx: TenantDb,
+  claimed: Claimed,
+  { view, requested }: { readonly view: SendView; readonly requested: boolean },
+): Promise<Plan> {
   const now = deps.now();
   const giveUpAfterMs = claimed.postType.async?.giveUpAfterMs ?? null;
-  return plan(result, {
-    afterPublic,
+  const pending = view.answer.kind === 'pending' && giveUpAfterMs !== null;
+  return nextState(view, {
     attemptCount: claimed.attemptCount,
+    counted: claimed.counted,
     deadlineAt: claimed.deadlineAt,
     now,
     random: deps.randomInt,
-    asyncElapsedMs:
-      result.kind === 'pending' && giveUpAfterMs !== null
-        ? await asyncElapsedMs(trx, claimed, now)
-        : null,
+    asyncElapsedMs: pending ? await asyncElapsedMs(trx, claimed, now) : null,
     asyncGiveUpAfterMs: giveUpAfterMs,
+    cancelRequested: requested,
+    channelBlock: await channelBlock(trx, claimed.job.workspaceId, view.target.social_account_id),
   });
 }
 
@@ -98,6 +109,7 @@ async function recordAttempt(trx: TenantDb, claimed: Claimed, planned: Plan): Pr
     .updateTable('publish_attempts')
     .set({
       outcome: planned.outcome,
+      ...(planned.uncounted === true ? { counted: false } : {}),
       finished_at: sql<Date>`now()`,
       error_code: planned.errorCode ?? null,
       error_message: planned.errorMessage ?? null,
@@ -110,6 +122,7 @@ async function recordAttempt(trx: TenantDb, claimed: Claimed, planned: Plan): Pr
     })
     .where('workspace_id', '=', claimed.job.workspaceId)
     .where('id', '=', claimed.attemptId)
+    .where('finished_at', 'is', null)
     .execute();
 }
 
@@ -128,31 +141,54 @@ function movedOn(deps: PublishDeps, claimed: Claimed, dest: LockedRow, planned: 
   return true;
 }
 
-async function finalizeIn(
-  deps: PublishDeps,
-  claimed: Claimed,
-  result: RunResult,
-  trx: TenantDb,
-): Promise<void> {
-  const { workspaceId, id } = claimed.job;
-  await lockPost(trx, workspaceId, claimed.postId);
-  const dest = await trx
+function lockForResult(trx: TenantDb, { workspaceId, id }: Claimed['job']) {
+  return trx
     .selectFrom('post_destinations')
     .select(['state', 'claimed_attempt_id', 'version', 'cancel_requested_at'])
+    .select([
+      'social_account_id',
+      'provider',
+      'publish_type',
+      'content_hash',
+      'frozen_at',
+      'resend_send_id',
+    ])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirst();
-  const attempt = await trx
-    .selectFrom('publish_attempts')
-    .select(['public_send_at', 'finished_at'])
-    .where('workspace_id', '=', workspaceId)
-    .where('id', '=', claimed.attemptId)
-    .executeTakeFirstOrThrow();
-  const planned = await planFor({ deps, claimed, result, trx }, attempt.public_send_at !== null);
-  if (attempt.finished_at === null) await recordAttempt(trx, claimed, planned);
+}
 
-  if (dest === undefined || movedOn(deps, claimed, dest, planned)) return;
+async function viewOf(
+  trx: TenantDb,
+  claimed: Claimed,
+  target: SendTarget,
+  answer: Answered,
+): Promise<SendView> {
+  const { workspaceId, id: destinationId } = claimed.job;
+  const part = await selectSends(trx, { workspaceId, destinationId })
+    .where('position', '=', claimed.position)
+    .executeTakeFirst();
+  return { part, target, attemptId: claimed.attemptId, answer };
+}
+
+async function finalizeIn(
+  deps: PublishDeps,
+  claimed: Claimed,
+  answer: Answered,
+  trx: TenantDb,
+): Promise<void> {
+  const { workspaceId, id } = claimed.job;
+  await lockPost(trx, workspaceId, claimed.postId);
+  const dest = await lockForResult(trx, claimed.job);
+  // The post was deleted meanwhile, and its attempts with it. What was sent stays in the send record.
+  if (dest === undefined) return;
+  const view = await viewOf(trx, claimed, dest, answer);
+  const asked = dest.cancel_requested_at !== null;
+  const planned = await planFor(deps, trx, claimed, { view, requested: asked });
+  await recordAttempt(trx, claimed, planned);
+
+  if (movedOn(deps, claimed, dest, planned)) return;
   const ref: DestinationRef = {
     workspaceId,
     id,
@@ -161,7 +197,7 @@ async function finalizeIn(
     socialAccountId: claimed.socialAccountId,
     version: dest.version,
   };
-  const requested = dest.cancel_requested_at !== null && attempt.public_send_at === null;
+  const requested = asked && !mayHaveSent(view);
   await applyPlan(trx, claimed, ref, await honourCancel(trx, workspaceId, planned, requested));
 }
 
@@ -174,7 +210,6 @@ export async function closeAttempt(deps: PublishDeps, claimed: Claimed): Promise
       .where('workspace_id', '=', claimed.job.workspaceId)
       .where('id', '=', claimed.attemptId)
       .where('finished_at', 'is', null)
-      .where('public_send_at', 'is', null)
       .execute(),
   );
 }
@@ -188,12 +223,12 @@ function sqlState(err: unknown): string | undefined {
 export async function finalize(
   deps: PublishDeps,
   claimed: Claimed,
-  result: RunResult,
+  answer: Answered,
 ): Promise<void> {
   for (let tries = 1; ; tries++) {
     try {
       await deps.db.withTenant(claimed.job.workspaceId, SYSTEM, (trx) =>
-        finalizeIn(deps, claimed, result, trx),
+        finalizeIn(deps, claimed, answer, trx),
       );
       return;
     } catch (err) {

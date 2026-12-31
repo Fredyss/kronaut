@@ -5,6 +5,7 @@ import { useWallFormat } from '../../../base/locale/format.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { Icon } from '../../../base/ui/icon.tsx';
 import { m as postText } from '../../../i18n/post.ts';
+import { DuplicateConfirm } from '../../../records/posts/duplicate-confirm.tsx';
 import type { Post } from '../../../records/posts/queries.ts';
 import { useScheduleApproved } from '../../../views/approvals/follow-up.tsx';
 import { boundSlot } from '../../../views/approvals/summary.tsx';
@@ -62,7 +63,14 @@ interface ScheduleProps {
 const ACTIONS = 'flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:pl-6.5';
 
 function ScheduleHere({ target, slot, children, onScheduled }: ScheduleProps) {
-  const { pending, error, schedule } = useScheduleApproved(target, slot, onScheduled);
+  const { pending, error, schedule, risk } = useScheduleApproved(target, slot, onScheduled);
+  if (risk !== null) {
+    return (
+      <div className="basis-full">
+        <DuplicateConfirm pending={pending} {...risk} />
+      </div>
+    );
+  }
   return (
     <>
       <div className={ACTIONS}>

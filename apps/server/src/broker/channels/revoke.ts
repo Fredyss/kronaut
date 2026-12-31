@@ -4,9 +4,9 @@ import { GRANT_REVOKED } from '../../access/channels/retention-rules.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
 import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
+import { flagAccount } from '../../broker-steps/refresh/incidents.ts';
 import { loadCredentialById } from '../../infrastructure/credentials/credential-store.ts';
 import { openCredentialCall } from '../../infrastructure/credentials/provider-call.ts';
-import { flagAccount } from '../../steps/publish/incidents.ts';
 
 type Input = BrokerInput<'channel.revoke'>;
 type Answer = BrokerAnswer<'channel.revoke'>;

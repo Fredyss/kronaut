@@ -55,7 +55,7 @@ The [Glossary](../../GLOSSARY.md) gains these in slice 1:
 - **Broker:** the separate piece of Kronaut that alone can use the stored secrets of workspaces and people. The rest of Kronaut asks it for a result and never gets a stored secret.
 - **Part:** the main post of a destination, or one of its replies or comments. Parts go out in order, each on its own.
 - **Send record:** what the broker knows about each part it sent: that it is live, that it may be live, or that it isn't.
-- **Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which follows a send that is known not to have arrived.
+- **Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which the same schedule makes by itself after a refusal or a check.
 
 In this plan **broker action**, or action for short, is one named request from the app to the broker. It isn't the action of a route in `defineRoute`. What people read keeps the Glossary's words: Settings → System and `kronaut broker-review` say network app and server app, not provider app and instance app.
 
@@ -96,7 +96,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 | Upkeep | `workspace.tidy` | counts |
 
 - Every action except `ping`, `meta.verify` and `totp.*` names a workspace, and the broker works under `tenant_isolation` for it. `totp.*` names a person.
-- **Deadlines:** every action has one, 30 seconds by default. An action that makes one call to a network (`live_options`, `capabilities`, `app.check_bot_token`) has 45, so a silent network isn't taken for a silent broker. `credential.refresh`, `revoke`, the connect actions and `analytics.*` have 90, since a refresh may wait a minute for another one and a statistics read may ask for each post on its own, and `publish.run` has 30 minutes for the whole run. Client and broker both hold it. At the deadline the client closes the connection and answers "unknown". Slice 4 checks the 30 minutes against the largest allowed video.
+- **Deadlines:** every action has one, 30 seconds by default. An action that makes one call to a network (`live_options`, `capabilities`, `app.check_bot_token`) has 45, so a silent network isn't taken for a silent broker; so have `links.ensure` and `links.clicks`, which may ask for 30 seconds. `credential.refresh`, `revoke`, the connect actions and `analytics.*` have 90, since a refresh may wait a minute for another one and a statistics read may ask for each post on its own, and `publish.run` has 30 minutes for the whole run. Client and broker both hold it. At the deadline the client closes the connection and answers "unknown". The 30 minutes are enough for the largest allowed video (300 MB) on an upload line of 2 Mbit/s.
 - **Not a use of a secret:** the public OAuth documents (`/oauth/:provider/:name`, Bluesky's client metadata and keys). They need only `client_id` and `public_jwk`, so from slice 3 on the app builds them from those columns alone, also while the broker is down.
 - **The network comes from the channel.** For every action the broker takes the provider, its code and its host list only from `social_accounts.provider`, and `provider_apps.provider` must be the same. A destination that names another provider is refused as `snapshot_invalid`. A foreign key on workspace, channel and provider holds it in the database too.
 - **Nothing secret in an answer:** before the broker answers, logs or writes a column the app can read, it removes every secret it opened or received in that action, as plain text, URL-encoded, form-encoded and in base64. That covers authorization codes, PKCE verifiers and upload session links. An error text that held one becomes a fixed code. Secrets are removed before a text is cut. The only exceptions are the copy-once secrets in the table above and the `state` inside a connect link. Otherwise texts pass through as today, cut to the same lengths.
@@ -108,7 +108,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 3. **When the broker is down,** Settings → System says so, and connecting a channel or saving a key answers 503 `unavailable`.
 4. **Scheduling a part that may already be live asks a person first,** however it is scheduled. See [Send again](#send-again).
 
-`workspace.tidy` runs daily for each workspace, called by the app's retention job. It empties a webhook's previous secret once its 24 hours are over, deletes `short_links` after 90 days, expired `channel_connects`, prepared re-sends whose `send_id` is no longer the open one, and send records as [Erasure](#erasure) says.
+`workspace.tidy` runs daily for each workspace, called by the app's retention job. It empties a webhook's previous secret once its 24 hours are over, deletes `short_links` after 90 days, expired `channel_connects`, prepared re-sends whose `send_id` is no longer the open one, whose confirmation is withdrawn or whose post is deleted, and send records as [Erasure](#erasure) says.
 
 ## Guarded columns and tables
 
@@ -208,8 +208,9 @@ What that function says when there is no answer, first match first:
 | --- | --- |
 | `confirmed` or `open`, for another channel, provider or type; or `confirmed` with other content | `snapshot_invalid` |
 | `confirmed` | published, or on to the next part |
-| `open`, and its `send_id` is the confirmed one in `resend_send_id` | `retry_wait`: the re-send hasn't started |
-| `open`, with a `refusal` | `unconfirmed` |
+| `open`, and its `send_id` is the confirmed one in `resend_send_id` | `retry_wait`: the re-send hasn't started; `unconfirmed` when a cancel was asked for |
+| `open`, with an `unproven` refusal, for the same schedule | as the answer or the refusal says, but `verifying` where it would fail or a cancel was asked for, and `unconfirmed` where it would be blocked |
+| `open`, with another `refusal` | `unconfirmed` |
 | `open` | `verifying` |
 | `ready`, `refused` by this attempt | failed or `retry_wait`, as the refusal says |
 | `ready` otherwise, also with a refusal from an earlier attempt | `retry_wait` |
@@ -225,16 +226,17 @@ The worker renews the lease while it waits, at most until the action's deadline.
 | State | Meaning | May a `public` step start? |
 | --- | --- | --- |
 | `ready` | nothing was sent, or the last send is known not to have arrived | yes |
-| `open` | a send started and its result isn't known | no, except the run that opened it and one confirmed "Send again" |
+| `open` | a send started and its result isn't known | no, except the run that opened it, the next try of the same schedule after an `unproven` refusal, and one confirmed "Send again" |
 | `confirmed` | it is live | never |
 
 - `basis` says why a row is `ready`: `new`, `refused` or `absent`. `refusal` keeps the error's kind, code, message and retry time, so a retry can be planned from the record alone.
-- **One run at a time writes:** a run puts its `run_id` on a `ready` row when it starts, and on an `open` one only when it re-sends that part. Each later write of that run, working state included, needs the same `run_id`, and after a send the same `send_id`. The app picks the attempt id, so that never serves as proof. Only one run per destination is alive at a time.
+- **One run at a time writes:** a run puts its `run_id` on a `ready` row when it starts, and on an `open` one only when it re-sends that part or goes on after an `unproven` refusal. Each later write of that run, working state included, needs the same `run_id`, and after a send the same `send_id`. The app picks the attempt id, so that never serves as proof. Only one run per destination is alive at a time.
 - **A re-send waits outside the record.** Until its write-ahead commits, the broker keeps its new text, hash, settings, media and working state apart from those of the open send, in `destination_resends`, bound to the confirmed `send_id` and the new content hash. The write-ahead swaps them in together with the new `send_id`. A run that stops before it because the network is still processing leaves them, and the next run with the same `send_id` and hash takes them over. When either differs, or the re-send is withdrawn or given up, they are dropped. So a check still asks about the send that happened.
 - **A re-sent part never becomes `ready` again.** The write-ahead of a re-send sets `resent` for good, because the send before it may be live whatever happens to this one. When the re-send is refused or found absent, the record stays `open` with a new `send_id`, and `refusal` says why. Another send needs a person's new confirmation.
+- **A refusal can be `unproven`.** Some answers on the refusal lists count only because the next try asks the network first (the upload limits of YouTube, a temporary error of Instagram), or don't say whether a post was made (a video LinkedIn still waits for). Such a part stays `open`, with `unproven` in its `refusal`. The next try of the same schedule goes on with its working state. A new schedule has none, so a person is asked. A later refusal that proves itself says nothing about the send before it, so the part stays `open` then too. Only a check, a confirmed send or a person ends the doubt.
 - **It has no foreign key to the destination,** only to the workspace. Deleting a post and making it again under the same id doesn't make its record forget.
 - **It belongs to one channel.** When the destination names another channel, provider or type than the record, an `open` or `confirmed` record, or a `ready` one with the basis `absent`, refuses every send and every check, and stays as it is. A `ready` one with `new` or `refused` takes over the new channel, with new text and empty working state, in one write.
-- **Only the broker's own evidence makes an `open` row `ready` again:** a clear refusal (`permanent`, or `transient` and `rate_limited` for an answer on the call's refusal list), or a check that found the post absent under the manifest's `verify` rules. The app's `Witnessed` types stay, and the broker's answer becomes one of their sources. A record with `resent` is the exception above.
+- **Only the broker's own evidence makes an `open` row `ready` again:** a clear refusal (`permanent`, or `transient` and `rate_limited` for an answer on the call's refusal list that isn't `unproven`), or a check that found the post absent under the manifest's `verify` rules. The app's `Witnessed` types stay, and the broker's answer becomes one of their sources. A record with `resent` or an `unproven` refusal is an exception, as above.
 - **The network's working state** (upload sessions, container ids, record keys) moves here from `post_destinations.provider_state`. It is cleared when a part is confirmed, when the content changes, and, on a `ready` row, when the destination is scheduled anew. A re-send starts with an empty one, also with the same content, so it never depends on the first send's upload session.
 - **A chain** sends a part only when the record of the part before it is `confirmed`, and replies to the id in that record. The part before is the nearest earlier one that isn't skipped: the broker works out from the frozen content and the manifest which parts the network can't take, as the claim does today (ADR-0055). A skipped part gets no record, is never sent and doesn't hold up the next one.
 
@@ -243,9 +245,9 @@ The worker renews the lease while it waits, at most until the action's deadline.
 It replaces the one of ADR-0008 and keeps its checks. In one transaction the broker locks the post, the destination and the record, in that order, and goes on only when all of this holds:
 
 - the destination is `publishing`, this attempt holds it, the lease is live and nobody asked to cancel;
-- the instance isn't paused;
+- the instance isn't paused, and the workspace isn't closed (ADR-0107), which counts as a cancel;
 - the channel is `active`, belongs to this destination and is the one in the record, and its provider app is `active`;
-- the record is `ready`, or this same run opened its present `send_id`, or a re-send is allowed (below).
+- the record is `ready`, or `open` after an `unproven` refusal of the same schedule, or this same run opened its present `send_id`, or a re-send is allowed (below).
 
 Then it sets the record to `open` with a new `send_id` and this `attempt_id`, empties `refusal`, and as before writes `publish_attempts.public_send_at` and the item's `sending`. The step starts after the commit.
 
@@ -255,6 +257,7 @@ Then it sets the record to `open` with a new `send_id` and this `attempt_id`, em
 
 - Every way to schedule a destination with such a part needs `acknowledgeDuplicate`, or answers 422 `duplicate_risk`.
 - **Only a person in a session can confirm.** An API key or connected agent that sends the field gets 403, the same way as with consent (ADR-0087), and MCP tools don't offer it. Series, evergreen pools and feeds never set it. The destination waits for a person.
+- **A key can't take such a destination back either:** cancel or unschedule it, remove it from its post, delete the post, or end the cover another key's standing approval gives it. One with a part that is confirmed live keeps today's rules.
 - With a person's confirmation, the app stores the record's `send_id` in a new column, `post_destinations.resend_send_id`, in the transaction that schedules. The broker reads it from the destination when a run starts and again, under the lock, in the write-ahead transaction, so a confirmation withdrawn before that counts for nothing.
 - The broker opens the record again only if it is `open` with exactly that `send_id` and no run for it is alive. The new send has a new id, so one confirmation allows one more send.
 - Unscheduling, cancelling, returning to draft and an edit empty `resend_send_id`. So do a backup import, `instance_mark_restored()` and the move to `restore_quarantine`, since the re-send may have gone out after the backup was made. Moving the time of a destination that is still scheduled keeps it when the content hash stays the same. Scheduling one that has ended asks again.
@@ -266,15 +269,19 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | Event | Send record | Answer and what the app does |
 | --- | --- | --- |
 | Nothing `public` started, the run fails | stays `ready` | as today for each error kind |
-| Write-ahead refused: cancelled, lease lost, paused or not this attempt's | unchanged | `refused` with the reason; as today. Paused: `retry_wait`, sent only after the release |
+| Write-ahead refused: cancelled, lease lost, paused or not this attempt's | unchanged | `refused` with the reason; as today, but `verifying` for one that was cancelled after an `unproven` refusal. Paused: `retry_wait`, sent only after the release |
 | The channel or provider app isn't active | unchanged | `refused`; the destination becomes `blocked` |
-| The record is `open` | unchanged, nothing sent | `unknown`; the destination goes to `verifying`, never to a retry |
+| The record is `open`, without an `unproven` refusal of this schedule | unchanged, nothing sent | `unknown`; the destination goes to `verifying`, never to a retry |
 | The record is `confirmed` with this content | unchanged, nothing sent | the recorded id and link; the part is published |
 | The record is `confirmed` with other content | unchanged, nothing sent | `snapshot_invalid`. An edit of a live destination is refused earlier, as today |
 | The network accepts | `confirmed` with id and link | published, or on to the next part |
 | It names an existing post as the duplicate | `confirmed` with that id | published |
 | It reports a duplicate without an id | stays `open` | `verifying` |
 | It clearly refuses, as defined above, and the part was never re-sent | `ready`, `refused` | retry or failed, as today |
+| Its refusal is `unproven`, or an earlier one of the same schedule was | stays `open` with the `refusal`, working state kept | retry; `verifying` when no try is left or it refuses for good |
+| The next try after that ends before its `public` step: still processing for too long, a file that is gone, a crash in the last try | stays `open` | `verifying`, never `failed` |
+| The same, because of the token or the app | stays `open` | `unconfirmed`, never `blocked` |
+| The claim or a person stops the post while it waits for that try | stays `open` | `blocked`, `failed`, `canceled` or draft, as today; scheduling it anew asks a person |
 | It refuses for the token or the app after the `public` step | stays `open` and keeps the `refusal`; the channel or app is flagged | `unconfirmed`, as today |
 | Timeout, cut connection, unreadable answer, a server error off the list | stays `open` | `verifying` |
 | It is still processing, before a `public` step | stays `ready`, working state kept | `retry_wait/provider_processing`, not counted, with the give-up time as today |
@@ -313,14 +320,14 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | --- | --- | --- |
 | Found, and the destination still has the content that was sent | `confirmed` | published |
 | Found, but the destination has other content by now | stays `open` | `unconfirmed`, never published: the older version is live, and sending the new one needs the confirmation |
-| Absent, where the manifest's rules allow that conclusion, and the part was never re-sent | `ready`, `absent` | retry |
+| Absent, where the manifest's rules allow that conclusion, and the part was never re-sent | `ready`, `absent`; an `unproven` refusal stays, without that mark | retry; after a refusal, what it says |
 | The same, but the part was re-sent | `open` with a new `send_id` | `unconfirmed` |
 | The destination names another channel, provider or type than the record | unchanged, nothing is asked | `unconfirmed` |
 | A re-send started or finished while the check was asking | unchanged by the check | its result is dropped; asked again later |
 | The record's text or working state is missing | stays `open` | counts as not clear, never as absent |
 | Not clear, or the check itself failed | stays `open` | asks again until the window ends, then `unconfirmed` |
-| The run that sent it is still alive in the broker | stays `open` | asks again later |
-| No credential or no active channel | stays `open` | as today, `unconfirmed` once the window ends |
+| The run that sent it is still alive in the broker | stays `open` | asks again later, also for a network that can't be asked |
+| No credential, or the channel or its app isn't active | stays `open` | as today, `unconfirmed` once the window ends |
 | The record is `ready` or `confirmed` already | unchanged | the recorded result |
 
 ### Publishing during the upgrade
@@ -332,15 +339,16 @@ The first matching line counts for each part. An attempt without an `item_positi
 | Found at the migration | Record |
 | --- | --- |
 | The part is `confirmed`, or it is the main post of a published destination with a remote id | `confirmed` with its id, link and anchor |
-| The part is `sending` or `unconfirmed`, or it is the current part of a destination that is `verifying` or `unconfirmed` | `open` |
+| The part is `sending` or `unconfirmed`, or it is the current part of a destination that is `verifying` or `unconfirmed`. Not the current part in `sending` while its destination is in `retry_wait`: the old version leaves it so after a refusal, and the lines below decide | `open` |
 | Before the newest attempt with a `public_send_at` there is another one that didn't end `permanent`, `rate_limited` or `retry_not_sent` | `open`, `resent` |
 | The destination waits in `retry_wait` because a check found the post absent | `ready`, `absent` |
+| The newest attempt with a `public_send_at` ended `permanent`, `rate_limited` or `retry_not_sent`, and any of them `rate_limited` on YouTube or `retry_not_sent` on Instagram or LinkedIn | `open`, with an `unproven` refusal |
 | The newest attempt with a `public_send_at` ended `permanent`, `rate_limited` or `retry_not_sent` | `ready`, `refused` |
 | Any other attempt with a `public_send_at` | `open` |
 | The part is `skipped` | none |
 | No attempt with a `public_send_at` | `ready`, `new` |
 
-- The working state goes to the current part's record if that is `open`. A `ready` part starts fresh, so no upload link from before the upgrade is used for a send. The final text and its hash are copied from `destination_items`, so nothing is rendered a second time. For an `open` part that happens only when the destination's `frozen_post_version` equals the attempt's `post_version`; otherwise the text stays empty.
+- The working state goes to the current part's record if that is `open`, `refused` or `absent`. After some refusals the next try first asks the network about the earlier upload, and for that it needs the state; scheduling anew empties it as always. A `new` part starts fresh. The final text and its hash are copied from `destination_items`, so nothing is rendered a second time. For an `open` part that happens only when the destination's `frozen_post_version` equals the attempt's `post_version`; otherwise the text stays empty.
 - Every `open` record gets a new `send_id`, so a person can confirm a re-send. Its hash, settings and media come from the revision named by the attempt's `post_version`, not from the destination's present content. What can't be found stays empty, and a check then counts as not clear. If the part has more than one attempt that may have been sent, `resent` is set.
 - A destination that was sent again and not yet published when the app stopped comes out as `open` without a confirmation. It is checked, never sent, and the person is asked once more.
 - An attempt's `verify_absent` proves nothing by itself, because some networks' checks can't rule a post out.
@@ -432,8 +440,8 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | Meta asks for deletion | credential and profile at once through `meta.apply`; the provider's subject id with them |
 | A connect or picker isn't finished | the row is useless after 10 or 15 minutes and deleted by `workspace.tidy` |
 | A shortener, webhook or provider app is removed | its secret goes with the row |
-| A post is deleted | drafts, versions and destinations as today. Its send record stays 180 days after the last send, then `workspace.tidy` removes it; while the destination exists, the record does too. The next run empties the final text in it, unless the send is still `open` |
-| A send is still `open` when the post goes | the record is kept 180 days like any other; its text goes after 7 days |
+| A post is deleted | drafts, versions and destinations as today. Its send record stays 180 days after the last send, then `workspace.tidy` removes it, or in its next run when no send ever started; while the destination exists, the record does too. The next run empties the final text in it, with the settings, the media list and the working state, unless the send is still `open` |
+| A send is still `open` when the post goes | the record is kept 180 days like any other; the same content goes after 7 days |
 | A workspace is deleted | `channel.end` disconnects each channel once the 7 days are over, which the broker checks itself, and the network's grant is revoked; then every row the broker owns goes with it through the foreign keys, whichever role deletes the workspace |
 | A person is erased | their authenticator secret goes with their row, or, when the row is kept, through the daily purge once its seed id is emptied; unfinished connects expire. The send record names no person |
 | A webhook's replaced secret | emptied after its 24 hours by `workspace.tidy` |
@@ -473,7 +481,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 
 - Before slice 1 and after slice 6, on the same machine: start the stack, connect one channel, leave it alone for 10 minutes, then read `docker stats --no-stream` five times a minute apart. The result is the sum of the medians.
 - Both numbers go into the PR, with the machine and image named. The `< 250 MB` in the [architecture README](../architecture/README.md), the "about 400 MB" in the [self-hosting guide](../guides/self-hosting.md) and the container count (5 → 6) are set to what was measured, rounded up to the next 10 MB. The two documents must then say the same.
-- `mem_limit` of the broker starts at the app's 1 GB, because uploads read whole videos. Slice 4 measures the largest allowed video on a network that takes uploads, and sets both limits from it. The broker caps the media bytes it holds in memory over all runs; a run that finds no room waits before it starts a `public` step, and at its deadline ends as `retry_wait`. The limit is measured at that cap, so parallel videos can't get the broker killed in the middle of other sends.
+- `mem_limit` of the broker starts at the app's 1 GB, because uploads read whole videos. Slice 4 measures the largest allowed video on a network that takes uploads, and sets both limits from it. The broker caps the media bytes it holds in memory over all runs; a run that finds no room waits before it starts a `public` step, and at its deadline ends as `retry_wait`. The limit is measured at that cap, so parallel videos can't get the broker killed in the middle of other sends. Measured in slice 4: 384 MiB of media at once, a peak of about 800 MB, so 1 GB stays.
 - An action without a network call should add at most 10 ms at the 95th percentile. Slice 1 measures it with `ping`, slice 4 with a refused `publish.run`.
 
 ## Permissions and security
@@ -550,7 +558,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 - **Upgrading to slice 1:** run `init-secrets.sh` again, then the usual upgrade. Without the new secrets, compose stops and names the missing file; the guide's troubleshooting says to run the script.
 - **Upgrading to the second PR of slice 4 and to slices 5 and 6:** stop the app first with `docker compose stop app`, then upgrade as usual. The guide says why: nothing may be sending while the records are copied. Posts due in those minutes go out afterwards, within the late limit.
 - **Skipping releases** is fine: the migrations run in order with the app stopped.
-- **Going back:** before slice 4, by starting the older image. It can't read the revoke jobs of slice 3, so a channel whose job hasn't run by then keeps its access at the network until the person removes it there. From slice 4 on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.
+- **Going back:** before the second PR of slice 4, by starting the older image. It can't read the revoke jobs of slice 3, so a channel whose job hasn't run by then keeps its access at the network until the person removes it there. From that PR on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.
 
 ## Testing
 

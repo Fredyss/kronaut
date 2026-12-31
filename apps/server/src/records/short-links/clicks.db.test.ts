@@ -14,13 +14,18 @@ import {
   owner,
   ownerAuth,
   SYSTEM,
-  startPosts,
-  stopPosts,
   viewerAuth,
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { testBrokerClient } from '../../testing/broker.ts';
-import { hoursAfter, type Published, publishOne, publishWaiting } from '../analytics/testing.ts';
+import {
+  hoursAfter,
+  type Published,
+  publishOne,
+  publishWaiting,
+  startAnalytics,
+  stopAnalytics,
+} from '../analytics/testing.ts';
 import { pullClicks } from './click-sweep.ts';
 import { linkHash } from './target.ts';
 import { dubLink, type ShortenerReply, type ShortenerServer, shortenerServer } from './testing.ts';
@@ -35,11 +40,11 @@ let brokerDb: Database;
 beforeAll(async () => {
   test = await startTestDatabase();
   brokerDb = createDatabase({ connectionString: test.brokerUrl });
-  await startPosts(test, pino({ level: 'silent' }), undefined, server);
+  await startAnalytics(test, server);
 });
 
 afterAll(async () => {
-  await stopPosts();
+  await stopAnalytics();
   await brokerDb?.destroy();
   await test?.stop();
 });
@@ -402,6 +407,21 @@ describe('the click count job', () => {
       expect(mixed.calls).toHaveLength(13 + 2 * broken.length);
     },
   );
+
+  it.each([
+    ['is down', { kind: 'not_started' }, { broker: 'down' }],
+    ['goes away', { kind: 'unknown' }, { read: 0, failed: 1 }],
+  ] as const)('leaves every link due while the broker %s', async (_name, lost, counts) => {
+    await connectDub();
+    const target = await publishOne(`clicks-broker-${lost.kind}`);
+    await addLinks(target, lost.kind);
+    const before = await linkRow(lost.kind);
+    const pong = { kind: 'answer', answer: { version: 'test' } as never } as const;
+    const call = async (name: string) => (name === 'ping' && lost.kind === 'unknown' ? pong : lost);
+    const run = pullClicks({ db, logger, broker: { call } }).catch((err: Error) => err.message);
+    expect(JSON.parse(await run)).toMatchObject(counts);
+    expect(await linkRow(lost.kind)).toEqual(before);
+  });
 
   it('leaves the links due when the workspace runs out of time', async () => {
     const target = await publishOne('clicks-slow');

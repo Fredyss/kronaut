@@ -1,5 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Account_LogoutInputs */
+/** @typedef {{}} Account_Logout_CodesInputs */
 /** @typedef {{}} Account_MenuInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Analytics_As_OfInputs */
 /** @typedef {{ metric: NonNullable<unknown> }} Analytics_MetricInputs */
@@ -53,6 +54,7 @@
 /** @typedef {{}} Calendar_TitleInputs */
 /** @typedef {{}} Calendar_UntitledInputs */
 /** @typedef {{}} Calendar_View_DayInputs */
+/** @typedef {{}} Change_WaitInputs */
 /** @typedef {{}} Channel_Status_ActiveInputs */
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
@@ -135,6 +137,10 @@
 /** @typedef {{}} Destination_State_VerifyingInputs */
 /** @typedef {{}} Dialog_CloseInputs */
 /** @typedef {{}} DismissInputs */
+/** @typedef {{}} Duplicate_AckInputs */
+/** @typedef {{}} Duplicate_BodyInputs */
+/** @typedef {{}} Duplicate_ConfirmInputs */
+/** @typedef {{}} Duplicate_TitleInputs */
 /** @typedef {{}} Error_Approval_RequiredInputs */
 /** @typedef {{}} Error_ChangedInputs */
 /** @typedef {{}} Error_Destination_LiveInputs */
@@ -216,6 +222,7 @@
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Changes_UnsureInputs */
 /** @typedef {{}} Login_Code_App_HintInputs */
 /** @typedef {{}} Login_Code_App_OffInputs */
 /** @typedef {{}} Login_Code_App_Off_SessionInputs */
@@ -232,17 +239,21 @@
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_Factor_UnsureInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
+/** @typedef {{}} Login_Password_UnsureInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
 /** @typedef {{}} Login_SubmitInputs */
 /** @typedef {{}} Login_SubmittingInputs */
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
 /** @typedef {{}} Media_DownloadInputs */
+/** @typedef {{}} Media_Download_FailedInputs */
+/** @typedef {{}} Media_Download_SlowInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -476,6 +487,10 @@ export const account_logout = /** @type {(inputs: Account_LogoutInputs) => Local
 	return /** @type {LocalizedString} */ (`Sign out`)
 };
 
+export const account_logout_codes = /** @type {(inputs: Account_Logout_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your new recovery codes aren't saved yet. Save them first, then sign out.`)
+};
+
 export const account_menu = /** @type {(inputs: Account_MenuInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Account`)
 };
@@ -704,6 +719,10 @@ export const calendar_untitled = /** @type {(inputs: Calendar_UntitledInputs) =>
 
 export const calendar_view_day = /** @type {(inputs: Calendar_View_DayInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Day`)
+};
+
+export const change_wait = /** @type {(inputs: Change_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Wait a moment, your change is still being saved.`)
 };
 
 export const channel_status_active = /** @type {(inputs: Channel_Status_ActiveInputs) => LocalizedString} */ () => {
@@ -1038,6 +1057,22 @@ export const dismiss = /** @type {(inputs: DismissInputs) => LocalizedString} */
 	return /** @type {LocalizedString} */ (`Dismiss`)
 };
 
+export const duplicate_ack = /** @type {(inputs: Duplicate_AckInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This may post twice`)
+};
+
+export const duplicate_body = /** @type {(inputs: Duplicate_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network may have received it. Sending it again could publish it twice.`)
+};
+
+export const duplicate_confirm = /** @type {(inputs: Duplicate_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Send again anyway`)
+};
+
+export const duplicate_title = /** @type {(inputs: Duplicate_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It may already be live`)
+};
+
 export const error_approval_required = /** @type {(inputs: Error_Approval_RequiredInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This needs an approval first.`)
 };
@@ -1365,6 +1400,10 @@ export const locale_sk = /** @type {(inputs: Locale_SkInputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Slovenčina`)
 };
 
+export const login_changes_unsure = /** @type {(inputs: Login_Changes_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your password and your second step were being changed, so both changes may be done already. Sign in with the new password, or with the old one if that fails. Then look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.`)
+};
+
 export const login_code_app_hint = /** @type {(inputs: Login_Code_App_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Open your authenticator app and enter the 6-digit code for Kronaut.`)
 };
@@ -1429,6 +1468,10 @@ export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Email`)
 };
 
+export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your second step was being changed, so the change may be done already. Sign in again and look in the settings, under Account. If a second step is set up there, make new recovery codes, because the old ones may no longer work.`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`or`)
 };
@@ -1447,6 +1490,10 @@ export const login_password = /** @type {(inputs: Login_PasswordInputs) => Local
 
 export const login_password_set = /** @type {(inputs: Login_Password_SetInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your password is set. Sign in with it now.`)
+};
+
+export const login_password_unsure = /** @type {(inputs: Login_Password_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You were signed out while your new password was being saved, so it may work already. Sign in with the new password. If that fails, use the old one.`)
 };
 
 export const login_session_expired = /** @type {(inputs: Login_Session_ExpiredInputs) => LocalizedString} */ () => {
@@ -1471,6 +1518,14 @@ export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedSt
 
 export const media_download = /** @type {(inputs: Media_DownloadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Download`)
+};
+
+export const media_download_failed = /** @type {(inputs: Media_Download_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The file couldn't be downloaded. Try again.`)
+};
+
+export const media_download_slow = /** @type {(inputs: Media_Download_SlowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This is taking longer than usual. The download will start by itself.`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {

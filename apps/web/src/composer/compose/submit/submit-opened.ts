@@ -130,7 +130,7 @@ export async function settlePending(
 
 interface Move {
   readonly when: Extract<ScheduleWhen, { mode: 'instant' }>;
-  readonly consent: ComposeInput['consent'];
+  readonly input: ComposeInput;
 }
 
 async function reschedule(
@@ -141,8 +141,9 @@ async function reschedule(
 ): Promise<Post> {
   const { scheduleLocal, scheduleTz } = move.when;
   const target = { scheduleLocal, scheduleTz };
-  const { consent } = consentBody(post, move.consent, 'scheduled');
-  const body = rescheduleBody({ post, target, consent });
+  const { consent } = consentBody(post, move.input.consent, 'scheduled');
+  const { acknowledgeDuplicate } = move.input;
+  const body = rescheduleBody({ post, target, consent, acknowledgeDuplicate });
   const write = { client: s.client, workspaceId: s.workspaceId, postId: post.id, body };
   try {
     return await keyedWrite(
@@ -159,10 +160,11 @@ async function reschedule(
 
 export async function moveOpened(
   s: SaveSession,
-  { when, request, consent }: ComposeInput,
+  input: ComposeInput,
   fingerprint: string,
   accounts: Targets,
 ): Promise<Post | null> {
+  const { when, request, consent } = input;
   const current = s.draft;
   if (!s.opened || current === null || when.mode === 'draft') return null;
   if (current.fingerprint !== fingerprint || !isScheduled(current.post)) return null;
@@ -170,6 +172,6 @@ export async function moveOpened(
   if (sameWhen(current.post, when) && !(repicked && when.mode === 'instant')) return current.post;
   if (when.mode !== 'instant') return null;
   if (request !== null && s.refusedMove === when.scheduleLocal) return null;
-  current.post = await reschedule(s, current.post, { when, consent }, accounts);
+  current.post = await reschedule(s, current.post, { when, input }, accounts);
   return current.post;
 }

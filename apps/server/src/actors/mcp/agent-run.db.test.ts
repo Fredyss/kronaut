@@ -1,26 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { sql } from 'kysely';
-import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
   accountA,
-  BASE,
   call,
-  db,
   doc,
   fake,
   inMinutes,
   insertGrant,
-  keyring,
-  media,
   owner,
   ownerAuth,
-  providers,
+  publishNow,
   SYSTEM,
   startPosts,
   stopPosts,
@@ -28,7 +22,6 @@ import {
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { addMember, decided, openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
-import { publishDeps, runPublish } from '../../steps/publish/task.ts';
 import { callTool, codeOf } from './testing.ts';
 
 interface Destination {
@@ -153,23 +146,9 @@ async function scheduleFindMove(postId: string): Promise<void> {
 async function publishAndCheck(postId: string, remoteId: string): Promise<void> {
   const before = await status('get_publish_status', { postId });
   const destination = decodePublicId('destination', before.destinations[0]?.id ?? '') ?? '';
-  await owner.withActor(SYSTEM, (trx) =>
-    sql`update post_destinations set run_at = now() - interval '1 second' where id = ${destination}`.execute(
-      trx,
-    ),
-  );
   const url = `https://fake.example.test/${remoteId}`;
   fake.script({ kind: 'publish', remoteId, url });
-  const deps = publishDeps({
-    db,
-    providers,
-    keyring,
-    media,
-    logger: pino({ level: 'silent' }),
-    workerId: 'agent-run-test',
-    publicBaseUrl: BASE,
-  });
-  await runPublish(deps, { workspaceId, id: destination });
+  await publishNow(destination);
   const after = await status('get_publish_status', { postId });
   expect(after.destinations[0]).toMatchObject({ state: 'published', remoteUrl: url });
   await tool('get_post_metrics', { postId });

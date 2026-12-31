@@ -66,6 +66,12 @@ export default defineConfig({
             // A lazy page that shares router hooks with the shell otherwise splits them into many small chunks, each with its own wrapper.
             { name: 'router', test: /\/node_modules\/@tanstack\/(?:react-router|router-core)\// },
             { name: 'x-count', test: /\/packages\/compose\/src\/(?:count-x|tlds)\.ts/ },
+            // Only the lazy pages that write need these, so they stay out of `data`, which is in the first load.
+            {
+              name: 'write-helpers',
+              test: /\/src\/base\/api\/(?:field-errors|idempotency|keyed-write|retry|when-free|write-failure|write-key)\.ts$/,
+              includeDependenciesRecursively: false,
+            },
             // Split into their own files, these small modules each became a chunk with its own wrapper.
             {
               name: 'data',

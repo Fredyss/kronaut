@@ -2,14 +2,23 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import * as accountEn from '@kronaut/i18n/account/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
-import { chromium, expect } from '@playwright/test';
+import { chromium, expect, type Page } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
-import { TIME_ZONE } from '../env.ts';
+import { OWNER, TIME_ZONE } from '../env.ts';
 import { type Instance, startInstance } from '../instance.ts';
 import { claimLaunch, releaseLaunch } from './lock.ts';
 import { shutdownOnce, signalHandler } from './shutdown.ts';
 import { authFile, forgetState, releaseState, writeState } from './state.ts';
 import { advice, readStatus } from './status.ts';
+
+// The session of the first password may set up a second factor for 15 minutes. The drives get an everyday one instead.
+async function signInAgain(page: Page, password: string): Promise<void> {
+  await page.getByRole('button', { name: OWNER.name, exact: true }).click();
+  await page.getByRole('button', { name: en.account_logout({}), exact: true }).click();
+  await page.getByLabel(en.login_email({}), { exact: true }).fill(OWNER.email);
+  await page.getByLabel(en.login_password({}), { exact: true }).fill(password);
+  await page.getByRole('button', { name: en.login_submit({}), exact: true }).click();
+}
 
 async function signIn(instance: Instance): Promise<void> {
   const password = randomBytes(18).toString('base64url');
@@ -22,6 +31,7 @@ async function signIn(instance: Instance): Promise<void> {
     await page.getByLabel(en.reset_confirm({}), { exact: true }).fill(password);
     await page.getByRole('button', { name: en.reset_submit({}) }).click();
     await page.getByRole('button', { name: accountEn.factor_later({}) }).click();
+    await signInAgain(page, password);
     await expect(page.getByRole('navigation', { name: en.nav_label({}) })).toBeVisible();
     await context.storageState({ path: authFile(process.pid) });
   } finally {

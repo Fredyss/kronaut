@@ -4,6 +4,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { m as composeText } from '../../i18n/compose.ts';
+import { DuplicateConfirm } from '../../records/posts/duplicate-confirm.tsx';
 import { coveredBy } from '../../records/standing-approvals/covered.ts';
 import { StandingNotice } from '../../records/standing-approvals/notice.tsx';
 import { ConsentStatus } from './consent/consent-section.tsx';
@@ -137,11 +138,28 @@ function WhenSection(props: WhenSectionProps) {
   );
 }
 
+function NowDraft() {
+  return (
+    <p role="status" className="text-sm">
+      {composeText.compose_error_now_draft()}
+    </p>
+  );
+}
+
 function Problems({
-  form: { formError, failure, list },
+  form: { formError, failure, list, pending, risk, nowDraft },
   onReload,
 }: Pick<WhenSectionProps, 'form' | 'onReload'>) {
-  if (formError === null && failure === null) return null;
+  const draft = nowDraft ? <NowDraft /> : null;
+  if (formError === null && risk !== null) {
+    return (
+      <>
+        {draft}
+        <DuplicateConfirm pending={pending} {...risk} />
+      </>
+    );
+  }
+  if (formError === null && failure === null) return draft;
   return (
     <div className="flex max-h-40 shrink-0 flex-col gap-2 overflow-y-auto">
       {formError === null ? null : (
@@ -149,7 +167,7 @@ function Problems({
           {formError}
         </p>
       )}
-      {failure === null ? null : <Failure error={failure} channels={list} onReload={onReload} />}
+      {failure === null ? draft : <Failure error={failure} channels={list} onReload={onReload} />}
     </div>
   );
 }

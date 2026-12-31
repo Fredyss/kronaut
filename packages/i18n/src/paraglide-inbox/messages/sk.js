@@ -1,10 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Inbox_CanceledInputs */
 /** @typedef {{}} Inbox_ChangedInputs */
-/** @typedef {{}} Inbox_Duplicate_AckInputs */
-/** @typedef {{}} Inbox_Duplicate_BodyInputs */
-/** @typedef {{}} Inbox_Duplicate_ConfirmInputs */
-/** @typedef {{}} Inbox_Duplicate_TitleInputs */
 /** @typedef {{}} Inbox_Empty_BodyInputs */
 /** @typedef {{}} Inbox_Empty_TitleInputs */
 /** @typedef {{}} Inbox_Mark_DoneInputs */
@@ -26,22 +22,6 @@ export const inbox_canceled = /** @type {(inputs: Inbox_CanceledInputs) => Local
 
 export const inbox_changed = /** @type {(inputs: Inbox_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Položka sa medzitým zmenila. Zoznam teraz ukazuje jej aktuálny stav.`)
-};
-
-export const inbox_duplicate_ack = /** @type {(inputs: Inbox_Duplicate_AckInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Môže sa uverejniť dvakrát`)
-};
-
-export const inbox_duplicate_body = /** @type {(inputs: Inbox_Duplicate_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sieť ho možno už prijala. Ak ho odošlete znova, môže sa uverejniť dvakrát.`)
-};
-
-export const inbox_duplicate_confirm = /** @type {(inputs: Inbox_Duplicate_ConfirmInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Napriek tomu odoslať`)
-};
-
-export const inbox_duplicate_title = /** @type {(inputs: Inbox_Duplicate_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Príspevok už možno je uverejnený`)
 };
 
 export const inbox_empty_body = /** @type {(inputs: Inbox_Empty_BodyInputs) => LocalizedString} */ () => {

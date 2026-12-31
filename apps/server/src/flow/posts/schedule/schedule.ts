@@ -29,7 +29,8 @@ import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
 import { keepsPlannedTime, liveOf } from './live-rest.ts';
 import { granted, type OnDenied } from './permission.ts';
 import { RepeatInput } from './repeat.ts';
-import { auditScheduled } from './schedule-audit.ts';
+import { agreedResends, type KeptResend, ResendField } from './resend.ts';
+import { auditScheduled, type ScheduleRecord } from './schedule-audit.ts';
 import { notifyStandingUse } from './standing-use.ts';
 import {
   draftTargets,
@@ -60,12 +61,13 @@ export const ScheduleInput = z.discriminatedUnion('mode', [
   z.object({
     ...ScheduleCommon,
     ...ConsentField,
+    ...ResendField,
     mode: z.literal('instant'),
     ...InstantFields,
     repeat: RepeatInput.optional(),
   }),
-  z.strictObject({ ...ScheduleCommon, ...ConsentField, mode: z.literal('asap') }),
-  z.strictObject({ ...ScheduleCommon, ...ConsentField, mode: z.literal('queue') }),
+  z.strictObject({ ...ScheduleCommon, ...ConsentField, ...ResendField, mode: z.literal('asap') }),
+  z.strictObject({ ...ScheduleCommon, ...ConsentField, ...ResendField, mode: z.literal('queue') }),
 ]);
 
 type ScheduleBody = z.output<typeof ScheduleInput>;
@@ -82,6 +84,7 @@ export interface ScheduleRun extends Pick<AuditSource, 'via' | 'requestId'> {
   readonly only?: ReadonlySet<string>;
   readonly from?: ReadonlySet<string>;
   readonly kept?: ReadonlyMap<string, string>;
+  readonly keptResends?: ReadonlyMap<string, KeptResend>;
   readonly resetProgress?: ProgressReset;
 }
 
@@ -92,6 +95,7 @@ interface Slot {
   readonly approval: ApprovalStatus;
   readonly binding: Binding | undefined;
   readonly standingId: string | undefined;
+  readonly resendOf: string | undefined;
   readonly planned: boolean;
 }
 
@@ -108,12 +112,13 @@ function plannedColumns(schedule: Schedule): DestinationUpdate {
 function scheduledColumns(
   { locked }: ScheduleRun,
   f: Frozen,
-  { schedule, version, deadline, approval, binding, standingId, planned }: Slot,
+  { schedule, version, deadline, approval, binding, standingId, resendOf, planned }: Slot,
 ): DestinationUpdate {
   return {
     ...FRESH_PUBLISH,
     ...bindingColumns(binding),
     standing_approval_id: standingId ?? null,
+    resend_send_id: resendOf ?? null,
     frozen_at: sql<Date>`now()`,
     frozen_post_version: version,
     content_hash: f.proof.hash,
@@ -160,6 +165,31 @@ async function approvalFor(trx: TenantDb, run: ScheduleRun, prepared: Prepared) 
   return granted(verdict, run.onDenied);
 }
 
+async function scheduleTarget(
+  trx: TenantDb,
+  run: ScheduleRun,
+  record: ScheduleRecord,
+  target: { readonly row: LockedDestination; readonly frozen: Frozen; readonly slot: Slot },
+): Promise<void> {
+  const { workspaceId } = run;
+  const { row, slot } = target;
+  const { postId } = record.post;
+  const { schedule, version, standingId, resendOf } = slot;
+  await transition(trx, destinationRef(workspaceId, postId, row, version), {
+    state: 'scheduled',
+    reason: null,
+    set: scheduledColumns(run, target.frozen, slot),
+  });
+  await enqueuePublish(trx, { workspaceId, id: row.id }, schedule.at);
+  await auditScheduled(trx, record, row, {
+    requestId: slot.binding?.requestId,
+    standingId,
+    resendOf,
+  });
+  if (standingId === undefined) return;
+  await notifyStandingUse(trx, { workspaceId, postId, postVersion: version, row, standingId });
+}
+
 export async function scheduleLocked(
   trx: TenantDb,
   run: ScheduleRun,
@@ -187,6 +217,10 @@ export async function scheduleLocked(
   const version = await bumpPost(trx, workspaceId, postId, set);
   const frozen = await freezeTargets(trx, run, version, targets);
   await checkKeptConsent(trx, consent, frozen);
+  const resends = await agreedResends(trx, workspaceId, frozen, {
+    acknowledged: body.acknowledgeDuplicate,
+    kept: run.keptResends,
+  });
   const { approval, bindings, standing } = await approvalFor(trx, run, {
     targets,
     frozen,
@@ -211,24 +245,20 @@ export async function scheduleLocked(
     if (f === undefined || schedule === undefined) {
       throw new Error(`destination ${row.id} was not frozen and timed`);
     }
-    const deadline = lateLimitOf(schedule.at);
-    const planned = keepsPlannedTime(principal, row);
-    const slot = { schedule, version, deadline, approval, planned };
-    const bound = { binding: bindings.get(row.id), standingId: standing.get(row.id) };
-    await transition(trx, destinationRef(workspaceId, postId, row, version), {
-      state: 'scheduled',
-      reason: null,
-      set: scheduledColumns(run, f, { ...slot, ...bound }),
+    await scheduleTarget(trx, run, record, {
+      row,
+      frozen: f,
+      slot: {
+        schedule,
+        version,
+        approval,
+        deadline: lateLimitOf(schedule.at),
+        planned: keepsPlannedTime(principal, row),
+        binding: bindings.get(row.id),
+        standingId: standing.get(row.id),
+        resendOf: resends.get(row.id),
+      },
     });
-    await enqueuePublish(trx, { workspaceId, id: row.id }, schedule.at);
-    await auditScheduled(trx, record, row, {
-      requestId: bound.binding?.requestId,
-      standingId: bound.standingId,
-    });
-    if (bound.standingId !== undefined) {
-      const use = { workspaceId, postId, postVersion: version, row, standingId: bound.standingId };
-      await notifyStandingUse(trx, use);
-    }
   }
   await settleConsent(trx, consent, frozen, bindings);
   await recordPostSettlement(trx, workspaceId, postId);

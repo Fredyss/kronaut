@@ -277,28 +277,6 @@ describe('verifier', () => {
     expect(account).toEqual({ status: 'active', incidents: [] });
   });
 
-  it('still promotes a late publish after the verifier left the row unconfirmed', async () => {
-    fake.configure(fakeVerifyDefaults);
-    const seeded = await seed();
-    fake.script({
-      kind: 'publish',
-      remoteId: 'r-late',
-      afterPublic: async () => {
-        await updateDestination(seeded, sql`lease_until = now() - interval '60 seconds'`);
-        await reapLeases(deps);
-        await makeDue(seeded);
-        await verify(seeded);
-        expect((await destination(seeded)).state).toBe('unconfirmed');
-      },
-    });
-    await publish(seeded);
-    expect(await destination(seeded)).toMatchObject({
-      state: 'published',
-      resolution: 'api',
-      remote_id: 'r-late',
-    });
-  });
-
   it('leaves a check in flight to the run that started it', async () => {
     const seeded = await ambiguous();
     const checks = fake.checks.length;

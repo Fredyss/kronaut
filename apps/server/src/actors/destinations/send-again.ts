@@ -1,13 +1,16 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
-import { HttpError } from '../../base/http/errors.ts';
-import { unprocessable } from '../../base/http/issues.ts';
 import { InstantFields } from '../../base/http/params.ts';
-import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
+import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { restartPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { authorizeSchedule, refuseAskedCancel } from '../../flow/posts/schedule/permission.ts';
+import {
+  duplicateRisk,
+  ResendField,
+  refuseKeyAcknowledgement,
+} from '../../flow/posts/schedule/resend.ts';
 import {
   CONSENT_RULE,
   ConsentField,
@@ -19,13 +22,11 @@ import { maybeLive } from '../../steps/publish/maybe-live.ts';
 import { auditResolution, DestinationParams, lockMove, lockTarget, movableTo } from './locked.ts';
 
 const RESENDABLE = movableTo('scheduled');
-const KEY_ACKNOWLEDGES =
-  'Only a person signed in can acknowledge a possible duplicate; an API key cannot.';
 
 const Resend = {
   ...ScheduleCommon,
   ...ConsentField,
-  acknowledgeDuplicate: z.boolean().optional(),
+  ...ResendField,
 };
 
 const sendAgainRoute = defineRoute({
@@ -46,15 +47,6 @@ const sendAgainRoute = defineRoute({
   tags: ['destinations'],
 });
 
-function refuseKeyAcknowledgement(
-  principal: RequestContext['principal'],
-  acknowledged: boolean | undefined,
-): void {
-  if (acknowledged !== undefined && principal?.kind !== 'user') {
-    throw new HttpError('forbidden', KEY_ACKNOWLEDGES);
-  }
-}
-
 export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
   return [
     bindRoute(sendAgainRoute, async ({ params, body }, ctx) => {
@@ -72,7 +64,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
         refuseAskedCancel(ctx.principal, [row]);
         const doubted = await maybeLive(trx, workspaceId, [row]);
         if (body.acknowledgeDuplicate !== true && doubted.has(row.id)) {
-          throw unprocessable([{ path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' }]);
+          throw duplicateRisk();
         }
         const run: ScheduleRun = {
           providers: deps.providers,

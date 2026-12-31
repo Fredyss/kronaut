@@ -1,6 +1,7 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { assertPublicSendOrder, egressError } from '../_kit/testing.ts';
+import { permanent } from '../_kit/failure.ts';
+import { assertPublicSendOrder, egressError, type ScriptedExchange } from '../_kit/testing.ts';
 import { youtubeManifest } from './manifest.ts';
 import {
   googleError,
@@ -105,7 +106,7 @@ describe('youtube publish', () => {
     });
     expect(calls[0]?.body).toBeUndefined();
     expect(calls[1]?.headers['Content-Range']).toBe(`bytes ${CHUNK_BYTES}-${SIZE - 1}/${SIZE}`);
-    expect(events[0]).toBe('step:upload_video');
+    expect(events.slice(0, 2)).toEqual(['step:upload_video', `request:PUT ${SESSION}`]);
     expect(events.filter((event) => event === 'step:upload_video')).toHaveLength(1);
     expect(checkpoints).toEqual([done]);
   });
@@ -117,6 +118,44 @@ describe('youtube publish', () => {
     expect(calls[1]?.headers['Content-Range']).toBe('bytes 0-9/10');
     expect(checkpoints).toEqual([sent, done]);
     assertPublicSendOrder(events, youtubeManifest);
+  });
+
+  it.each([
+    ['is new', {}],
+    ['has a session but sent no byte', { sessionUri: SESSION }],
+    ['is resumed', sent],
+  ])('reads the file before anything else when the upload %s', async (_name, state) => {
+    const read = () => Promise.reject(permanent('file_changed'));
+    const { error, events } = await publish([], { state, read });
+    expect(error).toEqual({ kind: 'permanent', code: 'file_changed' });
+    expect(events).toEqual([]);
+  });
+
+  it.each<[string, Partial<ScriptedExchange>]>([
+    ['201 with an unreadable id', { json: { id: 'not an id' } }],
+    ['200 without an id', { status: 200, json: {} }],
+    ['308 with every byte received', { status: 308, headers: { range: 'bytes=0-9' } }],
+    ['400', { status: 400, json: {} }],
+    ['401', googleError(401, 'authError', 'PUT', SESSION)],
+    ['403 authError', googleError(403, 'authError', 'PUT', SESSION)],
+    ['403 forbidden', googleError(403, 'forbidden', 'PUT', SESSION)],
+    ['403 quotaExceeded', googleError(403, 'quotaExceeded', 'PUT', SESSION)],
+    ['404', { status: 404 }],
+    ['410', { status: 410 }],
+    ['503', { status: 503 }],
+    ['a timeout', { error: egressError('timeout') }],
+    ['a response that is too large', { error: egressError('response_too_large') }],
+  ])('leaves an earlier upload in doubt when its state is %s', async (_name, answer) => {
+    const { error, events } = await publish([{ ...uploaded(), ...answer }], { state: sent });
+    expect(error?.kind).toBe('ambiguous');
+    expect(events).toEqual(['step:upload_video', `request:PUT ${SESSION}`]);
+  });
+
+  it('tries again when the state of an upload that never sent a byte has an error', async () => {
+    const state = { sessionUri: SESSION };
+    const { error, events } = await publish([{ ...uploaded(), status: 503 }], { state });
+    expect(error?.kind).toBe('transient');
+    expect(events).toEqual([`request:PUT ${SESSION}`]);
   });
 
   it('finishes without sending when the status query says the upload completed', async () => {
@@ -144,8 +183,9 @@ describe('youtube publish', () => {
 
   it('never re-uploads when the session expired after the send began', async () => {
     const expired = { method: 'PUT', url: SESSION, status: 404 };
-    const { error, calls, checkpoints } = await publish([expired], { state: sent });
+    const { error, calls, checkpoints, events } = await publish([expired], { state: sent });
     expect(error).toEqual({ kind: 'ambiguous', detail: 'upload_session_expired' });
+    expect(events[0]).toBe('step:upload_video');
     expect(calls).toHaveLength(1);
     expect(checkpoints).toEqual([]);
   });

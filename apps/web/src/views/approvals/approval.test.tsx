@@ -303,6 +303,32 @@ describe('approval panel', () => {
     });
   });
 
+  it('asks before it schedules an approved post that may already be live', async () => {
+    const details = [{ path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' }];
+    const { writes } = mount({
+      canApprove: false,
+      summary: 'draft',
+      requests: () => [request('approved', 'usr_1', [APPROVED, APPROVED], true)],
+      respond: (call) =>
+        call.path.endsWith('/schedule')
+          ? Response.json(
+              { error: { code: 'unprocessable', message: '', details } },
+              { status: 422 },
+            )
+          : undefined,
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Schedule as approved' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'This may post twice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send again anyway' }));
+
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    expect(writes()[0]?.body).not.toHaveProperty('acknowledgeDuplicate');
+    expect(writes()[1]?.body).toMatchObject({
+      scheduleLocal: '2099-01-02T10:30:00',
+      acknowledgeDuplicate: true,
+    });
+  });
+
   it('asks for a new approval when the post changed after it was approved', async () => {
     mount({
       canApprove: false,

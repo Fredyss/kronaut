@@ -82,6 +82,7 @@
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_More_ChannelsInputs */
 /** @typedef {{}} Calendar_Move_ApprovalInputs */
 /** @typedef {{}} Calendar_Move_ChangedInputs */
+/** @typedef {{}} Calendar_Move_DuplicateInputs */
 /** @typedef {{}} Calendar_Move_FailedInputs */
 /** @typedef {{}} Calendar_Move_HintInputs */
 /** @typedef {{}} Calendar_Move_In_PastInputs */
@@ -538,6 +539,10 @@ export const calendar_move_approval = /** @type {(inputs: Calendar_Move_Approval
 
 export const calendar_move_changed = /** @type {(inputs: Calendar_Move_ChangedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Příspěvek mezitím upravil někdo jiný. Kalendář teď ukazuje jeho aktuální verzi.`)
+};
+
+export const calendar_move_duplicate = /** @type {(inputs: Calendar_Move_DuplicateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvek už možná je zveřejněný. Čas změníte po jeho otevření.`)
 };
 
 export const calendar_move_failed = /** @type {(inputs: Calendar_Move_FailedInputs) => LocalizedString} */ () => {

@@ -15,7 +15,7 @@ import { PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import { closeRequest } from '../../../steps/approvals/locked.ts';
 import { cancelLocked } from '../../../steps/publish/cancel.ts';
-import { maybeLive } from '../../../steps/publish/maybe-live.ts';
+import { maybeLive, refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
 import { CANCELABLE } from '../schedule/cancel.ts';
 
 const LIVE: ReadonlySet<string> = new Set(['publishing', 'retry_wait', 'verifying']);
@@ -40,11 +40,12 @@ const postDeleteRoute = defineRoute({
   idempotency: true,
   summary: 'Delete a post',
   description:
-    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. A deleted post cannot be brought back, and its data is erased for good after 30 days. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.',
+    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. A deleted post cannot be brought back, and its data is erased for good after 30 days. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a destination may already be live.',
   tags: ['posts'],
 });
 
-// A deleted post leaves the needs-action inbox, so nobody would settle the destination.
+// A deleted post leaves the needs-action inbox, so nobody would settle the destination. One that a person marked
+// published is settled.
 async function refuseKeyWhileInDoubt(
   trx: TenantDb,
   ctx: RequestContext,
@@ -59,6 +60,8 @@ async function refuseKeyWhileInDoubt(
       'Only a person signed in can delete a post that may already be live.',
     );
   }
+  const takenBack = rows.filter((row) => row.state === 'draft' || row.state === 'canceled');
+  await refuseKeyInDoubt(trx, workspaceId, ctx.principal, takenBack);
 }
 
 export function deleteRoutes(): BoundRoute[] {

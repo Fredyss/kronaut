@@ -1,7 +1,7 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { type RawBuilder, sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { flagAccount } from '../../steps/publish/incidents.ts';
+import { flagAccount } from '../../broker-steps/refresh/incidents.ts';
 import {
   CLI,
   createUser,

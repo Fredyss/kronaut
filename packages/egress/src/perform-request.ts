@@ -46,6 +46,8 @@ export const NULL_BODY_STATUSES: ReadonlySet<number> = new Set([101, 204, 205, 3
 
 function noop(): void {}
 
+async function* noChunks(): AsyncGenerator<Uint8Array> {}
+
 function toHeaders(raw: IncomingHttpHeaders): Headers {
   const headers = new Headers();
   try {
@@ -100,6 +102,13 @@ function send(dispatcher: Dispatcher, hop: Hop, signal: AbortSignal, timeouts: S
   );
 }
 
+// Callers have no reason to read an empty body. Left unread it would keep the request, with all it sent, in memory
+// until the deadline. A server can still send bytes after a 205, so the first one ends the connection.
+function drainEmpty(stream: Dispatcher.ResponseData['body'], deadline: Deadline): void {
+  stream.on('data', () => stream.destroy());
+  stream.on('close', () => clearTimeout(deadline.timer));
+}
+
 function toRawResponse({ response, hop, limit, deadline, fail }: Arrival): RawResponse {
   const status = response.statusCode;
   const contentLength = Number(singleHeader(response.headers['content-length']));
@@ -109,8 +118,17 @@ function toRawResponse({ response, hop, limit, deadline, fail }: Arrival): RawRe
   }
 
   const stream = response.body;
-  const received: AsyncIterable<Uint8Array> = stream;
+  const discard = (): void => {
+    clearTimeout(deadline.timer);
+    stream.destroy();
+  };
   const rawHeaders = toHeaders(response.headers);
+  const head = { status, headers: rawHeaders, url: hop.url.href, redirected: hop.redirects > 0 };
+  if (!hasBody || contentLength === 0) {
+    drainEmpty(stream, deadline);
+    return { ...head, hasBody, chunks: noChunks(), discard };
+  }
+  const received: AsyncIterable<Uint8Array> = stream;
   const chunks = (async function* (): AsyncGenerator<Uint8Array> {
     try {
       let total = 0;
@@ -127,18 +145,7 @@ function toRawResponse({ response, hop, limit, deadline, fail }: Arrival): RawRe
       clearTimeout(deadline.timer);
     }
   })();
-  return {
-    status,
-    headers: rawHeaders,
-    url: hop.url.href,
-    redirected: hop.redirects > 0,
-    hasBody,
-    chunks,
-    discard: () => {
-      clearTimeout(deadline.timer);
-      stream.destroy();
-    },
-  };
+  return { ...head, hasBody, chunks, discard };
 }
 
 export async function performRequest({

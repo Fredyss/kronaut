@@ -3,6 +3,7 @@ import { createDatabase } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { insertSend } from '../../records/sends/testing.ts';
 import { markRestored } from '../../testing/restore.ts';
 import { reapLeases, reconcile, sweepDue } from './sweeps.ts';
 import {
@@ -76,6 +77,17 @@ function destination(seeded: Seeded) {
   );
 }
 
+async function confirmation(seeded: Seeded): Promise<string | null> {
+  const row = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('post_destinations')
+      .select('resend_send_id')
+      .where('id', '=', seeded.destinationId)
+      .executeTakeFirstOrThrow(),
+  );
+  return row.resend_send_id;
+}
+
 const makeDue = (seeded: Seeded) =>
   updateDestination(seeded, sql`run_at = now() - interval '1 second'`);
 
@@ -126,6 +138,44 @@ describe('RES-02 what a backup had in flight or past due, after the release', ()
     fake.script({ kind: 'publish', remoteId: 'r-later' });
     expect(await sendsOf(seeded)).toBe(1);
     expect(await destination(seeded)).toMatchObject({ state: 'published' });
+  });
+
+  async function inDoubt(due: string) {
+    const seeded = await seed();
+    await updateDestination(seeded, sql`run_at = now() + ${due}::interval`);
+    const sendId = await owner.withActor(SYSTEM, (trx) =>
+      insertSend(trx, seeded.destinationId, { state: 'open' }),
+    );
+    const confirm = () => updateDestination(seeded, sql`resend_send_id = ${sendId}::uuid`);
+    return { seeded, sendId, confirm };
+  }
+
+  it('sends again what a person confirmed after the restore', async () => {
+    const { seeded, sendId, confirm } = await inDoubt('1 hour');
+    await markRestored(db, test.operatorUrl);
+    await confirm();
+    await release(await instanceId());
+    expect(await confirmation(seeded)).toBe(sendId);
+    fake.script({ kind: 'publish', remoteId: 'r-again' });
+    expect(await sendsOf(seeded)).toBe(1);
+  });
+
+  it('sends nothing on a confirmation from before the restore', async () => {
+    const { seeded, confirm } = await inDoubt('1 hour');
+    await confirm();
+    await restoredAndReleased();
+    expect(await confirmation(seeded)).toBeNull();
+    expect(await sendsOf(seeded)).toBe(0);
+  });
+
+  it('asks again for what came due before the release', async () => {
+    const { seeded, confirm } = await inDoubt('-1 second');
+    await markRestored(db, test.operatorUrl);
+    await confirm();
+    await release(await instanceId());
+    expect(await sendsOf(seeded)).toBe(0);
+    expect(await destination(seeded)).toEqual(HELD);
+    expect(await confirmation(seeded)).toBeNull();
   });
 
   it("sends a past-due post after an operator's own pause", async () => {

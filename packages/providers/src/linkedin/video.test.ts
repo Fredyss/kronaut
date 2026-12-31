@@ -203,7 +203,7 @@ describe('linkedin video', () => {
       text: JSON.stringify({ status: 400, message: 'MEDIA_ASSET_WAITING_UPLOAD' }),
     });
     const { error, checkpoints } = await video([status('AVAILABLE'), waiting], { video: VIDEO });
-    expect(error).toEqual({ kind: 'transient', detail: 'video_not_ready' });
+    expect(error).toEqual({ kind: 'transient', detail: 'video_not_ready', unproven: true });
     expect(checkpoints.at(0)).toEqual({ video: VIDEO, sentAt: SENT_AT });
   });
 

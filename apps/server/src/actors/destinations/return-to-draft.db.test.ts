@@ -15,6 +15,7 @@ import {
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { ConsentTestSettings } from '../../policy/approval-policy/consent/testing.ts';
+import { insertSends } from '../../records/sends/testing.ts';
 import { act, destinationRow, type InState, ok, postIn } from './testing.ts';
 
 let test: TestDatabase;
@@ -54,8 +55,8 @@ function frozenColumns(destinationId: string) {
 }
 
 function markItem(target: InState, state: 'sending' | 'confirmed' | 'unconfirmed') {
-  return owner.withActor(SYSTEM, (trx) =>
-    trx
+  return owner.withActor(SYSTEM, async (trx) => {
+    await trx
       .insertInto('destination_items')
       .values({
         workspace_id: workspaceId,
@@ -66,8 +67,9 @@ function markItem(target: InState, state: 'sending' | 'confirmed' | 'unconfirmed
         send_started_at: new Date(),
         remote_id: state === 'confirmed' ? 'r-1' : null,
       })
-      .execute(),
-  );
+      .execute();
+    await insertSends(trx, target.destinationId, [state]);
+  });
 }
 
 describe('destinations.return_to_draft', () => {

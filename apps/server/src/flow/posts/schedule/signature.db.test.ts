@@ -1,7 +1,5 @@
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { sql } from 'kysely';
-import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   contentHashInput,
@@ -16,17 +14,14 @@ import {
   setPolicy,
   withdrawCall,
 } from '../../../steps/approvals/testing.ts';
-import { publishDeps, runPublish } from '../../../steps/publish/task.ts';
 import { fakeManifest } from '../../../steps/publish/testing.ts';
 import type { PostDto } from '../read/dto.ts';
 import {
   accountA,
   accountB,
-  BASE,
   CLI,
   call,
   create,
-  db,
   doc,
   draft,
   errorOf,
@@ -35,11 +30,8 @@ import {
   inMinutes,
   insertGrant,
   internal,
-  keyring,
-  media,
   owner,
   ownerAuth,
-  providers,
   readyMedia,
   rendered,
   requested,
@@ -47,6 +39,7 @@ import {
   savedText,
   scheduleCall,
   scheduled,
+  publishNow as sendNow,
   sign,
   signCall,
   startPosts,
@@ -54,7 +47,6 @@ import {
   TZ,
   texts,
   viewerAuth,
-  workspaceId,
 } from '../testing.ts';
 
 let test: TestDatabase;
@@ -93,22 +85,8 @@ function row(post: PostDto) {
 
 async function publishNow(post: PostDto) {
   const { id } = await row(post);
-  await owner.withActor(SYSTEM, (trx) =>
-    sql`update post_destinations set run_at = now() - interval '1 second' where id = ${id}`.execute(
-      trx,
-    ),
-  );
   fake.script({ kind: 'publish', remoteId: `r-${id}` });
-  const deps = publishDeps({
-    db,
-    providers,
-    keyring,
-    media,
-    logger: pino({ level: 'silent' }),
-    workerId: 'signature-test',
-    publicBaseUrl: BASE,
-  });
-  await runPublish(deps, { workspaceId, id });
+  await sendNow(id);
 }
 
 function reschedule(post: PostDto) {

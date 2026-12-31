@@ -20,12 +20,12 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 
 | Tier | Tier folder | Features | Owns |
 |---|---|---|---|
-| Broker | `broker/` | `webhooks`, `links`, `channels`, `analytics`, `meta`, `upkeep` | The actions of the credential broker ([PRD-010](../specs/PRD-010-credential-broker.md)); only `start-broker.ts` imports it |
-| Broker steps | `broker-steps/` | `network`, `wipe` | What several broker actions share |
+| Broker | `broker/` | `webhooks`, `links`, `channels`, `analytics`, `meta`, `publish`, `upkeep` | The actions of the credential broker ([PRD-010](../specs/PRD-010-credential-broker.md)); only `start-broker.ts` imports it |
+| Broker steps | `broker-steps/` | `network`, `refresh`, `shorten`, `wipe` | What several broker actions share |
 | 1. Actors | `actors/` | `series`, `evergreen`, `post-import`, `rss-feeds`, `destinations`, `media`, `meta`, `mcp`, `cli`, `system`, `standing-approvals`, `onboarding`, `workspace-export`, `workspace-deletion` | Whatever drives or reads posts from outside the editing flow, including RSS autopost, the MCP tools, standing approvals, the first-run progress read, the workspace export and the routes and jobs that delete a workspace |
 | 2. Flow | `flow/` | `posts`, `workspace-deletion` | Drafts, edits, freeze, scheduling, opening an approval request, starting a series; closing a workspace, the undo, stopping its posts and the final delete |
 | 3. Steps | `steps/` | `approvals`, `queue`, `tags`, `brands`, `groups`, `saved-texts`, `publish` | One step each: decisions and bindings, free slots, labels, brands, account groups, reusable text, the destination state machine and worker |
-| 4. Records | `records/` | `analytics`, `notifications`, `media-imports`, `short-links`, `frozen-content`, `original-availability` | What the steps record, the link imports that media and RSS autopost start, the short links the publish worker swaps in, and the frozen content with its proof (the content hash and its version) that the freeze, approvals and the claim compare, and whether a medium's file is still there and which posts use it |
+| 4. Records | `records/` | `analytics`, `notifications`, `media-imports`, `short-links`, `sends`, `frozen-content`, `original-availability` | What the steps record, how the app reads the send records, the link imports that media and RSS autopost start, the short links the publish worker swaps in, and the frozen content with its proof (the content hash and its version) that the freeze, approvals and the claim compare, and whether a medium's file is still there and which posts use it |
 | 5. Policy | `policy/` | `approval-policy` | The approval rules that scheduling, decisions, the claim and notifications read, and in `scheduling-permission/` the scheduling permission: one check before the freeze, one after it, and the claim's two checks |
 | 6. Access | `access/` | `post-access`, `audit`, `channels` | Locks, versions, scope units, list reads, audit rows, channel lookups |
 | 7. Identity and events | `identity/` | `auth`, `webhooks` | Sessions and webhook events |

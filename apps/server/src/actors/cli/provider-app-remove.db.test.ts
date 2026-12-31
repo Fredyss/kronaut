@@ -4,7 +4,7 @@ import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { flagApp } from '../../steps/publish/incidents.ts';
+import { flagApp } from '../../broker-steps/refresh/incidents.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
 import { CommandError } from './errors.ts';
 import { removeApp } from './provider-app-remove.ts';

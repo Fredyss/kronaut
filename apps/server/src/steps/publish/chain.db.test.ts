@@ -13,6 +13,7 @@ import {
   publish,
   SYSTEM,
   seed,
+  sends,
   startHarness,
   stopHarness,
   updateDestination,
@@ -71,7 +72,6 @@ function items(seeded: Seeded) {
     trx
       .selectFrom('destination_items')
       .select(['position', 'role', 'state', 'remote_id', 'reply_to_remote_id', 'anchor'])
-      .select('provider_state')
       .where('destination_id', '=', seeded.destinationId)
       .orderBy('position')
       .execute(),
@@ -231,7 +231,7 @@ describe('reply chains', () => {
     expect(event.payload).toMatchObject({ data: { failed_item_position: 1 } });
   });
 
-  it('moves each item checkpoint onto the item and clears the destination', async () => {
+  it('gives each part its own working state and keeps none once it is live', async () => {
     allowThreads();
     const seeded = await seed({ items: threads(1) });
     fake.script(
@@ -242,9 +242,9 @@ describe('reply chains', () => {
     const start = fake.calls.length;
     await publish(seeded);
     expect(callsFrom(start)[0]?.state).toEqual({});
-    expect((await items(seeded)).map((item) => item.provider_state)).toEqual([
-      { upload: 'u0' },
-      { upload: 'u1' },
+    expect(await sends(seeded)).toMatchObject([
+      { state: 'confirmed', provider_state: {} },
+      { state: 'confirmed', provider_state: {} },
     ]);
     expect((await destination(seeded)).provider_state).toEqual({});
   });

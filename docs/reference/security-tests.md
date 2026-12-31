@@ -51,6 +51,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
 - **Publishing:**
   - `PUB-01 ambiguous_no_blind_retry`
   - `PUB-02 disconnected_or_revoked_blocks`
+  - `PUB-03 send_record_no_silent_resend` (what the broker recorded decides whether a part is sent, whatever the app's own rows say)
 - **Secrets:**
   - `SEC-01 secret_canary` (REST, MCP, errors, logs, exports, audit, webhooks)
   - `SEC-02 rss_feed_url_secret` (a feed URL with a token never reaches a log, a job payload, an audit event, `idempotency_keys` or an error message; only the feed list returns it)
