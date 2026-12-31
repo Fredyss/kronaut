@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
-import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { OPERATOR_SOURCE } from '../../../access/audit/write.ts';
 import type { PostDto } from '../../../flow/posts/read/dto.ts';
@@ -26,9 +25,7 @@ import { deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
 import { checkOriginals } from '../../../records/original-availability/stored-files.ts';
 import { setPolicy } from '../../../steps/approvals/testing.ts';
 import { act, destinationRow, internalDestination, moveTo } from '../../destinations/testing.ts';
-import { lookAtFiles } from '../check/look.ts';
-import { createStaging } from '../staging.ts';
-import { finishPutBack } from '../video/process-finish.ts';
+import { look, uploadAgain } from './testing/files.ts';
 import { now, pass, request, run, runAfterADay, startAnew, tally, turnOn } from './testing/runs.ts';
 import {
   channels,
@@ -70,21 +67,6 @@ const check = (clip: Video) =>
 
 const mark = (clip: Video) =>
   query(sql`update media_assets set damaged_at = now() where id = ${clip.id}`);
-
-// The same file comes in once more, as a converted upload or an import by link ends.
-async function uploadAgain({ key }: Video) {
-  const [upload] = await query(sql<{ id: string }>`
-    insert into media_assets (workspace_id, kind, state, storage_key)
-    values (${workspaceId}, 'video', 'processing', encode(sha256(gen_random_uuid()::text::bytea), 'hex'))
-    returning id`);
-  return await finishPutBack({ db, store }, { workspaceId, id: upload?.id ?? '' }, key);
-}
-
-function look() {
-  const staging = createStaging(join(dir, 'staging'));
-  const deps = { db, store, staging, logger, now: () => Temporal.Now.instant() };
-  return lookAtFiles(deps, 'start', new AbortController().signal);
-}
 
 interface Waiting {
   readonly clip: Video;

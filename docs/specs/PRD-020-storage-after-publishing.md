@@ -191,7 +191,7 @@ The [check of a file](#damaged-files) before a publish is a transaction of its o
 
 ## One place that knows
 
-Before slice 1a seven places decided on their own whether an original can be used, and three of them didn't look at `original_purged_at`. Nothing sets it yet, so nothing was broken. Slice 1a replaces them with one module in `records/`, `original-availability`, with one question for reading and one that locks for use. A structure test refuses `original_purged_at` anywhere else in production code, apart from the clearing itself, the upload, `media_check` and the export.
+Before slice 1a seven places decided on their own whether an original can be used, and three of them didn't look at `original_purged_at`. Nothing set it then, so nothing was broken. Slice 1a replaces them with one module in `records/`, `original-availability`, with one question for reading and one that locks for use. A structure test refuses `original_purged_at` anywhere else in production code, apart from the clearing itself, the upload, `media_check` and the export.
 
 `sweep_media_gc` keeps its name and result ([ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) allows ids only). [ADR-0123](../adr/0123-published-videos-can-be-cleared.md) amends which rows it returns: a migration drops its condition `original_purged_at IS NULL`, so that a deleted, cleared video is cleaned up like any other, with a matching index. Clearing is a task of its own and isn't one more case in that job.
 
