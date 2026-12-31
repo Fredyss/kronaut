@@ -263,6 +263,22 @@ describe('an ended cover', () => {
     expect(await coverOf(seeded)).toMatchObject({ state: 'stopped' });
   });
 
+  it('keeps its reason and its time, and the app can only note that people were told', async () => {
+    const seeded = await live();
+    await stopByPerson(seeded);
+    const set = (assignment: ReturnType<typeof sql>) =>
+      asApp(sql`update destination_covers set ${assignment}
+                 where destination_id = ${seeded.destinationId}`);
+    for (const change of [
+      sql`reason = 'post_deleted'`,
+      sql`settled_at = now() + interval '1 day'`,
+    ]) {
+      await expect(set(change)).rejects.toMatchObject({ code: 'KR001' });
+    }
+    await set(sql`told_at = now()`);
+    expect(await coverOf(seeded)).toMatchObject({ reason: 'person', told_at: expect.any(Date) });
+  });
+
   it('is the only one the app can make', async () => {
     const { seeded } = await videoWithCover();
     const make = (state: string, reason: string | null) =>
