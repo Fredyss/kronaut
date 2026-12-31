@@ -45,7 +45,7 @@ const reauthenticateRoute = defineRoute({
   idempotency: false,
   summary: 'Confirm who I am in the current session',
   description:
-    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. Takes `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password`. An account with a second factor needs `code` beside the password, the current code of its authenticator app; a recovery code isn't accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and doesn't count as a failure. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
+    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. Takes `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password`. An account with a second factor needs `code` beside the password, the current code of its authenticator app; a recovery code isn't accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and doesn't count as a failure. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed.",
   tags: ['auth'],
 });
 

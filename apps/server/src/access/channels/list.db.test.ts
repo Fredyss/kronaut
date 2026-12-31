@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
 import { encodePublicId, type ProviderRuntime } from '@kronaut/core';
-import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { HttpClient } from '@kronaut/egress';
@@ -144,14 +143,14 @@ beforeAll(async () => {
     [...ids.map(runtime), ...runtimes],
     () => ({}) as HttpClient,
   );
-  const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
+  const { broker } = idleCronDeps();
   app = createHttpApp(deps, [
-    ...authRoutes({ ...deps, keyring, mailer: null }),
-    ...signInRoutes({ ...deps, keyring, mailer: null }),
+    ...authRoutes({ ...deps, broker, mailer: null }),
+    ...signInRoutes({ ...deps, broker, mailer: null }),
     ...channelRoutes({
       db,
       keys: deps.keys,
-      broker: idleCronDeps().broker,
+      broker,
       providers,
       publicBaseUrl: BASE,
       clock: deps.clock,

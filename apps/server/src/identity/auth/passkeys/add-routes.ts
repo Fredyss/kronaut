@@ -53,7 +53,7 @@ const optionsRoute = defineRoute({
   idempotency: false,
   summary: 'Start adding a passkey',
   description:
-    'Answers the request that the browser shows to the person, good for 5 minutes in this session, and stores nothing. An account without a second factor sends no proof and needs a session with the 15-minute right that a setup link gives, else 403 with `setup_link_needed`. An account with one sends `passkey`, or `password` and `code`, unless this session was opened with a recovery code in the last 15 minutes; without either 422 at `body` with `proof_needed`. 409 at `body` with `passkey_limit` for an eleventh passkey, or with `passkey_no_host` when this instance runs on an IP address or without HTTPS.',
+    'Answers the request that the browser shows to the person, good for 5 minutes in this session, and stores nothing. An account without a second factor sends no proof and needs a session with the 15-minute right that a setup link gives, else 403 with `setup_link_needed`. An account with one sends `passkey`, or `password` and `code`, unless this session was opened with a recovery code in the last 15 minutes; without either 422 at `body` with `proof_needed`. 409 at `body` with `passkey_limit` for an eleventh passkey, or with `passkey_no_host` when this instance runs on an IP address or without HTTPS. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.',
   tags: ['auth'],
 });
 
@@ -101,7 +101,7 @@ function bindOptions(deps: AuthDeps) {
     const options = await startOnGround(
       deps,
       arrived,
-      { session, body, mayStart: mustHaveRoom },
+      { session, body, mayStart: mustHaveRoom, prepare: async () => null, asksBroker: false },
       async (trx, { now }, { account, ground }) => {
         const of = await addChallenge(trx, account, { sessionId, now, ground });
         const user = await readUser(trx, userId);

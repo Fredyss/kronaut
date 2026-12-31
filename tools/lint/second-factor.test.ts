@@ -11,18 +11,17 @@ describe('who decides whether an account has a second factor (AUTH-07)', () => {
   });
 
   it.each([
-    'if (account.seed === null) return open();',
-    'const { passwordHash, seed } = account;',
-    "select(['id', 'totp_kek_version'])",
-    'const on = row.totp_secret_ciphertext !== null;',
-    'sql`select totp_enabled from auth_login_lookup(1)`',
+    'if (account.seedId === null) return open();',
+    'const { passwordHash, seedId } = account;',
+    "select(['id', 'totp_seed_id'])",
+    'const on = row.totp_seed_id !== null;',
   ])('finds a file with %s', (source) => {
     const second = 'apps/server/src/identity/auth/second-factor';
     const sources = new Map([
       ['apps/server/src/identity/auth/sign-in.ts', source],
       [`${second}/account.ts`, source],
       [`${second}/testing.ts`, source],
-      ['apps/server/src/identity/auth/setup.ts', 'const { seed, ground } = pending;'],
+      ['apps/server/src/identity/auth/setup.ts', 'const { seedId, ground } = pending;'],
     ]);
     expect(appAloneReaders(sources)).toEqual(['apps/server/src/identity/auth/sign-in.ts']);
   });

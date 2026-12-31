@@ -35,6 +35,7 @@ let test: TestDatabase;
 let owner: Database;
 let db: Database;
 let operator: Database;
+let brokerDb: Database;
 let instance: TestInstance;
 const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
 const logger = pino({ level: 'silent' });
@@ -45,11 +46,12 @@ beforeAll(async () => {
   await installJobQueue(test.ownerUrl, owner);
   db = createDatabase({ connectionString: test.appUrl });
   operator = createDatabase({ connectionString: test.operatorUrl });
-  instance = createTestInstance({ db, keyring });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
+  instance = createTestInstance({ db, brokerDb, keyring });
 });
 
 afterAll(async () => {
-  await Promise.all([db?.destroy(), owner?.destroy(), operator?.destroy()]);
+  await Promise.all([db?.destroy(), owner?.destroy(), operator?.destroy(), brokerDb?.destroy()]);
   await test?.stop();
 });
 
@@ -112,8 +114,14 @@ async function resetPassword(id: string, password = NEW_PASSWORD, status = 200):
 }
 
 async function factorOf(id: string) {
-  const [row] = await rows(sql<{ seed: boolean; step: string | null; codes: number }>`
-    select totp_secret_ciphertext is not null as seed, totp_last_step as step,
+  const [row] = await rows(sql<{
+    seed: boolean;
+    seeds: number;
+    step: string | null;
+    codes: number;
+  }>`
+    select totp_seed_id is not null as seed,
+           (select count(*)::int from user_totp_seeds where user_id = u.id) as seeds, totp_last_step as step,
            (select count(*)::int from user_recovery_codes where user_id = u.id) as codes
       from users u where id = ${id}`);
   return row;
@@ -145,11 +153,11 @@ describe('kronaut user clear-second-factor (AUTH-06)', () => {
       mailQueued: true,
       link: expect.stringContaining(`${BASE}/setup-link#token=kro_sul_`),
     });
-    expect(await factorOf(id)).toEqual({ seed: false, step: null, codes: 0 });
+    expect(await factorOf(id)).toEqual({ seed: false, seeds: 0, step: null, codes: 0 });
     expect(await sessionsOf(id)).toBe(0);
     expect(await clearsOf(id)).toBe(1);
     expect(await noticesOf(id)).toEqual(['second_factor_cleared']);
-    expect(await factorOf(other)).toEqual({ seed: true, step: null, codes: 1 });
+    expect(await factorOf(other)).toEqual({ seed: true, seeds: 1, step: null, codes: 1 });
     expect(await sessionsOf(other)).toBe(1);
     expect(await clearsOf(other)).toBe(0);
     const signedIn = await post('login', { email: 'lost@example.test', password: PASSWORD });
@@ -180,14 +188,14 @@ describe('kronaut user clear-second-factor (AUTH-06)', () => {
     const id = await personWithFactor('guessed');
     await guess('guessed', 5);
     await expect(clear('guessed')).rejects.toThrow('nothing was changed');
-    expect(await factorOf(id)).toEqual({ seed: true, step: null, codes: 1 });
+    expect(await factorOf(id)).toEqual({ seed: true, seeds: 1, step: null, codes: 1 });
     expect(await sessionsOf(id)).toBe(1);
     expect(await clearsOf(id)).toBe(0);
     await resetPassword(id, PASSWORD, 422);
     await expect(clear('guessed')).rejects.toThrow('nothing was changed');
     await resetPassword(id);
     await clear('guessed');
-    expect(await factorOf(id)).toEqual({ seed: false, step: null, codes: 0 });
+    expect(await factorOf(id)).toEqual({ seed: false, seeds: 0, step: null, codes: 0 });
     expect(await codeCounts(owner, id)).toMatchObject({ recovery_failures: 0 });
   });
 
