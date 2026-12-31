@@ -5047,7 +5047,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
       "annotations": {
         "readOnlyHint": true,
       },
-      "description": "A channel's daily follower counts. query.from and query.to are UTC dates (default the last 30 days, at most 366); a day is listed only when the count changed, and before is the count in effect at the start.",
+      "description": "A channel's daily follower counts, and in bestTimes the times whose posts did clearly better than similar posts at other times (same weeks, day of the week and type), when it has enough of them, which takes about three months: each says how many posts it rests on, how many times the views (or engagements, see measure) of those others they got, and when it comes next. bestTimes is null for a network without numbers and for YouTube, whose rules forbid it. They are suggestions from past results, no promise; pick one yourself in schedule_approved_post. query.from and query.to are UTC dates (default the last 30 days, at most 366); a day is listed only when the count changed, and before is the count in effect at the start.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -5111,6 +5111,94 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
               },
             ],
           },
+          "bestTimes": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "measure": {
+                    "enum": [
+                      "views",
+                      "engagements",
+                    ],
+                    "type": "string",
+                  },
+                  "posts": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer",
+                  },
+                  "postsNeeded": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer",
+                  },
+                  "times": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "days": {
+                          "enum": [
+                            "weekdays",
+                            "weekend",
+                          ],
+                          "type": "string",
+                        },
+                        "hour": {
+                          "maximum": 23,
+                          "minimum": 0,
+                          "type": "integer",
+                        },
+                        "minute": {
+                          "maximum": 59,
+                          "minimum": 0,
+                          "type": "integer",
+                        },
+                        "nextAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string",
+                        },
+                        "posts": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer",
+                        },
+                        "ratio": {
+                          "exclusiveMinimum": 0,
+                          "type": "number",
+                        },
+                      },
+                      "required": [
+                        "days",
+                        "hour",
+                        "minute",
+                        "posts",
+                        "ratio",
+                        "nextAt",
+                      ],
+                      "type": "object",
+                    },
+                    "type": "array",
+                  },
+                  "timezone": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "timezone",
+                  "measure",
+                  "posts",
+                  "postsNeeded",
+                  "times",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "followers": {
             "items": {
               "additionalProperties": false,
@@ -5145,6 +5233,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "required": [
           "followers",
           "before",
+          "bestTimes",
         ],
         "type": "object",
       },

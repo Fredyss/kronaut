@@ -149,6 +149,38 @@
   "compose_queue_empty": "{channel} has an empty queue.",
   "compose_date": "Date",
   "compose_time": "Time",
+  "best_times_title": "Best times to post",
+  "best_times_views": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post, about {ratio}× the views of similar posts at other times",
+        "countPlural=*": "{count} posts, about {ratio}× the views of similar posts at other times"
+      }
+    }
+  ],
+  "best_times_engagements": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post, about {ratio}× the engagements of similar posts at other times",
+        "countPlural=*": "{count} posts, about {ratio}× the engagements of similar posts at other times"
+      }
+    }
+  ],
+  "best_times_missing": "Posts counted so far: {posts} of {needed} needed. A post counts for 180 days once it has a week of numbers.",
+  "best_times_none": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "No time stands out clearly yet in {count} measured post. It takes about three months of posts, often more than 100.",
+        "countPlural=*": "No time stands out clearly yet in {count} measured posts. It takes about three months of posts, often more than 100."
+      }
+    }
+  ],
   "compose_time_zone": "Time zone: {tz}",
   "compose_publishing": "Publishing…",
   "compose_scheduling": "Scheduling…",

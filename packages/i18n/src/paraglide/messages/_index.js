@@ -49,6 +49,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Approval_Void_Post_DeletedInputs */
 /** @typedef {{}} Approval_Void_ScheduleInputs */
 /** @typedef {{}} Approval_WithdrawInputs */
+/** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_EngagementsInputs */
+/** @typedef {{ posts: NonNullable<unknown>, needed: NonNullable<unknown> }} Best_Times_MissingInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Best_Times_NoneInputs */
+/** @typedef {{}} Best_Times_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_ViewsInputs */
 /** @typedef {{}} Brand_FilterInputs */
 /** @typedef {{}} Brand_Filter_AllInputs */
 /** @typedef {{}} Brand_Filter_GoneInputs */
@@ -1230,6 +1235,84 @@ export const approval_withdraw = /** @type {((inputs?: Approval_WithdrawInputs, 
 	if (locale === "sk") return __sk.approval_withdraw(inputs)
 	if (locale === "cs") return __cs.approval_withdraw(inputs)
 	return __en.approval_withdraw(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} post, about {ratio}× the engagements of similar posts at other times" |
+* | * | "{count} posts, about {ratio}× the engagements of similar posts at other times" |
+*
+* @param {Best_Times_EngagementsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_engagements = /** @type {((inputs: Best_Times_EngagementsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_EngagementsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_engagements(inputs)
+	if (locale === "cs") return __cs.best_times_engagements(inputs)
+	return __en.best_times_engagements(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Posts counted so far: {posts} of {needed} needed. A post counts for 180 days once it has a week of numbers." |
+*
+* @param {Best_Times_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_missing = /** @type {((inputs: Best_Times_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_missing(inputs)
+	if (locale === "cs") return __cs.best_times_missing(inputs)
+	return __en.best_times_missing(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "No time stands out clearly yet in {count} measured post. It takes about three months of posts, often more than 100." |
+* | * | "No time stands out clearly yet in {count} measured posts. It takes about three months of posts, often more than 100." |
+*
+* @param {Best_Times_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_none = /** @type {((inputs: Best_Times_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_none(inputs)
+	if (locale === "cs") return __cs.best_times_none(inputs)
+	return __en.best_times_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Best times to post" |
+*
+* @param {Best_Times_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_title = /** @type {((inputs?: Best_Times_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_title(inputs)
+	if (locale === "cs") return __cs.best_times_title(inputs)
+	return __en.best_times_title(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} post, about {ratio}× the views of similar posts at other times" |
+* | * | "{count} posts, about {ratio}× the views of similar posts at other times" |
+*
+* @param {Best_Times_ViewsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const best_times_views = /** @type {((inputs: Best_Times_ViewsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Best_Times_ViewsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.best_times_views(inputs)
+	if (locale === "cs") return __cs.best_times_views(inputs)
+	return __en.best_times_views(inputs)
 });
 /**
 * | output |

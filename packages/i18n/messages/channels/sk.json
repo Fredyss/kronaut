@@ -116,6 +116,8 @@
   "channels_connect_bad_url": "Sieť vrátila nebezpečnú prihlasovaciu adresu, preto sa pripájanie zastavilo.",
   "channels_followers": "Sledovatelia: {value}",
   "channels_followers_change": "{change} za 30 dní",
+  "channels_best_times_weekdays": "V pracovné dni o {time}",
+  "channels_best_times_weekend": "Cez víkend o {time}",
   "channels_insights_reconnect": "Znova pripojte kanál a získajte podrobné štatistiky",
   "channels_signature": "Podpis",
   "channels_signature_none": "Žiadny",
