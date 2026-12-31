@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { shownOriginal } from '../../records/original-availability/original.ts';
+import { POSTER_TRANSFORM } from '../../records/original-availability/thumbnail.ts';
 import type { MediaSigner } from './access.ts';
 import {
   MEDIA_ASSET_COLUMNS,
@@ -9,7 +10,6 @@ import {
   toMediaAssetDto,
 } from './dto.ts';
 import { MediaError } from './errors.ts';
-import { POSTER_TRANSFORM } from './video/poster.ts';
 
 const PREVIEW_TTL_SECONDS = 3600;
 

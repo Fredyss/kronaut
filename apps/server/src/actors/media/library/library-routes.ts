@@ -7,6 +7,7 @@ import { findLibraryAsset, LibraryAssetSchema } from '../preview.ts';
 import { internalId } from '../routes.ts';
 import { ASSET_PARAMS, ASSET_PATH, assetTarget, readable } from './asset-params.ts';
 import { type DownloadDeps, downloadRoute } from './download.ts';
+import { keepRoutes } from './keep.ts';
 import {
   LIBRARY_DEFAULT_LIMIT,
   LIBRARY_MAX_LIMIT,
@@ -139,6 +140,7 @@ export function libraryRoutes(deps: DownloadDeps): BoundRoute[] {
       return { body: updated };
     }),
     downloadRoute(deps),
+    ...keepRoutes(signer),
     bindRoute(mediaClearAiRoute, async ({ params }, ctx) => {
       const asset = assetTarget(params);
       ctx.authorize('media:write', { workspaceId: asset.workspaceId });

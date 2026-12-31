@@ -16,12 +16,12 @@ export interface JobDeps {
 
 export type SweepDeps = Pick<JobDeps, 'db' | 'logger'>;
 
-interface Walk {
+export interface Walk {
   readonly task: string;
   readonly closed: 'skip' | 'visit';
 }
 
-type Visit = (workspaceId: string) => Promise<'stop' | undefined> | Promise<void>;
+export type Visit = (workspaceId: string) => Promise<'stop' | undefined> | Promise<void>;
 
 // Returns how many workspaces failed. A caller throws when that is not 0, before it records anything as done.
 export async function visitWorkspaces(

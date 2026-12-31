@@ -76,7 +76,7 @@ export async function listLibrary(
 ): Promise<LibraryPage> {
   let query = trx
     .selectFrom('media_assets as m')
-    .select(PREVIEW_COLUMNS.map((column) => `m.${column}` as const))
+    .select(PREVIEW_COLUMNS)
     .select(
       sql<string>`(SELECT count(*) FROM (${postsUsing(sql.ref('m.workspace_id'), sql.ref('m.id'))}) u)`.as(
         'usage_count',

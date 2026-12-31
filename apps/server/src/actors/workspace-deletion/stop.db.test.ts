@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
@@ -235,6 +236,27 @@ describe('closing a workspace', () => {
 });
 
 describe('undoing it', () => {
+  it('starts every wait of a video again, because nobody could keep one meanwhile', async () => {
+    const waiting = (trx: TenantDb) =>
+      trx
+        .selectFrom('media_assets')
+        .select('id')
+        .where('workspace_id', '=', workspaceId)
+        .where('free_since', 'is not', null)
+        .execute();
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('media_assets')
+        .set({ free_since: sql<Date>`now() - interval '20 days'` })
+        .where('workspace_id', '=', workspaceId)
+        .execute(),
+    );
+    await closeIt();
+    expect(await owner.withActor(SYSTEM, waiting)).not.toEqual([]);
+    await undoIt();
+    expect(await owner.withActor(SYSTEM, waiting)).toEqual([]);
+  });
+
   it('cancels what the job had not reached yet, so no old plan comes back', async () => {
     const post = await planned();
     await closeIt();

@@ -81,6 +81,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     },
   },
   {
+    task: CRON_TASKS.mediaClearing,
+    identifier: CRON_TASKS.mediaClearing,
+    match: '3 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: 1 },
+  },
+  {
     task: CRON_TASKS.mediaGc,
     identifier: CRON_TASKS.mediaGc,
     match: '23 * * * *',

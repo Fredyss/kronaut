@@ -60,8 +60,16 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'actors/media/brand-image/brand-image.db.test.ts': {
     'brand_images.make': 'media.brand_image_made',
   },
+  'actors/media/clearing/routes.db.test.ts': {
+    'media_clearing.confirm': 'media_clearing.confirmed',
+    'media_clearing.update': 'media_clearing.updated',
+  },
   'actors/media/import/import.db.test.ts': {
     'media.import_create': 'media.restored',
+  },
+  'actors/media/library/keep.db.test.ts': {
+    'media.keep': 'media.kept',
+    'media.unkeep': 'media.unkept',
   },
   'actors/media/library/library.db.test.ts': {
     'media.clear_ai': 'media.ai_cleared',

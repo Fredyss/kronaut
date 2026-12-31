@@ -8,8 +8,6 @@ export interface Poster {
   readonly picture: Uint8Array;
 }
 
-export const POSTER_TRANSFORM = createHash('sha256').update('poster:thumb_768:v1').digest();
-
 // Two videos can open on the same picture, and a rendition's storage key is unique.
 function ownKey({ workspaceId, id }: MediaJob, sha256: Buffer): string {
   return storageKey(workspaceId, createHash('sha256').update(id).update(sha256).digest());

@@ -3,11 +3,12 @@ import { sql } from 'kysely';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { usedByPost } from '../../../records/original-availability/use.ts';
+import { WAIT_AGAIN } from '../../../records/original-availability/wait.ts';
 import { ALT_TEXT_MAX } from '../dto.ts';
 import { MediaError } from '../errors.ts';
 import { type AssetTarget, auditMedia } from '../media-audit.ts';
 
-async function lockAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {
+export async function lockAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {
   const row = await trx
     .selectFrom('media_assets')
     .select(['ai_generated', 'ai_locked'])
@@ -83,7 +84,7 @@ export async function softDelete(
     .executeTakeFirstOrThrow();
   if (used) throw new MediaError('media_in_use', 'posts still use this media asset');
   await setColumns(trx, target)
-    .set({ deleted_at: sql<Date>`now()`, updated_at: sql<Date>`now()` })
+    .set({ ...WAIT_AGAIN, deleted_at: sql<Date>`now()`, updated_at: sql<Date>`now()` })
     .execute();
   await auditMedia(trx, ctx, target, 'media.deleted');
 }

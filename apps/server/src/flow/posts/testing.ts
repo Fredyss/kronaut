@@ -221,7 +221,14 @@ export async function startPosts(
       fake.manifest,
       { ...fakeManifest, id: MANUAL_PROVIDER, manualOnly: true },
       { ...fakeManifest, id: NO_REPEAT_PROVIDER, noRepeats: true, warnDuplicateText: true },
-      { ...fakeManifest, id: VIDEO_PROVIDER, postTypes: fakeManifest.postTypes.map(withVideo) },
+      {
+        ...fakeManifest,
+        id: VIDEO_PROVIDER,
+        get postTypes() {
+          const post = fake.manifest.postTypes.map(withVideo);
+          return [...post, ...post.map((postType) => ({ ...postType, id: 'story' }))];
+        },
+      },
       ...manifests.filter(({ id }) => PRESET_PROVIDERS.has(id)),
     ],
     [

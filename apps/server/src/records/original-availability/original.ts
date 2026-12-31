@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
+import { WAIT_AGAIN, waitAgain } from './wait.ts';
 
 const ORIGINAL_STATES = ['stored', 'cleared', 'damaged'] as const;
 
@@ -16,6 +17,14 @@ export const OriginalSchema = z
 export const ORIGINAL_COLUMNS = ['state', 'original_purged_at'] as const;
 
 export const SHOWN_COLUMNS = [...ORIGINAL_COLUMNS, 'damaged_at'] as const;
+
+// For a row of media_assets whose file is good and in its place again, whatever was wrong with it. Its wait begins anew.
+export const PUT_BACK = {
+  original_purged_at: null,
+  original_removed_at: null,
+  damaged_at: null,
+  ...WAIT_AGAIN,
+} as const;
 
 // For a row of media_assets in the query: its original should be in the store.
 export const ORIGINAL_STORED = sql<boolean>`(state = 'ready' and original_purged_at is null)`;
@@ -44,9 +53,10 @@ export function shownOriginal(row: ShownRow): OriginalState | null {
   return original === 'stored' && row.damaged_at !== null ? 'damaged' : original;
 }
 
-// Waits out whoever holds a row FOR UPDATE, as a library delete does until it commits, and keeps the
-// next one waiting until this transaction ends. So an update that takes the original away has to lock
-// the row FOR UPDATE first; a plain one would pass. A deleted medium is left out.
+// For whatever starts to use the media. Waits out whoever holds a row FOR UPDATE, as a library delete does until it
+// commits, and keeps the next one waiting until this transaction ends. So an update that takes the original away has to
+// lock the row FOR UPDATE first; a plain one would pass. A video that waits to be cleared starts its wait again. A
+// deleted medium is left out.
 export async function holdOriginals(
   trx: TenantDb,
   workspaceId: string,
@@ -55,12 +65,14 @@ export async function holdOriginals(
   if (assetIds.length === 0) return new Map();
   const rows = await trx
     .selectFrom('media_assets')
-    .select(['id', ...ORIGINAL_COLUMNS])
+    .select(['id', 'free_since', ...ORIGINAL_COLUMNS])
     .where('workspace_id', '=', workspaceId)
     .where('id', 'in', assetIds)
     .where('deleted_at', 'is', null)
     .orderBy('id')
     .forKeyShare()
     .execute();
+  const waiting = rows.filter((row) => row.free_since !== null).map((row) => row.id);
+  await waitAgain(trx, workspaceId, waiting);
   return new Map(rows.map((row) => [row.id, originalOf(row)]));
 }

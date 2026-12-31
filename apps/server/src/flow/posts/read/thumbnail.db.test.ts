@@ -4,7 +4,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { POSTER_TRANSFORM } from '../../../actors/media/video/poster.ts';
+import { POSTER_TRANSFORM } from '../../../records/original-availability/thumbnail.ts';
 import {
   type Auth,
   accountA,

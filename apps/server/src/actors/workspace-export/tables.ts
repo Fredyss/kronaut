@@ -103,6 +103,9 @@ const ORGANIZATION: readonly ExportedTable[] = [
     `workspace_id id brand_id name brief starts_on ends_on color archived_at created_at
      updated_at`,
   ),
+  exported('workspace_media_settings', 'workspace_id clear_after_days changed_at', {
+    left: { 'internal state': 'paused_at visited_at' },
+  }),
   exported('tags', 'workspace_id id name color created_at updated_at'),
   exported('saved_texts', 'workspace_id id name doc doc_schema_v created_at updated_at'),
 ];
@@ -213,8 +216,12 @@ const POSTS: readonly ExportedTable[] = [
     `workspace_id id kind state source_sha256 sha256 mime bytes width height duration_ms
      original_name alt_text ai_generated in_library uploaded_by_user_id uploaded_by_grant_id
      original_purged_at deleted_at created_at updated_at rejected_reason duplicate_of_id
-     frame_rate_milli ai_locked`,
-    { left: { 'internal state': 'storage_key upload_expires_at damaged_at' } },
+     frame_rate_milli ai_locked kept_at`,
+    {
+      left: {
+        'internal state': 'storage_key upload_expires_at damaged_at free_since original_removed_at',
+      },
+    },
   ),
   exported(
     'comments',

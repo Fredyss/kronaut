@@ -24,7 +24,8 @@ beforeEach(async () => {
   await s.query(sql`delete from media_checks`);
 });
 
-const cleared = () => s.video(a, { original_purged_at: sql`now()` });
+const cleared = () =>
+  s.video(a, { original_purged_at: sql`now()`, original_removed_at: sql`now()` });
 const inDays = (days: number) => () => Temporal.Now.instant().add({ hours: days * 24 });
 const has = ({ key }: Kept) => s.deps.store.has(key);
 

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { encodePublicId } from '@kronaut/core';
 import { createDatabase } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_MAX_BODY_BYTES } from '../../base/http/body.ts';
 import { type Auth, BASE, expectError, type TestRequest } from '../../base/http/testing.ts';
@@ -17,6 +18,7 @@ import {
   type Tenant,
   uuidOf,
 } from './testing/db.ts';
+import { insertVideo } from './testing/stored-video.ts';
 import { pngFixture } from './testing.ts';
 import { VIDEO_PART_SIZE } from './video/upload.ts';
 
@@ -116,6 +118,22 @@ const ROUTES: readonly Probe[] = [
     path: (id) => `media/${id}`,
     body: () => ({ altText: 'A cat' }),
     fresh: freshImage,
+  },
+  {
+    id: 'media.keep',
+    method: 'POST',
+    write: true,
+    grants: true,
+    path: (id) => `media/${id}/keep`,
+    fresh: async () => (await insertVideo(fx.db, a)).id,
+  },
+  {
+    id: 'media.unkeep',
+    method: 'DELETE',
+    write: true,
+    grants: false,
+    path: (id) => `media/${id}/keep`,
+    fresh: async () => (await insertVideo(fx.db, a, { kept_at: sql`now()` })).id,
   },
   {
     id: 'media.clear_ai',
@@ -229,16 +247,18 @@ afterAll(async () => {
 });
 
 describe('authentication and authorization', () => {
+  // The setting that has videos cleared is for owners and admins, so its routes have a test of their own.
   it('probes every media route', () => {
     const served = fx.routes
       .filter(({ route }) => route.tags.includes('media'))
+      .filter(({ route }) => !route.id.startsWith('media_clearing.'))
       .map(({ route }) => `${route.id} ${route.method} ${route.path}`)
       .sort();
     const probed = ROUTES.map(
       ({ id, method, path }) =>
         `${id} ${method} /v1/workspaces/:workspaceId/${path(':mediaId', ':part')}`,
     ).sort();
-    expect(served).toHaveLength(14);
+    expect(served).toHaveLength(16);
     expect(probed).toEqual(served);
   });
 

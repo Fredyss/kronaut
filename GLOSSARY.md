@@ -56,6 +56,10 @@
 
 **Cleared video:** a video whose original Kronaut deleted some days after everything that uses it was published. Its thumbnail, posts and links stay; publishing it again needs the video added again. Not a deleted one, which is gone from the media library too.
 
+**Clearing:** deleting the originals of published videos some days after nothing needs them any more. It is off until an owner or admin turns it on for a workspace. Avoid: clean-up, which removes what was deleted from the media library 30 days before.
+
+**Wait:** the days between the moment nothing needs a video any more and its clearing. It starts again in full whenever something needs the video in between. Not a delay, which belongs to a reply or the first comment.
+
 **Damaged file:** a stored photo, video, thumbnail or logo that is missing, can't be read or isn't what was saved. Kronaut reads it again before it uses it, and never publishes it. Uploading the same photo or video again puts it back. A damaged logo isn't put back that way: a new one is uploaded in the brand's settings and takes its place. Not a cleared video, whose file Kronaut deleted on purpose.
 
 **Kept video:** a video a person marked so that it is never cleared.

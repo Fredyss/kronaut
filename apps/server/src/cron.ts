@@ -6,6 +6,7 @@ import { refreshCapabilities } from './access/channels/capabilities-refresh.ts';
 import { purgeDisconnectedCredentials } from './access/channels/retention.ts';
 import { fillEvergreen } from './actors/evergreen/fill.ts';
 import { mediaCheckTask } from './actors/media/check/task.ts';
+import { clearVideos } from './actors/media/clearing/task.ts';
 import { collectMedia, type MediaGcDeps } from './actors/media/gc.ts';
 import { mediaFiles } from './actors/media/workspace-files.ts';
 import { feedCheckTask } from './actors/rss-feeds/check.ts';
@@ -78,6 +79,9 @@ function storedFileTasks(db: Database, sweeps: CronDeps): TaskList {
       countDamagedFiles(sweeps),
     ),
     [CRON_TASKS.mediaCheck]: mediaCheckTask({ ...sweeps, db }),
+    [CRON_TASKS.mediaClearing]: async (_payload, { abortSignal }) => {
+      await recordCronRun(db, CRON_TASKS.mediaClearing, () => clearVideos(sweeps, abortSignal));
+    },
     [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => cleanMedia(db, sweeps)),
   };
 }

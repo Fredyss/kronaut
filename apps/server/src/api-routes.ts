@@ -9,6 +9,7 @@ import { evergreenRoutes } from './actors/evergreen/routes.ts';
 import { mcpRoutes } from './actors/mcp/routes.ts';
 import type { MediaSigner } from './actors/media/access.ts';
 import { brandImageRoutes } from './actors/media/brand-image/routes.ts';
+import { clearingRoutes } from './actors/media/clearing/routes.ts';
 import { importRoutes } from './actors/media/import/import-routes.ts';
 import { libraryRoutes } from './actors/media/library/library-routes.ts';
 import { assetPreviews } from './actors/media/preview.ts';
@@ -184,6 +185,7 @@ export function apiRoutes({
     ...accountRoutes({ ...http, keyring, mailer }),
     ...mediaRoutes({ store, signer, clock: http.clock }),
     ...libraryRoutes({ store, signer }),
+    ...clearingRoutes(),
     ...uploadRoutes({ staging }),
     ...importRoutes(),
     ...postRoutes({ ...posts, previews: assetPreviews(signer) }),

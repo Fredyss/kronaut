@@ -43,7 +43,7 @@ The [Glossary](../../GLOSSARY.md) has **original**, **cleared video**, **kept vi
 
 - **Settled post:** every destination is `published` or `canceled`, and at least one has a `published_at`. So no reply, first comment or check is still open. A live post whose waiting comment was canceled counts too: its destination is `canceled` and keeps its `published_at`.
 - **Went out:** a destination's frozen revision holds the medium in a part that is live. The main part is live once the destination has a `published_at`, also when a person marked it published; a later part is live when its row in `destination_items` is `confirmed`. A post can have variants with different media, so this is asked for each medium, never for the post. It is read from the frozen revision, because nothing fills `destination_media` today.
-- **Free:** nothing needs the original any more; points 1 to 3 [below](#when-a-video-is-due) hold.
+- **Free:** nothing needs the original any more: points 1 to 3 [below](#when-a-video-is-due) hold, and its thumbnail isn't marked as damaged.
 - **Due:** a video ADR-0123 allows to be cleared now.
 - **Damaged:** a stored file that is missing, doesn't open or doesn't have the SHA-256 its row names. [Damaged files](#damaged-files) says who marks one and how the mark goes away.
 
@@ -77,7 +77,7 @@ All of these hold:
 
 **A deleted post needs nothing.** Deleting one only sets `deleted_at`; its media, its destinations and its evergreen mark stay as they are, and nobody can open it to change them. So for points 2 and 3 none of that holds a video back. That the video went out in it stays true until the post is erased for good, 30 days after it was deleted (#518). Then nothing shows any more that the video went out, so it isn't cleared by itself. That is on purpose: the file stays, and a person can delete it from the library.
 
-**`free_since` is the one clock.** Only the task `media_clearing`, which runs every hour, sets it: to now, on a video that is free and has none. It also empties it on one that isn't free, in case something was missed. So nobody has to remember every event that can free a video, such as an evergreen post that leaves the pool by itself. The events that empty it are in [the list](#what-changes-whether-a-video-is-due) and nowhere else.
+**`free_since` is the one clock.** Only the task `media_clearing`, which runs every hour, sets it: to now, on a video that is free and has none. It also empties it on one that isn't free, in case something was missed, and starts it again when something went out after it had begun, such as a post that was deleted while it was being published. So nobody has to remember every event that can free a video, such as an evergreen post that leaves the pool by itself. The events that empty it are in [the list](#what-changes-whether-a-video-is-due) and nowhere else.
 
 **Time without a look doesn't count.** Each visit of that task begins with a transaction that stores the time in `visited_at`. If the last visit was more than 2 hours ago, because the server was off, publishing was paused or the task failed, the same transaction moves every `free_since` of the workspace and the `changed_at` of its settings forward by that time, less the usual hour, and never past now. So a video that would have come due while nobody could download or keep it still has the rest of its wait, and whoever set a wrong number still has the rest of the 24 hours. An outage costs at most 2 hours of either.
 
@@ -103,10 +103,11 @@ This is the one list. Every event with a lock takes it before it changes anythin
 
 | Event | Lock | The wait |
 | --- | --- | --- |
-| Something starts to use the video: saving a draft or copying a post with it, a CSV import, scheduling, asking for approval, sending again, returning a canceled destination to draft, marking a post evergreen, starting or resuming a series | the video's row | starts again |
+| Something starts to use the video: saving a draft or copying a post with it, a CSV import, scheduling, asking for approval, sending again, returning a canceled destination to draft, marking a post evergreen, starting a series (a paused one holds its video back all the time, so resuming it changes nothing) | the video's row | starts again |
 | "Keep", or taking it back | the video's row | starts again |
 | An upload [puts the file back](#putting-a-file-back), `media_check` [finds it there](#damaged-files), or the second step of a clearing [undoes it](#the-job) | its storage key, then the video's row | starts again |
 | The original is marked as damaged, or the mark goes away | its storage key, then the video's row | starts again |
+| Its thumbnail is marked as damaged | none: the next visit of `media_clearing` sees the mark, and a clearing reads the thumbnail itself | starts again once the thumbnail is good |
 | The video is deleted from the library | the video's row | ends; a deleted video isn't cleared, the normal clean-up takes it |
 | A deleted post is erased for good (#518) | none, because it can only keep a file longer | ends for a video that went out in no other post |
 | The workspace is closed | the workspace's row in `workspaces` | nothing is cleared while it is closed |
@@ -121,7 +122,7 @@ This is the one list. Every event with a lock takes it before it changes anythin
 | A restore is marked | the settings row | clearing stops until it is confirmed, and every copy made before stops counting |
 | Someone says whether a key's copies from before the restore count | the key's row, then the settings row | goes on |
 
-The locks are always taken in this order: the workspace's row, the key's row, the settings row, the posts as today, the storage keys in the order of their names, the channels' queues as today, then the videos' rows, then a standing approval's row. **A transaction takes all its videos in one statement and by id,** and scheduling takes them before it checks a standing approval. So two transactions with several videos never wait for each other in a circle. That needs two rules for work with many posts:
+The locks are always taken in this order: the workspace's row, the key's row, the settings row, the posts as today, the storage keys in the order of their names, the channels' queues as today, then the videos' rows, then a standing approval's row. **A transaction takes all its videos in one statement and by id,** and scheduling takes them before it checks a standing approval. So two transactions with several videos never wait for each other in a circle. The hourly task starts the waits only of videos that nobody else holds, and an upload of a video that is stored already locks its own row before the other one, so a circle of three stays possible: a draft, an upload and a change of the same videos, all at once. Postgres then ends one of them, and nothing is lost. The order needs two rules for work with many posts:
 
 - The evergreen task, the series task and a feed's check of its approved posts handle one post in each transaction. A person can have given such a feed post a video. The new posts of a feed only have images, so they stay in one transaction.
 - A CSV import is all or nothing, so it stays one transaction. All its posts are new. It takes the videos of every row right after the channels' queues and before the first row.
@@ -135,7 +136,7 @@ The [check of a file](#damaged-files) before a publish is a transaction of its o
 - An hourly task, `media_clearing`, walks `sweep_workspaces` and skips closed workspaces (PRD-012). While publishing is paused it visits none. Inside `withTenant()` it finishes what was begun, and looks for candidates only where the setting is on. From slice 5 on it also looks whether [copying has stopped](#when-copying-stops), in every workspace with a settings row. It needs no new cross-tenant function.
 - **It alone removes a good original of a video that stays in the library,** and never while publishing is paused or in a closed workspace. Each of its transactions checks this again and first takes the workspace's row with `lockOpen`, so closing a workspace stops a run before the next video.
 - **It finishes only what was begun since the last restore.** `instance_mark_restored()` sets `original_removed_at` on every cleared video that has none, because an upload can be newer than that backup. What becomes of a file that is still there, [`media_check` decides](#damaged-files).
-- **Two steps, so a crash loses nothing.** The first transaction then locks the settings row `FOR SHARE` and the video's row `FOR UPDATE`, checks all the points again in new statements, sets `original_purged_at` and writes `media.cleared` to the audit log. Whoever wants to change the setting or withdraw a copy meanwhile waits for it, and the numbers in their answer include that video. A second transaction takes the storage-key lock that uploads take too, reads the row again, and removes the file only if the row is still cleared and the thumbnail still opens; then it sets `original_removed_at`. If the file is gone already, it only sets that. If the file is still there but the thumbnail doesn't open any more, it empties `original_purged_at` and `free_since` instead and writes `media.clearing_undone`, so the video can be used again and its wait starts anew. The next run finishes every cleared video without `original_removed_at`, whether the setting is still on or not.
+- **Two steps, so a crash loses nothing.** The first transaction then locks the settings row `FOR SHARE` and the video's row `FOR UPDATE`, checks all the points again in new statements, sets `original_purged_at` and writes `media.cleared` to the audit log. Whoever wants to change the setting or withdraw a copy meanwhile waits for it, and the numbers they read after that include that video. A second transaction takes the storage-key lock that uploads take too, reads the row again, and removes the file only if the row is still cleared and the thumbnail still opens; then it sets `original_removed_at`. If the file is gone already, it only sets that. If the file is still there but the thumbnail doesn't open any more, it empties `original_purged_at` and `free_since` instead and writes `media.clearing_undone`, so the video can be used again and its wait starts anew. The next run finishes every cleared video without `original_removed_at`, whether the setting is still on or not.
 - **The module from [One place that knows](#one-place-that-knows)** takes the lock on the video's row and empties `free_since` for every use in [the list](#what-changes-whether-a-video-is-due), so no caller can forget one. For a post that is stored already it takes all the videos the post has, not only those the request names.
 
 ### Every outcome
@@ -150,7 +151,7 @@ The [check of a file](#damaged-files) before a publish is a transaction of its o
 | The setting is turned off or changed while the job runs | Whoever has the settings row first wins. The change first: nothing more is cleared. The clearing first: that one video is cleared, and the answer to the change shows it |
 | The only confirmed copy is withdrawn while the job runs | The same: withdrawn first, the video stays; cleared first, the answer shows it |
 | The video belongs to a variant whose destinations were all canceled, and the post's other variant went out | Not cleared, however long it lies there, because this video never went out |
-| The thumbnail is damaged | Not cleared; the settings page lists it with that reason, and `media_check` makes the thumbnail anew from the original. Found only in the second step, the clearing is taken back and the video can be used as before |
+| The thumbnail is damaged | Not cleared; the settings page lists it with that reason, `media_check` makes the thumbnail anew from the original, and then the wait starts again. Found only in the second step, the clearing is taken back and the video can be used as before |
 | The server stops after the first step | The next run removes the file, also when the setting was turned off in between |
 | The file can't be deleted | It is logged and tried again on the next run; the video already counts as cleared |
 | An upload puts the same file back, also between the two steps | The original is back or stays, and the wait starts again in full |
@@ -185,7 +186,7 @@ The [check of a file](#damaged-files) before a publish is a transaction of its o
 ### What people see
 
 - **Settings → Storage:** the switch, the days, "Only after a cold copy", how much space videos take, how many would be cleared and how much space that frees, and the videos that are held back with the reason. Turning it on shows those numbers first.
-- **Post page and library:** "The video file will be deleted on 12 January", with "Keep" and "Download".
+- **Post page and library:** "The video file will be deleted on 12 January", with "Keep" and "Download". The date is the earliest one: `free_since` and the days, and at least 24 hours after the setting last changed. There is none while the video doesn't wait, so also until the first run after its last post went out, while clearing is off, and while it waits for a confirmation. The next hourly run after that time deletes the file.
 - **No mail for each video.** The date is visible beforehand, and the audit log records each clearing.
 
 ## One place that knows
@@ -243,7 +244,7 @@ Of a video, unless the row says otherwise. An image follows the same rows; what 
 
 ### Long jobs
 
-Three jobs read many or all stored files: `media_check`, the [change-over](#every-outcome-of-the-change-over) and the check for [files nobody owns](#one-door). They share one named queue, `stored-files`, so only one of them runs at a time. Each works for at most an hour, then goes to the end of the queue and goes on later where it stopped. `media_check` keeps that place in `media_checks`, the other two in the job itself. A start of the app lets the change-over begin from the first file again, so it does after an import or a [lost key](#the-key). The worker gets a fifth slot with this queue, so publishing keeps as many as today. Slice 1b adds both, and corrects the numbers in [Media](../architecture/07-media.md) and [Operations](../architecture/11-operations.md).
+Three jobs read many or all stored files: `media_check`, the [change-over](#every-outcome-of-the-change-over) and the check for [files nobody owns](#one-door). They share one named queue, `stored-files`, so only one of them runs at a time. `media_clearing` isn't one of them: it reads only the thumbnails of videos that are due, and must not wait for hours behind a look at every file. Each works for at most an hour, then goes to the end of the queue and goes on later where it stopped. `media_check` keeps that place in `media_checks`, the other two in the job itself. A start of the app lets the change-over begin from the first file again, so it does after an import or a [lost key](#the-key). The worker gets a fifth slot with this queue, so publishing keeps as many as today. Slice 1b adds both, and corrects the numbers in [Media](../architecture/07-media.md) and [Operations](../architecture/11-operations.md).
 
 ## Encrypted files
 

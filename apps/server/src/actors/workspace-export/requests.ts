@@ -8,6 +8,7 @@ import { lockOpen } from '../../base/workspaces/open.ts';
 import { lockExports } from '../../infrastructure/exports/outdate.ts';
 import { enqueueWorkspaceExport } from '../../infrastructure/jobs/workspace-jobs.ts';
 import { takeWindowQuota } from '../../infrastructure/quota/window-quota.ts';
+import { lockSettings } from '../../records/original-availability/clearing-settings.ts';
 import { type ExportError, type ExportState, KEEP_ROW_DAYS, recordExport } from './store.ts';
 
 export const EXPORTS_PER_DAY = 10;
@@ -73,6 +74,8 @@ export async function requestExport(
   if (!(await lockOpen(trx, workspaceId))) {
     throw new HttpError('not_found', 'Workspace not found.');
   }
+  // Before it lists the files: a clearing that came first shows in the list, and none begins until the export has ended.
+  await lockSettings(trx, workspaceId, 'change');
   await lockExports(trx, workspaceId);
   const row = await trx
     .insertInto('workspace_exports')

@@ -3,15 +3,18 @@ import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import { enqueueMediaCheck, type MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
-import { ORIGINAL_COLUMNS } from '../../../records/original-availability/original.ts';
-import { hasDamagedThumbnail } from '../../../records/original-availability/thumbnail.ts';
+import { ORIGINAL_COLUMNS, PUT_BACK } from '../../../records/original-availability/original.ts';
+import {
+  hasDamagedThumbnail,
+  POSTER_TRANSFORM,
+} from '../../../records/original-availability/thumbnail.ts';
 import {
   lastMarkedBy,
   type ReuploadRecorders,
   recordReupload,
   workerRecorder,
 } from '../media-audit.ts';
-import { POSTER_TRANSFORM, type Poster } from './poster.ts';
+import type { Poster } from './poster.ts';
 
 export type RejectedReason =
   | 'video_stream_missing'
@@ -97,8 +100,7 @@ async function keepDuplicate(
     .set({
       ...after,
       deleted_at: null,
-      original_purged_at: null,
-      damaged_at: null,
+      ...PUT_BACK,
       updated_at: sql<Date>`now()`,
     })
     .where('workspace_id', '=', job.workspaceId)

@@ -20,7 +20,7 @@ import {
   clock,
   MEDIA_BASE,
   type MediaDb,
-  masterOf,
+  reencoded,
   signer,
   startMediaDb,
   type Tenant,
@@ -111,7 +111,7 @@ describe('ingestImage', () => {
       xmp: true,
       comment: JPEG_COMMENT_SECRET,
     });
-    const master = await masterOf(original, 'jpeg');
+    const master = await reencoded(original, 'jpeg');
     const asset = await ingest(a, original, 'café.jpg');
     expect(asset).toEqual({
       id: expect.stringMatching(/^media_[0-9a-hjkmnp-tv-z]{26}$/),
@@ -130,6 +130,8 @@ describe('ingestImage', () => {
       rejectedReason: null,
       duplicateOf: null,
       original: 'stored',
+      kept: false,
+      clearsOn: null,
     });
     const row = await rowOf(a, asset);
     const key = storageKey(a.workspaceId, sha256(master));
@@ -160,7 +162,7 @@ describe('ingestImage', () => {
   });
 
   it('applies the EXIF orientation before recording the dimensions', async () => {
-    const landscape = await masterOf(pngFixture({ width: 40, height: 20 }), 'jpeg');
+    const landscape = await reencoded(pngFixture({ width: 40, height: 20 }), 'jpeg');
     const rotated = withOrientation(landscape, 6);
     expect(includes(rotated, 'Exif')).toBe(true);
     const asset = await ingest(a, rotated);
@@ -278,7 +280,7 @@ describe('ingestImage', () => {
     for (const name of ['a\u0000b.jpg', 'line\nbreak.jpg', 'del\u007f.jpg', 'nel\u0085.jpg']) {
       await expectMediaError(ingest(a, unseen, name), 'invalid_request', 400);
     }
-    const unseenKey = storageKey(a.workspaceId, sha256(await masterOf(unseen, 'jpeg')));
+    const unseenKey = storageKey(a.workspaceId, sha256(await reencoded(unseen, 'jpeg')));
     expect(await store.open(unseenKey)).toBeNull();
     expect(await countAssets(a)).toBe(before);
   });
