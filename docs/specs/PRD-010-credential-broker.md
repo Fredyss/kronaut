@@ -437,8 +437,8 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | Event | What goes, and who does it |
 | --- | --- |
 | A channel is disconnected | the network's grant is revoked at once; the credential is deleted after 30 days, as today, by `channel.drop_data` |
-| A network's own retention rule | credential and profile through `channel.drop_data`, at that rule's time. Metrics are the app's and it deletes them |
-| Meta asks for deletion | credential and profile at once through `meta.apply`; the provider's subject id with them |
+| A network's own retention rule | credential and profile through `channel.drop_data`, at that rule's time. The app then deletes the numbers and the channel's name on its posts |
+| Meta asks for deletion | credential, profile, the provider's subject id, the channel's name on its posts, its numbers and the links to its posts, at once through `meta.apply` ([ADR-0132](../adr/0132-a-meta-deletion-takes-the-copies-too.md)). `channel.drop_data` removes what a post on its way brings later |
 | A connect or picker isn't finished | the row is useless after 10 or 15 minutes and deleted by `workspace.tidy` |
 | A shortener, webhook or provider app is removed | its secret goes with the row |
 | A post is deleted | drafts, versions and destinations as today. Its send record stays 180 days after the last send, then `workspace.tidy` removes it, or in its next run when no send ever started; while the destination exists, the record does too. The next run empties the final text in it, with the settings, the media list and the working state, unless the send is still `open` |

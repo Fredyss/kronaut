@@ -1,8 +1,9 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { HttpClient } from '@kronaut/egress';
-import { sql } from 'kysely';
+import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { purgeDisconnectedCredentials } from '../../access/channels/retention.ts';
@@ -16,6 +17,7 @@ import {
   startPublishFixture,
 } from '../../steps/publish/testing.ts';
 import { startTestBroker, type TestBroker } from '../../testing/broker.ts';
+import { whileHeld } from '../../testing/lock-wait.ts';
 import { addReadyExport } from '../../testing/ready-export.ts';
 import { runMetaLifecycle } from './lifecycle.ts';
 
@@ -150,6 +152,25 @@ async function linksOf(destinationId: string) {
   return Object.fromEntries(rows.map((row) => [row.kind, [row.remote_id, row.remote_url]]));
 }
 
+// A person's save holds one destination, the deletion waits for it, and then the save goes on.
+function whileSaving<T>(destinationId: string, run: () => Promise<T>, next: RawBuilder<unknown>) {
+  let saving: TenantDb | undefined;
+  return whileHeld(
+    fixture.owner,
+    async (trx) => {
+      saving = trx;
+      await sql`select 1 from post_destinations where id = ${destinationId} for update`.execute(
+        trx,
+      );
+    },
+    run,
+    async () => {
+      if (saving === undefined) throw new Error('nothing is being saved');
+      await next.execute(saving);
+    },
+  );
+}
+
 const WITH_LINK = ['post-1', LINK];
 const WITHOUT_LINK = ['post-1', null];
 
@@ -160,7 +181,7 @@ function everywhere(expected: readonly (string | null)[]) {
 async function stored(accountId: string, destinationId: string) {
   return await asOwner(async (trx) => {
     const { rows } = await sql<Record<string, unknown>>`
-      select d.state, d.account_label as label, a.display_name as name,
+      select d.state, d.account_label as label, a.display_name as name, a.account_kind as kind,
         (select count(*)::int from post_metric_snapshots where destination_id = d.id) as numbers,
         (select count(*)::int from destination_metric_pulls where destination_id = d.id) as pulls,
         (select count(*)::int from account_daily_metrics where social_account_id = a.id) as followers
@@ -184,8 +205,15 @@ async function auditsOf(accountId: string) {
   return rows.map((row) => [row.action, row.args_summary]);
 }
 
-const KEPT = { label: 'Fake account', name: 'Fake account', numbers: 1, pulls: 1, followers: 1 };
-const GONE = { label: '', name: '', numbers: 0, pulls: 0, followers: 0 };
+const KEPT = {
+  label: 'Fake account',
+  name: 'Fake account',
+  kind: 'profile',
+  numbers: 1,
+  pulls: 1,
+  followers: 1,
+};
+const GONE = { label: '', name: '', kind: 'unknown', numbers: 0, pulls: 0, followers: 0 };
 const PURGED = ['channel.data_purged', { reason: 'data_deletion_requested' }];
 
 describe('what a deletion request through Meta removes', () => {
@@ -251,6 +279,80 @@ describe('what a deletion request through Meta removes', () => {
 
     expect(await linksOf(destinationId)).toEqual(everywhere(WITHOUT_LINK));
     expect(await stored(channel, destinationId)).toMatchObject({ state: 'published' });
+    expect(await dailyRun()).toMatchObject({ purgedAccounts: 0 });
+  });
+
+  it("doesn't wait for a post that is being erased, which will wait for its destination", async () => {
+    const channel = await channelOf('person-8');
+    const post = await publishedPost(channel);
+    const request = await requestDeletion('person-8');
+    const apart = AsyncLocalStorage.snapshot();
+    await asOwner(async (trx) => {
+      await sql`select 1 from posts p join post_destinations d on d.post_id = p.id
+        where d.id = ${post} for update of p`.execute(trx);
+      expect(await apart(() => runDeletion(request))).toBe(1);
+    });
+    expect(await stored(channel, post)).toMatchObject({ label: '' });
+  });
+
+  it('lets a draft that holds its destination add another one for the channel', async () => {
+    const channel = await channelOf('person-9');
+    const post = await publishedPost(channel);
+    const request = await requestDeletion('person-9');
+    const addAnother = sql`select 1 from social_accounts where id = ${channel} for key share`;
+    expect(await whileSaving(post, () => runDeletion(request), addAnother)).toBe(1);
+    expect(await stored(channel, post)).toMatchObject({ label: '' });
+
+    await asOwner((trx) =>
+      sql`update post_destinations set account_label = 'Late' where id = ${post}`.execute(trx),
+    );
+    expect(await whileSaving(post, dailyRun, addAnother)).toMatchObject({ purgedAccounts: 1 });
+    expect(await stored(channel, post)).toMatchObject({ label: '' });
+  });
+
+  it('starts over when a person saves a post of two channels in the other order', async () => {
+    const [first = '', second = ''] = [
+      await channelOf('person-10'),
+      await channelOf('person-10'),
+    ].sort();
+    const [firstPost, secondPost] = [await publishedPost(first), await publishedPost(second)];
+    const request = await requestDeletion('person-10');
+    const lockFirst = sql`select 1 from post_destinations where id = ${firstPost} for update`;
+    expect(await whileSaving(secondPost, () => runDeletion(request), lockFirst)).toBe(2);
+    expect(await stored(first, firstPost)).toMatchObject({ label: '' });
+    expect(await stored(second, secondPost)).toMatchObject({ label: '' });
+  });
+
+  it("doesn't wait for a saved text that is being deleted, which will wait for the channel", async () => {
+    const channel = await channelOf('person-11');
+    const request = await requestDeletion('person-11');
+    const { workspaceId } = fixture;
+    const apart = AsyncLocalStorage.snapshot();
+    const savedText = await asOwner(async (trx) => {
+      const { rows } = await sql<{
+        id: string;
+      }>`insert into saved_texts (workspace_id, name, doc, doc_schema_v)
+        values (${workspaceId}, 'Bye', '{}', 1) returning id`.execute(trx);
+      return rows[0]?.id ?? '';
+    });
+    await asOwner((trx) =>
+      sql`update social_accounts set saved_text_id = ${savedText} where id = ${channel}`.execute(
+        trx,
+      ),
+    );
+    await asOwner(async (trx) => {
+      await sql`select 1 from saved_texts where id = ${savedText} for update`.execute(trx);
+      expect(await apart(() => runDeletion(request))).toBe(1);
+    });
+  });
+
+  it('finds a channel that has only the kind of the account left', async () => {
+    const channel = await channelOf('person-12');
+    expect(await runDeletion(await requestDeletion('person-12'))).toBe(1);
+    await asOwner((trx) =>
+      sql`update social_accounts set account_kind = 'creator' where id = ${channel}`.execute(trx),
+    );
+    expect(await dailyRun()).toMatchObject({ purgedAccounts: 1 });
     expect(await dailyRun()).toMatchObject({ purgedAccounts: 0 });
   });
 

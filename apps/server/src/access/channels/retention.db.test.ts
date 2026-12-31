@@ -339,6 +339,22 @@ describe('provider data retention', () => {
     );
   });
 
+  it('finds a channel that was cleaned before the name on its posts was', async () => {
+    const id = await account('disconnected', 8, RETAINED);
+    const destination = await withData(id, RETAINED);
+    expect(await runRetention()).toMatchObject({ purgedAccounts: 1 });
+    await fixture.owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ account_label: 'Left over' })
+        .where('id', '=', destination)
+        .execute(),
+    );
+    expect(await runRetention()).toMatchObject({ purgedAccounts: 1 });
+    expect(await stateOf(id, destination)).toMatchObject({ label: '' });
+    expect(await runRetention()).toMatchObject({ purgedAccounts: 0 });
+  });
+
   it('keeps the numbers of a channel that is connected again before the broker is asked', async () => {
     const id = await account('needs_reauth', 31, RETAINED);
     const destination = await withData(id, RETAINED);

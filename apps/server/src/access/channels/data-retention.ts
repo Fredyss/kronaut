@@ -3,7 +3,7 @@ import type { ExpressionBuilder } from 'kysely';
 import { askBroker } from '../../base/broker/ask.ts';
 import type { BrokerClient } from '../../base/broker/client.ts';
 import { outdateExports } from '../../infrastructure/exports/outdate.ts';
-import { clearLabels, deleteNumbers } from './copies.ts';
+import { clearLabels, deleteNumbers, UNKNOWN_KIND } from './copies.ts';
 import { type Accounts, dataDue, deletionDue, type RetentionRule } from './retention-rules.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -135,7 +135,11 @@ async function lapsedAccounts(
         ? eb.and([dataDue(eb, reason.rule), holdsData(eb, workspaceId)])
         : eb.and([
             deletionDue(eb),
-            eb.or([holdsData(eb, workspaceId), holdsLinks(eb, workspaceId)]),
+            eb.or([
+              eb('a.account_kind', '<>', UNKNOWN_KIND),
+              holdsData(eb, workspaceId),
+              holdsLinks(eb, workspaceId),
+            ]),
           ]),
     )
     .$if(after !== null, (query) => query.where('a.id', '>', after))

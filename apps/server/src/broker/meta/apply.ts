@@ -7,11 +7,7 @@ import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import { takesMetaCallbacks } from '../../base/providers/meta-callbacks.ts';
 import { flagAccount } from '../../broker-steps/refresh/incidents.ts';
-import {
-  deleteCredentials,
-  markDisconnected,
-  wipeEverything,
-} from '../../broker-steps/wipe/wipe.ts';
+import { deleteCredentials, retryDeadlock, wipeEverything } from '../../broker-steps/wipe/wipe.ts';
 
 const DELETED = 'channel.data_deleted';
 const DEAUTHORIZED = 'channel.deauthorized';
@@ -31,6 +27,7 @@ interface Step {
   readonly account: Awaited<ReturnType<typeof matching>>[number];
 }
 
+// Not FOR UPDATE: a draft being saved holds its destinations and needs a key lock on the channel, and the wipe waits for them.
 function matching(trx: TenantDb, { workspaceId, provider, subjectId }: Input) {
   return trx
     .selectFrom('social_accounts')
@@ -44,7 +41,7 @@ function matching(trx: TenantDb, { workspaceId, provider, subjectId }: Input) {
         : bySubject;
     })
     .orderBy('id')
-    .forUpdate()
+    .forNoKeyUpdate()
     .execute();
 }
 
@@ -59,8 +56,7 @@ async function deleteData(step: Step): Promise<void> {
   await deleteCredentials(trx, channel);
   if (account.status === 'disconnected' && account.status_reason === DATA_DELETION_REQUESTED)
     return;
-  await wipeEverything(trx, channel);
-  await markDisconnected(trx, channel, DATA_DELETION_REQUESTED);
+  await wipeEverything(trx, channel, DATA_DELETION_REQUESTED);
   await audit(step, DELETED);
 }
 
@@ -114,14 +110,16 @@ export async function applyRequest(
   request: Input,
 ): Promise<BrokerAnswer<'meta.apply'>> {
   if (!takesMetaCallbacks(request.provider)) throw new InvalidRequest('not a network of Meta');
-  return await db.withTenant(request.workspaceId, { kind: 'system' }, async (trx) => {
-    const accounts = await matching(trx, request);
-    const handled = await handledBefore(trx, request);
-    for (const account of accounts.filter(({ id }) => !handled.has(id))) {
-      const step = { trx, request, account };
-      if (request.kind === 'deletion') await deleteData(step);
-      else await deauthorize(step);
-    }
-    return { changed: await changedBy(trx, request) };
-  });
+  return await retryDeadlock(() =>
+    db.withTenant(request.workspaceId, { kind: 'system' }, async (trx) => {
+      const accounts = await matching(trx, request);
+      const handled = await handledBefore(trx, request);
+      for (const account of accounts.filter(({ id }) => !handled.has(id))) {
+        const step = { trx, request, account };
+        if (request.kind === 'deletion') await deleteData(step);
+        else await deauthorize(step);
+      }
+      return { changed: await changedBy(trx, request) };
+    }),
+  );
 }

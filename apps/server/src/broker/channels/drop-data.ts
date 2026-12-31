@@ -10,7 +10,12 @@ import {
 } from '../../access/channels/retention-rules.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { inWorkspace, type NetworkDeps } from '../../broker-steps/network/deps.ts';
-import { deleteCredentials, wipeEverything, wipeProfile } from '../../broker-steps/wipe/wipe.ts';
+import {
+  deleteCredentials,
+  retryDeadlock,
+  wipeEverything,
+  wipeProfile,
+} from '../../broker-steps/wipe/wipe.ts';
 
 type Input = BrokerInput<'channel.drop_data'>;
 type Due = (eb: Accounts) => ReturnType<typeof credentialsDue>;
@@ -28,6 +33,7 @@ function auditOf(what: Input['what']) {
   return { action: 'channel.data_purged', reason: DATA_DELETION_REQUESTED };
 }
 
+// Not FOR UPDATE, for the reason in broker/meta/apply.ts.
 async function lockIfDue(
   trx: TenantDb,
   { workspaceId, accountId }: Input,
@@ -39,7 +45,7 @@ async function lockIfDue(
     .where('a.workspace_id', '=', workspaceId)
     .where('a.id', '=', accountId)
     .where(due)
-    .forUpdate()
+    .forNoKeyUpdate()
     .executeTakeFirst();
   return row !== undefined;
 }
@@ -52,14 +58,16 @@ export async function dropData(
   const { workspaceId, accountId, correlationId, what } = input;
   const everything = what !== 'credentials';
   const due = dueFor(deps, what);
-  return await inWorkspace(deps, workspaceId, async (trx) => {
-    if (!(await lockIfDue(trx, input, due))) return { due: false, credentials: 0 };
-    const credentials = await deleteCredentials(trx, { workspaceId, accountId });
-    if (what === 'all') await wipeProfile(trx, { workspaceId, accountId });
-    if (what === 'requested') await wipeEverything(trx, { workspaceId, accountId });
-    if (everything || credentials > 0) {
-      await auditChannel(trx, { workspaceId, accountId, correlationId, ...auditOf(what) });
-    }
-    return { due: true, credentials };
-  });
+  return await retryDeadlock(() =>
+    inWorkspace(deps, workspaceId, async (trx) => {
+      if (!(await lockIfDue(trx, input, due))) return { due: false, credentials: 0 };
+      const credentials = await deleteCredentials(trx, { workspaceId, accountId });
+      if (what === 'all') await wipeProfile(trx, { workspaceId, accountId });
+      if (what === 'requested') await wipeEverything(trx, { workspaceId, accountId });
+      if (everything || credentials > 0) {
+        await auditChannel(trx, { workspaceId, accountId, correlationId, ...auditOf(what) });
+      }
+      return { due: true, credentials };
+    }),
+  );
 }
