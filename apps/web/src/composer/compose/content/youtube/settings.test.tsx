@@ -174,6 +174,10 @@ describe('YouTube settings', () => {
     fireEvent.change(tags, { target: { value: 'surf, c' } });
     const says = () => screen.getByText(/only one character, such as “c”/);
     expect(says().closest('ul')).toBeNull();
+    fireEvent.change(tags, { target: { value: 'x, c' } });
+    expect(says().closest('ul')).toBeNull();
+    expect(screen.getByText(/only one character, such as “x”/).closest('ul')).not.toBeNull();
+    fireEvent.change(tags, { target: { value: 'surf, c' } });
     expect(tags.getAttribute('aria-invalid')).toBe('false');
     fireEvent.blur(tags);
     expect(says().closest('ul')).not.toBeNull();
