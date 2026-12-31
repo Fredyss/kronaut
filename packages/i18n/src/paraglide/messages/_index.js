@@ -284,6 +284,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notifications_OlderInputs */
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
+/** @typedef {{}} Page_FailedInputs */
+/** @typedef {{}} Page_ReloadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Password_UnchangedInputs */
@@ -4742,6 +4744,36 @@ export const notifications_unread = /** @type {((inputs?: Notifications_UnreadIn
 	if (locale === "sk") return __sk.notifications_unread(inputs)
 	if (locale === "cs") return __cs.notifications_unread(inputs)
 	return __en.notifications_unread(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This page couldn't be loaded." |
+*
+* @param {Page_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const page_failed = /** @type {((inputs?: Page_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Page_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.page_failed(inputs)
+	if (locale === "cs") return __cs.page_failed(inputs)
+	return __en.page_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Load it again" |
+*
+* @param {Page_ReloadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const page_reload = /** @type {((inputs?: Page_ReloadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Page_ReloadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.page_reload(inputs)
+	if (locale === "cs") return __cs.page_reload(inputs)
+	return __en.page_reload(inputs)
 });
 /**
 * | countPlural | output |

@@ -33,7 +33,8 @@ import { analyticsSearch } from './pages/analytics-page/search.ts';
 import { channelsSearch } from './pages/channels-page/search.ts';
 import { type LoginReason, loginSearch } from './records/auth/login-search.ts';
 import { rememberAccountHere } from './records/auth/sign-up/has-account.ts';
-import { isNewHere } from './records/auth/sign-up/sign-up-offer.ts';
+import { isNewHere, skipWhenSignedUp } from './records/auth/sign-up/sign-up-offer.ts';
+import { LoadFailedPage } from './routes/load-failed.tsx';
 import { LocaleRoot } from './routes/locale-root.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
 import { AppShell } from './routes/shell.tsx';
@@ -83,9 +84,7 @@ const signUpRoute = createRoute({
   path: '/sign-up',
   validateSearch: ({ next }: Record<string, unknown>): { readonly next?: string } =>
     typeof next === 'string' ? { next } : {},
-  beforeLoad: ({ context: { queryClient } }) => {
-    if (queryClient.getQueryData(ME_KEY) !== undefined) throw redirect({ to: '/', replace: true });
-  },
+  beforeLoad: ({ context }) => skipWhenSignedUp(context.queryClient),
   component: lazyRouteComponent(
     () => import('./routes/settings/account-sign-up.tsx'),
     'SignUpPage',
@@ -303,6 +302,7 @@ function buildRouter(context: RouterContext, history?: RouterHistory) {
     routeTree,
     context,
     defaultPreload: 'intent',
+    defaultErrorComponent: LoadFailedPage,
     parseSearch,
     stringifySearch,
     scrollRestoration: true,

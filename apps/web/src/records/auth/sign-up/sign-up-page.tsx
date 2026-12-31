@@ -1,12 +1,14 @@
 import type { AuthSignUpOfferResponse } from '@kronaut/sdk';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@kronaut/ui';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
+import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { errorCode } from '../../../base/api/errors.ts';
 import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
 import { m as shared } from '../../../base/locale/i18n.ts';
+import { LoadState } from '../../../base/ui/load-state.tsx';
+import { usePageState } from '../../../base/ui/use-page-state.ts';
 import { m } from '../../../i18n/account.ts';
 import { AuthLayout } from '../auth-layout.tsx';
 import { rememberAccountHere } from './has-account.ts';
@@ -65,7 +67,7 @@ function ToSignIn({ label }: { readonly label: string }) {
 function useSteps() {
   const router = useRouter();
   const navigate = useNavigate();
-  const named = useLocation({ select: ({ state }) => state.workspaceName });
+  const named = usePageState('/sign-up').workspaceName;
   const [typed, setTyped] = useState(named ?? '');
   const [isRefused, setIsRefused] = useState(false);
   const name = (workspace: string) => {
@@ -87,6 +89,7 @@ interface NewPersonProps {
 
 function NewPerson({ email, onAddressRefused }: NewPersonProps) {
   const { named, typed, isRefused, name, refuse, back } = useSteps();
+  const [isDone, setIsDone] = useState(false);
   const isNamed = named !== undefined;
   const page = useRef<HTMLDivElement>(null);
   const shown = useRef(isNamed);
@@ -95,6 +98,8 @@ function NewPerson({ email, onAddressRefused }: NewPersonProps) {
     shown.current = isNamed;
     page.current?.querySelector<HTMLInputElement>('input:not([hidden])')?.focus();
   }, [isNamed]);
+  // Someone can go back while the account is being made or the next page loads.
+  if (isDone && !isNamed) return <LoadState failed={false} />;
   const step = m.sign_up_step({ step: isNamed ? 2 : 1, of: 2 });
   return (
     <div ref={page}>
@@ -107,12 +112,11 @@ function NewPerson({ email, onAddressRefused }: NewPersonProps) {
           <PasswordStep
             email={email}
             workspace={named}
+            onSignedUp={() => setIsDone(true)}
             onNameRefused={refuse}
             onAddressRefused={onAddressRefused}
+            onBack={back}
           />
-          <Button type="button" variant="ghost" onClick={back}>
-            {m.sign_up_back()}
-          </Button>
         </Screen>
       ) : (
         <Screen title={m.sign_up_title()} step={step} text={m.sign_up_subtitle({ email })}>

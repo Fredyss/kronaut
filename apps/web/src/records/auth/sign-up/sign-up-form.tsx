@@ -10,10 +10,11 @@ import { useLocale } from '../../../base/locale/context.ts';
 import { m as shared } from '../../../base/locale/i18n.ts';
 import { m } from '../../../i18n/account.ts';
 import { passwordHint, passwordProblem, policyMessage } from '../password-policy.ts';
-import { signUpOffer } from './sign-up-offer.ts';
+import { rememberSignUp, signUpOffer } from './sign-up-offer.ts';
 import { cleanName, isName, NAME_MAX_LENGTH } from './workspace-name.ts';
 
-interface Refusals {
+interface Outcomes {
+  onSignedUp?(): void;
   onNameRefused?(): void;
   // Null when the form is sent again.
   onAddressRefused(email: string | null): void;
@@ -33,7 +34,7 @@ function refusesAddress(error: unknown): boolean {
   return errorDetails(error).some(({ code }) => code === 'address_changed');
 }
 
-function useSignUp({ onNameRefused, onAddressRefused }: Refusals) {
+function useSignUp({ onSignedUp, onNameRefused, onAddressRefused }: Outcomes) {
   const client = useApiClient();
   const { locale } = useLocale();
   const navigate = useNavigate();
@@ -55,6 +56,8 @@ function useSignUp({ onNameRefused, onAddressRefused }: Refusals) {
     },
     onSuccess: async () => {
       queryClient.clear();
+      rememberSignUp(queryClient);
+      onSignedUp?.();
       await navigate({ to: '/second-factor', replace: true, state: { hasSignedUp: true } });
     },
   });
@@ -123,15 +126,16 @@ export function WorkspaceStep({ name, isRefused, onNamed }: WorkspaceStepProps) 
   );
 }
 
-interface PasswordStepProps extends Refusals {
+interface PasswordStepProps extends Outcomes {
   readonly email: string;
   // Null when the account is there already and only needs its password.
   readonly workspace: string | null;
+  onBack?(): void;
 }
 
-export function PasswordStep({ email, workspace, ...refusals }: PasswordStepProps) {
+export function PasswordStep({ email, workspace, onBack, ...outcomes }: PasswordStepProps) {
   const [problem, setProblem] = useState<string | null>(null);
-  const signUp = useSignUp(refusals);
+  const signUp = useSignUp(outcomes);
   const label = workspace === null ? m.sign_up_set_password() : m.sign_up_submit();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -186,6 +190,11 @@ export function PasswordStep({ email, workspace, ...refusals }: PasswordStepProp
       <Button type="submit" disabled={signUp.isPending}>
         {signUp.isPending && workspace !== null ? m.sign_up_submitting() : label}
       </Button>
+      {onBack === undefined ? null : (
+        <Button type="button" variant="ghost" onClick={onBack} disabled={signUp.isPending}>
+          {m.sign_up_back()}
+        </Button>
+      )}
     </form>
   );
 }

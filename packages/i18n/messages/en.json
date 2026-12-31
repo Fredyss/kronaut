@@ -89,6 +89,8 @@
   "password_unchanged": "That is your current password. Choose a different one.",
   "not_found_title": "Page not found",
   "not_found_back": "Go to the start page",
+  "page_failed": "This page couldn't be loaded.",
+  "page_reload": "Load it again",
   "dismiss": "Dismiss",
   "nav_label": "Main",
   "nav_channels": "Channels",

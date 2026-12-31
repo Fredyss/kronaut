@@ -39,6 +39,7 @@ interface Server {
   readonly answer?: () => Response;
   readonly after?: State;
   readonly offer?: Promise<void>;
+  readonly signedIn?: Promise<void>;
   readonly emailAfter?: string;
 }
 
@@ -53,7 +54,7 @@ function refusal(code: string, status: number, details?: readonly object[]): () 
 }
 
 function open(path: string, server: Server = {}) {
-  const { state = 'new', answer, after = state, offer, emailAfter = EMAIL } = server;
+  const { state = 'new', answer, after = state, offer, signedIn, emailAfter = EMAIL } = server;
   const sent: unknown[] = [];
   let now = state;
   const client = createApiClient({
@@ -61,7 +62,10 @@ function open(path: string, server: Server = {}) {
     fetch: async (input) => {
       const request = input as Request;
       if (new URL(request.url).pathname !== '/v1/auth/sign-up') {
-        if (sent.length > 0 && answer === undefined) return Response.json(me);
+        if (sent.length > 0 && answer === undefined) {
+          await signedIn;
+          return Response.json(me);
+        }
         return refusal('unauthenticated', 401)();
       }
       if (request.method === 'GET') {
@@ -232,11 +236,14 @@ describe('making an account', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
-  async function openReady(initial: 'none' | 'working') {
+  async function openReady(initial: 'none' | 'working', offer?: Promise<void>) {
     let state = initial;
     const client = createApiClient({
       baseUrl: 'http://kronaut.test',
-      fetch: async () => Response.json({ ...me, secondFactor: { ...me.secondFactor, state } }),
+      fetch: async (input) => {
+        if ((input as Request).url.endsWith('/sign-up')) await offer;
+        return Response.json({ ...me, secondFactor: { ...me.secondFactor, state } });
+      },
     });
     const { router, queryClient } = createApp(client, createMemoryHistory());
     render(<App router={router} queryClient={queryClient} client={client} />);
@@ -247,6 +254,73 @@ describe('making an account', () => {
     };
     return { router, protect };
   }
+
+  it.each([
+    ['new', 'Creating your account…'],
+    ['no_password', 'Save and continue'],
+  ] as const)(
+    'keeps the password step until the next page is there, for %s',
+    async (state, button) => {
+      const late = Promise.withResolvers<void>();
+      const { router, sent } = open('/', { state, after: 'ready', signedIn: late.promise });
+      if (state === 'new') await nameWorkspace();
+      await choosePassword(PASSWORD, PASSWORD, state === 'new' ? 'Create my account' : button);
+      await waitFor(() => expect(router.state.location.pathname).toBe('/second-factor'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(screen.queryByLabelText('Name your workspace')).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByLabelText('Password')).toHaveProperty('value', PASSWORD);
+      const waiting = [button, ...(state === 'new' ? ['Back'] : [])];
+      for (const name of waiting) {
+        expect(screen.getByRole('button', { name })).toHaveProperty('disabled', true);
+      }
+      late.resolve();
+      await screen.findByRole('heading', { name: 'Your account is ready' });
+      expect(sent).toHaveLength(1);
+    },
+  );
+
+  it('does not ask again when the person goes back before the next page is there', async () => {
+    const late = Promise.withResolvers<void>();
+    const { router, sent } = open('/', { after: 'ready', signedIn: late.promise });
+    await nameWorkspace();
+    await choosePassword();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/second-factor'));
+    act(() => router.history.back());
+    await screen.findByText('Loading…');
+    expect(screen.queryByLabelText('Name your workspace')).toBeNull();
+    late.resolve();
+    await screen.findByRole('heading', { name: 'Your account is ready' });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('says so when the next page fails to load, and offers to load it again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => undefined);
+    const failed = Promise.reject(new Error('no network'));
+    failed.catch(() => undefined);
+    open('/', { signedIn: failed });
+    await nameWorkspace();
+    await choosePassword();
+    const alert = await screen.findByRole('alert', undefined, { timeout: 4500 });
+    expect(alert.textContent).toContain("This page couldn't be loaded.");
+    fireEvent.click(screen.getByRole('button', { name: 'Load it again' }));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('keeps its words while the person leaves for the next page', async () => {
+    const late = Promise.withResolvers<void>();
+    const { router } = await openReady('none', late.promise);
+    await screen.findByRole('heading', { name: 'Your account is ready' });
+    // Without it the sign-in page waits for the offer.
+    localStorage.clear();
+    const leaving = router.navigate({ to: '/login' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByRole('heading', { name: 'Your account is ready' })).toBeDefined();
+    late.resolve();
+    await act(() => leaving);
+  });
 
   it('does not offer protection again when going back after setting it up', async () => {
     const { router } = await openReady('working');

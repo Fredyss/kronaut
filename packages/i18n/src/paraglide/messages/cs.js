@@ -282,6 +282,8 @@
 /** @typedef {{}} Notifications_OlderInputs */
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
+/** @typedef {{}} Page_FailedInputs */
+/** @typedef {{}} Page_ReloadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Password_UnchangedInputs */
@@ -1644,6 +1646,14 @@ export const notifications_title = /** @type {(inputs: Notifications_TitleInputs
 
 export const notifications_unread = /** @type {(inputs: Notifications_UnreadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nepřečtené`)
+};
+
+export const page_failed = /** @type {(inputs: Page_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stránku se nepodařilo načíst.`)
+};
+
+export const page_reload = /** @type {(inputs: Page_ReloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Načíst znovu`)
 };
 
 export const password_min_length = /** @type {(inputs: Password_Min_LengthInputs) => LocalizedString} */ (i) => {

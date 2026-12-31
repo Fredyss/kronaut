@@ -91,6 +91,8 @@
   "password_unchanged": "Tohle je vaše současné heslo. Zvolte si jiné.",
   "not_found_title": "Stránka nenalezena",
   "not_found_back": "Přejít na úvodní stránku",
+  "page_failed": "Stránku se nepodařilo načíst.",
+  "page_reload": "Načíst znovu",
   "dismiss": "Zavřít",
   "nav_label": "Hlavní navigace",
   "nav_channels": "Kanály",
