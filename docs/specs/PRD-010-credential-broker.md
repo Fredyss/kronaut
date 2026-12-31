@@ -125,7 +125,7 @@ The rule comes from ADR-0095: what the broker reads to decide which secret is us
 | `webhook_endpoints` | insert, delete, `url`, the secret columns, `previous_secret_expires_at` | the sealed columns | `description`, `events`, `enabled`, `disabled_reason`, failure counters (the broker resets these with the URL) |
 | `destination_sends` (new) | everything | `provider_state` | nothing |
 | `destination_resends` (new) | everything | everything | nothing |
-| `destination_covers` (new, ADR-0129) | the tries, the times, the doubt, a cover that waits, and any change to one that has ended | nothing hidden | `state` and `reason` to end one that waits, `ends_as` during a try, `told_at` |
+| `destination_covers` (new, ADR-0129) | the tries, the times, the doubt, a cover that waits, and any change to one that has ended, besides `told_at` | nothing hidden | `state` and `reason` to end one that waits, `ends_as` during a try, `told_at` |
 | `channel_connects` (new) | everything | everything | nothing |
 | `user_totp_seeds` (new) | adding; two owner functions delete | everything | nothing; see [Authenticator codes](#authenticator-codes) |
 

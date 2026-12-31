@@ -58,8 +58,9 @@ BEGIN
   RAISE EXCEPTION 'the cover has ended' USING ERRCODE = 'KR001';
 END $$;
 
-CREATE TRIGGER trg_cover_stays_ended BEFORE UPDATE OF state ON destination_covers
-  FOR EACH ROW WHEN (OLD.state <> 'waiting' AND NEW.state <> OLD.state AND NEW.send_id IS NOT DISTINCT FROM OLD.send_id)
+CREATE TRIGGER trg_cover_stays_ended BEFORE UPDATE OF state, reason, settled_at ON destination_covers
+  FOR EACH ROW WHEN (OLD.state <> 'waiting' AND NEW.send_id IS NOT DISTINCT FROM OLD.send_id
+    AND (NEW.state, NEW.reason, NEW.settled_at) IS DISTINCT FROM (OLD.state, OLD.reason, OLD.settled_at))
   EXECUTE FUNCTION trg_cover_stays_ended();
 
 -- All that wait, not only the due ones: whoever scheduled the post may have lost the right to.
@@ -117,4 +118,57 @@ BEGIN
           jsonb_build_object('epoch', e, 'review_links_ended', links, 'webhooks_paused', hooks,
                              'resends_ended', resends, 'covers_ended', covers) || paused);
   RETURN e;
+END $$;
+
+-- The rules of its own brand count for a cover also when the later parts of its post are canceled.
+CREATE OR REPLACE FUNCTION standing_cover_problem(ws uuid, standing uuid, api_key uuid, dest uuid, at timestamptz)
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE s record; d record; sponsor uuid; live_self boolean; policy_min smallint; tz text; used integer;
+BEGIN
+  SELECT * INTO s FROM public.standing_approvals WHERE workspace_id = ws AND id = standing FOR UPDATE;
+  SELECT post_id, social_account_id INTO d FROM public.post_destinations WHERE workspace_id = ws AND id = dest;
+  IF s.id IS NULL OR d.post_id IS NULL OR s.grant_id IS DISTINCT FROM api_key
+     OR s.social_account_id IS DISTINCT FROM d.social_account_id THEN
+    RETURN 'mismatch';
+  END IF;
+  IF s.revoked_at IS NOT NULL THEN RETURN 'revoked'; END IF;
+  IF s.paused_at IS NOT NULL THEN RETURN 'paused'; END IF;
+  -- It covers posts this agent writes: a person may edit one, another agent may not.
+  IF NOT EXISTS (SELECT 1 FROM public.posts p WHERE p.workspace_id = ws AND p.id = d.post_id
+                    AND p.created_by_grant_id = api_key AND NOT p.other_key_edited) THEN
+    RETURN 'author';
+  END IF;
+  SELECT g.sponsor_user_id INTO sponsor FROM public.access_grants g
+   WHERE g.workspace_id = ws AND g.id = api_key AND public.standing_agent_live(ws, g.id);
+  IF sponsor IS NULL THEN RETURN 'key_inactive'; END IF;
+  IF NOT public.standing_granter_qualifies(ws, s.granted_by_user_id, s.social_account_id) THEN
+    RETURN 'granter';
+  END IF;
+  WITH live_brands AS (
+    SELECT DISTINCT a.brand_id FROM public.post_destinations pd
+      JOIN public.social_accounts a ON a.workspace_id = pd.workspace_id AND a.id = pd.social_account_id
+     WHERE pd.workspace_id = ws AND pd.post_id = d.post_id AND (pd.state <> 'canceled' OR pd.id = dest)
+  ), sources AS (
+    SELECT brand_id FROM live_brands
+    UNION ALL SELECT NULL::uuid WHERE NOT EXISTS (SELECT 1 FROM live_brands)
+  )
+  SELECT bool_and(coalesce(p.allow_self_approval, false)),
+         max(p.required_approvals) FILTER (WHERE p.mode = 'required')
+    INTO live_self, policy_min
+    FROM sources src
+    LEFT JOIN LATERAL (
+      SELECT q.mode, q.required_approvals, q.allow_self_approval FROM public.approval_policies q
+       WHERE q.workspace_id = ws AND (q.brand_id = src.brand_id OR q.brand_id IS NULL)
+       ORDER BY q.brand_id NULLS LAST LIMIT 1) p ON true;
+  IF coalesce(policy_min, 1) > 1 OR (s.granted_by_user_id = sponsor AND NOT coalesce(live_self, false)) THEN
+    RETURN 'policy';
+  END IF;
+  IF at IS NULL OR at < s.window_start OR at >= s.window_end THEN RETURN 'window'; END IF;
+  SELECT timezone INTO tz FROM public.workspaces WHERE id = ws;
+  SELECT count(*) INTO used FROM public.post_destinations pd
+   WHERE pd.workspace_id = ws AND pd.standing_approval_id = standing AND pd.id <> dest
+     AND pd.state <> 'draft'
+     AND (pd.scheduled_at AT TIME ZONE tz)::date = (at AT TIME ZONE tz)::date;
+  IF used >= s.daily_cap THEN RETURN 'cap'; END IF;
+  RETURN NULL;
 END $$;

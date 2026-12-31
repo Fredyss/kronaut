@@ -298,6 +298,46 @@ describe('a right that ends', () => {
   );
 });
 
+describe('the rules of the brand of a canceled channel whose video is live', () => {
+  async function canceledUnderStanding() {
+    const { target } = await underStanding(await live());
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update posts p set created_by_grant_id = d.scheduled_by_grant_id
+                  from post_destinations d where d.id = ${target.destinationId} and p.id = d.post_id`.execute(
+        trx,
+      );
+      await sql`update post_destinations set state = 'canceled' where id = ${target.destinationId}`.execute(
+        trx,
+      );
+    });
+    return target;
+  }
+
+  it.each([
+    ['ends', 1, 2, 'not_set'],
+    ['keeps', 2, 1, 'waiting'],
+  ])('%s the right of its standing approval', async (what, workspace, brand, state) => {
+    const own = await newBrand(`Own ${what}`);
+    const put = (path: string, requiredApprovals: number) =>
+      call('PUT', path, ownerAuth, { ...policyOf('required'), requiredApprovals });
+    expect((await put(`approval-policy/brands/${own.id}`, brand)).status).toBe(200);
+    const target = await canceledUnderStanding();
+    await run(sql`update approval_policies set mode = 'required', required_approvals = ${workspace}
+                   where brand_id is null`);
+    await assign(accountA, own);
+    const row = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('destination_covers')
+        .select('state')
+        .where('destination_id', '=', target.destinationId)
+        .executeTakeFirstOrThrow(),
+    );
+    await run(sql`update social_accounts set brand_id = null`);
+    expect(row.state).toBe(state);
+  });
+});
+
 describe('a right that ends while the cover is looked at', () => {
   const requestWaits = (trx: TenantDb) =>
     vi.waitFor(async () => {
