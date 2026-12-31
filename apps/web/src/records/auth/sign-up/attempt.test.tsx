@@ -37,10 +37,9 @@ describe('while the account is being made, and when that fails', () => {
     expect(sent).toHaveLength(1);
   });
 
-  async function leaveWhileSaving(answer?: () => Response, server: Partial<Server> = {}) {
+  async function leaveWhileSaving(answer?: () => Response) {
     const late = Promise.withResolvers<void>();
-    const given = answer === undefined ? {} : { answer };
-    const opened = open('/', { saved: late.promise, ...given, ...server });
+    const opened = open('/', { saved: late.promise, ...(answer === undefined ? {} : { answer }) });
     await nameWorkspace();
     await choosePassword();
     await screen.findByRole('button', { name: 'Creating your account…' });
@@ -75,7 +74,13 @@ describe('while the account is being made, and when that fails', () => {
   });
 
   async function comeBack(answer?: () => Response, server: Partial<Server> = {}) {
-    const left = await leaveWhileSaving(answer, server);
+    const late = Promise.withResolvers<void>();
+    const given = answer === undefined ? {} : { answer };
+    const left = { ...open('/', { saved: late.promise, ...given, ...server }), late };
+    const isNew = server.state !== 'no_password';
+    if (isNew) await nameWorkspace();
+    await choosePassword(PASSWORD, PASSWORD, isNew ? 'Create my account' : 'Save and continue');
+    await waitFor(() => expect(left.sent).toHaveLength(1));
     await act(() => left.router.navigate({ to: '/login', search: { reason: 'has_account' } }));
     await screen.findByRole('heading', { name: 'Sign in' });
     await act(() => left.router.navigate({ to: '/sign-up' }));
@@ -96,18 +101,54 @@ describe('while the account is being made, and when that fails', () => {
     expect(sent).toHaveLength(1);
   });
 
-  it('says that the attempt failed when the person came back, until the next one', async () => {
-    const { sent, late } = await comeBack(refusal('unprocessable', 422));
-    late.resolve();
-    expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.');
+  it.each([
+    ['new', 'Name your workspace', () => nameWorkspace()],
+    ['no_password', 'Password', () => choosePassword(PASSWORD, 'x', 'Save and continue')],
+  ] as const)(
+    'says once that the attempt failed when the person came back, for %s',
+    async (state, field, submit) => {
+      const { late } = await comeBack(refusal('internal', 500), { state });
+      late.resolve();
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'Something went wrong. Try again.',
+      );
+      expect(document.activeElement).toBe(screen.getByLabelText(field));
+      await submit();
+      await waitFor(() =>
+        expect(screen.queryByText('Something went wrong. Try again.')).toBeNull(),
+      );
+    },
+  );
+
+  it('stays on the page when the name of an attempt before leaving is refused', async () => {
+    const details = [{ path: 'workspace', code: 'name_invalid' }];
+    const saved = Promise.withResolvers<void>();
+    const { router } = open('/', {
+      saved: saved.promise,
+      answer: refusal('unprocessable', 422, details),
+    });
     await nameWorkspace();
     await choosePassword();
-    await waitFor(() => expect(sent).toHaveLength(2));
-    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1));
-    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await screen.findByRole('button', { name: 'Creating your account…' });
+    await act(() => router.navigate({ to: '/login', search: { reason: 'has_account' } }));
+    await act(() => router.navigate({ to: '/sign-up' }));
+    await screen.findByText('Loading…');
+    saved.resolve();
     await screen.findByLabelText('Name your workspace');
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(router.state.location.pathname).toBe('/sign-up');
+  });
+
+  it('goes on when the person left for the sign-in form and the account is there', async () => {
+    const page = Promise.withResolvers<void>();
+    const { router, sent } = open('/', { signedIn: page.promise });
+    await nameWorkspace();
+    await choosePassword();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/second-factor'));
+    expect(sent).toHaveLength(1);
+    void router.navigate({ to: '/login', search: { reason: 'has_account' } });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/second-factor'));
+    page.resolve();
+    await screen.findByRole('heading', { name: 'Your account is ready' });
   });
 
   it('shows the same attempt when going back and forward while the account is being made', async () => {
@@ -157,6 +198,7 @@ describe('while the account is being made, and when that fails', () => {
     await nameWorkspace();
     await choosePassword();
     await screen.findByRole('button', { name: 'Save and continue' });
+    expect(document.activeElement).toBe(screen.getByLabelText('Password'));
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

@@ -2,7 +2,14 @@ import type { AuthSignUpOfferResponse } from '@kronaut/sdk';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@kronaut/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { errorCode } from '../../../base/api/errors.ts';
 import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
@@ -78,6 +85,10 @@ function ToSignIn({ label }: { readonly label: string }) {
   );
 }
 
+function focusFirst({ current }: RefObject<HTMLDivElement | null>): void {
+  current?.querySelector<HTMLInputElement>('input:not([hidden])')?.focus();
+}
+
 function useSteps() {
   const router = useRouter();
   const navigate = useNavigate();
@@ -87,7 +98,17 @@ function useSteps() {
     setTyped(workspace);
     void navigate({ to: '/sign-up', search: true, state: { workspaceName: workspace } });
   };
-  const back = () => router.history.back();
+  // The answer to an attempt can come after the person left.
+  const isHere = useRef(false);
+  useEffect(() => {
+    isHere.current = true;
+    return () => {
+      isHere.current = false;
+    };
+  }, []);
+  const back = () => {
+    if (isHere.current) router.history.back();
+  };
   return { named, typed, name, back };
 }
 
@@ -112,7 +133,7 @@ function NewPerson({ email, steps, signUp }: NewPersonProps) {
     // Whoever goes on to the other step has read the problem. Only a refused name leads there itself.
     const isRead = shows === 'name' ? !refusesName(signUp.error) : shows === 'password';
     if (before !== 'wait' && isRead) signUp.reset();
-    page.current?.querySelector<HTMLInputElement>('input:not([hidden])')?.focus();
+    focusFirst(page);
   }, [shows, signUp]);
   if (isWaiting) return <LoadState failed={false} />;
   const step = m.sign_up_step({ step: isNamed ? 2 : 1, of: 2 });
@@ -137,40 +158,49 @@ function NewPerson({ email, steps, signUp }: NewPersonProps) {
 }
 
 interface OfferedProps {
+  onSubmitted(): void;
   readonly wasUnderWay: boolean;
   readonly offer: AuthSignUpOfferResponse | undefined;
   readonly error: unknown;
   onAddressRefused(email: string | null): void;
 }
 
+// Another form came after an attempt.
+function useFocusOnChange(state: string | undefined, hasFailed: boolean) {
+  const page = useRef<HTMLDivElement>(null);
+  const before = useRef(state);
+  useLayoutEffect(() => {
+    if (before.current !== state || hasFailed) focusFirst(page);
+    before.current = state;
+  }, [state, hasFailed]);
+  return page;
+}
+
 // Holds the attempt, which outlives its form. Offer would ask the server again once the cache is cleared.
-function Offered({ wasUnderWay, offer, error, onAddressRefused }: OfferedProps) {
+function Offered(props: OfferedProps) {
+  const { wasUnderWay, offer, error, onAddressRefused, onSubmitted } = props;
   const steps = useSteps();
   const signUp = useSignUp({
     onNameRefused: steps.named === undefined ? undefined : steps.back,
     onAddressRefused,
   });
   const earlier = useEarlier(wasUnderWay, signUp);
+  const page = useFocusOnChange(offer?.state, earlier === 'failed');
   if (earlier === 'running') return <LoadState failed={false} />;
-  const notice = earlier === 'failed' ? <Notice text={apiErrorMessage('internal')} /> : null;
-  if (offer?.state === 'new') {
+  if (offer?.state === 'new' || offer?.state === 'no_password') {
+    const { state, email } = offer;
     return (
-      <>
-        {notice}
-        <NewPerson email={offer.email} steps={steps} signUp={signUp} />
-      </>
-    );
-  }
-  if (offer?.state === 'no_password') {
-    const { email } = offer;
-    return (
-      <>
-        {notice}
-        <Screen title={m.sign_up_title()} text={m.sign_up_ready_for({ email })}>
-          <PasswordStep email={email} workspace={null} signUp={signUp} />
-          <ToSignIn label={m.sign_up_other_account()} />
-        </Screen>
-      </>
+      <div ref={page} onSubmit={onSubmitted}>
+        {earlier === 'failed' ? <Notice text={apiErrorMessage('internal')} /> : null}
+        {state === 'new' ? (
+          <NewPerson email={email} steps={steps} signUp={signUp} />
+        ) : (
+          <Screen title={m.sign_up_title()} text={m.sign_up_ready_for({ email })}>
+            <PasswordStep email={email} workspace={null} signUp={signUp} />
+            <ToSignIn label={m.sign_up_other_account()} />
+          </Screen>
+        )}
+      </div>
     );
   }
   const problem = error === null ? m.sign_up_closed() : apiErrorMessage(errorCode(error));
@@ -190,11 +220,6 @@ function Offer() {
   const [wasUnderWay, setWasUnderWay] = useState(() => isSigningUp(queryClient));
   const [refused, setRefused] = useState<string | null>(null);
   if (offer.isPending) return <p className="text-muted-foreground text-sm">{shared.loading()}</p>;
-  // Called with null when the form is sent, which ends both notices.
-  const tell = (address: string | null) => {
-    setRefused(address);
-    setWasUnderWay(false);
-  };
   const email = offer.data?.state === 'closed' ? undefined : offer.data?.email;
   const hasChanged = refused !== null && email !== undefined && email !== refused;
   return (
@@ -204,7 +229,8 @@ function Offer() {
         wasUnderWay={wasUnderWay}
         offer={offer.data}
         error={offer.error}
-        onAddressRefused={tell}
+        onAddressRefused={setRefused}
+        onSubmitted={() => setWasUnderWay(false)}
       />
     </>
   );

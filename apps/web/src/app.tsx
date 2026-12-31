@@ -67,6 +67,7 @@ const loginRoute = createRoute({
   path: '/login',
   validateSearch: loginSearch,
   beforeLoad: async ({ context: { queryClient, client }, search: { next, reason } }) => {
+    if (reason === 'has_account') skipWhenSignedUp(queryClient);
     if (reason !== undefined || !(await isNewHere(queryClient, client))) return;
     throw redirect({ to: '/sign-up', search: next === undefined ? {} : { next }, replace: true });
   },
