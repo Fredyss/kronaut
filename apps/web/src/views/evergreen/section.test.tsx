@@ -16,9 +16,12 @@ writeContract(() => useToggle({ workspaceId: 'ws_1', postId: 'p1' }).mutateAsync
   input: true,
 });
 
-refreshContract(() => useToggle({ workspaceId: 'ws_1', postId: 'p1' }).mutateAsync, true, [
-  'media',
-]);
+for (const records of ['media', 'posts']) {
+  refreshContract(() => useToggle({ workspaceId: 'ws_1', postId: 'p1' }).mutateAsync, true, [
+    records,
+    'ws_1',
+  ]);
+}
 
 it('marks again under a new key after a lost mark and an unmark', async () => {
   const keys = await keysOver(
