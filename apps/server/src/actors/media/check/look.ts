@@ -1,9 +1,10 @@
 import type { Actor, Database, TenantDb } from '@kronaut/db';
+import { isDiskFull } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
-import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
 import { lockKept } from '../../../base/workspaces/open.ts';
+import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
 import type { MediaCheckPlace } from '../../../infrastructure/jobs/media-jobs.ts';
 import { visitWorkspaces } from '../../../infrastructure/jobs/workspace-sweep.ts';
 import {
@@ -11,13 +12,13 @@ import {
   type ListedFile,
   type Listing,
   PAGE,
-} from '../../../records/original-availability/listing.ts';
   stillExpected,
+} from '../../../records/original-availability/listing.ts';
 import { checkFile } from '../../../records/original-availability/stored-files.ts';
 import { type ClearedDeps, lookAtCleared } from './cleared.ts';
 import { folderInPlace, MediaFolderWrong } from './folder.ts';
 import { isPaused } from './paused.ts';
-import { remakeThumbnail, type ThumbnailDeps } from './thumbnail.ts';
+import { NO_ROOM, NoRoom, remakeThumbnail, type ThumbnailDeps } from './thumbnail.ts';
 
 export interface LookDeps extends ClearedDeps, ThumbnailDeps {
   readonly db: Database;
@@ -46,12 +47,6 @@ export interface LookResult {
 const SYSTEM: Actor = { kind: 'system' };
 // Half a day less than a week, so that a look that ended a little later than it began doesn't wait for another day.
 const LOOK_EVERY_HOURS = 156;
-const NO_ROOM = 'too little free disk space for a temporary file';
-const DISK_FULL: ReadonlySet<unknown> = new Set(['ENOSPC', 'EDQUOT']);
-
-function isDiskFull(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && DISK_FULL.has(error.code);
-}
 
 async function lookAt({ deps, signal, counts }: Look, file: ListedFile): Promise<void> {
   const { workspaceId, key } = file;
@@ -61,12 +56,12 @@ async function lookAt({ deps, signal, counts }: Look, file: ListedFile): Promise
   }
   counts.files += 1;
   if (file.kind === 'cleared') {
-  if (!(await deps.db.withTenant(workspaceId, SYSTEM, (trx) => stillExpected(trx, file)))) return;
     const outcome = await lookAtCleared(deps, file, signal);
     if (outcome === 'undone' || outcome === 'removed') counts[outcome] += 1;
     return;
   }
   if ((await checkFile(deps, file, signal)) === 'good') return;
+  if (!(await deps.db.withTenant(workspaceId, SYSTEM, (trx) => stillExpected(trx, file)))) return;
   const { mediaId } = file;
   const remade =
     file.kind === 'thumbnail' &&
@@ -86,7 +81,7 @@ async function handled(look: Look, file: ListedFile): Promise<boolean> {
     if (err instanceof MediaFolderWrong) throw err;
     const { workspaceId, kind, key } = file;
     deps.logger.error({ err, workspaceId, kind, key }, 'a stored file could not be looked at');
-    if (isDiskFull(err)) reasons.add(NO_ROOM);
+    if (isDiskFull(err) || err instanceof NoRoom) reasons.add(NO_ROOM);
     counts.failed += 1;
   }
   return true;
@@ -155,12 +150,12 @@ async function keepPlace(
   await db.withTenant(workspaceId, SYSTEM, (trx) =>
     trx.updateTable('media_checks').set(change).where('workspace_id', '=', workspaceId).execute(),
   );
-  if (!(await lockKept(trx, workspaceId))) return null;
 }
 
 // Where the full look at a workspace starts, or null when the last one is less than a week old. Null too for one that
 // was deleted since the workspaces were listed.
 async function startOf(trx: TenantDb, workspaceId: string): Promise<string | null> {
+  if (!(await lockKept(trx, workspaceId))) return null;
   await trx
     .insertInto('media_checks')
     .values({ workspace_id: workspaceId })

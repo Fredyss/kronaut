@@ -13,6 +13,7 @@ export type {
 } from './brand-image/protocol.ts';
 export { drawBrandImage, LogoError, prepareLogo } from './brand-image/render.ts';
 export { BrandImageError } from './brand-image/reply.ts';
+export { freeBytes, isDiskFull, SPARE_BYTES } from './disk-room.ts';
 export { fileExtension } from './file-extension.ts';
 export type { ByteRange, FileCheck, MediaStore } from './local-store.ts';
 export { createLocalStore, MediaHashError, readObject } from './local-store.ts';

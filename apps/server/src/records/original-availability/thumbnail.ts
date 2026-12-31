@@ -10,6 +10,7 @@ export interface DamagedThumbnail {
 export interface Master {
   readonly key: string;
   readonly sha256: Buffer;
+  readonly bytes: number;
   readonly durationMs: number;
 }
 
@@ -35,15 +36,17 @@ export async function masterOf(trx: TenantDb, thumbnail: DamagedThumbnail): Prom
   const { workspaceId, mediaId } = thumbnail;
   const row = await trx
     .selectFrom('media_assets')
-    .select(['storage_key', 'sha256', 'duration_ms'])
+    .select(['storage_key', 'sha256', 'bytes', 'duration_ms'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', mediaId)
     .where('kind', '=', 'video')
     .where(ORIGINAL_STORED)
     .where(({ exists }) => exists(markedRow(trx, thumbnail)))
     .executeTakeFirst();
-  if (row === undefined || row.sha256 === null || row.duration_ms === null) return null;
-  return { key: row.storage_key, sha256: row.sha256, durationMs: row.duration_ms };
+  if (row === undefined) return null;
+  const { storage_key: key, sha256, bytes, duration_ms: durationMs } = row;
+  if (sha256 === null || bytes === null || durationMs === null) return null;
+  return { key, sha256, bytes: Number(bytes), durationMs };
 }
 
 // Under the locks on both storage keys. The video's row keeps the library's clean-up out, which removes the files that

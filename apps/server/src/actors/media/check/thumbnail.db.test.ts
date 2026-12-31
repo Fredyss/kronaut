@@ -172,6 +172,20 @@ describe('a damaged thumbnail', () => {
     expect(result.detail).toContain('too little free disk space for a temporary file');
   });
 
+  it('leaves 1 GiB of the disk free beside that copy', async () => {
+    const video = await withDamagedThumbnail();
+    const having = (bytes: number) => ({
+      staging: { ...s.deps.staging, freeBytes: async () => bytes },
+    });
+    const enough = 1024 ** 3 + video.bytes.byteLength;
+    const short = await s.look(having(enough - 1));
+    expect(short.failed).toBe(true);
+    expect(short.detail).toContain('too little free disk space for a temporary file');
+    expect(await incoming()).toEqual([]);
+    expect(await thumbnailOf(video)).toMatchObject({ key: video.thumbnail.key, damaged: true });
+    expect(JSON.parse((await s.look(having(enough))).detail)).toMatchObject({ remade: 1 });
+  });
+
   it('is cleaned up with its video like the first one', async () => {
     const video = await withDamagedThumbnail();
     await s.look();
@@ -204,6 +218,7 @@ describe('at the same time as', () => {
 
   it('the final delete of its workspace, no file is left behind', async () => {
     const video = await withDamagedThumbnail();
+    await s.mark('media_renditions', video.thumbnail);
     const before = await storedFiles();
     await whileHeld(
       s.owner,
@@ -217,7 +232,6 @@ describe('at the same time as', () => {
 
   it('whoever holds the key of the old file, the row and the file change only after that', async () => {
     const video = await withDamagedThumbnail();
-    await s.mark('media_renditions', video.thumbnail);
     await s.mark('media_renditions', video.thumbnail);
     await whileHeld(
       s.owner,

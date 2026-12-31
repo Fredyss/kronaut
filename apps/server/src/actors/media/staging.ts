@@ -2,10 +2,11 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { toDate } from '@kronaut/core';
-import { removeFilesBefore } from '@kronaut/media';
+import { freeBytes, removeFilesBefore } from '@kronaut/media';
 import { Temporal } from 'temporal-polyfill';
 
 export interface Staging {
+  freeBytes(): Promise<number>;
   receive(bytes: Uint8Array | AsyncIterable<Uint8Array | string>): Promise<string>;
   place(tempPath: string, key: string, part: number): Promise<void>;
   parts(key: string): Promise<ReadonlyMap<number, number>>;
@@ -42,6 +43,10 @@ export function createStaging(root: string): Staging {
   };
 
   return {
+    async freeBytes() {
+      await mkdir(incoming, { recursive: true, mode: DIR_MODE });
+      return await freeBytes(incoming);
+    },
     directory,
     async receive(bytes) {
       await mkdir(incoming, { recursive: true, mode: DIR_MODE });

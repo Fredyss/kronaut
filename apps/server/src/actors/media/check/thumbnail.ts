@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import type { Actor, Database } from '@kronaut/db';
-import type { MediaStore, VideoToolOptions } from '@kronaut/media';
+import { type MediaStore, SPARE_BYTES, type VideoToolOptions } from '@kronaut/media';
 import { lockKept } from '../../../base/workspaces/open.ts';
 import {
   lockStorageKeys,
@@ -26,13 +26,23 @@ export interface ThumbnailDeps {
 
 const SYSTEM: Actor = { kind: 'system' };
 
+export const NO_ROOM = 'too little free disk space for a temporary file';
+
+export class NoRoom extends Error {
+  constructor() {
+    super(NO_ROOM);
+    this.name = 'NoRoom';
+  }
+}
+
 // The video tool needs a file of its own to read. Null when the original isn't what its row names: no picture is made
 // from such a file, and its own look marks it.
 async function copyOf(
   { store, staging }: ThumbnailDeps,
-  { key, sha256 }: Master,
+  { key, sha256, bytes }: Master,
   signal: AbortSignal,
 ): Promise<string | null> {
+  if ((await staging.freeBytes()) < bytes + SPARE_BYTES) throw new NoRoom();
   if ((await store.check(key, sha256, signal)).state !== 'good') return null;
   const opened = await store.open(key);
   if (opened === null) return null;
