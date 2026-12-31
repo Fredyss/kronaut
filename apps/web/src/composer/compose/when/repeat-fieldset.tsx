@@ -11,16 +11,16 @@ interface RepeatProps {
 }
 
 const FREQS: readonly [Freq, () => string][] = [
-  ['none', m.repeat_never],
-  ['daily', m.repeat_daily],
-  ['weekly', m.repeat_weekly],
-  ['monthly', m.repeat_monthly],
+  ['none', () => m.repeat_never()],
+  ['daily', () => m.repeat_daily()],
+  ['weekly', () => m.repeat_weekly()],
+  ['monthly', () => m.repeat_monthly()],
 ];
 
 const ENDS: readonly [End, () => string][] = [
-  ['never', m.repeat_never],
-  ['until', m.repeat_on],
-  ['count', m.repeat_after],
+  ['never', () => m.repeat_never()],
+  ['until', () => m.repeat_on()],
+  ['count', () => m.repeat_after()],
 ];
 
 function Days({ repeat, pending }: RepeatProps) {
