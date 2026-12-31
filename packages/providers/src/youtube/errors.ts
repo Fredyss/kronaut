@@ -60,7 +60,7 @@ function snakeCase(reason: string): string {
   return reason.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
 
-function reasonOf(text: string): string | undefined {
+export function reasonOf(text: string): string | undefined {
   let body: unknown;
   try {
     body = JSON.parse(text);
