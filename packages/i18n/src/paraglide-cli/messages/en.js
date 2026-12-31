@@ -209,7 +209,7 @@ export const archive_unopenable = /** @type {(inputs: Archive_UnopenableInputs) 
 };
 
 export const backup_lock_lost = /** @type {(inputs: Backup_Lock_LostInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`the connection to the database was lost during the backup, so another one may have started; run it again`)
+	return /** @type {LocalizedString} */ (`the connection to the database was lost, so another backup may have started; run it again`)
 };
 
 export const backup_mode = /** @type {(inputs: Backup_ModeInputs) => LocalizedString} */ () => {

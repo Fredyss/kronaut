@@ -41,6 +41,9 @@ export async function requireRoom(needs: RoomNeeds, free: () => Promise<number>)
   const available = await free();
   if (available >= needed) return;
   throw new CommandError((m, locale) =>
-    m.backup_no_room({ needed: gigabytes(locale, needed), free: gigabytes(locale, available) }),
+    m.backup_no_room({
+      needed: gigabytes(locale, needed, 'ceil'),
+      free: gigabytes(locale, available, 'floor'),
+    }),
   );
 }

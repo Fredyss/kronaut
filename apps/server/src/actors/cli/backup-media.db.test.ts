@@ -301,30 +301,57 @@ describe('backups that keep each media file once', () => {
     expect((await restoredFiles(deps.mediaDir)).size).toBe(1);
   });
 
-  it('takes the lock again when an import lost it, and stops when a backup has it', async () => {
+  it('restores nothing when its lock was lost while it checked the copies', async () => {
     await live().putUnchecked(KEPT, randomBytes(100));
     const archive = await backUp(0);
-    let url = '';
-    let taken: SessionLock | null = null;
-    const losing = (meanwhile: () => Promise<void>): typeof pg => ({
+    const cut: typeof pg = {
       ...pg,
-      restore: async (...args) => {
-        await pg.restore(...args);
-        await psql(POSTGRES_IMAGE, test.ownerUrl, CUT_LOCK);
-        await meanwhile();
+      version: async (tool) => {
+        if (tool === 'psql') await psql(POSTGRES_IMAGE, test.ownerUrl, CUT_LOCK);
+        return await pg.version(tool);
       },
-    });
-    const kept = await restore(archive, { pg: losing(async () => undefined) });
-    expect(await kept.result).toMatchObject({ skippedMedia: 0 });
+    };
+    const { deps, result } = await restore(archive, { pg: cut });
+    await expect(result).rejects.toThrow('connection to the database was lost');
+    expect(await tables(deps.migrationUrl)).toBe(0);
+  });
 
-    const beside = losing(async () => {
-      taken = await takeSessionLock(url, 'kronaut_backup');
-    });
-    const stopped = await restore(archive, { pg: beside });
-    url = stopped.deps.migrationUrl;
-    await expect(stopped.result).rejects.toThrow('another backup or an import is still running');
-    expect(taken).not.toBeNull();
-    await (taken as SessionLock | null)?.release();
+  it('goes on after the database is restored, and takes a lost lock again when it is free', async () => {
+    const bytes = randomBytes(100);
+    await live().putUnchecked(KEPT, bytes);
+    const archive = await backUp(0);
+    for (const isTaken of [false, true]) {
+      let url = '';
+      let other: SessionLock | null = null;
+      const cut: typeof pg = {
+        ...pg,
+        restore: async (...args) => {
+          await pg.restore(...args);
+          await psql(POSTGRES_IMAGE, test.ownerUrl, CUT_LOCK);
+          if (isTaken) other = await takeSessionLock(url, 'kronaut_backup');
+        },
+      };
+      const { deps, result } = await restore(archive, { pg: cut });
+      url = deps.migrationUrl;
+      expect(await result).toMatchObject({ skippedMedia: 0 });
+      expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, bytes]]));
+      await (other as SessionLock | null)?.release();
+    }
+  });
+
+  it('knows its copies also after a wrong clock and after a kill before the archive had its name', async () => {
+    const full = { freeBytes: async () => 1024 ** 3 };
+    await live().putUnchecked(KEPT, randomBytes(100));
+    const wrong = await backUp(1500);
+    await runBackup({ ...depsAt(0), ...full }, dir);
+    await live().putUnchecked(LATER, randomBytes(100));
+    const second = await backUp(1);
+    await rm(second);
+    const copy = await stat(await copyPath(second, LATER));
+    const third = await runBackup({ ...depsAt(2), ...full }, dir);
+    expect((await stat(await copyPath(third, LATER))).ino).toBe(copy.ino);
+    expect(await exists(wrong)).toBe(true);
+    expect(await exists(listNameOf(second))).toBe(false);
   });
 
   it('copies the deletion log also when the database is away', async () => {

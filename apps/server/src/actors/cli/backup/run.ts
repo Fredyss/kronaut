@@ -9,11 +9,11 @@ import { CommandError } from '../errors.ts';
 import { isErrno } from './archive-file.ts';
 import { type FreeBytes, freeBytes } from './disk-room.ts';
 import type { ExportDeps } from './export.ts';
-import { takeBackupLock } from './lock.ts';
+import { requireHeld, takeBackupLock } from './lock.ts';
 import { clearUnfinishedCopies, removeCopiesExcept } from './media-copies.ts';
-import { type MediaList, readMediaList } from './media-list.ts';
+import { type MediaCopy, type MediaList, readMediaList } from './media-list.ts';
 import { writeListedArchive } from './nightly.ts';
-import { isPartialArchive, listNameOf, planRotation } from './rotation.ts';
+import { isPartialArchive, listNameOf, listsNewestFirst, planRotation } from './rotation.ts';
 import { type BackupStatus, describeError } from './schedule.ts';
 
 const STATUS_FILE = 'last-backup.json';
@@ -94,16 +94,14 @@ async function readList(deps: ExportDeps, path: string): Promise<MediaList | nul
   }
 }
 
-async function newestList(deps: ExportDeps, dir: string): Promise<MediaList | null> {
-  const names = await listBackupNames(dir);
-  const present = new Set(names);
-  for (const archive of planRotation(names).keep) {
-    const name = listNameOf(archive);
-    if (!present.has(name)) continue;
+async function knownCopies(deps: ExportDeps, dir: string): Promise<Map<string, MediaCopy>> {
+  const known = new Map<string, MediaCopy>();
+  for (const name of listsNewestFirst(await listBackupNames(dir), deps.now)) {
     const list = await readList(deps, join(dir, name));
-    if (list !== null) return list;
+    if (list?.recipient !== deps.recipient) continue;
+    for (const [key, copy] of list.copies) if (!known.has(key)) known.set(key, copy);
   }
-  return null;
+  return known;
 }
 
 // The server can't look into an archive, so while one has no readable list, any copy may belong to it.
@@ -177,7 +175,7 @@ async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise
   await clearLeftovers(dir, deps.now, deps.logger);
   const { path } = await writeListedArchive(deps, {
     backupDir: dir,
-    last: await newestList(deps, dir),
+    last: await knownCopies(deps, dir),
     beforeNaming: requireLock,
     freeBytes: () => (deps.freeBytes ?? freeBytes)(dir),
   });
@@ -209,9 +207,7 @@ export async function runBackup(deps: BackupDeps, to: string): Promise<string> {
   const lock = await lockOut(deps, dir);
   try {
     await workWithoutDatabase(deps, dir);
-    return await backUp(deps, dir, async () => {
-      if (!(await lock.held())) throw new CommandError((m) => m.backup_lock_lost({}));
-    });
+    return await backUp(deps, dir, () => requireHeld(lock));
   } finally {
     await lock.release();
   }

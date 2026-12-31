@@ -1,11 +1,16 @@
 import type { CliLocale } from '@kronaut/i18n/cli';
 import type { Temporal } from 'temporal-polyfill';
 
-export function gigabytes(locale: CliLocale, bytes: number): string {
+export function gigabytes(
+  locale: CliLocale,
+  bytes: number,
+  roundingMode: 'ceil' | 'floor',
+): string {
   return new Intl.NumberFormat(locale, {
     style: 'unit',
     unit: 'gigabyte',
     maximumFractionDigits: 1,
+    roundingMode,
   }).format(bytes / 1e9);
 }
 

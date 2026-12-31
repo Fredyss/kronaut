@@ -1,4 +1,3 @@
-import { once } from 'node:events';
 import type { FileHandle } from 'node:fs/promises';
 import { link, lstat, mkdtemp, open, rm, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -10,6 +9,8 @@ import { sealInto } from './seal.ts';
 const ENTRY_MODE = 0o600;
 
 type Pack = ReturnType<typeof tar.pack>;
+type Entry = ReturnType<Pack['entry']>;
+type Header = Parameters<Pack['entry']>[0];
 
 export type AddEntry = (
   name: string,
@@ -47,20 +48,48 @@ async function openPartial(path: string): Promise<FileHandle> {
   }
 }
 
+// Says only that the pack was taken down; the side that reads the pack fails with the reason.
+class PackClosedError extends Error {}
+
+// A pack that was taken down never drains, and waiting for it would hold the source open for good.
+function backpressure(sink: Entry, done: Promise<void>): () => Promise<void> {
+  let isOver = false;
+  let wake = (): void => undefined;
+  sink.on('drain', () => wake());
+  done.catch(() => {
+    isOver = true;
+    wake();
+  });
+  return async () => {
+    if (!isOver) {
+      await new Promise<void>((resolveWait) => {
+        wake = resolveWait;
+      });
+    }
+    if (isOver) await done;
+  };
+}
+
+function openEntry(pack: Pack, header: Header, ended: (error?: Error | null) => void): Entry {
+  try {
+    return pack.entry(header, ended);
+  } catch (error) {
+    throw new PackClosedError(String(error));
+  }
+}
+
 function entryAdder(pack: Pack, mtime: Date): AddEntry {
   return async (name, size, source) => {
-    let sink: ReturnType<Pack['entry']> | undefined;
-    const done = new Promise<void>((resolveEntry, reject) => {
-      sink = pack.entry({ name, size, mode: ENTRY_MODE, mtime, type: 'file' }, (error) =>
-        error ? reject(error) : resolveEntry(),
-      );
-    });
-    if (sink === undefined) throw new Error('tar entry was not created');
-    // Destroying the pack makes both emit an error, which would end the process; the caller gets the real one.
+    const { promise: done, resolve: end, reject } = Promise.withResolvers<void>();
+    const header = { name, size, mode: ENTRY_MODE, mtime, type: 'file' } as const;
+    const sink = openEntry(pack, header, (error) =>
+      error ? reject(new PackClosedError(error.message)) : end(),
+    );
+    // Taking the pack down makes both fail, which would end the process when nobody listens.
     sink.on('error', () => undefined);
-    done.catch(() => undefined);
+    const drained = backpressure(sink, done);
     for await (const chunk of source) {
-      if (!sink.write(chunk)) await once(sink, 'drain');
+      if (!sink.write(chunk)) await drained();
     }
     sink.end(undefined);
     await done;
@@ -81,12 +110,19 @@ export async function writeSealedTar<T>(
     pack.finalize();
     return result;
   })();
-  const fail = (error: unknown): never => {
+  const takeDown = (error: unknown) => {
     pack.destroy(error as Error);
-    throw error;
   };
-  const [result] = await Promise.all([produced.catch(fail), written.catch(fail)]);
-  return result;
+  produced.catch(takeDown);
+  written.catch(takeDown);
+  // Both sides have to end before the caller removes the files they read and write.
+  const [filled, sealed] = await Promise.allSettled([produced, written]);
+  if (filled.status === 'rejected' && !(filled.reason instanceof PackClosedError)) {
+    throw filled.reason;
+  }
+  if (sealed.status === 'rejected') throw sealed.reason;
+  if (filled.status === 'rejected') throw filled.reason;
+  return filled.value;
 }
 
 // The archive gets its name only once `write` has finished, so a named archive is always a whole one.

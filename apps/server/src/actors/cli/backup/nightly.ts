@@ -23,7 +23,7 @@ import {
   type Staging,
   stageCopies,
 } from './media-copies.ts';
-import { copyName, formatMediaList, type MediaCopy, type MediaList } from './media-list.ts';
+import { copyName, formatMediaList, type MediaCopy } from './media-list.ts';
 import { requireMajor } from './pg-tools.ts';
 import { archiveName, listNameOf } from './rotation.ts';
 import { backupEncrypter } from './seal.ts';
@@ -94,7 +94,7 @@ export async function* copyChangedMedia(
 
 export interface NightlyOptions {
   readonly backupDir: string;
-  readonly last: MediaList | null;
+  readonly last: ReadonlyMap<string, MediaCopy>;
   readonly beforeNaming: () => Promise<void>;
   readonly freeBytes: () => Promise<number>;
 }
@@ -104,11 +104,9 @@ export async function writeListedArchive(
   options: NightlyOptions,
 ): Promise<ExportResult> {
   const { recipient, mediaDir, now, logger } = deps;
-  const { backupDir } = options;
+  const { backupDir, last } = options;
   const encrypter = backupEncrypter(recipient);
   const name = archiveName(now);
-  const last =
-    options.last?.recipient === recipient ? options.last.copies : new Map<string, MediaCopy>();
 
   const write = async ({ handle, workDir }: OpenArchive, staging: Staging): Promise<Manifest> => {
     const { snapshot, dump } = await dumpDatabase(deps, join(workDir, DUMP_NAME));
@@ -129,9 +127,10 @@ export async function writeListedArchive(
       return await addManifest(add, now, snapshot, { format: LISTED_FORMAT, media });
     });
     await options.beforeNaming();
-    await staging.publish();
-    // The list goes first: an archive without one stops the clean-up, a list without an archive is just removed.
+    // The list goes first: if the run is killed after this, the next one knows the copies by it. An archive without a
+    // list would stop the clean-up, while a list without an archive goes with the next rotation.
     await link(listPath, join(backupDir, listNameOf(name)));
+    await staging.publish();
     return written;
   };
 

@@ -8,7 +8,7 @@ import type { Logger } from 'pino';
 import type { DeletionLog } from '../../../infrastructure/deletion-log/log.ts';
 import { type CliText, CommandError } from '../errors.ts';
 import { ArchiveError } from './archive.ts';
-import { type LastingLock, takeLastingLock } from './lock.ts';
+import { type ImportLock, takeImportLock } from './lock.ts';
 import { FULL_FORMAT, MANIFEST_MAX_BYTES, type Manifest, parseManifest } from './manifest.ts';
 import { type CopySource, openCopy, opens } from './media-copies.ts';
 import { type MediaCopy, type MediaList, parseMediaList } from './media-list.ts';
@@ -47,7 +47,7 @@ interface Copies {
   readonly source: CopySource;
   readonly good: readonly MediaCopy[];
   readonly damaged: number;
-  readonly lock: LastingLock;
+  readonly lock: ImportLock;
 }
 
 async function readSmall(stream: Entry): Promise<Buffer> {
@@ -101,13 +101,12 @@ async function checkCopies(
   deps: ImportDeps,
   list: MediaList | null,
   source: Omit<CopySource, 'recipient'>,
-  lock: LastingLock,
+  lock: ImportLock,
 ): Promise<Copies> {
   const from = { ...source, recipient: list?.recipient ?? '' };
   const good: MediaCopy[] = [];
   let damaged = 0;
   for (const copy of list?.copies.values() ?? []) {
-    await lock.keep();
     if (await opens(from, copy)) {
       good.push(copy);
       continue;
@@ -115,6 +114,7 @@ async function checkCopies(
     damaged += 1;
     deps.logger.warn({ key: copy.key, copy: copy.name }, 'a media copy is missing or damaged');
   }
+  if (list !== null) await lock.requireHeld();
   if (damaged > 0 && deps.skipDamagedMedia !== true) {
     const total = good.length + damaged;
     throw new CommandError((m) => m.media_copies_damaged({ count: damaged, total }));
@@ -169,7 +169,7 @@ async function restoreArchive(
       }
     });
     for (const copy of good) {
-      await lock.keep();
+      await lock.holdOn();
       if (!(await restoreCopy(deps, store, source, copy))) broken += 1;
     }
   } catch (error) {
@@ -187,7 +187,7 @@ async function restoreArchive(
 
 async function importLocked(
   deps: ImportDeps,
-  lock: LastingLock,
+  lock: ImportLock,
   file: string,
   identityFile: string,
 ): Promise<ImportResult> {
@@ -223,7 +223,7 @@ export async function importArchive(
   file: string,
   identityFile: string,
 ): Promise<ImportResult> {
-  const lock = await takeLastingLock(deps.migrationUrl);
+  const lock = await takeImportLock(deps.migrationUrl);
   try {
     return await importLocked(deps, lock, file, identityFile);
   } finally {

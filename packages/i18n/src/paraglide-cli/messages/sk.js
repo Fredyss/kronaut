@@ -209,7 +209,7 @@ export const archive_unopenable = /** @type {(inputs: Archive_UnopenableInputs) 
 };
 
 export const backup_lock_lost = /** @type {(inputs: Backup_Lock_LostInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`počas zálohy sa prerušilo spojenie s databázou, takže mohla začať iná; spustite ju znova`)
+	return /** @type {LocalizedString} */ (`spojenie s databázou sa prerušilo, takže mohla začať iná záloha; skúste to znova`)
 };
 
 export const backup_mode = /** @type {(inputs: Backup_ModeInputs) => LocalizedString} */ () => {

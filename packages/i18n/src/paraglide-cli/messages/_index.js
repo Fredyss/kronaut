@@ -389,7 +389,7 @@ export const archive_unopenable = /** @type {((inputs?: Archive_UnopenableInputs
 /**
 * | output |
 * | --- |
-* | "the connection to the database was lost during the backup, so another one may have started; run it again" |
+* | "the connection to the database was lost, so another backup may have started; run it again" |
 *
 * @param {Backup_Lock_LostInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

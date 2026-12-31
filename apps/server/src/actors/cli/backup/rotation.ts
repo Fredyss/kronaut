@@ -60,6 +60,15 @@ function archiveOfList(name: string): string | null {
   return parseArchiveName(archive) === null ? null : archive;
 }
 
+// One from a wrong clock stays the newest for good, so those of the future come last.
+export function listsNewestFirst(names: readonly string[], now: Temporal.Instant): string[] {
+  const archives = archivesNewestFirst(names.flatMap((name) => archiveOfList(name) ?? []));
+  const isPast = ({ at }: Archive) => Temporal.Instant.compare(at, now) <= 0;
+  return [...archives.filter(isPast), ...archives.filter((archive) => !isPast(archive))].map(
+    ({ name }) => listNameOf(name),
+  );
+}
+
 function listsWithout(names: readonly string[], kept: ReadonlySet<string>): string[] {
   return names.filter((name) => {
     const archive = archiveOfList(name);
