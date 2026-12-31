@@ -21,6 +21,12 @@ const Followers = lazy(() =>
   import('../../records/channels/followers.tsx').then((module) => ({ default: module.Followers })),
 );
 
+const ChannelBestTimes = lazy(() =>
+  import('../../records/channels/channel-best-times.tsx').then((module) => ({
+    default: module.ChannelBestTimes,
+  })),
+);
+
 const QueueEditor = lazy(() =>
   import('../../records/channels/queue-editor.tsx').then((module) => ({
     default: module.QueueEditor,
@@ -55,7 +61,7 @@ function CardActions({ channel, onReconnect, onDisconnect, pending, ...rest }: A
   const { panel, setPanel, queueWorkspace } = rest;
   const healthy = channel.status === 'active';
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:basis-full sm:flex-col sm:items-end">
       <span
         className={
           healthy
@@ -144,6 +150,11 @@ function ChannelCard(props: CardProps & { readonly workspaceId: string }) {
         <ChannelShortenLinks channel={channel} />
         <ChannelBrand channel={channel} />
         <ChannelGroups channel={channel} />
+        {metricsWorkspace === null ? null : (
+          <Suspense fallback={null}>
+            <ChannelBestTimes workspaceId={metricsWorkspace} channel={channel} />
+          </Suspense>
+        )}
       </div>
       <CardActions {...props} panel={panel} setPanel={setPanel} />
       {onDisconnect === null || panel !== 'confirm' ? null : (

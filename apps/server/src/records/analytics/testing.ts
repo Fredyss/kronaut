@@ -43,6 +43,7 @@ const logger = pino({ level: 'silent' });
 
 type Reply = PostMetrics | ProviderError;
 export const replies = new Map<string, Reply>();
+export const incomplete = new Set<string>();
 export const scenario: {
   thrown: ProviderError | null;
   followers: number | null;
@@ -76,6 +77,7 @@ function analytics(account: string, remoteIds: readonly string[]): AnalyticsResu
     if (reply === undefined) continue;
     if ('kind' in reply) failed[id] = reply as ProviderError;
     else posts[id] = reply;
+    if (incomplete.has(id)) failed[id] = { kind: 'transient' };
   }
   return { posts, failed, apiVersion: 'v-test' };
 }
@@ -282,6 +284,17 @@ export function pullOf(target: Published) {
       .where('destination_id', '=', target.destinationId)
       .executeTakeFirstOrThrow(),
   );
+}
+
+export async function weekReadOf(target: Published): Promise<Date | null> {
+  const pull = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('destination_metric_pulls')
+      .select('week_read_at')
+      .where('destination_id', '=', target.destinationId)
+      .executeTakeFirstOrThrow(),
+  );
+  return pull.week_read_at;
 }
 
 export function snapshotsOf(target: Published) {

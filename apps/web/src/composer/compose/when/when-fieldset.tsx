@@ -27,6 +27,7 @@ interface WhenFieldsetProps {
   readonly queue?: QueueChoice | undefined;
   readonly repeat?: RepeatControl | undefined;
   readonly extraMode?: ReactNode;
+  readonly suggestions?: ReactNode;
   readonly bar?: boolean;
   readonly className?: string;
 }
@@ -203,6 +204,7 @@ export function WhenFieldset(props: WhenFieldsetProps) {
             <RepeatFields control={repeat} pending={pending} />
           </Suspense>
         ) : null}
+        {mode === 'instant' ? props.suggestions : null}
         {queue === undefined ? null : (
           <QueueLines id={queueId} queue={queue} all={mode === 'queue'} />
         )}

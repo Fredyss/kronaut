@@ -150,6 +150,44 @@
   "compose_queue_empty": "Kanál {channel} má prázdnou frontu.",
   "compose_date": "Datum",
   "compose_time": "Čas",
+  "best_times_title": "Nejlepší časy ke zveřejnění",
+  "best_times_views": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} příspěvek, asi {ratio}násobek zobrazení podobných příspěvků v jiných časech",
+        "countPlural=few": "{count} příspěvky, asi {ratio}násobek zobrazení podobných příspěvků v jiných časech",
+        "countPlural=many": "{count} příspěvku, asi {ratio}násobek zobrazení podobných příspěvků v jiných časech",
+        "countPlural=*": "{count} příspěvků, asi {ratio}násobek zobrazení podobných příspěvků v jiných časech"
+      }
+    }
+  ],
+  "best_times_engagements": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} příspěvek, asi {ratio}násobek interakcí podobných příspěvků v jiných časech",
+        "countPlural=few": "{count} příspěvky, asi {ratio}násobek interakcí podobných příspěvků v jiných časech",
+        "countPlural=many": "{count} příspěvku, asi {ratio}násobek interakcí podobných příspěvků v jiných časech",
+        "countPlural=*": "{count} příspěvků, asi {ratio}násobek interakcí podobných příspěvků v jiných časech"
+      }
+    }
+  ],
+  "best_times_missing": "Započítané příspěvky: {posts} z {needed} potřebných. Příspěvek se počítá 180 dní, jakmile má čísla za první týden.",
+  "best_times_none": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} změřený příspěvek a zatím žádný čas jasně nevyniká. Je na to potřeba asi tři měsíce příspěvků, často více než 100.",
+        "countPlural=few": "{count} změřené příspěvky a zatím žádný čas jasně nevyniká. Je na to potřeba asi tři měsíce příspěvků, často více než 100.",
+        "countPlural=many": "{count} změřeného příspěvku a zatím žádný čas jasně nevyniká. Je na to potřeba asi tři měsíce příspěvků, často více než 100.",
+        "countPlural=*": "{count} změřených příspěvků a zatím žádný čas jasně nevyniká. Je na to potřeba asi tři měsíce příspěvků, často více než 100."
+      }
+    }
+  ],
   "compose_time_zone": "Časové pásmo: {tz}",
   "compose_publishing": "Zveřejňuje se…",
   "compose_scheduling": "Plánuje se…",
@@ -516,6 +554,8 @@
         "metric=reach": "Dosah",
         "metric=saves": "Uložení",
         "metric=link_clicks": "Kliknutí na odkaz",
+        "metric=watch_ms": "Doba sledování",
+        "metric=avg_watch_ms": "Průměrná doba sledování",
         "metric=*": "Metrika"
       }
     }
@@ -523,6 +563,7 @@
   "analytics_missing": "—",
   "analytics_not_reported": "neuvedeno",
   "analytics_as_of": "Stav k {when}",
+  "analytics_watch_late": "YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů, takže v ní mohou chybět nejnovější zhlédnutí.",
   "approval_void_post_deleted": "Příspěvek byl smazán.",
   "close": "Zavřít",
   "post_action_stats": "Statistiky",

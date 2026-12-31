@@ -3488,6 +3488,20 @@ export type AnalyticsChannelMetricsResponses = {
             day: string;
             value: number | null;
         } | null;
+        bestTimes: {
+            measure: 'views' | 'engagements';
+            posts: number;
+            postsNeeded: number;
+            times: Array<{
+                days: 'weekdays' | 'weekend';
+                hour: number;
+                minute: number;
+                nextAt: string;
+                posts: number;
+                ratio: number;
+            }>;
+            timezone: string;
+        } | null;
         followers: Array<{
             day: string;
             value: number | null;
@@ -7426,7 +7440,7 @@ export type AnalyticsPostMetricsResponses = {
                 };
             };
             snapshots: Array<{
-                metric: 'likes' | 'reposts' | 'replies' | 'quotes' | 'comments' | 'shares' | 'reactions' | 'bookmarks' | 'views' | 'reach' | 'saves' | 'link_clicks';
+                metric: 'likes' | 'reposts' | 'replies' | 'quotes' | 'comments' | 'shares' | 'reactions' | 'bookmarks' | 'views' | 'reach' | 'saves' | 'link_clicks' | 'watch_ms' | 'avg_watch_ms';
                 observedAt: string;
                 value: number | null;
             }>;

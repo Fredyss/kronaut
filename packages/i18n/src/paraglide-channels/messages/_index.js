@@ -3,6 +3,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Channels_AddInputs */
 /** @typedef {{}} Channels_All_NetworksInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Channels_Best_Times_WeekdaysInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Channels_Best_Times_WeekendInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Brand_OfInputs */
 /** @typedef {{}} Channels_Brand_SavedInputs */
 /** @typedef {{}} Channels_Chat_Bot_Not_AdminInputs */
@@ -119,6 +121,36 @@ export const channels_all_networks = /** @type {((inputs?: Channels_All_Networks
 	if (locale === "sk") return __sk.channels_all_networks(inputs)
 	if (locale === "cs") return __cs.channels_all_networks(inputs)
 	return __en.channels_all_networks(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Weekdays at {time}" |
+*
+* @param {Channels_Best_Times_WeekdaysInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_best_times_weekdays = /** @type {((inputs: Channels_Best_Times_WeekdaysInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Best_Times_WeekdaysInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_best_times_weekdays(inputs)
+	if (locale === "cs") return __cs.channels_best_times_weekdays(inputs)
+	return __en.channels_best_times_weekdays(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Weekends at {time}" |
+*
+* @param {Channels_Best_Times_WeekendInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_best_times_weekend = /** @type {((inputs: Channels_Best_Times_WeekendInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Best_Times_WeekendInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_best_times_weekend(inputs)
+	if (locale === "cs") return __cs.channels_best_times_weekend(inputs)
+	return __en.channels_best_times_weekend(inputs)
 });
 /**
 * | output |

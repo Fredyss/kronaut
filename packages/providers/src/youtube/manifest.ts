@@ -116,8 +116,14 @@ export const youtubeManifest: ProviderManifest<YoutubeSettings> = {
   concurrency: 1,
   preview: 'pro-feed',
   capabilities: { analytics: true, delete: false },
+  analytics: { noDerivedMetrics: true },
   dataRetention: { disconnectedDays: 7, lapsedDays: 30 },
-  egressHosts: ['accounts.google.com', 'oauth2.googleapis.com', 'www.googleapis.com'],
+  egressHosts: [
+    'accounts.google.com',
+    'oauth2.googleapis.com',
+    'www.googleapis.com',
+    'youtubeanalytics.googleapis.com',
+  ],
   setupCaveats: [
     { kind: 'test_mode_token_expiry', checked: '2026-11-30' },
     { kind: 'app_review', checked: '2026-11-30' },

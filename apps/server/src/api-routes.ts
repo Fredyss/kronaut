@@ -195,7 +195,7 @@ export function apiRoutes({
     ...groupRoutes({ providers }),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),
-    ...analyticsRoutes(),
+    ...analyticsRoutes(providers),
     ...shortLinkRoutes({ broker }),
     ...commentRoutes(),
     ...notificationRoutes(),

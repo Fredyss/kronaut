@@ -7,6 +7,7 @@
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
+/** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -46,6 +47,11 @@
 /** @typedef {{}} Approval_Void_Post_DeletedInputs */
 /** @typedef {{}} Approval_Void_ScheduleInputs */
 /** @typedef {{}} Approval_WithdrawInputs */
+/** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_EngagementsInputs */
+/** @typedef {{ posts: NonNullable<unknown>, needed: NonNullable<unknown> }} Best_Times_MissingInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Best_Times_NoneInputs */
+/** @typedef {{}} Best_Times_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown>, ratio: NonNullable<unknown> }} Best_Times_ViewsInputs */
 /** @typedef {{}} Brand_FilterInputs */
 /** @typedef {{}} Brand_Filter_AllInputs */
 /** @typedef {{}} Brand_Filter_GoneInputs */
@@ -514,6 +520,8 @@ export const analytics_metric = /** @type {(inputs: Analytics_MetricInputs) => L
 	if (i?.metric === "reach") return /** @type {LocalizedString} */ (`Dosah`);
 	if (i?.metric === "saves") return /** @type {LocalizedString} */ (`Uložení`);
 	if (i?.metric === "link_clicks") return /** @type {LocalizedString} */ (`Kliknutí na odkaz`);
+	if (i?.metric === "watch_ms") return /** @type {LocalizedString} */ (`Doba sledování`);
+	if (i?.metric === "avg_watch_ms") return /** @type {LocalizedString} */ (`Průměrná doba sledování`);
 	return /** @type {LocalizedString} */ (`Metrika`)
 };
 
@@ -527,6 +535,10 @@ export const analytics_not_reported = /** @type {(inputs: Analytics_Not_Reported
 
 export const analytics_title = /** @type {(inputs: Analytics_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Statistiky`)
+};
+
+export const analytics_watch_late = /** @type {(inputs: Analytics_Watch_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů, takže v ní mohou chybět nejnovější zhlédnutí.`)
 };
 
 export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} */ () => {
@@ -691,6 +703,38 @@ export const approval_void_schedule = /** @type {(inputs: Approval_Void_Schedule
 
 export const approval_withdraw = /** @type {(inputs: Approval_WithdrawInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Stáhnout žádost`)
+};
+
+export const best_times_engagements = /** @type {(inputs: Best_Times_EngagementsInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} příspěvek, asi ${i?.ratio}násobek interakcí podobných příspěvků v jiných časech`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} příspěvky, asi ${i?.ratio}násobek interakcí podobných příspěvků v jiných časech`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} příspěvku, asi ${i?.ratio}násobek interakcí podobných příspěvků v jiných časech`);
+	return /** @type {LocalizedString} */ (`${i?.count} příspěvků, asi ${i?.ratio}násobek interakcí podobných příspěvků v jiných časech`)
+};
+
+export const best_times_missing = /** @type {(inputs: Best_Times_MissingInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Započítané příspěvky: ${i?.posts} z ${i?.needed} potřebných. Příspěvek se počítá 180 dní, jakmile má čísla za první týden.`)
+};
+
+export const best_times_none = /** @type {(inputs: Best_Times_NoneInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} změřený příspěvek a zatím žádný čas jasně nevyniká. Je na to potřeba asi tři měsíce příspěvků, často více než 100.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} změřené příspěvky a zatím žádný čas jasně nevyniká. Je na to potřeba asi tři měsíce příspěvků, často více než 100.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} změřeného příspěvku a zatím žádný čas jasně nevyniká. Je na to potřeba asi tři měsíce příspěvků, často více než 100.`);
+	return /** @type {LocalizedString} */ (`${i?.count} změřených příspěvků a zatím žádný čas jasně nevyniká. Je na to potřeba asi tři měsíce příspěvků, často více než 100.`)
+};
+
+export const best_times_title = /** @type {(inputs: Best_Times_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejlepší časy ke zveřejnění`)
+};
+
+export const best_times_views = /** @type {(inputs: Best_Times_ViewsInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} příspěvek, asi ${i?.ratio}násobek zobrazení podobných příspěvků v jiných časech`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} příspěvky, asi ${i?.ratio}násobek zobrazení podobných příspěvků v jiných časech`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} příspěvku, asi ${i?.ratio}násobek zobrazení podobných příspěvků v jiných časech`);
+	return /** @type {LocalizedString} */ (`${i?.count} příspěvků, asi ${i?.ratio}násobek zobrazení podobných příspěvků v jiných časech`)
 };
 
 export const brand_filter = /** @type {(inputs: Brand_FilterInputs) => LocalizedString} */ () => {

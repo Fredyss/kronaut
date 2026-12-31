@@ -28,7 +28,7 @@ async function as(role: string, userId: string, statement: string): Promise<unkn
 beforeAll(async () => {
   container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
   url = await createDatabaseIn(container, 'authenticator');
-  await recordThrough(url, 95);
+  await recordThrough(url, 97);
   await query(
     url,
     `insert into users (id, email, email_normalized, password_hash, totp_secret_ciphertext, totp_nonce,
