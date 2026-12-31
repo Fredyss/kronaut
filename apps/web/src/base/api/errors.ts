@@ -5,8 +5,10 @@ export interface ErrorDetail {
   readonly code: string;
 }
 
+// Also when another error wraps the refusal.
 export function isUnauthenticated(error: unknown): boolean {
-  return error instanceof ApiRequestError && error.status === 401;
+  if (error instanceof ApiRequestError) return error.status === 401;
+  return error instanceof Error && isUnauthenticated(error.cause);
 }
 
 export function errorCode(error: unknown): string {
