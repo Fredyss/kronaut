@@ -6,10 +6,15 @@ export function statusUnder(policy: EffectivePolicy): ApprovalStatus {
   return policy.mode === 'none' ? 'exempt' : 'missing';
 }
 
+interface ApprovedDestination {
+  readonly workspaceId: string;
+  readonly postId: string;
+  readonly destinationId: string;
+}
+
 export async function approvalStatus(
   trx: TenantDb,
-  workspaceId: string,
-  postId: string,
+  { workspaceId, postId, destinationId }: ApprovedDestination,
   approvalRequestId: string | null,
 ): Promise<ApprovalStatus> {
   if (approvalRequestId !== null) {
@@ -21,5 +26,5 @@ export async function approvalStatus(
       .executeTakeFirst();
     if (request?.state === 'approved') return 'approved';
   }
-  return statusUnder(await postPolicy(trx, workspaceId, postId));
+  return statusUnder(await postPolicy(trx, workspaceId, postId, destinationId));
 }

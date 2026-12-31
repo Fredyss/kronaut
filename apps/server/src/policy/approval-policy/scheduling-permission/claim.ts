@@ -65,9 +65,7 @@ async function checkAccess(trx: TenantDb, input: ClaimCoverInput): Promise<Acces
   const lost = standing === null ? POLICY_DENIED : VOIDED;
   if (bound === null) return lost;
   const approval =
-    standing === null
-      ? await approvalStatus(trx, workspaceId, postId, input.approvalRequestId)
-      : 'approved';
+    standing === null ? await approvalStatus(trx, input, input.approvalRequestId) : 'approved';
   const unit = {
     ...(account.brandId === null ? {} : { brandId: account.brandId }),
     ...(account.locationId === null ? {} : { locationId: account.locationId }),

@@ -48,6 +48,20 @@ GRANT SELECT, INSERT, UPDATE (state, reason, ends_as, try_id, try_at, told_at, s
 GRANT SELECT, INSERT, UPDATE (send_id, sent_at, state, reason, waits_for, doubt, tries, next_at, try_id, try_at, ends_as,
   told_at, settled_at) ON destination_covers TO kronaut_broker;
 
+-- A cover the app makes has ended already: it is of a video that was never found. Only the broker lets one wait.
+CREATE POLICY app_makes_ended ON destination_covers AS RESTRICTIVE FOR INSERT TO kronaut_app
+  WITH CHECK (state <> 'waiting');
+
+-- An ended cover stays as it is until the video is sent once more, which only the broker can record.
+CREATE FUNCTION trg_cover_stays_ended() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'the cover has ended' USING ERRCODE = 'KR001';
+END $$;
+
+CREATE TRIGGER trg_cover_stays_ended BEFORE UPDATE OF state ON destination_covers
+  FOR EACH ROW WHEN (OLD.state <> 'waiting' AND NEW.state <> OLD.state AND NEW.send_id IS NOT DISTINCT FROM OLD.send_id)
+  EXECUTE FUNCTION trg_cover_stays_ended();
+
 -- All that wait, not only the due ones: whoever scheduled the post may have lost the right to.
 CREATE FUNCTION sweep_open_covers(p_limit integer)
 RETURNS TABLE (workspace_id uuid, destination_id uuid)

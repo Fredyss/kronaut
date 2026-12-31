@@ -50,6 +50,7 @@ afterEach(async () => {
   covers.network.sent = 0;
   covers.network.calls.length = 0;
   await run(sql`delete from destination_covers`);
+  await run(sql`update instance_state set restored_at = null`);
   expect(left).toEqual([]);
 });
 
@@ -134,11 +135,23 @@ describe('a waiting cover', () => {
     expect(await coverOf(seeded)).toMatchObject({ state: 'waiting', tries: 0 });
   });
 
-  it('goes on when the rest of the post is canceled', async () => {
+  it('goes on when the rest of the post is canceled, under the rules of its own brand', async () => {
     const seeded = await live();
-    await updateDestination(seeded, sql`cancel_requested_at = now()`);
+    const strict = (mode: string) =>
+      sql`update approval_policies set mode = ${mode} where workspace_id = ${workspaceId} and brand_id is null`;
+    await run(sql`with b as (insert into brands (workspace_id, name, slug) values (${workspaceId}, 'Loose', 'loose') returning id),
+        p as (insert into approval_policies (workspace_id, brand_id, mode) select ${workspaceId}, id, 'none' from b)
+      update social_accounts set brand_id = (select id from b) where id = ${seeded.accountId}`);
+    await run(strict('required'));
+    await owner.withActor(CLI, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update post_destinations set state = 'canceled' where id = ${seeded.destinationId}`.execute(
+        trx,
+      );
+    });
     covers.network.script.push({ answered: SET });
     await covers.minute();
+    await run(strict('none'));
     expect(await coverOf(seeded)).toMatchObject({ state: 'set' });
   });
 
@@ -234,6 +247,31 @@ describe('a waiting cover', () => {
     await covers.minute();
     expect(await coverOf(seeded)).toMatchObject({ state: 'not_set', reason: 'file_changed' });
     expect(covers.network.sent).toBe(0);
+  });
+});
+
+describe('an ended cover', () => {
+  const asApp = (query: ReturnType<typeof sql>) =>
+    db.withTenant(workspaceId, SYSTEM, (trx) => query.execute(trx));
+
+  it("can't be made to wait again by the app", async () => {
+    const seeded = await live();
+    await stopByPerson(seeded);
+    const again = sql`update destination_covers set state = 'waiting', reason = null, settled_at = null
+      where destination_id = ${seeded.destinationId}`;
+    await expect(asApp(again)).rejects.toMatchObject({ code: 'KR001' });
+    expect(await coverOf(seeded)).toMatchObject({ state: 'stopped' });
+  });
+
+  it('is the only one the app can make', async () => {
+    const { seeded } = await videoWithCover();
+    const make = (state: string, reason: string | null) =>
+      asApp(sql`insert into destination_covers (workspace_id, destination_id, sent_at, state, reason, settled_at)
+        values (${workspaceId}, ${seeded.destinationId}, now(), ${state}, ${reason},
+                case when ${state} = 'waiting' then null else now() end)`);
+    await expect(make('waiting', null)).rejects.toMatchObject({ code: '42501' });
+    await make('not_set', 'video_unknown');
+    expect(await coverOf(seeded)).toMatchObject({ state: 'not_set' });
   });
 });
 
