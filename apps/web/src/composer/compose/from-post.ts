@@ -6,10 +6,8 @@ import type { Destination, Post } from '../../records/posts/queries.ts';
 import { choiceFor } from './content/choice.ts';
 import { type Content, type Contents, effective, type PickedImage } from './content/contents.ts';
 import {
-  type Assets,
   type ContentRefusal,
   contentProblem,
-  type Item,
   isKnown,
   type KnownAsset,
 } from './content/problem.ts';
@@ -33,8 +31,12 @@ export type FromPost =
   | { readonly ok: true; readonly form: OpenedForm }
   | { readonly ok: false; readonly reason: Refusal };
 
+type Item = Post['items'][number];
+type Media = Item['media'][number];
+type Assets = ReadonlyMap<string, MediaAsset>;
+
 function toImage(
-  { mediaId, altText }: Pick<Item['media'][number], 'mediaId' | 'altText'>,
+  { mediaId, altText }: Pick<Media, 'mediaId' | 'altText'>,
   asset: KnownAsset,
 ): PickedImage {
   return {
