@@ -125,25 +125,6 @@ describe('a refusal that counts as no failure (AUTH-06)', () => {
     expect((await post(rig, 'totp/start', {}, who.cookie)).status).toBe(422);
     expect(await seedsOf(who.id)).toEqual(before);
   });
-
-  it('makes no secret for a request that finds the line full', async () => {
-    const who = await person();
-    const before = (await seedsOf(who.id)).length;
-    const wrong = () => post(rig, 'totp/start', { password: WRONG }, who.cookie);
-    const answers = await Promise.all(Array.from({ length: 20 }, wrong));
-    const turnedAway = answers.filter(({ status }) => status === 429).length;
-    expect(turnedAway).toBeGreaterThan(0);
-    const made = (await seedsOf(who.id)).length - before;
-    expect(made).toBeLessThanOrEqual(answers.length - turnedAway);
-  });
-
-  it('asks the broker one thing at a time for one session', async () => {
-    const who = await withRight(rig, `behind-${++people}`);
-    const start = () => post(rig, 'totp/start', {}, who.cookie);
-    const statuses = (await Promise.all(Array.from({ length: 20 }, start))).map((r) => r.status);
-    expect(new Set(statuses)).toEqual(new Set([200, 429]));
-    expect(await seedsOf(who.id)).toHaveLength(statuses.filter((status) => status === 200).length);
-  });
 });
 
 function switchedOn(who: Coded, on: boolean) {

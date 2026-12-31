@@ -127,3 +127,16 @@ export async function accountBinding(
     .executeTakeFirst();
   return bindingOf(`${account.passwordHash ?? ''}|${event?.id ?? ''}|${await restoreMark(trx)}`);
 }
+
+// Without a lock, so only to turn away early what no longer holds.
+export async function readBinding(trx: TenantDb, userId: string): Promise<Buffer | null> {
+  const row = await trx
+    .selectFrom('users')
+    .select('password_hash')
+    .where('id', '=', userId)
+    .where('erased_at', 'is', null)
+    .executeTakeFirst();
+  return row === undefined
+    ? null
+    : accountBinding(trx, { userId, passwordHash: row.password_hash });
+}

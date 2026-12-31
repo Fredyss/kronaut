@@ -23,6 +23,7 @@ import {
   type CodeKind,
   type LockedAccount,
   lockAccount,
+  readBinding,
 } from './second-factor/account.ts';
 import { clearWrongCodes, codeWait, countWrongCode } from './second-factor/attempts.ts';
 import { CHALLENGE } from './second-factor/challenge.ts';
@@ -75,7 +76,7 @@ const loginCodeRoute = defineRoute({
   response: SignedIn,
   summary: 'Finish signing in with a code',
   description:
-    'Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; a recovery code still works.',
+    'Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; a recovery code still works. Codes of the app of one person are checked one after another; with 4 waiting, the next gets the same 429.',
   tags: ['auth'],
 });
 
@@ -200,6 +201,12 @@ function bindLoginCode(deps: AuthDeps) {
     const { userId, binding } = verified;
     const { method: kind, code } = body;
     const of = { userId, line: userId };
+    const holds = await deps.db.withActor({ kind: 'user', id: userId }, async (trx) => {
+      const now = await readBinding(trx, userId);
+      return now !== null && constantTimeEqual(now, binding);
+    });
+    // Judged again under the lock. A challenge that is over would otherwise take the person's place in the line.
+    if (!holds) throw codeRefusal({ kind: 'stale' });
     const typed: TypedCode =
       kind === 'totp' ? { kind, checked: await checkCode(deps, of, code) } : { kind, code };
     const result = await deps.db.withActor(

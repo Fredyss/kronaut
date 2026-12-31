@@ -108,7 +108,7 @@ export const authLogin = <ThrowOnError extends boolean = true>(options: Options<
 /**
  * Finish signing in with a code
  *
- * Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; a recovery code still works.
+ * Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; a recovery code still works. Codes of the app of one person are checked one after another; with 4 waiting, the next gets the same 429.
  */
 export const authLoginCode = <ThrowOnError extends boolean = true>(options: Options<AuthLoginCodeData, ThrowOnError>): RequestResult<AuthLoginCodeResponses, AuthLoginCodeErrors, ThrowOnError> => (options.client ?? client).post<AuthLoginCodeResponses, AuthLoginCodeErrors, ThrowOnError>({
     url: '/v1/auth/login/code',
@@ -383,7 +383,7 @@ export const authSignUp = <ThrowOnError extends boolean = true>(options: Options
 /**
  * Finish setting up an authenticator app
  *
- * Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. The first second factor of an account, and an app in place of the old one, answer ten new recovery codes, which no later call shows again, sign out every other session and give this one a new cookie. An app beside a passkey answers `null` and ends no session. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again. 503 `unavailable` while no code can be checked: the same setup can be sent again.
+ * Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. The first second factor of an account, and an app in place of the old one, answer ten new recovery codes, which no later call shows again, sign out every other session and give this one a new cookie. An app beside a passkey answers `null` and ends no session. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again. 503 `unavailable` while no code can be checked: the same setup can be sent again. Codes of one session are checked one after another; with 4 waiting, the next gets 429 with `Retry-After`.
  */
 export const authTotpConfirm = <ThrowOnError extends boolean = true>(options: Options<AuthTotpConfirmData, ThrowOnError>): RequestResult<AuthTotpConfirmResponses, AuthTotpConfirmErrors, ThrowOnError> => (options.client ?? client).post<AuthTotpConfirmResponses, AuthTotpConfirmErrors, ThrowOnError>({
     security: [{

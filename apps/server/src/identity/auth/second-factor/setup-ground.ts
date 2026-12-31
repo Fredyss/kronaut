@@ -13,6 +13,7 @@ import {
 import { actorOf, beforeLock, lockForSession, refuseProof } from '../reauth.ts';
 import type { AuthDeps } from '../routes.ts';
 import type { Factors, LockedAccount } from './account.ts';
+import { askInLine } from './checked-code.ts';
 import { proofError, type Refusal } from './proof-error.ts';
 import { setupRightUntil } from './state.ts';
 
@@ -59,8 +60,8 @@ interface Wanted<P> {
   readonly body: SentProof;
   // Throws when there is no room for another. Asked before the line of proofs, and again under the lock.
   readonly mayStart?: (factors: Factors) => void;
-  // What can't wait for the lock. When it throws, no proof is used up and nothing is counted. It runs in the line of
-  // proofs, so a request that is turned away there costs nothing.
+  // What can't wait for the lock. When it throws, no proof is used up and nothing is counted. One session
+  // prepares one thing at a time.
   readonly prepare: () => Promise<P>;
 }
 
@@ -79,9 +80,8 @@ export async function startOnGround<P, T>(
     await groundByRight(trx, arrived, factors, { session, proof: judged });
     return judged;
   });
-  const run = async () => {
-    const prepared = await prepare();
-    return await deps.db.withActor(
+  const judge = (prepared: P) =>
+    deps.db.withActor(
       actorOf(session),
       async (trx): Promise<{ readonly refusal: Refusal } | { readonly begun: T }> => {
         const account = await lockForSession(trx, deps, session);
@@ -94,8 +94,14 @@ export async function startOnGround<P, T>(
         return { begun: await begin(trx, ctx, { account, ground: right ?? 'proof', prepared }) };
       },
     );
-  };
-  const result = await (isGiven(proof) ? oneProofAtATime(session.userId, run) : run());
+  // The session waits in its own line while the broker works, and joins the line of the person's proofs only to be
+  // judged: a broker that hangs would otherwise keep the person's other sessions out, with nothing counted.
+  const result = await askInLine(session.sessionId, async () => {
+    const prepared = await prepare();
+    return isGiven(proof)
+      ? await oneProofAtATime(session.userId, () => judge(prepared))
+      : await judge(prepared);
+  });
   if ('refusal' in result) throw proofError(result.refusal);
   return result.begun;
 }

@@ -53,7 +53,7 @@ const confirmRoute = defineRoute({
   idempotency: false,
   summary: 'Finish setting up an authenticator app',
   description:
-    'Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. The first second factor of an account, and an app in place of the old one, answer ten new recovery codes, which no later call shows again, sign out every other session and give this one a new cookie. An app beside a passkey answers `null` and ends no session. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again. 503 `unavailable` while no code can be checked: the same setup can be sent again.',
+    'Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. The first second factor of an account, and an app in place of the old one, answer ten new recovery codes, which no later call shows again, sign out every other session and give this one a new cookie. An app beside a passkey answers `null` and ends no session. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again. 503 `unavailable` while no code can be checked: the same setup can be sent again. Codes of one session are checked one after another; with 4 waiting, the next gets 429 with `Retry-After`.',
   tags: ['auth'],
 });
 
@@ -103,8 +103,7 @@ function bindStart(deps: AuthDeps) {
   return bindRoute(startRoute, async ({ body }, arrived) => {
     const session = requireSession(arrived);
     const { userId, sessionId } = session;
-    const prepare = () =>
-      askInLine(sessionId, () => askBroker(deps.broker, 'totp.start', { userId }));
+    const prepare = () => askBroker(deps.broker, 'totp.start', { userId });
     const started = await startOnGround(
       deps,
       arrived,
