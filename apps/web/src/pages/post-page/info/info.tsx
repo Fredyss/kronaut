@@ -55,7 +55,7 @@ function askedSlot(post: Post, request: ApprovalRequest | undefined) {
 
 function Head({ workspaceId, post, role }: Pick<InfoProps, 'workspaceId' | 'post' | 'role'>) {
   const request = useApproval(workspaceId, post)?.request;
-  const settled = isSettled(post);
+  const editable = editableBy(role, post);
   return (
     <div className="flex flex-col items-start gap-4">
       {post.approval?.state === 'open' ? null : (
@@ -63,13 +63,13 @@ function Head({ workspaceId, post, role }: Pick<InfoProps, 'workspaceId' | 'post
           {summaryLabel(post.publishSummary)}
         </span>
       )}
-      <When post={post} settled={settled} slot={askedSlot(post, request)} />
-      {editableBy(role, post) || canceledLive(post) ? (
+      <When post={post} settled={isSettled(post)} slot={askedSlot(post, request)} />
+      {editable || canceledLive(post) ? (
         <Suspense fallback={null}>
           <PostEdit workspaceId={workspaceId} post={post} />
         </Suspense>
       ) : null}
-      {settled ? <PublishedActions workspaceId={workspaceId} post={post} role={role} /> : null}
+      {editable ? null : <PublishedActions workspaceId={workspaceId} post={post} role={role} />}
     </div>
   );
 }

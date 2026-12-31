@@ -198,6 +198,7 @@
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_PartInputs */
 /** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
@@ -1168,11 +1169,11 @@ export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => Loc
 };
 
 export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.`)
+	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. If you still have the file, add it to any draft and save the draft. The video then comes back to this post too.`)
 };
 
 export const evergreen_media_damaged = /** @type {(inputs: Evergreen_Media_DamagedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The stored file of an image or video in this post is damaged or missing. Duplicate the post and add the image or video again in the copy. If it's the same file, it comes back here too.`)
+	return /** @type {LocalizedString} */ (`The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too.`)
 };
 
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
@@ -1310,8 +1311,12 @@ export const issue_media_damaged = /** @type {(inputs: Issue_Media_DamagedInputs
 	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. Add the image or video again to publish this post.`)
 };
 
+export const issue_media_damaged_part = /** @type {(inputs: Issue_Media_Damaged_PartInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too, and the post can be sent again in Needs action. Parts that are already live aren't sent again.`)
+};
+
 export const issue_media_damaged_sent = /** @type {(inputs: Issue_Media_Damaged_SentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. Duplicate this post and add the image or video again in the copy. If it's the same file, it comes back here too, and you can send this post again in Needs action. If it's another file, publish the copy instead.`)
+	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post and add the image or video again in the copy. If it's the same file, it comes back to this post too, and the post can be sent again in Needs action. If it's another file, use the copy instead, but only on channels where this post isn't live.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {

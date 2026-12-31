@@ -200,6 +200,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_PartInputs */
 /** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
@@ -2972,7 +2973,7 @@ export const evergreen_label = /** @type {((inputs?: Evergreen_LabelInputs, opti
 /**
 * | output |
 * | --- |
-* | "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too." |
+* | "The video of this post was deleted after publishing. If you still have the file, add it to any draft and save the draft. The video then comes back to this po..." |
 *
 * @param {Evergreen_Media_ClearedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -2987,7 +2988,7 @@ export const evergreen_media_cleared = /** @type {((inputs?: Evergreen_Media_Cle
 /**
 * | output |
 * | --- |
-* | "The stored file of an image or video in this post is damaged or missing. Duplicate the post and add the image or video again in the copy. If it's the same fi..." |
+* | "The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then co..." |
 *
 * @param {Evergreen_Media_DamagedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -3499,7 +3500,22 @@ export const issue_media_damaged = /** @type {((inputs?: Issue_Media_DamagedInpu
 /**
 * | output |
 * | --- |
-* | "The stored file of an image or video is damaged or missing. Duplicate this post and add the image or video again in the copy. If it's the same file, it comes..." |
+* | "The stored file of an image or video is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to t..." |
+*
+* @param {Issue_Media_Damaged_PartInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_damaged_part = /** @type {((inputs?: Issue_Media_Damaged_PartInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_Damaged_PartInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_damaged_part(inputs)
+	if (locale === "cs") return __cs.issue_media_damaged_part(inputs)
+	return __en.issue_media_damaged_part(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post and add the image or video again in the copy. If it's t..." |
 *
 * @param {Issue_Media_Damaged_SentInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -33,8 +33,14 @@ it('marks again under a new key after a lost mark and an unmark', async () => {
 });
 
 it.each([
-  ['media_cleared', /^The video of this post was deleted after publishing\./],
-  ['media_damaged', /^The stored file of an image or video in this post is damaged or missing\./],
+  [
+    'media_cleared',
+    /^The video of this post was deleted .* add it to any draft .* comes back to this post too\.$/,
+  ],
+  [
+    'media_damaged',
+    /damaged or missing\. .* add it to any draft .* comes back to this post too\.$/,
+  ],
 ])('says what to do when the post is refused with %s', async (code, words) => {
   const details = [{ path: 'destinations.0.items.0.media.0', code }];
   const error = { code: 'preflight_failed', message: '', details };

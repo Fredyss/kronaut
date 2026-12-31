@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { BOUND } from '../queue/testing.tsx';
@@ -61,21 +61,75 @@ describe('a post whose main post is live', () => {
   });
 });
 
+const FACT = 'The stored file of an image or video is damaged or missing.';
+const COPY =
+  /missing\. Choose Duplicate on the page of this post .* If it's another file, use the copy/;
+const ANY_DRAFT =
+  /missing\. If you still have the file, add it to any draft .* aren't sent again\.$/;
+const LIVE = { publishedAt: '2026-10-24T08:00:05.000Z' };
+const FAILED = { state: 'failed', stateReason: 'media_damaged', lastErrorCode: 'media_damaged' };
+const PART = { ...FAILED, ...LIVE, stateReason: 'thread_incomplete' };
+const CANCELED = { ...FAILED, state: 'canceled', stateReason: 'user_canceled' };
+const PUBLISHED = { state: 'published', ...LIVE };
+
+function mountFailed(role: string, destinations: readonly object[]) {
+  const me = {
+    user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
+    workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: false }],
+  };
+  return openPage('/posts/post_1', () => ({
+    '/v1/me': me,
+    [`${WS}/posts`]: { items: [], truncated: false },
+    [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
+      publishSummary: 'failed',
+      approval: null,
+      destinations: destinations.map((extra, index) =>
+        destinationOf(`dest_${index}`, 'bluesky', extra),
+      ),
+    }),
+  }));
+}
+
 describe('a channel that failed on its file', () => {
-  it('names the way through a copy, because the post itself has no Edit', async () => {
-    const extra = { state: 'failed', lastErrorCode: 'media_damaged' };
-    openPage('/posts/post_1', () => ({
-      [`${WS}/posts`]: { items: [], truncated: false },
-      [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
-        publishSummary: 'failed',
-        approval: null,
-        destinations: [destinationOf('dest_1', 'bluesky', extra)],
-      }),
-    }));
-    expect((await screen.findByText(/^The stored file of an image or video/)).textContent).toMatch(
-      /Duplicate this post and add the image or video again in the copy\..*send this post again in Needs action\./,
+  it.each([
+    ['nothing is live', 'owner', [FAILED], COPY, ['Duplicate']],
+    ['nothing is live', 'contributor', [FAILED], COPY, ['Duplicate']],
+    ['nothing is live', 'viewer', [FAILED], FACT, []],
+    ['its main post is live', 'editor', [PART], ANY_DRAFT, ['Duplicate', 'Delete']],
+    ['its main post is live', 'viewer', [PART], FACT, []],
+    ['another channel is live', 'editor', [PUBLISHED, FAILED], COPY, ['Duplicate', 'Delete']],
+    ['it was canceled', 'editor', [CANCELED], /Add the image or video again to publish/, ['Edit']],
+    ['it was canceled', 'viewer', [CANCELED], FACT, []],
+    ['its rest was canceled', 'editor', [{ ...CANCELED, ...LIVE }], FACT, ['Duplicate', 'Delete']],
+    [
+      'it was canceled beside a live one',
+      'admin',
+      [PUBLISHED, CANCELED],
+      FACT,
+      ['Duplicate', 'Delete'],
+    ],
+  ])('names a way out that the page has when %s, for the role %s', async (...row) => {
+    const [, role, destinations, text, buttons] = row;
+    mountFailed(role, destinations);
+    expect((await screen.findByText(new RegExp(`^${FACT}`))).textContent).toMatch(text);
+    if (text === FACT) expect(screen.getByText(FACT)).toBeDefined();
+    for (const name of buttons) {
+      expect(await screen.findByRole(name === 'Edit' ? 'link' : 'button', { name })).toBeDefined();
+    }
+    const shown = ['Edit', 'Duplicate', 'Delete'].filter(
+      (name) =>
+        screen.queryByRole('button', { name }) !== null ||
+        screen.queryByRole('link', { name }) !== null,
     );
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(shown).toEqual(buttons);
+  });
+
+  it('opens the copy with the button', async () => {
+    const { writes } = mountFailed('contributor', [FAILED]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Duplicate' }));
+    await waitFor(() =>
+      expect(writes().map(({ path }) => path)).toEqual([`${WS}/posts/post_1/duplicate`]),
+    );
   });
 });
 

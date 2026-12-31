@@ -198,6 +198,7 @@
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_PartInputs */
 /** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
@@ -1176,11 +1177,11 @@ export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => Loc
 };
 
 export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Video tohto príspevku bolo po uverejnení vymazané. Duplikujte príspevok a do kópie pridajte video znova. Ak je to ten istý súbor, vráti sa aj sem.`)
+	return /** @type {LocalizedString} */ (`Video tohto príspevku bolo po uverejnení vymazané. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Video sa tak vráti aj do tohto príspevku.`)
 };
 
 export const evergreen_media_damaged = /** @type {(inputs: Evergreen_Media_DamagedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa v tomto príspevku je poškodený alebo chýba. Duplikujte príspevok a do kópie pridajte obrázok alebo video znova. Ak je to ten istý súbor, vráti sa aj sem.`)
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa v tomto príspevku je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku.`)
 };
 
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
@@ -1320,8 +1321,12 @@ export const issue_media_damaged = /** @type {(inputs: Issue_Media_DamagedInputs
 	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak chcete príspevok uverejniť, pridajte obrázok alebo video znova.`)
 };
 
+export const issue_media_damaged_part = /** @type {(inputs: Issue_Media_Damaged_PartInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Časti, ktoré sú už uverejnené, sa znova neodošlú.`)
+};
+
 export const issue_media_damaged_sent = /** @type {(inputs: Issue_Media_Damaged_SentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Duplikujte tento príspevok a do kópie pridajte obrázok alebo video znova. Ak je to ten istý súbor, vráti sa aj sem a tento príspevok môžete v časti Na riešenie odoslať znova. Ak je to iný súbor, uverejnite namiesto neho kópiu.`)
+	return /** @type {LocalizedString} */ (`Uložený súbor obrázka alebo videa je poškodený alebo chýba. Na stránke tohto príspevku vyberte Duplikovať a do kópie pridajte obrázok alebo video znova. Ak je to ten istý súbor, vráti sa aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Ak je to iný súbor, použite namiesto tohto príspevku kópiu, ale len na kanáloch, na ktorých tento príspevok nie je uverejnený.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {

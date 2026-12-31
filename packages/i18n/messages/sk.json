@@ -222,7 +222,8 @@
   "issue_not_ready": "Obrázok sa ešte spracúva. Skúste to o chvíľu.",
   "issue_media_cleared": "Video bolo po uverejnení vymazané. Ak chcete príspevok uverejniť, pridajte ho znova.",
   "issue_media_damaged": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak chcete príspevok uverejniť, pridajte obrázok alebo video znova.",
-  "issue_media_damaged_sent": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Duplikujte tento príspevok a do kópie pridajte obrázok alebo video znova. Ak je to ten istý súbor, vráti sa aj sem a tento príspevok môžete v časti Na riešenie odoslať znova. Ak je to iný súbor, uverejnite namiesto neho kópiu.",
+  "issue_media_damaged_sent": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Na stránke tohto príspevku vyberte Duplikovať a do kópie pridajte obrázok alebo video znova. Ak je to ten istý súbor, vráti sa aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Ak je to iný súbor, použite namiesto tohto príspevku kópiu, ale len na kanáloch, na ktorých tento príspevok nie je uverejnený.",
+  "issue_media_damaged_part": "Uložený súbor obrázka alebo videa je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku, ktorý sa potom dá v sekcii Na riešenie odoslať znova. Časti, ktoré sú už uverejnené, sa znova neodošlú.",
   "issue_unknown_post_type": "Tento typ príspevku sieť nepozná.",
   "issue_too_large": "Príspevok je príliš veľký.",
   "issue_generic": "Niečo sa pokazilo. Viac prezradia technické podrobnosti.",
@@ -500,8 +501,8 @@
       }
     }
   ],
-  "evergreen_media_cleared": "Video tohto príspevku bolo po uverejnení vymazané. Duplikujte príspevok a do kópie pridajte video znova. Ak je to ten istý súbor, vráti sa aj sem.",
-  "evergreen_media_damaged": "Uložený súbor obrázka alebo videa v tomto príspevku je poškodený alebo chýba. Duplikujte príspevok a do kópie pridajte obrázok alebo video znova. Ak je to ten istý súbor, vráti sa aj sem.",
+  "evergreen_media_cleared": "Video tohto príspevku bolo po uverejnení vymazané. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Video sa tak vráti aj do tohto príspevku.",
+  "evergreen_media_damaged": "Uložený súbor obrázka alebo videa v tomto príspevku je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku.",
   "evergreen_copies": "Posledné kópie",
   "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Štatistiky",
