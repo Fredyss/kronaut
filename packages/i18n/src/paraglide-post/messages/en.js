@@ -63,6 +63,11 @@
 /** @typedef {{}} Decided_WaitsInputs */
 /** @typedef {{}} Decision_LabelInputs */
 /** @typedef {{}} Decision_RefreshingInputs */
+/** @typedef {{}} Evergreen_CopiesInputs */
+/** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
+/** @typedef {{}} Evergreen_LabelInputs */
+/** @typedef {{}} Evergreen_Media_ClearedInputs */
+/** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Fact_AudienceInputs */
 /** @typedef {{}} Fact_BoardInputs */
 /** @typedef {{}} Fact_Channel_DefaultInputs */
@@ -119,6 +124,11 @@
 /** @typedef {{}} Rest_Cancel_KeepInputs */
 /** @typedef {{}} Rest_Cancel_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Rest_NextInputs */
+/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
+/** @typedef {{}} Series_ResumeInputs */
+/** @typedef {{ state: NonNullable<unknown> }} Series_StateInputs */
+/** @typedef {{}} Series_StopInputs */
+/** @typedef {{}} Series_Stop_BodyInputs */
 /** @typedef {{ count: NonNullable<unknown>, value: NonNullable<unknown> }} Short_Link_ClicksInputs */
 /** @typedef {{}} Short_Link_Clicks_UnreadInputs */
 /** @typedef {{}} Video_PauseInputs */
@@ -387,6 +397,27 @@ export const decision_refreshing = /** @type {(inputs: Decision_RefreshingInputs
 	return /** @type {LocalizedString} */ (`This post has changed. Loading its latest version…`)
 };
 
+export const evergreen_copies = /** @type {(inputs: Evergreen_CopiesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Recent copies`)
+};
+
+export const evergreen_copy = /** @type {(inputs: Evergreen_CopyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}, ${i?.when}`)
+};
+
+export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Evergreen`)
+};
+
+export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.`)
+};
+
+export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
+	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Removed: its owner can no longer schedule posts.`);
+	return /** @type {LocalizedString} */ (`Removed: a copy couldn't be created.`)
+};
+
 export const fact_audience = /** @type {(inputs: Fact_AudienceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Audience`)
 };
@@ -619,6 +650,29 @@ export const rest_cancel_title = /** @type {(inputs: Rest_Cancel_TitleInputs) =>
 
 export const rest_next = /** @type {(inputs: Rest_NextInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Next part ${i?.when}`)
+};
+
+export const series_next = /** @type {(inputs: Series_NextInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Next: ${i?.when} (${i?.tz})`)
+};
+
+export const series_resume = /** @type {(inputs: Series_ResumeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Resume series`)
+};
+
+export const series_state = /** @type {(inputs: Series_StateInputs) => LocalizedString} */ (i) => {
+	if (i?.state === "paused") return /** @type {LocalizedString} */ (`Paused: its owner can no longer schedule posts.`);
+	if (i?.state === "ended") return /** @type {LocalizedString} */ (`The series has ended.`);
+	if (i?.state === "failed") return /** @type {LocalizedString} */ (`Paused: a post couldn't be scheduled.`);
+	return /** @type {LocalizedString} */ (`The series was stopped.`)
+};
+
+export const series_stop = /** @type {(inputs: Series_StopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stop series`)
+};
+
+export const series_stop_body = /** @type {(inputs: Series_Stop_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stop this series? Posts already created stay as they are.`)
 };
 
 export const short_link_clicks = /** @type {(inputs: Short_Link_ClicksInputs) => LocalizedString} */ (i) => {

@@ -175,5 +175,35 @@
         "kind=*": "Odkaz se nezkrátil."
       }
     }
-  ]
+  ],
+  "series_next": "Další: {when} ({tz})",
+  "series_stop": "Zastavit sérii",
+  "series_stop_body": "Zastavit tuto sérii? Již vytvořené příspěvky zůstanou, jak jsou.",
+  "series_resume": "Obnovit sérii",
+  "series_state": [
+    {
+      "declarations": ["input state"],
+      "selectors": ["state"],
+      "match": {
+        "state=paused": "Pozastaveno: vlastník série už nemůže plánovat.",
+        "state=ended": "Série skončila.",
+        "state=failed": "Pozastaveno: příspěvek se nepodařilo naplánovat.",
+        "state=*": "Série byla zastavena."
+      }
+    }
+  ],
+  "evergreen_label": "Nadčasový příspěvek",
+  "evergreen_reason": [
+    {
+      "declarations": ["input reason"],
+      "selectors": ["reason"],
+      "match": {
+        "reason=owner_lost": "Vyřazen: jeho vlastník už nemůže plánovat příspěvky.",
+        "reason=*": "Vyřazen: kopii se nepodařilo vytvořit."
+      }
+    }
+  ],
+  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.",
+  "evergreen_copies": "Poslední kopie",
+  "evergreen_copy": "{channel}, {when}"
 }
