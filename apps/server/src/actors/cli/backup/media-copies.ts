@@ -133,6 +133,10 @@ export async function copyMedia(
   }
 }
 
+export async function hasCopy(backupDir: string, name: string): Promise<boolean> {
+  return (await lstat(copyPath(backupDir, name)).catch(() => null)) !== null;
+}
+
 export async function isIntact(
   backupDir: string,
   copy: MediaCopy,

@@ -80,10 +80,11 @@ function olderThanMaxAge(at: Temporal.Instant, now: Temporal.Instant): boolean {
   return Temporal.Instant.compare(at.add(MAX_AGE), now) < 0;
 }
 
-function isStalePartial(name: string, now: Temporal.Instant): boolean {
-  if (!name.endsWith(PARTIAL_SUFFIX)) return false;
-  const at = parseArchiveName(name.slice(0, -PARTIAL_SUFFIX.length));
-  return at !== null && olderThanMaxAge(at, now);
+export function isPartialArchive(name: string): boolean {
+  return (
+    name.endsWith(PARTIAL_SUFFIX) &&
+    parseArchiveName(name.slice(0, -PARTIAL_SUFFIX.length)) !== null
+  );
 }
 
 function utcDay(at: Temporal.Instant): string {
@@ -121,7 +122,7 @@ function pickWeekly(archives: readonly Archive[], kept: Set<string>): void {
   }
 }
 
-export function planRotation(names: readonly string[], now: Temporal.Instant): RotationPlan {
+export function planRotation(names: readonly string[]): RotationPlan {
   const archives = archivesNewestFirst(names);
   const kept = new Set<string>();
   pickDaily(archives, kept);
@@ -131,7 +132,6 @@ export function planRotation(names: readonly string[], now: Temporal.Instant): R
     remove: [
       ...archives.filter((archive) => !kept.has(archive.name)).map((archive) => archive.name),
       ...listsWithout(names, kept),
-      ...names.filter((name) => isStalePartial(name, now)),
     ],
   };
 }

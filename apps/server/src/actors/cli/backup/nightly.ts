@@ -17,6 +17,7 @@ import { LISTED_FORMAT, type Manifest, type MediaCounts } from './manifest.ts';
 import {
   type CopyTarget,
   copyMedia,
+  hasCopy,
   hashMedia,
   isIntact,
   type Staging,
@@ -64,6 +65,8 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
   if (sealed === null) return null;
   if (last !== undefined && sealed.name === last.name) {
     run.logger.warn({ key }, 'a media copy was damaged or missing and has been made anew');
+  } else if (last !== undefined && (await hasCopy(run.backupDir, sealed.name))) {
+    run.logger.info({ key }, 'a stored media file has the bytes of an older backup again');
   } else if (last !== undefined) {
     run.logger.error(
       { key },

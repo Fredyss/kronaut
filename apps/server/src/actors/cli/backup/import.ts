@@ -8,6 +8,7 @@ import type { Logger } from 'pino';
 import type { DeletionLog } from '../../../infrastructure/deletion-log/log.ts';
 import { type CliText, CommandError } from '../errors.ts';
 import { ArchiveError } from './archive.ts';
+import { takeBackupLock } from './lock.ts';
 import { FULL_FORMAT, MANIFEST_MAX_BYTES, type Manifest, parseManifest } from './manifest.ts';
 import { type CopySource, openCopy, opens } from './media-copies.ts';
 import { type MediaCopy, type MediaList, parseMediaList } from './media-list.ts';
@@ -180,7 +181,7 @@ async function restoreArchive(
   return { epoch, broken };
 }
 
-export async function importArchive(
+async function importLocked(
   deps: ImportDeps,
   file: string,
   identityFile: string,
@@ -208,5 +209,20 @@ export async function importArchive(
     return { epoch, manifest, skippedMedia };
   } finally {
     await archive.close();
+  }
+}
+
+// A backup run beside it could rotate this archive out and remove its copies before they are restored.
+export async function importArchive(
+  deps: ImportDeps,
+  file: string,
+  identityFile: string,
+): Promise<ImportResult> {
+  const lock = await takeBackupLock(deps.migrationUrl);
+  if (lock === null) throw new CommandError((m) => m.backup_running({}));
+  try {
+    return await importLocked(deps, file, identityFile);
+  } finally {
+    await lock.release();
   }
 }

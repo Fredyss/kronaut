@@ -221,7 +221,7 @@ export const backup_no_room = /** @type {(inputs: Backup_No_RoomInputs) => Local
 };
 
 export const backup_running = /** @type {(inputs: Backup_RunningInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`another backup is still running; try again when it is done`)
+	return /** @type {LocalizedString} */ (`another backup or an import is still running; try again when it is done`)
 };
 
 export const backup_time_invalid = /** @type {(inputs: Backup_Time_InvalidInputs) => LocalizedString} */ () => {

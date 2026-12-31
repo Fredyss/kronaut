@@ -81,7 +81,7 @@
   "expected_one_archive": "expected one archive file",
   "backup_mode": "expected `backup run` or `backup schedule`",
   "backup_time_invalid": "KRONAUT_BACKUP_TIME must be HH:MM (24-hour)",
-  "backup_running": "another backup is still running; try again when it is done",
+  "backup_running": "another backup or an import is still running; try again when it is done",
   "backup_no_room": "not enough free disk space for this backup: it needs {needed} with the reserve, and {free} are free. Nothing was changed; free some space, or move old archives elsewhere, and run it again",
   "backup_lock_lost": "the connection to the database was lost during the backup, so another one may have started; run it again",
   "import_done": "restore epoch {epoch}; publishing is paused in restore quarantine",

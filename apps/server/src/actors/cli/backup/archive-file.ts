@@ -56,6 +56,9 @@ function entryAdder(pack: Pack, mtime: Date): AddEntry {
       );
     });
     if (sink === undefined) throw new Error('tar entry was not created');
+    // Destroying the pack makes both emit an error, which would end the process; the caller gets the real one.
+    sink.on('error', () => undefined);
+    done.catch(() => undefined);
     for await (const chunk of source) {
       if (!sink.write(chunk)) await once(sink, 'drain');
     }
@@ -71,6 +74,7 @@ export async function writeSealedTar<T>(
   fill: (add: AddEntry) => Promise<T>,
 ): Promise<T> {
   const pack = tar.pack();
+  pack.on('error', () => undefined);
   const written = sealInto(handle, encrypter, pack as AsyncIterable<Uint8Array>);
   const produced = (async () => {
     const result = await fill(entryAdder(pack, mtime));

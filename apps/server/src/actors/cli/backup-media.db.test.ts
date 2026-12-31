@@ -9,6 +9,7 @@ import {
   rm,
   stat,
   truncate,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -248,8 +249,38 @@ describe('backups that keep each media file once', () => {
   it('clears what a killed run left behind', async () => {
     const left = join(dir, 'media-copies', '.new-killed');
     await mkdir(left, { recursive: true });
+    const dead = join(dir, `${archiveName(at(-1))}.partial`);
+    const fresh = join(dir, `${archiveName(at(-2))}.partial`);
+    await writeFile(dead, 'x');
+    await writeFile(fresh, 'x');
+    const hourAgo = at(0).subtract({ minutes: 61 }).epochMilliseconds / 1000;
+    await utimes(dead, hourAgo, hourAgo);
+    const justNow = at(0).subtract({ minutes: 5 }).epochMilliseconds / 1000;
+    await utimes(fresh, justNow, justNow);
     await backUp(0);
     expect(await exists(left)).toBe(false);
+    expect(await exists(dead)).toBe(false);
+    expect(await exists(fresh)).toBe(true);
+  });
+
+  it('keeps backups out while an import still needs the copies', async () => {
+    await live().putUnchecked(KEPT, randomBytes(100));
+    const archive = await backUp(0);
+    let url = '';
+    let backup: Promise<unknown> | undefined;
+    const beside: typeof pg = {
+      ...pg,
+      restore: async (...args) => {
+        await pg.restore(...args);
+        backup = runBackup({ ...depsAt(40), migrationUrl: url }, dir);
+        await backup.catch(() => undefined);
+      },
+    };
+    const { deps, result } = await restore(archive, { pg: beside });
+    url = deps.migrationUrl;
+    await result;
+    await expect(backup).rejects.toThrow('an import is still running');
+    expect((await restoredFiles(deps.mediaDir)).size).toBe(1);
   });
 
   it('copies the deletion log also when the database is away', async () => {
@@ -325,7 +356,7 @@ describe('backups that keep each media file once', () => {
   it('runs one backup at a time and leaves nothing behind when it is refused', async () => {
     const lock = await takeSessionLock(test.ownerUrl, 'kronaut_backup');
     onTestFinished(() => lock?.release());
-    await expect(backUp(0)).rejects.toThrow('another backup is still running');
+    await expect(backUp(0)).rejects.toThrow('another backup or an import is still running');
     expect(await readdir(dir)).toEqual([]);
     await lock?.release();
     await backUp(0);

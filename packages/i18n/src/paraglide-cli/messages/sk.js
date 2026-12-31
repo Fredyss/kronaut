@@ -221,7 +221,7 @@ export const backup_no_room = /** @type {(inputs: Backup_No_RoomInputs) => Local
 };
 
 export const backup_running = /** @type {(inputs: Backup_RunningInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`iná záloha ešte beží; skúste to znova, keď sa skončí`)
+	return /** @type {LocalizedString} */ (`ešte beží iná záloha alebo import; skúste to znova, keď sa skončí`)
 };
 
 export const backup_time_invalid = /** @type {(inputs: Backup_Time_InvalidInputs) => LocalizedString} */ () => {

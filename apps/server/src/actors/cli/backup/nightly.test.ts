@@ -136,6 +136,11 @@ describe('media copies', () => {
     expect(await content(only(first.copies))).toEqual(old);
     expect(await content(only(second.copies))).toEqual(changed);
     expect(logs.map((log) => log.level)).toEqual([50]);
+
+    await store(KEY, old);
+    const third = await night(2, second.copies);
+    expect(only(third.copies).name).toBe(only(first.copies).name);
+    expect(logs.map((log) => log.level)).toEqual([50, 30]);
   });
 
   it('replaces a copy that is gone or has another size at once, for the older backups too', async () => {

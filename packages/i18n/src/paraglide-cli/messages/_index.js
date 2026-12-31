@@ -434,7 +434,7 @@ export const backup_no_room = /** @type {((inputs: Backup_No_RoomInputs, options
 /**
 * | output |
 * | --- |
-* | "another backup is still running; try again when it is done" |
+* | "another backup or an import is still running; try again when it is done" |
 *
 * @param {Backup_RunningInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

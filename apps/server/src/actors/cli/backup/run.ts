@@ -1,6 +1,6 @@
 import { readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
-import { type SessionLock, takeSessionLock } from '@kronaut/db';
+import type { SessionLock } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { copyNewLines } from '../../../infrastructure/deletion-log/copy.ts';
@@ -9,10 +9,11 @@ import { CommandError } from '../errors.ts';
 import { isErrno } from './archive-file.ts';
 import { type FreeBytes, freeBytes } from './disk-room.ts';
 import type { ExportDeps } from './export.ts';
+import { takeBackupLock } from './lock.ts';
 import { clearUnfinishedCopies, removeCopiesExcept } from './media-copies.ts';
 import { type MediaList, readMediaList } from './media-list.ts';
 import { writeListedArchive } from './nightly.ts';
-import { listNameOf, planRotation } from './rotation.ts';
+import { isPartialArchive, listNameOf, planRotation } from './rotation.ts';
 import { type BackupStatus, describeError } from './schedule.ts';
 
 const STATUS_FILE = 'last-backup.json';
@@ -96,7 +97,7 @@ async function readList(deps: ExportDeps, path: string): Promise<MediaList | nul
 async function newestList(deps: ExportDeps, dir: string): Promise<MediaList | null> {
   const names = await listBackupNames(dir);
   const present = new Set(names);
-  for (const archive of planRotation(names, deps.now).keep) {
+  for (const archive of planRotation(names).keep) {
     const name = listNameOf(archive);
     if (!present.has(name)) continue;
     const list = await readList(deps, join(dir, name));
@@ -120,8 +121,19 @@ async function neededCopies(
   return needed;
 }
 
+// Whoever holds the lock knows that no backup is writing, but an export may be, and that one keeps its file fresh.
+async function removeDeadPartials(dir: string, now: Temporal.Instant): Promise<void> {
+  for (const name of await listBackupNames(dir)) {
+    if (!isPartialArchive(name)) continue;
+    const found = await stat(join(dir, name)).catch(() => null);
+    if (found !== null && now.epochMilliseconds - found.mtimeMs >= WORK_DIR_MAX_AGE_MS) {
+      await rm(join(dir, name), { force: true });
+    }
+  }
+}
+
 async function rotate(deps: ExportDeps, dir: string, requireLock: Held): Promise<void> {
-  const { keep, remove } = planRotation(await listBackupNames(dir), deps.now);
+  const { keep, remove } = planRotation(await listBackupNames(dir));
   await requireLock();
   for (const name of remove) await rm(join(dir, name), { force: true });
   if (remove.length > 0) deps.logger.info({ removed: remove }, 'old backups removed');
@@ -147,6 +159,7 @@ async function copyDeletionLog({ deletionLog, logger }: BackupDeps, dir: string)
 
 async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise<string> {
   await clearUnfinishedCopies(dir);
+  await removeDeadPartials(dir, deps.now);
   const { path } = await writeListedArchive(deps, {
     backupDir: dir,
     last: await newestList(deps, dir),
@@ -170,7 +183,7 @@ async function workWithoutDatabase(deps: BackupDeps, dir: string): Promise<void>
 async function lockOut(deps: BackupDeps, dir: string): Promise<SessionLock> {
   let lock: SessionLock | null;
   try {
-    lock = await takeSessionLock(deps.migrationUrl, 'kronaut_backup');
+    lock = await takeBackupLock(deps.migrationUrl);
   } catch (err) {
     await workWithoutDatabase(deps, dir);
     throw err;
