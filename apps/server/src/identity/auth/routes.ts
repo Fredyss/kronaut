@@ -1,9 +1,9 @@
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId, SELF_ACTION } from '@kronaut/core';
-import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import type { Mailer } from '@kronaut/egress/smtp';
 import * as z from 'zod';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import { DEFAULT_SOURCE_URL } from '../../base/config/config.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
@@ -94,7 +94,7 @@ export interface AuthDeps
     HttpDeps,
     'db' | 'keys' | 'clock' | 'instanceAdmins' | 'sourceUrl' | 'publicBaseUrl' | 'accessSignUp'
   > {
-  readonly keyring: Keyring;
+  readonly broker: BrokerClient;
   readonly mailer: Mailer | null;
 }
 

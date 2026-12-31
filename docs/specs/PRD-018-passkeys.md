@@ -209,7 +209,7 @@ Slice 1 adds one migration, with the number the queue gives it.
 - **`user_passkeys`:** `id`, `user_id → users ON DELETE CASCADE`, `credential_id bytea` (unique over the instance, at most 1023 bytes), `public_key bytea`, `algorithm integer`, `rp_id text`, `name text` (1 to 60 characters), `sign_count bigint`, `synced boolean` (may sync at all, fixed), `backed_up boolean`, `transports text[]`, `created_at`, `last_used_at`. Row security `self_only`. The app gets `SELECT`, `INSERT`, `DELETE` and `UPDATE (name, sign_count, backed_up, last_used_at)`, as in ADR-0098.
 - **`auth_lookup_passkey(p_credential_id bytea)`** returns `user_id` and `public_key` of a person who isn't erased. The algorithm is in the key; the host is read under the lock. The app may call it before the actor is known.
 - **`auth_login_lookup(p_email_normalized text, p_rp_id text)`** returns `user_id`, `password_hash` and `second_factor`: `working`, `stuck` or `none`.
-  - The one-argument version stays for servers that still run the older image, and **returns no password hash for an account with a passkey and no authenticator app.** An older server knows no passkeys and would let such an account in with the password alone; without a hash it refuses. A later migration drops it.
+  - The one-argument version stays for servers that still run the older image, and **returns no password hash for an account with a passkey and no authenticator app.** An older server knows no passkeys and would let such an account in with the password alone; without a hash it refuses. Slice 5 of [PRD-010](PRD-010-credential-broker.md) drops it.
 - **`second_factor_missing(p_rp_id text)`** returns the people who must have a second factor and have neither a passkey for that host nor an authenticator app that is switched on, and **`second_factor_clear(p_user uuid)`** deletes passkeys. Their signatures stay.
 - TEN-04 to TEN-07 in `packages/db/test/privileges.sql` list the new objects.
 - `erase_person` of [PRD-012](PRD-012-export-and-erasure.md) deletes passkeys. Whichever of the two merges second adds it.
@@ -247,7 +247,7 @@ Slice 1 adds one migration, with the number the queue gives it.
   - Twelve comparisons of `seed` with `null` ask it today: in `sign-in.ts`, `routes.ts`, `proof.ts`, `reauth.ts`, `setup-link.ts`, `setup-link-routes.ts`, `change-routes.ts` and `setup-routes.ts`. Slice 1 moves them all to `secondFactor`. Only whether an app is added or replaced, and what `/v1/me` says about it, asks `app`.
   - Four more ask it without `seed`: `state.ts` (`totp_kek_version`), `codes.ts` (offers `totp` whenever it isn't switched off), `endSetupRight` in `factor-store.ts` (always writes `totp`) and the CLI's `second-factor.ts` (`totp_enabled`). Slice 1 moves these too.
   - In the web app, `app-shell.tsx`, `password-dialog.tsx`, `password-form.tsx`, `proof-form.tsx`, `setup-page.tsx` and `second-factor-card.tsx` ask for the authenticator app. The dialog and the password form move in slice 2, the others in slice 3.
-  - A structure test lets only `account.ts`, `factor-store.ts` and the code check in `codes.ts` read `seed`, `totp_kek_version`, `totp_secret_ciphertext` or `totp_enabled`.
+  - A structure test lets only `account.ts`, `factor-store.ts` and the code check in `codes.ts` read `seed`, `totp_kek_version`, `totp_secret_ciphertext` or `totp_enabled` (since slice 5 of PRD-010 `seedId` and `totp_seed_id`).
 - **One module checks every passkey.** PRD-016's broker uses `infrastructure/passkeys` for sign-off keys with its own origins and host, so the two can't drift apart. It knows no database, session or person.
 
 ## Interfaces
@@ -323,7 +323,8 @@ All under `/v1/auth`, except the last. `answer` is the JSON form of what the bro
 
 - No flag and no new setting. Each slice updates [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Operations](../architecture/11-operations.md), [Self-hosting](../guides/self-hosting.md) and [Security tests](../reference/security-tests.md), which gains `AUTH-07 passkey`.
 - **Going back to a version from before slice 1:** accounts with a passkey and no authenticator app can't sign in there, because the database gives that version no password hash. The operator clears their second factor or goes forward again. An account with both signs in with password and code.
-  - A session that is still open on the older version knows no passkeys, so there the password alone confirms. The Operations chapter gives the SQL that ends every session, to run before going back. It also says to clear these accounts' second factor first, because the older `kronaut user reset-password` prints a dead link for them.
+  - A session that is still open on the older version knows no passkeys, so there the password alone confirms. Every session has to end before going back. These accounts' second factor has to be cleared first, because the older `kronaut user reset-password` prints a dead link for them.
+  - Since slice 5 of [PRD-010](PRD-010-credential-broker.md) this way back is closed for everyone: only a restored backup from before it helps.
 - **Going forward past slice 1 in one step:** every older server must be stopped before the first passkey is added. One that is still running would accept the password alone in an open session, or in a sign-in that began just before. The compose setup runs one app container and replaces it, so this holds there; the Self-hosting guide says it for anyone who runs more.
 
 ## Testing

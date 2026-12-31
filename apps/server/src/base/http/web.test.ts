@@ -2,13 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createKeyring, type Keyring } from '@kronaut/credentials';
 import type { Database } from '@kronaut/db';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, describe, expect, it } from 'vitest';
 import { authenticate } from '../../identity/auth/authenticate.ts';
-import { authRoutes } from '../../identity/auth/routes.ts';
+import { type AuthDeps, authRoutes } from '../../identity/auth/routes.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from './pipeline/kernel.ts';
 import { systemRoutes } from './system-routes.ts';
@@ -31,7 +30,7 @@ const unusedDb: Database = {
 const MEDIA = new URL('https://media.example.test');
 
 function app(web: boolean) {
-  const deps: HttpDeps & { readonly keyring: Keyring; readonly mailer: null } = {
+  const deps: HttpDeps & Pick<AuthDeps, 'broker' | 'mailer'> = {
     db: unusedDb,
     keys: deriveHttpKeys(randomBytes(32)),
     logger: pino({ level: 'silent' }),
@@ -40,7 +39,7 @@ function app(web: boolean) {
     readiness: async () => true,
     authenticate,
     guardSession,
-    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    broker: { call: async () => ({ kind: 'not_started' as const }) },
     mailer: null,
     ...(web ? { web: loadWebApp(root, MEDIA) } : {}),
   };

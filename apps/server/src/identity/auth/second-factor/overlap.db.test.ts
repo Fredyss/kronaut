@@ -13,10 +13,9 @@ import {
   PASSWORD,
   type TestInstance,
 } from '../../../base/http/testing.ts';
-import { sealTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
 import { whileHeld } from '../../../testing/lock-wait.ts';
 import { hashPassword } from '../password.ts';
-import { addTestFactor } from './testing.ts';
+import { addTestFactor, useTestSeed } from './testing.ts';
 
 const CLI = { kind: 'cli' } as const;
 const NOW = Temporal.Now.instant();
@@ -27,6 +26,7 @@ const lines: string[] = [];
 let test: TestDatabase;
 let root: Database;
 let db: Database;
+let brokerDb: Database;
 let instance: TestInstance;
 
 async function post(path: string, body: unknown): Promise<Response> {
@@ -52,17 +52,7 @@ function setPassword(userId: string, hash: string) {
 
 function addFactor(userId: string) {
   return async (trx: TenantDb) => {
-    const sealed = sealTotpSeed(keyring, userId, randomBytes(20));
-    await trx
-      .updateTable('users')
-      .set({
-        totp_secret_ciphertext: sealed.ciphertext,
-        totp_nonce: sealed.nonce,
-        totp_wrapped_dek: sealed.wrappedDek,
-        totp_kek_version: sealed.kekVersion,
-      })
-      .where('id', '=', userId)
-      .execute();
+    await useTestSeed(trx, keyring, userId, randomBytes(20));
     await trx
       .insertInto('security_events')
       .values({ user_id: userId, kind: 'user.second_factor_added' })
@@ -82,8 +72,9 @@ beforeAll(async () => {
   test = await startTestDatabase();
   root = createDatabase({ connectionString: test.ownerUrl });
   db = createDatabase({ connectionString: test.appUrl });
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
-  instance = createTestInstance({ db, keyring, logger, clock: () => now });
+  instance = createTestInstance({ db, brokerDb, keyring, logger, clock: () => now });
 });
 
 beforeEach(() => {
@@ -91,7 +82,7 @@ beforeEach(() => {
 });
 
 afterAll(async () => {
-  await Promise.all([db?.destroy(), root?.destroy()]);
+  await Promise.all([db?.destroy(), brokerDb?.destroy(), root?.destroy()]);
   await test?.stop();
 });
 
@@ -191,7 +182,7 @@ describe('SEC-01 what a sign-in with a code leaves behind', () => {
     const foreign = createKeyring(new Map([[1, randomBytes(32)]]));
     const broken = await addTestFactor(root, foreign, id);
     const unreadable = { challenge: await challengeOf('canary'), code: broken.codeAt(NOW) };
-    expect((await post('login/code', { ...unreadable, method: 'totp' })).status).toBe(500);
+    expect((await post('login/code', { ...unreadable, method: 'totp' })).status).toBe(503);
     secrets.push(unreadable.challenge);
     codes.push(unreadable.code);
 

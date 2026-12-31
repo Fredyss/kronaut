@@ -2,7 +2,6 @@ import { randomBytes } from 'node:crypto';
 import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { RequestContext } from '../../../base/http/request.ts';
-import { sealTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
 import { clearWrongCodes } from './attempts.ts';
 import { base32, CROCKFORD } from './base32.ts';
 import type { CodeDeps } from './codes.ts';
@@ -40,33 +39,21 @@ export async function replaceRecoveryCodes(
 export async function storeApp(
   trx: TenantDb,
   deps: CodeDeps,
-  { userId, seed, step }: { readonly userId: string; readonly seed: Buffer; readonly step: number },
+  { userId, seedId, step }: Readonly<Record<'userId' | 'seedId', string>> & { step: number },
 ): Promise<void> {
-  const sealed = sealTotpSeed(deps.keyring, userId, seed);
   await trx
     .updateTable('users')
-    .set({
-      totp_secret_ciphertext: sealed.ciphertext,
-      totp_nonce: sealed.nonce,
-      totp_wrapped_dek: sealed.wrappedDek,
-      totp_kek_version: sealed.kekVersion,
-      totp_last_step: String(step),
-    })
+    .set({ totp_seed_id: seedId, totp_last_step: String(step) })
     .where('id', '=', userId)
     .execute();
   await clearWrongCodes(trx, deps.keys.loginAttempt, userId, ['totp']);
 }
 
+// The broker's secret stays until the daily purge. Without its id on the account it opens nothing.
 export async function deleteApp(trx: TenantDb, { keys }: CodeDeps, userId: string): Promise<void> {
   await trx
     .updateTable('users')
-    .set({
-      totp_secret_ciphertext: null,
-      totp_nonce: null,
-      totp_wrapped_dek: null,
-      totp_kek_version: null,
-      totp_last_step: null,
-    })
+    .set({ totp_seed_id: null, totp_last_step: null })
     .where('id', '=', userId)
     .execute();
   await clearWrongCodes(trx, keys.loginAttempt, userId, ['totp']);
