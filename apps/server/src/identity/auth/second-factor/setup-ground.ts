@@ -60,16 +60,16 @@ interface Wanted<P> {
   readonly body: SentProof;
   // Throws when there is no room for another. Asked before the line of proofs, and again under the lock.
   readonly mayStart?: (factors: Factors) => void;
-  // What can't wait for the lock. When it throws, no proof is used up and nothing is counted. One session
-  // prepares one thing at a time.
+  // What can't wait for the lock. When it throws, no proof is used up and nothing is counted.
   readonly prepare: () => Promise<P>;
+  readonly asksBroker: boolean;
 }
 
 // Runs `begin` under the lock once the session may set up another way to sign in.
 export async function startOnGround<P, T>(
   deps: AuthDeps,
   arrived: RequestContext,
-  { session, body, mayStart = () => undefined, prepare }: Wanted<P>,
+  { session, body, mayStart = () => undefined, prepare, asksBroker }: Wanted<P>,
   begin: Begin<P, T>,
 ): Promise<T> {
   const sent = await readProof(deps, arrived, session, body);
@@ -94,14 +94,15 @@ export async function startOnGround<P, T>(
         return { begun: await begin(trx, ctx, { account, ground: right ?? 'proof', prepared }) };
       },
     );
-  // The session waits in its own line while the broker works, and joins the line of the person's proofs only to be
-  // judged: a broker that hangs would otherwise keep the person's other sessions out, with nothing counted.
-  const result = await askInLine(session.sessionId, async () => {
+  const settle = async () => {
     const prepared = await prepare();
     return isGiven(proof)
       ? await oneProofAtATime(session.userId, () => judge(prepared))
       : await judge(prepared);
-  });
+  };
+  // The session waits in its own line while the broker works, and joins the line of the person's proofs only to be
+  // judged: a broker that hangs would otherwise keep the person's other sessions out, with nothing counted.
+  const result = await (asksBroker ? askInLine(session.sessionId, settle) : settle());
   if ('refusal' in result) throw proofError(result.refusal);
   return result.begun;
 }

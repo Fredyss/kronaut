@@ -11,13 +11,23 @@ export interface RigBroker {
   whileDown<T>(run: () => Promise<T>): Promise<T>;
   // Calls of this action get no answer until `release`.
   hold(action: 'totp.check' | 'totp.start'): Held;
+  release(): void;
   // `change` happens once, after the next code was checked and before the account is locked.
   onceChecked(change: () => Promise<unknown>): void;
 }
 
 export function rigBroker(real: BrokerClient): RigBroker {
   let down = false;
-  let held: { readonly action: string; readonly until: Promise<void>; asked: number } | null = null;
+  let held: {
+    readonly action: string;
+    readonly until: Promise<void>;
+    asked: number;
+    readonly release: () => void;
+  } | null = null;
+  const free = () => {
+    held?.release();
+    held = null;
+  };
   let change: (() => Promise<unknown>) | null = null;
   return {
     client: {
@@ -47,16 +57,11 @@ export function rigBroker(real: BrokerClient): RigBroker {
       const until = new Promise<void>((resolve) => {
         release = resolve;
       });
-      const holding = { action, until, asked: 0 };
+      const holding = { action, until, asked: 0, release };
       held = holding;
-      return {
-        asked: () => holding.asked,
-        release: () => {
-          held = null;
-          release();
-        },
-      };
+      return { asked: () => holding.asked, release: free };
     },
+    release: free,
     onceChecked: (next) => {
       change = next;
     },

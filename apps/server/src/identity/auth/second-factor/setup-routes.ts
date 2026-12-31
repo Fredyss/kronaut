@@ -35,7 +35,7 @@ const startRoute = defineRoute({
   idempotency: false,
   summary: 'Start setting up an authenticator app',
   description:
-    'Answers a new secret, which counts for nothing until it is confirmed. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. With a second factor it needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, or a session that a recovery code opened within the last 15 minutes: without any of them 422 at `body` with `proof_needed`. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 503 `unavailable` when no secret can be made or no code checked at the moment; nothing is counted then; 409 `conflict` says that the authenticator app has just changed. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.',
+    'Answers a new secret, which counts for nothing until it is confirmed. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. With a second factor it needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, or a session that a recovery code opened within the last 15 minutes: without any of them 422 at `body` with `proof_needed`. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another, and so do the requests of one session here; with 4 waiting, the next gets 429 with `Retry-After`. 503 `unavailable` when no secret can be made or no code checked at the moment; nothing is counted then; 409 `conflict` says that the authenticator app has just changed. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.',
   tags: ['auth'],
 });
 
@@ -107,7 +107,7 @@ function bindStart(deps: AuthDeps) {
     const started = await startOnGround(
       deps,
       arrived,
-      { session, body, prepare },
+      { session, body, prepare, asksBroker: true },
       async (trx, { now }, { account, ground, prepared: { seedId, secret } }) => {
         const user = await readUser(trx, userId);
         const of = { account, sessionId };
