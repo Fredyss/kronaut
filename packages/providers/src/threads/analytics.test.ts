@@ -127,5 +127,11 @@ describe('threads analytics', () => {
     });
     expect(await kindOf(accountMetrics(ctx, input(WITH_INSIGHTS)))).toBe('transient');
     http.assertDone();
+    const limited = scriptedHttp([
+      read(`${MEDIA}/insights`, METRICS, { error: { code: 341 } }, 400),
+    ]);
+    expect(await kindOf(analytics(testBaseContext(limited), input(WITH_INSIGHTS)))).toBe(
+      'rate_limited',
+    );
   });
 });

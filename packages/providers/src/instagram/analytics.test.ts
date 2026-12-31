@@ -197,14 +197,21 @@ describe('instagram analytics', () => {
     expect((await analytics(passing, WITH_INSIGHTS)).failed?.[MEDIA]).toMatchObject({
       kind: 'transient',
     });
-    const limited = scriptedHttp([
-      counts,
-      insights('views,reach,shares,reposts,saved', { error: { code: 4 } }, 400),
-    ]);
-    expect(await failureOf(analytics(limited, WITH_INSIGHTS))).toMatchObject({
-      kind: 'rate_limited',
-      scope: 'app',
-    });
+    for (const [code, scope] of [
+      [4, 'app'],
+      [341, 'app'],
+      [80_002, 'account'],
+      [80_005, 'account'],
+    ] as const) {
+      const limited = scriptedHttp([
+        counts,
+        insights('views,reach,shares,reposts,saved', { error: { code } }, 400),
+      ]);
+      expect(await failureOf(analytics(limited, WITH_INSIGHTS))).toMatchObject({
+        kind: 'rate_limited',
+        scope,
+      });
+    }
   });
 
   it('reads the follower count from /me', async () => {
