@@ -1,8 +1,10 @@
 import { type Client, mediaMarkAi } from '@kronaut/sdk';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { sleep, type Waiting, withRetry } from '../../../base/api/retry.ts';
 import { sendKeyed, type WriteKey, writeKey } from '../../../base/api/write-key.ts';
+import { postsKey } from '../../../records/posts/queries.ts';
 import { type RejectedReason, uploadVideo, type VideoAsset } from './video-upload.ts';
 
 export type VideoPhase =
@@ -19,6 +21,7 @@ export interface VideoEntry {
   readonly aiGenerated: boolean;
   readonly aiFailed: boolean;
   readonly phase: VideoPhase;
+  readonly replaces: string | null;
 }
 
 export type VideoRegistry = ReadonlyMap<string, VideoEntry>;
@@ -39,6 +42,7 @@ interface Uploads {
   readonly workspaceId: string;
   readonly slots: Map<string, Slot>;
   readonly patch: Patch;
+  onStored(): void;
 }
 
 function withPhase(phase: VideoPhase) {
@@ -108,6 +112,7 @@ function start(u: Uploads, id: string, file: File, slot: Slot) {
         slot.marked === outcome.asset.id ? { ...outcome.asset, aiGenerated: true } : outcome.asset;
       u.patch(id, withPhase({ kind: 'ready', asset }));
       adopt(asset);
+      u.onStored();
     },
     () => {
       if (!signal.aborted) u.patch(id, withPhase({ kind: 'error' }));
@@ -121,6 +126,7 @@ function newSlot(url: string, ai: boolean): Slot {
 
 export function useVideos(workspaceId: string, inUse: readonly string[], seed?: VideoRegistry) {
   const client = useApiClient();
+  const queryClient = useQueryClient();
   const [entries, setEntries] = useState<VideoRegistry>(seed ?? new Map());
   const [slots] = useState(() => new Map<string, Slot>());
   const patch: Patch = (id, change) =>
@@ -128,7 +134,12 @@ export function useVideos(workspaceId: string, inUse: readonly string[], seed?: 
       const entry = current.get(id);
       return entry === undefined ? current : new Map(current).set(id, change(entry));
     });
-  const u: Uploads = { client, workspaceId, slots, patch };
+  // The same file as before puts a cleared video back in every post that uses it.
+  const onStored = () => {
+    void queryClient.invalidateQueries({ queryKey: ['media', workspaceId] });
+    void queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
+  };
+  const u: Uploads = { client, workspaceId, slots, patch, onStored };
   const used = inUse.join(' ');
 
   useEffect(() => {
@@ -155,11 +166,20 @@ export function useVideos(workspaceId: string, inUse: readonly string[], seed?: 
     [slots],
   );
 
-  const add = (file: File): string => {
+  const add = (file: File, instead?: VideoEntry): string => {
     const id = crypto.randomUUID();
-    const slot = newSlot(URL.createObjectURL(file), false);
+    const aiGenerated = instead !== undefined && (instead.aiGenerated || isMarked(instead));
+    const slot = newSlot(URL.createObjectURL(file), aiGenerated);
     const phase: VideoPhase = { kind: 'uploading', sent: 0, total: file.size };
-    const entry = { file, url: slot.url, poster: null, aiGenerated: false, aiFailed: false, phase };
+    const entry: VideoEntry = {
+      file,
+      url: slot.url,
+      poster: null,
+      aiGenerated,
+      aiFailed: false,
+      phase,
+      replaces: instead === undefined ? null : replaceable(instead),
+    };
     setEntries((current) => new Map(current).set(id, entry));
     start(u, id, file, slot);
     return id;
@@ -182,6 +202,17 @@ export function useVideos(workspaceId: string, inUse: readonly string[], seed?: 
 }
 
 export type VideosState = ReturnType<typeof useVideos>;
+
+export function isCleared({ phase }: VideoEntry): boolean {
+  return phase.kind === 'ready' && phase.asset.original === 'cleared';
+}
+
+// Another file can take the place of a cleared video, and of an upload for it that failed.
+export function replaceable(entry: VideoEntry): string | null {
+  if (entry.phase.kind === 'ready') return isCleared(entry) ? entry.phase.asset.id : null;
+  const failed = entry.phase.kind === 'rejected' || entry.phase.kind === 'error';
+  return failed ? entry.replaces : null;
+}
 
 export function isMarked(entry: VideoEntry): boolean {
   return entry.phase.kind === 'ready' && entry.phase.asset.aiGenerated;

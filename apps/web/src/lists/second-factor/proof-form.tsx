@@ -1,8 +1,9 @@
 import { Button, type ButtonProps, Input, Label } from '@kronaut/ui';
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import { useIsBusy, useIsChanging } from '../../base/ui/use-stay.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
-import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
+import { promptProblem, usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
 import {
   type Proof,
   type ProofWays,
@@ -41,7 +42,7 @@ function PasskeyPart(props: PartProps) {
   const { submitLabel, tone, pending, problem, blocked = false, onSubmit, actions } = props;
   const prompt = usePasskeyPrompt();
   const busy = pending || prompt.isPending;
-  const failed = prompt.error === null ? problem : m.reauth_passkey_failed();
+  const failed = prompt.error === null ? problem : promptProblem(prompt.error);
   return (
     <form
       className="flex flex-col gap-4"
@@ -105,12 +106,14 @@ function TypedPart(props: PartProps) {
   );
 }
 
-export function ProofForm({ children, onCancel, ...rest }: ProofFormProps) {
+export function ProofForm({ children, onCancel, pending, ...rest }: ProofFormProps) {
   const ways = useProofWays();
   const [picked, setPicked] = useState<Way | null>(null);
   const way = wayOf(ways, picked);
+  const isBusy = useIsBusy();
+  const isChanging = useIsChanging();
   const cancel = (
-    <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+    <Button type="button" size="sm" variant="ghost" disabled={isChanging} onClick={onCancel}>
       {m.inbox_cancel()}
     </Button>
   );
@@ -144,7 +147,7 @@ export function ProofForm({ children, onCancel, ...rest }: ProofFormProps) {
   return (
     <div className="flex max-w-sm flex-col gap-4">
       {children}
-      <Part {...rest} typed={ways.typed} actions={actions} />
+      <Part {...rest} pending={pending || isBusy} typed={ways.typed} actions={actions} />
     </div>
   );
 }

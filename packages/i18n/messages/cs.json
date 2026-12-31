@@ -9,6 +9,9 @@
   "login_submit": "Přihlásit se",
   "login_submitting": "Přihlašujeme vás…",
   "login_session_expired": "Platnost přihlášení vypršela. Přihlaste se znovu.",
+  "login_factor_unsure": "Během změny druhého kroku jste byli odhlášeni, takže změna už možná platí. Přihlaste se znovu a podívejte se do nastavení v části Účet. Pokud tam máte druhý krok nastavený, vytvořte si nové záložní kódy, protože ty staré už nemusí fungovat.",
+  "login_password_unsure": "Během ukládání nového hesla jste byli odhlášeni, takže nové heslo už možná platí. Přihlaste se novým heslem. Pokud to nepůjde, použijte staré.",
+  "login_changes_unsure": "Během změny hesla a druhého kroku jste byli odhlášeni, takže obě změny už možná platí. Přihlaste se novým heslem, a pokud to nepůjde, starým. Potom se podívejte do nastavení v části Účet. Pokud tam máte druhý krok nastavený, vytvořte si nové záložní kódy, protože ty staré už nemusí fungovat.",
   "login_password_set": "Heslo je nastavené. Teď se s ním můžete přihlásit.",
   "factor_bar_text": "Přidejte si druhý krok přihlášení",
   "factor_bar_hide": "Skrýt na týden",
@@ -43,6 +46,7 @@
   "error_not_editable": "Už to nejde změnit.",
   "error_destination_live": "Už je to zveřejněné nebo se to právě zveřejňuje, proto to nejde změnit.",
   "error_in_use": "Ještě se to používá, proto to nejde odstranit.",
+  "error_media_cleared": "Soubor byl po zveřejnění smazán. Pokud ho chcete použít, nahrajte ho znovu.",
   "error_limit_reached": "Dosáhli jste limitu. Před přidáním další položky jednu odstraňte.",
   "error_try_again": "Neprošlo to. Zkuste to znovu.",
   "error_too_large": "Je to příliš velké.",
@@ -55,6 +59,8 @@
   "workspace_label": "Pracovní prostor",
   "account_menu": "Účet",
   "account_logout": "Odhlásit se",
+  "account_logout_codes": "Nové záložní kódy ještě nemáte uložené. Nejdřív si je uložte a potom se odhlaste.",
+  "change_wait": "Chvíli počkejte, změna se ještě ukládá.",
   "locale_label": "Jazyk",
   "locale_en": "English",
   "locale_sk": "Slovenčina",
@@ -210,6 +216,7 @@
   "issue_post_type_unavailable": "Tento typ příspěvku není pro kanál k dispozici.",
   "issue_provider_unavailable": "Tato síť teď na tomto serveru není k dispozici.",
   "issue_not_ready": "Obrázek se ještě zpracovává. Zkuste to za chvíli.",
+  "issue_media_cleared": "Video bylo po zveřejnění smazáno. Pokud chcete příspěvek zveřejnit, přidejte ho znovu.",
   "issue_unknown_post_type": "Tento typ příspěvku síť nezná.",
   "issue_too_large": "Příspěvek je příliš velký.",
   "issue_generic": "Něco se pokazilo. Víc řeknou technické podrobnosti.",
@@ -238,6 +245,9 @@
   "destination_state_canceled": "Zrušený",
   "post_scheduled_at": "Termín: {when}",
   "post_view": "Zobrazit příspěvek",
+  "post_view_on": "Zobrazit na síti {network}",
+  "video_cleared": "Video bylo po zveřejnění smazáno",
+  "media_download": "Stáhnout",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -480,6 +490,7 @@
       }
     }
   ],
+  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.",
   "evergreen_copies": "Poslední kopie",
   "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Statistiky",

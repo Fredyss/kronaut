@@ -1,10 +1,11 @@
 import { createHash, type Hash, randomBytes } from 'node:crypto';
-import type { Stats } from 'node:fs';
 import { constants } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
-import { link, lstat, mkdir, open as openFile, rm, unlink } from 'node:fs/promises';
+import { link, mkdir, open as openFile, rename, rm, unlink } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { Readable } from 'node:stream';
+import { removeFilesBefore } from './old-files.ts';
+import { isErrno, lstatOrNull } from './stat-or-null.ts';
 import { isStorageKey } from './storage-key.ts';
 
 export interface ByteRange {
@@ -12,17 +13,25 @@ export interface ByteRange {
   readonly end: number;
 }
 
+type ObjectData = Uint8Array | AsyncIterable<Uint8Array>;
+
 export interface MediaStore {
-  put(
-    key: string,
-    data: Uint8Array | AsyncIterable<Uint8Array>,
-  ): Promise<{ bytes: number; sha256: Buffer }>;
+  put(key: string, data: ObjectData, sha256: Uint8Array): Promise<{ bytes: number }>;
+  putUnchecked(key: string, data: ObjectData): Promise<void>;
   open(
     key: string,
     range?: ByteRange,
   ): Promise<{ stream: NodeJS.ReadableStream; size: number } | null>;
   has(key: string): Promise<boolean>;
   delete(key: string): Promise<void>;
+  removeTemporaryBefore(before: Date): Promise<number>;
+}
+
+export class MediaHashError extends Error {
+  constructor() {
+    super('media object has other bytes than its hash names');
+    this.name = 'MediaHashError';
+  }
 }
 
 const FILE_MODE = 0o640;
@@ -44,10 +53,6 @@ function assertRange(range: ByteRange | undefined): void {
   }
 }
 
-function isErrno(error: unknown, code: string): boolean {
-  return error instanceof Error && (error as NodeJS.ErrnoException).code === code;
-}
-
 async function writeAll(handle: FileHandle, chunk: Uint8Array): Promise<void> {
   let offset = 0;
   while (offset < chunk.byteLength) {
@@ -63,7 +68,7 @@ async function* singleChunk(chunk: Uint8Array): AsyncGenerator<Uint8Array> {
   yield chunk;
 }
 
-function toChunks(data: Uint8Array | AsyncIterable<Uint8Array>): AsyncIterable<Uint8Array> {
+function toChunks(data: ObjectData): AsyncIterable<Uint8Array> {
   if (data instanceof Uint8Array) {
     return singleChunk(data);
   }
@@ -71,17 +76,6 @@ function toChunks(data: Uint8Array | AsyncIterable<Uint8Array>): AsyncIterable<U
     return data;
   }
   throw new TypeError('data must be a Uint8Array or an async iterable of Uint8Array');
-}
-
-async function lstatOrNull(path: string): Promise<Stats | null> {
-  try {
-    return await lstat(path);
-  } catch (error) {
-    if (isErrno(error, 'ENOENT')) {
-      return null;
-    }
-    throw error;
-  }
 }
 
 async function writeChunks(
@@ -101,34 +95,64 @@ async function writeChunks(
   return { bytes, hash };
 }
 
-async function linkFinal(tmpPath: string, finalPath: string): Promise<void> {
+type Place = (tmpPath: string, finalPath: string, sha256: Buffer) => Promise<void>;
+
+// False when something lies there already, which then stays as it is.
+async function linkNew(tmpPath: string, finalPath: string): Promise<boolean> {
   try {
     await link(tmpPath, finalPath);
+    return true;
   } catch (error) {
     if (!isErrno(error, 'EEXIST')) {
       throw error;
     }
     const existing = await lstatOrNull(finalPath);
-    if (existing === null || !existing.isFile()) {
+    if (existing === null) {
+      await rename(tmpPath, finalPath);
+      return true;
+    }
+    if (!existing.isFile()) {
       throw new Error('media object is not a regular file');
     }
+    return false;
   }
+}
+
+async function holds(path: string, sha256: Uint8Array): Promise<boolean> {
+  const hash = createHash('sha256');
+  try {
+    const opened = await openObject(path, undefined);
+    if (opened === null) return false;
+    for await (const chunk of opened.stream) hash.update(chunk);
+  } catch {
+    return false;
+  }
+  return hash.digest().equals(sha256);
+}
+
+function placeChecked(expected: Uint8Array): Place {
+  return async (tmpPath, finalPath, sha256) => {
+    if (!sha256.equals(expected)) throw new MediaHashError();
+    if (await linkNew(tmpPath, finalPath)) return;
+    if (!(await holds(finalPath, expected))) await rename(tmpPath, finalPath);
+  };
 }
 
 async function writeObject(
   tmpDir: string,
   finalPath: string,
   chunks: AsyncIterable<Uint8Array>,
-): Promise<{ bytes: number; sha256: Buffer }> {
+  place: Place,
+): Promise<{ bytes: number }> {
   const tmpPath = join(tmpDir, randomBytes(16).toString('hex'));
   const handle = await openFile(tmpPath, 'wx', FILE_MODE);
   try {
     const { bytes, hash } = await writeChunks(handle, chunks);
     await handle.sync();
     await handle.close();
-    await linkFinal(tmpPath, finalPath);
+    await place(tmpPath, finalPath, hash.digest());
     await rm(tmpPath, { force: true });
-    return { bytes, sha256: hash.digest() };
+    return { bytes };
   } catch (error) {
     await handle.close().catch(() => undefined);
     await rm(tmpPath, { force: true }).catch(() => undefined);
@@ -170,14 +194,21 @@ export function createLocalStore(root: string): MediaStore {
   const shardDir = (key: string): string => join(root, key.slice(0, SHARD_LENGTH));
   const pathFor = (key: string): string => join(shardDir(key), key);
 
+  const write = async (key: string, data: ObjectData, place: Place) => {
+    assertKey(key);
+    const chunks = toChunks(data);
+    await mkdir(tmpDir, { recursive: true, mode: DIR_MODE });
+    await mkdir(shardDir(key), { recursive: true, mode: DIR_MODE });
+    return await writeObject(tmpDir, pathFor(key), chunks, place);
+  };
+
   return {
-    async put(key, data) {
-      assertKey(key);
-      const chunks = toChunks(data);
-      const finalPath = pathFor(key);
-      await mkdir(tmpDir, { recursive: true, mode: DIR_MODE });
-      await mkdir(shardDir(key), { recursive: true, mode: DIR_MODE });
-      return writeObject(tmpDir, finalPath, chunks);
+    put: (key, data, sha256) => write(key, data, placeChecked(sha256)),
+
+    async putUnchecked(key, data) {
+      await write(key, data, async (tmpPath, finalPath) => {
+        await linkNew(tmpPath, finalPath);
+      });
     },
 
     async open(key, range) {
@@ -201,6 +232,8 @@ export function createLocalStore(root: string): MediaStore {
         }
       }
     },
+
+    removeTemporaryBefore: (before) => removeFilesBefore(tmpDir, before),
   };
 }
 

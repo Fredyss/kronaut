@@ -12,6 +12,7 @@ const MESSAGE: Readonly<Record<ApiErrorCode, () => string>> = {
   not_editable: () => m.error_not_editable(),
   destination_live: () => m.error_destination_live(),
   media_in_use: () => m.error_in_use(),
+  media_cleared: () => m.error_media_cleared(),
   tag_exists: () => m.error_generic(),
   tag_limit: () => m.error_limit_reached(),
   saved_text_exists: () => m.error_generic(),

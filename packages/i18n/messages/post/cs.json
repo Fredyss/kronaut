@@ -76,6 +76,7 @@
   "media_no_alt": "Bez alternativního textu",
   "media_unavailable": "Tento soubor nejde zobrazit. Na tento náhled se nespoléhejte.",
   "media_unplayable": "Toto video tu nejde přehrát. Vidíte jen jeho úvodní obrázek.",
+  "media_download_named": "Stáhnout: {name}",
   "video_play": "Přehrát video",
   "video_pause": "Pozastavit video",
   "video_sound_on": "Zapnout zvuk",

@@ -1,6 +1,12 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import {
+  ORIGINAL_COLUMNS,
+  type OriginalRow,
+  OriginalSchema,
+  originalOf,
+} from '../../records/original-availability/original.ts';
 
 const REJECTED_REASONS = [
   'video_stream_missing',
@@ -37,6 +43,7 @@ export const MediaAssetSchema = z.object({
   createdAt: z.iso.datetime(),
   rejectedReason: z.enum(REJECTED_REASONS).nullable(),
   duplicateOf: z.string().regex(MEDIA_ID).nullable(),
+  original: OriginalSchema,
 });
 
 export type MediaAssetDto = z.output<typeof MediaAssetSchema>;
@@ -51,7 +58,7 @@ export const MEDIA_ASSET_COLUMNS = [
   'duration_ms',
   'frame_rate_milli',
   'sha256',
-  'state',
+  ...ORIGINAL_COLUMNS,
   'ai_generated',
   'alt_text',
   'created_at',
@@ -59,7 +66,7 @@ export const MEDIA_ASSET_COLUMNS = [
   'duplicate_of_id',
 ] as const;
 
-export interface MediaAssetRow {
+export interface MediaAssetRow extends OriginalRow {
   readonly id: string;
   readonly kind: string;
   readonly mime: string | null;
@@ -94,6 +101,7 @@ export function toMediaAssetDto(row: MediaAssetRow): MediaAssetDto {
     createdAt: row.created_at.toISOString(),
     rejectedReason: row.rejected_reason,
     duplicateOf: row.duplicate_of_id === null ? null : encodePublicId('media', row.duplicate_of_id),
+    original: originalOf(row),
   });
 }
 

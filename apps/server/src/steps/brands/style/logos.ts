@@ -73,7 +73,8 @@ export async function addLogo(
   const id = randomUUID();
   const owner = createHash('sha256').update(`brand_logo:${id}`).digest();
   const key = storageKey(ref.workspaceId, owner, 'png');
-  const stored = await store.put(key, logo.bytes);
+  const sha256 = createHash('sha256').update(logo.bytes).digest();
+  const { bytes } = await store.put(key, logo.bytes, sha256);
   const row = await trx
     .insertInto('brand_logos')
     .values({
@@ -81,8 +82,8 @@ export async function addLogo(
       workspace_id: ref.workspaceId,
       brand_id: ref.brandId,
       storage_key: key,
-      sha256: stored.sha256,
-      bytes: stored.bytes,
+      sha256,
+      bytes,
       width: logo.width,
       height: logo.height,
     })

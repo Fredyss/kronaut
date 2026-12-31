@@ -51,6 +51,14 @@ export function CloseIcon() {
   );
 }
 
+export function VideoGoneIcon() {
+  return (
+    <Icon className="size-3.5">
+      <path d="M10 6h5v4.5l5-3v9M15 15v3H4V6h1M3 3l18 18" />
+    </Icon>
+  );
+}
+
 export function CustomizedIcon() {
   return (
     <Icon className="size-3.5">

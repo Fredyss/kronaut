@@ -12,6 +12,12 @@
 
 **Waiting part:** a part of a live destination that isn't out yet because its delay is still running. Cancel, or a lost right, stops it like a scheduled post; the live post stays.
 
+**Comment:** a note on a post that members, agents and reviewers write to each other in Kronaut. It is never published. Not the first comment, which is a part, and not an audience comment.
+
+**Audience comment:** a comment someone wrote on the network under a live post. Kronaut shows it for a few weeks at most and empties it when the network no longer shows it. Avoid: reply, which is a part of a post.
+
+**Answer:** what a channel writes back to an audience comment. A person sends each one; an agent can only draft it. Avoid: reply.
+
 **Campaign:** in agent tools, one post with its destinations across channels. Not a series of posts.
 
 **Channel:** one connected account, page or board on a social network that posts are published to.
@@ -51,6 +57,8 @@
 **Cleared video:** a video whose original Kronaut deleted some days after everything that uses it was published. Its thumbnail, posts and links stay; publishing it again needs the video added again. Not a deleted one, which is gone from the media library too.
 
 **Kept video:** a video a person marked so that it is never cleared.
+
+**Cover:** the picture people see on a network before they play a video, either a moment of the video or an image from the media library. It belongs to the video in one post. Avoid: thumbnail, which is the small picture Kronaut shows of a file. Some decisions also call the permission of a standing approval its cover; that has nothing to do with a picture, and code says video cover for this one.
 
 **Cold storage:** a copy of published posts, with their files, texts and links, that the copy program saves on the customer's own disk. Avoid: backup, which is a copy of the whole server, and workspace export.
 

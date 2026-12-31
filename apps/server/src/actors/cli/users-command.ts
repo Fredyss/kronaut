@@ -18,6 +18,10 @@ function publicUrlFromEnv(): URL {
   return parseBaseUrl('KRONAUT_PUBLIC_URL', requireEnv(process.env, 'KRONAUT_PUBLIC_URL'));
 }
 
+function instanceAdminsFromEnv(): readonly string[] {
+  return parseInstanceAdmins(envValue(process.env, 'KRONAUT_INSTANCE_ADMINS'));
+}
+
 function keyFromEnv(purpose: KeyPurpose): Uint8Array {
   const secret = parseSecret('KRONAUT_SECRET', requireEnv(process.env, 'KRONAUT_SECRET'));
   const key = purposeKey(secret, purpose);
@@ -27,9 +31,17 @@ function keyFromEnv(purpose: KeyPurpose): Uint8Array {
 
 async function withUserDeps<T>(fn: (deps: UserCommandDeps) => Promise<T>): Promise<T> {
   const publicUrl = publicUrlFromEnv();
+  const instanceAdmins = instanceAdminsFromEnv();
   const resetKey = keyFromEnv('reset-token/v1');
   return await withDatabase('KRONAUT_DATABASE_URL', (db) =>
-    fn({ db, resetKey, publicUrl, now: Temporal.Now.instant(), logger: stderrLogger }),
+    fn({
+      db,
+      resetKey,
+      publicUrl,
+      instanceAdmins,
+      now: Temporal.Now.instant(),
+      logger: stderrLogger,
+    }),
   );
 }
 
@@ -45,19 +57,21 @@ async function createCommand(rest: string[]): Promise<void> {
       workspace: { type: 'string' },
       timezone: { type: 'string' },
       slug: { type: 'string' },
+      locale: { type: 'string' },
     },
   });
   if (values.owner !== true) throw new UsageError((m) => m.option_required({ option: '--owner' }));
-  const { email, name, workspace, timezone } = values;
+  const { email, name, workspace, timezone, slug, locale } = values;
   if (email === undefined || name === undefined || workspace === undefined) {
     throw new UsageError((m) => m.owner_options_required({}));
   }
   if (timezone === undefined)
     throw new UsageError((m) => m.option_required({ option: '--timezone' }));
   const created = await withUserDeps((deps) =>
-    createOwner(deps, { email, name, workspace, timezone, slug: values.slug }),
+    createOwner(deps, { email, name, workspace, timezone, slug, locale }),
   );
   process.stdout.write(`${created.link}\n`);
+  if (created.mailQueued) process.stderr.write(`${messages.first_password_mail({})}\n`);
 }
 
 function oneEmail(rest: string[]): string {
@@ -77,6 +91,7 @@ async function resetPasswordCommand(rest: string[]): Promise<void> {
   const email = oneEmail(rest);
   const issued = await withUserDeps((deps) => resetPassword(deps, email));
   process.stdout.write(`${issued.link}\n`);
+  if (issued.mailQueued) process.stderr.write(`${messages.first_password_mail({})}\n`);
 }
 
 function withBothRoles<T>(fn: (deps: SecondFactorDeps) => Promise<T>): Promise<T> {
@@ -118,7 +133,7 @@ async function clearSecondFactorCommand(rest: string[]): Promise<void> {
 async function secondFactorMissingCommand(rest: string[]): Promise<void> {
   noArgs(rest);
   const publicUrl = publicUrlFromEnv();
-  const instanceAdmins = parseInstanceAdmins(envValue(process.env, 'KRONAUT_INSTANCE_ADMINS'));
+  const instanceAdmins = instanceAdminsFromEnv();
   const { emails, withoutAccount } = await withBothRoles((deps) =>
     missingSecondFactor(deps, { rpId: rpIdOf(publicUrl), instanceAdmins }),
   );

@@ -1,11 +1,13 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
-import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { MediaSigner } from '../access.ts';
 import { ALT_TEXT_MAX, findMediaAsset } from '../dto.ts';
 import { MediaError } from '../errors.ts';
 import { findLibraryAsset, LibraryAssetSchema } from '../preview.ts';
 import { internalId } from '../routes.ts';
+import { ASSET_PARAMS, ASSET_PATH, assetTarget, readable } from './asset-params.ts';
+import { downloadRoute } from './download.ts';
 import {
   LIBRARY_DEFAULT_LIMIT,
   LIBRARY_MAX_LIMIT,
@@ -19,8 +21,6 @@ import {
 import { clearAiGenerated, normalizeAltText, softDelete, updateAltText } from './library-edit.ts';
 
 const WORKSPACE = z.object({ workspaceId: z.string() });
-const ASSET = z.object({ workspaceId: z.string(), mediaId: z.string() });
-const ASSET_PATH = '/v1/workspaces/:workspaceId/media/:mediaId';
 
 export const mediaListRoute = defineRoute({
   id: 'media.list',
@@ -46,7 +46,7 @@ export const mediaUsageRoute = defineRoute({
   path: `${ASSET_PATH}/usage`,
   auth: ['session', 'grant'],
   action: 'media:read',
-  params: ASSET,
+  params: ASSET_PARAMS,
   response: UsageSchema,
   summary: 'List the posts that use a media asset',
   description: `At most ${USAGE_MAX_POSTS} posts, newest first. Needs posts:read as well; refused for a scoped caller.`,
@@ -59,7 +59,7 @@ const mediaUpdateRoute = defineRoute({
   path: ASSET_PATH,
   auth: ['session', 'grant'],
   action: 'media:write',
-  params: ASSET,
+  params: ASSET_PARAMS,
   body: z.object({
     altText: z
       .string()
@@ -79,7 +79,7 @@ export const mediaClearAiRoute = defineRoute({
   path: `${ASSET_PATH}/ai-generated`,
   auth: 'session',
   action: 'media:write',
-  params: ASSET,
+  params: ASSET_PARAMS,
   response: LibraryAssetSchema,
   summary: 'Remove the AI-generated mark',
   description:
@@ -93,7 +93,7 @@ const mediaDeleteRoute = defineRoute({
   path: ASSET_PATH,
   auth: 'session',
   action: 'media:write',
-  params: ASSET,
+  params: ASSET_PARAMS,
   response: z.undefined(),
   status: 204,
   summary: 'Delete a media asset',
@@ -101,18 +101,6 @@ const mediaDeleteRoute = defineRoute({
     'Refused with 409 media_in_use while a post that is not deleted uses the asset. The files are removed 30 days later.',
   tags: ['media'],
 });
-
-function readable(ctx: RequestContext, workspaceId: string): void {
-  // Media carries no brand, location or account, so a scoped read has nothing to filter on.
-  ctx
-    .readScope('media:read', workspaceId)
-    .refuse(() => new MediaError('forbidden', 'media is not available to restricted principals'));
-}
-
-function target(params: z.output<typeof ASSET>) {
-  const workspaceId = internalId('workspace', params.workspaceId);
-  return { workspaceId, mediaId: internalId('media', params.mediaId) };
-}
 
 export interface LibraryRouteDeps {
   readonly signer: MediaSigner;
@@ -127,7 +115,7 @@ export function libraryRoutes({ signer }: LibraryRouteDeps): BoundRoute[] {
       return { body: await ctx.tenant((trx) => listLibrary(trx, { signer, workspaceId }, filter)) };
     }),
     bindRoute(mediaUsageRoute, async ({ params }, ctx) => {
-      const { workspaceId, mediaId } = target(params);
+      const { workspaceId, mediaId } = assetTarget(params);
       readable(ctx, workspaceId);
       // The usage list shows post titles and text, so it needs post read access as well.
       ctx
@@ -144,7 +132,7 @@ export function libraryRoutes({ signer }: LibraryRouteDeps): BoundRoute[] {
       return { body: usage };
     }),
     bindRoute(mediaUpdateRoute, async ({ params, body }, ctx) => {
-      const asset = target(params);
+      const asset = assetTarget(params);
       ctx.authorize('media:write', { workspaceId: asset.workspaceId });
       const { altText } = body;
       const normalized = altText === undefined ? undefined : normalizeAltText(altText);
@@ -154,8 +142,9 @@ export function libraryRoutes({ signer }: LibraryRouteDeps): BoundRoute[] {
       });
       return { body: updated };
     }),
+    downloadRoute(signer),
     bindRoute(mediaClearAiRoute, async ({ params }, ctx) => {
-      const asset = target(params);
+      const asset = assetTarget(params);
       ctx.authorize('media:write', { workspaceId: asset.workspaceId });
       const cleared = await ctx.tenant(async (trx) => {
         await clearAiGenerated(trx, ctx, asset);
@@ -164,7 +153,7 @@ export function libraryRoutes({ signer }: LibraryRouteDeps): BoundRoute[] {
       return { body: cleared };
     }),
     bindRoute(mediaDeleteRoute, async ({ params }, ctx) => {
-      const asset = target(params);
+      const asset = assetTarget(params);
       ctx.authorize('media:write', { workspaceId: asset.workspaceId });
       await ctx.tenant((trx) => softDelete(trx, ctx, asset));
       return { body: undefined };

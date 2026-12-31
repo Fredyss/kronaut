@@ -117,6 +117,15 @@ export function jpegFixture(options: JpegOptions = {}): Uint8Array {
   return bytes([0xff, 0xd8], JFIF, ...meta, DQT, sof, DHT_DC, DHT_AC, ...scans, [0xff, 0xd9]);
 }
 
+// 16 by 16 pixels of noise, so every JPEG encoding of it gives other bytes.
+export const NOISY_JPEG: Uint8Array = Buffer.from(
+  '/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/' +
+    'wAALCAAQABABAREA/8QAFQABAQAAAAAAAAAAAAAAAAAAAwT/xAAhEAACAgIBBAMAAAAAAAAAAAABAgMREiEEACIyYjFBgv/a' +
+    'AAgBAQAAPwCYwiTirGsDrNMGaJaFsATjlRY0xr17f0KUh5UEUYllMqwxpI0jqpfjr3Ze12FYAg+PxYx6GGJYVjbAiKOQNm0d' +
+    'ZRsyC/IA2K2RsVrRxZHdRPyxuUoDGYkdbcHQoNiAA2NAn6vZrr//2Q==',
+  'base64',
+);
+
 export function pngChunk(
   type: string,
   data: Uint8Array | readonly number[] | string = [],

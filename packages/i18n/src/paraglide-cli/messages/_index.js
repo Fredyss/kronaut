@@ -53,6 +53,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Link_FailedInputs */
 /** @typedef {{}} Factor_Link_HintInputs */
 /** @typedef {{}} Factor_Mail_FailedInputs */
+/** @typedef {{}} First_Password_MailInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -64,6 +65,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ status: NonNullable<unknown> }} Key_Not_NextInputs */
 /** @typedef {{ count: NonNullable<unknown>, kid: NonNullable<unknown> }} Key_Recently_RetiredInputs */
 /** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown> }} Keyring_MissingInputs */
+/** @typedef {{ option: NonNullable<unknown>, locales: NonNullable<unknown> }} Locale_InvalidInputs */
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
@@ -921,6 +923,21 @@ export const factor_mail_failed = /** @type {((inputs?: Factor_Mail_FailedInputs
 /**
 * | output |
 * | --- |
+* | "if this server can send email, they also get a link of their own by email, valid for 3 days; if not, or if their address is in KRONAUT_INSTANCE_ADMINS, send ..." |
+*
+* @param {First_Password_MailInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const first_password_mail = /** @type {((inputs?: First_Password_MailInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<First_Password_MailInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.first_password_mail(inputs)
+	if (locale === "cs") return __cs.first_password_mail(inputs)
+	return __en.first_password_mail(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "the identity file holds no age identity" |
 *
 * @param {Identity_EmptyInputs} inputs
@@ -1084,6 +1101,21 @@ export const keyring_missing = /** @type {((inputs: Keyring_MissingInputs, optio
 	if (locale === "sk") return __sk.keyring_missing(inputs)
 	if (locale === "cs") return __cs.keyring_missing(inputs)
 	return __en.keyring_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{option} must be one of {locales}" |
+*
+* @param {Locale_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const locale_invalid = /** @type {((inputs: Locale_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Locale_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.locale_invalid(inputs)
+	if (locale === "cs") return __cs.locale_invalid(inputs)
+	return __en.locale_invalid(inputs)
 });
 /**
 * | output |

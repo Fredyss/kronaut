@@ -1,6 +1,7 @@
 import type { Database } from '@kronaut/db';
-import { MEDIA_URL_MAX_TTL_SECONDS, signMediaPath } from '@kronaut/media';
+import { MEDIA_URL_MAX_TTL_SECONDS, signDownloadPath, signMediaPath } from '@kronaut/media';
 import type { Temporal } from 'temporal-polyfill';
+import { ORIGINAL_COLUMNS, originalOf } from '../../records/original-availability/original.ts';
 
 export interface MediaAccess {
   signedUrl(workspaceId: string, assetId: string, ttlSeconds: number): Promise<string>;
@@ -17,6 +18,7 @@ export type MediaSignerDeps = Pick<MediaAccessDeps, 'signingKey' | 'mediaBaseUrl
 
 export interface MediaSigner {
   sign(storageKey: string, ttlSeconds: number): string;
+  signDownload(storageKey: string, ttlSeconds: number, fileName: string): string;
 }
 
 function assertTtl(ttlSeconds: number): void {
@@ -30,13 +32,17 @@ function assertTtl(ttlSeconds: number): void {
 }
 
 export function createMediaSigner(deps: MediaSignerDeps): MediaSigner {
-  const origin = deps.mediaBaseUrl.origin;
+  const { signingKey } = deps;
+  const { origin } = deps.mediaBaseUrl;
+  const expiry = (ttlSeconds: number): number => {
+    assertTtl(ttlSeconds);
+    return Math.floor(deps.clock().epochMilliseconds / 1000) + ttlSeconds;
+  };
   return {
-    sign(storageKey, ttlSeconds) {
-      assertTtl(ttlSeconds);
-      const nowSeconds = Math.floor(deps.clock().epochMilliseconds / 1000);
-      return `${origin}${signMediaPath(deps.signingKey, storageKey, nowSeconds + ttlSeconds)}`;
-    },
+    sign: (storageKey, ttlSeconds) =>
+      `${origin}${signMediaPath(signingKey, storageKey, expiry(ttlSeconds))}`,
+    signDownload: (storageKey, ttlSeconds, fileName) =>
+      `${origin}${signDownloadPath(signingKey, storageKey, expiry(ttlSeconds), fileName)}`,
   };
 }
 
@@ -47,15 +53,13 @@ export function createMediaAccess(deps: MediaAccessDeps): MediaAccess {
     const row = await deps.db.withTenant(workspaceId, { kind: 'system' }, (trx) =>
       trx
         .selectFrom('media_assets')
-        .select(['storage_key', 'state', 'original_purged_at'])
+        .select(['storage_key', ...ORIGINAL_COLUMNS])
         .where('workspace_id', '=', workspaceId)
         .where('id', '=', assetId)
         .executeTakeFirst(),
     );
     if (row === undefined) throw new Error('media asset not found');
-    if (row.state !== 'ready' || row.original_purged_at !== null) {
-      throw new Error('media asset is not available');
-    }
+    if (originalOf(row) !== 'stored') throw new Error('media asset is not available');
     return row.storage_key;
   }
 

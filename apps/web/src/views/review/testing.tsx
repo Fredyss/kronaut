@@ -31,6 +31,7 @@ interface State {
   oddSettings: boolean;
   lostImage: boolean;
   canDecide: boolean;
+  language: string | null;
 }
 
 function session(state: State) {
@@ -38,7 +39,7 @@ function session(state: State) {
     inviteeName: 'Clara',
     canComment: true,
     canDecide: state.canDecide,
-    language: null,
+    language: state.language,
     expiresAt: '2027-01-30T10:00:00Z',
     locked: state.locked,
     verifiedUntil: state.verifiedUntil,
@@ -230,6 +231,7 @@ export function start(entry: string) {
     oddSettings: false,
     lostImage: false,
     canDecide: true,
+    language: null,
   };
   const calls: string[] = [];
   const client = createApiClient({

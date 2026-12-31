@@ -210,8 +210,9 @@ async function seed(): Promise<void> {
     ['png', 1_234],
   ] as const) {
     const bytes = randomBytes(size);
-    const key = storageKey(workspaceId, createHash('sha256').update(bytes).digest(), ext);
-    await store.put(key, bytes);
+    const sha256 = createHash('sha256').update(bytes).digest();
+    const key = storageKey(workspaceId, sha256, ext);
+    await store.put(key, bytes, sha256);
     media.set(key, bytes);
   }
   const [state] = await rows(
@@ -276,7 +277,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 91,
+      schema_version: 95,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
