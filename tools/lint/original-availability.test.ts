@@ -18,7 +18,11 @@ describe('who decides whether the original of a photo or video can be used', () 
       ['apps/server/src/actors/media/access.ts', source],
       ['apps/server/src/actors/media/access.db.test.ts', source],
       ['apps/server/src/flow/posts/draft/items.ts', "if (originalOf(row) !== 'stored') return;"],
+      ['apps/server/src/flow/posts/schedule/content.ts', 'if (row.damaged_at !== null) refuse();'],
     ]);
-    expect(originalReaders(sources)).toEqual(['apps/server/src/actors/media/access.ts']);
+    expect(originalReaders(sources)).toEqual([
+      'apps/server/src/actors/media/access.ts',
+      'apps/server/src/flow/posts/schedule/content.ts',
+    ]);
   });
 });

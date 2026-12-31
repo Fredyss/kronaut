@@ -2,17 +2,32 @@ import { isTesting } from './structure.ts';
 
 const SERVER = 'apps/server/src';
 export const ORIGINALS = `${SERVER}/records/original-availability/original.ts`;
-const MAY_NAME = new Set([
-  ORIGINALS,
+const PUT_BACK = [
   `${SERVER}/actors/media/ingest.ts`,
   `${SERVER}/actors/media/video/process-finish.ts`,
-  `${SERVER}/actors/workspace-export/tables.ts`,
-]);
+];
+const EXPORTED = `${SERVER}/actors/workspace-export/tables.ts`;
+const MAY_NAME: Readonly<Record<string, ReadonlySet<string>>> = {
+  original_purged_at: new Set([ORIGINALS, ...PUT_BACK, EXPORTED]),
+  damaged_at: new Set([
+    ORIGINALS,
+    `${SERVER}/records/original-availability/stored-files.ts`,
+    ...PUT_BACK,
+    EXPORTED,
+    `${SERVER}/actors/workspace-export/content.ts`,
+  ]),
+};
 
-// A place that decides on its own whether a file is still there is one that forgets a cleared video.
+// A place that decides on its own whether a file is still there is one that forgets a cleared video, or takes a mark
+// for a fact although the file may be good again.
 export function originalReaders(sources: ReadonlyMap<string, string>): string[] {
   return [...sources]
-    .filter(([file, source]) => source.includes('original_purged_at') && !isTesting(file))
-    .filter(([file]) => !MAY_NAME.has(file))
+    .filter(
+      ([file, source]) =>
+        !isTesting(file) &&
+        Object.entries(MAY_NAME).some(
+          ([column, files]) => source.includes(column) && !files.has(file),
+        ),
+    )
     .map(([file]) => file);
 }

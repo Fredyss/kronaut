@@ -15,6 +15,9 @@ export interface ByteRange {
 
 type ObjectData = Uint8Array | AsyncIterable<Uint8Array>;
 
+export type FileCheck =
+  { readonly state: 'good' | 'damaged' } | { readonly state: 'away'; readonly cause: unknown };
+
 export interface MediaStore {
   put(key: string, data: ObjectData, sha256: Uint8Array): Promise<{ bytes: number }>;
   putUnchecked(key: string, data: ObjectData): Promise<void>;
@@ -23,6 +26,8 @@ export interface MediaStore {
     range?: ByteRange,
   ): Promise<{ stream: NodeJS.ReadableStream; size: number } | null>;
   has(key: string): Promise<boolean>;
+  // Reads the whole file. Damaged means other bytes; one that is missing or can't be read is away.
+  check(key: string, sha256: Uint8Array, signal?: AbortSignal): Promise<FileCheck>;
   delete(key: string): Promise<void>;
   removeTemporaryBefore(before: Date): Promise<number>;
 }
@@ -118,23 +123,34 @@ async function linkNew(tmpPath: string, finalPath: string): Promise<boolean> {
   }
 }
 
-async function holds(path: string, sha256: Uint8Array): Promise<boolean> {
+const missing = () => new Error('media object is missing');
+
+async function checkObject(
+  path: string,
+  sha256: Uint8Array,
+  signal?: AbortSignal,
+): Promise<FileCheck> {
   const hash = createHash('sha256');
   try {
     const opened = await openObject(path, undefined);
-    if (opened === null) return false;
-    for await (const chunk of opened.stream) hash.update(chunk);
-  } catch {
-    return false;
+    if (opened === null) return { state: 'away', cause: missing() };
+    for await (const chunk of opened.stream) {
+      signal?.throwIfAborted();
+      hash.update(chunk);
+    }
+  } catch (cause) {
+    signal?.throwIfAborted();
+    return { state: 'away', cause };
   }
-  return hash.digest().equals(sha256);
+  return { state: hash.digest().equals(sha256) ? 'good' : 'damaged' };
 }
 
 function placeChecked(expected: Uint8Array): Place {
   return async (tmpPath, finalPath, sha256) => {
     if (!sha256.equals(expected)) throw new MediaHashError();
     if (await linkNew(tmpPath, finalPath)) return;
-    if (!(await holds(finalPath, expected))) await rename(tmpPath, finalPath);
+    const { state } = await checkObject(finalPath, expected);
+    if (state !== 'good') await rename(tmpPath, finalPath);
   };
 }
 
@@ -222,6 +238,11 @@ export function createLocalStore(root: string): MediaStore {
       return (await lstatOrNull(pathFor(key)))?.isFile() ?? false;
     },
 
+    async check(key, sha256, signal) {
+      assertKey(key);
+      return await checkObject(pathFor(key), sha256, signal);
+    },
+
     async delete(key) {
       assertKey(key);
       try {
@@ -237,20 +258,24 @@ export function createLocalStore(root: string): MediaStore {
   };
 }
 
-export class MediaSizeError extends Error {}
-
 const changed = () => new Error('media object changed while reading');
 
+export interface ObjectRow {
+  readonly sha256: Uint8Array;
+  readonly bytes: number;
+}
+
+// Gives the bytes only when they are what the row names, so nothing is ever made from or sent with a damaged file.
 export async function readObject(
   store: MediaStore,
   key: string,
-  expectedBytes?: number,
+  row: ObjectRow,
 ): Promise<Uint8Array> {
   const opened = await store.open(key);
-  if (opened === null) throw new Error('media object is missing');
-  if (expectedBytes !== undefined && opened.size !== expectedBytes) {
+  if (opened === null) throw missing();
+  if (opened.size !== row.bytes) {
     if (opened.stream instanceof Readable) opened.stream.destroy();
-    throw new MediaSizeError();
+    throw new Error('media object has another size than its row');
   }
   // Filled in place: gathering the pieces first would hold a large video in memory twice.
   const bytes = new Uint8Array(opened.size);
@@ -262,5 +287,6 @@ export async function readObject(
     read += piece.byteLength;
   }
   if (read !== bytes.byteLength) throw changed();
+  if (!createHash('sha256').update(bytes).digest().equals(row.sha256)) throw new MediaHashError();
   return bytes;
 }
