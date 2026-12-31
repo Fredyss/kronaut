@@ -40,7 +40,7 @@ function found({ guildId, channelId }: DiscordBotCredentials, id: string): Verif
 }
 
 function matcher(input: Input): (message: Message) => boolean {
-  const nonce = messageNonce(input.destinationId);
+  const nonce = messageNonce(input);
   // One bot posts for every destination in the channel, so the same text proves nothing; only our nonce does.
   return (message) => {
     if (message.author.id !== input.credentials.botUserId) return false;

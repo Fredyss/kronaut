@@ -1,9 +1,9 @@
 import type { ChainLink, ProviderState, PublishInput, PublishItem } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { sendKey } from '../_kit/items.ts';
 import { scriptedHttp, TEST_NOW, testPublishContext } from '../_kit/testing.ts';
 import type { MastodonSettings } from './manifest.ts';
 import { mastodonManifest } from './manifest.ts';
-import { idempotencyKey } from './publish-state.ts';
 import { type MastodonCredentials, mastodonRuntime } from './runtime.ts';
 import { cat, failureOf, form, input, ORIGIN, PUBLISHED, posts, SENT_AT } from './testing.ts';
 
@@ -63,10 +63,8 @@ describe('mastodon replies', () => {
   it('posts a public reply to the last link with its own idempotency key', async () => {
     for (const postType of ['post', 'video']) {
       const http = scriptedHttp([posts()]);
-      const result = await mastodonRuntime.publish(
-        testPublishContext(http).ctx,
-        chained(reply('Pokračovanie'), [root, middle], {}, postType),
-      );
+      const sent = chained(reply('Pokračovanie'), [root, middle], {}, postType);
+      const result = await mastodonRuntime.publish(testPublishContext(http).ctx, sent);
       http.assertDone();
       expect(result).toEqual(PUBLISHED);
       expect(form(http.calls[0])).toEqual([
@@ -74,7 +72,7 @@ describe('mastodon replies', () => {
         ['visibility', 'public'],
         ['in_reply_to_id', MIDDLE_ID],
       ]);
-      expect(http.calls[0]?.headers['idempotency-key']).toBe(idempotencyKey('dest-1', 2));
+      expect(http.calls[0]?.headers['idempotency-key']).toBe(sendKey(sent));
     }
   });
 

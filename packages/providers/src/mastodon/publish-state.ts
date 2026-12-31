@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   type BaseContext,
   ProviderFailure,
@@ -52,10 +51,6 @@ export function parseState(state: unknown): State {
 export async function save(ctx: PublishContext, state: State): Promise<State> {
   await ctx.checkpoint(state);
   return state;
-}
-
-export function idempotencyKey(destinationId: string, position: number): string {
-  return createHash('sha256').update(`${destinationId}:${position}`).digest('base64url');
 }
 
 export function endpoint(input: Input, path: string): URL {

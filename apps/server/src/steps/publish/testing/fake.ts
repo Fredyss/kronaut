@@ -84,6 +84,7 @@ export interface FakeRefreshCall {
 
 export interface FakeCall {
   readonly attemptNo: number;
+  readonly settings: unknown;
   readonly positions: readonly number[];
   readonly items: readonly PublishItem[];
   readonly chain: readonly ChainLink[];
