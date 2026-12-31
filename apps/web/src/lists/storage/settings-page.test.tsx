@@ -220,6 +220,16 @@ describe('while deleting is on', () => {
     expect(document.activeElement).toBe(save());
   });
 
+  it('shows no old date once the days have changed, also when the new one can’t be read', async () => {
+    const { server } = show(ON);
+    expect(await screen.findByText('Jan 14, 2030 at the earliest')).toBeDefined();
+    server.unread = true;
+    await typeDays('1');
+    fireEvent.click(save());
+    expect(await screen.findByText('The date is set within an hour')).toBeDefined();
+    expect(screen.queryByText('Jan 14, 2030 at the earliest')).toBeNull();
+  });
+
   it('shows the days someone else has set meanwhile', async () => {
     const { server, queryClient } = show(ON);
     await typeDays('1');

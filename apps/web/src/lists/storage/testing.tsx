@@ -52,7 +52,8 @@ function answer(server: Server, call: string, body: unknown): Response {
   const turnsOff = 'clearAfterDays' in next && next.clearAfterDays === null;
   if (!server.confirmed && !turnsOff) return refusal(403, 'forbidden', 'reauth_required');
   server.clearing = { ...server.clearing, ...next, needsConfirmation: false };
-  return Response.json(server.clearing);
+  const { clearAfterDays, needsConfirmation } = server.clearing;
+  return Response.json({ clearAfterDays, needsConfirmation });
 }
 
 export function show(clearing: Clearing, role = 'owner', locale = 'en') {

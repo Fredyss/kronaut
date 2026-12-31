@@ -1,6 +1,7 @@
 import {
   type Client,
   type MediaClearingGetResponse,
+  type MediaClearingUpdateResponse,
   mediaClearingConfirm,
   mediaClearingGet,
   mediaClearingUpdate,
@@ -34,9 +35,14 @@ export function daysOf(typed: string): number | null {
   return days >= 1 && days <= DAYS_MAX ? days : null;
 }
 
+// The answer has no numbers and no date. The old date is wrong by now, so none shows until both are read again.
 function useShowAnswer(workspaceId: string) {
   const queryClient = useQueryClient();
-  return (answer: Clearing) => queryClient.setQueryData(clearingKey(workspaceId), answer);
+  return (answer: MediaClearingUpdateResponse) =>
+    queryClient.setQueryData<Clearing>(
+      clearingKey(workspaceId),
+      (old) => old && { ...old, ...answer, nextClearsOn: null },
+    );
 }
 
 export function useChangeDays(workspaceId: string) {
