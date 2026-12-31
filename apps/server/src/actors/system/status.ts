@@ -40,7 +40,7 @@ export const IncidentSchema = z.object({
 });
 
 type SloWindow = z.input<typeof SloWindowSchema>;
-type CronStatus = z.input<typeof CronStatusSchema>;
+export type CronStatus = z.input<typeof CronStatusSchema>;
 type Incident = z.input<typeof IncidentSchema>;
 
 interface SloRow {

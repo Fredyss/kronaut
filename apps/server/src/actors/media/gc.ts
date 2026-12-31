@@ -86,26 +86,27 @@ function expiredDeleted(trx: TenantDb, workspaceId: string, id: string) {
     .where('deleted_at', '<', sql<Date>`now() - interval '30 days'`);
 }
 
-async function storedKeys(trx: TenantDb, workspaceId: string, id: string) {
-  const asset = await expiredDeleted(trx, workspaceId, id).executeTakeFirst();
-  if (asset === undefined) return null;
-  const renditions = await trx
+async function renditionKeys(trx: TenantDb, workspaceId: string, id: string): Promise<string[]> {
+  const rows = await trx
     .selectFrom('media_renditions')
     .select('storage_key')
     .where('workspace_id', '=', workspaceId)
     .where('media_asset_id', '=', id)
     .execute();
-  return [asset.storage_key, ...renditions.map((rendition) => rendition.storage_key)];
+  return rows.map((rendition) => rendition.storage_key);
 }
 
 async function purgeDeleted(db: Database, workspaceId: string, id: string) {
   return await db.withTenant(workspaceId, SYSTEM, async (trx) => {
-    const keys = await storedKeys(trx, workspaceId, id);
-    if (keys === null) return null;
-    await lockStorageKeys(trx, keys);
+    const asset = await expiredDeleted(trx, workspaceId, id).executeTakeFirst();
+    if (asset === undefined) return null;
+    const { storage_key: key } = asset;
+    await lockStorageKeys(trx, [key, ...(await renditionKeys(trx, workspaceId, id))]);
     if ((await expiredDeleted(trx, workspaceId, id).forUpdate().executeTakeFirst()) === undefined) {
       return null;
     }
+    // Read again under the locks: a thumbnail that was made anew has another key.
+    const keys = [key, ...(await renditionKeys(trx, workspaceId, id))];
     const { used } = await trx
       .selectNoFrom(referenced(workspaceId, id).as('used'))
       .executeTakeFirstOrThrow();

@@ -1,9 +1,10 @@
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
-import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
+import { enqueueMediaCheck, type MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
 import { ORIGINAL_COLUMNS } from '../../../records/original-availability/original.ts';
+import { hasDamagedThumbnail } from '../../../records/original-availability/thumbnail.ts';
 import {
   lastMarkedBy,
   type ReuploadRecorders,
@@ -113,6 +114,7 @@ async function keepDuplicate(
     .where('workspace_id', '=', job.workspaceId)
     .where('id', '=', job.id)
     .execute();
+  if (await hasDamagedThumbnail(trx, target)) await enqueueMediaCheck(trx, { from: 'start' });
   return true;
 }
 

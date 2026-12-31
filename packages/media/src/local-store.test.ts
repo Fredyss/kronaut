@@ -361,6 +361,20 @@ describe('failed puts', () => {
   });
 });
 
+describe('when a file arrived', () => {
+  it('is the day of its copy, also when it keeps an older date', async () => {
+    const before = Date.now() - 2000;
+    await store.putUnchecked(KEY, Buffer.from('from an old backup'));
+    const old = new Date('2020-01-01T00:00:00Z');
+    await utimes(join(root, KEY.slice(0, 2), KEY), old, old);
+    expect((await store.arrivedAt(KEY))?.getTime()).toBeGreaterThan(before);
+  });
+
+  it('is unknown for a file that is not there', async () => {
+    expect(await store.arrivedAt('f'.repeat(64))).toBeNull();
+  });
+});
+
 describe('temporary files', () => {
   it('removes those from before a moment and nothing else', async () => {
     expect(await store.removeTemporaryBefore(new Date())).toBe(0);

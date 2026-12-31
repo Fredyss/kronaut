@@ -6,7 +6,7 @@ import { removeFilesBefore } from '@kronaut/media';
 import { Temporal } from 'temporal-polyfill';
 
 export interface Staging {
-  receive(bytes: Uint8Array): Promise<string>;
+  receive(bytes: Uint8Array | AsyncIterable<Uint8Array | string>): Promise<string>;
   place(tempPath: string, key: string, part: number): Promise<void>;
   parts(key: string): Promise<ReadonlyMap<number, number>>;
   directory(key: string): string;

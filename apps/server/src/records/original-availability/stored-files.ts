@@ -51,7 +51,8 @@ function mark(
        and ${kind === 'original' ? ORIGINAL_STORED : sql`true`}`;
 }
 
-// The one place that compares a stored file with its row and sets the mark. An upload that puts the file back empties it too.
+// The one place that compares a stored file with its row and sets the mark. An upload that puts the file back, an undone
+// clearing and a new thumbnail empty it too.
 export async function checkFile(
   { db, store, logger }: StoredFilesDeps,
   file: StoredFile,

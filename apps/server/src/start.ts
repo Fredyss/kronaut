@@ -41,7 +41,7 @@ import { startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts'
 import { fence } from './infrastructure/jobs/instance-fence.ts';
 import { openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
-import { JOBS } from './infrastructure/jobs/jobs.ts';
+import { JOBS, WORKER_CONCURRENCY } from './infrastructure/jobs/jobs.ts';
 import { notRunning, type Running, stopAll } from './infrastructure/jobs/running.ts';
 import { type EmailDeps, emailDeps, mailerFor } from './records/notifications/email.ts';
 import { workspaceNoticeTask } from './records/notifications/workspace-notice.ts';
@@ -51,8 +51,6 @@ import { verifyTask } from './steps/publish/verify/verify.ts';
 
 // The feed check runs from the cron list; nothing queues refresh_credential.
 type WorkerJob = Exclude<(typeof JOBS)[keyof typeof JOBS], 'rss' | 'refresh_credential'>;
-
-const WORKER_CONCURRENCY = 4;
 
 export interface StartOptions {
   readonly logger: Logger;

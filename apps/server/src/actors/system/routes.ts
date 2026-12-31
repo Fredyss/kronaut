@@ -7,6 +7,7 @@ import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { requireSession } from '../../identity/auth/events.ts';
 import type { CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
 import { BrokerStatusSchema, brokerStatus } from './broker-status.ts';
+import { StoredFilesSchema, storedFiles } from './damaged-files.ts';
 import { requireInstanceAdmin } from './instance-admin.ts';
 import {
   CronStatusSchema,
@@ -30,6 +31,7 @@ const SystemStatusSchema = z.object({
     week: SloWindowSchema,
   }),
   cron: z.array(CronStatusSchema),
+  storedFiles: StoredFilesSchema,
   incidents: z.array(IncidentSchema),
   apiVersions: z.array(
     z.object({
@@ -51,7 +53,7 @@ const systemStatusRoute = defineRoute({
   params: z.object({ workspaceId: z.string() }),
   response: SystemStatusSchema,
   summary: 'Read the instance status',
-  description: `Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. broker says whether the credential broker answers: unreachable means no broker listens, not_answering means one accepts the call but gives no answer. slo holds the publishing SLOs for the last 24 hours (day) and 7 days (week): onTimePct excludes provider 5xx, and a percentage is null when the window is empty. cron is the last run per task; stale means no run, or a start older than twice the task's interval, and detail is set only for a failed run. incidents are the open provider app incidents plus those resolved in the last 7 days, newest first, at most 50. apiVersions are the pinned provider API versions: warn at ${SUNSET_WARN_DAYS} days or fewer before the sunset, critical at ${SUNSET_CRITICAL_DAYS} or fewer or after it.`,
+  description: `Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. broker says whether the credential broker answers: unreachable means no broker listens, not_answering means one accepts the call but gives no answer. slo holds the publishing SLOs for the last 24 hours (day) and 7 days (week): onTimePct excludes provider 5xx, and a percentage is null when the window is empty. cron is the last run per task; stale means no run, or a start older than twice the task's interval, and detail is set only for a failed run. storedFiles says how the daily look at the stored files (media_check) went and what is damaged: look is never before the first one, running, failed when the last one or the hourly count (damaged_files) failed or is overdue, else ok. damaged counts the files that were missing or had other bytes when they were last read, at the last hourly count, by kind: the original of an image or video, the thumbnail of a video, or a brand's logo; a kind without one is left out, and since is when the first of them was found. incidents are the open provider app incidents plus those resolved in the last 7 days, newest first, at most 50. apiVersions are the pinned provider API versions: warn at ${SUNSET_WARN_DAYS} days or fewer before the sunset, critical at ${SUNSET_CRITICAL_DAYS} or fewer or after it.`,
   tags: ['system'],
 });
 
@@ -75,9 +77,11 @@ export function systemStatusRoutes({
       const { userId } = requireSession(ctx);
       const status = await ctx.tenant(async (trx) => {
         await requireInstanceAdmin(trx, userId, instanceAdmins);
+        const cron = await cronStatus(trx, ctx.now, cronTasks);
         return {
           slo: await sloStatus(trx, ctx.now),
-          cron: await cronStatus(trx, ctx.now, cronTasks),
+          cron,
+          storedFiles: await storedFiles(trx, cron),
           incidents: await incidentStatus(trx, ctx.now),
         };
       });

@@ -36,6 +36,7 @@ interface StatusDto {
   readonly broker: string;
   readonly slo: { day: Record<string, number | null>; week: Record<string, number | null> };
   readonly cron: CronDto[];
+  readonly storedFiles: unknown;
   readonly incidents: Record<string, unknown>[];
   readonly apiVersions: { provider: string; level: string }[];
 }
@@ -120,6 +121,7 @@ describe('system.status', () => {
   it('is for owners only, never an editor or an API key', async () => {
     const body = await status();
     expect(body.broker).toBe('ok');
+    expect(body.storedFiles).toEqual({ look: 'never', damaged: [] });
     expect(body.apiVersions).toEqual(
       expect.arrayContaining([expect.objectContaining({ provider: FAKE_PROVIDER })]),
     );

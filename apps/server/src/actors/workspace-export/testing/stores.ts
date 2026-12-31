@@ -10,6 +10,7 @@ export function storeOf(open: MediaStore['open']): MediaStore {
     putUnchecked: unused,
     has: unused,
     check: async () => ({ state: 'good' }),
+    arrivedAt: unused,
     delete: unused,
     removeTemporaryBefore: unused,
   };

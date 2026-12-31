@@ -668,6 +668,12 @@ export interface MediaAssets {
   workspace_id: string;
 }
 
+export interface MediaChecks {
+  checked_at: Timestamp | null;
+  next_key: string | null;
+  workspace_id: string;
+}
+
 export interface MediaImports {
   ai_generated: Generated<boolean>;
   created_at: Generated<Timestamp>;
@@ -1426,6 +1432,7 @@ export interface DB {
   link_shorteners: LinkShorteners;
   locations: Locations;
   media_assets: MediaAssets;
+  media_checks: MediaChecks;
   media_imports: MediaImports;
   media_renditions: MediaRenditions;
   memberships: Memberships;
