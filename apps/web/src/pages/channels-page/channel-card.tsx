@@ -61,7 +61,7 @@ function CardActions({ channel, onReconnect, onDisconnect, pending, ...rest }: A
   const { panel, setPanel, queueWorkspace } = rest;
   const healthy = channel.status === 'active';
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:basis-full sm:flex-col sm:items-end">
       <span
         className={
           healthy
