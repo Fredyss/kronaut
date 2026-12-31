@@ -31,6 +31,7 @@ type SendBehaviour = Exclude<FakeBehaviour, { kind: 'pending' }>;
 function record(log: FakeCall[], input: PublishInput<unknown, unknown>, events: string[]): void {
   log.push({
     attemptNo: input.attemptNo,
+    settings: input.settings,
     positions: input.items.map((item) => item.position),
     items: input.items,
     chain: input.chain ?? [],

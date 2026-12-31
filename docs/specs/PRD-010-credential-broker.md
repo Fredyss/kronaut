@@ -286,7 +286,8 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | Timeout, cut connection, unreadable answer, a server error off the list | stays `open` | `verifying` |
 | It is still processing, before a `public` step | stays `ready`, working state kept | `retry_wait/provider_processing`, not counted, with the give-up time as today |
 | It is still processing, after one | stays `open` | `verifying`, checked again later |
-| The token expired before a `public` step | unchanged; the broker refreshes | `retry_wait`, immediately |
+| The token is over, or ends within a minute, before the run sends anything | unchanged; the broker refreshes first | none: the same run goes on. Without a new token `retry_wait`, or `blocked` when the network refuses the renewal or the app |
+| The network refuses the token before a `public` step | unchanged; the broker refreshes, unless this token was just renewed | `retry_wait`, immediately; `blocked` when it was just renewed |
 | The worker dies or loses the socket before a `public` step | `ready` | the reaper sees no send and retries |
 | The worker dies or loses the socket after one | the broker finishes and records the result | the reaper reads the record: `confirmed` publishes, `open` verifies, and `ready` follows its refusal: a permanent one fails, the others retry at their time |
 | The run reaches its deadline | before a `public` step `ready`, after one `open` | the worker closes the connection, stops renewing the lease and reads the record |
