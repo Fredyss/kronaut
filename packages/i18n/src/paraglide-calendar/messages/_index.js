@@ -84,6 +84,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_More_ChannelsInputs */
 /** @typedef {{}} Calendar_Move_ApprovalInputs */
 /** @typedef {{}} Calendar_Move_ChangedInputs */
+/** @typedef {{}} Calendar_Move_DuplicateInputs */
 /** @typedef {{}} Calendar_Move_FailedInputs */
 /** @typedef {{}} Calendar_Move_HintInputs */
 /** @typedef {{}} Calendar_Move_In_PastInputs */
@@ -1424,6 +1425,21 @@ export const calendar_move_changed = /** @type {((inputs?: Calendar_Move_Changed
 	if (locale === "sk") return __sk.calendar_move_changed(inputs)
 	if (locale === "cs") return __cs.calendar_move_changed(inputs)
 	return __en.calendar_move_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This post may already be live. Open it to change its time." |
+*
+* @param {Calendar_Move_DuplicateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_move_duplicate = /** @type {((inputs?: Calendar_Move_DuplicateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Move_DuplicateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_move_duplicate(inputs)
+	if (locale === "cs") return __cs.calendar_move_duplicate(inputs)
+	return __en.calendar_move_duplicate(inputs)
 });
 /**
 * | output |

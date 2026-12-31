@@ -39,6 +39,7 @@
   "calendar_move_changed": "Příspěvek mezitím upravil někdo jiný. Kalendář teď ukazuje jeho aktuální verzi.",
   "calendar_move_approval": "Než příspěvek přesunete, musí být schválený.",
   "calendar_move_unavailable": "Příspěvek teď nejde přesunout. Možná se právě zveřejňuje.",
+  "calendar_move_duplicate": "Příspěvek už možná je zveřejněný. Čas změníte po jeho otevření.",
   "calendar_move_failed": "Příspěvek se nepodařilo přesunout. Zkuste to znovu.",
   "home_empty_title": "Zatím nemáte nic naplánováno",
   "home_empty_body": "Tady se zobrazí příspěvky, které naplánujete.",

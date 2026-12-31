@@ -5,13 +5,14 @@ import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as shell } from '../../base/locale/i18n.ts';
 import { m } from '../../i18n/account.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
+import type { Codes } from './factor-change.ts';
 import { QrCode } from './qr-code.tsx';
-import { type Codes, type StartedSetup, useConfirm } from './requests.ts';
+import { type StartedSetup, useConfirm } from './requests.ts';
 
 interface ScanStepProps {
   readonly started: StartedSetup;
   onCodes(codes: Codes): void;
-  onExpired(): void;
+  onRestart(reason: string): void;
 }
 
 function codeProblem(error: unknown): string | undefined {
@@ -20,21 +21,13 @@ function codeProblem(error: unknown): string | undefined {
   return apiErrorMessage(errorCode(error));
 }
 
-export function ScanStep({ started, onCodes, onExpired }: ScanStepProps) {
+export function ScanStep({ started, onCodes, onRestart }: ScanStepProps) {
   const [code, setCode] = useState('');
-  const confirm = useConfirm(onCodes);
+  const confirm = useConfirm({ onCodes, onRestart });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (confirm.isPending || code.trim() === '') return;
-    confirm.mutate(
-      { setup: started.setup, code },
-      {
-        onError: (error) => {
-          setCode('');
-          if (detailCodes(error).includes('setup_expired')) onExpired();
-        },
-      },
-    );
+    confirm.mutate({ setup: started.setup, code }, { onError: () => setCode('') });
   };
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>

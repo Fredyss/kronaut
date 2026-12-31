@@ -10,13 +10,16 @@ export interface RescheduleMove {
   readonly post: { readonly version: number };
   readonly target: { readonly scheduleLocal: string; readonly scheduleTz: string };
   readonly consent?: Record<string, TiktokConsent> | undefined;
+  readonly acknowledgeDuplicate?: boolean | undefined;
 }
 
-export function rescheduleBody({ post, target, consent }: RescheduleMove): RescheduleBody {
+export function rescheduleBody(move: RescheduleMove): RescheduleBody {
+  const { post, target, consent, acknowledgeDuplicate } = move;
   return {
     expectedVersion: post.version,
     ...target,
     ...(consent === undefined ? {} : { consent }),
+    ...(acknowledgeDuplicate === true ? { acknowledgeDuplicate } : {}),
   };
 }
 

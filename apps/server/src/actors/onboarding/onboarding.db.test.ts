@@ -1,7 +1,5 @@
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { sql } from 'kysely';
-import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { grantKeyId, provisionTestWorkspace, requestAs } from '../../base/http/testing.ts';
@@ -22,12 +20,10 @@ import {
   insertAccount,
   insertGrant,
   internal,
-  keyring,
-  media,
   owner,
   ownerAuth,
   ownerId,
-  providers,
+  publishNow,
   requested,
   SYSTEM,
   scheduleCall,
@@ -45,7 +41,6 @@ import {
   openRequestOf,
   setPolicy,
 } from '../../steps/approvals/testing.ts';
-import { publishDeps, runPublish } from '../../steps/publish/task.ts';
 
 const NONE = {
   channel: false,
@@ -119,22 +114,8 @@ async function published(post: PostDto, auth: Auth, remoteId: string): Promise<v
   }
   const [destination] = await destinationsOf(post);
   const id = destination?.id ?? '';
-  await owner.withActor(SYSTEM, (trx) =>
-    sql`update post_destinations set run_at = now() - interval '1 second' where id = ${id}`.execute(
-      trx,
-    ),
-  );
   fake.script({ kind: 'publish', remoteId, url: `https://fake.example.test/${remoteId}` });
-  const deps = publishDeps({
-    db,
-    providers,
-    keyring,
-    media,
-    logger: pino({ level: 'silent' }),
-    workerId: 'onboarding-test',
-    publicBaseUrl: BASE,
-  });
-  await runPublish(deps, { workspaceId, id });
+  await publishNow(id);
   expect((await destinationsOf(post))[0]?.state).toBe('published');
 }
 

@@ -15,14 +15,17 @@ import {
 import {
   deps,
   fake,
+  owner,
   publish,
   queuedRunAt,
+  SYSTEM,
   seed,
   startHarness,
   stopHarness,
   updateDestination,
   workspaceId,
 } from './testing/harness.ts';
+import type { SeedItem } from './testing/seed.ts';
 import { fakeVerifyDefaults, type Seeded } from './testing.ts';
 import { runVerify } from './verify/verify.ts';
 
@@ -216,6 +219,103 @@ describe('an unclear answer', () => {
     await publish(seeded);
     expect(fake.calls.length).toBe(start);
     expect((await row(seeded)).state).toBe('unconfirmed');
+  });
+});
+
+// The broker recorded the send, and the app only gets to read that later.
+describe('a main post that went live while the app was away', () => {
+  async function sendUnread(seeded: Seeded): Promise<void> {
+    fake.script({
+      kind: 'publish',
+      afterPublic: async () => {
+        await updateDestination(seeded, sql`claimed_attempt_id = gen_random_uuid()`);
+      },
+    });
+    await publish(seeded);
+    expect((await row(seeded)).state).toBe('publishing');
+  }
+
+  async function liveSince(minutes: number, items: SeedItem[]): Promise<Seeded> {
+    allowParts();
+    const seeded = await seed({ items });
+    await sendUnread(seeded);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update destination_sends
+             set opened_at = now() - make_interval(mins => ${minutes}),
+                 settled_at = now() - make_interval(mins => ${minutes})
+           where destination_id = ${seeded.destinationId}`.execute(trx),
+    );
+    return seeded;
+  }
+
+  async function reaped(seeded: Seeded) {
+    await updateDestination(seeded, sql`lease_until = now() - interval '1 minute'`);
+    await reapLeases(deps);
+    return await row(seeded);
+  }
+
+  const minutesAgo = (at: Date | null) => Math.round((Date.now() - (at?.getTime() ?? 0)) / 60_000);
+
+  it('counts the delay and the late limit from then', async () => {
+    const seeded = await liveSince(60, [reply('later', 10)]);
+    const live = await reaped(seeded);
+    expect(live).toMatchObject({ state: 'retry_wait', state_reason: 'part_waiting' });
+    expect(minutesAgo(live.published_at)).toBe(60);
+    expect(await minutesBetween(seeded, live.published_at)).toBe(10);
+    expect(await lateLimit(seeded)).toBe(SIX_HOURS - 50);
+    await publish(seeded);
+    expect((await row(seeded)).state).toBe('published');
+  });
+
+  it('counts from then when a check reads the record', async () => {
+    const seeded = await liveSince(60, [reply('later', 10)]);
+    await updateDestination(
+      seeded,
+      sql`state = 'verifying', state_reason = 'interrupted_after_send', version = version + 1,
+          lease_until = null, run_at = now() - interval '1 second'`,
+    );
+    await runVerify(deps, { workspaceId, id: seeded.destinationId });
+    const live = await row(seeded);
+    expect(minutesAgo(live.published_at)).toBe(60);
+    expect(await minutesBetween(seeded, live.published_at)).toBe(10);
+  });
+
+  it('does not send a part whose late limit has passed meanwhile', async () => {
+    const seeded = await liveSince(SIX_HOURS + 11, [reply('later', 10)]);
+    await reaped(seeded);
+    const start = fake.calls.length;
+    await publish(seeded);
+    expect(fake.calls.length).toBe(start);
+    expect(await row(seeded)).toMatchObject({ state: 'failed', state_reason: 'thread_incomplete' });
+  });
+
+  it('sends a part without any delay, however long ago that was', async () => {
+    const seeded = await liveSince(SIX_HOURS * 2, [reply('at once')]);
+    expect(await reaped(seeded)).toMatchObject({ state: 'retry_wait', state_reason: 'chain_next' });
+    await publish(seeded);
+    expect((await row(seeded)).state).toBe('published');
+  });
+
+  it('gives a part right after a delayed one its limit from then', async () => {
+    const seeded = await liveSince(0, [reply('later', 10), reply('right after')]);
+    await reaped(seeded);
+    await makeDue(seeded);
+    await sendUnread(seeded);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update destination_sends set settled_at = now() - interval '1 hour'
+           where destination_id = ${seeded.destinationId} and position = 1`.execute(trx),
+    );
+    expect(await reaped(seeded)).toMatchObject({ state: 'retry_wait', state_reason: 'chain_next' });
+    expect(await lateLimit(seeded)).toBe(SIX_HOURS - 60);
+    const [, second] = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('destination_items')
+        .select('confirmed_at')
+        .where('destination_id', '=', seeded.destinationId)
+        .orderBy('position')
+        .execute(),
+    );
+    expect(minutesAgo(second?.confirmed_at ?? null)).toBe(60);
   });
 });
 

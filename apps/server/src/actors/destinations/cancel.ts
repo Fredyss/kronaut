@@ -56,7 +56,7 @@ const destinationCancelRoute = defineRoute({
   idempotency: true,
   summary: 'Cancel a destination',
   description:
-    'Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. Once the post is live on one channel, it also cancels a destination that is not live yet. One that is publishing or being verified stops after its current step, and the answer still shows its present state. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live, and so is any that a restore holds, whatever its state.',
+    'Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. Once the post is live on one channel, it also cancels a destination that is not live yet. One that is publishing or being verified stops after its current step, and the answer still shows its present state. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key one that may already be live is 403 forbidden, unless a part of it is confirmed live, and so is any that a restore holds, whatever its state.',
   tags: ['destinations'],
 });
 

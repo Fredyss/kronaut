@@ -52,7 +52,7 @@ One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime
 
 **Runtime**
 
-Every call that connects a channel, asks for its live options or capabilities, reads its statistics, refreshes its token on schedule or revokes it runs in the credential broker ([Security](06-security.md)). Publishing still runs in the app, and so does a refresh in the middle of a publish run.
+Every call that connects a channel, asks for its live options or capabilities, reads its statistics, refreshes its token on schedule or revokes it runs in the credential broker ([Security](06-security.md)). So does every call that publishes or checks a post: `ctx` and everything below is the broker's, and the worker only asks for a run ([Publishing pipeline](05-publishing-pipeline.md#steps)).
 
 - `connect`, `refresh`.
 - `registerApp?(ctx, {instanceHost, redirectUri, clientName, website?})` → `{clientId, clientSecret}`: required when `auth.instanceScoped`. The broker calls it, seals the secret and stores the `provider_apps` row with `instance_host`.
@@ -76,8 +76,8 @@ Every call that connects a channel, asks for its live options or capabilities, r
 **ctx**
 
 - egress `http`: rate-limited, retry-aware, redacted logs. `request()` takes an optional `timeoutMs` for one slow call (a large upload); egress clamps it between the 30 s provider default and 10 minutes, and it never shortens the default.
-- `media.signedUrl()` / `media.stream()`.
-- `checkpoint()`, which persists `provider_state` after each step.
+- `media.signedUrl()` / `media.read()`. Only for the files the post names; `read()` waits for room in memory and checks each file against its frozen SHA-256. Read the files and build the request before the public step: once a send has started, a failure there no longer ends the run as not sent. For the same reason, open the step before asking what became of bytes that an earlier attempt sent: an unclear answer then leaves the part in doubt.
+- `checkpoint()`, which stores the part's working state in the send record after each step. The app can't read it, since an upload address in it is as good as a secret.
 - `logger`.
 - Providers never touch the DB.
 
@@ -90,7 +90,7 @@ Every call that connects a channel, asks for its live options or capabilities, r
 
 `failureForStatus()` in `_kit/status-failure.ts` maps an HTTP status to an error. A provider supplies its rate-limit reading and known errors. The defaults keep unknown statuses safe: on a public step they stay `ambiguous`. Graph-based providers classify by error code instead, in `_kit/meta-graph-call.ts` and `facebook/graph.ts`.
 
-On a `public` step, `transient` and `rate_limited` lead to a resend, so they must prove that nothing was sent. `guardPublicFailure()` in `_kit/public-refusal.ts` runs last in `failureForStatus()`, the Meta graph call and Facebook's `graphCall()`: such an answer stays only when the call's refusal list names it (its kind, plus status, code or subcode), and otherwise becomes `ambiguous`. Each entry gives its basis: a documented fact, a resend that reads remote state first, or an open question. A call without a list gets an empty one, so every such answer is `ambiguous`. Each list sits beside its provider's mapping; [`public-step-refusal.test.ts`](../../packages/providers/src/_kit/public-step-refusal.test.ts) holds each provider's public step to its own table.
+On a `public` step, `transient` and `rate_limited` lead to a resend, so they must prove that nothing was sent. `guardPublicFailure()` in `_kit/public-refusal.ts` runs last in `failureForStatus()`, the Meta graph call and Facebook's `graphCall()`: such an answer stays only when the call's refusal list names it (its kind, plus status, code or subcode), and otherwise becomes `ambiguous`. Each entry gives its basis: a documented fact, a resend that reads remote state first, or an open question. When the basis is such a resend, or an open question about a `transient` answer, the error carries `unproven`: the same schedule tries again, but the part stays in doubt until a check, a confirmed send or a person settles it ([Send record](05-publishing-pipeline.md#send-record)). A call without a list gets an empty one, so every such answer is `ambiguous`. Each list sits beside its provider's mapping; [`public-step-refusal.test.ts`](../../packages/providers/src/_kit/public-step-refusal.test.ts) holds each provider's public step to its own table.
 
 The shared error builders `permanent()` and `transient()`, and `retryable()` for a 429 or 5xx status, live in `_kit/failure.ts`. An OAuth2 code flow reads the callback with `callbackCode()` (`authorization_denied`, `code_missing`), except where a network needs more: Bluesky checks the issuer first, and Instagram and Threads strip a trailing `#_` from the code, and checks the granted scopes with `requireScopes()` (`scope_missing`), both in `_kit/oauth-callback.ts`; how a token endpoint's errors map to kinds stays in each provider, since the networks differ there.
 

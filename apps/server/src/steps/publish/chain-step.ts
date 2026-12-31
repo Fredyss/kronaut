@@ -1,9 +1,10 @@
-import { lateLimitOf, type StateReason } from '@kronaut/core';
+import { lateLimitOf, type StateReason, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import type { DestinationJob } from '../../infrastructure/jobs/destination-jobs.ts';
 import { chainBefore, currentItem, type ItemRow, isTimed, jsonb, selectItems } from './chain.ts';
+import { cancelItems, failRefusedItem, markDoubted } from './doubted-items.ts';
 import type { Plan } from './plan.ts';
 
 export interface ChainStep {
@@ -11,20 +12,24 @@ export interface ChainStep {
   readonly item: ItemRow | undefined;
   readonly confirm: Plan | undefined;
   readonly parentRemoteId: string | null;
-  readonly providerState: unknown;
   readonly hold: boolean;
 }
 
 function selectDestination(trx: TenantDb, job: DestinationJob) {
   return trx
     .selectFrom('post_destinations')
-    .select(['state', 'state_reason', 'provider_state', sql<Date>`now()`.as('now')])
+    .select(['state', 'state_reason', sql<Date>`now()`.as('now')])
     .where('workspace_id', '=', job.workspaceId)
     .where('id', '=', job.id)
     .executeTakeFirstOrThrow();
 }
 
 type DestinationRow = Awaited<ReturnType<typeof selectDestination>>;
+
+export function liveAtOf({ liveAt }: Plan): Temporal.Instant {
+  if (liveAt === undefined) throw new Error('a live part has no time');
+  return liveAt;
+}
 
 function continued(
   planned: Plan,
@@ -40,12 +45,16 @@ function continued(
       outcome: planned.outcome,
     };
   }
-  const now = Temporal.Instant.fromEpochMilliseconds(dest.now.getTime());
   const { outcome } = planned;
   if (!isTimed(rows, next.position)) {
-    return { state: 'retry_wait', reason: 'chain_next', outcome, runAt: now };
+    return {
+      state: 'retry_wait',
+      reason: 'chain_next',
+      outcome,
+      runAt: Temporal.Instant.fromEpochMilliseconds(dest.now.getTime()),
+    };
   }
-  const runAt = now.add({ minutes: next.delay_minutes ?? 0 });
+  const runAt = liveAtOf(planned).add({ minutes: next.delay_minutes ?? 0 });
   return {
     state: 'retry_wait',
     reason: next.delay_minutes === null ? 'chain_next' : 'part_waiting',
@@ -78,42 +87,7 @@ export async function failLaterItem(
     .where('destination_id', '=', job.id)
     .where('position', '=', later.position)
     .execute();
-}
-
-// Only for an item whose last send the network refused, or that was never sent.
-export async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promise<void> {
-  await trx
-    .updateTable('destination_items')
-    .set({ state: 'failed' })
-    .where('workspace_id', '=', job.workspaceId)
-    .where('destination_id', '=', job.id)
-    .where('state', '=', 'sending')
-    .execute();
-}
-
-// Any other wait, or an earlier send that ended otherwise, leaves the item in flight, so sending it again needs a person's acknowledgement.
-export async function failRefusedItem(
-  trx: TenantDb,
-  job: DestinationJob,
-  waited: string | null,
-): Promise<void> {
-  if (waited !== 'rate_limited') return;
-  const doubted = await trx
-    .selectFrom('publish_attempts as a')
-    .innerJoin('destination_items as i', (join) =>
-      join
-        .onRef('i.workspace_id', '=', 'a.workspace_id')
-        .onRef('i.destination_id', '=', 'a.destination_id')
-        .onRef('i.position', '=', 'a.item_position'),
-    )
-    .select('a.id')
-    .where('a.workspace_id', '=', job.workspaceId)
-    .where('a.destination_id', '=', job.id)
-    .where('a.public_send_at', 'is not', null)
-    .where('a.outcome', 'is distinct from', 'rate_limited')
-    .where('i.state', '=', 'sending')
-    .executeTakeFirst();
-  if (doubted === undefined) await failUnsentItem(trx, job);
+  await markDoubted(trx, job.workspaceId, [job.id], 'sending');
 }
 
 export async function currentLaterItem(
@@ -135,13 +109,12 @@ export async function chainStep(
     item,
     parentRemoteId:
       item === undefined ? null : (chainBefore(rows, item.position).at(-1)?.remoteId ?? null),
-    providerState: dest.provider_state,
   };
   if (planned.state === 'published') {
     const next =
       item === undefined
         ? undefined
-        : rows.find((row) => row.position > item.position && row.state === 'pending');
+        : currentItem(rows.filter((row) => row.position > item.position));
     const plan = next === undefined ? planned : continued(planned, dest, rows, next);
     const hold = next !== undefined && plan.state === 'unconfirmed';
     return { ...base, plan, confirm: planned, hold };
@@ -170,6 +143,7 @@ export async function settleChainItems(
     .where('destination_id', '=', job.id);
   if (confirm !== undefined) {
     if (item === undefined) return;
+    const liveAt = toDate(liveAtOf(confirm));
     await items
       .set({
         state: 'confirmed',
@@ -177,9 +151,8 @@ export async function settleChainItems(
         remote_url: confirm.remoteUrl ?? null,
         anchor: confirm.anchor === undefined ? null : jsonb(confirm.anchor),
         reply_to_remote_id: step.parentRemoteId,
-        provider_state: jsonb(step.providerState),
-        send_started_at: sql<Date>`coalesce(send_started_at, now())`,
-        confirmed_at: sql<Date>`now()`,
+        send_started_at: sql<Date>`coalesce(send_started_at, ${liveAt})`,
+        confirmed_at: liveAt,
       })
       .where('position', '=', item.position)
       .execute();
@@ -189,10 +162,10 @@ export async function settleChainItems(
   if (plan.state === 'failed' && later !== undefined) {
     await failLaterItem(trx, job, later);
   } else if (plan.state === 'failed' || plan.state === 'blocked') {
-    await failUnsentItem(trx, job);
+    await failRefusedItem(trx, job);
   } else if (plan.state === 'unconfirmed') {
     await items.set({ state: 'unconfirmed' }).where('state', '=', 'sending').execute();
   } else if (plan.state === 'canceled') {
-    await items.set({ state: 'skipped' }).where('state', '=', 'pending').execute();
+    await cancelItems(trx, job.workspaceId, [job.id]);
   }
 }

@@ -27,6 +27,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Account_Password_Or_Code_IncorrectInputs */
 /** @typedef {{}} Account_Password_RepeatInputs */
 /** @typedef {{}} Account_Password_Save_PasskeyInputs */
+/** @typedef {{}} Account_Password_UnsureInputs */
 /** @typedef {{}} Account_Preferences_TitleInputs */
 /** @typedef {{}} Account_Profile_TitleInputs */
 /** @typedef {{}} Account_SavingInputs */
@@ -42,9 +43,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_App_OnInputs */
 /** @typedef {{}} Factor_App_TitleInputs */
 /** @typedef {{}} Factor_Card_TitleInputs */
+/** @typedef {{}} Factor_Change_UnsureInputs */
 /** @typedef {{}} Factor_CodesInputs */
 /** @typedef {{}} Factor_Codes_BodyInputs */
 /** @typedef {{}} Factor_Codes_CopiedInputs */
+/** @typedef {{}} Factor_Codes_FirstInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Factor_Codes_LeftInputs */
 /** @typedef {{}} Factor_Codes_SavedInputs */
 /** @typedef {{}} Factor_Codes_TitleInputs */
@@ -66,6 +69,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Factor_Lost_BodyInputs */
 /** @typedef {{}} Factor_Lost_GoInputs */
 /** @typedef {{}} Factor_Lost_TitleInputs */
+/** @typedef {{}} Factor_Maybe_OnInputs */
 /** @typedef {{}} Factor_NeededInputs */
 /** @typedef {{}} Factor_No_BrowserInputs */
 /** @typedef {{}} Factor_No_HostInputs */
@@ -526,6 +530,21 @@ export const account_password_save_passkey = /** @type {((inputs?: Account_Passw
 /**
 * | output |
 * | --- |
+* | "Kronaut couldn't confirm the change, so your new password may work already. If saving again fails, sign out and sign in with the new password." |
+*
+* @param {Account_Password_UnsureInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const account_password_unsure = /** @type {((inputs?: Account_Password_UnsureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Password_UnsureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.account_password_unsure(inputs)
+	if (locale === "cs") return __cs.account_password_unsure(inputs)
+	return __en.account_password_unsure(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Preferences" |
 *
 * @param {Account_Preferences_TitleInputs} inputs
@@ -751,6 +770,21 @@ export const factor_card_title = /** @type {((inputs?: Factor_Card_TitleInputs, 
 /**
 * | output |
 * | --- |
+* | "Kronaut couldn't confirm this change, so it may be done already. The recovery codes you saved may no longer work. If a second step is still set up, make new ..." |
+*
+* @param {Factor_Change_UnsureInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_change_unsure = /** @type {((inputs?: Factor_Change_UnsureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Change_UnsureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_change_unsure(inputs)
+	if (locale === "cs") return __cs.factor_change_unsure(inputs)
+	return __en.factor_change_unsure(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Recovery codes" |
 *
 * @param {Factor_CodesInputs} inputs
@@ -792,6 +826,21 @@ export const factor_codes_copied = /** @type {((inputs?: Factor_Codes_CopiedInpu
 	if (locale === "sk") return __sk.factor_codes_copied(inputs)
 	if (locale === "cs") return __cs.factor_codes_copied(inputs)
 	return __en.factor_codes_copied(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save these codes first and tick the box below. You won't see them again." |
+*
+* @param {Factor_Codes_FirstInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_first = /** @type {((inputs?: Factor_Codes_FirstInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_FirstInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_first(inputs)
+	if (locale === "cs") return __cs.factor_codes_first(inputs)
+	return __en.factor_codes_first(inputs)
 });
 /**
 * | countPlural | output |
@@ -1108,6 +1157,21 @@ export const factor_lost_title = /** @type {((inputs?: Factor_Lost_TitleInputs, 
 	if (locale === "sk") return __sk.factor_lost_title(inputs)
 	if (locale === "cs") return __cs.factor_lost_title(inputs)
 	return __en.factor_lost_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut couldn't confirm that the app was turned on, so it may be on already. Look in the settings, under Account, before you start again. If the app is on t..." |
+*
+* @param {Factor_Maybe_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_maybe_on = /** @type {((inputs?: Factor_Maybe_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Maybe_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_maybe_on(inputs)
+	if (locale === "cs") return __cs.factor_maybe_on(inputs)
+	return __en.factor_maybe_on(inputs)
 });
 /**
 * | output |

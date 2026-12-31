@@ -2,6 +2,7 @@ import { WEBHOOK_EVENT_TYPES } from '@kronaut/contract';
 import * as z from 'zod';
 import { ANALYTICS_ACTIONS } from './analytics-actions.ts';
 import { APP_ACTIONS, CHANNEL_ACTIONS, META_ACTIONS } from './channel-actions.ts';
+import { PUBLISH_ACTIONS } from './publish-actions.ts';
 import { action, DEADLINE_MS, Id, NETWORK_DEADLINE_MS, NotFound, Who } from './spec.ts';
 
 const Url = z.string().max(2048);
@@ -107,6 +108,9 @@ export const BROKER_ACTIONS = {
       webhookSecrets: Count,
       connects: Count,
       shortLinks: Count,
+      resends: Count,
+      sendRecords: Count,
+      sendContents: Count,
     }),
     deadlineMs: DEADLINE_MS,
   }),
@@ -114,6 +118,7 @@ export const BROKER_ACTIONS = {
   ...APP_ACTIONS,
   ...META_ACTIONS,
   ...ANALYTICS_ACTIONS,
+  ...PUBLISH_ACTIONS,
 } as const;
 
 export type BrokerActionName = keyof typeof BROKER_ACTIONS;

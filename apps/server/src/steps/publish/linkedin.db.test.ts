@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { EgressRequest, EgressResponse, HttpClient } from '@kronaut/egress';
 import { manifests } from '@kronaut/providers/manifests';
@@ -11,7 +10,6 @@ import type { PublishDeps } from './task.ts';
 import { runPublish } from './task.ts';
 import {
   CLI,
-  deps as fakeDeps,
   fixture,
   keyring,
   owner,
@@ -85,18 +83,7 @@ let test: TestDatabase;
 let deps: PublishDeps;
 let accountId: string;
 
-function image(altText: string | null) {
-  return {
-    assetId: randomUUID(),
-    sha256: 'd'.repeat(64),
-    kind: 'image',
-    mime: 'image/png',
-    bytes: 4,
-    altText,
-    aiGenerated: false,
-    transform: null,
-  };
-}
+const BYTES = new Uint8Array([1, 2, 3, 4]);
 
 async function connectMember(): Promise<string> {
   const appId = await fixture.createApp('86abcdef123xyz', 'linkedin');
@@ -121,14 +108,16 @@ async function connectMember(): Promise<string> {
   return id;
 }
 
-const seedLinkedin = (text: string, alts: readonly (string | null)[] = []): Promise<Seeded> =>
-  seed({ text, provider: 'linkedin', accountId, media: alts.map(image) });
+async function seedLinkedin(text: string, alts: readonly (string | null)[] = []): Promise<Seeded> {
+  const media = await Promise.all(alts.map((alt) => fixture.storeImage(BYTES, alt)));
+  return await seed({ text, provider: 'linkedin', accountId, media });
+}
 
 function destination(seeded: Seeded) {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('post_destinations')
-      .select(['state', 'state_reason', 'resolution', 'remote_id', 'remote_url', 'provider_state'])
+      .select(['state', 'state_reason', 'resolution', 'remote_id', 'remote_url'])
       .where('id', '=', seeded.destinationId)
       .executeTakeFirstOrThrow(),
   );
@@ -145,14 +134,9 @@ function postBodies(): unknown[] {
 beforeAll(async () => {
   test = await startTestDatabase();
   await startHarness(test, 'ws-linkedin');
-  deps = {
-    ...fakeDeps,
+  deps = fixture.publishWith({
     providers: createProviderRegistry(manifests, runtimes, () => http),
-    media: {
-      signedUrl: () => Promise.reject(new Error('linkedin uploads bytes')),
-      read: async () => new Uint8Array([1, 2, 3, 4]),
-    },
-  };
+  });
   accountId = await connectMember();
 });
 

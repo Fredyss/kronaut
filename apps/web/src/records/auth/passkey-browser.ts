@@ -3,6 +3,7 @@ import {
   type PublicKeyCredentialRequestOptionsJSON,
   startAuthentication,
   startRegistration,
+  WebAuthnAbortService,
 } from '@simplewebauthn/browser';
 import type { PasskeyProof } from './second-factor.ts';
 
@@ -29,4 +30,8 @@ export async function makePasskey(
     ...{ id, rawId, type },
     response: transports === undefined ? made : { ...made, transports },
   };
+}
+
+export function closeWindow(): void {
+  WebAuthnAbortService.cancelCeremony();
 }

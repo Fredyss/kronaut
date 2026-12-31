@@ -57,7 +57,12 @@ function errorKind(err: unknown): { error: string; code?: string } {
   return typeof code === 'string' ? { error: err.name, code } : { error: err.name };
 }
 
-export function createDispatch(handlers: Partial<BrokerHandlers>, logger: Logger): Dispatch {
+// `running` holds every action that hasn't ended, also one whose caller has gone.
+export function createDispatch(
+  handlers: Partial<BrokerHandlers>,
+  logger: Logger,
+  running: Set<Promise<unknown>> = new Set(),
+): Dispatch {
   function refused(reason: BrokerRefusal): string {
     logger.warn({ reason }, 'broker refused a request');
     return replyLine({ kind: 'refused', reason });
@@ -90,7 +95,9 @@ export function createDispatch(handlers: Partial<BrokerHandlers>, logger: Logger
     const startedAt = performance.now();
     const deadline = AbortSignal.timeout(BROKER_ACTIONS[action].deadlineMs);
     const signal = AbortSignal.any([gone, deadline]);
-    const outcome = await Promise.race([run(action, request.input, signal), ended(signal)]);
+    const handled = run(action, request.input, signal).finally(() => running.delete(handled));
+    running.add(handled);
+    const outcome = await Promise.race([handled, ended(signal)]);
     const reply = replyLine(outcome);
     const fits = fitsLine(reply);
     const ms = Math.round(performance.now() - startedAt);

@@ -8,7 +8,7 @@ const limited: ProviderError = { kind: 'transient', detail: 'limited' };
 const refusal: PublicRefusal = {
   kind: 'transient',
   status: 429,
-  basis: { kind: 'unverified', question: 'test' },
+  basis: { kind: 'documented', fact: 'test' },
 };
 const policy: StatusPolicy = { rateLimited: () => limited, publicRefusals: [refusal] };
 

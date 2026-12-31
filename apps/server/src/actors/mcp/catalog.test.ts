@@ -90,13 +90,14 @@ describe('mcp tool catalog', () => {
     for (const tool of tools) expect(actions.get(tool.route)).toBe(tool.scope);
   });
 
-  it('drops consent from each option of a union body and keeps every option', () => {
+  it('drops what only a person may send from each option of a union body and keeps every option', () => {
     const { routes } = createTestInstance({ db: unusedDb });
     const tool = catalog(routes.map((bound) => bound.route)).find(
       (t) => t.name === 'schedule_approved_post',
     );
     const body = JSON.stringify(tool?.inputSchema);
     expect(body).not.toContain('"consent"');
+    expect(body).not.toContain('"acknowledgeDuplicate"');
     for (const mode of ['instant', 'asap', 'queue']) expect(body).toContain(`"const":"${mode}"`);
   });
 

@@ -2,8 +2,8 @@ import { Button } from '@kronaut/ui';
 import { useEffect, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { m as inboxText } from '../../i18n/inbox.ts';
+import { DuplicateConfirm } from '../../records/posts/duplicate-confirm.tsx';
 import { actionsFor, type ResolveKind, useResolve } from './actions.ts';
-import { DuplicateConfirm } from './confirm.tsx';
 import type { NeedsActionItem } from './queries.ts';
 
 function actionLabel(kind: ResolveKind, state: NeedsActionItem['state']): string {

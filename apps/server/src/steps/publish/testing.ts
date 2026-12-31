@@ -1,16 +1,26 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { contentHash } from '@kronaut/compose';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
+import { createLocalStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import { pino } from 'pino';
-import type { Temporal } from 'temporal-polyfill';
-import type { MediaAccess } from '../../actors/media/access.ts';
-import { createProviderRegistry } from '../../base/providers/providers.ts';
+import { Temporal } from 'temporal-polyfill';
+import { createMediaAccess } from '../../actors/media/access.ts';
+import { createProviderRegistry, type ProviderRegistry } from '../../base/providers/providers.ts';
+import type { RefreshDeps } from '../../broker-steps/refresh/refresh.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { contentHashInput, resolveDestination } from '../../records/frozen-content/snapshot.ts';
+import {
+  startTestBroker,
+  TEST_MEDIA_ORIGIN,
+  type TestBroker,
+  type TestBrokerOptions,
+} from '../../testing/broker.ts';
 import { type PublishDeps, publishDeps } from './task.ts';
 import { FAKE_PROVIDER, type FakeProvider, fakeProvider } from './testing/fake.ts';
 import { type SeedItem, seedSnapshot } from './testing/seed.ts';
@@ -41,6 +51,8 @@ export interface SeedOptions {
   readonly deadlineSeconds?: number;
   readonly accountId?: string;
   readonly appId?: string;
+  // The id of a destination that was deleted, to make it again.
+  readonly destinationId?: string;
   readonly schedulerId?: string;
   readonly attemptCount?: number;
   readonly provider?: string;
@@ -63,6 +75,7 @@ export interface PublishFixture {
   readonly keyring: Keyring;
   readonly fake: FakeProvider;
   readonly deps: PublishDeps;
+  readonly refreshDeps: RefreshDeps;
   readonly appId: string;
   readonly workspaceId: string;
   readonly ownerUserId: string;
@@ -70,19 +83,49 @@ export interface PublishFixture {
   createApp(clientId: string, provider?: string): Promise<string>;
   connectAccount(app: string, credential?: SeedCredential): Promise<string>;
   seed(options?: SeedOptions): Promise<Seeded>;
+  // Saves the file and answers how a snapshot names it.
+  storeImage(bytes: Uint8Array, altText?: string | null): Promise<StoredImage>;
+  // A second broker over the same database, for a test with other networks or limits.
+  publishWith(
+    options: { readonly providers: ProviderRegistry } & Partial<TestBrokerOptions>,
+  ): PublishDeps;
   stop(): Promise<void>;
 }
 
-const noMedia: MediaAccess = {
-  signedUrl: () => Promise.reject(new Error('no media in these tests')),
-  read: () => Promise.reject(new Error('no media in these tests')),
-};
+export type StoredImage = Awaited<ReturnType<typeof imageRef>>;
+
+function imageRef(assetId: string, bytes: Uint8Array, altText: string | null) {
+  return {
+    assetId,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    kind: 'image',
+    mime: 'image/png',
+    bytes: bytes.byteLength,
+    altText,
+    aiGenerated: false,
+    transform: null,
+  };
+}
 
 export interface FixtureUrls {
   readonly ownerUrl: string;
   readonly appUrl: string;
   readonly operatorUrl: string;
-  readonly brokerUrl?: string;
+  readonly brokerUrl: string;
+}
+
+// What the broker wrote down about each part, working state included, which the app's role can't read.
+export function sendsOf(owner: Database, destinationId: string) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('destination_sends')
+      .select(['position', 'role', 'state', 'provider_state', 'send_id', 'run_id', 'attempt_id'])
+      .select(['remote_id', 'remote_url', 'refusal', 'basis', 'anchor', 'resent'])
+      .select(['rendered_text', 'rendered_sha256', 'content_hash', 'settings', 'media'])
+      .where('destination_id', '=', destinationId)
+      .orderBy('position')
+      .execute(),
+  );
 }
 
 export async function startPublishFixture(
@@ -144,8 +187,13 @@ export async function startPublishFixture(
     });
   }
 
+  async function accountFor({ provider, appId: app = appId }: SeedOptions): Promise<string> {
+    if (provider === undefined) return await connectAccount(app);
+    return await connectAccount(await createApp(`app-${provider}`, provider), { provider });
+  }
+
   async function seed(options: SeedOptions = {}): Promise<Seeded> {
-    const accountId = options.accountId ?? (await connectAccount(options.appId ?? appId));
+    const accountId = options.accountId ?? (await accountFor(options));
     const deliveryMode = options.deliveryMode ?? 'auto';
     const actor: Actor = { kind: 'user', id: options.schedulerId ?? ownerUserId };
     return await db.withTenant(workspaceId, actor, async (trx) => {
@@ -193,6 +241,7 @@ export async function startPublishFixture(
       const dest = await trx
         .insertInto('post_destinations')
         .values({
+          ...(options.destinationId === undefined ? {} : { id: options.destinationId }),
           workspace_id: workspaceId,
           post_id: post.id,
           variant_id: variant.id,
@@ -228,6 +277,60 @@ export async function startPublishFixture(
       return { destinationId: dest.id, postId: post.id, accountId };
     });
   }
+  const store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`));
+
+  async function storeImage(bytes: Uint8Array, altText: string | null = null) {
+    const key = randomBytes(32).toString('hex');
+    const id = randomUUID();
+    const ref = imageRef(id, bytes, altText);
+    const sha256 = Buffer.from(ref.sha256, 'hex');
+    await store.put(key, bytes, sha256);
+    await db.withTenant(workspaceId, { kind: 'user', id: ownerUserId }, (trx) =>
+      trx
+        .insertInto('media_assets')
+        .values({
+          id,
+          workspace_id: workspaceId,
+          kind: 'image',
+          state: 'ready',
+          storage_key: key,
+          sha256,
+          mime: ref.mime,
+          bytes: String(ref.bytes),
+        })
+        .execute(),
+    );
+    return ref;
+  }
+
+  const brokers: TestBroker[] = [];
+  const logger = pino({ level: 'silent' });
+  const publicBaseUrl = 'https://app.example.test';
+  function publishWith({ providers, ...options }: Parameters<PublishFixture['publishWith']>[0]) {
+    const broker = startTestBroker(test.brokerUrl, {
+      keyring,
+      logger,
+      publicBaseUrl,
+      ...options,
+      providers,
+      files: { store, ...options.files },
+    });
+    brokers.push(broker);
+    return publishDeps({
+      db,
+      broker: broker.client,
+      providers,
+      media: createMediaAccess({
+        db,
+        signingKey: randomBytes(32),
+        mediaBaseUrl: new URL(TEST_MEDIA_ORIGIN),
+        clock: () => Temporal.Now.instant(),
+      }),
+      logger,
+      workerId: 'publish-test',
+    });
+  }
+
   await installJobQueue(test.ownerUrl, owner);
   appId = await createApp('fake-client');
   ownerUserId = await createUser('publisher');
@@ -238,15 +341,21 @@ export async function startPublishFixture(
     return result.rows[0]?.workspace_id ?? '';
   });
   const fake = fakeProvider();
-  const deps = publishDeps({
-    db,
-    providers: createProviderRegistry([fake.manifest], [fake.runtime], () => ({}) as HttpClient),
+  const providers = createProviderRegistry(
+    [fake.manifest],
+    [fake.runtime],
+    () => ({}) as HttpClient,
+  );
+  const deps = publishWith({ providers });
+  const refreshDeps: RefreshDeps = {
+    db: brokers[0]?.db ?? db,
     keyring,
-    media: noMedia,
-    logger: pino({ level: 'silent' }),
-    workerId: 'publish-test',
-    publicBaseUrl: 'https://app.example.test',
-  });
+    providers,
+    publicBaseUrl,
+    logger,
+    now: () => Temporal.Now.instant(),
+    workerId: 'refresh-test',
+  };
   return {
     owner,
     db,
@@ -254,6 +363,7 @@ export async function startPublishFixture(
     keyring,
     fake,
     deps,
+    refreshDeps,
     appId,
     workspaceId,
     ownerUserId,
@@ -261,7 +371,10 @@ export async function startPublishFixture(
     createApp,
     connectAccount,
     seed,
+    storeImage,
+    publishWith,
     async stop() {
+      await Promise.all(brokers.map((broker) => broker.stop()));
       await db.destroy();
       await operator.destroy();
       await owner.destroy();

@@ -6,7 +6,7 @@ import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { failureClass } from '../../base/api/write-failure.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { saveFile } from '../../base/ui/save-file.ts';
+import { saveFromMedia } from './save-from-media.ts';
 
 interface DownloadButtonProps {
   readonly workspaceId: string;
@@ -14,6 +14,11 @@ interface DownloadButtonProps {
   readonly label?: string | undefined;
   readonly variant?: 'outline' | 'link';
   readonly className?: string;
+}
+
+function say(outcome: 'slow' | 'failed'): void {
+  if (outcome === 'slow') toast(m.media_download_slow());
+  else toast(m.media_download_failed(), 'destructive');
 }
 
 async function linkTo(client: Client, workspaceId: string, mediaId: string): Promise<string> {
@@ -26,7 +31,7 @@ export function DownloadButton(props: DownloadButtonProps) {
   const queryClient = useQueryClient();
   const download = useMutation({
     mutationFn: () => linkTo(client, workspaceId, asset.id),
-    onSuccess: saveFile,
+    onSuccess: (url) => saveFromMedia(url, say),
     onError: (error) => {
       if (errorStatus(error) === 401) return;
       toast(apiErrorMessage(errorCode(error)), 'destructive');

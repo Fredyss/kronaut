@@ -18,7 +18,6 @@ import type { BrokerClient } from '../../base/broker/client.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
-  BASE,
   create,
   db,
   doc,
@@ -27,16 +26,16 @@ import {
   insertAccount,
   internal,
   keyring,
-  media,
   owner,
   ownerAuth,
+  publishing,
   SYSTEM,
   scheduled,
   startPosts,
   stopPosts,
   workspaceId,
 } from '../../flow/posts/testing.ts';
-import { publishDeps, runPublish } from '../../steps/publish/task.ts';
+import { runPublish } from '../../steps/publish/task.ts';
 import { testBrokerClient } from '../../testing/broker.ts';
 import { pullAnalytics } from './pull.ts';
 
@@ -130,9 +129,12 @@ type AnalyticsDatabase = Parameters<typeof startPosts>[0] & { readonly brokerUrl
 
 let brokerDb: Database;
 
-export async function startAnalytics(database: AnalyticsDatabase): Promise<void> {
+export async function startAnalytics(
+  database: AnalyticsDatabase,
+  outbound?: HttpClient,
+): Promise<void> {
   brokerDb = createDatabase({ connectionString: database.brokerUrl });
-  await startPosts(database, logger, () => Temporal.Now.instant());
+  await startPosts(database, logger, () => Temporal.Now.instant(), outbound);
 }
 
 export async function stopAnalytics(): Promise<void> {
@@ -161,16 +163,9 @@ function firstPullMs(): number {
 
 async function sendAs(destinationId: string, remoteId: string): Promise<void> {
   fake.script({ kind: 'publish', remoteId });
-  const deps = publishDeps({
-    db,
-    providers: registry(),
-    keyring,
-    media,
-    logger,
-    workerId: 'analytics-test',
-    publicBaseUrl: BASE,
-  });
-  await runPublish(deps, { workspaceId, id: destinationId });
+  const known = registry();
+  const broker = testBrokerClient(brokerDb, { keyring, providers: known, logger });
+  await runPublish(publishing({ broker, providers: known }), { workspaceId, id: destinationId });
 }
 
 export async function publishOne(

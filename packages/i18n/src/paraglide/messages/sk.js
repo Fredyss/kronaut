@@ -1,5 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Account_LogoutInputs */
+/** @typedef {{}} Account_Logout_CodesInputs */
 /** @typedef {{}} Account_MenuInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Analytics_As_OfInputs */
 /** @typedef {{ metric: NonNullable<unknown> }} Analytics_MetricInputs */
@@ -58,6 +59,7 @@
 /** @typedef {{}} Calendar_TitleInputs */
 /** @typedef {{}} Calendar_UntitledInputs */
 /** @typedef {{}} Calendar_View_DayInputs */
+/** @typedef {{}} Change_WaitInputs */
 /** @typedef {{}} Channel_Status_ActiveInputs */
 /** @typedef {{}} Channel_Status_DisabledInputs */
 /** @typedef {{}} Channel_Status_DisconnectedInputs */
@@ -140,6 +142,10 @@
 /** @typedef {{}} Destination_State_VerifyingInputs */
 /** @typedef {{}} Dialog_CloseInputs */
 /** @typedef {{}} DismissInputs */
+/** @typedef {{}} Duplicate_AckInputs */
+/** @typedef {{}} Duplicate_BodyInputs */
+/** @typedef {{}} Duplicate_ConfirmInputs */
+/** @typedef {{}} Duplicate_TitleInputs */
 /** @typedef {{}} Error_Approval_RequiredInputs */
 /** @typedef {{}} Error_ChangedInputs */
 /** @typedef {{}} Error_Destination_LiveInputs */
@@ -221,6 +227,7 @@
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Changes_UnsureInputs */
 /** @typedef {{}} Login_Code_App_HintInputs */
 /** @typedef {{}} Login_Code_App_OffInputs */
 /** @typedef {{}} Login_Code_App_Off_SessionInputs */
@@ -237,17 +244,21 @@
 /** @typedef {{}} Login_Code_Use_AppInputs */
 /** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
+/** @typedef {{}} Login_Factor_UnsureInputs */
 /** @typedef {{}} Login_OrInputs */
 /** @typedef {{}} Login_PasskeyInputs */
 /** @typedef {{}} Login_Passkey_FailedInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
+/** @typedef {{}} Login_Password_UnsureInputs */
 /** @typedef {{}} Login_Session_ExpiredInputs */
 /** @typedef {{}} Login_SubmitInputs */
 /** @typedef {{}} Login_SubmittingInputs */
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
 /** @typedef {{}} Media_DownloadInputs */
+/** @typedef {{}} Media_Download_FailedInputs */
+/** @typedef {{}} Media_Download_SlowInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -479,6 +490,10 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const account_logout = /** @type {(inputs: Account_LogoutInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odhlásiť sa`)
+};
+
+export const account_logout_codes = /** @type {(inputs: Account_Logout_CodesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nové záložné kódy ešte nemáte uložené. Najprv si ich uložte a potom sa odhláste.`)
 };
 
 export const account_menu = /** @type {(inputs: Account_MenuInputs) => LocalizedString} */ () => {
@@ -745,6 +760,10 @@ export const calendar_untitled = /** @type {(inputs: Calendar_UntitledInputs) =>
 
 export const calendar_view_day = /** @type {(inputs: Calendar_View_DayInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Deň`)
+};
+
+export const change_wait = /** @type {(inputs: Change_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Chvíľu počkajte, zmena sa ešte ukladá.`)
 };
 
 export const channel_status_active = /** @type {(inputs: Channel_Status_ActiveInputs) => LocalizedString} */ () => {
@@ -1083,6 +1102,22 @@ export const dismiss = /** @type {(inputs: DismissInputs) => LocalizedString} */
 	return /** @type {LocalizedString} */ (`Zavrieť`)
 };
 
+export const duplicate_ack = /** @type {(inputs: Duplicate_AckInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Môže sa uverejniť dvakrát`)
+};
+
+export const duplicate_body = /** @type {(inputs: Duplicate_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sieť ho možno už prijala. Ak ho odošlete znova, môže sa uverejniť dvakrát.`)
+};
+
+export const duplicate_confirm = /** @type {(inputs: Duplicate_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Napriek tomu odoslať`)
+};
+
+export const duplicate_title = /** @type {(inputs: Duplicate_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok už možno je uverejnený`)
+};
+
 export const error_approval_required = /** @type {(inputs: Error_Approval_RequiredInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Najprv je potrebné schválenie.`)
 };
@@ -1412,6 +1447,10 @@ export const locale_sk = /** @type {(inputs: Locale_SkInputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Slovenčina`)
 };
 
+export const login_changes_unsure = /** @type {(inputs: Login_Changes_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Počas zmeny hesla a druhého kroku ste boli odhlásení, takže obe zmeny už možno platia. Prihláste sa novým heslom, a ak to nepôjde, starým. Potom sa pozrite do nastavení v časti Účet. Ak tam máte druhý krok nastavený, vytvorte si nové záložné kódy, lebo tie staré už nemusia fungovať.`)
+};
+
 export const login_code_app_hint = /** @type {(inputs: Login_Code_App_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Otvorte overovaciu aplikáciu a zadajte 6-miestny kód pre Kronaut.`)
 };
@@ -1476,6 +1515,10 @@ export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`E-mail`)
 };
 
+export const login_factor_unsure = /** @type {(inputs: Login_Factor_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Počas zmeny druhého kroku ste boli odhlásení, takže zmena už možno platí. Prihláste sa znova a pozrite sa do nastavení v časti Účet. Ak tam máte druhý krok nastavený, vytvorte si nové záložné kódy, lebo tie staré už nemusia fungovať.`)
+};
+
 export const login_or = /** @type {(inputs: Login_OrInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`alebo`)
 };
@@ -1494,6 +1537,10 @@ export const login_password = /** @type {(inputs: Login_PasswordInputs) => Local
 
 export const login_password_set = /** @type {(inputs: Login_Password_SetInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Heslo je nastavené. Teraz sa ním môžete prihlásiť.`)
+};
+
+export const login_password_unsure = /** @type {(inputs: Login_Password_UnsureInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Počas ukladania nového hesla ste boli odhlásení, takže nové heslo už možno platí. Prihláste sa novým heslom. Ak to nepôjde, použite staré.`)
 };
 
 export const login_session_expired = /** @type {(inputs: Login_Session_ExpiredInputs) => LocalizedString} */ () => {
@@ -1518,6 +1565,14 @@ export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedSt
 
 export const media_download = /** @type {(inputs: Media_DownloadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Stiahnuť`)
+};
+
+export const media_download_failed = /** @type {(inputs: Media_Download_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súbor sa nepodarilo stiahnuť. Skúste to znova.`)
+};
+
+export const media_download_slow = /** @type {(inputs: Media_Download_SlowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trvá to dlhšie ako zvyčajne. Sťahovanie sa spustí samo.`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {

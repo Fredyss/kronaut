@@ -27,11 +27,13 @@ async function loadSource(
   { workspaceId, accountId }: Channel,
 ): Promise<Source | null> {
   const account = await trx
-    .selectFrom('social_accounts')
-    .select(['id', 'provider', 'provider_app_id', 'provider_account_id', 'handle'])
-    .where('workspace_id', '=', workspaceId)
-    .where('id', '=', accountId)
-    .where('status', '=', 'active')
+    .selectFrom('social_accounts as a')
+    .innerJoin('provider_apps as p', 'p.id', 'a.provider_app_id')
+    .select(['a.id', 'a.provider', 'a.provider_app_id', 'a.provider_account_id', 'a.handle'])
+    .where('a.workspace_id', '=', workspaceId)
+    .where('a.id', '=', accountId)
+    .where('a.status', '=', 'active')
+    .where('p.status', '=', 'active')
     .executeTakeFirst();
   const entry = deps.providers.get(account?.provider ?? '');
   if (account === undefined || entry === undefined) return null;

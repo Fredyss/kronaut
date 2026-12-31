@@ -11,6 +11,7 @@ describe('post refusals', () => {
   it.each<[unknown, PostRefusal]>([
     [failure(422, 'unprocessable', ['in_past']), 'in_past'],
     [failure(422, 'unprocessable', ['outside_approved_schedule']), 'outside_approved_schedule'],
+    [failure(422, 'unprocessable', ['duplicate_risk']), 'duplicate_risk'],
     [failure(403, 'approval_required'), 'approval_required'],
     [failure(409, 'version_conflict'), 'version_conflict'],
     [failure(409, 'conflict'), 'conflict'],

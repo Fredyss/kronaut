@@ -2,14 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
   accountA,
   accountB,
-  BASE,
   CLI,
   call,
   create,
@@ -20,13 +18,11 @@ import {
   fake,
   insertGrant,
   internal,
-  keyring,
   login,
-  media,
   owner,
   ownerAuth,
   ownerId,
-  providers,
+  publishNow,
   requested,
   SYSTEM,
   scheduled,
@@ -37,7 +33,6 @@ import {
 } from '../../flow/posts/testing.ts';
 import { advisoryLock, whileHeld } from '../../testing/lock-wait.ts';
 import { openRequestOf } from '../approvals/testing.ts';
-import { publishDeps, runPublish } from '../publish/task.ts';
 
 interface TagDto {
   readonly id: string;
@@ -121,22 +116,8 @@ async function insertForeignTag(): Promise<string> {
 async function published(): Promise<PostDto> {
   const post = await scheduled(await create(ownerAuth, draft()));
   const destination = decodePublicId('destination', post.destinations[0]?.id ?? '') ?? '';
-  await owner.withActor(SYSTEM, (trx) =>
-    sql`update post_destinations set run_at = now() - interval '1 second' where id = ${destination}`.execute(
-      trx,
-    ),
-  );
   fake.script({ kind: 'publish', remoteId: 'r-tags' });
-  const deps = publishDeps({
-    db,
-    providers,
-    keyring,
-    media,
-    logger: pino({ level: 'silent' }),
-    workerId: 'tags-test',
-    publicBaseUrl: BASE,
-  });
-  await runPublish(deps, { workspaceId, id: destination });
+  await publishNow(destination);
   expect((await read(post)).destinations[0]?.state).toBe('published');
   return post;
 }

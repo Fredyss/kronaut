@@ -41,11 +41,11 @@ const returnToDraftRoute = defineRoute({
 // Not refuseLive: its unconfirmed rule covers standing approvals only, and a maybe-live part sent again duplicates.
 async function refuseMaybeLive(trx: TenantDb, workspaceId: string, row: LockedDestination) {
   const live = await trx
-    .selectFrom('destination_items')
+    .selectFrom('destination_sends')
     .select('position')
     .where('workspace_id', '=', workspaceId)
     .where('destination_id', '=', row.id)
-    .where('state', 'in', ['sending', 'confirmed', 'unconfirmed'])
+    .where('state', 'in', ['open', 'confirmed'])
     .executeTakeFirst();
   if (live !== undefined || row.restore_doubt) {
     throw new HttpError('destination_live', 'Part of this destination went out, or may have.');

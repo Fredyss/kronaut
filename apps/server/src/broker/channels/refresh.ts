@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import type { NetworkDeps } from '../../broker-steps/network/deps.ts';
-import { refreshRow, warnRow } from '../../steps/publish/refresh/refresh.ts';
+import { refreshRow, warnRow } from '../../broker-steps/refresh/refresh.ts';
 
 type Input = BrokerInput<'credential.refresh'>;
 

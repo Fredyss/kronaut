@@ -11,7 +11,7 @@ import { sql } from 'kysely';
 import { type Logger, pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { expect } from 'vitest';
-import type { MediaAccess } from '../../actors/media/access.ts';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import {
   type Auth,
   BASE,
@@ -31,6 +31,7 @@ import {
   publishItems,
   resolveDestination,
 } from '../../records/frozen-content/snapshot.ts';
+import { type PublishDeps, publishDeps, runPublish } from '../../steps/publish/task.ts';
 import {
   FAKE_PROVIDER,
   type FakeProvider,
@@ -88,6 +89,7 @@ export let providers: ReturnType<typeof createProviderRegistry>;
 export let owner: Database;
 export let db: Database;
 export let app: Hono;
+export let broker: BrokerClient;
 let brokerDb: Database | undefined;
 export let workspaceId: string;
 export let ownerId: string;
@@ -226,12 +228,10 @@ export async function startPosts(
     ],
     () => ({}) as HttpClient,
   );
-  if (test.brokerUrl !== undefined) {
-    brokerDb = createDatabase({ connectionString: test.brokerUrl });
-  }
+  brokerDb = createDatabase({ connectionString: test.brokerUrl });
   const instance = createTestInstance({
     db,
-    ...(brokerDb === undefined ? {} : { brokerDb }),
+    brokerDb,
     keyring,
     providers,
     logger,
@@ -241,7 +241,7 @@ export async function startPosts(
     instanceAdmins: ['owner@example.test'],
     ...(outbound === undefined ? {} : { feedHttp: outbound, shortenerHttp: outbound }),
   });
-  app = instance.app;
+  ({ app, broker } = instance);
   grantKey = instance.deps.keys.grant;
   recoveryKey = instance.deps.keys.recoveryCode;
 
@@ -328,10 +328,30 @@ export async function stopPosts(): Promise<void> {
   brokerDb = undefined;
 }
 
-export const media: MediaAccess = {
-  signedUrl: () => Promise.reject(new Error('no media in these tests')),
-  read: () => Promise.reject(new Error('no media in these tests')),
-};
+export function publishing(overrides: Partial<PublishDeps> = {}): PublishDeps {
+  return publishDeps({
+    db,
+    broker,
+    providers,
+    media: { signedUrl: () => Promise.reject(new Error('no media in these tests')) },
+    logger: pino({ level: 'silent' }),
+    workerId: 'posts-test',
+    ...overrides,
+  });
+}
+
+// Publishes a scheduled destination now, as its job would when the time comes.
+export async function publishNow(
+  destinationId: string,
+  overrides?: Partial<PublishDeps>,
+): Promise<void> {
+  await owner.withActor(SYSTEM, (trx) =>
+    sql`update post_destinations set run_at = now() - interval '1 second' where id = ${destinationId}`.execute(
+      trx,
+    ),
+  );
+  await runPublish(publishing(overrides), { workspaceId, id: destinationId });
+}
 
 function isUnambiguous(local: Temporal.PlainDateTime): boolean {
   try {

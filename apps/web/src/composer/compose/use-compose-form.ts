@@ -9,7 +9,7 @@ import { approvalPolicyQuery, approvalRequired } from '../../records/approval-po
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
 import { groupsKey } from '../../records/groups/queries.ts';
 import { type Post, postKey, postsKey } from '../../records/posts/queries.ts';
-import { needsApproval } from '../../records/posts/refusal.ts';
+import { needsApproval, postRefusal } from '../../records/posts/refusal.ts';
 import { type Sources, storedSources, withoutPicks } from './channels/group-picks.ts';
 import { useComposeConsent } from './consent/use-compose-consent.ts';
 import type { PickedImage } from './content/contents.ts';
@@ -160,6 +160,27 @@ function whenProblem(when: WhenState, queue: Queue, missing: MissingSetting | un
   return null;
 }
 
+function prevented(run: () => void) {
+  return (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    run();
+  };
+}
+
+// An edit takes a scheduled post back to draft before the question comes, so "Not now" leaves it a draft.
+function useRisk(failure: SubmitError | null, reset: () => void, onConfirm: () => void) {
+  const [leftDraft, setLeftDraft] = useState(false);
+  const unscheduled = failure?.unscheduled === true;
+  if (postRefusal(failure?.cause) !== 'duplicate_risk') {
+    return { risk: null, nowDraft: failure === null && leftDraft };
+  }
+  const onClose = () => {
+    setLeftDraft(unscheduled);
+    reset();
+  };
+  return { risk: { onConfirm, onClose }, nowDraft: unscheduled };
+}
+
 export interface OpenedCompose {
   readonly post: Post;
   readonly channels: readonly Channel[];
@@ -236,7 +257,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
   const queue = usePlanQueue(workspaceId, list, plan);
   const requesting = approval.request && when.mode !== 'draft';
   const consent = useComposeConsent(workspaceId, { plan, list, when, requesting, edited, failure });
-  const send = (asRequest: boolean) => {
+  const send = (asRequest: boolean, acknowledgeDuplicate = false) => {
     if (pending || blocked || form.tags.creating || !(asRequest || consent.ready)) return;
     const problem =
       inputProblem(plan, content, when, locale) ?? whenProblem(when, queue, settings.missing[0]);
@@ -250,12 +271,10 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
       when: resolved.when,
       request: asRequest ? { note: approval.note.value } : null,
       ...(asRequest || consent.given === null ? {} : { consent: consent.given }),
+      acknowledgeDuplicate,
     });
   };
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    send(requesting);
-  };
+  const risk = useRisk(failure, run.reset, () => send(false, true));
   const requestInstead = () => {
     approval.force();
     send(true);
@@ -275,8 +294,9 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     flagged: [...flagged, ...settings.missing.map(({ channel }) => channel.id)],
     setLimitFlags,
     failure,
+    ...risk,
     pending,
-    onSubmit,
+    onSubmit: prevented(() => send(requesting)),
     approval: { ...approval, requesting, offer: approval.offer && when.mode !== 'draft' },
     requestInstead,
     consent,

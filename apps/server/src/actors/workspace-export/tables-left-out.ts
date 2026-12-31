@@ -12,7 +12,12 @@ export const TABLES_LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
   'how one person signs in, in every workspace': ['user_passkeys'],
   'only the id, name and email of a member go out, in members.json': ['users'],
   'stored answers that are gone within days': ['idempotency_keys'],
-  'work in progress': ['account_metric_pulls', 'destination_metric_pulls', 'media_imports'],
+  'work in progress': [
+    'account_metric_pulls',
+    'destination_metric_pulls',
+    'destination_resends',
+    'media_imports',
+  ],
   'made again from the master': ['media_renditions'],
   'a copy of what other tables say, or belonging to one member': [
     'channel_incidents',

@@ -15,7 +15,7 @@ import {
   type Tenant,
   uuidOf,
 } from './testing/db.ts';
-import { jpegFixture, pngFixture } from './testing.ts';
+import { jpegFixture } from './testing.ts';
 
 let test: TestDatabase;
 let fx: MediaDb;
@@ -41,7 +41,6 @@ describe('createMediaAccess', () => {
   function access() {
     return createMediaAccess({
       db,
-      store,
       signingKey,
       mediaBaseUrl: new URL('https://media.example.test/ignored/path'),
       clock,
@@ -69,18 +68,9 @@ describe('createMediaAccess', () => {
     expect((await later.request(url)).status).toBe(404);
   });
 
-  it('reads the stored master', async () => {
-    const original = pngFixture({ width: 6, height: 5 });
-    const asset = await ingest(a, original);
-    expect(await access().read(a.workspaceId, uuidOf(asset))).toEqual(
-      await masterOf(original, 'png'),
-    );
-  });
-
   it('refuses assets of another workspace, unready assets and bad ttls', async () => {
     const asset = await ingest(a, jpegFixture({ width: 2, height: 2 }));
     await expect(access().signedUrl(b.workspaceId, uuidOf(asset), 60)).rejects.toThrow();
-    await expect(access().read(b.workspaceId, uuidOf(asset))).rejects.toThrow();
     const pending = await db.withTenant(a.workspaceId, asUser(a), (trx) =>
       trx
         .insertInto('media_assets')

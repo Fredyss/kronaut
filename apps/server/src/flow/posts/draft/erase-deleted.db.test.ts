@@ -3,7 +3,6 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { pino } from 'pino';
-import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { internalDestination, moveTo, postIn } from '../../../actors/destinations/testing.ts';
 import { idleCronDeps } from '../../../actors/media/testing/db.ts';
@@ -17,11 +16,9 @@ import {
   openRequestOf,
   setPolicy,
 } from '../../../steps/approvals/testing.ts';
-import { publishDeps } from '../../../steps/publish/task.ts';
 import type { PostDto } from '../read/dto.ts';
 import {
   accountA,
-  BASE,
   CLI,
   call,
   create,
@@ -29,12 +26,10 @@ import {
   doc,
   draft,
   internal,
-  keyring,
-  media,
   owner,
   ownerAuth,
   ownerId,
-  providers,
+  publishing,
   readyMedia,
   requested,
   startPosts,
@@ -116,16 +111,7 @@ describe('erasing deleted posts', () => {
     await deletedDaysAgo(gone, 31);
     await deletedDaysAgo(recent, 29);
     const tasks = cronTaskList(db, silent, {
-      ...publishDeps({
-        db,
-        keyring,
-        providers,
-        media,
-        logger: silent,
-        now: () => Temporal.Now.instant(),
-        workerId: 'test',
-        publicBaseUrl: BASE,
-      }),
+      ...publishing(),
       ...idleCronDeps(),
     });
 

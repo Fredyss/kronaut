@@ -98,13 +98,20 @@ function setDeleted(target: Published, at: Date | null) {
 }
 
 function setProvider(id: string, provider: string) {
-  return owner.withActor(SYSTEM, (trx) =>
-    trx
+  const channelId = decodePublicId('socialAccount', id) ?? '';
+  return owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await trx
       .updateTable('social_accounts')
       .set({ provider })
-      .where('id', '=', decodePublicId('socialAccount', id) ?? '')
-      .execute(),
-  );
+      .where('id', '=', channelId)
+      .execute();
+    await trx
+      .updateTable('post_destinations')
+      .set({ provider })
+      .where('social_account_id', '=', channelId)
+      .execute();
+  });
 }
 
 // Copies one published post to every hour from 8 to 22 of the weekdays of six months, 18:00 with three times the views.

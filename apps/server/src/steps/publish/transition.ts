@@ -9,6 +9,7 @@ import {
   writeWebhookEvent,
 } from '../../identity/webhooks/events.ts';
 import { notifyFor, notifyRestStopped } from '../../records/notifications/write.ts';
+import { failRefusedItem } from './doubted-items.ts';
 
 export type DestinationUpdate = UpdateObject<DB, 'post_destinations'>;
 
@@ -50,14 +51,17 @@ export interface TransitionTo extends StateChange {
   readonly set?: DestinationUpdate;
 }
 
+const ENDS_RESEND: ReadonlySet<string> = new Set(['canceled', 'draft', 'unconfirmed']);
+
 export async function transition(
   trx: TenantDb,
   ref: DestinationRef,
   { state, reason, set = {} }: TransitionTo,
 ): Promise<void> {
+  const ended = ENDS_RESEND.has(state) ? { resend_send_id: null } : {};
   const result = await trx
     .updateTable('post_destinations')
-    .set({ ...set, state, state_reason: reason, version: ref.version + 1 })
+    .set({ ...set, ...ended, state, state_reason: reason, version: ref.version + 1 })
     .where('workspace_id', '=', ref.workspaceId)
     .where('id', '=', ref.id)
     .where('version', '=', ref.version)
@@ -76,7 +80,7 @@ async function failedItemPosition(
     .select('position')
     .where('workspace_id', '=', ref.workspaceId)
     .where('destination_id', '=', ref.id)
-    .where('state', '=', 'failed')
+    .where('state', 'not in', ['confirmed', 'skipped'])
     .orderBy('position')
     .executeTakeFirst();
   return row === undefined ? {} : { failed_item_position: row.position };
@@ -193,6 +197,7 @@ export async function holdAfterRestore(
   attemptId: string | null = null,
 ): Promise<void> {
   const held = { state: 'blocked', reason: 'restore_quarantine' } as const;
-  await transition(trx, ref, { ...held, set: { lease_until: null } });
+  await transition(trx, ref, { ...held, set: { lease_until: null, resend_send_id: null } });
+  await failRefusedItem(trx, ref);
   await auditTransition(trx, ref, held, attemptId);
 }

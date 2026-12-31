@@ -1,4 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
+import type { Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { writePostAudit } from '../../../access/audit/write.ts';
@@ -18,6 +19,7 @@ import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { postPolicy } from '../../../policy/approval-policy/policy.ts';
 import { mediaOfPost } from '../../../records/original-availability/use.ts';
 import { closeRequest, type VoidReason } from '../../../steps/approvals/locked.ts';
+import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
 import type { PostRouteDeps, Resolving } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { changedParts, type PostPart } from './changed-parts.ts';
@@ -25,6 +27,7 @@ import {
   DestinationsInput,
   type ExistingDestination,
   type ResolvedDestination,
+  removedFrom,
   replaceDestinations,
   resolveDestinations,
 } from './destinations.ts';
@@ -58,13 +61,14 @@ const postUpdateRoute = defineRoute({
   idempotency: true,
   summary: 'Edit a draft post',
   description:
-    'Each field given replaces that part whole; variants and destinations replace together. Every destination must be a draft or canceled. Removing every destination of a post that sits in a review link that is neither revoked nor expired is refused with in_review_link; revoke the link first. A sourceGroupId the channel already has on this post is kept unchecked, even when the post type changes; a new one is checked as on create, and leaving it out clears it. A key without groups:read has every sourceGroupId ignored, unchecked: each destination keeps the one it stores, and a new destination gets none.',
+    'Each field given replaces that part whole; variants and destinations replace together. Every destination must be a draft or canceled. Removing every destination of a post that sits in a review link that is neither revoked nor expired is refused with in_review_link; revoke the link first. A sourceGroupId the channel already has on this post is kept unchecked, even when the post type changes; a new one is checked as on create, and leaving it out clears it. A key without groups:read has every sourceGroupId ignored, unchecked: each destination keeps the one it stores, and a new destination gets none. For a key or agent, removing one that may already be live is 403 forbidden.',
   tags: ['posts'],
 });
 
 type UpdateBody = z.output<typeof postUpdateRoute.body>;
 
 interface Change {
+  readonly principal: Principal | null;
   readonly body: UpdateBody;
   readonly items: readonly ResolvedItem[] | undefined;
   readonly variants: readonly (readonly ResolvedItem[])[];
@@ -145,7 +149,7 @@ async function auditEdit(
 async function applyChange(
   trx: TenantDb,
   post: PostRef,
-  { body, items, variants, existing, resolved }: Change,
+  { principal, body, items, variants, existing, resolved }: Change,
 ): Promise<Edited> {
   const { workspaceId, postId } = post;
   const variantId = await defaultVariant(trx, workspaceId, postId);
@@ -161,6 +165,7 @@ async function applyChange(
   if (resolved !== undefined) {
     const variantIds = await insertVariants(trx, post, variants);
     const placed = place(resolved.destinations, variantId, variantIds);
+    await refuseKeyInDoubt(trx, workspaceId, principal, removedFrom(existing, placed));
     await replaceDestinations(trx, post, existing, placed);
     await pruneVariants(trx, post);
   }
@@ -216,7 +221,7 @@ export function updateRoutes(deps: PostRouteDeps): BoundRoute[] {
         const variants = await variantsOf(resolving, body);
         if (items === null || details.length > 0) throw unprocessable(details);
 
-        const change = { body, items, variants, existing, resolved };
+        const change = { principal: ctx.principal, body, items, variants, existing, resolved };
         const target = { workspaceId, postId };
         const before = await readPost(trx, workspaceId, postId, ctx.principal);
         const edited = await applyChange(trx, target, change);

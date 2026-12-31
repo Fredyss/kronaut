@@ -5,8 +5,8 @@ import { auditChannel } from '../../access/channels/audit/system-audit.ts';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { InvalidRequest } from '../../base/broker/dispatch.ts';
 import { takesMetaCallbacks } from '../../base/providers/meta-callbacks.ts';
+import { flagAccount } from '../../broker-steps/refresh/incidents.ts';
 import { deleteCredentials, markDisconnected, wipeProfile } from '../../broker-steps/wipe/wipe.ts';
-import { flagAccount } from '../../steps/publish/incidents.ts';
 
 const DATA_DELETION_REASON = 'data_deletion_requested';
 const DELETED = 'channel.data_deleted';

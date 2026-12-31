@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ME_KEY, type Me } from '../../../base/api/me.ts';
+import { loadLocale } from '../../../base/locale/i18n.ts';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { requestOf, WS, waitingPost } from '../testing.tsx';
 import {
@@ -40,6 +42,21 @@ warmUp(async () => {
 });
 
 describe('an approved post without a schedule', () => {
+  it('is still named when a language came from another tab before the approval', async () => {
+    await loadLocale('sk');
+    const page = mount({ request: BOUND });
+    await pressable('Approve');
+    act(() => {
+      page.queryClient.setQueryData<Me>(
+        ME_KEY,
+        (me) => me && { ...me, user: { ...me.user, locale: 'sk' } },
+      );
+    });
+    await approve(page, 'post_2');
+    expect((await notice('You approved “Doors at ten”.')).getByText(UNSCHEDULED)).toBeDefined();
+    expect(document.documentElement.lang).toBe('en');
+  });
+
   it('says so on the next post and schedules at the approved time from there', async () => {
     const page = mount({ request: BOUND });
     await approve(page, 'post_2');
@@ -82,6 +99,26 @@ describe('an approved post without a schedule', () => {
     expect((await said.findByRole('alert')).textContent).toMatch(/^That time has already passed/);
     expect(screen.getByText(UNSCHEDULED)).toBeDefined();
     expect((await pressable(SCHEDULE)).disabled).toBe(false);
+  });
+
+  it('asks before it schedules a post that may already be live', async () => {
+    const details = [{ path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' }];
+    const risk = { error: { code: 'unprocessable', message: '', details } };
+    const agreed = (body: unknown) =>
+      (body as { acknowledgeDuplicate?: boolean }).acknowledgeDuplicate === true;
+    const page = mount({
+      request: BOUND,
+      answer: ({ path, body }) =>
+        path.endsWith('/schedule') && !agreed(body)
+          ? Response.json(risk, { status: 422 })
+          : undefined,
+    });
+    await approve(page, 'post_2');
+    fireEvent.click(await pressable(SCHEDULE));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'This may post twice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send again anyway' }));
+    await notice(/^Scheduled for/);
+    expect(schedules(page).map(({ body }) => agreed(body))).toEqual([false, true]);
   });
 
   it('links to the post for a time when none was asked for', async () => {
