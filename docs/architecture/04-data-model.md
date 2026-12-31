@@ -55,6 +55,7 @@
   - **Function:** `erase_reviewer(p_email_normalized)` works for the acting member in the current workspace, once every link to the address is revoked (KR001 otherwise). In `review_links`, `comments` and `approval_decisions` the address becomes `erased-<id of their oldest link>@erased.invalid` and the name goes; their sessions and stored idempotent answers are deleted. It returns the ids of the links.
   - **Guards:** `trg_review_link_guard` and the update guard of `approval_decisions`, now `trg_decision_guard`, let only the table's owner, as whom the function runs, change an address to such a placeholder, with nothing else in the row but the link's invitee name. No link can be made for a placeholder (KR005).
 - `0090_media_gc_deleted_index`, `0091_media_gc_cleared` and `0092_media_gc_old_index`: `sweep_media_gc` also returns a deleted medium whose original was cleared (ADR-0123). The partial index `ix_media_gc_deleted` on `media_assets (deleted_at)` takes the place of `ix_media_gc`, which left those out.
+- `0093_missing_second_factor`: `second_factor_missing` also lists an owner whose workspace is closed. An owner can undo the closing, so they must have a second factor all along.
 
 **Conventions**
 

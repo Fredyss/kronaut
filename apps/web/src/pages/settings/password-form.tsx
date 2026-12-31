@@ -1,14 +1,19 @@
 import { type AuthPasswordChangeData, authPasswordChange } from '@kronaut/sdk';
 import { Button, Input, Label, SettingsCard, SettingsRow, toast } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
+import { errorCode, errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
+import { LostAnswer } from '../../base/api/lost-answer.ts';
 import { ME_KEY } from '../../base/api/me.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { useSignInChange } from '../../base/ui/sign-in-change.ts';
+import { useInterrupted } from '../../base/ui/track-change.ts';
+import { useIsBusy, useIsChanging } from '../../base/ui/use-stay.ts';
 import { m as accountText } from '../../i18n/account.ts';
 import { CodeField } from '../../records/auth/code-field.tsx';
-import { usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
+import { promptProblem, usePasskeyPrompt } from '../../records/auth/passkey-prompt.ts';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -23,10 +28,11 @@ interface Problems {
   readonly current?: string;
   readonly next?: string;
   readonly repeat?: string;
-  readonly passkey?: string;
+  readonly form?: string;
 }
 
 function serverProblems(error: unknown, coded: boolean): Problems | null {
+  if (error instanceof LostAnswer) return { form: accountText.account_password_unsure() };
   if (errorStatus(error) !== 422) return null;
   for (const { path, code } of errorDetails(error)) {
     if (path === 'body.currentPassword' && code === 'incorrect') {
@@ -36,7 +42,7 @@ function serverProblems(error: unknown, coded: boolean): Problems | null {
           : accountText.account_password_incorrect(),
       };
     }
-    if (path === 'body.passkey') return { passkey: m.reauth_passkey_failed() };
+    if (path === 'body.passkey') return { form: m.reauth_passkey_failed() };
     const policy = path === 'body.newPassword' ? policyMessage(code) : null;
     if (policy !== null) return { next: policy };
   }
@@ -108,21 +114,22 @@ function useChangePassword(
   const client = useApiClient();
   const queryClient = useQueryClient();
   const prompt = usePasskeyPrompt();
-  const change = useMutation({
-    gcTime: 0,
-    mutationFn: (body: AuthPasswordChangeData['body']) => authPasswordChange({ client, body }),
-    onSuccess: () => {
+  const change = useSignInChange({
+    change: 'password',
+    send: (body: AuthPasswordChangeData['body']) => authPasswordChange({ client, body }),
+    onDone: () => {
       toast(accountText.account_password_changed());
       onDone();
-      return queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
-    onError: async (error) => {
-      if (isUnauthenticated(error)) return;
+    onFailed: (error) => {
+      // Seen only when the session works after all: otherwise the sign-in page follows.
+      if (isUnauthenticated(error)) return onProblems({ form: m.error_try_again() });
       const found = serverProblems(error, coded);
-      if (found === null) toast(accountText.account_password_failed(), 'destructive');
+      if (errorStatus(error) === 0) onProblems({ form: apiErrorMessage(errorCode(error)) });
+      else if (found === null) toast(accountText.account_password_failed(), 'destructive');
       else onProblems(found);
-      await queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
+    refresh: () => void queryClient.invalidateQueries({ queryKey: ME_KEY }),
   });
   const send = ({ current, code, next: newPassword }: Typed) => {
     if (!passkey) {
@@ -131,7 +138,7 @@ function useChangePassword(
     }
     prompt.mutate(undefined, {
       onSuccess: (proof) => change.mutate({ newPassword, ...proof }),
-      onError: () => onProblems({ passkey: m.reauth_passkey_failed() }),
+      onError: (error) => onProblems({ form: promptProblem(error) }),
     });
   };
   return { isPending: change.isPending || prompt.isPending, send };
@@ -199,6 +206,8 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
   const way = { passkey: wayOf(ways, picked) === 'passkey', coded: ways.typed !== 'password' };
   const form = useTypedPassword(way, onDone);
   const { typed, problems, isPending } = form;
+  const isBusy = useIsBusy();
+  const isChanging = useIsChanging();
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => first.current?.focus(), []);
   return (
@@ -224,13 +233,13 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
         error={problems.repeat}
         onChange={form.setRepeat}
       />
-      {problems.passkey === undefined ? null : (
+      {problems.form === undefined ? null : (
         <p role="alert" className="text-destructive text-sm">
-          {problems.passkey}
+          {problems.form}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={!form.filled || isPending}>
+        <Button type="submit" size="sm" disabled={!form.filled || isPending || isBusy}>
           {submitLabel(way.passkey, isPending)}
         </Button>
         {ways.passkey && ways.typed !== 'none' ? (
@@ -246,7 +255,7 @@ function PasswordForm({ ways, onDone }: { readonly ways: ProofWays; onDone(): vo
             {way.passkey ? m.reauth_use_password() : m.reauth_use_passkey()}
           </Button>
         ) : null}
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+        <Button type="button" size="sm" variant="ghost" disabled={isChanging} onClick={onDone}>
           {m.inbox_cancel()}
         </Button>
       </div>
@@ -272,14 +281,24 @@ export function PasswordCard() {
   const [open, setOpen] = useState(false);
   const ways = useProofWays();
   const close = () => setOpen(false);
+  const show = () => {
+    setIsUnsure(false);
+    setOpen(true);
+  };
+  const [isUnsure, setIsUnsure] = useState(useInterrupted('password'));
   const Form = ways.passkey || ways.typed !== 'none' ? PasswordForm : StaleNote;
   return (
     <SettingsCard title={m.login_password()}>
+      {isUnsure ? (
+        <p role="alert" className="px-6 py-4 text-destructive text-sm">
+          {accountText.account_password_unsure()}
+        </p>
+      ) : null}
       {open ? (
         <Form ways={ways} onDone={close} />
       ) : (
         <SettingsRow label={m.login_password()}>
-          <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
+          <Button type="button" size="sm" variant="outline" onClick={show}>
             {accountText.account_password_change()}
           </Button>
         </SettingsRow>

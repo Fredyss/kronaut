@@ -1,6 +1,7 @@
 import { Button } from '@kronaut/ui';
 import type { Me } from '../../base/api/me.ts';
 import { m } from '../../i18n/account.ts';
+import type { Proof } from '../../records/auth/second-factor.ts';
 import { addConflict, type NewPasskeyOptions, useNewPasskeyOptions } from './passkey-requests.ts';
 import { ProofForm } from './proof-form.tsx';
 import { proofProblem, type StartedSetup, useStart } from './requests.ts';
@@ -12,8 +13,10 @@ interface AppStartProps {
 }
 
 export function AppStart({ factor, onStarted, onLeave }: AppStartProps) {
-  const start = useStart(onStarted);
+  const start = useStart();
   const problem = proofProblem(start.error);
+  // On the call, so that a late answer can't replace a later step.
+  const begin = (proof: Proof | null) => start.mutate(proof, { onSuccess: onStarted });
   const replaces = factor.totp !== 'none';
   if (factor.setupUntil === null) {
     return (
@@ -21,7 +24,7 @@ export function AppStart({ factor, onStarted, onLeave }: AppStartProps) {
         submitLabel={m.factor_continue()}
         pending={start.isPending}
         problem={problem}
-        onSubmit={(proof) => start.mutate(proof)}
+        onSubmit={begin}
         onCancel={onLeave}
       >
         <p className="text-sm">{replaces ? m.factor_replace_body() : m.factor_prove_app()}</p>
@@ -36,7 +39,7 @@ export function AppStart({ factor, onStarted, onLeave }: AppStartProps) {
           {problem}
         </p>
       )}
-      <Button type="button" disabled={start.isPending} onClick={() => start.mutate(null)}>
+      <Button type="button" disabled={start.isPending} onClick={() => begin(null)}>
         {m.factor_continue()}
       </Button>
       <Button type="button" variant="ghost" onClick={onLeave}>
@@ -52,13 +55,13 @@ interface PasskeyStartProps {
 }
 
 export function PasskeyStart({ onOptions, onLeave }: PasskeyStartProps) {
-  const start = useNewPasskeyOptions(onOptions);
+  const start = useNewPasskeyOptions();
   return (
     <ProofForm
       submitLabel={m.factor_continue()}
       pending={start.isPending}
       problem={addConflict(start.error) ?? proofProblem(start.error)}
-      onSubmit={(proof) => start.mutate(proof)}
+      onSubmit={(proof) => start.mutate(proof, { onSuccess: onOptions })}
       onCancel={onLeave}
     >
       <p className="text-sm">{m.factor_prove_passkey()}</p>
