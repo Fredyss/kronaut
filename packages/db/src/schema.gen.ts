@@ -452,6 +452,7 @@ export interface DestinationMetricPulls {
   destination_id: string;
   next_pull_at: Timestamp | null;
   step: number;
+  week_read_at: Timestamp | null;
   workspace_id: string;
 }
 
