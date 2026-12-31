@@ -25,12 +25,20 @@ function refusal(error: unknown): string {
   return (code === 'unprocessable' ? policyMessage(detail) : null) ?? apiErrorMessage(code);
 }
 
-function refusesName(error: unknown): boolean {
+export function refusesName(error: unknown): boolean {
   return errorDetails(error).some(({ path }) => path === 'workspace');
 }
 
 function refusesAddress(error: unknown): boolean {
   return errorDetails(error).some(({ code }) => code === 'address_changed');
+}
+
+type SignUp = ReturnType<typeof useSignUp>;
+
+// The page itself says that the address changed, also when another form comes with the new one.
+function failure({ error, variables }: SignUp, email: string): string | null {
+  if (error === null || (refusesAddress(error) && variables?.email !== email)) return null;
+  return refusal(error);
 }
 
 export function useSignUp({ onNameRefused, onAddressRefused }: Outcomes) {
@@ -48,9 +56,10 @@ export function useSignUp({ onNameRefused, onAddressRefused }: Outcomes) {
     // The answer changed since the page asked: the page then says so instead of this form.
     onMutate: () => onAddressRefused(null),
     onError: async (error, { email }) => {
-      if (refusesName(error)) return onNameRefused?.();
+      const isNameRefused = refusesName(error);
+      if (isNameRefused && onNameRefused) return onNameRefused();
       if (refusesAddress(error)) onAddressRefused(email);
-      if (!['conflict', 'forbidden'].includes(errorCode(error))) return;
+      if (!isNameRefused && !['conflict', 'forbidden'].includes(errorCode(error))) return;
       await queryClient.invalidateQueries({ queryKey: signUpOffer(client).queryKey });
     },
     onSuccess: async () => {
@@ -84,23 +93,28 @@ function Field({ id, label, hint, ...input }: FieldProps) {
 
 interface WorkspaceStepProps {
   readonly name: string | undefined;
-  readonly isRefused: boolean;
+  readonly email: string;
+  readonly signUp: SignUp;
   onNamed(name: string): void;
 }
 
-export function WorkspaceStep({ name, isRefused, onNamed }: WorkspaceStepProps) {
-  const [isBad, setIsBad] = useState(isRefused);
+export function WorkspaceStep({ name, email, signUp, onNamed }: WorkspaceStepProps) {
+  const [isBad, setIsBad] = useState(false);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const typed = cleanName(String(new FormData(event.currentTarget).get('workspace') ?? ''));
     setIsBad(!isName(typed));
     if (isName(typed)) onNamed(typed);
   };
+  const problem =
+    isBad || refusesName(signUp.error)
+      ? m.sign_up_workspace_refused({ max: NAME_MAX_LENGTH })
+      : failure(signUp, email);
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
-      {isBad && (
+      {problem && (
         <p role="alert" className="text-destructive text-sm">
-          {m.sign_up_workspace_refused({ max: NAME_MAX_LENGTH })}
+          {problem}
         </p>
       )}
       <Field
@@ -121,7 +135,7 @@ interface PasswordStepProps {
   readonly email: string;
   // Null when the account is there already and only needs its password.
   readonly workspace: string | null;
-  readonly signUp: ReturnType<typeof useSignUp>;
+  readonly signUp: SignUp;
   onBack?(): void;
 }
 
@@ -139,12 +153,9 @@ export function PasswordStep({ email, workspace, signUp, onBack }: PasswordStepP
     if (found === null)
       signUp.mutate({ email, password, ...(workspace === null ? {} : { workspace }) });
   };
-  // The page itself says that the address changed, also when another form comes with the new one. The first step says that
-  // the name was refused.
-  const isTold =
-    refusesName(signUp.error) ||
-    (refusesAddress(signUp.error) && signUp.variables?.email !== email);
-  const message = problem ?? (signUp.error === null || isTold ? null : refusal(signUp.error));
+  // The first step says that the name was refused.
+  const isTold = workspace !== null && refusesName(signUp.error);
+  const message = problem ?? (isTold ? null : failure(signUp, email));
   return (
     <form className="flex flex-col gap-5" onSubmit={submit}>
       {message && (

@@ -324,22 +324,46 @@ describe('making an account', () => {
     const { router, late } = await leaveWhileSaving(answer);
     late.resolve();
     expect((await screen.findByRole('alert')).textContent).toBe(NAME_PROBLEM);
+    expect(document.activeElement).toBe(screen.getByLabelText('Name your workspace'));
     expect(router.state.location.pathname).toBe('/sign-up');
     await nameWorkspace('Ada');
     await screen.findByLabelText('Password');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('says on the password step why an attempt failed after going back', async () => {
+  it('says on the first step why an attempt failed after going back, once', async () => {
     const { late } = await leaveWhileSaving(refusal('internal', 500));
     late.resolve();
-    await nameWorkspace();
-    await screen.findByLabelText('Password');
-    expect(screen.getByRole('alert')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await screen.findByRole('alert');
+    expect(document.activeElement).toBe(screen.getByLabelText('Name your workspace'));
     await nameWorkspace();
     await screen.findByLabelText('Password');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('does not repeat a problem already read after going back in the browser', async () => {
+    const { router } = open('/', { answer: refusal('internal', 500) });
+    await nameWorkspace();
+    await choosePassword();
+    await screen.findByRole('alert');
+    act(() => router.history.back());
+    await screen.findByLabelText('Name your workspace');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('asks for a name when the account that only needed a password is gone', async () => {
+    const details = [{ path: 'workspace', code: 'name_invalid' }];
+    const answer = refusal('unprocessable', 422, details);
+    open('/', { state: 'no_password', after: 'new', answer });
+    await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
+    await screen.findByLabelText('Name your workspace');
+  });
+
+  it('keeps saying why when the server still asks only for a password', async () => {
+    const details = [{ path: 'workspace', code: 'name_invalid' }];
+    open('/', { state: 'no_password', answer: refusal('unprocessable', 422, details) });
+    await choosePassword(PASSWORD, PASSWORD, 'Save and continue');
+    await screen.findByRole('alert');
   });
 
   it.each(['/sign-up/', '/Sign-Up'])(
