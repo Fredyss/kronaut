@@ -160,7 +160,7 @@ describe('an app that changes between the check of a code and the lock (AUTH-06)
         rig.rows(sql`update users set totp_seed_id = ${seed?.id}, totp_off_at = null,
                                     totp_failures = 0 where id = ${who.id}`);
       for (const password of [WRONG, PASSWORD]) {
-        rig.broker.onceChecked(() => change(who));
+        rig.broker.onceAnswered('totp.check', () => change(who));
         const response = await post(rig, 'reauthenticate', body(password), who.cookie);
         expect(response.status).toBe(409);
         await back();
@@ -174,7 +174,7 @@ describe('an app that changes between the check of a code and the lock (AUTH-06)
     const who = await person();
     const typed = { method: 'totp', code: codeFor(rig, who.secret) };
     const { events, counts, sessions } = await stateOf(who.id);
-    rig.broker.onceChecked(() => swapped(who));
+    rig.broker.onceAnswered('totp.check', () => swapped(who));
     expect((await signIn(rig, who.label, typed)).status).toBe(401);
     expect(await stateOf(who.id)).toMatchObject({ events, counts, sessions });
     expect((await signIn(rig, who.label, typed)).status).toBe(200);
@@ -183,7 +183,7 @@ describe('an app that changes between the check of a code and the lock (AUTH-06)
   it('refuses a code as switched off when the app was switched off meanwhile', async () => {
     const who = await person();
     const typed = { method: 'totp', code: codeFor(rig, who.secret) };
-    rig.broker.onceChecked(() => switchedOn(who, false));
+    rig.broker.onceAnswered('totp.check', () => switchedOn(who, false));
     const refused = await signIn(rig, who.label, typed);
     expect((await errorOf(refused)).details).toEqual([{ path: 'body.code', code: 'switched_off' }]);
     await switchedOn(who, true);
@@ -193,7 +193,7 @@ describe('an app that changes between the check of a code and the lock (AUTH-06)
   it('refuses a setup when the account changed meanwhile, and leaves its secret unused', async () => {
     const who = await withRight(rig, `behind-${++people}`);
     const started = await begin(rig, who.cookie);
-    rig.broker.onceChecked(() =>
+    rig.broker.onceAnswered('totp.check', () =>
       rig.rows(sql`insert into security_events (user_id, kind)
                    values (${who.id}, 'user.second_factor_removed')`),
     );
@@ -203,6 +203,35 @@ describe('an app that changes between the check of a code and the lock (AUTH-06)
       { path: 'body.code', code: 'setup_expired' },
     ]);
     expect(await me(rig, who.cookie)).toMatchObject({ totp: 'none' });
+  });
+
+  it.each([
+    { over: 'its own 10 minutes', before: { minutes: 0 }, after: { minutes: 9, seconds: 50 } },
+    { over: 'the 15 of the link', before: { minutes: 8 }, after: { minutes: 6, seconds: 50 } },
+  ])('refuses a setup when $over end while the code is checked', async ({ before, after }) => {
+    const who = await withRight(rig, `behind-${++people}`);
+    rig.tick(before);
+    const started = await begin(rig, who.cookie);
+    rig.tick(after);
+    rig.broker.onceAnswered('totp.check', () => rig.tick({ seconds: 20 }));
+    const body = { setup: started.setup, code: codeFor(rig, started.secret) };
+    const refused = await post(rig, 'totp/confirm', body, who.cookie);
+    expect(refused.status).toBe(422);
+    expect((await errorOf(refused)).details).toEqual([
+      { path: 'body.code', code: 'setup_expired' },
+    ]);
+    expect(await me(rig, who.cookie)).toMatchObject({ totp: 'none' });
+  });
+
+  it('starts no setup when the 15 minutes of the link end while the secret is made', async () => {
+    const who = await withRight(rig, `behind-${++people}`);
+    rig.tick({ minutes: 14, seconds: 50 });
+    rig.broker.onceAnswered('totp.start', () => rig.tick({ seconds: 20 }));
+    const refused = await post(rig, 'totp/start', {}, who.cookie);
+    expect(refused.status).toBe(403);
+    expect((await errorOf(refused)).details).toEqual([
+      { path: 'authorization', code: 'setup_link_needed' },
+    ]);
   });
 });
 

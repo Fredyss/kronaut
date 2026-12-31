@@ -1,5 +1,7 @@
 import type { BrokerClient } from '../../../../base/broker/client.ts';
 
+type Asked = 'totp.check' | 'totp.start';
+
 interface Held {
   asked(): number;
   release(): void;
@@ -10,10 +12,10 @@ export interface RigBroker {
   // While it runs, the broker answers nothing.
   whileDown<T>(run: () => Promise<T>): Promise<T>;
   // Calls of this action get no answer until `release`.
-  hold(action: 'totp.check' | 'totp.start'): Held;
+  hold(action: Asked): Held;
   release(): void;
-  // `change` happens once, after the next code was checked and before the account is locked.
-  onceChecked(change: () => Promise<unknown>): void;
+  // `change` happens once, after the next answer to this action and before the account is locked.
+  onceAnswered(action: Asked, change: () => unknown): void;
 }
 
 export function rigBroker(real: BrokerClient): RigBroker {
@@ -28,7 +30,7 @@ export function rigBroker(real: BrokerClient): RigBroker {
     held?.release();
     held = null;
   };
-  let change: (() => Promise<unknown>) | null = null;
+  let next: { readonly action: string; readonly change: () => unknown } | null = null;
   return {
     client: {
       call: async (name, input, gone) => {
@@ -38,9 +40,11 @@ export function rigBroker(real: BrokerClient): RigBroker {
           await held.until;
         }
         const outcome = await real.call(name, input, gone);
-        const run = name === 'totp.check' ? change : null;
-        if (run !== null) change = null;
-        await run?.();
+        if (next?.action === name) {
+          const { change } = next;
+          next = null;
+          await change();
+        }
         return outcome;
       },
     },
@@ -62,8 +66,8 @@ export function rigBroker(real: BrokerClient): RigBroker {
       return { asked: () => holding.asked, release: free };
     },
     release: free,
-    onceChecked: (next) => {
-      change = next;
+    onceAnswered: (action, change) => {
+      next = { action, change };
     },
   };
 }
