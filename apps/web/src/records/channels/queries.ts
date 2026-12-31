@@ -44,12 +44,16 @@ export interface DayRange {
   readonly to: string;
 }
 
-export function channelMetricsQuery(
-  client: Client,
-  workspaceId: string,
-  channelId: string,
-  query: DayRange,
-) {
+const DAY_MS = 86_400_000;
+const CHANGE_DAYS = 30;
+
+function utcDay(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+export function channelMetricsQuery(client: Client, workspaceId: string, channelId: string) {
+  const today = Date.now();
+  const query: DayRange = { from: utcDay(today - (CHANGE_DAYS - 1) * DAY_MS), to: utcDay(today) };
   return queryOptions({
     queryKey: ['channel-metrics', workspaceId, channelId, query.from, query.to],
     queryFn: async () =>

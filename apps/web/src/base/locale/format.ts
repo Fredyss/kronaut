@@ -11,6 +11,12 @@ export function useFormat(timeZone: string | null) {
   return (iso: string) => format.format(new Date(iso));
 }
 
+export function useTimeFormat(timeZone: string) {
+  const { locale } = useLocale();
+  const format = new Intl.DateTimeFormat(locale, { timeStyle: STYLE.timeStyle, timeZone });
+  return (iso: string) => format.format(new Date(iso));
+}
+
 export function useWallFormat() {
   const { locale } = useLocale();
   const format = new Intl.DateTimeFormat(locale, { ...STYLE, timeZone: 'UTC' });
