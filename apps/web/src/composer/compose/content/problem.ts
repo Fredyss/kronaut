@@ -11,8 +11,8 @@ export type ContentRefusal =
   | 'item_order'
   | 'rich_content';
 
-export type Item = Post['items'][number];
-export type Assets = ReadonlyMap<string, MediaAsset>;
+type Item = Post['items'][number];
+type Assets = ReadonlyMap<string, MediaAsset>;
 export type KnownAsset = MediaAsset & { readonly bytes: number; readonly mime: string };
 
 export function isKnown(asset: MediaAsset | undefined): asset is KnownAsset {
