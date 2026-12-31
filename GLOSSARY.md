@@ -102,6 +102,8 @@
 
 **Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
 
+**YouTube tag:** a keyword that is published with a video on YouTube and belongs to its network settings. It isn't a tag.
+
 **Account group:** a saved set of channels for picking them together in the composer and filtering the calendar. A group never gives anyone access to its channels.
 
 **Preset:** what an account group keeps for new posts: one saved text as the starter text, and network settings per channel. The composer fills it into a new post when the group is picked; it never changes a post that exists.

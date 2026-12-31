@@ -167,15 +167,16 @@ describe('YouTube settings', () => {
     expect(mutations().some((call) => call.path.startsWith(POSTS))).toBe(false);
   });
 
-  it('does not call a tag too short while its first letter is typed', async () => {
+  it('only hints at the length of a tag while its first letter is typed', async () => {
     await youtubeTab();
     const tags = screen.getByLabelText('YouTube tags') as HTMLInputElement;
     fireEvent.focus(tags);
     fireEvent.change(tags, { target: { value: 'surf, c' } });
-    expect(screen.queryByText(/only one character/)).toBeNull();
+    const says = () => screen.getByText(/only one character, such as “c”/);
+    expect(says().closest('ul')).toBeNull();
     expect(tags.getAttribute('aria-invalid')).toBe('false');
     fireEvent.blur(tags);
-    expect(screen.getByText(/only one character, such as “c”/)).toBeDefined();
+    expect(says().closest('ul')).not.toBeNull();
     expect(tags.getAttribute('aria-invalid')).toBe('true');
   });
 

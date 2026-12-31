@@ -222,7 +222,7 @@ describe.skipIf(!hasFfmpeg)('a moment of a video as its cover', () => {
       send('PATCH', `posts/${post.id}`, { expectedVersion: post.version, ...body(clip, cover) });
     expect(await refusal(await edit({ atMs: 1300 }))).toEqual({
       status: 422,
-      code: 'validation_failed',
+      code: 'unprocessable',
       details: [{ path: 'body.items.0.media.0.cover.atMs', code: 'media_cleared' }],
     });
     const kept = await edit({ mediaId: before?.mediaId });

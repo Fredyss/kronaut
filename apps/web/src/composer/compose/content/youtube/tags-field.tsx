@@ -14,13 +14,13 @@ import {
 
 const SEPARATOR = ', ';
 
-function TagsErrors({ tags, id }: { readonly tags: readonly string[]; readonly id: string }) {
+function TagsErrors({ tags }: { readonly tags: readonly string[] }) {
   const { locale } = useLocale();
   const { tooLong, longTag, shortTag, forbidden } = tagsProblems(tags);
   const max = new Intl.NumberFormat(locale).format(TAG_MAX);
   const chars = new Intl.ListFormat(locale, { type: 'disjunction' }).format(['<', '>']);
   return (
-    <ul id={id} className="flex flex-col gap-0.5 break-words text-destructive text-xs">
+    <ul className="flex flex-col gap-0.5 text-destructive">
       {tooLong ? <li>{composeText.compose_youtube_tags_too_long()}</li> : null}
       {longTag === null ? null : (
         <li>{composeText.compose_youtube_tag_too_long({ tag: longTag, max })}</li>
@@ -52,6 +52,7 @@ export function TagsField({ value, pending, onChange }: TagsFieldProps) {
   const shown = parseTags(typed).join(SEPARATOR) === stored ? typed : stored;
   const length = tagsLength(value);
   const judged = focused ? finishedTags(shown) : value;
+  const started = judged.length < value.length ? tagsProblems(value).shortTag : null;
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{composeText.compose_youtube_tags()}</Label>
@@ -86,7 +87,14 @@ export function TagsField({ value, pending, onChange }: TagsFieldProps) {
           })}
         </span>
       </div>
-      <TagsErrors tags={judged} id={errorsId} />
+      <div id={errorsId} className="flex flex-col gap-0.5 break-words text-xs">
+        {started === null ? null : (
+          <p className="text-muted-foreground">
+            {composeText.compose_youtube_tag_too_short({ tag: started })}
+          </p>
+        )}
+        <TagsErrors tags={judged} />
+      </div>
     </div>
   );
 }
