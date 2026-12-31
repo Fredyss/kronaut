@@ -138,5 +138,35 @@
       }
     }
   ],
-  "short_link_clicks_unread": "Kliknutí se ještě nenačetla"
+  "short_link_clicks_unread": "Kliknutí se ještě nenačetla",
+  "series_next": "Další: {when} ({tz})",
+  "series_stop": "Zastavit sérii",
+  "series_stop_body": "Zastavit tuto sérii? Již vytvořené příspěvky zůstanou, jak jsou.",
+  "series_resume": "Obnovit sérii",
+  "series_state": [
+    {
+      "declarations": ["input state"],
+      "selectors": ["state"],
+      "match": {
+        "state=paused": "Pozastaveno: vlastník série už nemůže plánovat.",
+        "state=ended": "Série skončila.",
+        "state=failed": "Pozastaveno: příspěvek se nepodařilo naplánovat.",
+        "state=*": "Série byla zastavena."
+      }
+    }
+  ],
+  "evergreen_label": "Nadčasový příspěvek",
+  "evergreen_reason": [
+    {
+      "declarations": ["input reason"],
+      "selectors": ["reason"],
+      "match": {
+        "reason=owner_lost": "Vyřazen: jeho vlastník už nemůže plánovat příspěvky.",
+        "reason=*": "Vyřazen: kopii se nepodařilo vytvořit."
+      }
+    }
+  ],
+  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Video se tak vrátí i do tohoto příspěvku.",
+  "evergreen_copies": "Poslední kopie",
+  "evergreen_copy": "{channel}, {when}"
 }

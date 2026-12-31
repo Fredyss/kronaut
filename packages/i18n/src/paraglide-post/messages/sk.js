@@ -45,6 +45,11 @@
 /** @typedef {{}} Decided_WaitsInputs */
 /** @typedef {{}} Decision_LabelInputs */
 /** @typedef {{}} Decision_RefreshingInputs */
+/** @typedef {{}} Evergreen_CopiesInputs */
+/** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
+/** @typedef {{}} Evergreen_LabelInputs */
+/** @typedef {{}} Evergreen_Media_ClearedInputs */
+/** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Fact_AudienceInputs */
 /** @typedef {{}} Fact_BoardInputs */
 /** @typedef {{}} Fact_Channel_DefaultInputs */
@@ -98,6 +103,11 @@
 /** @typedef {{}} Rest_Cancel_KeepInputs */
 /** @typedef {{}} Rest_Cancel_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Rest_NextInputs */
+/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
+/** @typedef {{}} Series_ResumeInputs */
+/** @typedef {{ state: NonNullable<unknown> }} Series_StateInputs */
+/** @typedef {{}} Series_StopInputs */
+/** @typedef {{}} Series_Stop_BodyInputs */
 /** @typedef {{ count: NonNullable<unknown>, value: NonNullable<unknown> }} Short_Link_ClicksInputs */
 /** @typedef {{}} Short_Link_Clicks_UnreadInputs */
 /** @typedef {{}} Video_PauseInputs */
@@ -294,6 +304,27 @@ export const decision_label = /** @type {(inputs: Decision_LabelInputs) => Local
 
 export const decision_refreshing = /** @type {(inputs: Decision_RefreshingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Príspevok sa zmenil. Načítavame jeho aktuálnu verziu…`)
+};
+
+export const evergreen_copies = /** @type {(inputs: Evergreen_CopiesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledné kópie`)
+};
+
+export const evergreen_copy = /** @type {(inputs: Evergreen_CopyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}, ${i?.when}`)
+};
+
+export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nadčasový príspevok`)
+};
+
+export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video tohto príspevku bolo po uverejnení vymazané. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Video sa tak vráti aj do tohto príspevku.`)
+};
+
+export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
+	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Vyradený: jeho vlastník už nemôže plánovať príspevky.`);
+	return /** @type {LocalizedString} */ (`Vyradený: kópiu sa nepodarilo vytvoriť.`)
 };
 
 export const fact_audience = /** @type {(inputs: Fact_AudienceInputs) => LocalizedString} */ () => {
@@ -510,6 +541,29 @@ export const rest_cancel_title = /** @type {(inputs: Rest_Cancel_TitleInputs) =>
 
 export const rest_next = /** @type {(inputs: Rest_NextInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Ďalšia časť: ${i?.when}`)
+};
+
+export const series_next = /** @type {(inputs: Series_NextInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ďalší: ${i?.when} (${i?.tz})`)
+};
+
+export const series_resume = /** @type {(inputs: Series_ResumeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obnoviť sériu`)
+};
+
+export const series_state = /** @type {(inputs: Series_StateInputs) => LocalizedString} */ (i) => {
+	if (i?.state === "paused") return /** @type {LocalizedString} */ (`Pozastavená: vlastník série už nemôže plánovať.`);
+	if (i?.state === "ended") return /** @type {LocalizedString} */ (`Séria skončila.`);
+	if (i?.state === "failed") return /** @type {LocalizedString} */ (`Pozastavená: príspevok sa nepodarilo naplánovať.`);
+	return /** @type {LocalizedString} */ (`Séria bola zastavená.`)
+};
+
+export const series_stop = /** @type {(inputs: Series_StopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zastaviť sériu`)
+};
+
+export const series_stop_body = /** @type {(inputs: Series_Stop_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zastaviť túto sériu? Už vytvorené príspevky zostanú, ako sú.`)
 };
 
 export const short_link_clicks = /** @type {(inputs: Short_Link_ClicksInputs) => LocalizedString} */ (i) => {

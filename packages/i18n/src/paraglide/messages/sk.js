@@ -166,11 +166,6 @@
 /** @typedef {{}} Error_UnavailableInputs */
 /** @typedef {{}} Error_UnconfirmedInputs */
 /** @typedef {{}} Error_Unsupported_TypeInputs */
-/** @typedef {{}} Evergreen_CopiesInputs */
-/** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
-/** @typedef {{}} Evergreen_LabelInputs */
-/** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} File_DamagedInputs */
@@ -412,12 +407,7 @@
 /** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
 /** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
-/** @typedef {{}} Series_ResumeInputs */
 /** @typedef {{ freq: NonNullable<unknown>, count: NonNullable<unknown>, days: NonNullable<unknown>, day: NonNullable<unknown> }} Series_RuleInputs */
-/** @typedef {{ state: NonNullable<unknown> }} Series_StateInputs */
-/** @typedef {{}} Series_StopInputs */
-/** @typedef {{}} Series_Stop_BodyInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Series_UntilInputs */
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
@@ -1211,27 +1201,6 @@ export const error_unconfirmed = /** @type {(inputs: Error_UnconfirmedInputs) =>
 
 export const error_unsupported_type = /** @type {(inputs: Error_Unsupported_TypeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tento typ súboru nie je podporovaný.`)
-};
-
-export const evergreen_copies = /** @type {(inputs: Evergreen_CopiesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Posledné kópie`)
-};
-
-export const evergreen_copy = /** @type {(inputs: Evergreen_CopyInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.channel}, ${i?.when}`)
-};
-
-export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nadčasový príspevok`)
-};
-
-export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Video tohto príspevku bolo po uverejnení vymazané. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Video sa tak vráti aj do tohto príspevku.`)
-};
-
-export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
-	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Vyradený: jeho vlastník už nemôže plánovať príspevky.`);
-	return /** @type {LocalizedString} */ (`Vyradený: kópiu sa nepodarilo vytvoriť.`)
 };
 
 export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
@@ -2236,14 +2205,6 @@ export const series_count = /** @type {(inputs: Series_CountInputs) => Localized
 	return /** @type {LocalizedString} */ (`Končí po ${i?.count} príspevkoch`)
 };
 
-export const series_next = /** @type {(inputs: Series_NextInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Ďalší: ${i?.when} (${i?.tz})`)
-};
-
-export const series_resume = /** @type {(inputs: Series_ResumeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Obnoviť sériu`)
-};
-
 export const series_rule = /** @type {(inputs: Series_RuleInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
 	if (i?.freq === "daily" && countPlural === "one") return /** @type {LocalizedString} */ (`Každý deň`);
@@ -2255,21 +2216,6 @@ export const series_rule = /** @type {(inputs: Series_RuleInputs) => LocalizedSt
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Každý mesiac, ${i?.day}. deň`);
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`Každé ${i?.count} mesiace, ${i?.day}. deň`);
 	return /** @type {LocalizedString} */ (`Každých ${i?.count} mesiacov, ${i?.day}. deň`)
-};
-
-export const series_state = /** @type {(inputs: Series_StateInputs) => LocalizedString} */ (i) => {
-	if (i?.state === "paused") return /** @type {LocalizedString} */ (`Pozastavená: vlastník série už nemôže plánovať.`);
-	if (i?.state === "ended") return /** @type {LocalizedString} */ (`Séria skončila.`);
-	if (i?.state === "failed") return /** @type {LocalizedString} */ (`Pozastavená: príspevok sa nepodarilo naplánovať.`);
-	return /** @type {LocalizedString} */ (`Séria bola zastavená.`)
-};
-
-export const series_stop = /** @type {(inputs: Series_StopInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zastaviť sériu`)
-};
-
-export const series_stop_body = /** @type {(inputs: Series_Stop_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zastaviť túto sériu? Už vytvorené príspevky zostanú, ako sú.`)
 };
 
 export const series_until = /** @type {(inputs: Series_UntilInputs) => LocalizedString} */ (i) => {

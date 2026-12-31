@@ -517,37 +517,7 @@
       }
     }
   ],
-  "series_next": "Ďalší: {when} ({tz})",
-  "series_stop": "Zastaviť sériu",
-  "series_stop_body": "Zastaviť túto sériu? Už vytvorené príspevky zostanú, ako sú.",
-  "series_resume": "Obnoviť sériu",
-  "series_state": [
-    {
-      "declarations": ["input state"],
-      "selectors": ["state"],
-      "match": {
-        "state=paused": "Pozastavená: vlastník série už nemôže plánovať.",
-        "state=ended": "Séria skončila.",
-        "state=failed": "Pozastavená: príspevok sa nepodarilo naplánovať.",
-        "state=*": "Séria bola zastavená."
-      }
-    }
-  ],
-  "evergreen_label": "Nadčasový príspevok",
-  "evergreen_reason": [
-    {
-      "declarations": ["input reason"],
-      "selectors": ["reason"],
-      "match": {
-        "reason=owner_lost": "Vyradený: jeho vlastník už nemôže plánovať príspevky.",
-        "reason=*": "Vyradený: kópiu sa nepodarilo vytvoriť."
-      }
-    }
-  ],
-  "evergreen_media_cleared": "Video tohto príspevku bolo po uverejnení vymazané. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Video sa tak vráti aj do tohto príspevku.",
   "post_media_damaged": "Uložený súbor obrázka alebo videa v tomto príspevku je poškodený alebo chýba. Ak ten súbor ešte máte, pridajte ho do ľubovoľného konceptu a koncept uložte. Súbor sa tak vráti aj do tohto príspevku.",
-  "evergreen_copies": "Posledné kópie",
-  "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Štatistiky",
   "analytics_metric": [
     {
