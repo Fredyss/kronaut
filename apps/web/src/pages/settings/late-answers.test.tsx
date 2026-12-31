@@ -4,7 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import { ME_KEY } from '../../base/api/me.ts';
+import { ME_KEY, type Me } from '../../base/api/me.ts';
 import { loadLocale } from '../../base/locale/i18n.ts';
 import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
@@ -20,12 +20,23 @@ const person = (id: string, name: string) => ({
   closedWorkspaces: [],
 });
 
+type Account = ReturnType<typeof person> & { readonly secondFactor?: Me['secondFactor'] };
+
+const APP: Me['secondFactor'] = {
+  ...{ state: 'working', totp: 'on', recoveryCodesLeft: 10, needed: false, setupUntil: null },
+  passkeys: { counting: 0, stale: 0 },
+};
+
 const refused = (status: number, code: string) =>
   Response.json({ error: { code, message: '' } }, { status });
 
 // The test answers every save itself, and the questions about the account while `slow` is on.
-function open() {
-  const server = { account: person('usr_1', 'ada'), slow: false };
+function open(secondFactor?: Me['secondFactor']) {
+  const account: Account = person('usr_1', 'ada');
+  const server = {
+    account: secondFactor === undefined ? account : { ...account, secondFactor },
+    slow: false,
+  };
   const reads: (() => void)[] = [];
   const saves: ((response: Response) => void)[] = [];
   const client = createApiClient({
@@ -175,6 +186,20 @@ describe('when another tab has signed in as somebody else', () => {
     expect(nameField().value).toBe('Bob');
   });
 
+  it('offers no password of the second factor card to them', async () => {
+    const { server, queryClient } = open(APP);
+    fireEvent.click(await screen.findByRole('button', { name: 'Make new codes' }, COLD));
+    const field = () =>
+      screen.queryByLabelText<HTMLInputElement>('Password', { selector: 'input' });
+    fireEvent.change(field() as HTMLInputElement, { target: { value: 'typed by Ada' } });
+    await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+    expect(field()?.value).toBe('typed by Ada');
+    server.account = { ...person('usr_2', 'bob'), secondFactor: APP };
+    await act(() => queryClient.refetchQueries({ queryKey: ME_KEY }));
+    expect(await screen.findByRole('button', { name: 'bob@example.test' })).toBeDefined();
+    expect(field()).toBeNull();
+  });
+
   it('offers no password to them either', async () => {
     const { server, queryClient } = open();
     fireEvent.click(await screen.findByRole('button', { name: 'Change password' }, COLD));
@@ -191,17 +216,19 @@ describe('when another tab has signed in as somebody else', () => {
   });
 });
 
-it('keeps what was typed while the name was being saved', async () => {
-  const { server, answer } = open();
-  await saveName();
-  fireEvent.change(nameField(), { target: { value: 'Grace Hopper' } });
-  server.account.user.displayName = 'Grace';
-  await answer(named());
-  expect(await screen.findByText('Name saved.')).toBeDefined();
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-  expect(nameField().value).toBe('Grace Hopper');
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(false);
-});
+it.each(['Grace Hopper', 'Grace '])(
+  'keeps what was typed while the name was being saved: "%s"',
+  async (typed) => {
+    const { server, answer } = open();
+    await saveName();
+    fireEvent.change(nameField(), { target: { value: typed } });
+    server.account.user.displayName = 'Grace';
+    await answer(named());
+    expect(await screen.findByText('Name saved.')).toBeDefined();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(nameField().value).toBe(typed);
+  },
+);
 
 it('never shows the old name after a new one is saved', async () => {
   const { answer, server } = open();

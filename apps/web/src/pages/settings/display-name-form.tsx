@@ -11,6 +11,7 @@ import { m as accountText } from '../../i18n/account.ts';
 const DISPLAY_NAME_MAX_LENGTH = 80;
 
 interface Save {
+  readonly typed: string;
   readonly displayName: string | null;
   readonly userId: string;
 }
@@ -34,9 +35,7 @@ export function DisplayNameForm({ userId, stored, ...ids }: DisplayNameFormProps
       if (![id, sent.userId].some((user) => isSignedIn(queryClient, user))) return;
       keepInAccount(queryClient, id, { displayName });
       // After the page has heard of the new name, or the old one would show in between. What was typed meanwhile stays.
-      notifyManager.schedule(() =>
-        setTyped((now) => (now?.trim() === (sent.displayName ?? '') ? null : now)),
-      );
+      notifyManager.schedule(() => setTyped((now) => (now === sent.typed ? null : now)));
       toast(accountText.account_name_saved());
     },
     onError: (error, failed) => {
@@ -53,7 +52,7 @@ export function DisplayNameForm({ userId, stored, ...ids }: DisplayNameFormProps
       onSubmit={(event) => {
         event.preventDefault();
         if (changed && !save.isPending)
-          save.mutate({ displayName: next === '' ? null : next, userId });
+          save.mutate({ typed: value, displayName: next === '' ? null : next, userId });
       }}
     >
       <Input

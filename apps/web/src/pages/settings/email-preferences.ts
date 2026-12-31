@@ -8,6 +8,7 @@ import { toast } from '@kronaut/ui';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
+import { ME_KEY, type Me } from '../../base/api/me.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 
@@ -38,6 +39,11 @@ export function useSaveEmailPreferences(workspaceId: string) {
   const { queryKey } = emailPreferencesQuery(client, workspaceId);
   const flip = ({ key, on }: EmailToggle) =>
     queryClient.setQueryData(queryKey, (old) => (old === undefined ? old : { ...old, [key]: on }));
+  // Signing out drops the switches, and another tab can bring another person under them.
+  const shownNow = () => ({
+    switches: queryClient.getQueryCache().find({ queryKey }),
+    userId: queryClient.getQueryData<Me>(ME_KEY)?.user.id,
+  });
   return useMutation({
     // One PUT at a time, each built from the cache when it starts, so overlapping toggles cannot undo each other.
     scope: { id: `notification-preferences:${workspaceId}` },
@@ -53,12 +59,16 @@ export function useSaveEmailPreferences(workspaceId: string) {
       ).data.email;
     },
     onMutate: async (toggle: EmailToggle) => {
+      const flipped = shownNow();
       await queryClient.cancelQueries({ queryKey });
       flip(toggle);
+      return flipped;
     },
     onSuccess: () => writeKey.done(),
-    onError: (error, toggle) => {
+    onError: (error, toggle, flipped) => {
       writeKey.failed(error);
+      const { switches, userId } = shownNow();
+      if (flipped?.switches !== switches || flipped?.userId !== userId) return;
       flip({ key: toggle.key, on: !toggle.on });
       if (!isUnauthenticated(error)) toast(settingsText.settings_email_failed(), 'destructive');
     },

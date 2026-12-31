@@ -82,7 +82,9 @@ export function AccountSettingsPage() {
         </SettingsRow>
       </SettingsCard>
       {user === undefined ? null : <PasswordCard key={user.id} />}
-      {me?.secondFactor === undefined ? null : <SecondFactorCard factor={me.secondFactor} />}
+      {me?.secondFactor === undefined ? null : (
+        <SecondFactorCard userId={me.user.id} factor={me.secondFactor} />
+      )}
     </SettingsPage>
   );
 }
