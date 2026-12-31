@@ -13,6 +13,7 @@ import { requireHeld, takeBackupLock } from './lock.ts';
 import { clearUnfinishedCopies, removeCopiesExcept } from './media-copies.ts';
 import { type MediaCopy, type MediaList, readMediaList } from './media-list.ts';
 import { type NightlyOptions, writeListedArchive } from './nightly.ts';
+import { tryRemove } from './removal.ts';
 import {
   fromFuture,
   isPartialArchive,
@@ -27,6 +28,7 @@ const STATUS_FILE = 'last-backup.json';
 
 const WORK_DIR = /^\.kronaut-export-/;
 const WORK_DIR_MAX_AGE_MS = 60 * 60 * 1000;
+const CLOSED_WORK_DIR_MAX_AGE_MS = 24 * WORK_DIR_MAX_AGE_MS;
 const PARTIAL_SUFFIX = '.partial';
 
 type Fresh = (mtimeMs: number) => boolean;
@@ -87,8 +89,9 @@ export async function removeStaleWorkDirs(
 }
 
 type Held = () => Promise<void>;
+type RotationDeps = Pick<ExportDeps, 'logger' | 'now'>;
 
-async function readList(deps: ExportDeps, path: string): Promise<MediaList | null> {
+async function readList(deps: RotationDeps, path: string): Promise<MediaList | null> {
   try {
     return await readMediaList(path);
   } catch (err) {
@@ -122,7 +125,7 @@ interface Needed {
 
 // The server can't look into an archive, so while one has no readable list, any copy may belong to it.
 async function neededCopies(
-  deps: ExportDeps,
+  deps: RotationDeps,
   dir: string,
   archives: readonly string[],
 ): Promise<Needed> {
@@ -136,24 +139,45 @@ async function neededCopies(
   return { needed, withoutList };
 }
 
+// One of another user can't be looked into. Then only its own date is known, which stands still during a dump.
+async function isInUse(workDir: string, now: Temporal.Instant): Promise<boolean> {
+  const age = (mtimeMs: number) => now.epochMilliseconds - mtimeMs;
+  try {
+    return age(await lastChangeMs(workDir)) < WORK_DIR_MAX_AGE_MS;
+  } catch {
+    const found = await stat(workDir).catch(() => null);
+    return found !== null && age(found.mtimeMs) < CLOSED_WORK_DIR_MAX_AGE_MS;
+  }
+}
+
 // Whoever holds the lock knows that no backup is writing, but an export may be. While it dumps the database only its
-// work dir changes, and those of dead ones are gone by now.
-async function removeDeadPartials(dir: string, now: Temporal.Instant): Promise<void> {
-  if ((await readdir(dir)).some((name) => WORK_DIR.test(name))) return;
+// work dir changes.
+async function removeDeadPartials(
+  dir: string,
+  now: Temporal.Instant,
+  logger: Logger,
+): Promise<void> {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !WORK_DIR.test(entry.name)) continue;
+    if (await isInUse(join(dir, entry.name), now)) return;
+  }
   for (const name of await listBackupNames(dir)) {
     if (!isPartialArchive(name)) continue;
     const found = await stat(join(dir, name)).catch(() => null);
     if (found !== null && now.epochMilliseconds - found.mtimeMs >= WORK_DIR_MAX_AGE_MS) {
-      await rm(join(dir, name), { force: true });
+      await tryRemove(join(dir, name), logger);
     }
   }
 }
 
-async function rotate(deps: ExportDeps, dir: string, requireLock: Held): Promise<void> {
+export async function rotate(deps: RotationDeps, dir: string, requireLock: Held): Promise<void> {
   const { keep, remove } = planRotation(await listBackupNames(dir));
   await requireLock();
-  for (const name of remove) await rm(join(dir, name), { force: true });
-  if (remove.length > 0) deps.logger.info({ removed: remove }, 'old backups removed');
+  const removed: string[] = [];
+  for (const name of remove) {
+    if (await tryRemove(join(dir, name), deps.logger)) removed.push(name);
+  }
+  if (removed.length > 0) deps.logger.info({ removed }, 'old backups removed');
   const future = fromFuture(keep, deps.now);
   if (future.length > 0) {
     deps.logger.warn({ archives: future }, 'a kept backup has a date in the future');
@@ -166,7 +190,7 @@ async function rotate(deps: ExportDeps, dir: string, requireLock: Held): Promise
     );
     return;
   }
-  const copies = await removeCopiesExcept(dir, needed, requireLock);
+  const copies = await removeCopiesExcept(dir, needed, requireLock, deps.logger);
   if (copies > 0) deps.logger.info({ copies }, 'media copies no backup needs removed');
 }
 
@@ -186,9 +210,13 @@ export async function clearLeftovers(
   now: Temporal.Instant,
   logger: Logger,
 ): Promise<void> {
-  for (const clear of [clearUnfinishedCopies, removeDeadPartials]) {
+  const steps = [
+    () => clearUnfinishedCopies(dir, logger),
+    () => removeDeadPartials(dir, now, logger),
+  ];
+  for (const clear of steps) {
     try {
-      await clear(dir, now);
+      await clear();
     } catch (err) {
       logger.error({ error: describeError(err) }, 'cannot clean up interrupted backups');
     }

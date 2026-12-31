@@ -13,6 +13,7 @@ import type { MediaCopy } from './media-list.ts';
 import { copyChangedMedia } from './nightly.ts';
 import { backupEncrypter } from './seal.ts';
 
+const silent = pino({ level: 'silent' });
 const START = Temporal.Instant.from('2026-10-20T03:30:00Z');
 const KEY = `${'ab'.repeat(32)}.jpg`;
 const OTHER = `${'cd'.repeat(32)}.mp4`;
@@ -277,7 +278,7 @@ describe('media copies', () => {
     await store(KEY, randomBytes(500));
     await night(0);
     const lost = () => Promise.reject(new Error('lost'));
-    await expect(removeCopiesExcept(backupDir, new Set(), lost)).rejects.toThrow('lost');
+    await expect(removeCopiesExcept(backupDir, new Set(), lost, silent)).rejects.toThrow('lost');
     expect(await allCopies()).toHaveLength(1);
   });
 
@@ -287,12 +288,20 @@ describe('media copies', () => {
     const { copies } = await night(0);
     const notes = join(backupDir, 'media-copies', only(copies).name.slice(0, 2), 'notes.txt');
     await writeFile(notes, 'mine');
+    await writeFile(join(backupDir, 'media-copies', '00'), 'no folder, and the first in the list');
     expect(
-      await removeCopiesExcept(backupDir, new Set([only(copies, OTHER).name]), async () => {}),
+      await removeCopiesExcept(
+        backupDir,
+        new Set([only(copies, OTHER).name]),
+        async () => {},
+        silent,
+      ),
     ).toBe(1);
     expect((await allCopies()).sort()).toEqual(
-      [`${only(copies, OTHER).name}.age`, 'notes.txt'].sort(),
+      ['00', `${only(copies, OTHER).name}.age`, 'notes.txt'].sort(),
     );
-    expect(await removeCopiesExcept(join(work, randomUUID()), new Set(), async () => {})).toBe(0);
+    expect(
+      await removeCopiesExcept(join(work, randomUUID()), new Set(), async () => {}, silent),
+    ).toBe(0);
   });
 });

@@ -6,8 +6,11 @@ import type { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import type { MediaStore } from '@kronaut/media';
 import type { Decrypter, Encrypter } from 'age-encryption';
+import type { Logger } from 'pino';
 import { isErrno } from './archive-file.ts';
 import { copyName, isCopyName, type MediaCopy } from './media-list.ts';
+import { tryRemove } from './removal.ts';
+import { describeError } from './schedule.ts';
 import { sealInto } from './seal.ts';
 
 // Never `media`: with the data directory as backup directory, the clean-up would run over the stored files.
@@ -64,11 +67,10 @@ export async function hashMedia(store: MediaStore, key: string): Promise<Buffer 
   return (await readAll(opened.stream as AsyncIterable<Uint8Array>)).sha256();
 }
 
-export async function clearUnfinishedCopies(backupDir: string): Promise<void> {
+export async function clearUnfinishedCopies(backupDir: string, logger: Logger): Promise<void> {
   const root = copiesDir(backupDir);
   for (const name of await readdir(root).catch(ignoreMissing)) {
-    if (name.startsWith(STAGING_PREFIX))
-      await rm(join(root, name), { recursive: true, force: true });
+    if (name.startsWith(STAGING_PREFIX)) await tryRemove(join(root, name), logger);
   }
 }
 
@@ -157,13 +159,18 @@ export async function removeCopiesExcept(
   backupDir: string,
   needed: ReadonlySet<string>,
   requireLock: () => Promise<void>,
+  logger: Logger,
 ): Promise<number> {
   let removed = 0;
   const root = copiesDir(backupDir);
   for (const shard of await readdir(root).catch(ignoreMissing)) {
     if (shard.length !== SHARD_LENGTH) continue;
     await requireLock();
-    for (const file of await readdir(join(root, shard))) {
+    const files = await readdir(join(root, shard)).catch((error: unknown) => {
+      logger.error({ dir: shard, error: describeError(error) }, 'cannot clean up media copies');
+      return [];
+    });
+    for (const file of files) {
       const name = file.slice(0, -COPY_SUFFIX.length);
       if (
         !file.endsWith(COPY_SUFFIX) ||
@@ -172,8 +179,7 @@ export async function removeCopiesExcept(
         needed.has(name)
       )
         continue;
-      await rm(join(root, shard, file), { force: true });
-      removed += 1;
+      if (await tryRemove(join(root, shard, file), logger)) removed += 1;
     }
   }
   return removed;

@@ -1,10 +1,17 @@
-import { chmod, mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clearLeftovers, removeStaleWorkDirs } from './run.ts';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { formatMediaList } from './media-list.ts';
+import { archiveName, listNameOf } from './rotation.ts';
+import { clearLeftovers, removeStaleWorkDirs, rotate } from './run.ts';
+
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof import('node:fs/promises')>();
+  return { ...real, rm: vi.fn(real.rm) };
+});
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
 const logger = pino({ level: 'silent' });
@@ -21,6 +28,15 @@ afterEach(async () => {
 
 function ago(minutes: number): Date {
   return new Date(NOW.subtract({ minutes }).epochMilliseconds);
+}
+
+async function keepStuck(name: string): Promise<void> {
+  const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
+  vi.mocked(rm).mockImplementation(async (path, options) => {
+    if (String(path).endsWith(name)) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    await real.rm(path, options);
+  });
+  onTestFinished(() => void vi.mocked(rm).mockImplementation(real.rm));
 }
 
 async function entry(
@@ -79,6 +95,48 @@ describe('removeStaleWorkDirs', () => {
 });
 
 describe('clearLeftovers', () => {
+  const partial = 'kronaut-20261026T023000Z.age.partial';
+
+  it('clears the other unfinished copies when one cannot be removed', async () => {
+    await keepStuck('.new-a');
+    for (const name of ['.new-a', '.new-b']) {
+      await mkdir(join(dir, 'media-copies', name), { recursive: true });
+    }
+    await clearLeftovers(dir, NOW, logger);
+    expect(await readdir(join(dir, 'media-copies'))).toEqual(['.new-a']);
+  });
+
+  it('removes the other dead archives when one cannot be removed', async () => {
+    await keepStuck('kronaut-20261025T023000Z.age.partial');
+    await entry('kronaut-20261025T023000Z.age.partial', 1500, 'file');
+    await entry(partial, 61, 'file');
+    await clearLeftovers(dir, NOW, logger);
+    expect(await readdir(dir)).toEqual(['kronaut-20261025T023000Z.age.partial']);
+  });
+
+  it.each([
+    ['removes a dead archive beside an old work dir that is stuck', 61, 61, false],
+    ['keeps an archive while an export dumps the database', 90, 2, true],
+  ])('%s', async (_what, ageMinutes, dumpAgeMinutes, kept) => {
+    await entry('.kronaut-export-stuck', ageMinutes, 'dir', dumpAgeMinutes);
+    await entry(partial, 90, 'file');
+    await clearLeftovers(dir, NOW, logger);
+    expect((await readdir(dir)).includes(partial)).toBe(kept);
+  });
+
+  it.skipIf(process.getuid?.() === 0).each([
+    ['a day old', 24 * 60 + 1, false],
+    ['two hours old', 120, true],
+  ])('goes by the date of a work dir it cannot look into: %s', async (_age, minutes, kept) => {
+    const closed = join(dir, '.kronaut-export-closed');
+    await entry('.kronaut-export-closed', minutes, 'dir');
+    await chmod(closed, 0);
+    await entry(partial, 90, 'file');
+    await clearLeftovers(dir, NOW, logger);
+    await chmod(closed, 0o700);
+    expect((await readdir(dir)).includes(partial)).toBe(kept);
+  });
+
   it.skipIf(process.getuid?.() === 0)(
     'goes on when unfinished copies cannot be removed',
     async () => {
@@ -93,4 +151,25 @@ describe('clearLeftovers', () => {
       await chmod(stuck, 0o700);
     },
   );
+});
+
+describe('rotate', () => {
+  it('removes the other old backups and copies when one cannot be removed', async () => {
+    const day = (d: number) => `kronaut-202609${String(d).padStart(2, '0')}T033000Z.age`;
+    const old = [day(1), day(2)];
+    const days = [0, 1, 2, 3, 4, 5, 6, 14, 21, 28, 35];
+    const kept = days.map((ago) => archiveName(NOW.subtract({ hours: 24 * ago })));
+    for (const name of [...old, ...kept]) await writeFile(join(dir, name), '');
+    let list = '';
+    for await (const line of formatMediaList('age1', (async function* () {})())) list += line;
+    for (const name of kept) await writeFile(join(dir, listNameOf(name)), list);
+    const copy = join(dir, 'media-copies', 'aa', `${'a'.repeat(64)}.age`);
+    await mkdir(join(copy, '..'), { recursive: true });
+    await writeFile(copy, 'x');
+    await keepStuck(day(2));
+    await rotate({ logger, now: NOW }, dir, async () => {});
+    const left = await readdir(dir);
+    expect(old.filter((name) => left.includes(name))).toEqual([day(2)]);
+    await expect(stat(copy)).rejects.toThrow('ENOENT');
+  });
 });
