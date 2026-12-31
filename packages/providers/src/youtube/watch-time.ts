@@ -3,7 +3,7 @@ import * as z from 'zod';
 import { wholeOf } from '../_kit/analytics.ts';
 import { callJson } from '../_kit/call.ts';
 import { toProviderFailure } from '../_kit/failure.ts';
-import { PACIFIC, readFailure } from './errors.ts';
+import { failureOnRead, PACIFIC } from './errors.ts';
 
 const REPORTS_URL = 'https://youtubeanalytics.googleapis.com/v2/reports';
 // The API wants a start date; YouTube's first day covers the whole life of any video.
@@ -66,7 +66,7 @@ export async function readWatchTimes(
   const init = { headers: { Authorization: `Bearer ${token}` } };
   try {
     const request = { url: reportUrl(ctx, ids), init, schema: report };
-    return { byId: watchTimes(await callJson(ctx, 'none', request, readFailure), ids) };
+    return { byId: watchTimes(await callJson(ctx, 'none', request, failureOnRead), ids) };
   } catch (error) {
     const reason = toProviderFailure(error, 'none').error;
     ctx.logger.warn(
