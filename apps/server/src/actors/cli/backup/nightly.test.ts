@@ -180,7 +180,10 @@ describe('media copies', () => {
     expect(logs).toHaveLength(1);
   });
 
-  it('finds changed bytes also when backups run on one weekday only', async () => {
+  it.each([
+    ['a week ago', 0],
+    ['in the future, by a wrong clock', 900],
+  ])('reads every copy when the last run was %s', async (_when, lastRunDay) => {
     for (const key of Array.from({ length: 12 }, (_, i) => `${i.toString(16).repeat(64)}.jpg`)) {
       await store(key, randomBytes(100));
     }
@@ -190,7 +193,7 @@ describe('media copies', () => {
       sealed[sealed.length - 1] = (sealed.at(-1) ?? 0) ^ 1;
       await writeFile(pathOf(copy), sealed);
     }
-    await night(7, copies, { lastRunDay: 0 });
+    await night(7, copies, { lastRunDay });
     expect(logs).toHaveLength(12);
     for (const copy of copies.values()) expect(await opens(sourceFor(identity), copy)).toBe(true);
   });

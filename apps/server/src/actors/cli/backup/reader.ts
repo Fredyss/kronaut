@@ -37,6 +37,11 @@ async function drain(stream: Readable): Promise<void> {
   for await (const _chunk of stream) void _chunk;
 }
 
+// A full disk while an entry is written, for example, says nothing about the archive.
+function isSystemError(error: unknown): boolean {
+  return error instanceof Error && 'syscall' in error;
+}
+
 export async function walkArchive(
   archive: FileHandle,
   decrypter: Decrypter,
@@ -66,7 +71,7 @@ export async function walkArchive(
     }
   } catch (error) {
     source.destroy();
-    if (error instanceof CommandError) throw error;
+    if (error instanceof CommandError || isSystemError(error)) throw error;
     throw new CommandError((m) => m.archive_corrupt({}));
   }
   order.finish();

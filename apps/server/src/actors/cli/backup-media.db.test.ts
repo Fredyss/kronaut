@@ -230,9 +230,12 @@ describe('backups that keep each media file once', () => {
     expect(await restoredFiles(deps.mediaDir)).toEqual(new Map([[KEPT, good]]));
   });
 
-  it('logs which file it could not restore, and why', async () => {
+  it.each([
+    ['a nightly archive', () => backUp(0)],
+    ['a complete one', async () => (await exportArchive(depsAt(0), join(dir, 'full.age'))).path],
+  ])('logs which file of %s it could not restore, and why', async (_kind, make) => {
     await live().putUnchecked(KEPT, randomBytes(100));
-    const archive = await backUp(0);
+    const archive = await make();
     const logs: unknown[] = [];
     let target = '';
     const blocking: typeof pg = {
@@ -254,6 +257,19 @@ describe('backups that keep each media file once', () => {
         error: expect.stringMatching(/^(ENOTDIR|EEXIST)$/),
       }),
     );
+  });
+
+  it('finds damaged copies also when backups run on one weekday only', async () => {
+    const keys = Array.from({ length: 12 }, (_, i) => i.toString(16).repeat(64));
+    for (const key of keys) await live().putUnchecked(key, randomBytes(100));
+    const first = await backUp(0);
+    for (const key of keys) {
+      const sealed = await readFile(await copyPath(first, key));
+      sealed[sealed.length - 1] = (sealed.at(-1) ?? 0) ^ 1;
+      await writeFile(await copyPath(first, key), sealed);
+    }
+    await backUp(7);
+    expect(await (await restore(first)).result).toMatchObject({ skippedMedia: 0 });
   });
 
   it('starts no copy without room for all of them, and needs none when nothing is new', async () => {

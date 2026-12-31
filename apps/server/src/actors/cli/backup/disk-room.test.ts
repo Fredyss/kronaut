@@ -9,6 +9,7 @@ import { requireRoom } from './disk-room.ts';
 const GIB = 1024 ** 3;
 const NEW = `${'ab'.repeat(32)}.jpg`;
 const DAMAGED = `${'cd'.repeat(32)}.jpg`;
+const OTHER = `${'ef'.repeat(32)}.jpg`;
 const LIST_BYTES = 2 * 400;
 
 let work: string;
@@ -43,18 +44,19 @@ describe('requireRoom', () => {
     await requireRoom(needs(), async () => needed);
   });
 
-  it('asks again before a copy it did not count, and leaves room for the others', async () => {
+  it('asks again before a copy it did not count, and leaves room for the others and a reserve for all', async () => {
     await createLocalStore(needs().mediaDir).putUnchecked(NEW, randomBytes(500));
-    let free = 1000 + LIST_BYTES + 500 + 500;
+    const archive = 1000 + LIST_BYTES;
+    let free = archive + 500 + 500;
     const hasRoom = await requireRoom(needs(), async () => free);
-    expect(await hasRoom(DAMAGED, 300)).toBe(false);
-    free += 599;
+    free = archive + 500 + 300 + 800 - 1;
     expect(await hasRoom(DAMAGED, 300)).toBe(false);
     free += 1;
     expect(await hasRoom(DAMAGED, 300)).toBe(true);
     expect(await hasRoom(NEW, 500)).toBe(true);
-    free -= 1000;
-    expect(await hasRoom(DAMAGED, 300)).toBe(true);
-    expect(await hasRoom(DAMAGED, 301)).toBe(false);
+    free = archive + 300 + 1100 - 1;
+    expect(await hasRoom(OTHER, 300)).toBe(false);
+    free += 1;
+    expect(await hasRoom(OTHER, 300)).toBe(true);
   });
 });

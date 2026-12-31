@@ -46,9 +46,9 @@ async function planCopies({ backupDir, mediaDir, last }: RoomNeeds): Promise<Pla
   return { files: keys.length, copies };
 }
 
-// As much again as the copies take, so one small photo never costs a server low on space the backup of its database.
-function withSpare(bytes: number): number {
-  return bytes + Math.min(bytes, MAX_SPARE_BYTES);
+// As much again as all copies of the run take, so one small photo never costs a server low on space its backup.
+function spareFor(copied: number): number {
+  return Math.min(copied, MAX_SPARE_BYTES);
 }
 
 export async function requireRoom(needs: RoomNeeds, free: () => Promise<number>): Promise<HasRoom> {
@@ -57,7 +57,8 @@ export async function requireRoom(needs: RoomNeeds, free: () => Promise<number>)
   const archive = needs.dumpBytes + 2 * files * LIST_LINE_BYTES;
   let open = 0;
   for (const bytes of copies.values()) open += bytes;
-  const needed = archive + withSpare(open);
+  let copied = open;
+  const needed = archive + open + spareFor(copied);
   const available = await free();
   if (available < needed) {
     throw new CommandError((m, locale) =>
@@ -69,7 +70,11 @@ export async function requireRoom(needs: RoomNeeds, free: () => Promise<number>)
   }
   return async (key, bytes) => {
     const planned = copies.get(key);
-    if (planned === undefined) return (await free()) >= archive + withSpare(open + bytes);
+    if (planned === undefined) {
+      if ((await free()) < archive + open + bytes + spareFor(copied + bytes)) return false;
+      copied += bytes;
+      return true;
+    }
     copies.delete(key);
     open -= planned;
     return true;
