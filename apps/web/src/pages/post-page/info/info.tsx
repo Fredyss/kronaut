@@ -12,6 +12,7 @@ import { ApprovalSection } from '../../../views/approvals/panel.tsx';
 import type { ApprovalRequest } from '../../../views/approvals/queries.ts';
 import { boundSlot } from '../../../views/approvals/summary.tsx';
 import { useApproval } from '../../../views/approvals/use-approval.ts';
+import { AUDIENCE_ROLES, rightsOf } from '../../../views/audience/roles.ts';
 import { EVERGREEN_ROLES, EvergreenSection } from '../../../views/evergreen/section.tsx';
 import { isSettled, PublishedActions } from '../published.tsx';
 import type { Assets } from '../stage/versions.ts';
@@ -28,6 +29,12 @@ const PostEdit = lazy(() =>
 const PostComments = lazy(() =>
   import('../../../views/comments/post-comments.tsx').then((module) => ({
     default: module.PostComments,
+  })),
+);
+
+const PostAudience = lazy(() =>
+  import('../../../views/audience/post-audience.tsx').then((module) => ({
+    default: module.PostAudience,
   })),
 );
 
@@ -74,6 +81,10 @@ function Head({ workspaceId, post, role }: Pick<InfoProps, 'workspaceId' | 'post
   );
 }
 
+function isLive({ destinations }: Post): boolean {
+  return destinations.some(({ publishedAt }) => publishedAt !== null);
+}
+
 const PLAIN =
   '[&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:p-0 [&>section>h2]:font-medium [&>section>h2]:text-[13px] [&>section>h2]:text-muted-foreground';
 
@@ -115,6 +126,11 @@ export function Info(props: InfoProps) {
         format={format}
         editable={EVERGREEN_ROLES.has(role)}
       />
+      {AUDIENCE_ROLES.has(role) && isLive(post) ? (
+        <Suspense fallback={null}>
+          <PostAudience workspaceId={workspaceId} postId={post.id} rights={rightsOf(role)} />
+        </Suspense>
+      ) : null}
       <Suspense fallback={null}>
         <PostComments workspaceId={workspaceId} postId={post.id} role={role} />
       </Suspense>

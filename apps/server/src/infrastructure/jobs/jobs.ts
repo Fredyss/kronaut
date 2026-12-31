@@ -2,6 +2,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 
 export const JOBS = {
+  audienceCheck: 'audience_check',
   publish: 'publish',
   verify: 'verify',
   refreshCredential: 'refresh_credential',

@@ -8,6 +8,7 @@ import { profileText } from '../../base/providers/profile-text.ts';
 import { channelReconnectedEvent } from '../../identity/webhooks/channel-events.ts';
 import { writeWebhookEvent } from '../../identity/webhooks/events.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
+import { readAgain } from '../../records/audience/reconnected.ts';
 
 interface Connection {
   readonly workspaceId: string;
@@ -124,6 +125,7 @@ async function persistConnection(
       .where('kind', 'in', CREDENTIAL_INCIDENTS)
       .where('resolved_at', 'is', null)
       .execute();
+    await readAgain(trx, { workspaceId, accountId: id });
   }
   await trx
     .insertInto('audit_events')

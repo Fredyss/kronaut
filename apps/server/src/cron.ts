@@ -29,6 +29,8 @@ import { CRON_TASKS, type CronTask } from './infrastructure/jobs/cron-tasks.ts';
 import { purgeIdempotencyKeys } from './infrastructure/jobs/idempotency-retention.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
 import { pullAnalytics } from './records/analytics/pull.ts';
+import { emptyAudience } from './records/audience/expire.ts';
+import { audienceCheckTask, readAudiences } from './records/audience/read-task.ts';
 import { type EmailDeps, emailNotifications } from './records/notifications/email.ts';
 import { purgeNotifications } from './records/notifications/retention.ts';
 import { pullClicks } from './records/short-links/click-sweep.ts';
@@ -72,6 +74,9 @@ async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
 function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
   const webhooks = { db, logger, broker: sweeps.broker, now: sweeps.now };
   return {
+    [CRON_TASKS.audienceEmpty]: recorded(db, CRON_TASKS.audienceEmpty, () => emptyAudience(sweeps)),
+    [CRON_TASKS.audienceRead]: recorded(db, CRON_TASKS.audienceRead, () => readAudiences(sweeps)),
+    [JOBS.audienceCheck]: audienceCheckTask(sweeps),
     [CRON_TASKS.shortLinkClicks]: recorded(db, CRON_TASKS.shortLinkClicks, () =>
       pullClicks(sweeps),
     ),

@@ -50,7 +50,10 @@ import { publishDeps, publishTask } from './steps/publish/task.ts';
 import { verifyTask } from './steps/publish/verify/verify.ts';
 
 // The feed check runs from the cron list; nothing queues refresh_credential.
-type WorkerJob = Exclude<(typeof JOBS)[keyof typeof JOBS], 'rss' | 'refresh_credential'>;
+type WorkerJob = Exclude<
+  (typeof JOBS)[keyof typeof JOBS],
+  'rss' | 'refresh_credential' | 'audience_check'
+>;
 
 const WORKER_CONCURRENCY = 4;
 

@@ -29,6 +29,7 @@ const CATALOG_LIMITS = [
   ['workspace', '8 KB'],
   ['sharing', '8 KB'],
   ['account', '8 KB'],
+  ['audience', '8 KB'],
 ] as const;
 
 const ROUTE_CATALOGS = CATALOG_LIMITS.flatMap(([group, limit]) =>
@@ -81,6 +82,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'networks settings route JS': [['system-networks', 'networks-page'], '40 KB'],
   'provider apps query JS': ['queries', '1 KB'],
   'network guide route JS': [['system-network', 'network-page'], '40 KB'],
+  'comments route JS': ['audience', '40 KB'],
   'analytics route JS': ['analytics', '40 KB'],
   'review route JS': ['review', '40 KB'],
   'notifications panel JS': ['panel', '10 KB'],
@@ -101,6 +103,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'CSV import JS': ['import-dialog', '10 KB'],
   'share for review JS': ['share-dialog', '10 KB'],
   'post comments JS': [['post-comments', 'comment-queries'], '10 KB'],
+  'network comments JS': [['post-audience', 'comment'], '10 KB'],
   'waiting posts JS': ['waiting', '1 KB'],
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],

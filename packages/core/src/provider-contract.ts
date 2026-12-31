@@ -8,6 +8,7 @@ import type {
   AnalyticsResult,
   ProviderAnalytics,
 } from './provider-analytics.ts';
+import type { AudienceInput, AudienceRead, ProviderAudience } from './provider-audience.ts';
 import type { ProviderAuth } from './provider-auth.ts';
 import type { RateLimitScope } from './provider-error.ts';
 import type { ProviderHttp } from './provider-http.ts';
@@ -105,6 +106,7 @@ export interface ProviderManifest<S = unknown> {
   readonly preview: PreviewArchetype;
   readonly capabilities: { readonly analytics: boolean; readonly delete: boolean };
   readonly analytics?: ProviderAnalytics;
+  readonly audience?: ProviderAudience;
   readonly dataRetention?: { readonly disconnectedDays: number; readonly lapsedDays: number };
   readonly egressHosts: readonly string[];
   readonly manualOnly?: boolean;
@@ -317,6 +319,7 @@ export interface ProviderRuntime<C = unknown, S = unknown> {
   verify?(ctx: PublishContext, input: PublishInput<C, S>): Promise<VerifyOutcome>;
   analytics?(ctx: BaseContext, input: AnalyticsInput<C>): Promise<AnalyticsResult>;
   accountMetrics?(ctx: BaseContext, input: AccountMetricsInput<C>): Promise<AccountMetrics>;
+  readAudience?(ctx: BaseContext, input: AudienceInput<C>): Promise<AudienceRead>;
   readInstanceCapabilities?(
     ctx: BaseContext,
     instanceHost: string,

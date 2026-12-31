@@ -11,7 +11,7 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 | Tier | Tier folder | Features | Owns |
 |---|---|---|---|
 | 1. Pages | `pages/` | `post-page`, `channels-page`, `groups-page`, `analytics-page`, `shell`, `settings` | Pages that put several features on one screen (the group settings page lists channels in each group's members dialog; the Analytics page sits beside the brand and group filters), the app chrome, the account and notification settings |
-| 2. Views | `views/` | `calendar`, `approvals`, `evergreen`, `review`, `comments` | The planning calendar, approval requests and decisions, the evergreen section, the review page a link's invitee opens, a post's comment threads for members |
+| 2. Views | `views/` | `calendar`, `approvals`, `evergreen`, `review`, `comments`, `audience` | The planning calendar, approval requests and decisions, the evergreen section, the review page a link's invitee opens, a post's comment threads for members, the comments from the networks with their page, count and list on the post page |
 | 3. Actions | `actions/` | `post-actions`, `post-import`, `notifications`, `review-links` | Post menus and dialogs that open the composer, the CSV import dialog, the notification bell and panel, the share-for-review dialog and the review link settings page |
 | 4. Lists | `lists/` | `inbox`, `media`, `system`, `rss-feeds`, `api-keys`, `webhooks`, `workspace-data` | The needs-action inbox, the media library with its brand image dialog, system status, RSS feeds, API keys, webhook endpoints and their deliveries, workspace exports, deleting a workspace and the undo |
 | 5. Composer | `composer/` | `compose` | Drafting, editing, scheduling and submitting a post |
@@ -35,16 +35,16 @@ The tier check reads production value imports: a feature folder imports only low
 
 ## Wiring
 
-- **`app.tsx`** builds the route tree: paths, `validateSearch`, `beforeLoad`, and which route file each route loads, lazily unless the page is in the shell. It also creates the query client and the router. The settings pages are defined in **`settings-routes.tsx`**, which `app.tsx` mounts under its app route.
+- **`app.tsx`** builds the route tree: paths, `validateSearch`, `beforeLoad`, and which route file each route loads, lazily unless the page is in the shell. It also creates the query client and the router. The pages of the main navigation and the post page are defined in **`page-routes.tsx`**, the settings pages in **`settings-routes.tsx`**; `app.tsx` mounts both under its app route.
 - **`routes/`** holds one file per page, which re-exports that page from its feature, including `not-found.tsx` (from `shell/`), plus `locale-root.tsx`, the locale gate around the router. The pages that `settings-routes.tsx` loads have theirs in `routes/settings/`, so neither folder passes the 25-file limit; a file keeps its name there, and so does its chunk.
-- **`i18n/`** holds the message catalogs of the route groups (`ROUTE_GROUPS` in [`packages/i18n/i18n.config.ts`](../../packages/i18n/i18n.config.ts)). A file imports a group only if every route that loads it belongs to that group (checked by `i18n/route-catalogs.test.ts`).
+- **`i18n/`** holds the message catalogs of the route groups (`ROUTE_GROUPS` in [`packages/i18n/i18n.config.ts`](../../packages/i18n/i18n.config.ts)). A file imports a group only if every route that loads it belongs to that group (checked by `i18n/route-catalogs.test.ts`). A section that another group's page loads by itself may bring its own group's catalog; `SECTIONS` in that test names it, today only the audience comments on the post page.
 - **`main.tsx`** applies the theme and renders the app. The `src` root holds only these three files, `styles.css`, `routes/`, `i18n/`, `base/` and the tier folders (checked).
 
-Each file in `routes/` and `i18n/` is a node of its own in the folder check, so `app.tsx` and `settings-routes.tsx` loading every page is no loop, but a feature importing a route file that imports the feature is.
+Each file in `routes/` and `i18n/` is a node of its own in the folder check, so `app.tsx`, `page-routes.tsx` and `settings-routes.tsx` loading every page is no loop, but a feature importing a route file that imports the feature is.
 
 ## Route files
 
-A route file re-exports the page its route loads, and nothing else. Two checks hold this: a route file other than the locale gate `locale-root.tsx` holds only `export { … } from` lines, and no route file imports or re-exports `@tanstack/react-query` or `api/client.ts`. The page, its queries, mutations and forms live in the owning feature. Search validation and a guard live on the route in `app.tsx`, or in `settings-routes.tsx` for a settings page, reading through a feature's query options:
+A route file re-exports the page its route loads, and nothing else. Two checks hold this: a route file other than the locale gate `locale-root.tsx` holds only `export { … } from` lines, and no route file imports or re-exports `@tanstack/react-query` or `api/client.ts`. The page, its queries, mutations and forms live in the owning feature. Search validation and a guard live on the route in `page-routes.tsx`, in `settings-routes.tsx` for a settings page, or in `app.tsx` for a page outside the app shell, reading through a feature's query options:
 
 ```tsx
 // settings-routes.tsx
@@ -70,7 +70,7 @@ A page reads its own search and params with `getRouteApi`, as before.
 
 ## Where new code goes
 
-- **A new page:** a `<name>-page.tsx` in the feature it's about, a route file that re-exports it (in `routes/settings/` for a settings page), the route in `app.tsx` (a settings page in `settings-routes.tsx`), and a budget in `.size-limit.ts`.
+- **A new page:** a `<name>-page.tsx` in the feature it's about, a route file that re-exports it (in `routes/settings/` for a settings page), the route in `page-routes.tsx` (a settings page in `settings-routes.tsx`, one outside the app shell in `app.tsx`), and a budget in `.size-limit.ts`.
 - **A page that puts features from different tiers on one screen:** a `<name>-page` folder in `pages/`, tier 1, like `post-page` and `channels-page`.
 - **A settings page:** in the feature it configures (`content/tags/settings-page.tsx`, `views/approvals/settings-page.tsx`). Account-wide pages stay in `settings`.
 - **A rule or query that several features read about posts:** `posts`. Only `destinations.ts`, `permissions.ts`, `queries.ts`, `refusal.ts`, `reschedule.ts` and `summary.ts` there join the shell's `data` chunk ([`vite.config.ts`](../../apps/web/vite.config.ts)), so a new file stays lazy unless you add it.

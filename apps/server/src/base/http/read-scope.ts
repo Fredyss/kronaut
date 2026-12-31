@@ -1,6 +1,13 @@
-import type { AccessScope, Action, READ_SCOPES, Resource, ScopeUnit } from '@kronaut/core';
+import type {
+  AccessScope,
+  Action,
+  PERSON_READS,
+  READ_SCOPES,
+  Resource,
+  ScopeUnit,
+} from '@kronaut/core';
 
-export type ReadAction = (typeof READ_SCOPES)[number];
+export type ReadAction = (typeof READ_SCOPES)[number] | (typeof PERSON_READS)[number];
 
 export type NarrowedResource =
   | (Resource & { readonly postId: string })

@@ -27,6 +27,7 @@ const ROOT_ENTRYPOINTS = new Set([
   'apps/server/src/start.ts',
   'apps/web/src/app.tsx',
   'apps/web/src/main.tsx',
+  'apps/web/src/page-routes.tsx',
   'apps/web/src/settings-routes.tsx',
 ]);
 const CREDENTIAL_PACKAGE = /^(?:packages\/credentials\/|@kronaut\/credentials(?:\/|$))/;
@@ -41,12 +42,12 @@ const SERVER_ENTRYPOINTS = new Set([
 ]);
 const KEYRING_USERS = new Set(['server/infrastructure/credentials', 'server/actors/cli']);
 const CREDENTIAL_READERS = new Set([
-  'server/broker/analytics',
   'server/broker/channels',
   'server/broker/links',
   'server/broker/meta',
   'server/broker/publish',
   'server/broker/webhooks',
+  'server/broker-steps/network',
   'server/broker-steps/refresh',
   'server/infrastructure/credentials',
   'server/records/short-links',

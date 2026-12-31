@@ -136,6 +136,7 @@ export const instagramManifest: ProviderManifest<InstagramSettings> = {
   concurrency: 1,
   preview: 'media-grid',
   capabilities: { analytics: true, delete: false },
+  audience: { scope: 'instagram_business_manage_comments', capability: 'comments' },
   egressHosts: ['api.instagram.com', 'graph.instagram.com'],
   setupCaveats: [
     { kind: 'login_availability', checked: '2026-12-29' },

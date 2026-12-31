@@ -24,6 +24,7 @@ export const ID_PREFIXES = {
   standingApproval: 'sapr',
   reviewLink: 'rvl',
   comment: 'cmt',
+  audienceComment: 'acmt',
   workspaceExport: 'wexp',
   passkey: 'pky',
 } as const;

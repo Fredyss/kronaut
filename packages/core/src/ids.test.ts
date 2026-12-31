@@ -43,6 +43,7 @@ describe('ID_PREFIXES', () => {
       socialAccount: 'acct',
       media: 'media',
       attempt: 'att',
+      audienceComment: 'acmt',
       brand: 'brand',
       brandLogo: 'blogo',
       location: 'loc',

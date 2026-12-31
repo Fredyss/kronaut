@@ -2,6 +2,7 @@ import { agentConsent } from './agent-consent.ts';
 import { analytics } from './analytics.ts';
 import { apiKeys } from './api-keys.ts';
 import { approvals } from './approvals.ts';
+import { audienceComments } from './audience-comments.ts';
 import { brandImages } from './brand-images.ts';
 import { calendarPostMenu } from './calendar-post-menu.ts';
 import { channelConnect } from './channel-connect.ts';
@@ -25,6 +26,7 @@ export const drives: Readonly<Record<string, Drive>> = {
   approvals,
   'brand-images': brandImages,
   analytics,
+  'audience-comments': audienceComments,
   'source-code-link': sourceCodeLink,
   'review-page': reviewPage,
   'second-factor': secondFactor,

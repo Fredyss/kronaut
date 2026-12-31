@@ -11,8 +11,9 @@ import { toProviderFailure } from '@kronaut/providers/failure';
 import type { Temporal } from 'temporal-polyfill';
 import type { BrokerAnswer, BrokerInput } from '../../base/broker/actions.ts';
 import { inWorkspace, type NetworkDeps, networkContext } from '../../broker-steps/network/deps.ts';
+import { READ_MS, sourceOf } from '../../broker-steps/network/source.ts';
 import { pullFailure, resumeAt } from './failure-policy.ts';
-import { metricValue, READ_MS, sourceOf } from './source.ts';
+import { metricValue } from './metric-value.ts';
 
 type Input = BrokerInput<'analytics.post'>;
 type Answer = BrokerAnswer<'analytics.post'>;

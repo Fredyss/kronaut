@@ -50,7 +50,15 @@ function notFound() {
   return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
 }
 
-const ITEMS = ['Calendar', 'Needs action', 'Media', 'Analytics', 'Channels', 'Settings'];
+const ITEMS = [
+  'Calendar',
+  'Needs action',
+  'Comments',
+  'Media',
+  'Analytics',
+  'Channels',
+  'Settings',
+];
 
 warmUp(async () => {
   mount('/?view=month');
@@ -75,14 +83,14 @@ describe('icon rail', () => {
     expect(current.map(label)).toEqual([active]);
   });
 
-  it('leaves Analytics out for a role without analytics:read', async () => {
+  it('leaves Analytics and Comments out for a client', async () => {
     mount('/channels', 'client');
     const rail = await screen.findByRole('navigation', { name: 'Main' });
     await within(rail).findByRole('link', { name: /3 items need action/ });
     const labels = within(rail)
       .getAllByRole('link')
       .map((link) => link.lastElementChild?.textContent);
-    expect(labels).toEqual(ITEMS.filter((item) => item !== 'Analytics'));
+    expect(labels).toEqual(ITEMS.filter((item) => item !== 'Analytics' && item !== 'Comments'));
   });
 
   it('keeps the needs-action badge on the inbox item', async () => {

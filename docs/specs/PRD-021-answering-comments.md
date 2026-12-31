@@ -128,9 +128,9 @@ PRD-019 later moves Instagram to another login. Its permission list already has 
 | `auth_expired` | the broker refreshes and reads again once | nothing |
 | `auth_expired`, or a credential due for a refresh, while publishing is paused | unchanged; no refresh; read again after the release | the time of the last complete read |
 | `auth_revoked` | the channel needs a reconnect, as with any call; comments are emptied after 48 hours | the usual notice |
-| Permission missing | reading stops for the channel | "Reconnect to see comments" |
+| Permission missing, by the granted scopes or by the network's answer (codes 3, 10 and 200 to 299, or 100/33 while the post itself can be read) | that run stops for the channel; tried again later, and at once after a reconnect | "Connect the channel again" |
 | `app_config` | the app is flagged, as with any call | the usual notice |
-| `permanent`, the post is gone | reading stops for the post; its comments are emptied in the same transaction | "The post is no longer on Instagram" |
+| `permanent`, the post is gone | reading stops for the post until the channel is connected again; its comments are emptied in the same transaction | "The post is no longer on Instagram" |
 | Any other `permanent`, or an answer that can't be read | unchanged; tried again soon and logged without text | the time of the last complete read |
 | The broker is down | unchanged; tried again soon | the time of the last complete read |
 | Two reads of one post at once | the second finds the lease and ends | nothing |
@@ -151,9 +151,9 @@ One function in `records/audience/` does it, and nothing else clears these colum
 | A member or an agent deletes the post in Kronaut | in the transaction that deletes it |
 | The post is erased 30 days after it was deleted | the rows go with the post, answers included |
 | The workspace is deleted | the rows go with it |
-| A restore brings emptied comments back | the task runs before the first read and empties what is past the limit. A comment a member had removed after the backup can come back; the page after a restore says so |
+| A restore brings emptied comments back | the task runs before the first read and empties what is past the limit. A comment a member had removed after the backup can come back; the restore steps in the self-hosting guide say so |
 
-Emptying is a hard promise to outsiders, so the task doesn't wait for a pause of publishing, and `kronaut doctor` reports a comment with text whose `seen_at` is past the limit.
+Emptying is a hard promise to outsiders, so the task doesn't wait for a pause of publishing, and its run in `cron_runs` says how many comments it emptied. Once `kronaut doctor` exists, it also reports a comment with text whose `seen_at` is past the limit.
 
 ### When a comment or its post goes while an answer is open
 

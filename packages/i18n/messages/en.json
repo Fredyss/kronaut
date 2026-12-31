@@ -259,6 +259,17 @@
   ],
   "post_destinations_title": "Channels",
   "nav_inbox": "Needs action",
+  "nav_audience": "Comments",
+  "audience_badge": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} new comment",
+        "countPlural=*": "{count} new comments"
+      }
+    }
+  ],
   "inbox_badge": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

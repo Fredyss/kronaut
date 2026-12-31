@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { outdateExports } from '../../infrastructure/exports/outdate.ts';
+import { empty } from '../../records/audience/empty.ts';
 
 export interface ChannelRef {
   readonly workspaceId: string;
@@ -18,6 +19,11 @@ export async function markDisconnected(
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', accountId)
     .execute();
+  await emptyAudience(trx, { workspaceId, accountId });
+}
+
+function emptyAudience(trx: TenantDb, { workspaceId, accountId }: ChannelRef): Promise<number> {
+  return empty(trx, workspaceId, { by: 'channel', accountId }, 'channel_wiped');
 }
 
 export async function wipeProfile(
@@ -30,6 +36,7 @@ export async function wipeProfile(
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', accountId)
     .execute();
+  await emptyAudience(trx, { workspaceId, accountId });
   await outdateExports(trx, workspaceId);
 }
 

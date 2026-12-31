@@ -58,6 +58,13 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   approval_requests: { state: 'voided', requested_by_grant_id: null },
   assistant_runs: { month: '2026-12-01', state: 'done' },
   assistant_settings: { company: 'anthropic' },
+  audience_comments: {
+    parent_id: null,
+    remote_key: () => randomBytes(32),
+    emptied_at: null,
+    emptied_reason: null,
+  },
+  audience_reads: { record_key: () => randomBytes(32) },
   audit_events: { actor_kind: 'grant', action: 'post.created', ip_prefix: '203.0.113.0' },
   brand_images: { layout: 'quote', format: 'square', photo_id: null },
   brand_logos: { storage_key: () => `${HEX_64()}.png` },

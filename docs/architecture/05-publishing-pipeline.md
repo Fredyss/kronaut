@@ -389,6 +389,8 @@ The approval events are written in the transaction that opens or decides the req
 | async poll (IG/Threads containers, LinkedIn `PUBLISH_REQUESTED`, TikTok status) | per the manifest |
 | analytics pull (`analytics_pull`, see [Analytics](#analytics)) | 15 min |
 | short link clicks (`short_link_clicks`, see [Short links](#short-links)) | 15 min |
+| reading comments from the networks (`audience_read`, see [Operations](11-operations.md)) | 15 min |
+| emptying comments no read has shown (`audience_empty`, see [Operations](11-operations.md)) | hourly |
 | account capabilities refresh (`account_capabilities_refresh`: Mastodon `/api/v2/instance`, once per host, for accounts whose limits are over 24 h old; a failing server keeps the old values) | daily |
 | media GC | hourly |
 | tenant-table retention purge (`notification_retention`, `credential_retention`: per workspace via `sweep_workspaces`; `credential_retention` also runs the per-provider `dataRetention` purge, ADR-0060) | daily |

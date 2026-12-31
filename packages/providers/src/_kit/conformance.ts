@@ -87,6 +87,25 @@ function insightsProblems(manifest: ProviderManifest): string[] {
   return ['auth insights scope must be one of the auth scopes'];
 }
 
+// Comments are emptied two hours early and read every quarter of this time, so with less they would go between two reads.
+const KEEP_HOURS_MIN = 4;
+
+function audienceProblems(manifest: ProviderManifest, runtime: ProviderRuntime): string[] {
+  const { audience } = manifest;
+  if ((audience === undefined) !== (runtime.readAudience === undefined))
+    return ['audience needs both the manifest entry and runtime.readAudience'];
+  if (audience === undefined) return [];
+  const problems: string[] = [];
+  if (audience.scope !== undefined && manifest.auth.scopes?.includes(audience.scope) !== true)
+    problems.push('audience scope must be one of the auth scopes');
+  if ((audience.scope === undefined) !== (audience.capability === undefined))
+    problems.push('audience scope and capability go together');
+  const { keepHours = KEEP_HOURS_MIN } = audience;
+  if (!Number.isInteger(keepHours) || keepHours < KEEP_HOURS_MIN)
+    problems.push(`audience keep hours must be whole hours, at least ${KEEP_HOURS_MIN}`);
+  return problems;
+}
+
 function scopeProblems(manifest: ProviderManifest): string[] {
   const scopes = manifest.auth.scopes;
   if (scopes === undefined)
@@ -155,6 +174,7 @@ export function conformanceProblems(
   problems.push(...caveatProblems(manifest));
   problems.push(...scopeProblems(manifest));
   problems.push(...insightsProblems(manifest));
+  problems.push(...audienceProblems(manifest, runtime));
   problems.push(...connectProblems(manifest, runtime));
   problems.push(...registrationProblems(manifest));
   return problems;

@@ -58,6 +58,7 @@
 - `0093_missing_second_factor`: `second_factor_missing` also lists an owner whose workspace is closed. An owner can undo the closing, so they must have a second factor all along.
 - `0094_social_account_provider_index`: a unique index on `social_accounts (workspace_id, id, provider)`, which the next migration's foreign key needs, built concurrently.
 - `0095_send_records`: the tenant tables `destination_sends` and `destination_resends` ([Send record](05-publishing-pipeline.md#send-record)), written by the broker only. The app reads the first without its working state, and nothing of the second. It fills `destination_sends` from what the items and attempts say about every part so far, and takes from the app the right to write `publish_attempts.public_send_at`. So the app is stopped for this upgrade: a worker of the old version fails before its next send. `post_destinations` gains `resend_send_id`, which every restore empties, and a foreign key that ties its `provider` to its channel's. No foreign key ties a send record to its destination: a post that is deleted and made again must not lose it.
+- `0096_audience_comments`: comments from the networks ([ADR-0130](../adr/0130-people-answer-comments-from-the-networks.md)). `audience_reads` says when the comments of a destination are read next, who holds the lease and how the last read ended, and holds the key that hashes the network's ids. `audience_comments` holds a comment while the network shows it. The broker writes both; `kronaut_app` may only empty a comment and change `done_at` and `done_by`, and can't read the network's ids. `trg_audience_comment_guard` clears the text, author, time and network ids of a comment that is emptied, and keeps one that a member removed empty.
 
 **Conventions**
 
@@ -100,6 +101,7 @@
 | Outbound | `webhook_endpoints` (secret + `previous_secret`, sealed together under one KEK; failure counters; ADR-0069), `webhook_events`, `webhook_deliveries` (claim lease in `next_attempt_at` while `delivering`, from migration 42), `notifications` |
 | Audit (ADR-0015) | `audit_events` (monthly partitions, insert-only; `maintain_audit_partitions`, ADR-0045), `audit_seals` |
 | Analytics (Phase 2) | `post_metric_snapshots` (per destination and metric: `value` bigint or NULL, `observed_at`, provider + API version), `account_daily_metrics` (per channel, UTC day and metric), `destination_metric_pulls` (`next_pull_at`, step, attempts), `account_metric_pulls` (`checked_on`, attempts, `retry_after`). Written only when a value changes; NULL means missing, never 0 (ADR-0037). A provider's `dataRetention` purge deletes a lapsed channel's rows (ADR-0060) |
+| Audience comments (ADR-0130) | `audience_reads` (per destination: next read, lease, last outcome), `audience_comments` (text, author and time while the network shows them, then an empty row with a hash of the network's id) |
 
 **DB-enforced invariants** (triggers or constraints, each covered by a CI test):
 

@@ -4,6 +4,7 @@ import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
 import type { MediaStore } from '@kronaut/media';
 import { channelRoutes } from './access/channels/routes.ts';
+import { audienceRoutes } from './actors/audience/routes.ts';
 import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
 import { mcpRoutes } from './actors/mcp/routes.ts';
@@ -201,6 +202,7 @@ export function apiRoutes({
     ...analyticsRoutes(),
     ...shortLinkRoutes({ broker }),
     ...commentRoutes(),
+    ...audienceRoutes({ providers, previews: assetPreviews(signer) }),
     ...notificationRoutes(),
     ...grantRoutes({ grantKey: http.keys.grant, onRevoked }),
     ...agentAuthRoutes({ db: http.db, grantKey: http.keys.grant, origin }),

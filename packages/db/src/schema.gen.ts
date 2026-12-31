@@ -209,6 +209,43 @@ export interface AssistantSettings {
   workspace_id: string;
 }
 
+export interface AudienceComments {
+  author_name: string | null;
+  author_remote_id: string | null;
+  body: string | null;
+  changed_at: Timestamp | null;
+  covered_epoch: number | null;
+  destination_id: string;
+  done_at: Timestamp | null;
+  done_by: string | null;
+  emptied_at: Timestamp | null;
+  emptied_reason: string | null;
+  first_seen_at: Timestamp;
+  id: Generated<string>;
+  own: boolean;
+  parent_id: string | null;
+  remote_id: string | null;
+  remote_key: Buffer;
+  seen_at: Timestamp;
+  social_account_id: string;
+  version: Generated<number>;
+  workspace_id: string;
+  written_at: Timestamp | null;
+}
+
+export interface AudienceReads {
+  destination_id: string;
+  failures: Generated<number>;
+  last_complete_at: Timestamp | null;
+  last_outcome: string | null;
+  lease_id: string | null;
+  lease_until: Timestamp | null;
+  more_on_network: Generated<boolean>;
+  next_read_at: Timestamp | null;
+  record_key: Buffer;
+  workspace_id: string;
+}
+
 export interface AuditEvents {
   account_group_id: string | null;
   action: string;
@@ -1391,6 +1428,8 @@ export interface DB {
   approval_requests: ApprovalRequests;
   assistant_runs: AssistantRuns;
   assistant_settings: AssistantSettings;
+  audience_comments: AudienceComments;
+  audience_reads: AudienceReads;
   audit_events: AuditEvents;
   audit_seals: AuditSeals;
   brand_images: BrandImages;

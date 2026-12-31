@@ -42,6 +42,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'provider_apps.register': 'provider_app.registered',
     'provider_apps.replace_secret': 'provider_app.secret_replaced',
   },
+  'actors/audience/audience.db.test.ts': {
+    'audience.remove': 'audience_comment.removed',
+  },
   'actors/cli/cli.db.test.ts': {
     'auth.password_reset': 'user.password_reset',
   },
@@ -239,6 +242,8 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 const NOT_RECORDED: Readonly<Record<string, string>> = {
   'agent_auth.consent': 'issues a short-lived code; agent_auth.token records the grant',
   'agent_auth.register': 'registers a client that can do nothing until a person connects it',
+  'audience.check': 'asks the network again and changes nothing of the workspace',
+  'audience.set_done': 'is a mark for the team, whose row keeps who set it',
   'auth.login_passkey_options': 'stores nothing; auth.login_passkey records the sign-in',
   'auth.passkey_options': 'stores nothing; auth.passkey_add records the new passkey',
   'auth.passkey_rename': "changes only the name of the caller's own passkey",

@@ -273,6 +273,19 @@ Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS wi
 
 Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. Each network's guide under Settings → Networks lists the full permissions.
 
+### Comments on Instagram
+
+Kronaut reads the comments under the posts it published to Instagram in the last 30 days and shows them under **Comments**. It needs the permission `instagram_business_manage_comments`, which the setup guide already asks for. A channel connected without it is named on that page; connect it again.
+
+These are texts and names of people who never signed up with you, so Kronaut keeps them only while Instagram shows them:
+
+- When someone deletes their comment on Instagram, it leaves Kronaut with the next read, at most 12 hours later, or after 48 hours when reading fails or the post has more comments than Kronaut reads.
+- When someone asks you to remove it, press **Remove**. That works at once and for good. The comment stays on Instagram.
+- Disconnecting the channel or deleting the post in Kronaut removes the comments too.
+- Nightly backups hold them until the backups rotate out. After a restore, everything older than the limit is removed again before Kronaut reads anything. A comment that a member removed after the backup was made can come back; remove it again.
+
+If you have a privacy notice, say that you process comments under your posts this way.
+
 ### Facebook Pages
 
 Kronaut connects Facebook Pages, not personal profiles. One login can add several Pages: Meta's login dialog asks which Pages to share, and each ticked Page you can create content on becomes its own channel.
@@ -398,7 +411,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
      It names each workspace that is back and prints the commands to run, in order; put `docker compose run --rm cli` in front of each. A command only says what it would do until you add `--yes`. It also names each erased reviewer who is back, with their address and workspace: an owner or admin erases them again under **Settings → Review links**. If it says that the deletion log doesn't go back to the first deletion, add `--file /backup/deletions.jsonl`: that copy lies beside the archives, so copy it off the host with them and put it back into `data/backups/` first.
   2. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again. Then **Settings → Webhooks**: confirm the endpoints still in use and delete the rest. If a receiver has a newer signing secret than the backup, rotate the secret before you confirm. Events wait for that and for the release in step 4.
-  3. Review the posts that were due, and cancel those that had gone out already. If time zone rules changed since the backup, a post due within the next day can be among them. Posts that were being sent show up in the inbox after the release.
+  3. Review the posts that were due, and cancel those that had gone out already. If time zone rules changed since the backup, a post due within the next day can be among them. Posts that were being sent show up in the inbox after the release. Under **Comments**, remove again what members removed after the backup, because it can come back.
   4. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
 - **Other ways to put the database back,** such as a volume snapshot: keep `app` stopped, run `docker compose run --rm cli kronaut restore-complete`, and only then start the stack and go on as after an import.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
