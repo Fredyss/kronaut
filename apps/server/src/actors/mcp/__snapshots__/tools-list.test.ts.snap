@@ -1071,43 +1071,58 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                         },
                                         "type": "array",
                                       },
-                                      "showsTall": {
+                                      "tall": {
                                         "anyOf": [
                                           {
-                                            "items": {
-                                              "additionalProperties": false,
-                                              "properties": {
-                                                "height": {
-                                                  "maximum": 9007199254740991,
-                                                  "minimum": -9007199254740991,
-                                                  "type": "integer",
-                                                },
-                                                "width": {
-                                                  "maximum": 9007199254740991,
-                                                  "minimum": -9007199254740991,
-                                                  "type": "integer",
-                                                },
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "maxDurationMs": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": -9007199254740991,
+                                                "type": "integer",
                                               },
-                                              "required": [
-                                                "width",
-                                                "height",
-                                              ],
-                                              "type": "object",
+                                              "shows": {
+                                                "items": {
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "height": {
+                                                      "maximum": 9007199254740991,
+                                                      "minimum": -9007199254740991,
+                                                      "type": "integer",
+                                                    },
+                                                    "width": {
+                                                      "maximum": 9007199254740991,
+                                                      "minimum": -9007199254740991,
+                                                      "type": "integer",
+                                                    },
+                                                  },
+                                                  "required": [
+                                                    "width",
+                                                    "height",
+                                                  ],
+                                                  "type": "object",
+                                                },
+                                                "type": "array",
+                                              },
                                             },
-                                            "type": "array",
+                                            "required": [
+                                              "maxDurationMs",
+                                              "shows",
+                                            ],
+                                            "type": "object",
                                           },
                                           {
                                             "type": "null",
                                           },
                                         ],
-                                        "description": "The same for a video that isn't wider than high; null when the network makes no difference.",
+                                        "description": "The same for a video that isn't wider than high and no longer than maxDurationMs; null when the network makes no difference.",
                                       },
                                     },
                                     "required": [
                                       "mimes",
                                       "maxBytes",
                                       "shows",
-                                      "showsTall",
+                                      "tall",
                                     ],
                                     "type": "object",
                                   },
@@ -3596,7 +3611,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
       "annotations": {
         "readOnlyHint": true,
       },
-      "description": "A post's state and the state of each destination. approval is the post's newest approval request: after request_approval its state goes from open to approved or rejected. coverResult says how the cover of a live video went on a network that takes it only afterwards; Kronaut tries by itself, so there is nothing to do.",
+      "description": "A post's state and the state of each destination. approval is the post's newest approval request: after request_approval its state goes from open to approved or rejected. coverResult says how the cover of a live video went on a network that takes it only afterwards; while it is waiting, Kronaut tries by itself. After not_set or unclear it has stopped, and a person needs to look at the video on the network.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -4355,7 +4370,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                             "additionalProperties": false,
                             "properties": {
                               "maybeSet": {
-                                "description": "Whether an answer left it unclear if the cover was set.",
+                                "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                 "type": "boolean",
                               },
                               "reason": {
@@ -4422,7 +4437,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                     "type": "null",
                                   },
                                 ],
-                                "description": "What the last try ran into; null before the first one.",
+                                "description": "What the last try ran into; null before the first one and while a try is under way.",
                               },
                             },
                             "required": [

@@ -280,7 +280,7 @@
               "height": 1
             }
           ],
-          "showsTall": null
+          "tall": null
         }
       },
       "thread": null,
@@ -736,12 +736,15 @@
               "height": 9
             }
           ],
-          "showsTall": [
-            {
-              "width": 9,
-              "height": 16
-            }
-          ]
+          "tall": {
+            "maxDurationMs": 180000,
+            "shows": [
+              {
+                "width": 9,
+                "height": 16
+              }
+            ]
+          }
         }
       },
       "thread": null,

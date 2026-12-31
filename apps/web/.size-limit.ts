@@ -105,6 +105,7 @@ const LAZY: Readonly<Record<string, Budget>> = {
   'running mutations JS': ['useMutationState', '1 KB'],
   'sign-in code JS': [['code-step', 'code-field'], '3 KB'],
   'content warnings and delay JS': [['content-warnings', 'minutes'], '1 KB'],
+  'video cover JS': ['video-cover', '1 KB'],
   'TikTok consent JS': ['consent', '4 KB'],
   'approval form JS': ['approval-body', '5 KB'],
   'send again question JS': [['duplicate-confirm', 'unconfirmed'], '2 KB'],

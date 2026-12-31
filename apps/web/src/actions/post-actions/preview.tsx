@@ -26,15 +26,16 @@ interface Thumb {
   readonly video: boolean;
   readonly width: number | null;
   readonly height: number | null;
+  readonly durationMs: number | null;
 }
 
 function useThumbs(workspaceId: string, post: Post): ReadonlyMap<string, Thumb> {
   const client = useApiClient();
   const assets = useQuery(postMediaQuery(client, workspaceId, post)).data ?? [];
   return new Map(
-    assets.map(({ id, previewUrl, kind, width, height }) => [
+    assets.map(({ id, previewUrl, kind, width, height, durationMs }) => [
       id,
-      { url: previewUrl, video: kind === 'video', width, height },
+      { url: previewUrl, video: kind === 'video', width, height, durationMs },
     ]),
   );
 }

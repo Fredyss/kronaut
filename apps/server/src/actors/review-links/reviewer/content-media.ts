@@ -32,16 +32,19 @@ export const ReviewMediaSchema = z.object({
 
 export type ReviewMedia = z.input<typeof ReviewMediaSchema>;
 type StoredCover = Omit<z.input<typeof ReviewCoverSchema>, 'use'>;
-export type StoredMedia = Omit<ReviewMedia, 'cover'> & { readonly cover: StoredCover | null };
+export type StoredMedia = Omit<ReviewMedia, 'cover'> & {
+  readonly cover: StoredCover | null;
+  readonly durationMs: number | null;
+};
 
 export function shownOn(
   media: readonly StoredMedia[],
   use: (video: StoredMedia) => CoverUse,
 ): ReviewMedia[] {
-  return media.map((one) => ({
-    ...one,
-    cover: one.cover === null ? null : { ...one.cover, use: use(one) },
-  }));
+  return media.map((stored) => {
+    const { durationMs: _, cover, ...one } = stored;
+    return { ...one, cover: cover === null ? null : { ...cover, use: use(stored) } };
+  });
 }
 
 function coverOf(id: string | null, found: Awaited<ReturnType<AssetPreviews['find']>>) {
@@ -83,6 +86,7 @@ export async function loadItemMedia(
       kind: asset.kind,
       width: asset.width,
       height: asset.height,
+      durationMs: asset.durationMs,
       altText: link.alt_text,
       previewUrl: asset.previewUrl,
       playUrl: asset.playUrl,

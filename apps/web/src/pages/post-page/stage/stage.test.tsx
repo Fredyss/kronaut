@@ -110,6 +110,28 @@ describe('post stage', () => {
     expect(await screen.findByText(/^This post is published by hand in Instagram/)).toBeDefined();
   });
 
+  it.each([
+    ['a Short', 60_000, '9:16'],
+    ['a long vertical video', 600_000, '16:9'],
+  ])('shows the part of the cover that YouTube keeps for %s', async (_, durationMs, ratio) => {
+    const media = [
+      { mediaId: 'vid_1', position: 0, altText: null, cover: { mediaId: 'img_1', atMs: null } },
+    ];
+    mount(
+      {
+        items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
+        destinations: [destinationOf('dest_1', 'youtube', { publishType: 'video' })],
+      },
+      {
+        ...asset('vid_1', 'video', { durationMs }),
+        ...asset('img_1', 'image'),
+        ...CHANNELS(channelOf('youtube')),
+      },
+    );
+    const parts = await screen.findAllByRole('img', { name: /^Cover cut to/ });
+    expect(parts.map((part) => part.getAttribute('alt'))).toEqual([`Cover cut to ${ratio}`]);
+  });
+
   it('asks for a new address when the one it plays has expired', async () => {
     let reads = 0;
     const path = `${WS}/media/vid_1`;

@@ -60,6 +60,20 @@ describe('youtube publish', () => {
     ]);
   });
 
+  it('sends the AI label for a filmed video whose cover is made with AI', async () => {
+    const cover = {
+      id: 'cover',
+      sha256: '0'.repeat(64),
+      mime: 'image/png',
+      bytes: 3,
+      aiGenerated: true,
+    };
+    const { calls } = await publish([initiated(), uploaded()], {
+      ref: { aiGenerated: false, cover },
+    });
+    expect(json(calls[0])).toMatchObject({ status: { containsSyntheticMedia: true } });
+  });
+
   it('declares made for kids only when set, and the synthetic media flag from the upload', async () => {
     const { calls } = await publish([initiated(), uploaded()], {
       settings: { title: 'Kids', privacy: 'private', madeForKids: false },

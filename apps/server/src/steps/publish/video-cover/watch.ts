@@ -10,8 +10,8 @@ import {
   type CoverRow,
   endVideoCover,
   lockCover,
-  type VideoCoverEnd,
 } from '../../../records/video-covers/covers.ts';
+import type { VideoCoverEnd } from '../../../records/video-covers/ends.ts';
 import { rightHolds } from './rights.ts';
 import { tellCover } from './tell.ts';
 
@@ -85,7 +85,7 @@ function look(deps: CoverDeps, key: CoverKey): Promise<Look> {
       const waits = await stillWaits(deps, trx, key, { cover, deleted });
       if (waits !== null) return waits;
     }
-    if (!deleted) await tellCover(trx, key, post.id);
+    await tellCover(trx, key, deleted ? null : post.id);
     return 'over';
   });
 }

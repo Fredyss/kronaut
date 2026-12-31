@@ -95,7 +95,7 @@ On a `public` step, `transient` and `rate_limited` lead to a resend, so they mus
 
 The shared error builders `permanent()` and `transient()`, and `retryable()` for a 429 or 5xx status, live in `_kit/failure.ts`. An OAuth2 code flow reads the callback with `callbackCode()` (`authorization_denied`, `code_missing`), except where a network needs more: Bluesky checks the issuer first, and Instagram and Threads strip a trailing `#_` from the code, and checks the granted scopes with `requireScopes()` (`scope_missing`), both in `_kit/oauth-callback.ts`; how a token endpoint's errors map to kinds stays in each provider, since the networks differ there.
 
-- An `ambiguous` error on a step whose effect is `public` → `unconfirmed`, never a blind retry.
+- An `ambiguous` error on a step whose effect is `public` → `unconfirmed`, never a blind retry. The one exception is `setCover`, which only replaces the same picture ([ADR-0129](../adr/0129-a-video-can-have-a-cover.md)).
 - `auth_revoked` is definitive only after a confirming call with fresh credentials.
 - `app_config` (bad client secret, suspended app) creates a `provider_app_incidents` row and never flags user accounts.
 - Meta auth errors map by subcode:

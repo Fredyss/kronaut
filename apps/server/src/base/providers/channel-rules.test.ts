@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { manifests } from '@kronaut/providers/manifests';
 import { describe, expect, it } from 'vitest';
-import { providerRules } from './channel-rules.ts';
+import { coverUse, providerRules } from './channel-rules.ts';
 import type { ProviderEntry } from './providers.ts';
 
 function mediaOf(provider: string, capabilities: unknown = {}) {
@@ -76,5 +76,23 @@ describe('the web test fixtures of what the lists send', () => {
       return { connect: entry.manifest.auth.connect, needsConsent, insightsAvailable };
     });
     expect(webFixture('abilities.json')).toEqual(abilities);
+  });
+});
+
+describe('the part of a cover that a network shows', () => {
+  const wide = { width: 16, height: 9 };
+  const tall = { width: 9, height: 16 };
+  const entry = { manifest: manifests.find(({ id }) => id === 'youtube') } as ProviderEntry;
+  const use = coverUse(entry, { publishType: 'video', deliveryMode: 'auto', capabilities: {} });
+
+  it.each([
+    ['a wide video', { width: 1920, height: 1080, durationMs: 60_000 }, wide],
+    ['a Short', { width: 1080, height: 1920, durationMs: 180_000 }, tall],
+    ['a square Short', { width: 1080, height: 1080, durationMs: 60_000 }, tall],
+    ['a long vertical video', { width: 1080, height: 1920, durationMs: 180_001 }, wide],
+    ['a video of unknown length', { width: 1080, height: 1920, durationMs: null }, wide],
+    ['a video of unknown size', { width: null, height: null, durationMs: 60_000 }, wide],
+  ])('is known for %s', (_, video, part) => {
+    expect(use(video)).toEqual({ setBy: 'kronaut', shows: [part] });
   });
 });

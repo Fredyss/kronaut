@@ -30,6 +30,7 @@
 /** @typedef {{}} Compose_Copy_BehindInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{}} Compose_Cover_AiInputs */
+/** @typedef {{}} Compose_Cover_Ai_HintInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_By_Hand_OnInputs */
 /** @typedef {{}} Compose_Cover_ChosenInputs */
 /** @typedef {{}} Compose_Cover_HintInputs */
@@ -148,6 +149,7 @@
 /** @typedef {{}} Compose_Text_PlaceholderInputs */
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
+/** @typedef {{}} Compose_Video_Ai_HintInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
@@ -313,6 +315,10 @@ export const compose_copy_unchanged = /** @type {(inputs: Compose_Copy_Unchanged
 
 export const compose_cover_ai = /** @type {(inputs: Compose_Cover_AiInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The cover is AI-generated`)
+};
+
+export const compose_cover_ai_hint = /** @type {(inputs: Compose_Cover_Ai_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Instagram and YouTube mark the post as made with AI when they use this cover.`)
 };
 
 export const compose_cover_by_hand_on = /** @type {(inputs: Compose_Cover_By_Hand_OnInputs) => LocalizedString} */ (i) => {
@@ -789,6 +795,10 @@ export const compose_title = /** @type {(inputs: Compose_TitleInputs) => Localiz
 
 export const compose_use_default = /** @type {(inputs: Compose_Use_DefaultInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Use the content from All channels`)
+};
+
+export const compose_video_ai_hint = /** @type {(inputs: Compose_Video_Ai_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Instagram, Facebook, TikTok and YouTube mark it as made with AI. The other networks have no such label.`)
 };
 
 export const compose_video_ai_label = /** @type {(inputs: Compose_Video_Ai_LabelInputs) => LocalizedString} */ () => {

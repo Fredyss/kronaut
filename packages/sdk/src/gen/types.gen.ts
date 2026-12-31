@@ -3075,12 +3075,15 @@ export type ChannelsListResponses = {
                             width: number;
                         }>;
                         /**
-                         * The same for a video that isn't wider than high; null when the network makes no difference.
+                         * The same for a video that isn't wider than high and no longer than maxDurationMs; null when the network makes no difference.
                          */
-                        showsTall: Array<{
-                            height: number;
-                            width: number;
-                        }> | null;
+                        tall: {
+                            maxDurationMs: number;
+                            shows: Array<{
+                                height: number;
+                                width: number;
+                            }>;
+                        } | null;
                     } | null;
                     maxBytes: number;
                     maxDurationMs: number;
@@ -5553,7 +5556,7 @@ export type PostsListResponses = {
                  */
                 coverResult: {
                     /**
-                     * Whether an answer left it unclear if the cover was set.
+                     * Whether it is unclear if the cover was set, after an answer or during a try.
                      */
                     maybeSet: boolean;
                     /**
@@ -5570,7 +5573,7 @@ export type PostsListResponses = {
                      */
                     until: string;
                     /**
-                     * What the last try ran into; null before the first one.
+                     * What the last try ran into; null before the first one and while a try is under way.
                      */
                     waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
                 } | null;
@@ -5730,7 +5733,7 @@ export type PostsCreateResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -5747,7 +5750,7 @@ export type PostsCreateResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -5928,7 +5931,7 @@ export type PostsGetResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -5945,7 +5948,7 @@ export type PostsGetResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -6167,7 +6170,7 @@ export type PostsUpdateResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -6184,7 +6187,7 @@ export type PostsUpdateResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -6454,7 +6457,7 @@ export type PostsRequestApprovalResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -6471,7 +6474,7 @@ export type PostsRequestApprovalResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -6626,7 +6629,7 @@ export type PostsCancelResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -6643,7 +6646,7 @@ export type PostsCancelResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -6895,7 +6898,7 @@ export type DestinationsCancelResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -6912,7 +6915,7 @@ export type DestinationsCancelResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7068,7 +7071,7 @@ export type DestinationsMarkPublishedResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -7085,7 +7088,7 @@ export type DestinationsMarkPublishedResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7241,7 +7244,7 @@ export type DestinationsReturnToDraftResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -7258,7 +7261,7 @@ export type DestinationsReturnToDraftResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7430,7 +7433,7 @@ export type DestinationsSendAgainResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -7447,7 +7450,7 @@ export type DestinationsSendAgainResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7601,7 +7604,7 @@ export type DestinationsStopCoverResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -7618,7 +7621,7 @@ export type DestinationsStopCoverResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -7771,7 +7774,7 @@ export type PostsDuplicateResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -7788,7 +7791,7 @@ export type PostsDuplicateResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -8155,7 +8158,7 @@ export type PostsRescheduleResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -8172,7 +8175,7 @@ export type PostsRescheduleResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -8359,7 +8362,7 @@ export type PostsScheduleResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -8376,7 +8379,7 @@ export type PostsScheduleResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;
@@ -8646,7 +8649,7 @@ export type PostsUnscheduleResponses = {
              */
             coverResult: {
                 /**
-                 * Whether an answer left it unclear if the cover was set.
+                 * Whether it is unclear if the cover was set, after an answer or during a try.
                  */
                 maybeSet: boolean;
                 /**
@@ -8663,7 +8666,7 @@ export type PostsUnscheduleResponses = {
                  */
                 until: string;
                 /**
-                 * What the last try ran into; null before the first one.
+                 * What the last try ran into; null before the first one and while a try is under way.
                  */
                 waitsFor: 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app' | null;
             } | null;

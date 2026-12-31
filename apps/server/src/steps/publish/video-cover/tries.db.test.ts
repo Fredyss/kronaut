@@ -31,10 +31,12 @@ afterAll(async () => {
   await test?.stop();
 });
 
-afterEach(() => {
-  expect(covers.network.script).toEqual([]);
+afterEach(async () => {
+  const left = covers.network.script.splice(0);
   covers.network.sent = 0;
   covers.network.calls.length = 0;
+  await owner.withActor(SYSTEM, (trx) => sql`delete from destination_covers`.execute(trx));
+  expect(left).toEqual([]);
 });
 
 const VIDEO = { kind: 'publish', remoteId: 'vid-1', url: 'https://v.example.test/vid-1' } as const;

@@ -113,9 +113,7 @@ export function VideoDetails(props: VideoDetailsProps) {
       />
       <AiField
         label={composeText.compose_video_ai_label()}
-        hint={
-          marked ? composeText.compose_video_ai_marked() : composeText.compose_ai_generated_hint()
-        }
+        hint={marked ? composeText.compose_video_ai_marked() : composeText.compose_video_ai_hint()}
         checked={marked || entry.aiGenerated}
         disabled={disabled || marked || entry.file === null}
         onChange={video.setAi}

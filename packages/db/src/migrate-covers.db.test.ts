@@ -26,15 +26,13 @@ async function restoredAfterUpgrade(name: string, reason: string | null): Promis
   return query(url, 'select restored_at is not null as restored from instance_state');
 }
 
-it('counts a database still in restore quarantine as restored', async () => {
-  expect(await restoredAfterUpgrade('quarantined', 'restore_quarantine')).toEqual([
-    { restored: true },
-  ]);
-});
-
-it.each([null, 'operator', 'instance_id_mismatch'])(
-  'leaves a database paused by %s as never restored',
+it.each(['restore_quarantine', 'instance_id_mismatch'])(
+  'counts a database paused by %s as restored',
   async (reason) => {
-    expect(await restoredAfterUpgrade(`other_${reason}`, reason)).toEqual([{ restored: false }]);
+    expect(await restoredAfterUpgrade(reason, reason)).toEqual([{ restored: true }]);
   },
 );
+
+it.each([null, 'operator'])('leaves a database paused by %s as never restored', async (reason) => {
+  expect(await restoredAfterUpgrade(`other_${reason}`, reason)).toEqual([{ restored: false }]);
+});

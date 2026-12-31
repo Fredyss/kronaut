@@ -40,7 +40,7 @@ An agent sees a tool only when its key has the permission. Tools that write take
 
 | Tool | Permission | What it does |
 |---|---|---|
-| `get_publish_status` | See posts | The state of the post, of each channel and of the approval. |
+| `get_publish_status` | See posts | The state of the post, of each channel, of the approval and of a live video's cover. |
 | `get_post_metrics` | See analytics | A published post's numbers for each channel. |
 | `get_channel_metrics` | See analytics | A channel's followers day by day. |
 

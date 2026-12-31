@@ -33,8 +33,7 @@ const DISABLED = 'fake_off';
 const MISSING = 'fake_none';
 const KEY_PENDING = 'fake_key_pending';
 
-const ANY_SHAPE = { aspect: null, cover: null };
-const ANY_VIDEO = { ...ANY_SHAPE, maxFrameRate: null, maxPixels: null };
+const ANY_VIDEO = { aspect: null, cover: null, maxFrameRate: null, maxPixels: null };
 
 let test: TestDatabase;
 let db: Database;
@@ -156,6 +155,7 @@ beforeAll(async () => {
       providers,
       publicBaseUrl: BASE,
       clock: deps.clock,
+      onBrandMoved: async () => {},
     }),
   ]);
 
@@ -354,7 +354,7 @@ describe('channel listing', () => {
               maxBytes: 103_809_024,
               minDurationMs: 1,
               maxDurationMs: 900_000,
-              ...ANY_SHAPE,
+              ...ANY_VIDEO,
               maxFrameRate: 120,
               maxPixels: 8_294_400,
             },

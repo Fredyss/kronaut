@@ -1,7 +1,8 @@
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { iso } from '../../../base/http/time.ts';
-import { COVER_ENDS, COVER_HOURS } from '../../../records/video-covers/covers.ts';
+import { COVER_HOURS, underWay } from '../../../records/video-covers/covers.ts';
+import { COVER_ENDS } from '../../../records/video-covers/ends.ts';
 
 const HOUR_MS = 3_600_000;
 
@@ -12,8 +13,12 @@ export const CoverResultSchema = z
     waitsFor: z
       .enum(['processing', 'network', 'quota', 'unclear', 'channel', 'app'])
       .nullable()
-      .describe('What the last try ran into; null before the first one.'),
-    maybeSet: z.boolean().describe('Whether an answer left it unclear if the cover was set.'),
+      .describe(
+        'What the last try ran into; null before the first one and while a try is under way.',
+      ),
+    maybeSet: z
+      .boolean()
+      .describe('Whether it is unclear if the cover was set, after an answer or during a try.'),
     stopping: z
       .boolean()
       .describe('Whether it ends after the try that is under way, unless that one sets it.'),
@@ -35,6 +40,7 @@ export async function loadCoverResults(
   const rows = await trx
     .selectFrom('destination_covers')
     .select(['destination_id', 'state', 'reason', 'waits_for', 'doubt', 'ends_as', 'sent_at'])
+    .select(underWay().as('under_way'))
     .where('workspace_id', '=', workspaceId)
     .where('destination_id', 'in', destinationIds)
     .execute();
@@ -44,7 +50,7 @@ export async function loadCoverResults(
       CoverResultSchema.parse({
         state: row.state,
         reason: row.reason,
-        waitsFor: row.waits_for,
+        waitsFor: row.under_way ? null : row.waits_for,
         maybeSet: row.doubt,
         stopping: row.ends_as !== null,
         until: iso(new Date(row.sent_at.getTime() + COVER_HOURS * HOUR_MS)),

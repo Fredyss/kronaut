@@ -17,8 +17,8 @@ export interface CoverLimits {
   readonly maxBytes: number;
   // The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.
   readonly shows: readonly Ratio[];
-  // The same for a video that isn't wider than high, where the network shows it in another way.
-  readonly showsTall?: readonly Ratio[];
+  // The same for a video that isn't wider than high and no longer than this, where the network shows it in another way.
+  readonly tall?: { readonly maxDurationMs: number; readonly shows: readonly Ratio[] };
   // The network takes the picture only once the video is live and processed.
   readonly afterwards?: true;
 }

@@ -10256,43 +10256,58 @@
                                                   },
                                                   "type": "array"
                                                 },
-                                                "showsTall": {
+                                                "tall": {
                                                   "anyOf": [
                                                     {
-                                                      "items": {
-                                                        "additionalProperties": false,
-                                                        "properties": {
-                                                          "height": {
-                                                            "maximum": 9007199254740991,
-                                                            "minimum": -9007199254740991,
-                                                            "type": "integer"
-                                                          },
-                                                          "width": {
-                                                            "maximum": 9007199254740991,
-                                                            "minimum": -9007199254740991,
-                                                            "type": "integer"
-                                                          }
+                                                      "additionalProperties": false,
+                                                      "properties": {
+                                                        "maxDurationMs": {
+                                                          "maximum": 9007199254740991,
+                                                          "minimum": -9007199254740991,
+                                                          "type": "integer"
                                                         },
-                                                        "required": [
-                                                          "width",
-                                                          "height"
-                                                        ],
-                                                        "type": "object"
+                                                        "shows": {
+                                                          "items": {
+                                                            "additionalProperties": false,
+                                                            "properties": {
+                                                              "height": {
+                                                                "maximum": 9007199254740991,
+                                                                "minimum": -9007199254740991,
+                                                                "type": "integer"
+                                                              },
+                                                              "width": {
+                                                                "maximum": 9007199254740991,
+                                                                "minimum": -9007199254740991,
+                                                                "type": "integer"
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "width",
+                                                              "height"
+                                                            ],
+                                                            "type": "object"
+                                                          },
+                                                          "type": "array"
+                                                        }
                                                       },
-                                                      "type": "array"
+                                                      "required": [
+                                                        "maxDurationMs",
+                                                        "shows"
+                                                      ],
+                                                      "type": "object"
                                                     },
                                                     {
                                                       "type": "null"
                                                     }
                                                   ],
-                                                  "description": "The same for a video that isn't wider than high; null when the network makes no difference."
+                                                  "description": "The same for a video that isn't wider than high and no longer than maxDurationMs; null when the network makes no difference."
                                                 }
                                               },
                                               "required": [
                                                 "mimes",
                                                 "maxBytes",
                                                 "shows",
-                                                "showsTall"
+                                                "tall"
                                               ],
                                               "type": "object"
                                             },
@@ -19112,7 +19127,7 @@
                                       "additionalProperties": false,
                                       "properties": {
                                         "maybeSet": {
-                                          "description": "Whether an answer left it unclear if the cover was set.",
+                                          "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                           "type": "boolean"
                                         },
                                         "reason": {
@@ -19179,7 +19194,7 @@
                                               "type": "null"
                                             }
                                           ],
-                                          "description": "What the last try ran into; null before the first one."
+                                          "description": "What the last try ran into; null before the first one and while a try is under way."
                                         }
                                       },
                                       "required": [
@@ -19900,7 +19915,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -19967,7 +19982,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -20736,7 +20751,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -20803,7 +20818,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -21822,7 +21837,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -21889,7 +21904,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -23061,7 +23076,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -23128,7 +23143,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -23863,7 +23878,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -23930,7 +23945,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -25032,7 +25047,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -25099,7 +25114,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -25842,7 +25857,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -25909,7 +25924,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -26648,7 +26663,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -26715,7 +26730,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -27535,7 +27550,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -27602,7 +27617,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -28325,7 +28340,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -28392,7 +28407,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -29103,7 +29118,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -29170,7 +29185,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -30669,7 +30684,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -30736,7 +30751,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -31640,7 +31655,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -31707,7 +31722,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [
@@ -32840,7 +32855,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "maybeSet": {
-                                    "description": "Whether an answer left it unclear if the cover was set.",
+                                    "description": "Whether it is unclear if the cover was set, after an answer or during a try.",
                                     "type": "boolean"
                                   },
                                   "reason": {
@@ -32907,7 +32922,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "What the last try ran into; null before the first one."
+                                    "description": "What the last try ran into; null before the first one and while a try is under way."
                                   }
                                 },
                                 "required": [

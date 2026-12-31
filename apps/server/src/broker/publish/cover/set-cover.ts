@@ -13,13 +13,8 @@ import type { BrokerAnswer, BrokerInput } from '../../../base/broker/actions.ts'
 import { faultOf } from '../../../base/broker/provider-fault.ts';
 import { canRefresh } from '../../../base/providers/expiry.ts';
 import { inWorkspace, networkContext } from '../../../broker-steps/network/deps.ts';
-import {
-  type CoverWait,
-  coverRow,
-  ended,
-  lockCover,
-  type VideoCoverEnd,
-} from '../../../records/video-covers/covers.ts';
+import { type CoverWait, coverRow, lockCover } from '../../../records/video-covers/covers.ts';
+import { endAfterTry, ended, type VideoCoverEnd } from '../../../records/video-covers/ends.ts';
 import type { PublishRunDeps } from '../deps.ts';
 import { MediaChanged, readChecked } from '../media.ts';
 import { flagRefused } from '../record.ts';
@@ -213,7 +208,7 @@ async function saveResult(
       return;
     }
     const doubt = result.kind === 'wait' ? result.doubt : attempt.doubt;
-    const end = cover.ends_as ?? (result.kind === 'end' ? result.end : null);
+    const end = endAfterTry(cover.ends_as, result.kind === 'end' ? result.end : null);
     if (end !== null) {
       await row.set({ ...ended(end, doubt), doubt }).execute();
       return;

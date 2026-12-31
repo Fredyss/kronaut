@@ -216,6 +216,15 @@ describe('a waiting cover', () => {
     expect(await notesOf(seeded)).toEqual([]);
   });
 
+  it('is no longer looked at once it ended and its post was deleted', async () => {
+    const seeded = await live();
+    await setCoverRow(seeded, sql`state = 'not_set', reason = 'time_up', settled_at = now()`);
+    await run(sql`update posts set deleted_at = now() where id = ${seeded.postId}`);
+    expect(await covers.minute()).toMatchObject({ over: 1 });
+    expect(await covers.minute()).toMatchObject({ over: 0 });
+    expect(await notesOf(seeded)).toEqual([]);
+  });
+
   it('is not set once its file is damaged or gone', async () => {
     const { seeded, picture } = await videoWithCover();
     fake.script(VIDEO);
@@ -244,6 +253,24 @@ describe('a try under way', () => {
       reason: 'person',
     });
   });
+
+  it.each([
+    [
+      { kind: 'no_video', why: 'gone' },
+      { state: 'not_set', reason: 'video_gone' },
+    ],
+    [{ kind: 'transient' }, { state: 'unclear', reason: 'right_ended' }],
+  ] as const)(
+    'lets the last word of the network win over a right that ended: %o',
+    async (answered, row) => {
+      const seeded = await inDoubt();
+      await makeDue(seeded);
+      const during = () => setCoverRow(seeded, sql`ends_as = 'right_ended'`);
+      covers.network.script.push({ answered, during });
+      await covers.minute();
+      expect(await coverOf(seeded)).toMatchObject(row);
+    },
+  );
 
   it('sends nothing when the cover is stopped before the picture goes out', async () => {
     const seeded = await live();

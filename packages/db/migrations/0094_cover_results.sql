@@ -64,7 +64,7 @@ GRANT EXECUTE ON FUNCTION sweep_open_covers(integer) TO kronaut_app;
 -- A video found only after a restore was sent before it, and the backup doesn't know what became of its cover.
 ALTER TABLE instance_state ADD COLUMN restored_at timestamptz;
 
-UPDATE instance_state SET restored_at = now() WHERE paused_reason = 'restore_quarantine';
+UPDATE instance_state SET restored_at = now() WHERE paused_reason IN ('restore_quarantine', 'instance_id_mismatch');
 
 CREATE FUNCTION restore_end_covers()
 RETURNS integer

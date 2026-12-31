@@ -1,7 +1,12 @@
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import { claimCover } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
-import { type CoverKey, endCoversOf, selectCovers } from '../../../records/video-covers/covers.ts';
+import {
+  type CoverKey,
+  endCoversOf,
+  lockPostsOfCovers,
+  selectCovers,
+} from '../../../records/video-covers/covers.ts';
 import { schedulerPrincipal } from '../principal.ts';
 
 // Whether the post could still be sent with the right and the approval it was scheduled with. That the content is the
@@ -61,10 +66,37 @@ export async function endLostCovers(
   trx: TenantDb,
   workspaceId: string,
   now: Temporal.Instant,
+  accountIds?: readonly string[],
 ): Promise<void> {
-  const waiting = await selectCovers(trx, workspaceId).where('state', '=', 'waiting').execute();
+  let live = trx
+    .selectFrom('destination_covers as c')
+    .innerJoin('post_destinations as d', (join) =>
+      join.onRef('d.workspace_id', '=', 'c.workspace_id').onRef('d.id', '=', 'c.destination_id'),
+    )
+    .innerJoin('posts as p', (join) =>
+      join.onRef('p.workspace_id', '=', 'd.workspace_id').onRef('p.id', '=', 'd.post_id'),
+    )
+    .select(['c.destination_id', 'd.post_id'])
+    .where('c.workspace_id', '=', workspaceId)
+    .where('c.state', '=', 'waiting')
+    .where('p.deleted_at', 'is', null);
+  if (accountIds !== undefined) live = live.where('d.social_account_id', 'in', accountIds);
+  const waiting = await live.execute();
+  if (waiting.length === 0) return;
+  await lockPostsOfCovers(
+    trx,
+    workspaceId,
+    waiting.map((row) => row.post_id),
+  );
+  const ids = waiting.map((row) => row.destination_id);
+  // Before the standing approvals that the check locks, as a look at one cover does.
+  await selectCovers(trx, workspaceId)
+    .where('destination_id', 'in', ids)
+    .orderBy('destination_id')
+    .forUpdate()
+    .execute();
   const lost: string[] = [];
-  for (const { destination_id: destinationId } of waiting) {
+  for (const destinationId of ids) {
     if (!(await rightHolds(trx, { workspaceId, destinationId }, now))) lost.push(destinationId);
   }
   await endCoversOf(trx, workspaceId, 'right_ended', lost);

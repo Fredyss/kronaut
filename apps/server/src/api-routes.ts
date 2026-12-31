@@ -3,6 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
 import type { MediaStore } from '@kronaut/media';
+import type { OnBrandMoved } from './access/channels/brand.ts';
 import { channelRoutes } from './access/channels/routes.ts';
 import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
@@ -148,8 +149,12 @@ function accountRoutes(deps: AuthDeps) {
   ];
 }
 
-function allBrandRoutes(store: MediaStore, signer: MediaSigner) {
-  return [...brandRoutes(), ...styleRoutes({ store, signer }), ...brandImageRoutes({ store })];
+function allBrandRoutes(store: MediaStore, signer: MediaSigner, onMoved: OnBrandMoved) {
+  return [
+    ...brandRoutes(onMoved),
+    ...styleRoutes({ store, signer }),
+    ...brandImageRoutes({ store }),
+  ];
 }
 
 async function onRevoked(
@@ -178,6 +183,8 @@ export function apiRoutes({
   broker,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
+  const onBrandMoved: OnBrandMoved = (trx, workspaceId, accountIds) =>
+    endLostCovers(trx, workspaceId, http.clock(), accountIds);
   const routes = [
     ...systemRoutes(http),
     ...accountRoutes({ ...http, keyring, mailer }),
@@ -196,7 +203,7 @@ export function apiRoutes({
     ...seriesRoutes(),
     ...evergreenRoutes(),
     ...tagRoutes(),
-    ...allBrandRoutes(store, signer),
+    ...allBrandRoutes(store, signer, onBrandMoved),
     ...groupRoutes({ providers }),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),
@@ -222,6 +229,7 @@ export function apiRoutes({
       providers,
       publicBaseUrl: http.publicBaseUrl,
       clock: http.clock,
+      onBrandMoved,
     }),
     ...metaRoutes({
       db: http.db,

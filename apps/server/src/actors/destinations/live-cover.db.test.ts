@@ -2,7 +2,7 @@ import { encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { image, insertFile } from '../../flow/posts/draft/testing.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
@@ -15,6 +15,7 @@ import {
   grantAuth,
   insertAccount,
   insertGrant,
+  internal,
   owner,
   ownerAuth,
   SYSTEM,
@@ -25,6 +26,7 @@ import {
 } from '../../flow/posts/testing.ts';
 import { insertSend } from '../../records/sends/testing.ts';
 import { setPolicy } from '../../steps/approvals/testing.ts';
+import { assign, newBrand } from '../../steps/brands/testing.ts';
 import { act, auditsOf, destinationRow, type InState, ok, postIn } from './testing.ts';
 
 let test: TestDatabase;
@@ -106,6 +108,7 @@ describe('destinations.stop_cover', () => {
     const target = await live({ tryId: '00000000-0000-4000-8000-000000000001', doubt: true });
     const post = await ok(await stop(target));
     expect(post.destinations[0]?.coverResult).toMatchObject({ state: 'waiting', stopping: true });
+    expect(post.destinations[0]?.coverResult).toMatchObject({ waitsFor: null });
   });
 
   it('is only for a person who may schedule the post', async () => {
@@ -183,17 +186,53 @@ describe('a video that Kronaut never found', () => {
   });
 });
 
+const policyOf = (mode: string) => ({
+  mode,
+  requiredApprovals: 1,
+  allowSelfApproval: true,
+  allowReviewerLinks: true,
+  rescheduleToleranceMin: 30,
+});
+
+async function underStanding(target: InState) {
+  await insertGrant({ scopes: ['posts:read', 'posts:draft', 'posts:schedule'] });
+  const row = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('access_grants')
+      .select('id')
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .executeTakeFirstOrThrow(),
+  );
+  const grantId = encodePublicId('grant', row.id);
+  const granted = await call('POST', 'standing-approvals', ownerAuth, {
+    grantId,
+    channelIds: [accountA],
+    windowEnd: Temporal.Now.instant().add({ hours: 72 }).toString(),
+  });
+  expect(granted.status).toBe(201);
+  const { items } = (await granted.json()) as { items: { id: string }[] };
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await sql`update post_destinations d
+        set scheduled_by_user_id = null, scheduled_by_grant_id = s.grant_id, standing_approval_id = s.id,
+            published_at = coalesce(d.published_at, now())
+       from standing_approvals s
+      where d.id = ${target.destinationId} and s.workspace_id = d.workspace_id and s.grant_id = ${row.id}`.execute(
+      trx,
+    );
+  });
+  const paths = {
+    key: `grants/${grantId}`,
+    'standing approval': `standing-approvals/${items[0]?.id}`,
+  };
+  return { target, paths };
+}
+
 describe('a right that ends', () => {
   it('ends the cover at once when the approval rules get stricter', async () => {
     const target = await live();
-    const put = (mode: string) =>
-      call('PUT', 'approval-policy', ownerAuth, {
-        mode,
-        requiredApprovals: 1,
-        allowSelfApproval: true,
-        allowReviewerLinks: true,
-        rescheduleToleranceMin: 30,
-      });
+    const put = (mode: string) => call('PUT', 'approval-policy', ownerAuth, policyOf(mode));
     expect((await put('none')).status).toBe(200);
     expect(await resultOf(target)).toMatchObject({ state: 'waiting' });
     expect((await put('required')).status).toBe(200);
@@ -201,42 +240,73 @@ describe('a right that ends', () => {
     expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
   });
 
-  it.each(['key', 'standing approval'])(
+  it('ends the cover at once when the channel moves to a brand with stricter rules', async () => {
+    const strict = await newBrand('Strict');
+    const path = `approval-policy/brands/${strict.id}`;
+    expect((await call('PUT', path, ownerAuth, policyOf('required'))).status).toBe(200);
+    const target = await live();
+    await assign(accountA, strict);
+    await assign(accountA, null);
+    expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
+  });
+
+  it.each(['key', 'standing approval'] as const)(
     'ends the cover at once when the %s is revoked',
     async (what) => {
-      await insertGrant({ scopes: ['posts:read', 'posts:draft', 'posts:schedule'] });
-      const row = await owner.withActor(SYSTEM, (trx) =>
-        trx
-          .selectFrom('access_grants')
-          .select('id')
-          .orderBy('created_at', 'desc')
-          .orderBy('id', 'desc')
-          .executeTakeFirstOrThrow(),
-      );
-      const grantId = encodePublicId('grant', row.id);
-      const granted = await call('POST', 'standing-approvals', ownerAuth, {
-        grantId,
-        channelIds: [accountA],
-        windowEnd: Temporal.Now.instant().add({ hours: 72 }).toString(),
-      });
-      expect(granted.status).toBe(201);
-      const { items: standings } = (await granted.json()) as { items: { id: string }[] };
-      const target = await live();
-      await owner.withActor(SYSTEM, async (trx) => {
-        await sql`set local session_replication_role = replica`.execute(trx);
-        await sql`update post_destinations d
-        set scheduled_by_user_id = null, scheduled_by_grant_id = s.grant_id, standing_approval_id = s.id
-       from standing_approvals s
-      where d.id = ${target.destinationId} and s.workspace_id = d.workspace_id and s.grant_id = ${row.id}`.execute(
-          trx,
-        );
-      });
-      const path = what === 'key' ? `grants/${grantId}` : `standing-approvals/${standings[0]?.id}`;
-      expect((await call('POST', `${path}/revoke`, ownerAuth)).status).toBe(204);
+      const { target, paths } = await underStanding(await live());
+      expect((await call('POST', `${paths[what]}/revoke`, ownerAuth)).status).toBe(204);
       expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
       expect((await destinationRow(target.destinationId)).state).toBe('published');
     },
   );
+});
+
+describe('a right that ends while the cover is looked at', () => {
+  // The locks of a look, taken while the other request already waits for one of them.
+  async function during({ post, destinationId }: InState, request: () => Promise<Response>) {
+    const id = internal(post.id);
+    let answer: Promise<Response> | undefined;
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`select 1 from posts where id = ${id} for no key update`.execute(trx);
+      answer = request();
+      await vi.waitFor(async () => {
+        const { rows } = await sql`select 1 from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock'`.execute(trx);
+        expect(rows).toHaveLength(1);
+      });
+      await sql`select 1 from destination_covers where destination_id = ${destinationId}
+                 for update`.execute(trx);
+      await sql`select 1 from standing_approvals
+                 where id = (select standing_approval_id from post_destinations
+                              where id = ${destinationId}) for update`.execute(trx);
+    });
+    return await answer;
+  }
+
+  it('revokes the approval, also with a part of the post still to come', async () => {
+    const waits = await postIn('chain_next');
+    await waiting(waits);
+    const { target, paths } = await underStanding(waits);
+    const answer = await during(target, () =>
+      call('POST', `${paths['standing approval']}/revoke`, ownerAuth),
+    );
+    expect(answer?.status).toBe(204);
+    expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
+  });
+
+  it('makes the approval rules stricter', async () => {
+    const { target } = await underStanding(await live());
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update standing_approvals set revoked_at = now(), revoked_by_user_id = granted_by_user_id
+                 where workspace_id = ${workspaceId} and revoked_at is null`.execute(trx);
+    });
+    const answer = await during(target, () =>
+      call('PUT', 'approval-policy', ownerAuth, policyOf('required')),
+    );
+    expect(answer?.status).toBe(200);
+    expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
+  });
 });
 
 describe('closing the workspace', () => {

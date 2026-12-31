@@ -11,7 +11,7 @@ import {
 } from '../../../access/post-access/locks.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
-import { endCoversOf } from '../../../records/video-covers/covers.ts';
+import { endCoversOf, lockPostsOfCovers } from '../../../records/video-covers/covers.ts';
 import { type CoverCause, endDestinationCover } from '../../../steps/publish/standing-cover.ts';
 import { discardPublishProgress } from '../draft/progress.ts';
 
@@ -104,13 +104,13 @@ async function liveUnder(
   workspaceId: string,
   ids: ReadonlySet<string>,
   scope: CoverScope,
-): Promise<string[]> {
-  const rows = await trx
+): Promise<{ readonly id: string; readonly post_id: string }[]> {
+  return await trx
     .selectFrom('post_destinations as d')
     .innerJoin('destination_covers as c', (join) =>
       join.onRef('c.workspace_id', '=', 'd.workspace_id').onRef('c.destination_id', '=', 'd.id'),
     )
-    .select('d.id')
+    .select(['d.id', 'd.post_id'])
     .where('d.workspace_id', '=', workspaceId)
     .where('c.state', '=', 'waiting')
     .where((eb) =>
@@ -120,7 +120,6 @@ async function liveUnder(
       ]),
     )
     .execute();
-  return rows.map((row) => row.id);
 }
 
 export async function endCover(
@@ -134,8 +133,10 @@ export async function endCover(
     trx,
   );
   const ids = await scopedIds(trx, workspaceId, scope);
-  await endCoversOf(trx, workspaceId, 'right_ended', await liveUnder(trx, workspaceId, ids, scope));
-  for (const postId of await coveredPosts(trx, workspaceId, ids)) {
+  const live = await liveUnder(trx, workspaceId, ids, scope);
+  const covered = await coveredPosts(trx, workspaceId, ids);
+  await lockPostsOfCovers(trx, workspaceId, [...covered, ...live.map((row) => row.post_id)]);
+  for (const postId of covered) {
     await lockCurrent(trx, workspaceId, postId);
     const rows = await lockDestinations(trx, workspaceId, postId);
     const ended = rows.filter(
@@ -147,4 +148,10 @@ export async function endCover(
     );
     await endCoverLocked(trx, { by, workspaceId, postId, rows: ended });
   }
+  await endCoversOf(
+    trx,
+    workspaceId,
+    'right_ended',
+    live.map((row) => row.id),
+  );
 }

@@ -48,6 +48,8 @@
   ],
   "compose_ai_generated_label": "Obrázok {position} je vytvorený pomocou AI",
   "compose_ai_generated_hint": "Instagram ho označí ako vytvorený pomocou AI. Ostatné siete takéto označenie nemajú.",
+  "compose_cover_ai_hint": "Instagram a YouTube označia príspevok ako vytvorený pomocou AI, keď použijú tento titulný obrázok.",
+  "compose_video_ai_hint": "Instagram, Facebook, TikTok a YouTube ho označia ako vytvorené pomocou AI. Ostatné siete také označenie nemajú.",
   "compose_image_move_up": "Posunúť obrázok {position} dopredu",
   "compose_image_move_down": "Posunúť obrázok {position} dozadu",
   "compose_video_hint": "Alebo jedno video vo formáte MP4, QuickTime či WebM do {max}.",

@@ -1,6 +1,7 @@
 import type { PostTypeSpec } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { ended, type VideoCoverEnd } from './ends.ts';
 
 export const COVER_HOURS = 24;
 export const COVER_TRIES = 10;
@@ -14,38 +15,12 @@ export interface CoverKey {
 
 export type CoverWait = 'processing' | 'network' | 'quota' | 'unclear' | 'channel' | 'app';
 
-// Here the network itself has answered, so an earlier unclear answer no longer counts.
-const LAST_WORD = [
-  'not_allowed',
-  'picture_refused',
-  'video_failed',
-  'video_rejected',
-  'video_gone',
-] as const;
-const UNCLEAR = ['restored'] as const;
-const STOPPED = ['person', 'post_deleted'] as const;
-const NOT_SET = [
-  'time_up',
-  'tries_used',
-  'file_changed',
-  'video_unknown',
-  'workspace_closed',
-  'right_ended',
-] as const;
-
-export const COVER_ENDS = [...LAST_WORD, ...UNCLEAR, ...STOPPED, ...NOT_SET] as const;
-export type VideoCoverEnd = (typeof COVER_ENDS)[number];
-
 export function setsCoverLater(postType: PostTypeSpec): boolean {
   return postType.media.video?.cover?.afterwards === true;
 }
 
-const among = (list: readonly string[], end: string) => list.includes(end);
-
-function stateAtEnd(end: VideoCoverEnd, doubt: boolean): 'not_set' | 'unclear' | 'stopped' {
-  if (among(STOPPED, end)) return 'stopped';
-  if (among(UNCLEAR, end)) return 'unclear';
-  return doubt && !among(LAST_WORD, end) ? 'unclear' : 'not_set';
+export function underWay() {
+  return sql<boolean>`coalesce(try_at > now() - make_interval(mins => ${TRY_MINUTES}), false)`;
 }
 
 export function selectCovers(trx: TenantDb, workspaceId: string) {
@@ -64,9 +39,7 @@ export function selectCovers(trx: TenantDb, workspaceId: string) {
     ])
     .select([
       sql<VideoCoverEnd | null>`ends_as`.as('ends_as'),
-      sql<boolean>`coalesce(try_at > now() - make_interval(mins => ${TRY_MINUTES}), false)`.as(
-        'under_way',
-      ),
+      underWay().as('under_way'),
       sql<boolean>`now() >= sent_at + make_interval(hours => ${COVER_HOURS})`.as('time_up'),
       sql<boolean>`next_at <= now()`.as('due'),
     ])
@@ -94,18 +67,6 @@ export function coverRow(trx: TenantDb, { workspaceId, destinationId }: CoverKey
     .where('state', '=', 'waiting');
 }
 
-// What a waiting cover looks like once it ended without being set.
-export function ended(end: VideoCoverEnd, doubt: boolean) {
-  return {
-    state: stateAtEnd(end, doubt),
-    reason: end,
-    try_id: null,
-    try_at: null,
-    ends_as: null,
-    settled_at: sql<Date>`now()`,
-  };
-}
-
 // A call that is under way finishes, and its answer counts, so the end waits for it.
 export async function endVideoCover(
   trx: TenantDb,
@@ -114,9 +75,27 @@ export async function endVideoCover(
   end: VideoCoverEnd,
 ): Promise<void> {
   if (cover.state !== 'waiting') return;
-  const { ends_as: earlier, under_way: underWay } = cover;
-  const set = underWay ? { ends_as: earlier ?? end } : ended(earlier ?? end, cover.doubt);
+  const { ends_as: earlier } = cover;
+  const set = cover.under_way ? { ends_as: earlier ?? end } : ended(earlier ?? end, cover.doubt);
   await coverRow(trx, key).set(set).execute();
+}
+
+// Before the covers below them, in one order, as whoever looks at or tries a cover locks its post first.
+export async function lockPostsOfCovers(
+  trx: TenantDb,
+  workspaceId: string,
+  postIds: Iterable<string>,
+): Promise<void> {
+  const ids = [...new Set(postIds)];
+  if (ids.length === 0) return;
+  await trx
+    .selectFrom('posts')
+    .select('id')
+    .where('workspace_id', '=', workspaceId)
+    .where('id', 'in', ids)
+    .orderBy('id')
+    .forNoKeyUpdate()
+    .execute();
 }
 
 export async function endCoversOf(

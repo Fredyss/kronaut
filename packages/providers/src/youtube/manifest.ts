@@ -96,7 +96,7 @@ export const youtubeManifest: ProviderManifest<YoutubeSettings> = {
             mimes: ['image/jpeg', 'image/png'],
             maxBytes: 50 * 1024 * 1024,
             shows: [{ width: 16, height: 9 }],
-            showsTall: [{ width: 9, height: 16 }],
+            tall: { maxDurationMs: 180_000, shows: [{ width: 9, height: 16 }] },
             afterwards: true,
           },
         },

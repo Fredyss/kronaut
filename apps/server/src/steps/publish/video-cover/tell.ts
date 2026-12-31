@@ -17,8 +17,13 @@ async function videoUrl(trx: TenantDb, key: CoverKey): Promise<string | null> {
   return sent?.remote_url ?? null;
 }
 
-// The people who hear about a failed post, once for each send of the video.
-export async function tellCover(trx: TenantDb, key: CoverKey, postId: string): Promise<void> {
+// The people who hear about a failed post, once for each send of the video. Nobody hears about a deleted one, whose
+// cover only stops being open.
+export async function tellCover(
+  trx: TenantDb,
+  key: CoverKey,
+  postId: string | null,
+): Promise<void> {
   const { workspaceId, destinationId } = key;
   const told = await trx
     .updateTable('destination_covers')
@@ -29,7 +34,7 @@ export async function tellCover(trx: TenantDb, key: CoverKey, postId: string): P
     .where('told_at', 'is', null)
     .returning(['state', 'reason', 'send_id'])
     .executeTakeFirst();
-  if (told === undefined) return;
+  if (told === undefined || postId === null) return;
   const dest = await trx
     .selectFrom('post_destinations')
     .select(['provider', 'social_account_id'])
