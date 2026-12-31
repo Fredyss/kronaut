@@ -64,10 +64,13 @@ INSERT INTO expected_app VALUES
   ('usage_counters', 'INSERT,SELECT,UPDATE'),
   ('user_passkeys', 'DELETE,INSERT,SELECT,UPDATE(backed_up),UPDATE(last_used_at),UPDATE(name),UPDATE(sign_count)'),
   ('user_recovery_codes', 'DELETE,INSERT,SELECT,UPDATE(used_at)'),
-  ('users', 'SELECT,UPDATE(display_name),UPDATE(display_timezone),UPDATE(email),UPDATE(email_normalized),'
+  ('users', 'SELECT(created_at),SELECT(display_name),SELECT(display_timezone),SELECT(email),SELECT(email_normalized),'
+            'SELECT(erased_at),SELECT(id),SELECT(password_hash),SELECT(recovery_failures),SELECT(recovery_off_at),'
+            'SELECT(totp_failures),SELECT(totp_last_step),SELECT(totp_off_at),SELECT(totp_seed_id),SELECT(ui_locale),'
+            'SELECT(updated_at),'
+            'UPDATE(display_name),UPDATE(display_timezone),UPDATE(email),UPDATE(email_normalized),'
             'UPDATE(erased_at),UPDATE(password_hash),UPDATE(recovery_failures),UPDATE(recovery_off_at),'
-            'UPDATE(totp_failures),UPDATE(totp_kek_version),UPDATE(totp_last_step),UPDATE(totp_nonce),'
-            'UPDATE(totp_off_at),UPDATE(totp_secret_ciphertext),UPDATE(totp_wrapped_dek),UPDATE(ui_locale)'),
+            'UPDATE(totp_failures),UPDATE(totp_last_step),UPDATE(totp_off_at),UPDATE(totp_seed_id),UPDATE(ui_locale)'),
   ('worker_heartbeats', 'INSERT,SELECT,UPDATE'),
   ('workspaces', 'SELECT,UPDATE(default_language),UPDATE(deletion_requested_at),UPDATE(name),'
                  'UPDATE(slug),UPDATE(timezone)');
@@ -141,6 +144,7 @@ INSERT INTO expected_broker VALUES
                      'UPDATE(profile_url),UPDATE(provider_app_id),UPDATE(provider_subject_id),'
                      'UPDATE(refresh_expires_at),UPDATE(status),UPDATE(status_changed_at),'
                      'UPDATE(status_reason)'),
+  ('user_totp_seeds', 'INSERT,SELECT'),
   ('webhook_deliveries', 'INSERT,SELECT'),
   ('webhook_endpoints', 'DELETE,INSERT,SELECT,UPDATE(consecutive_failures),UPDATE(failing_since),UPDATE(kek_version),'
                         'UPDATE(previous_secret_ciphertext),UPDATE(previous_secret_expires_at),'
@@ -156,9 +160,14 @@ SELECT pg_temp.must('TEN-04 broker grant on ' || coalesce(g.relname, e.relname) 
 SELECT pg_temp.must('TEN-04 broker table ' || e.relname || ' is held to one workspace', c.relrowsecurity
     AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation'))
   FROM expected_broker e JOIN pg_class c ON c.oid = e.relname::text::regclass
- WHERE e.relname NOT IN ('provider_apps', 'provider_app_keys', 'provider_app_incidents', 'instance_state');
+ WHERE e.relname NOT IN ('provider_apps', 'provider_app_keys', 'provider_app_incidents', 'instance_state',
+                         'user_totp_seeds');
 SELECT pg_temp.must('TEN-04 ' || relname || ' is held by policies', relrowsecurity)
-  FROM pg_class WHERE oid IN ('provider_apps'::regclass, 'provider_app_keys'::regclass);
+  FROM pg_class WHERE oid IN ('provider_apps'::regclass, 'provider_app_keys'::regclass, 'user_totp_seeds'::regclass);
+SELECT pg_temp.must('TEN-04 only the broker reads user_totp_seeds, not ' || rolname,
+  NOT has_any_column_privilege(rolname, 'user_totp_seeds', 'SELECT,INSERT,UPDATE,REFERENCES')
+  AND NOT has_table_privilege(rolname, 'user_totp_seeds', 'DELETE,TRUNCATE,TRIGGER'))
+  FROM pg_roles WHERE rolname IN ('kronaut_app', 'kronaut_operator');
 SELECT pg_temp.must('TEN-04 only the broker reads channel_connects, not ' || rolname,
   NOT has_any_column_privilege(rolname, 'channel_connects', 'SELECT,INSERT,UPDATE,REFERENCES')
   AND NOT has_table_privilege(rolname, 'channel_connects', 'DELETE,TRUNCATE,TRIGGER'))
@@ -194,7 +203,7 @@ SELECT pg_temp.must('TEN-04 policies that name the broker',
   (SELECT string_agg(polrelid::regclass || '.' || polname, ',' ORDER BY polrelid::regclass::text, polname)
      FROM pg_policy WHERE 'kronaut_broker'::regrole = ANY (polroles))
   = 'provider_app_keys.with_its_app,provider_apps.app_health,provider_apps.app_read,provider_apps.app_register,'
-    'provider_apps.workspace_app_register,provider_apps.workspace_app_update');
+    'provider_apps.workspace_app_register,provider_apps.workspace_app_update,user_totp_seeds.self_only');
 SELECT pg_temp.must('TEN-04 broker cannot use schema ' || nspname, false)
   FROM pg_namespace WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema'
    AND (has_schema_privilege('kronaut_broker', oid, 'CREATE')
@@ -383,7 +392,6 @@ INSERT INTO expected_definer VALUES
   ('oauth_client_put_document(text,text,text[],timestamp with time zone)', true, false),
   ('oauth_client_find(text)', true, false),
   ('oauth_client_consented(uuid)', true, false),
-  ('auth_login_lookup(text)', true, false),
   ('auth_login_lookup(text,text)', true, false),
   ('auth_lookup_passkey(bytea)', true, false),
   ('auth_create_user(text,text,text,text,text)', true, false),
@@ -762,11 +770,8 @@ SELECT pg_temp.must_fail('auth: sponsored grants refuse another user',
   $$SELECT * FROM auth_sponsored_grants('00000000-0000-7000-8000-000000000003')$$, 'KR006');
 SELECT pg_temp.must_fail('auth: sponsored grants refuse a null user',
   $$SELECT * FROM auth_sponsored_grants(NULL)$$, 'KR006');
-SELECT pg_temp.must('auth: login lookup', (SELECT user_id FROM auth_login_lookup('b@x')) = :U2);
-SELECT pg_temp.must('auth: an older server gets no password hash for a person with only a passkey',
-  (SELECT user_id = :U2 AND password_hash IS NULL AND NOT totp_enabled FROM auth_login_lookup('b@x')));
-SELECT pg_temp.must('auth: login lookup still gives the hash without a passkey',
-  (SELECT password_hash FROM auth_login_lookup('c@x')) = 'h3');
+SELECT pg_temp.must('auth: login lookup gives the hash without a passkey',
+  (SELECT password_hash FROM auth_login_lookup('c@x', 'x.example')) = 'h3');
 SELECT pg_temp.must('auth: a passkey for this host works',
   (SELECT second_factor = 'working' AND password_hash = 'h2' FROM auth_login_lookup('b@x', 'x.example')));
 SELECT pg_temp.must('auth: a passkey for another host leaves the person stuck',

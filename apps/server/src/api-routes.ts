@@ -1,4 +1,3 @@
-import type { Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
@@ -91,7 +90,6 @@ export interface ApiRouteDeps {
   readonly staging: Staging;
   readonly exportFiles: ExportFiles;
   readonly deletionLog: DeletionLog;
-  readonly keyring: Keyring;
   readonly providers: ProviderRegistry;
   readonly cronTasks: readonly CronTask[];
   readonly feedHttp?: HttpClient | undefined;
@@ -170,7 +168,6 @@ export function apiRoutes({
   staging,
   exportFiles,
   deletionLog,
-  keyring,
   providers,
   cronTasks,
   feedHttp,
@@ -182,7 +179,7 @@ export function apiRoutes({
   const posts = { providers, store };
   const routes = [
     ...systemRoutes(http),
-    ...accountRoutes({ ...http, keyring, mailer }),
+    ...accountRoutes({ ...http, broker, mailer }),
     ...mediaRoutes({ store, signer, clock: http.clock }),
     ...libraryRoutes({ store, signer }),
     ...clearingRoutes(),

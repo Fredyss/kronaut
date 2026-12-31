@@ -1,5 +1,4 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
@@ -54,7 +53,7 @@ beforeAll(async () => {
     readiness: async () => true,
     authenticate,
     guardSession,
-    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    broker: { call: async () => ({ kind: 'not_started' as const }) },
     mailer: null,
   };
   app = createHttpApp(httpDeps, [...authRoutes(httpDeps), ...signInRoutes(httpDeps)]);

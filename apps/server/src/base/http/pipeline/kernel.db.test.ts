@@ -1,7 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId } from '@kronaut/core';
-import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
@@ -121,7 +120,7 @@ beforeAll(async () => {
     readiness: async () => true,
     authenticate,
     guardSession,
-    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    broker: { call: async () => ({ kind: 'not_started' as const }) },
     mailer: null,
   };
   const insertBrand = (slug: string) =>
