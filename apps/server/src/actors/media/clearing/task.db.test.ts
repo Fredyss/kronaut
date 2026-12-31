@@ -369,9 +369,15 @@ describe('a media folder', () => {
 
   it('is looked at once, however many videos go', async () => {
     await due(3);
-    const open = vi.fn(store.open);
+    // Each look ends with the first file that is there. Other tests leave rows without one, which can come before it.
+    const found: string[] = [];
+    const open: MediaStore['open'] = async (key, range) => {
+      const file = await store.open(key, range);
+      if (file !== null) found.push(key);
+      return file;
+    };
     expect(await run({ store: { ...store, open } })).toEqual(tally({ cleared: 3 }));
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(found).toHaveLength(1);
   });
 
   it('isn’t looked at while no file is about to go', async () => {
