@@ -49,7 +49,7 @@ const PINTEREST_STEPS = [
 ];
 
 const YOUTUBE_STEPS = [
-  'In Google Cloud, create a project and enable the YouTube Data API v3.',
+  'In Google Cloud, create a project and enable the YouTube Data API v3 and the YouTube Analytics API.',
   'Under Google Auth platform, open Branding and select Get Started. Fill in the app information, choose External as the audience, add your contact information and select Create.',
   'Under Data Access, select "Add or Remove Scopes" and add each permission listed below.',
   'Under Clients, select Create Client, choose Web application, add the callback URL below as an authorized redirect URI and select Create.',

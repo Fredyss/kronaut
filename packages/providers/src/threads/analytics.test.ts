@@ -109,21 +109,29 @@ describe('threads analytics', () => {
     http.assertDone();
   });
 
-  it('fails a post on a 5xx or a deleted post, and followers on a 5xx', async () => {
+  it('fails a post on a 5xx, a passing error or a deleted post, and followers on a 5xx', async () => {
     const http = scriptedHttp([
       read(`${MEDIA}/insights`, METRICS, {}, 500),
+      read(`${MEDIA}/insights`, METRICS, { error: { code: 2 } }, 400),
       read(`${MEDIA}/insights`, METRICS, { error: { code: 100, error_subcode: 33 } }, 400),
       read(`${USER_ID}/threads_insights`, 'followers_count', {}, 500),
     ]);
     const { analytics, accountMetrics } = readers();
     const ctx = testBaseContext(http);
-    expect((await analytics(ctx, input(WITH_INSIGHTS))).failed?.[MEDIA]).toMatchObject({
-      kind: 'transient',
-    });
+    for (const _passing of ['5xx', 'code 2'])
+      expect((await analytics(ctx, input(WITH_INSIGHTS))).failed?.[MEDIA]).toMatchObject({
+        kind: 'transient',
+      });
     expect((await analytics(ctx, input(WITH_INSIGHTS))).failed?.[MEDIA]).toMatchObject({
       kind: 'permanent',
     });
     expect(await kindOf(accountMetrics(ctx, input(WITH_INSIGHTS)))).toBe('transient');
     http.assertDone();
+    const limited = scriptedHttp([
+      read(`${MEDIA}/insights`, METRICS, { error: { code: 341 } }, 400),
+    ]);
+    expect(await kindOf(analytics(testBaseContext(limited), input(WITH_INSIGHTS)))).toBe(
+      'rate_limited',
+    );
   });
 });
