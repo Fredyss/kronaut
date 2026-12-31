@@ -35,13 +35,13 @@ const refused = (path: string, code: string) => () =>
 function mount(factor: object, reply: () => Response = DONE): unknown[] {
   const changes: unknown[] = [];
   queryClient = new QueryClient();
-  queryClient.setQueryData(ME_KEY, { secondFactor: factor });
+  queryClient.setQueryData(ME_KEY, { user: { id: 'usr_1' }, secondFactor: factor });
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const request = input as Request;
       if (!request.url.endsWith('/password/change')) {
-        return Response.json({ options: {}, secondFactor: factor });
+        return Response.json({ options: {}, user: { id: 'usr_1' }, secondFactor: factor });
       }
       changes.push(await request.json());
       return reply();
@@ -133,7 +133,7 @@ describe('changing the password with a passkey (AUTH-07)', () => {
     mount(keyed('on'));
     fireEvent.click(button('Use password and code'));
     act(() => {
-      queryClient.setQueryData(ME_KEY, { secondFactor: keyed('off') });
+      queryClient.setQueryData(ME_KEY, { user: { id: 'usr_1' }, secondFactor: keyed('off') });
     });
     await screen.findByRole('button', { name: 'Save with a passkey' });
     expect(screen.queryByLabelText('Current password')).toBeNull();

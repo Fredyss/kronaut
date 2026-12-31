@@ -147,7 +147,13 @@ export function ProofForm({ children, onCancel, pending, ...rest }: ProofFormPro
   return (
     <div className="flex max-w-sm flex-col gap-4">
       {children}
-      <Part {...rest} pending={pending || isBusy} typed={ways.typed} actions={actions} />
+      <Part
+        key={ways.userId}
+        {...rest}
+        pending={pending || isBusy}
+        typed={ways.typed}
+        actions={actions}
+      />
     </div>
   );
 }

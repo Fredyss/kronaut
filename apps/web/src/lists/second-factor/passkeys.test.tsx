@@ -11,10 +11,12 @@ import {
   failure,
   KEY,
   MADE,
+  meIn,
   NONE,
   OLD,
   openPage,
   PHONE,
+  proveByHand,
   RIGHT,
   SIGNED,
   withPasskeyBrowser,
@@ -175,6 +177,19 @@ describe('adding a passkey beside another second factor (AUTH-07)', () => {
     await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
     expect(sent.map(({ path }) => path)).toEqual(['passkeys/options', 'passkeys']);
     expect(sent[0]?.body).toEqual({ password: 'secret', code: '123456' });
+  });
+
+  it.each(['app', 'passkey'])('offers no typed password to the next account: %s', async (add) => {
+    let id = 'usr_1';
+    const me = () => meIn('en', APP, id);
+    const { askAgain } = openPage(`/second-factor?add=${add}`, { factor: APP, me });
+    await proveByHand();
+    const typed = () => screen.getByLabelText<HTMLInputElement>('Password').value;
+    await act(askAgain);
+    expect(typed()).toBe('secret');
+    id = 'usr_2';
+    await act(askAgain);
+    await waitFor(() => expect(typed()).toBe(''));
   });
 
   it('starts again with a new challenge when the answer may have got lost', async () => {

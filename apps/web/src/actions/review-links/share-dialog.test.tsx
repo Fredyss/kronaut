@@ -73,6 +73,7 @@ function mount(respond?: Respond, policy: () => Response = () => policyAnswer(tr
     const request = raw as Request;
     const path = new URL(request.url).pathname;
     if (path.endsWith('/approval-policy')) return policy();
+    if (path === '/v1/me') return Response.json({ user: { id: 'usr_1' } });
     if (request.method === 'GET') return Response.json({ items: [] });
     const text = await request.clone().text();
     const entry = { path, body: text === '' ? null : JSON.parse(text) };
