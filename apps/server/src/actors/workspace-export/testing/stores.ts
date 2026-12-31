@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import type { MediaStore } from '@kronaut/media';
 
-const unused = () => Promise.reject(new Error('an export only opens files'));
+const unused = () => Promise.reject(new Error('an export only checks and opens files'));
 
 export function storeOf(open: MediaStore['open']): MediaStore {
   return {
@@ -9,6 +9,7 @@ export function storeOf(open: MediaStore['open']): MediaStore {
     put: unused,
     putUnchecked: unused,
     has: unused,
+    check: async () => ({ state: 'good' }),
     delete: unused,
     removeTemporaryBefore: unused,
   };

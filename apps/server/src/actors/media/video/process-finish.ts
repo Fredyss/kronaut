@@ -3,8 +3,8 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
+import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
 import { ORIGINAL_COLUMNS } from '../../../records/original-availability/original.ts';
-import { lockStorageKeys } from '../key-lock.ts';
 import {
   lastMarkedBy,
   type ReuploadRecorders,
@@ -97,6 +97,7 @@ async function keepDuplicate(
       ...after,
       deleted_at: null,
       original_purged_at: null,
+      damaged_at: null,
       updated_at: sql<Date>`now()`,
     })
     .where('workspace_id', '=', job.workspaceId)

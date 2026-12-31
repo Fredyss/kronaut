@@ -1,13 +1,12 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
-import type { MediaSigner } from '../access.ts';
 import { ALT_TEXT_MAX, findMediaAsset } from '../dto.ts';
 import { MediaError } from '../errors.ts';
 import { findLibraryAsset, LibraryAssetSchema } from '../preview.ts';
 import { internalId } from '../routes.ts';
 import { ASSET_PARAMS, ASSET_PATH, assetTarget, readable } from './asset-params.ts';
-import { downloadRoute } from './download.ts';
+import { type DownloadDeps, downloadRoute } from './download.ts';
 import {
   LIBRARY_DEFAULT_LIMIT,
   LIBRARY_MAX_LIMIT,
@@ -102,11 +101,8 @@ const mediaDeleteRoute = defineRoute({
   tags: ['media'],
 });
 
-export interface LibraryRouteDeps {
-  readonly signer: MediaSigner;
-}
-
-export function libraryRoutes({ signer }: LibraryRouteDeps): BoundRoute[] {
+export function libraryRoutes(deps: DownloadDeps): BoundRoute[] {
+  const { signer } = deps;
   return [
     bindRoute(mediaListRoute, async ({ params, query }, ctx) => {
       const workspaceId = internalId('workspace', params.workspaceId);
@@ -142,7 +138,7 @@ export function libraryRoutes({ signer }: LibraryRouteDeps): BoundRoute[] {
       });
       return { body: updated };
     }),
-    downloadRoute(signer),
+    downloadRoute(deps),
     bindRoute(mediaClearAiRoute, async ({ params }, ctx) => {
       const asset = assetTarget(params);
       ctx.authorize('media:write', { workspaceId: asset.workspaceId });

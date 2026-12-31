@@ -20,6 +20,7 @@ describe('status table', () => {
     ['destination_live', 409],
     ['media_in_use', 409],
     ['media_cleared', 409],
+    ['media_damaged', 409],
     ['tag_exists', 409],
     ['tag_limit', 409],
     ['saved_text_exists', 409],

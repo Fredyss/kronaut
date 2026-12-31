@@ -1,10 +1,20 @@
 import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { type BrandImageRequest, type MediaStore, readObject } from '@kronaut/media';
+import type { BrandImageRequest } from '@kronaut/media';
 import { HttpError } from '../../../base/http/errors.ts';
 import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
+import {
+  readStored,
+  type StoredBytes,
+  type StoredFilesDeps,
+} from '../../../records/original-availability/stored-files.ts';
 import type { Look } from '../../../steps/brands/style/dto.ts';
-import { savedLook, unsavedLook } from '../../../steps/brands/style/look.ts';
+import {
+  readLook,
+  type StoredLook,
+  savedLook,
+  unsavedLook,
+} from '../../../steps/brands/style/look.ts';
 import type { ImageContent } from './dto.ts';
 import { refused } from './problems.ts';
 
@@ -14,11 +24,17 @@ export interface Asked {
   readonly look?: Look | undefined;
 }
 
+interface Photo extends StoredBytes {
+  readonly id: string;
+}
+
 export interface Gathered {
+  readonly workspaceId: string;
   readonly brand: { readonly id: string; readonly slug: string };
   readonly styleVersion: number;
-  readonly photoId: string | null;
-  readonly request: BrandImageRequest;
+  readonly photo: Photo | null;
+  readonly look: StoredLook;
+  readonly drawing: Omit<BrandImageRequest, 'look' | 'photo'>;
 }
 
 async function activeBrand(trx: TenantDb, workspaceId: string, brandId: string) {
@@ -41,11 +57,10 @@ async function activeBrand(trx: TenantDb, workspaceId: string, brandId: string) 
 
 async function usableLook(
   trx: TenantDb,
-  store: MediaStore,
   ref: { readonly workspaceId: string; readonly brandId: string },
   layout: string,
 ) {
-  const saved = await savedLook(trx, store, ref);
+  const saved = await savedLook(trx, ref);
   if (saved === null) throw refused({ path: 'body.brandId', code: 'style_missing' });
   if (!saved.layouts.includes(layout)) {
     throw refused({ path: 'body.layout', code: 'layout_not_used' });
@@ -53,15 +68,14 @@ async function usableLook(
   return saved;
 }
 
-async function photoOf(trx: TenantDb, workspaceId: string, photoId: string | undefined) {
-  if (photoId === undefined) return null;
+async function photoOf(trx: TenantDb, workspaceId: string, photoId: string): Promise<Photo> {
   const id = decodePublicId('media', photoId);
   const row =
     id === null
       ? undefined
       : await trx
           .selectFrom('media_assets')
-          .select(['id', 'storage_key', ...ORIGINAL_COLUMNS])
+          .select(['id', 'storage_key', 'sha256', 'bytes', ...ORIGINAL_COLUMNS])
           .where('workspace_id', '=', workspaceId)
           .where('id', '=', id)
           .where('kind', '=', 'image')
@@ -71,12 +85,14 @@ async function photoOf(trx: TenantDb, workspaceId: string, photoId: string | und
   if (row === undefined || originalOf(row) !== 'stored') {
     throw refused({ path: 'body.photoId', code: 'photo_unknown' });
   }
-  return row;
+  const { sha256, bytes } = row;
+  if (sha256 === null || bytes === null)
+    throw new Error(`photo ${row.id} is stored without a hash`);
+  return { id: row.id, storage_key: row.storage_key, sha256, bytes };
 }
 
 export async function gather(
   trx: TenantDb,
-  store: MediaStore,
   { workspaceId, content, look }: Asked,
 ): Promise<Gathered> {
   const { brandId, photoId, layout, format, background, texts } = content;
@@ -84,20 +100,27 @@ export async function gather(
   const ref = { workspaceId, brandId: brand.id };
   const source =
     look === undefined
-      ? await usableLook(trx, store, ref, layout)
-      : { version: 0, look: await unsavedLook(trx, store, ref, look) };
-  const photo = await photoOf(trx, workspaceId, photoId);
+      ? await usableLook(trx, ref, layout)
+      : { version: 0, look: await unsavedLook(trx, ref, look) };
   return {
+    workspaceId,
     brand,
     styleVersion: source.version,
-    photoId: photo?.id ?? null,
-    request: {
-      layout,
-      format,
-      background,
-      texts,
-      look: source.look,
-      photo: photo === null ? null : await readObject(store, photo.storage_key),
-    },
+    photo: photoId === undefined ? null : await photoOf(trx, workspaceId, photoId),
+    look: source.look,
+    drawing: { layout, format, background, texts },
   };
+}
+
+// The files of what was gathered, once its transaction has ended.
+export async function requestOf(
+  files: StoredFilesDeps,
+  { workspaceId, drawing, look, photo }: Gathered,
+): Promise<BrandImageRequest> {
+  const bytes =
+    photo === null ? null : await readStored(files, { workspaceId, kind: 'original' }, photo);
+  if (photo !== null && bytes === null) {
+    throw refused({ path: 'body.photoId', code: 'photo_damaged' });
+  }
+  return { ...drawing, look: await readLook(files, workspaceId, look), photo: bytes };
 }

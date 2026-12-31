@@ -1,5 +1,6 @@
-import { randomBytes } from 'node:crypto';
-import { encodePublicId } from '@kronaut/core';
+import { createHash, randomBytes } from 'node:crypto';
+import { buffer } from 'node:stream/consumers';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { storageKey } from '@kronaut/media';
@@ -82,6 +83,23 @@ function get(video: { readonly id: string }, path: string, auth?: MediaGrant['au
   return fx.call(a, 'GET', `media/${video.id}${path}`, options);
 }
 
+async function damage({ id }: { readonly id: string }): Promise<{ key: string; file: Buffer }> {
+  const { storage_key: key } = await tenant((trx) =>
+    trx
+      .updateTable('media_assets')
+      .set({ damaged_at: sql<Date>`now()` })
+      .where('id', '=', decodePublicId('media', id))
+      .returning('storage_key')
+      .executeTakeFirstOrThrow(),
+  );
+  const opened = await fx.store.open(key);
+  if (opened === null) throw new Error('no file');
+  const file = await buffer(opened.stream);
+  await fx.store.delete(key);
+  await fx.store.putUnchecked(key, Buffer.from('other bytes'));
+  return { key, file };
+}
+
 describe('a cleared video', () => {
   it('stays in the library with its thumbnail and says that its file is gone', async () => {
     const video = await insertVideo();
@@ -137,6 +155,24 @@ describe('downloading a stored file', () => {
     const { url } = mediaDownloadRoute.response.parse(await response.json());
     expect(new URL(url).searchParams.get('name')).toBe('Leto.mp4');
     expect(url).toContain(video.key);
+  });
+
+  it('is refused while the file is damaged, and works again once it is good', async () => {
+    const image = await fx.ingest(a, pngFixture({ width: 11, height: 5 }));
+    const { key, file } = await damage(image);
+    await expectError(await get(image, '/download'), 409, 'media_damaged');
+    const { items } = mediaListRoute.response.parse(
+      await (await fx.call(a, 'GET', 'media')).json(),
+    );
+    const listed = items.find((item) => item.id === image.id);
+    expect(listed).toMatchObject({ original: 'damaged', previewUrl: null });
+
+    await fx.store.put(key, file, createHash('sha256').update(file).digest());
+    const response = await get(image, '/download');
+    expect(mediaDownloadRoute.response.parse(await response.json()).url).toContain(key);
+    const read = mediaGetRoute.response.parse(await (await get(image, '')).json());
+    expect(read.original).toBe('stored');
+    expect(read.previewUrl).toContain(key);
   });
 
   it('is refused until the upload is converted', async () => {

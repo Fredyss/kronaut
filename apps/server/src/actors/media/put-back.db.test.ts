@@ -61,7 +61,7 @@ function rowsOf(asset: { id: string }) {
   );
 }
 
-function mark(asset: { id: string }, column: 'deleted_at' | 'original_purged_at') {
+function mark(asset: { id: string }, column: 'deleted_at' | 'original_purged_at' | 'damaged_at') {
   return fx.db.withTenant(a.workspaceId, asUser(a), (trx) =>
     sql`update media_assets set ${sql.ref(column)} = now() where id = ${uuidOf(asset)}`.execute(
       trx,
@@ -132,6 +132,19 @@ describe('uploading the stored file of an image', () => {
     expect((await stored(first)).bytes).toEqual(bytes);
   });
 
+  it('puts the file of a marked one back and takes the mark away', async () => {
+    const first = await upload(jpegFixture({ width: 47, height: 24 }));
+    const { key, bytes } = await stored(first);
+    await mark(first, 'damaged_at');
+    await fx.store.delete(key);
+
+    const again = await upload(bytes);
+    expect(again).toMatchObject({ id: first.id, original: 'stored' });
+    expect((await stored(first)).bytes).toEqual(bytes);
+    expect(await rowsOf(first)).toMatchObject([{ damaged_at: null }]);
+    expect(await actions(first)).toEqual([]);
+  });
+
   it('works for an import by link too', async () => {
     const first = await upload(jpegFixture({ width: 44, height: 24 }));
     const { key, bytes } = await stored(first);
@@ -161,6 +174,14 @@ describe('uploading another file', () => {
     const other = await upload(pngFixture({ width: 46, height: 24 }));
     expect(other.id).not.toBe(first.id);
     expect((await rowsOf(first))[0]?.original_purged_at).not.toBeNull();
+  });
+
+  it('leaves a marked image marked and adds a new one', async () => {
+    const first = await upload(pngFixture({ width: 48, height: 24 }));
+    await mark(first, 'damaged_at');
+    const other = await upload(pngFixture({ width: 49, height: 24 }));
+    expect(other.id).not.toBe(first.id);
+    expect((await rowsOf(first))[0]?.damaged_at).not.toBeNull();
   });
 
   it("doesn't take the stored file of another workspace for its own", async () => {

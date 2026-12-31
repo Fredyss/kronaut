@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { buffer } from 'node:stream/consumers';
+import { decodePublicId } from '@kronaut/core';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
@@ -359,6 +361,76 @@ describe('the media library', () => {
     const { items } = (await listed.json()) as { items: { id: string; brandImage: boolean }[] };
     const flags = new Map(items.map((item) => [item.id, item.brandImage]));
     expect([flags.get(plain.id), flags.get(made.id)]).toEqual([false, true]);
+  });
+});
+
+type Damage = (file: Buffer) => Buffer | null;
+
+describe('a damaged file', () => {
+  type Table = 'media_assets' | 'brand_logos';
+  const rowOf = (table: Table, id: string) =>
+    owner.withActor({ kind: 'cli' }, async (trx) => {
+      const { rows } = await sql<{ storage_key: string; damaged_at: Date | null }>`
+        select storage_key, damaged_at from ${sql.table(table)} where id = ${id}`.execute(trx);
+      return rows[0];
+    });
+  const keyOf = async (table: Table, id: string) => (await rowOf(table, id))?.storage_key ?? '';
+
+  async function whileDamaged<T>(key: string, damage: Damage, ask: () => Promise<T>) {
+    const opened = await media.store.open(key);
+    if (opened === null) throw new Error('no file');
+    const file = await buffer(opened.stream);
+    await media.store.delete(key);
+    const bytes = damage(file);
+    if (bytes !== null) await media.store.putUnchecked(key, bytes);
+    try {
+      return await ask();
+    } finally {
+      await media.store.delete(key);
+      await media.store.putUnchecked(key, file);
+    }
+  }
+
+  const DAMAGES: readonly (readonly [string, Damage])[] = [
+    ['one byte is another', (file) => Buffer.concat([file.subarray(0, -1), Buffer.from([1])])],
+    ['the file is missing', () => null],
+  ];
+
+  it.each(DAMAGES)(
+    'is marked, and never gets into an image as its photo when %s',
+    async (_, damage) => {
+      const { id } = await photo();
+      const key = await keyOf('media_assets', uuidOf({ id }));
+      const texts = { headline: 'Snow' };
+      const answer = await whileDamaged(key, damage, () =>
+        refused({ layout: 'photo', photoId: id, texts }),
+      );
+      expect(answer).toMatchObject({
+        status: 422,
+        detail: { path: 'body.photoId', code: 'photo_damaged' },
+      });
+      expect((await rowOf('media_assets', uuidOf({ id })))?.damaged_at).toBeInstanceOf(Date);
+    },
+  );
+
+  it.each(DAMAGES)('is marked, and never gets in as the logo when %s', async (_, damage) => {
+    const logo = decodePublicId('brandLogo', logoId) ?? '';
+    const key = await keyOf('brand_logos', logo);
+    const { colours, headingFont, textFont, logos } = styleBody(logoId);
+    const look = { colours, headingFont, textFont, logos };
+    const details = await whileDamaged(key, damage, async () => {
+      const preview = await send('POST', 'brand-images/preview', { brandId, ...HEADLINE, look });
+      const { error } = (await preview.json()) as { error: { details: object[] } };
+      return [(await refused({})).detail, ...error.details];
+    });
+    expect(details).toEqual([
+      { path: 'body.brandId', code: 'logo_damaged' },
+      { path: 'body.look.logos', code: 'logo_damaged' },
+    ]);
+    expect((await rowOf('brand_logos', logo))?.damaged_at).toBeInstanceOf(Date);
+    await owner.withActor({ kind: 'cli' }, (trx) =>
+      sql`update brand_logos set damaged_at = null`.execute(trx),
+    );
   });
 });
 

@@ -17,7 +17,7 @@ export const ReviewMediaSchema = z.object({
   playUrl: z
     .url()
     .nullable()
-    .describe('A video file the page can play, while its original is kept; null for an image.'),
+    .describe('A video file the page can play, while its original is there; null for an image.'),
 });
 
 export type ReviewMedia = z.input<typeof ReviewMediaSchema>;

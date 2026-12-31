@@ -1,10 +1,14 @@
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { fileExtension } from '@kronaut/media';
+import { fileExtension, type MediaStore } from '@kronaut/media';
 import * as z from 'zod';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
+import {
+  damagedAmong,
+  markedOriginals,
+} from '../../../records/original-availability/stored-files.ts';
 import type { MediaSigner } from '../access.ts';
 import { MediaError } from '../errors.ts';
 import type { AssetTarget } from '../media-audit.ts';
@@ -24,7 +28,7 @@ export const mediaDownloadRoute = defineRoute({
   response: z.object({ url: z.url() }),
   summary: 'Get a download link for a media asset',
   description:
-    'A signed link to the stored file, valid for an hour, that a browser saves under its original name. The file is the converted one that Kronaut publishes; uploading it again gives the same media asset. Refused with 409 `media_cleared` when the file was deleted after publishing, and with 409 `conflict` until the upload is converted.',
+    'A signed link to the stored file, valid for an hour, that a browser saves under its original name. The file is the converted one that Kronaut publishes; uploading it again gives the same media asset. Refused with 409 `media_cleared` when the file was deleted after publishing, with 409 `media_damaged` while it is missing or damaged, and with 409 `conflict` until the upload is converted.',
   tags: ['media'],
 });
 
@@ -42,11 +46,12 @@ export function downloadName(
   return `${name === '' ? mediaId : name}${fileExtension(mime)}`;
 }
 
-async function downloadUrl(
-  trx: TenantDb,
-  signer: MediaSigner,
-  { workspaceId, mediaId }: AssetTarget,
-): Promise<string> {
+export interface DownloadDeps {
+  readonly store: MediaStore;
+  readonly signer: MediaSigner;
+}
+
+async function storedAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {
   const row = await trx
     .selectFrom('media_assets')
     .select(['storage_key', 'original_name', 'mime', ...ORIGINAL_COLUMNS])
@@ -60,14 +65,20 @@ async function downloadUrl(
   if (original !== 'stored') {
     throw new MediaError('media_cleared', 'the file was deleted after publishing');
   }
-  const name = downloadName(row.original_name, row.mime, encodePublicId('media', mediaId));
-  return signer.signDownload(row.storage_key, DOWNLOAD_TTL_SECONDS, name);
+  return { ...row, marked: await markedOriginals(trx, { workspaceId, mediaIds: [mediaId] }) };
 }
 
-export function downloadRoute(signer: MediaSigner): BoundRoute {
+export function downloadRoute({ store, signer }: DownloadDeps): BoundRoute {
   return bindRoute(mediaDownloadRoute, async ({ params }, ctx) => {
     const asset = assetTarget(params);
     readable(ctx, asset.workspaceId);
-    return { body: { url: await ctx.tenant((trx) => downloadUrl(trx, signer, asset)) } };
+    const { workspaceId, mediaId } = asset;
+    const row = await ctx.tenant((trx) => storedAsset(trx, asset));
+    const { marked } = row;
+    if ((await damagedAmong(ctx, store, { workspaceId, marked })).size > 0) {
+      throw new MediaError('media_damaged', 'the stored file is missing or damaged');
+    }
+    const name = downloadName(row.original_name, row.mime, encodePublicId('media', mediaId));
+    return { body: { url: signer.signDownload(row.storage_key, DOWNLOAD_TTL_SECONDS, name) } };
   });
 }

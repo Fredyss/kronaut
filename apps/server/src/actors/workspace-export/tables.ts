@@ -81,7 +81,7 @@ const ORGANIZATION: readonly ExportedTable[] = [
      created_at updated_at`,
   ),
   exported('brand_logos', 'workspace_id id brand_id sha256 bytes width height created_at', {
-    left: { 'internal state': 'storage_key' },
+    left: { 'internal state': 'storage_key damaged_at' },
   }),
   exported(
     'brand_styles',
@@ -214,7 +214,7 @@ const POSTS: readonly ExportedTable[] = [
      original_name alt_text ai_generated in_library uploaded_by_user_id uploaded_by_grant_id
      original_purged_at deleted_at created_at updated_at rejected_reason duplicate_of_id
      frame_rate_milli ai_locked`,
-    { left: { 'internal state': 'storage_key upload_expires_at' } },
+    { left: { 'internal state': 'storage_key upload_expires_at damaged_at' } },
   ),
   exported(
     'comments',

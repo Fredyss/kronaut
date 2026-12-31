@@ -4,15 +4,17 @@ import { sql } from 'kysely';
 import { brandInScope } from '../../../access/post-access/reads.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
+import type { StoredBytes } from '../../../records/original-availability/stored-files.ts';
 import { auditBrand, type BrandRef } from '../store.ts';
 import { lockActiveBrand } from './brand-lock.ts';
 import type { StyleInput, Tone } from './dto.ts';
 
 type LogoIds = StyleInput['logos'];
 
-export interface LogoRow {
+const LOGO_COLUMNS = ['id', 'storage_key', 'sha256', 'bytes', 'width', 'height'] as const;
+
+export interface LogoRow extends StoredBytes {
   readonly id: string;
-  readonly storage_key: string;
   readonly width: number;
   readonly height: number;
 }
@@ -83,7 +85,7 @@ async function logosById(trx: TenantDb, workspaceId: string, ids: readonly (stri
   if (wanted.length === 0) return new Map<string, LogoRow>();
   const rows = await trx
     .selectFrom('brand_logos')
-    .select(['id', 'storage_key', 'width', 'height'])
+    .select(LOGO_COLUMNS)
     .where('workspace_id', '=', workspaceId)
     .where('id', 'in', wanted)
     .execute();
@@ -107,7 +109,7 @@ async function ownLogo(
       ? undefined
       : await trx
           .selectFrom('brand_logos')
-          .select(['id', 'storage_key', 'width', 'height'])
+          .select(LOGO_COLUMNS)
           .where('workspace_id', '=', workspaceId)
           .where('brand_id', '=', brandId)
           .where('id', '=', id)

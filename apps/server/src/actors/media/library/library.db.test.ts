@@ -11,9 +11,9 @@ import { expectError } from '../../../base/http/testing.ts';
 import { eraseDeletedPosts } from '../../../flow/posts/draft/erase-deleted.ts';
 import type { ResolvedItem } from '../../../flow/posts/draft/items.ts';
 import { insertVariant } from '../../../flow/posts/draft/variants.ts';
+import { removeIfUnreferenced } from '../../../records/original-availability/key-lock.ts';
 import { collectMedia } from '../gc.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
-import { removeIfUnreferenced } from '../key-lock.ts';
 import { workerRecorder } from '../media-audit.ts';
 import { createStaging } from '../staging.ts';
 import {

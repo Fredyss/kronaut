@@ -1,6 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
-import { originalOf } from '../../records/original-availability/original.ts';
+import { shownOriginal } from '../../records/original-availability/original.ts';
 import type { MediaSigner } from './access.ts';
 import {
   MEDIA_ASSET_COLUMNS,
@@ -25,7 +25,7 @@ export const PlayableAssetSchema = LibraryAssetSchema.extend({
   playUrl: z
     .url()
     .nullable()
-    .describe('A video file the page can play, while its original is kept; null for an image.'),
+    .describe('A video file the page can play, while its original is there; null for an image.'),
 });
 
 type PlayableAssetDto = z.output<typeof PlayableAssetSchema>;
@@ -51,7 +51,7 @@ async function posterKeys(trx: TenantDb, workspaceId: string, rows: readonly Pre
 }
 
 function originalKey(row: PreviewRow): string | null {
-  return originalOf(row) === 'stored' ? row.storage_key : null;
+  return shownOriginal(row) === 'stored' ? row.storage_key : null;
 }
 
 export async function withPreviews(

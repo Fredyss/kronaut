@@ -1,5 +1,5 @@
 import type { Keyring } from '@kronaut/credentials';
-import type { TenantDb } from '@kronaut/db';
+import type { Database, TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
 import type { MediaStore } from '@kronaut/media';
@@ -148,8 +148,8 @@ function accountRoutes(deps: AuthDeps) {
   ];
 }
 
-function allBrandRoutes(store: MediaStore, signer: MediaSigner) {
-  return [...brandRoutes(), ...styleRoutes({ store, signer }), ...brandImageRoutes({ store })];
+function allBrandRoutes(db: Database, store: MediaStore, signer: MediaSigner) {
+  return [...brandRoutes(), ...styleRoutes({ store, signer }), ...brandImageRoutes({ db, store })];
 }
 
 async function onRevoked(
@@ -178,23 +178,24 @@ export function apiRoutes({
   broker,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
+  const posts = { providers, store };
   const routes = [
     ...systemRoutes(http),
     ...accountRoutes({ ...http, keyring, mailer }),
     ...mediaRoutes({ store, signer, clock: http.clock }),
-    ...libraryRoutes({ signer }),
+    ...libraryRoutes({ store, signer }),
     ...uploadRoutes({ staging }),
     ...importRoutes(),
-    ...postRoutes({ providers, previews: assetPreviews(signer) }),
-    ...postImportRoutes({ providers }),
-    ...destinationRoutes({ providers }),
+    ...postRoutes({ ...posts, previews: assetPreviews(signer) }),
+    ...postImportRoutes(posts),
+    ...destinationRoutes(posts),
     ...approvalRoutes({ providers }),
     ...policyRoutes(),
     ...queueRoutes(),
     ...seriesRoutes(),
-    ...evergreenRoutes(),
+    ...evergreenRoutes(posts),
     ...tagRoutes(),
-    ...allBrandRoutes(store, signer),
+    ...allBrandRoutes(http.db, store, signer),
     ...groupRoutes({ providers }),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),

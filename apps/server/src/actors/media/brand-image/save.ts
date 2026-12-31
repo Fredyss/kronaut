@@ -62,8 +62,9 @@ export async function saveImage(
   { workspaceId, store, gathered, basedOn }: SaveInput,
   image: BrandImage,
 ): Promise<MediaAssetDto> {
-  const { brand, request, photoId, styleVersion } = gathered;
-  const { layout, format } = request;
+  const { brand, drawing, photo, styleVersion } = gathered;
+  const { layout, format } = drawing;
+  const photoId = photo?.id ?? null;
   const words = await wordsOf(trx, workspaceId, basedOn);
   const label = await labelOf(trx, workspaceId, photoId);
   const prepared = drawnImage(image.bytes, `${brand.slug}-${layout}-${format}.jpg`);

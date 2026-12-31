@@ -44,7 +44,9 @@ async function tenantTables(trx: TenantDb): Promise<readonly Table[]> {
 const HEX_64 = () => randomBytes(32).toString('hex');
 const DOMAINS: Readonly<Record<string, unknown>> = { iana_tz: 'Europe/Prague', bcp47: 'cs' };
 
-const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+type Values = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+
+const CHOSEN: Values = {
   account_daily_metrics: { metric: 'followers' },
   access_grants: {
     oauth_client_id: null,
@@ -175,14 +177,18 @@ function valueFor(mark: string, column: Column): unknown {
 export interface Target {
   readonly label: string;
   readonly workspaceId: string;
+  readonly given?: Values;
 }
 
 export type Filled = ReadonlyMap<string, Readonly<Record<string, unknown>>>;
 
-function rowFor({ name, columns }: Table, { label, workspaceId }: Target): Record<string, unknown> {
+function rowFor(
+  { name, columns }: Table,
+  { label, workspaceId, given }: Target,
+): Record<string, unknown> {
   const values = columns.map((column): [string, unknown] => {
     if (column.name === 'workspace_id') return [column.name, workspaceId];
-    const chosen = CHOSEN[name]?.[column.name];
+    const chosen = given?.[name]?.[column.name] ?? CHOSEN[name]?.[column.name];
     if (typeof chosen === 'function') return [column.name, chosen()];
     if (chosen !== undefined) return [column.name, chosen];
     return [column.name, valueFor(markOf(label, name, column.name), column)];
