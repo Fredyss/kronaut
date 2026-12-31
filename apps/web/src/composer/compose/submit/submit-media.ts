@@ -6,6 +6,7 @@ import type { ComposeImage, ComposeInput } from './compose-input.ts';
 import {
   type FailedImage,
   MarkedImageError,
+  RepeatedImageError,
   SubmitError,
   type SubmitTarget,
 } from './submit-error.ts';
@@ -64,6 +65,23 @@ async function upload(
   return entry.uploaded.id;
 }
 
+type MediaIds = ReadonlyMap<string, string>;
+
+function refuseRepeated(
+  lists: readonly (readonly ComposeImage[])[],
+  ids: MediaIds,
+  targets: readonly SubmitTarget[],
+): void {
+  for (const [content, images] of lists.entries()) {
+    const media = images.map((image) => ids.get(image.id));
+    const index = media.findIndex((id, at) => media.indexOf(id) < at);
+    if (index === -1) continue;
+    const cause = new RepeatedImageError(media.indexOf(media[index]));
+    const variant = content === 0 ? null : content - 1;
+    throw new SubmitError('upload', cause, targets, { index, variant });
+  }
+}
+
 export async function uploadMedia(
   target: MediaTarget,
   input: ComposeInput,
@@ -79,5 +97,6 @@ export async function uploadMedia(
       file === null ? image.id : await upload(run, { ...image, file }, { index, variant }, targets);
     ids.set(image.id, id);
   }
+  refuseRepeated(lists, ids, targets);
   return ids;
 }

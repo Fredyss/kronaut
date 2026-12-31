@@ -83,6 +83,7 @@
   "compose_error_empty": "Write some text, or add an image or a video.",
   "compose_error_upload": "Image {position} couldn't be uploaded.",
   "compose_error_ai_marked": "Image {position} is already marked as AI-generated in this workspace, and the mark can't be removed yet. Tick “Image {position} is AI-generated” to post it, or use a different image.",
+  "compose_error_image_twice": "Image {position} is the same file as image {first}. Remove one of them or add another file.",
   "compose_error_fix": "The post can't go out yet. Fix the following and try again:",
   "compose_keep_draft": "Keep as draft",
   "compose_video_existing": "Video already in this post",

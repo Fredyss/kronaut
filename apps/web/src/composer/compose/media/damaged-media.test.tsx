@@ -27,6 +27,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const MANY = Array.from({ length: 9 }, (_, index) => `media_01jbcdefghjkmnpqrstvwxyz${index + 10}`);
 const GOOD = 'media_01jbcdefghjkmnpqrstvwxyz01';
 const OLD = 'media_01jbcdefghjkmnpqrstvwxyz02';
 const NEW = 'media_01jbcdefghjkmnpqrstvwxyz03';
@@ -47,6 +48,7 @@ const STORED: Readonly<Record<string, object>> = {
   [GOOD]: { ...IMAGE, id: GOOD, previewUrl: THUMB },
   [OLD]: { ...IMAGE, id: OLD, previewUrl: null, original: 'damaged' },
 };
+const NINE_MORE = Object.fromEntries(MANY.map((id) => [id, { ...IMAGE, id, previewUrl: THUMB }]));
 const DAMAGED_VIDEO = {
   ...IMAGE,
   ...{ id: OLD, kind: 'video', mime: 'video/mp4', width: 1080, height: 1920 },
@@ -64,7 +66,8 @@ function item(text: string, mediaIds: readonly string[]) {
 }
 
 function draft(mediaIds: readonly string[], publishType: 'post' | 'video') {
-  const channels = publishType === 'post' ? CHANNELS.slice(0, 2) : CHANNELS.slice(2);
+  const few = publishType === 'post' && mediaIds.length <= 4;
+  const channels = few ? CHANNELS.slice(0, 2) : CHANNELS.slice(2);
   return {
     ...post('draft', 'draft'),
     id: POST_ID,
@@ -163,6 +166,22 @@ describe('an image whose stored file is damaged', () => {
     expect(mutations().filter((call) => call.path === MEDIA)).toHaveLength(1);
   });
 
+  it('says that the file takes its place and keeps the focus there, also in a full post', async () => {
+    await openImage({ opened: draft([OLD, ...MANY], 'post'), stored: { ...STORED, ...NINE_MORE } });
+    expect(document.querySelector('input[type=file]')).toHaveProperty('disabled', true);
+    addAgain(jpeg('cat.jpg'));
+    expect(screen.getByText(REPLACED).getAttribute('role')).toBe('status');
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Add the image again' }),
+    );
+  });
+
+  it('gives the focus to the file picker when it is removed from a full post', async () => {
+    await openImage({ opened: draft([OLD, ...MANY], 'post'), stored: { ...STORED, ...NINE_MORE } });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(document.activeElement).toBe(document.querySelector('input[type=file]'));
+  });
+
   it('leaves no version of the post behind when it is added again', async () => {
     await openImage();
     addAgain(jpeg('cat.jpg'));
@@ -191,11 +210,27 @@ describe('an image whose stored file is damaged', () => {
 
   it('hands its AI label to the file that takes its place', async () => {
     const marked = { ...STORED[OLD], aiGenerated: true };
-    const { mutations } = await openImage({ stored: { ...STORED, [OLD]: marked } });
+    const stored = { ...STORED, [OLD]: marked };
+    const { mutations } = await openImage({ stored, uploaded: { ...IMAGE, id: NEW } });
     addAgain(jpeg('cat.jpg'));
     await saved(mutations);
     expect(mutations().find((call) => call.path === MEDIA)?.body).toMatchObject({
       aiGenerated: true,
+    });
+  });
+
+  it('stops the save when the file that is added is already another image of the post', async () => {
+    const uploaded = { ...IMAGE, id: GOOD };
+    const { mutations } = await openImage({ uploaded });
+    addAgain(jpeg('good.jpg'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    const said = await screen.findByText(/^Image 2 is the same file as image 1\./);
+    expect(said.parentElement?.textContent).toBe(said.textContent);
+    expect(mutations().map((call) => call.path)).toEqual([MEDIA]);
+    uploaded.id = NEW;
+    addAgain(jpeg('cat.jpg'));
+    expect(await saved(mutations)).toMatchObject({
+      items: [{ media: [{ mediaId: NEW }, { mediaId: GOOD }] }],
     });
   });
 
@@ -236,5 +271,52 @@ describe('a video whose stored file is damaged', () => {
     await waitFor(() => expect(screen.queryByText(VIDEO_NOTE)).toBeNull());
     expect(mutations().map((call) => call.path)).toContain(`${MEDIA}/uploads`);
     expect(screen.queryByText(BEHIND)).toBeNull();
+    expect(document.activeElement).toBe(document.querySelector('input[type=file]'));
+  });
+});
+
+describe('the notes in the open form after the server refused the post', () => {
+  const NOTE = /File damaged or missing/;
+  const tile = (position: number) =>
+    screen.getByRole('button', { name: new RegExp(`^Details of image ${position}`) });
+  const refuse = async () => {
+    fireEvent.click(screen.getByRole('radio', { name: 'Publish now' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish now' }));
+    await screen.findByRole('alert');
+  };
+
+  it('follow the files of the images, and what was typed stays', async () => {
+    const files: Record<string, object> = { ...STORED };
+    await openImage({ stored: files });
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'New text' } });
+    fireEvent.change(screen.getByLabelText('Alt text for image 1'), { target: { value: 'Mine' } });
+    files[OLD] = { ...IMAGE, id: OLD, previewUrl: THUMB };
+    files[GOOD] = { ...IMAGE, id: GOOD, previewUrl: null, original: 'damaged' };
+    await refuse();
+    await waitFor(() => expect(tile(2).textContent).toMatch(NOTE));
+    expect(tile(1).textContent).not.toMatch(NOTE);
+    expect(tile(1).querySelector('img')?.src).toBe(THUMB);
+    expect(screen.getByText(IMAGE_NOTE)).toBeDefined();
+    expect(screen.getByLabelText('Text')).toMatchObject({ value: 'New text' });
+    fireEvent.click(tile(1));
+    expect(screen.getByLabelText('Alt text for image 1')).toMatchObject({ value: 'Mine' });
+    expect(screen.queryByRole('button', { name: 'Add the image again' })).toBeNull();
+  });
+
+  it.each([
+    ['comes for one that is damaged now', 'stored', 'damaged'],
+    ['goes from one that is good again', 'damaged', 'stored'],
+  ])('%s, also at a video', async (_, before, after) => {
+    const files = { [OLD]: { ...DAMAGED_VIDEO, original: before } };
+    mount(server({ opened: VIDEO, stored: files }), `/compose?post=${POST_ID}`);
+    const alt = await screen.findByLabelText('Alt text for the video', {}, COLD);
+    fireEvent.change(alt, { target: { value: 'Mine' } });
+    expect(screen.queryAllByText(VIDEO_NOTE)).toHaveLength(before === 'damaged' ? 1 : 0);
+    files[OLD] = { ...DAMAGED_VIDEO, original: after };
+    await refuse();
+    await waitFor(() =>
+      expect(screen.queryAllByText(VIDEO_NOTE)).toHaveLength(after === 'damaged' ? 1 : 0),
+    );
+    expect(alt).toMatchObject({ value: 'Mine' });
   });
 });

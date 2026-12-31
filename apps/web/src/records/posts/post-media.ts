@@ -24,8 +24,7 @@ async function assetOf(client: Client, workspaceId: string, mediaId: string) {
 const damaged = ({ original }: MediaAsset) => original === 'damaged';
 
 // A note about a damaged file isn't kept: the server takes it away once it has read the file again and found it good.
-export function postMediaQuery(client: Client, workspaceId: string, post: WithMedia) {
-  const ids = mediaIds(post);
+export function mediaQuery(client: Client, workspaceId: string, ids: readonly string[]) {
   return queryOptions({
     queryKey: ['media', workspaceId, 'previews', ...ids],
     queryFn: async () => {
@@ -34,6 +33,10 @@ export function postMediaQuery(client: Client, workspaceId: string, post: WithMe
     },
     staleTime: ({ state }) => (state.data?.some(damaged) === true ? 0 : 30 * 60_000),
   });
+}
+
+export function postMediaQuery(client: Client, workspaceId: string, post: WithMedia) {
+  return mediaQuery(client, workspaceId, mediaIds(post));
 }
 
 export function refreshPostMedia(queryClient: QueryClient) {

@@ -20,16 +20,22 @@ interface ImageDetailsProps {
   readonly onReplace: (file: File) => void;
 }
 
-type AgainProps = Pick<ImageDetailsProps, 'image' | 'disabled' | 'onReplace'>;
+export function againId(detailsId: string): string {
+  return `${detailsId}-again`;
+}
 
-function Again({ image, disabled, onReplace }: AgainProps) {
+type AgainProps = Pick<ImageDetailsProps, 'id' | 'image' | 'disabled' | 'onReplace'>;
+
+function Again({ id, image, disabled, onReplace }: AgainProps) {
   const input = useRef<HTMLInputElement>(null);
   if (!image.damaged && image.replaced !== true) return null;
   return (
     <div className="flex flex-col items-start gap-2 text-sm">
-      <p>
-        {image.damaged ? composeText.compose_image_damaged() : composeText.compose_image_replaced()}
-      </p>
+      {image.damaged ? (
+        <p>{composeText.compose_image_damaged()}</p>
+      ) : (
+        <p role="status">{composeText.compose_image_replaced()}</p>
+      )}
       <input
         ref={input}
         type="file"
@@ -43,6 +49,7 @@ function Again({ image, disabled, onReplace }: AgainProps) {
         }}
       />
       <Button
+        id={againId(id)}
         type="button"
         size="sm"
         variant="outline"
@@ -92,7 +99,7 @@ export function ImageDetails(props: ImageDetailsProps) {
   const position = index + 1;
   return (
     <div id={id} className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
-      <Again image={image} disabled={disabled} onReplace={onReplace} />
+      <Again id={id} image={image} disabled={disabled} onReplace={onReplace} />
       <AltField
         label={composeText.compose_alt_text_label({ position })}
         hint={composeText.compose_alt_text_hint({ count: MAX_ALT_TEXT })}

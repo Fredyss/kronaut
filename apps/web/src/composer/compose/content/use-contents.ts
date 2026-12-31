@@ -4,9 +4,11 @@ import type { Doc } from '../../../records/posts/doc.ts';
 import type { OpenedForm } from '../from-post.ts';
 import { useImages } from '../media/use-images.ts';
 import { useMedia } from '../media/use-media.ts';
+import { useReadAgain } from '../media/use-read-again.ts';
 import { useVideos, type VideosState } from '../media/use-video.ts';
 import { choiceFor, type MediaFacts } from './choice.ts';
 import {
+  allContents,
   type Content,
   type ContentKey,
   type Contents,
@@ -26,7 +28,7 @@ import { useSettings } from './use-settings.ts';
 import { useSignatures } from './use-signatures.ts';
 
 function videoIds(contents: Contents): string[] {
-  const all: Content[] = [contents.base, ...contents.customized.values()];
+  const all = allContents(contents);
   return [...new Set(all.flatMap((content) => (content.video === null ? [] : [content.video.id])))];
 }
 
@@ -135,6 +137,7 @@ export function useContents(
     },
     reset: (channelId: string) => setContents((current) => reset(current, channelId)),
     media,
+    readAgain: useReadAgain(workspaceId, { contents, setContents, videos }),
     behind: tabs.filter(copies.behind),
     items: itemsState(content, edit, support),
     videos: videos.entries,

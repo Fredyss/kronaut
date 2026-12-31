@@ -90,6 +90,10 @@ function editEach(contents: Contents, edit: (content: Content) => Content): Cont
   return { base: edit(contents.base), customized };
 }
 
+export function allContents({ base, customized }: Contents): Content[] {
+  return [base, ...customized.values()];
+}
+
 export function editImages(
   contents: Contents,
   edit: (image: PickedImage) => PickedImage,

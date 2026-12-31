@@ -1,5 +1,5 @@
 import { createApiClient } from '@kronaut/sdk';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type UploadCache, uploadMedia } from './submit-media.ts';
 import { input } from './testing.ts';
 
@@ -113,4 +113,50 @@ it.each([
   await expect(send()).rejects.toMatchObject({ step: 'upload', cause: { status } });
   expect(keys).toHaveLength(1);
   expect(waits).toEqual([]);
+});
+
+describe('two images of one version that are the same file', () => {
+  const stubbed = (idOf: (name: string) => string) => {
+    const client = createApiClient({
+      baseUrl: 'http://kronaut.test',
+      fetch: async (raw) => {
+        const { filename } = (await (raw as Request).json()) as { filename: string };
+        return Response.json({ id: idOf(filename), aiGenerated: false }, { status: 201 });
+      },
+    });
+    return { client, workspaceId: 'ws_1', uploads: new Map() };
+  };
+  const image = (id: string, picked: boolean) => ({
+    id,
+    file: picked ? new File([id], `${id}.png`, { type: 'image/png' }) : null,
+    altText: '',
+    aiGenerated: false,
+  });
+  const { content } = input('Hello');
+  const version = (...images: ReturnType<typeof image>[]) => ({ ...content, images });
+  const save = (base: object, ...variants: object[]) =>
+    uploadMedia(
+      stubbed((name) => (name.startsWith('cat') ? 'media_cat' : `media_${name}`)),
+      input('Hello', { content: base, variants } as object),
+      [],
+    );
+
+  it.each([
+    ['both picked now', [image('dog', true), image('cat_1', true), image('cat_2', true)], 2, 1],
+    ['one of them from the library', [image('media_cat', false), image('cat_1', true)], 1, 0],
+  ])('stop the save at the second one, %s', async (_, images, index, first) => {
+    const failed = { step: 'upload', image: { index, variant: null }, cause: { first } };
+    await expect(save(version(...images))).rejects.toMatchObject(failed);
+  });
+
+  it('stop the save when only the version of one channel has both', async () => {
+    const [one, two] = [image('cat_1', true), image('cat_2', true)];
+    const failed = { image: { index: 1, variant: 1 }, cause: { first: 0 } };
+    await expect(save(version(one), version(two), version(one, two))).rejects.toMatchObject(failed);
+  });
+
+  it('may be in two versions, one in each', async () => {
+    const ids = await save(version(image('cat_1', true)), version(image('cat_2', true)));
+    expect([...ids.values()]).toEqual(['media_cat', 'media_cat']);
+  });
 });

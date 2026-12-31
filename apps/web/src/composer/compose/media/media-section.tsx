@@ -1,9 +1,10 @@
 import { cn } from '@kronaut/ui';
 import { type ChangeEvent, useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Icon } from '../../../base/ui/icon.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { PickedImage } from '../content/contents.ts';
-import { ImageDetails } from './image-details.tsx';
+import { againId, ImageDetails } from './image-details.tsx';
 import { IMAGE_TYPES, MAX_IMAGES, VIDEO_TYPES } from './media.ts';
 import { ImageTile, TILE, VideoTile } from './media-tile.tsx';
 import type { MediaState } from './use-media.ts';
@@ -24,6 +25,8 @@ function AddTile({ fileId, media, pending }: MediaSectionProps) {
   const onFiles = (event: ChangeEvent<HTMLInputElement>) => {
     media.pick([...(event.currentTarget.files ?? [])]);
     event.currentTarget.value = '';
+    // "Add the video again" is gone once there is a new video, and the focus with it.
+    event.currentTarget.focus();
   };
   return (
     <div className="flex min-w-0 items-center gap-4">
@@ -85,8 +88,17 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
   const image = images[shown];
   const name = video?.entry.file?.name ?? composeText.compose_video_existing();
   const removed = (removal: () => void) => {
-    removal();
+    flushSync(removal);
     document.getElementById(fileId)?.focus();
+  };
+  const replace = (id: string, file: File) => {
+    const by = crypto.randomUUID();
+    const done = flushSync(() => {
+      if (!media.replaceImage(id, by, file)) return false;
+      pick(by);
+      return true;
+    });
+    if (done) document.getElementById(againId(detailsId))?.focus();
   };
   return (
     <section className="flex flex-col gap-3" aria-labelledby={`${fileId}-title`}>
@@ -143,12 +155,7 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
             move(shown, offset);
           }}
           onRemove={() => removed(() => remove(image.id))}
-          onReplace={(file) => {
-            const by = crypto.randomUUID();
-            if (!media.replaceImage(image.id, by, file)) return;
-            pick(by);
-            document.getElementById(fileId)?.focus();
-          }}
+          onReplace={(file) => replace(image.id, file)}
         />
       )}
     </section>
