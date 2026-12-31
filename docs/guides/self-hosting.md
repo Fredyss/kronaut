@@ -490,13 +490,13 @@ The app container can't read the stored secrets: only `broker` can open them, an
    Go on only when everyone has finished this. Whoever can't yet is removed from the workspaces for now.
 4. **Look through each workspace:** members and their email addresses, approval rules, feeds, what was published, and every scheduled, repeating and evergreen post. Remove or cancel what you don't know. Then make new API keys and review links for those who still need them, and revoke the old keys and agents. What a revoked key or agent had scheduled doesn't go out any more, so a person schedules the wanted posts again and resumes the repeating ones.
 
-   Somebody may also have closed a workspace, which nobody sees in the app any more. This names each one under "Closed, not deleted yet":
+   Somebody may also have closed a workspace. Only its owners still see it, under **Settings → Account**. This names each one under "Closed, not deleted yet":
 
    ```sh
    docker compose run --rm cli kronaut deletions list
    ```
 
-   Open one that shouldn't be closed within its 7 days, with `docker compose run --rm cli kronaut workspace undo-deletion <workspace id> --yes`.
+   Open one that shouldn't be closed within its 7 days, with `docker compose run --rm cli kronaut workspace undo-deletion <workspace id> --yes`. Then look through it like the others.
 5. **See where the stored secrets go.** This lists every webhook host, link shortener address and network app, of every workspace, and shows no secret:
 
    ```sh
@@ -545,14 +545,14 @@ The app container can't read the stored secrets: only `broker` can open them, an
 Then, on top of steps 3 to 6:
 
 - Disconnect every channel before you connect it again. Only some networks end the old access then, so also remove Kronaut under the connected apps in the account's settings at the network.
-- Make a new secret for each network app and a new key at the link shortener, and save them in Kronaut. Give Telegram and Discord bots a new token. Bluesky has a signing key instead: make a new one and activate it before you connect its channels again. The old one can be deleted once every channel that used it is connected again, or 30 days after it was disconnected, and not in the first 15 minutes ([Operations](../architecture/11-operations.md), Bluesky app setup). What Kronaut registered at a Mastodon server stays, and opens no account by itself.
+- Make a new secret for each network app and a new key at the link shortener, and save them in Kronaut. Give Telegram and Discord bots a new token. Bluesky has a signing key instead: make a new one and activate it before you connect its channels again. The old one can be deleted once every channel that used it is connected again, or 30 days after it was disconnected, and not in the first 10 minutes after the new key was activated ([Operations](../architecture/11-operations.md), Bluesky app setup). What Kronaut registered at a Mastodon server stays, and opens no account by itself.
 - Delete every webhook and create it anew, and have everyone set up their authenticator app again.
 
 **If the server itself was reached,** move to a new one before you start with step 1:
 
-1. If you have no other copy of `secrets/` and `.env`, of the newest archive from before the break-in, or of `deletions.jsonl`, copy them off the old server. Read through a `.env` from there before you use it. Then switch the old server off.
+1. If you have no other copy of `secrets/`, `.env` and your `compose.override.yaml`, of the newest archive from before the break-in, or of `deletions.jsonl`, copy them off the old server. If `.env` or `compose.override.yaml` comes from there, read through it before you use it. Then switch the old server off.
 2. Rotate the tunnel token in Cloudflare, as above. You save it in the next point.
-3. [Import that archive](#6-backups-upgrades-and-logs) on the new server. Once the old `secrets/` are unpacked there, save the new tunnel token in them. With [direct media](#direct-media), point the DNS record of the media address at the new server and open its ports there. Before the last command, `docker compose up -d`, do step 2 of this section.
+3. [Import that archive](#6-backups-upgrades-and-logs) on the new server. Once the old `secrets/` are unpacked there, save the new tunnel token in them. If they come from the old server, also save your own [backup key](#backup-key) in them again, because somebody could have put theirs there. With [direct media](#direct-media), point the DNS record of the media address at the new server and open its ports there. Before the last command, `docker compose up -d`, do step 2 of this section.
 4. After that command, add the second main key and make the new copy of `secrets/`, as above, and do only point 1 of the list that follows the import. Then go on here with step 3. Look at the posts of its point 3 in step 4, leave out its point 2, because the old API keys have ended and you make every webhook anew, and leave `release` for step 7.
 
 ## 7. Troubleshooting
