@@ -25,7 +25,7 @@ import {
   type SaveSession,
   sendDraft,
 } from './save-session.ts';
-import { PastTimeError, SubmitError, type SubmitTarget } from './submit-error.ts';
+import { PastTimeError, SubmitError, type SubmitTarget, savedTargets } from './submit-error.ts';
 import { uploadMedia } from './submit-media.ts';
 import {
   adoptVoided,
@@ -191,11 +191,11 @@ async function write(
   const next = { when, body, fingerprint: JSON.stringify(body) };
   await settlePending(s, when, accounts);
   if (s.opened && s.draft !== null) await saveTags(s, s.draft.post, input, accounts);
-  const moved = await moveOpened(s, input, next.fingerprint, accounts);
+  const moved = await moveOpened(s, input, next.fingerprint);
   if (moved !== null) return moved;
   let post = await saveTags(s, await ensureDraft(s, next, accounts), input, accounts);
   if (when.mode === 'draft') return post;
-  const posted = post.destinations.map(({ accountId, variant }) => ({ accountId, variant }));
+  const posted = savedTargets(post);
   try {
     if (s.stale) post = await refresh(s, post);
     if (s.draft !== null) s.draft.post = post;
