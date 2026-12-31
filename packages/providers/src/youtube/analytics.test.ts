@@ -264,6 +264,14 @@ describe('youtube analytics', () => {
     });
   });
 
+  it('tries the followers again after a limit of the moment, not after a refusal', async () => {
+    const kindAfter = async (reason: string) =>
+      (await caught(accountMetrics([googleError(403, reason, 'GET', CHANNELS)]))).kind;
+    expect(await kindAfter('rateLimitExceeded')).toBe('transient');
+    expect(await kindAfter('userRateLimitExceeded')).toBe('transient');
+    expect(await kindAfter('forbidden')).toBe('permanent');
+  });
+
   it('reports a hidden count as unknown and a missing channel as permanent', async () => {
     const hidden = await accountMetrics([
       {

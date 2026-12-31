@@ -12,6 +12,7 @@ import { permanent } from '../_kit/failure.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
 import { graphGet } from '../_kit/meta-graph.ts';
 import { extraInsights, type InsightNames, insights } from '../_kit/meta-insights.ts';
+import { metaRead } from '../_kit/meta-read.ts';
 import { INSTAGRAM_INSIGHTS_SCOPE } from './manifest.ts';
 import { GRAPH_VERSION, graphUrl } from './oauth.ts';
 import type { InstagramCredentials } from './runtime.ts';
@@ -49,14 +50,15 @@ async function readMedia(
   again: ReadAgain,
 ): Promise<PostMetrics> {
   if (!graphId.safeParse(id).success) throw permanent('remote_id_invalid');
-  const counts = await graphGet(ctx, 'none', readUrl(input, id, { fields: MEDIA_FIELDS }), media);
+  const mediaUrl = readUrl(input, id, { fields: MEDIA_FIELDS });
+  const counts = await metaRead(() => graphGet(ctx, 'none', mediaUrl, media));
   const basic = { likes: countOf(counts.like_count), comments: countOf(counts.comments_count) };
   if (!input.credentials.scopes.includes(INSTAGRAM_INSIGHTS_SCOPE)) return basic;
   const type = input.postTypes[id];
   const names = type === 'story' ? STORY_INSIGHTS : POST_INSIGHTS;
   const read = (asked: InsightNames) => {
     const url = readUrl(input, `${id}/insights`, { metric: Object.keys(asked).join(',') });
-    return graphGet(ctx, 'none', url, insights);
+    return metaRead(() => graphGet(ctx, 'none', url, insights));
   };
   const optional = type === 'reel' ? REEL_WATCH_TIME : {};
   const extra = await extraInsights(read, { names, optional }, again);
@@ -75,6 +77,6 @@ export async function accountMetrics(
   input: AccountMetricsInput<InstagramCredentials>,
 ): Promise<AccountMetrics> {
   const url = readUrl(input, 'me', { fields: 'followers_count' });
-  const me = await graphGet(ctx, 'none', url, account);
+  const me = await metaRead(() => graphGet(ctx, 'none', url, account));
   return { followers: countOf(me.followers_count), apiVersion: GRAPH_VERSION };
 }

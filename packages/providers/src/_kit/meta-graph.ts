@@ -11,7 +11,6 @@ import { readJson, retryAfter, send, tryJson } from './http.ts';
 const RATE_LIMIT_FALLBACK_MS = 60 * 60 * 1000;
 export const RATE_LIMIT_CODES = new Set([4, 17, 32, 613]);
 export const TOKEN_INVALID = 190;
-const PASSING_CODES = new Set([1, 2]);
 const APP_LIMIT = 341;
 const SUBCODES_REVOKED = new Set([458, 460, 467]);
 const SUBCODES_USER_FIXABLE = new Set([459, 464]);
@@ -27,6 +26,12 @@ const graphError = z.looseObject({
     error_subcode: z.number().int().optional(),
   }),
 });
+
+const BUC_HEADER = 'x-business-use-case-usage';
+const usage = z.record(
+  z.string(),
+  z.array(z.looseObject({ estimated_time_to_regain_access: z.number().optional() })),
+);
 
 export interface GraphErrorCodes {
   readonly code?: number;
@@ -71,22 +76,41 @@ export function graphFailureFrom(
   return permanent('graph_error', graphErrorDetail(codes));
 }
 
-// Meta sends its passing errors with a 4xx status too. Only a plain read says so: a token exchange keeps its own reading.
-function readFailure(
+export function regainMinutes(headers: Headers): number | undefined {
+  const raw = headers.get(BUC_HEADER);
+  if (raw === null) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  const entries = usage.safeParse(parsed).data;
+  if (entries === undefined) return undefined;
+  const minutes = Object.values(entries)
+    .flat()
+    .map((entry) => entry.estimated_time_to_regain_access ?? 0);
+  const longest = Math.max(0, ...minutes);
+  return Number.isSafeInteger(longest) && longest > 0 ? longest : undefined;
+}
+
+// Only a plain read takes these as limits: a token exchange keeps its own reading.
+function readLimit(
   ctx: BaseContext,
   response: ProviderHttpResponse,
-  codes: GraphErrorCodes,
+  { code }: GraphErrorCodes,
 ): ProviderFailure | undefined {
-  const { code } = codes;
   if (code === undefined) return undefined;
-  if (PASSING_CODES.has(code))
-    return new ProviderFailure({ kind: 'transient', detail: graphErrorDetail(codes) ?? '' });
   // 80000 to 80014 are the limits per use case: one for Pages, one for Instagram and so on.
   if (code !== APP_LIMIT && (code < 80_000 || code > 80_014)) return undefined;
+  const minutes = regainMinutes(response.headers);
   return new ProviderFailure({
     kind: 'rate_limited',
     scope: code === APP_LIMIT ? 'app' : 'account',
-    resetAt: retryAfter(response.headers, ctx.now(), RATE_LIMIT_FALLBACK_MS),
+    resetAt:
+      minutes === undefined
+        ? retryAfter(response.headers, ctx.now(), RATE_LIMIT_FALLBACK_MS)
+        : ctx.now().add({ minutes }),
   });
 }
 
@@ -97,8 +121,8 @@ async function graphFailure(
 ): Promise<ProviderFailure> {
   if (response.status >= 500) return transient(response.status);
   const codes = graphErrorCodes(await tryJson(response));
-  const passing = effect === 'none' ? readFailure(ctx, response, codes) : undefined;
-  return passing ?? graphFailureFrom(ctx, response, codes);
+  const limit = effect === 'none' ? readLimit(ctx, response, codes) : undefined;
+  return limit ?? graphFailureFrom(ctx, response, codes);
 }
 
 export async function graphGet<T>(

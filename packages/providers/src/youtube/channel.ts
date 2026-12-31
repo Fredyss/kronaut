@@ -1,7 +1,7 @@
 import type { AccountProfile, BaseContext } from '@kronaut/core';
 import * as z from 'zod';
 import { callJson } from '../_kit/call.ts';
-import { failureFromBody } from './errors.ts';
+import { readFailure } from './errors.ts';
 
 const CHANNELS_URL = 'https://www.googleapis.com/youtube/v3/channels';
 const CHANNEL_URL = 'https://www.youtube.com/channel/';
@@ -36,7 +36,7 @@ export async function listChannels(
 ): Promise<readonly Channel[]> {
   const url = `${CHANNELS_URL}?part=${part}&mine=true`;
   const init = { headers: { Authorization: `Bearer ${accessToken}` } };
-  const { items } = await callJson(ctx, 'none', { url, init, schema: channels }, failureFromBody);
+  const { items } = await callJson(ctx, 'none', { url, init, schema: channels }, readFailure);
   return items ?? [];
 }
 

@@ -1,0 +1,24 @@
+import { type ProviderError, ProviderFailure } from '@kronaut/core';
+import { toProviderFailure } from './failure.ts';
+import { TOKEN_INVALID } from './meta-graph.ts';
+
+// Missing permissions, and a post or metric that doesn't exist.
+const REFUSALS = new Set([3, 10, 100, 283]);
+
+function readError(error: ProviderError): ProviderError {
+  if (error.kind !== 'permanent' || error.code.startsWith('egress_')) return error;
+  const code = Number(error.detail?.split('/')[0]);
+  // The person has to unlock the account or get the role back. That says nothing about a post, so the channel waits.
+  if (code === TOKEN_INVALID) return { kind: 'auth_expired' };
+  if (REFUSALS.has(code) || (code >= 200 && code <= 299)) return error;
+  return { kind: 'transient', detail: error.detail ?? error.code };
+}
+
+// A final failure ends a post's reads or empties its insights, so on a read only a known refusal is one. Anything else is tried again, up to the cap per step.
+export async function metaRead<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    throw new ProviderFailure(readError(toProviderFailure(error, 'none').error), { cause: error });
+  }
+}
