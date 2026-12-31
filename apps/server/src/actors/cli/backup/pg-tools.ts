@@ -46,12 +46,11 @@ function splitConnection(connection: string): { dbname: string; password?: strin
 }
 
 function errorLine(tool: PgTool, stderr: Buffer): string {
-  const marker = tool === 'psql' ? 'ERROR:' : `${tool}: error: `;
-  const line = stderr
-    .toString('utf8')
-    .split('\n')
-    .find((candidate) => candidate.includes(marker));
-  if (line === undefined) return '';
+  const markers = tool === 'psql' ? ['ERROR:', 'FATAL:', 'error: '] : [`${tool}: error: `];
+  const lines = stderr.toString('utf8').split('\n');
+  const marker = markers.find((candidate) => lines.some((text) => text.includes(candidate)));
+  const line = lines.find((text) => marker !== undefined && text.includes(marker));
+  if (marker === undefined || line === undefined) return '';
   const start = line.indexOf(marker) + marker.length;
   return `: ${line.slice(start, start + ERROR_LINE_MAX).trim()}`;
 }

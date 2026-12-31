@@ -6,6 +6,7 @@ import { Decrypter } from 'age-encryption';
 import tar from 'tar-stream';
 import { CommandError } from '../errors.ts';
 import { type ArchiveEntry, classifyEntry, entryOrder } from './archive.ts';
+import { describeError } from './schedule.ts';
 
 export type Entry = Readable & { header: tar.Header };
 type Visit = (entry: ArchiveEntry, stream: Entry) => Promise<void>;
@@ -14,8 +15,8 @@ export async function loadIdentity(identityFile: string): Promise<Decrypter> {
   let text: string;
   try {
     text = await readFile(identityFile, 'utf8');
-  } catch {
-    throw new CommandError((m) => m.identity_unreadable({}));
+  } catch (error) {
+    throw new CommandError((m) => `${m.identity_unreadable({})}: ${describeError(error)}`);
   }
   const decrypter = new Decrypter();
   let count = 0;
@@ -81,8 +82,8 @@ export async function openArchive(file: string): Promise<{ archive: FileHandle; 
   let archive: FileHandle;
   try {
     archive = await open(file, 'r');
-  } catch {
-    throw new CommandError((m) => m.archive_unopenable({}));
+  } catch (error) {
+    throw new CommandError((m) => `${m.archive_unopenable({})}: ${describeError(error)}`);
   }
   const stats = await archive.stat();
   if (!stats.isFile()) {

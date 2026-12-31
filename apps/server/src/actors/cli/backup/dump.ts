@@ -23,6 +23,7 @@ export async function dumpDatabase(
     applicationName: 'kronaut-export',
     maxConnections: 1,
   });
+  let dumpError: unknown;
   try {
     return await db.withActor({ kind: 'cli' }, async (trx) => {
       const columns = await sql<{ table_name: string; column_name: string }>`
@@ -56,12 +57,20 @@ export async function dumpDatabase(
       if (!row.instance_started) {
         throw new CommandError((m) => m.never_started({}));
       }
-      const dump = await spool(path, (sink) => deps.pg.dump(deps.migrationUrl, row.snapshot, sink));
+      const dump = await spool(path, (sink) =>
+        deps.pg.dump(deps.migrationUrl, row.snapshot, sink),
+      ).catch((error: unknown) => {
+        dumpError = error;
+        throw error;
+      });
       return {
         snapshot: { schemaVersion: row.schema_version, kekVersions: row.kek_versions },
         dump,
       };
     });
+  } catch (error) {
+    // Without a connection the rollback fails too, and its error would hide the first one.
+    throw dumpError ?? error;
   } finally {
     await db.destroy();
   }

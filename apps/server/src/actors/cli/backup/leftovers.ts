@@ -14,21 +14,23 @@ const PARTIAL_SUFFIX = '.partial';
 
 type Fresh = (mtimeMs: number) => boolean;
 
+// A date far in the future comes from a wrong clock and says nothing about a run that is on.
+
 const freshAt =
-  (now: Temporal.Instant): Fresh =>
+  (now: Temporal.Instant, maxAgeMs = WORK_DIR_MAX_AGE_MS): Fresh =>
   (mtimeMs) =>
-    now.epochMilliseconds - mtimeMs < WORK_DIR_MAX_AGE_MS;
+    Math.abs(now.epochMilliseconds - mtimeMs) < maxAgeMs;
 
 export async function listBackupNames(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
   return entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
 }
 
-async function lastChangeMs(path: string): Promise<number> {
+async function hasChanged(path: string, isFresh: Fresh): Promise<boolean> {
   const names = await readdir(path);
   const paths = [path, ...names.map((name) => join(path, name))];
   const times = await Promise.all(paths.map(async (entry) => (await stat(entry)).mtimeMs));
-  return Math.max(...times);
+  return times.some(isFresh);
 }
 
 async function exportWriting(
@@ -45,7 +47,7 @@ async function exportWriting(
 
 async function removeIfStale(path: string, isFresh: Fresh, logger: Logger): Promise<void> {
   try {
-    if (isFresh(await lastChangeMs(path))) return;
+    if (await hasChanged(path, isFresh)) return;
     await rm(path, { recursive: true, force: true });
     logger.warn({ dir: basename(path) }, 'removed the work dir of an interrupted backup');
   } catch (err) {
@@ -53,7 +55,7 @@ async function removeIfStale(path: string, isFresh: Fresh, logger: Logger): Prom
   }
 }
 
-// an export killed before its cleanup leaves a plaintext pg_dump in its work dir
+// an export killed before its cleanup leaves its dump in its work dir
 export async function removeStaleWorkDirs(
   dir: string,
   now: Temporal.Instant,
@@ -76,12 +78,11 @@ export async function removeStaleWorkDirs(
 
 // One of another user can't be looked into. Then only its own date is known, which stands still during a dump.
 async function isInUse(workDir: string, now: Temporal.Instant): Promise<boolean> {
-  const age = (mtimeMs: number) => now.epochMilliseconds - mtimeMs;
   try {
-    return age(await lastChangeMs(workDir)) < WORK_DIR_MAX_AGE_MS;
+    return await hasChanged(workDir, freshAt(now));
   } catch {
     const found = await stat(workDir).catch(() => null);
-    return found !== null && age(found.mtimeMs) < CLOSED_WORK_DIR_MAX_AGE_MS;
+    return found !== null && freshAt(now, CLOSED_WORK_DIR_MAX_AGE_MS)(found.mtimeMs);
   }
 }
 
@@ -105,10 +106,11 @@ async function removeDeadPartials(
   logger: Logger,
 ): Promise<void> {
   if (await anyInUse(await workDirs(dir), now)) return;
+  const isFresh = freshAt(now);
   for (const name of await listBackupNames(dir)) {
     if (!isPartialArchive(name)) continue;
     const found = await stat(join(dir, name)).catch(() => null);
-    if (found !== null && now.epochMilliseconds - found.mtimeMs >= WORK_DIR_MAX_AGE_MS) {
+    if (found !== null && !isFresh(found.mtimeMs)) {
       await tryRemove(join(dir, name), logger);
     }
   }
@@ -117,7 +119,7 @@ async function removeDeadPartials(
 export interface Leftovers {
   readonly now: Temporal.Instant;
   readonly logger: Logger;
-  readonly holdsLock: boolean;
+  readonly holdsLock?: true;
 }
 
 // Without the lock a backup may be on, and it always changes one of these.
@@ -130,8 +132,8 @@ export async function clearLeftovers(
   dir: string,
   { now, logger, holdsLock }: Leftovers,
 ): Promise<void> {
-  await removeStaleWorkDirs(dir, now, logger);
   const steps = [
+    () => removeStaleWorkDirs(dir, now, logger),
     () => clearUnfinishedCopies(dir, logger),
     () => removeDeadPartials(dir, now, logger),
   ];

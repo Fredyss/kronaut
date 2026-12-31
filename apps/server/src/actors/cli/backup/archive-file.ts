@@ -1,9 +1,11 @@
 import type { FileHandle } from 'node:fs/promises';
-import { link, lstat, mkdtemp, open, rm, unlink } from 'node:fs/promises';
+import { link, lstat, mkdtemp, open } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { Encrypter } from 'age-encryption';
+import type { Logger } from 'pino';
 import tar from 'tar-stream';
 import { CommandError } from '../errors.ts';
+import { tryRemove } from './removal.ts';
 import { sealInto } from './seal.ts';
 
 const ENTRY_MODE = 0o600;
@@ -131,15 +133,16 @@ export async function createArchiveFile<T>(
   out: string,
   prepare: () => Promise<void>,
   write: (archive: OpenArchive) => Promise<T>,
+  logger: Logger,
 ): Promise<{ path: string; result: T }> {
   const target = resolve(out);
   const partial = `${target}.partial`;
   await refuseExisting(target);
   await prepare();
   const handle = await openPartial(partial);
-  const workDir = await mkdtemp(join(dirname(target), '.kronaut-export-'));
-  let finished = false;
+  let workDir: string | undefined;
   try {
+    workDir = await mkdtemp(join(dirname(target), '.kronaut-export-'));
     const result = await write({ handle, workDir });
     try {
       await link(partial, target);
@@ -147,12 +150,10 @@ export async function createArchiveFile<T>(
       if (isErrno(error, 'EEXIST')) throw new CommandError((m) => m.output_exists({}));
       throw error;
     }
-    finished = true;
-    await unlink(partial);
     return { path: target, result };
   } finally {
     await handle.close().catch(() => undefined);
-    await rm(workDir, { recursive: true, force: true });
-    if (!finished) await rm(partial, { force: true });
+    if (workDir !== undefined) await tryRemove(workDir, logger);
+    await tryRemove(partial, logger);
   }
 }

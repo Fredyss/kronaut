@@ -79,6 +79,9 @@ export function createDatabase(options: DatabaseOptions): Database {
 
   const pool = new pg.Pool(config);
   pool.on('error', options.onPoolError ?? ((err) => process.emitWarning(err)));
+  // The pool listens only to idle clients. One lost between two queries of a transaction would end the process, while
+  // its next query fails anyway.
+  pool.on('connect', (client) => client.on('error', () => undefined));
 
   const db = new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
 

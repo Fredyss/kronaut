@@ -11,7 +11,7 @@ export async function tryRemove(path: string, logger: Logger): Promise<boolean> 
   } catch (err) {
     logger.error(
       { name: basename(path), error: describeError(err) },
-      'cannot remove an old backup file',
+      'cannot remove a backup file',
     );
     return false;
   }

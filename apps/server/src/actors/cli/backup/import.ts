@@ -98,6 +98,20 @@ function checkManifest({ manifest, list, files, bytes }: Scanned, keyring: Keyri
   }
 }
 
+// Also one that this user may not read, so the error says which it is.
+function logBadCopy({ logger }: ImportDeps, { key, name }: MediaCopy, cause: unknown): void {
+  logger.warn({ key, copy: name, error: describeError(cause) }, 'a media copy cannot be read');
+}
+
+async function epochAfterRestore(migrationUrl: string): Promise<number> {
+  try {
+    return await readEpoch(migrationUrl);
+  } catch (error) {
+    if (error instanceof CommandError) throw error;
+    throw new CommandError((m) => m.restored_unread({ reason: describeError(error) }));
+  }
+}
+
 async function checkCopies(
   deps: ImportDeps,
   list: MediaList | null,
@@ -108,12 +122,13 @@ async function checkCopies(
   const good: MediaCopy[] = [];
   let damaged = 0;
   for (const copy of list?.copies.values() ?? []) {
-    if (await opens(from, copy)) {
+    let cause: unknown;
+    if (await opens(from, copy, (error) => (cause = error))) {
       good.push(copy);
       continue;
     }
     damaged += 1;
-    deps.logger.warn({ key: copy.key, copy: copy.name }, 'a media copy is missing or damaged');
+    logBadCopy(deps, copy, cause);
   }
   if (list !== null) await lock.requireHeld();
   if (damaged > 0 && deps.skipDamagedMedia !== true) {
@@ -144,7 +159,7 @@ async function restoreCopy(
     return true;
   } catch (error) {
     if (!unreadable) throw error;
-    deps.logger.warn({ key: copy.key, copy: copy.name }, 'a media copy is missing or damaged');
+    logBadCopy(deps, copy, error);
     return false;
   }
 }
@@ -165,7 +180,7 @@ async function restoreArchive(
         // An existing log stays as it is. A new one says that earlier deletions stand elsewhere.
         await deps.deletionLog.ensure({ afterImport: true });
         await deps.pg.restore(deps.migrationUrl, Readable.from(stream), QUARANTINE);
-        epoch = await readEpoch(deps.migrationUrl);
+        epoch = await epochAfterRestore(deps.migrationUrl);
       } else if (entry.kind === 'media') {
         current = entry.key;
         await store.putUnchecked(entry.key, stream as AsyncIterable<Uint8Array>);

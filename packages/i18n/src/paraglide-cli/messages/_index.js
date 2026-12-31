@@ -102,6 +102,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ file: NonNullable<unknown>, date: NonNullable<unknown> }} Restore_DeletionsInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
+/** @typedef {{ reason: NonNullable<unknown> }} Restored_UnreadInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
@@ -1668,6 +1669,21 @@ export const restored_no_state = /** @type {((inputs?: Restored_No_StateInputs, 
 	if (locale === "sk") return __sk.restored_no_state(inputs)
 	if (locale === "cs") return __cs.restored_no_state(inputs)
 	return __en.restored_no_state(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the database is restored and quarantined, but it could not be read, so the media files are missing: {reason}" |
+*
+* @param {Restored_UnreadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const restored_unread = /** @type {((inputs: Restored_UnreadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Restored_UnreadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.restored_unread(inputs)
+	if (locale === "cs") return __cs.restored_unread(inputs)
+	return __en.restored_unread(inputs)
 });
 /**
 * | output |

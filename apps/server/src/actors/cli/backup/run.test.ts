@@ -15,12 +15,14 @@ vi.mock('node:fs/promises', async (original) => {
 });
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
-const logger = pino({ level: 'silent' });
 
 let dir: string;
+let logs: unknown[] = [];
+const recording = pino({}, { write: (line: string) => logs.push(JSON.parse(line)) });
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'kronaut-run-'));
+  logs = [];
 });
 
 afterEach(async () => {
@@ -37,18 +39,22 @@ async function keepStuck(name: string): Promise<void> {
 }
 
 describe('runBackup', () => {
-  it('clears leftovers without a database, also when the deletion log cannot be copied', async () => {
+  it.each([
+    ['clears old leftovers', new Date(0), []],
+    ['leaves those of a run that may be on', new Date(NOW.epochMilliseconds), ['.new-a']],
+  ])('without a database %s, and names both errors', async (_what, changed, left) => {
     const unfinished = join(dir, 'media-copies', '.new-a');
     await mkdir(unfinished, { recursive: true });
-    await utimes(unfinished, new Date(0), new Date(0));
+    await utimes(unfinished, changed, changed);
     await mkdir(join(dir, 'deletions.jsonl'));
     const deletionLog = join(dir, 'live.jsonl');
     await writeFile(deletionLog, '{"a":1}\n');
     const pg = spawnPgTools();
     const away = { migrationUrl: 'postgres://nobody@127.0.0.1:1/none', recipient: 'age1', pg };
-    const deps = { ...away, mediaDir: join(dir, 'none'), deletionLog, now: NOW, logger };
-    await expect(runBackup(deps, dir)).rejects.toThrow('ECONNREFUSED');
-    expect(await readdir(join(dir, 'media-copies'))).toEqual([]);
+    const deps = { ...away, mediaDir: join(dir, 'none'), deletionLog, now: NOW };
+    await expect(runBackup({ ...deps, logger: recording }, dir)).rejects.toThrow('ECONNREFUSED');
+    expect(await readdir(join(dir, 'media-copies'))).toEqual(left);
+    expect(logs).toMatchObject([{ error: 'EISDIR', msg: 'cannot copy the deletion log' }]);
   });
 });
 
@@ -65,11 +71,18 @@ describe('rotate', () => {
     const copy = join(dir, 'media-copies', 'aa', `${'a'.repeat(64)}.age`);
     await mkdir(join(copy, '..'), { recursive: true });
     await writeFile(copy, 'x');
+    await writeFile(join(dir, 'media-copies', '00'), 'not a folder');
     await keepStuck(day(2));
-    await rotate({ logger, now: NOW }, dir, async () => {});
+    await rotate({ logger: recording, now: NOW }, dir, async () => {});
     const left = await readdir(dir);
     expect(old.filter((name) => left.includes(name))).toEqual([day(2)]);
     await expect(stat(copy)).rejects.toThrow('ENOENT');
+    expect(logs).toMatchObject([
+      { name: day(2), msg: 'cannot remove a backup file' },
+      { removed: [day(1)] },
+      { dir: '00', error: 'ENOTDIR', msg: 'cannot clean up media copies' },
+      { copies: 1 },
+    ]);
   });
 
   it('removes the other copies when one cannot be removed, and names it', async () => {
@@ -78,8 +91,6 @@ describe('rotate', () => {
     await mkdir(shard, { recursive: true });
     for (const name of [stuck, `${'a'.repeat(63)}b.age`]) await writeFile(join(shard, name), 'x');
     await keepStuck(stuck);
-    const logs: unknown[] = [];
-    const recording = pino({}, { write: (line: string) => logs.push(JSON.parse(line)) });
     await rotate({ logger: recording, now: NOW }, dir, async () => {});
     expect(await readdir(shard)).toEqual([stuck]);
     expect(logs).toMatchObject([

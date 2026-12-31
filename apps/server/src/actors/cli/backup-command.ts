@@ -113,7 +113,6 @@ async function scheduleCommand(dir: string): Promise<void> {
           clearLeftovers(resolve(dir), {
             now: Temporal.Now.instant(),
             logger: stderrLogger,
-            holdsLock: false,
           }),
         recipient: () => envValue(process.env, 'KRONAUT_BACKUP_RECIPIENT'),
         runBackup: (recipient) => runBackup(exportDeps(recipient), dir),

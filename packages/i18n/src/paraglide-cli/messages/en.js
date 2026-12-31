@@ -100,6 +100,7 @@
 /** @typedef {{ file: NonNullable<unknown>, date: NonNullable<unknown> }} Restore_DeletionsInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
+/** @typedef {{ reason: NonNullable<unknown> }} Restored_UnreadInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
@@ -559,6 +560,10 @@ export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateIn
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`the restored database has no instance state`)
+};
+
+export const restored_unread = /** @type {(inputs: Restored_UnreadInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`the database is restored and quarantined, but it could not be read, so the media files are missing: ${i?.reason}`)
 };
 
 export const review_state_invalid = /** @type {(inputs: Review_State_InvalidInputs) => LocalizedString} */ () => {

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { lstat, mkdir, mkdtemp, open, readdir, rename, rm } from 'node:fs/promises';
+import { link, lstat, mkdir, mkdtemp, open, readdir, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
@@ -77,27 +77,68 @@ export async function clearUnfinishedCopies(backupDir: string, logger: Logger): 
   for (const dir of await unfinishedCopies(backupDir)) await tryRemove(dir, logger);
 }
 
+// By the name of the copy: those that take the place of one an earlier list knows.
+export type Replaced = ReadonlyMap<string, { readonly key: string; readonly damaged: boolean }>;
+
+export interface MediaListFile {
+  readonly from: string;
+  readonly to: string;
+}
+
 export interface Staging {
   readonly dir: string;
-  publish(): Promise<void>;
+  publish(list: MediaListFile, replaced: Replaced): Promise<void>;
+  undo(requireLock: () => Promise<void>): Promise<void>;
   discard(): Promise<void>;
 }
 
 // New copies wait here until their archive is whole, so a failed run gives all its space back.
-export async function stageCopies(backupDir: string): Promise<Staging> {
+export async function stageCopies(backupDir: string, logger: Logger): Promise<Staging> {
   const root = copiesDir(backupDir);
   await mkdir(root, { recursive: true, mode: 0o700 });
   const dir = await mkdtemp(join(root, STAGING_PREFIX));
+  const placed: string[] = [];
+  const place = async (name: string): Promise<void> => {
+    await mkdir(shardDir(backupDir, name), { recursive: true, mode: 0o700 });
+    await rename(join(dir, `${name}${COPY_SUFFIX}`), copyPath(backupDir, name));
+  };
+  // The next run reads the copy that stays and tries again, so it must not cost the backup of the database.
+  const replace = async (name: string, key: string, damaged: boolean): Promise<void> => {
+    try {
+      await place(name);
+      if (damaged) {
+        logger.warn({ key }, 'a media copy was damaged or missing and has been made anew');
+      }
+    } catch (error) {
+      logger.error({ key, error: describeError(error) }, 'cannot put a media copy in its place');
+    }
+  };
   return {
     dir,
-    async publish() {
+    // The list goes first: if the run is killed after this, the next one knows the copies by it. An archive without a
+    // list would stop the clean-up, while a list without an archive goes with the next rotation.
+    async publish(list, replaced) {
+      await link(list.from, list.to);
+      placed.push(list.to);
       for (const file of await readdir(dir)) {
         const name = file.slice(0, -COPY_SUFFIX.length);
-        await mkdir(shardDir(backupDir, name), { recursive: true, mode: 0o700 });
-        await rename(join(dir, file), copyPath(backupDir, name));
+        const old = replaced.get(name);
+        if (old !== undefined) {
+          await replace(name, old.key, old.damaged);
+          continue;
+        }
+        await place(name);
+        placed.push(copyPath(backupDir, name));
       }
     },
-    discard: () => rm(dir, { recursive: true, force: true }),
+    // Without the lock another run may already count on these copies. It knows them by the list, which goes last.
+    async undo(requireLock) {
+      for (const path of placed.reverse()) {
+        await requireLock();
+        await tryRemove(path, logger);
+      }
+    },
+    discard: async () => void (await tryRemove(dir, logger)),
   };
 }
 
@@ -227,11 +268,16 @@ export async function* openCopy(
   }
 }
 
-export async function opens(source: CopySource, copy: MediaCopy): Promise<boolean> {
+export async function opens(
+  source: CopySource,
+  copy: MediaCopy,
+  onError?: (error: unknown) => void,
+): Promise<boolean> {
   try {
     await readAll(openCopy(source, copy));
     return true;
-  } catch {
+  } catch (error) {
+    onError?.(error);
     return false;
   }
 }

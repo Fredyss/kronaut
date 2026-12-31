@@ -3,9 +3,15 @@ import { mkdtemp, open, readdir, readlink, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateIdentity, identityToRecipient } from 'age-encryption';
+import { pino } from 'pino';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { writeSealedTar } from './archive-file.ts';
+import { createArchiveFile, writeSealedTar } from './archive-file.ts';
 import { backupEncrypter } from './seal.ts';
+
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof import('node:fs/promises')>();
+  return { ...real, rm: vi.fn(real.rm), mkdtemp: vi.fn(real.mkdtemp) };
+});
 
 const SIZE = 20 * 1024 * 1024;
 
@@ -83,5 +89,40 @@ describe('writeSealedTar', () => {
     );
     await expect(written).rejects.toThrow('the dump is unreadable');
     await handle.close().catch(() => undefined);
+  });
+});
+
+describe('createArchiveFile', () => {
+  const failure = (code: string) => Object.assign(new Error(code), { code });
+
+  async function make(write: () => Promise<string>, before = async () => {}) {
+    const dir = await mkdtemp(join(tmpdir(), 'kronaut-archive-'));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
+    const logs: unknown[] = [];
+    const logger = pino({}, { write: (line: string) => logs.push(JSON.parse(line)) });
+    const made = createArchiveFile(join(dir, 'a.age'), before, write, logger);
+    const result = await made.catch((error: unknown) => error);
+    return { result, logs, left: await readdir(dir) };
+  }
+
+  it('leaves nothing when there is no room even for the work dir', async () => {
+    const { result, left } = await make(
+      async () => '',
+      async () => void vi.mocked(mkdtemp).mockRejectedValueOnce(failure('ENOSPC')),
+    );
+    expect(result).toMatchObject({ code: 'ENOSPC' });
+    expect(left).toEqual([]);
+  });
+
+  it.each([
+    ['keeps the first error', () => Promise.reject(failure('ENOSPC')), { code: 'ENOSPC' }, []],
+    ['keeps a good archive', async () => 'done', { result: 'done' }, ['a.age']],
+  ])('%s when the work dir cannot be removed', async (_what, write, expected, named) => {
+    const { result, logs, left } = await make(write, async () => {
+      vi.mocked(rm).mockRejectedValueOnce(failure('EBUSY'));
+    });
+    expect(result).toMatchObject(expected);
+    expect(logs).toMatchObject([{ error: 'EBUSY' }]);
+    expect(left.filter((name) => !name.startsWith('.kronaut-export-'))).toEqual(named);
   });
 });

@@ -156,6 +156,7 @@
   "target_db_not_empty": "cieľová databáza nie je prázdna",
   "target_media_not_empty": "cieľový priečinok médií nie je prázdny",
   "restored_no_state": "obnovená databáza nemá stav inštancie",
+  "restored_unread": "databáza je obnovená a v karanténe, ale nedala sa prečítať, takže súbory médií chýbajú: {reason}",
   "media_copy_failed": "databáza je obnovená a v karanténe (epocha obnovy {epoch}), ale kopírovanie médií zlyhalo: {reason}",
   "factor_cleared": "druhý faktor je zrušený a všetky relácie tejto osoby sú ukončené; na prihlásenie jej teraz stačí heslo",
   "factor_guessed": "niekto hádal kódy tejto osoby, takže pozná jej heslo; nič sa nezmenilo. Spustite `kronaut user reset-password <email>`, počkajte, kým si osoba nastaví nové heslo, a potom spustite tento príkaz znova",

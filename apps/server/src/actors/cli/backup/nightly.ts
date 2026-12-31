@@ -1,5 +1,5 @@
 import { createReadStream, createWriteStream } from 'node:fs';
-import { link, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -20,12 +20,12 @@ import {
   hasCopy,
   hashMedia,
   isIntact,
-  type Staging,
   stageCopies,
 } from './media-copies.ts';
 import { copyName, formatMediaList, type MediaCopy } from './media-list.ts';
 import { requireMajor } from './pg-tools.ts';
 import { archiveName, listNameOf } from './rotation.ts';
+import { describeError } from './schedule.ts';
 import { backupEncrypter } from './seal.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,6 +40,7 @@ export interface MediaRun extends CopyTarget {
   readonly last: ReadonlyMap<string, MediaCopy>;
   readonly lastRun: Temporal.Instant | null;
   readonly hasRoom: HasRoom;
+  readonly replaced: Map<string, { readonly key: string; readonly damaged: boolean }>;
 }
 
 const dayOf = (at: Temporal.Instant): number => Math.floor(at.epochMilliseconds / DAY_MS);
@@ -77,11 +78,11 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
   const sealed = await copyMedia(run, run.store, key);
   if (sealed === null) return null;
   const replaces = await hasCopy(run.backupDir, sealed.name);
-  if (last !== undefined && sealed.name === last.name) {
-    run.logger.warn({ key }, 'a media copy was damaged or missing and has been made anew');
-  } else if (last !== undefined && replaces) {
+  const damaged = sealed.name === last?.name;
+  if (damaged || replaces) run.replaced.set(sealed.name, { key, damaged });
+  if (last !== undefined && !damaged && replaces) {
     run.logger.info({ key }, 'a stored media file has the bytes of an older backup again');
-  } else if (last !== undefined) {
+  } else if (last !== undefined && !damaged) {
     run.logger.error(
       { key },
       'a stored media file has other bytes than at the last backup; older backups keep the copy from before',
@@ -95,7 +96,10 @@ export async function* copyChangedMedia(
   counts: MediaCounts,
 ): AsyncGenerator<MediaCopy> {
   for (const key of await listMedia(run.mediaDir)) {
-    const copy = await currentCopy(run, key);
+    const copy = await currentCopy(run, key).catch((error: unknown) => {
+      run.logger.error({ key, error: describeError(error) }, 'cannot back up a stored media file');
+      throw error;
+    });
     if (copy === null) {
       counts.skipped += 1;
       continue;
@@ -123,7 +127,7 @@ export async function writeListedArchive(
   const encrypter = backupEncrypter(recipient);
   const name = archiveName(now);
 
-  const write = async ({ handle, workDir }: OpenArchive, staging: Staging): Promise<Manifest> => {
+  const write = async ({ handle, workDir }: OpenArchive): Promise<Manifest> => {
     const { snapshot, dump } = await dumpDatabase(deps, join(workDir, DUMP_NAME));
     const hasRoom = await requireRoom(
       { backupDir, mediaDir, last, dumpBytes: dump.size },
@@ -142,6 +146,7 @@ export async function writeListedArchive(
         last,
         lastRun,
         hasRoom,
+        replaced: new Map(),
       },
       store: createLocalStore(mediaDir),
     };
@@ -156,26 +161,25 @@ export async function writeListedArchive(
       return await addManifest(add, now, snapshot, { format: LISTED_FORMAT, media });
     });
     await options.beforeNaming();
-    // The list goes first: if the run is killed after this, the next one knows the copies by it. An archive without a
-    // list would stop the clean-up, while a list without an archive goes with the next rotation.
-    await link(listPath, join(backupDir, listNameOf(name)));
-    await staging.publish();
+    await staging.publish({ from: listPath, to: join(backupDir, listNameOf(name)) }, run.replaced);
     return written;
   };
 
-  const { path, result: manifest } = await createArchiveFile(
-    join(backupDir, name),
-    () => requireMajor(deps.pg, 'pg_dump'),
-    async (archive) => {
-      const staging = await stageCopies(backupDir);
-      try {
-        return await write(archive, staging);
-      } finally {
-        await staging.discard();
-      }
-    },
-  );
-  const exported = { path, manifest };
-  logDone(deps, exported);
-  return exported;
+  const staging = await stageCopies(backupDir, logger);
+  try {
+    const { path, result: manifest } = await createArchiveFile(
+      join(backupDir, name),
+      () => requireMajor(deps.pg, 'pg_dump'),
+      write,
+      logger,
+    );
+    const exported = { path, manifest };
+    logDone(deps, exported);
+    return exported;
+  } catch (error) {
+    await staging.undo(options.beforeNaming).catch(() => undefined);
+    throw error;
+  } finally {
+    await staging.discard();
+  }
 }

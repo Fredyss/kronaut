@@ -8,7 +8,7 @@ import { freeBytes } from '../../../infrastructure/disk/free-bytes.ts';
 import { CommandError } from '../errors.ts';
 import { isErrno } from './archive-file.ts';
 import type { ExportDeps } from './export.ts';
-import { clearLeftovers, listBackupNames } from './leftovers.ts';
+import { clearLeftovers, type Leftovers, listBackupNames } from './leftovers.ts';
 import { requireHeld, takeBackupLock } from './lock.ts';
 import { removeCopiesExcept } from './media-copies.ts';
 import { type MediaCopy, type MediaList, readMediaList } from './media-list.ts';
@@ -124,9 +124,9 @@ async function backUp(deps: BackupDeps, dir: string, requireLock: Held): Promise
 async function workWithoutDatabase(
   deps: BackupDeps,
   dir: string,
-  holdsLock: boolean,
+  held: Pick<Leftovers, 'holdsLock'> = {},
 ): Promise<void> {
-  await clearLeftovers(dir, { now: deps.now, logger: deps.logger, holdsLock });
+  await clearLeftovers(dir, { now: deps.now, logger: deps.logger, ...held });
   await copyDeletionLog(deps, dir);
 }
 
@@ -137,7 +137,7 @@ async function lockOut(deps: BackupDeps, dir: string): Promise<SessionLock> {
   } catch (err) {
     if (err instanceof CommandError) throw err;
     try {
-      await workWithoutDatabase(deps, dir, false);
+      await workWithoutDatabase(deps, dir);
     } catch (error) {
       deps.logger.error({ error: describeError(error) }, 'cannot copy the deletion log');
     }
@@ -149,7 +149,7 @@ export async function runBackup(deps: BackupDeps, to: string): Promise<string> {
   const dir = resolve(to);
   const lock = await lockOut(deps, dir);
   try {
-    await workWithoutDatabase(deps, dir, true);
+    await workWithoutDatabase(deps, dir, { holdsLock: true });
     return await backUp(deps, dir, () => requireHeld(lock));
   } finally {
     await lock.release();

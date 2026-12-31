@@ -1,5 +1,15 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLocalStore } from '@kronaut/media';
@@ -66,18 +76,24 @@ async function night(day: number, last: Last = new Map(), options: Night = {}) {
   const { to = recipient, room = true, lastRunDay = day - 1, publish = true } = options;
   const counts: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
   const copies = new Map<string, MediaCopy>();
-  const staging = await stageCopies(backupDir);
+  const logger = pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) });
+  const staging = await stageCopies(backupDir, logger);
   const run = {
     stagingDir: staging.dir,
     ...{ backupDir, mediaDir, last, recipient: to, encrypter: backupEncrypter(to) },
     store: createLocalStore(mediaDir),
     hasRoom: async () => room,
+    replaced: new Map(),
     now: START.add({ hours: 24 * day }),
     lastRun: START.add({ hours: 24 * lastRunDay }),
-    logger: pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) }),
+    logger,
   };
   for await (const copy of copyChangedMedia(run, counts)) copies.set(copy.key, copy);
-  if (publish) await staging.publish();
+  if (publish) {
+    const from = join(work, randomUUID());
+    await writeFile(from, 'list');
+    await staging.publish({ from, to: `${from}.media` }, run.replaced);
+  }
   await staging.discard();
   return { copies, counts };
 }
@@ -227,6 +243,28 @@ describe('media copies', () => {
     ({ copies } = await night(10, copies));
     expect(only(copies).recheck).toBeUndefined();
     expect(logs.map((log) => log.level)).toEqual([50, 50, 40]);
+  });
+
+  it('goes on when a damaged copy cannot be replaced, and repairs it once it can', async () => {
+    await store(KEY, randomBytes(500));
+    const first = await night(0);
+    const path = pathOf(only(first.copies));
+    await rm(path);
+    await mkdir(join(path, 'in the way'), { recursive: true });
+    const second = await night(1, first.copies);
+    expect(logs).toMatchObject([
+      { level: 50, key: KEY, msg: 'cannot put a media copy in its place' },
+    ]);
+    await rm(path, { recursive: true });
+    const third = await night(2, second.copies);
+    expect(await opens(sourceFor(identity), only(third.copies))).toBe(true);
+    expect(logs.map((log) => log.level)).toEqual([50, 40]);
+  });
+
+  it('names the stored file that cannot be read', async () => {
+    await mkdir(livePath(KEY), { recursive: true });
+    await expect(night(0)).rejects.toThrow();
+    expect(logs).toMatchObject([{ key: KEY, msg: 'cannot back up a stored media file' }]);
   });
 
   it('repairs a copy the next night when the run ended before the new one got into place', async () => {

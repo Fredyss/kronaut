@@ -13,7 +13,7 @@ vi.mock('node:fs/promises', async (original) => {
 
 const NOW = Temporal.Instant.from('2026-10-26T04:00:00Z');
 const logger = pino({ level: 'silent' });
-const HELD = { now: NOW, logger, holdsLock: true };
+const HELD = { now: NOW, logger, holdsLock: true } as const;
 
 let dir: string;
 
@@ -105,6 +105,30 @@ describe('clearLeftovers', () => {
     expect(await readdir(join(dir, 'media-copies'))).toEqual(['.new-a']);
   });
 
+  it('removes a dead archive and an old work dir dated in the future', async () => {
+    await entry('.kronaut-export-old', 61, 'dir');
+    await entry(partial, -9000, 'file');
+    await clearLeftovers(dir, HELD);
+    expect(await readdir(dir)).toEqual([]);
+  });
+
+  it('removes the other work dirs when one cannot be removed', async () => {
+    await keepStuck('.kronaut-export-a');
+    await entry('.kronaut-export-a', 61, 'dir');
+    await entry('.kronaut-export-b', 61, 'dir');
+    await clearLeftovers(dir, HELD);
+    expect(await readdir(dir)).toEqual(['.kronaut-export-a']);
+  });
+
+  it('goes on after a step that fails, but without the lock only once it knows that no run is on', async () => {
+    await writeFile(join(dir, 'media-copies'), 'not a folder');
+    await entry(partial, 61, 'file');
+    await clearLeftovers(dir, { now: NOW, logger });
+    expect(await readdir(dir)).toContain(partial);
+    await clearLeftovers(dir, HELD);
+    expect(await readdir(dir)).toEqual(['media-copies']);
+  });
+
   it('removes the other dead archives when one cannot be removed', async () => {
     await keepStuck('kronaut-20261025T023000Z.age.partial');
     await entry('kronaut-20261025T023000Z.age.partial', 1500, 'file');
@@ -116,6 +140,13 @@ describe('clearLeftovers', () => {
   it.each([
     ['removes a dead archive beside an old work dir that is stuck', 61, 61, false],
     ['keeps an archive while an export dumps the database', 90, 2, true],
+    [
+      'keeps an archive while a work dir has one fresh date and one from a wrong clock',
+      -9000,
+      2,
+      true,
+    ],
+    ['removes a dead archive beside a work dir from a wrong clock', -9000, -9000, false],
   ])('%s', async (_what, ageMinutes, dumpAgeMinutes, kept) => {
     await entry('.kronaut-export-stuck', ageMinutes, 'dir', dumpAgeMinutes);
     await entry(partial, 90, 'file');
@@ -134,9 +165,10 @@ describe('clearLeftovers', () => {
     await entry('.kronaut-export-a', workDir, 'dir');
     await entry(partial, archive, 'file');
     await entry('media-copies/.new-a', copies, 'dir');
-    await clearLeftovers(dir, { ...HELD, holdsLock: false });
+    await clearLeftovers(dir, { now: NOW, logger });
     const names = [...(await readdir(join(dir, 'media-copies'))), ...(await readdir(dir))];
     expect(names.filter((name) => name === '.new-a' || name === partial)).toEqual(left);
+    expect(names.includes('.kronaut-export-a')).toBe(left.length > 0);
   });
 
   it.skipIf(process.getuid?.() === 0).each([

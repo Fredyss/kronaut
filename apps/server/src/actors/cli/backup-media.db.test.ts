@@ -325,7 +325,7 @@ describe('backups that keep each media file once', () => {
     await utimes(partial, hourAgo, hourAgo);
     const workDir = join(dir, '.kronaut-export-dumping');
     await mkdir(workDir);
-    await writeFile(join(workDir, 'db.dump'), 'half');
+    await utimes(workDir, hourAgo + 3600, hourAgo + 3600);
     await backUp(0);
     expect(await exists(partial)).toBe(true);
   });

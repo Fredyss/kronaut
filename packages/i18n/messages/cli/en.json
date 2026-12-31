@@ -153,6 +153,7 @@
   "target_db_not_empty": "the target database is not empty",
   "target_media_not_empty": "the target media directory is not empty",
   "restored_no_state": "the restored database has no instance state",
+  "restored_unread": "the database is restored and quarantined, but it could not be read, so the media files are missing: {reason}",
   "media_copy_failed": "the database is restored and quarantined (restore epoch {epoch}), but copying media failed: {reason}",
   "factor_cleared": "the second factor is cleared and every session of this person has ended; their password alone now opens the account",
   "factor_guessed": "someone has been guessing this person's codes, so they know the password; nothing was changed. Run `kronaut user reset-password <email>`, wait until the person has set a new password, then run this command again",

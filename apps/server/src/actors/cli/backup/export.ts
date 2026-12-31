@@ -89,6 +89,7 @@ export async function exportArchive(deps: ExportDeps, out: string): Promise<Expo
         return await addManifest(add, deps.now, snapshot, { format: FULL_FORMAT, media });
       });
     },
+    deps.logger,
   );
   const exported = { path, manifest };
   logDone(deps, exported);

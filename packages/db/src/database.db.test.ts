@@ -479,6 +479,28 @@ describe('waiting for a connection', () => {
   });
 });
 
+describe('a connection lost inside a transaction', () => {
+  it('fails the next query instead of ending the process', async () => {
+    const short = createDatabase({ connectionString: test.appUrl, applicationName: 'cut-me' });
+    const owner = createDatabase({ connectionString: test.ownerUrl });
+    try {
+      const lost = short.withActor(SYSTEM, async (trx) => {
+        await owner.withActor(SYSTEM, (other) =>
+          sql`select pg_terminate_backend(pid) from pg_stat_activity
+               where application_name = 'cut-me'`.execute(other),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        await sql`select 1`.execute(trx);
+      });
+      await expect(lost).rejects.toThrow('not queryable');
+      expect(await short.withActor(SYSTEM, async () => 1)).toBe(1);
+    } finally {
+      await short.destroy();
+      await owner.destroy();
+    }
+  });
+});
+
 describe('time limits', () => {
   it('gives up on a held lock and on a slow statement, and the next request works', async () => {
     const limited = createDatabase({
