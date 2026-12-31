@@ -14,12 +14,12 @@ import {
 
 function LinkState({ link }: { readonly link: ShortLink }) {
   if (link.state === 'pending') {
-    return <span className="text-muted-foreground">{m.post_short_link_pending()}</span>;
+    return <span className="text-muted-foreground">{postText.post_short_link_pending()}</span>;
   }
   if (link.state === 'failed' || link.shortUrl === null) {
     return (
       <span className="text-muted-foreground">
-        {m.post_short_link_failed({ kind: link.error ?? 'unknown' })}
+        {postText.post_short_link_failed({ kind: link.error ?? 'unknown' })}
       </span>
     );
   }
@@ -72,7 +72,7 @@ export function LinkList({ destination, clicks = [], format }: LinkListProps) {
   );
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <p className="font-medium">{m.post_short_links_title()}</p>
+      <p className="font-medium">{postText.post_short_links_title()}</p>
       <ul className="flex flex-col gap-2">
         {destination.links.map((link) => {
           const row = rows.get(link.longUrl);

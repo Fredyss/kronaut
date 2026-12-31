@@ -75,6 +75,25 @@
   "media_unavailable": "This file can't be shown. Don't rely on this preview.",
   "media_unplayable": "This video can't be played here. You see only a picture from it.",
   "media_download_named": "Download: {name}",
+  "post_short_links_title": "Short links",
+  "post_short_link_pending": "Will be shortened when published",
+  "post_short_link_failed": [
+    {
+      "declarations": ["input kind"],
+      "selectors": ["kind"],
+      "match": {
+        "kind=unauthorized": "Not shortened: the shortener refused the API key.",
+        "kind=refused": "Not shortened: the shortener refused this link.",
+        "kind=rate_limited": "Not shortened: the shortener got too many requests.",
+        "kind=unavailable": "Not shortened: the shortener couldn't be reached.",
+        "kind=timed_out": "Not shortened: the shortener took too long to answer.",
+        "kind=url_blocked": "Not shortened: the shortener's address isn't allowed.",
+        "kind=conflict": "Not shortened: the shortener already has a different link under this ID.",
+        "kind=invalid_response": "Not shortened: the shortener's answer couldn't be read.",
+        "kind=*": "Not shortened."
+      }
+    }
+  ],
   "video_play": "Play video",
   "video_pause": "Pause video",
   "video_sound_on": "Turn sound on",

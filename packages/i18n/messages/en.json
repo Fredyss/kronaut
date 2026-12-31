@@ -589,25 +589,6 @@
   "issue_business_account_required": "Pinterest lets Kronaut publish only for business accounts. Switch this Pinterest account to a business account, then connect it again.",
   "issue_board_gone": "This Pinterest board is gone, or Kronaut can no longer post to it. Connect the channel again to refresh its boards, then choose another board.",
   "issue_credits_depleted": "Your X app has run out of API credits, so Kronaut can't post to any X channel. Buy credits in the X developer console, then send the post again.",
-  "post_short_links_title": "Short links",
-  "post_short_link_pending": "Will be shortened when published",
-  "post_short_link_failed": [
-    {
-      "declarations": ["input kind"],
-      "selectors": ["kind"],
-      "match": {
-        "kind=unauthorized": "Not shortened: the shortener refused the API key.",
-        "kind=refused": "Not shortened: the shortener refused this link.",
-        "kind=rate_limited": "Not shortened: the shortener got too many requests.",
-        "kind=unavailable": "Not shortened: the shortener couldn't be reached.",
-        "kind=timed_out": "Not shortened: the shortener took too long to answer.",
-        "kind=url_blocked": "Not shortened: the shortener's address isn't allowed.",
-        "kind=conflict": "Not shortened: the shortener already has a different link under this ID.",
-        "kind=invalid_response": "Not shortened: the shortener's answer couldn't be read.",
-        "kind=*": "Not shortened."
-      }
-    }
-  ],
   "brand_filter": "Filter by brand",
   "brand_filter_all": "All brands",
   "brand_filter_gone": "Selected brand",
