@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { Icon } from '../../../base/ui/icon.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { PickedImage } from '../content/contents.ts';
+import type { CoverChannels } from './cover/cover-field.tsx';
 import { againId, ImageDetails } from './image-details.tsx';
 import { IMAGE_TYPES, MAX_IMAGES, VIDEO_TYPES } from './media.ts';
 import { ImageTile, TILE, VideoTile } from './media-tile.tsx';
@@ -11,14 +12,18 @@ import type { MediaState } from './use-media.ts';
 import { VideoDetails } from './video-details.tsx';
 
 interface MediaSectionProps {
+  readonly workspaceId: string;
   readonly fileId: string;
   readonly media: MediaState;
+  readonly coverChannels: CoverChannels;
   readonly pending: boolean;
 }
 
 const ACCEPT = [...IMAGE_TYPES, ...VIDEO_TYPES].join(',');
 
-function AddTile({ fileId, media, pending }: MediaSectionProps) {
+type AddTileProps = Pick<MediaSectionProps, 'fileId' | 'media' | 'pending'>;
+
+function AddTile({ fileId, media, pending }: AddTileProps) {
   const hintId = useId();
   const { images, maxSize } = media.images;
   const empty = images.length === 0 && media.video === null;
@@ -95,7 +100,19 @@ function useShown(images: readonly PickedImage[]) {
   return { shown, pick, focus };
 }
 
-export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
+function Problems({ problems }: Pick<MediaState, 'problems'>) {
+  if (problems.length === 0) return null;
+  return (
+    <ul role="alert" className="flex flex-col gap-0.5 text-destructive text-sm">
+      {problems.map((problem) => (
+        <li key={problem}>{problem}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function MediaSection(props: MediaSectionProps) {
+  const { workspaceId, fileId, media, coverChannels, pending } = props;
   const { problems, video } = media;
   const { images, setAlt, setAi, move, remove } = media.images;
   const { shown, pick, focus } = useShown(images);
@@ -139,15 +156,12 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
         )}
         <AddTile fileId={fileId} media={media} pending={pending} />
       </div>
-      {problems.length === 0 ? null : (
-        <ul role="alert" className="flex flex-col gap-0.5 text-destructive text-sm">
-          {problems.map((problem) => (
-            <li key={problem}>{problem}</li>
-          ))}
-        </ul>
-      )}
+      <Problems problems={problems} />
       {video === null ? null : (
         <VideoDetails
+          key={video.id}
+          workspaceId={workspaceId}
+          coverChannels={coverChannels}
           video={video}
           name={name}
           disabled={pending}

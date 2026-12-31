@@ -144,6 +144,14 @@ describe('a video that was deleted after publishing', () => {
     });
   });
 
+  it('offers no moment for its cover until its file is back', async () => {
+    await open({ id: OLD });
+    expect(screen.queryByRole('button', { name: 'Choose a moment' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Upload an image' })).toBeDefined();
+    pickFiles([mp4()]);
+    expect(await screen.findByRole('button', { name: 'Choose a moment' })).toBeDefined();
+  });
+
   it('stops the post from going out', async () => {
     const { mutations } = await open();
     fireEvent.click(screen.getByRole('radio', { name: 'Publish now' }));

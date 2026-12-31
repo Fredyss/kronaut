@@ -92,7 +92,7 @@ async function postUsing(asset: { id: string }): Promise<string> {
     const item: ResolvedItem = {
       role: 'main',
       doc: { type: 'doc', content: [{ type: 'paragraph' }] },
-      media: [{ assetId: uuidOf(asset), altText: null }],
+      media: [{ assetId: uuidOf(asset), altText: null, coverId: null }],
       delayMinutes: null,
     };
     await insertVariant(trx, { workspaceId: a.workspaceId, postId }, true, [item]);

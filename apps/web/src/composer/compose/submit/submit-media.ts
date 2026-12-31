@@ -1,8 +1,9 @@
 import { type Client, mediaUpload } from '@kronaut/sdk';
 import { toBase64 } from '../../../base/api/file-bytes.ts';
-import { freshPatience, type Patience, whenFree } from '../../../base/api/when-free.ts';
+import { type Patience, whenFree } from '../../../base/api/when-free.ts';
 import type { ComposeImage, ComposeInput } from './compose-input.ts';
 import { distinctImages } from './distinct-images.ts';
+import { filesOf } from './draft-body.ts';
 import {
   type FailedImage,
   MarkedImageError,
@@ -22,9 +23,6 @@ interface MediaTarget {
   readonly client: Client;
   readonly workspaceId: string;
   readonly uploads: UploadCache;
-}
-
-interface UploadRun extends MediaTarget {
   readonly patience: Patience;
 }
 
@@ -46,7 +44,7 @@ async function send(s: MediaTarget, image: NewImage, key: string) {
 }
 
 async function upload(
-  s: UploadRun,
+  s: MediaTarget,
   image: NewImage,
   failed: FailedImage,
   targets: readonly SubmitTarget[],
@@ -87,16 +85,15 @@ export async function uploadMedia(
   input: ComposeInput,
   targets: readonly SubmitTarget[],
 ) {
-  const run: UploadRun = { ...target, patience: freshPatience() };
   const ids = new Map<string, string>();
-  const lists = [input.content, ...input.variants].map((content) => content.images);
-  for (const { image, content, index } of distinctImages(lists)) {
+  const contents = [input.content, ...input.variants];
+  for (const { image, content, index } of distinctImages(contents.map(filesOf))) {
     const { file } = image;
     const variant = content === 0 ? null : content - 1;
-    const id =
-      file === null ? image.id : await upload(run, { ...image, file }, { index, variant }, targets);
+    const failed = { index, variant, cover: contents[content]?.video !== null };
+    const id = file === null ? image.id : await upload(target, { ...image, file }, failed, targets);
     ids.set(image.id, id);
   }
-  refuseRepeated(lists, ids, targets);
+  refuseRepeated(contents.map(filesOf), ids, targets);
   return ids;
 }

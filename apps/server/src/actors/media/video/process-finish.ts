@@ -69,6 +69,7 @@ async function recordersOf(
   };
 }
 
+// After the upload, and in a lock that lets posts use the video: a draft with both can hold it and wait for the upload.
 async function keepDuplicate(
   trx: TenantDb,
   job: MediaJob,
@@ -81,7 +82,7 @@ async function keepDuplicate(
     .where('workspace_id', '=', job.workspaceId)
     .where('storage_key', '=', key)
     .where('id', '<>', job.id)
-    .forUpdate()
+    .forNoKeyUpdate()
     .executeTakeFirst();
   if (existing === undefined) return false;
   const after = {

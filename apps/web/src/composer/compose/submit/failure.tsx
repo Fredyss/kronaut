@@ -26,22 +26,33 @@ function variantIndex(path: string): number | null {
 
 type ChannelName = (target: SubmitTarget | undefined) => string | null;
 
-function imageChannel({ image, destinations }: SubmitError, nameOf: ChannelName): string | null {
-  const variant = image?.variant ?? null;
-  return variant === null ? null : nameOf(destinations.find((d) => d.variant === variant));
-}
-
-function uploadHeadline(error: SubmitError, nameOf: ChannelName): string {
-  const position = (error.image?.index ?? 0) + 1;
-  const channel = imageChannel(error, nameOf);
-  if (error.cause instanceof RepeatedImageError) {
-    const first = error.cause.first + 1;
-    const message = composeText.compose_error_image_twice({ position, first });
+function uploadLine({ image, cause }: SubmitError, channel: string | null): string {
+  if (image?.cover === true) {
+    return channel === null
+      ? composeText.compose_error_cover_upload()
+      : composeText.compose_error_cover_upload_channel({ channel });
+  }
+  const position = (image?.index ?? 0) + 1;
+  if (cause instanceof RepeatedImageError) {
+    const message = composeText.compose_error_image_twice({ position, first: cause.first + 1 });
     return channel === null ? message : m.compose_issue_on_channel({ channel, message });
   }
   return channel === null
     ? composeText.compose_error_upload({ position })
     : composeText.compose_error_upload_channel({ position, channel });
+}
+
+function markedLine({ image }: SubmitError): string {
+  return image?.cover === true
+    ? composeText.compose_error_cover_ai_marked()
+    : composeText.compose_error_ai_marked({ position: (image?.index ?? 0) + 1 });
+}
+
+function uploadHeadline(error: SubmitError, nameOf: ChannelName): string {
+  const variant = error.image?.variant ?? null;
+  const channel =
+    variant === null ? null : nameOf(error.destinations.find((d) => d.variant === variant));
+  return uploadLine(error, channel);
 }
 
 function tagHeadline(step: SubmitStep): string | null {
@@ -54,9 +65,7 @@ function failureHeadline(error: SubmitError, nameOf: ChannelName): string {
   const cause = error.cause;
   const tags = tagHeadline(error.step);
   if (tags !== null) return tags;
-  if (cause instanceof MarkedImageError) {
-    return composeText.compose_error_ai_marked({ position: (error.image?.index ?? 0) + 1 });
-  }
+  if (cause instanceof MarkedImageError) return markedLine(error);
   if (cause instanceof PastTimeError) return issueMessage('in_past');
   if (error.step === 'upload') return uploadHeadline(error, nameOf);
   const refusal = postRefusal(cause);

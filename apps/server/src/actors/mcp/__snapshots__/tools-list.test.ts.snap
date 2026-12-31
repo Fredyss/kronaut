@@ -1031,6 +1031,60 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                   },
                                 ],
                               },
+                              "cover": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "maxBytes": {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer",
+                                      },
+                                      "mimes": {
+                                        "items": {
+                                          "type": "string",
+                                        },
+                                        "type": "array",
+                                      },
+                                      "shows": {
+                                        "description": "The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.",
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "height": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": -9007199254740991,
+                                              "type": "integer",
+                                            },
+                                            "width": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": -9007199254740991,
+                                              "type": "integer",
+                                            },
+                                          },
+                                          "required": [
+                                            "width",
+                                            "height",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        "type": "array",
+                                      },
+                                    },
+                                    "required": [
+                                      "mimes",
+                                      "maxBytes",
+                                      "shows",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                                "description": "The rules for a video's cover; null when the channel gets the video without it.",
+                              },
                               "maxBytes": {
                                 "maximum": 9007199254740991,
                                 "minimum": -9007199254740991,
@@ -1079,6 +1133,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                               "aspect",
                               "maxFrameRate",
                               "maxPixels",
+                              "cover",
                             ],
                             "type": "object",
                           },
@@ -1454,6 +1509,43 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                               },
                             ],
                           },
+                          "cover": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "mediaId": {
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "mediaId",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "properties": {
+                                      "atMs": {
+                                        "description": "A moment of the video, in milliseconds.",
+                                        "maximum": 9007199254740991,
+                                        "minimum": 0,
+                                        "type": "integer",
+                                      },
+                                    },
+                                    "required": [
+                                      "atMs",
+                                    ],
+                                    "type": "object",
+                                  },
+                                ],
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                            "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.",
+                          },
                           "mediaId": {
                             "type": "string",
                           },
@@ -1527,6 +1619,43 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                       "type": "null",
                                     },
                                   ],
+                                },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "properties": {
+                                            "mediaId": {
+                                              "type": "string",
+                                            },
+                                          },
+                                          "required": [
+                                            "mediaId",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        {
+                                          "properties": {
+                                            "atMs": {
+                                              "description": "A moment of the video, in milliseconds.",
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer",
+                                            },
+                                          },
+                                          "required": [
+                                            "atMs",
+                                          ],
+                                          "type": "object",
+                                        },
+                                      ],
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                  "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.",
                                 },
                                 "mediaId": {
                                   "type": "string",
@@ -1876,6 +2005,43 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                               },
                             ],
                           },
+                          "cover": {
+                            "anyOf": [
+                              {
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "mediaId": {
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "mediaId",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "properties": {
+                                      "atMs": {
+                                        "description": "A moment of the video, in milliseconds.",
+                                        "maximum": 9007199254740991,
+                                        "minimum": 0,
+                                        "type": "integer",
+                                      },
+                                    },
+                                    "required": [
+                                      "atMs",
+                                    ],
+                                    "type": "object",
+                                  },
+                                ],
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                            "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.",
+                          },
                           "mediaId": {
                             "type": "string",
                           },
@@ -1956,6 +2122,43 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                       "type": "null",
                                     },
                                   ],
+                                },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "properties": {
+                                            "mediaId": {
+                                              "type": "string",
+                                            },
+                                          },
+                                          "required": [
+                                            "mediaId",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        {
+                                          "properties": {
+                                            "atMs": {
+                                              "description": "A moment of the video, in milliseconds.",
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer",
+                                            },
+                                          },
+                                          "required": [
+                                            "atMs",
+                                          ],
+                                          "type": "object",
+                                        },
+                                      ],
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                  "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do.",
                                 },
                                 "mediaId": {
                                   "type": "string",

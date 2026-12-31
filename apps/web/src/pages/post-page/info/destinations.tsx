@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
-import { contentProblem } from '../../../composer/compose/content/problem.ts';
 import { issueMessage, sentIssueMessage } from '../../../composer/compose/issues.ts';
 import { ShortLinks } from '../../../content/short-links/post-links.tsx';
 import { m as postText } from '../../../i18n/post.ts';
@@ -16,6 +15,7 @@ import { Parts } from '../stage/parts.tsx';
 import { type Assets, type Item, ownItems } from '../stage/versions.ts';
 import { CancelRest, stopOf } from './cancel-rest.tsx';
 import { CopyLink } from './copy-link.tsx';
+import { useCopyOpens } from './copy-opens.ts';
 import { Facts } from './facts.tsx';
 
 function signatureText(
@@ -145,29 +145,21 @@ interface ProblemProps {
   readonly shared: Shared;
 }
 
-// Until the media are loaded, only their absence can't be told.
-function copyOpens({ items, variants }: Post, { assets, loading }: Shared): boolean {
-  const versions = [items, ...variants.map((variant) => variant.items)];
-  return versions.every((version) => {
-    const problem = contentProblem(version, assets);
-    return problem === null || (loading && problem === 'media_unavailable');
-  });
-}
-
 // The way out has to be one that this page has for this role: "Edit", "Duplicate" or none. A copy is none for a channel
 // where a part is live, because it would send that part again, and for a post that the composer can't open.
-function problemText({ post, destination, role, shared }: ProblemProps, code: string): string {
+function problemText({ post, destination, role }: ProblemProps, code: string, copyOpens: boolean) {
   if (code !== 'media_damaged' || editableBy(role, post)) return issueMessage(code);
   if (destination.state === 'canceled' || !canDuplicate(role)) return m.reason_media_damaged();
-  return sentIssueMessage(code, destination.publishedAt === null && copyOpens(post, shared));
+  return sentIssueMessage(code, destination.publishedAt === null && copyOpens);
 }
 
 function Problem(props: ProblemProps) {
+  const copyOpens = useCopyOpens(props.post, props.shared);
   const code = props.destination.lastErrorCode;
   if (code === null) return null;
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <p className="text-destructive">{problemText(props, code)}</p>
+      <p className="text-destructive">{problemText(props, code, copyOpens)}</p>
       <details className="text-muted-foreground">
         <summary className="cursor-pointer">{m.technical_details()}</summary>
         <p className="mt-1 font-mono text-xs">{code}</p>

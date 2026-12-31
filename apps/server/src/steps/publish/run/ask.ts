@@ -1,4 +1,6 @@
+import type { MediaRef, PostTypeSpec } from '@kronaut/core';
 import type { BrokerInput } from '../../../base/broker/actions.ts';
+import { takesCover } from '../../../base/providers/channel-rules.ts';
 import {
   checkOriginals,
   type FileState,
@@ -14,10 +16,16 @@ const IMAGE_URL_TTL_SECONDS = 3600;
 const VIDEO_URL_TTL_SECONDS = 21_600;
 const NOT_STARTED: NoAnswer = { kind: 'not_started' };
 
+// A network that takes no cover doesn't get one, so its file doesn't matter there.
+function filesOf(media: readonly MediaRef[], postType: PostTypeSpec) {
+  const covers = takesCover(postType);
+  return media.flatMap((ref) => (covers && ref.cover !== undefined ? [ref, ref.cover] : [ref]));
+}
+
 // The broker checks each link against the file it stands for.
-async function signedLinks(deps: PublishDeps, { job, media }: Claimed): Promise<Links> {
+async function signedLinks(deps: PublishDeps, { job, media, postType }: Claimed): Promise<Links> {
   const links: { id: string; url: string }[] = [];
-  for (const { id, mime } of media) {
+  for (const { id, mime } of filesOf(media, postType)) {
     const ttl = mime.startsWith('video/') ? VIDEO_URL_TTL_SECONDS : IMAGE_URL_TTL_SECONDS;
     try {
       links.push({ id, url: await deps.media.signedUrl(job.workspaceId, id, ttl) });
@@ -56,10 +64,10 @@ async function askBroker(
 // Null when the files couldn't be compared at all, which says nothing about them.
 async function checkFiles(
   deps: PublishDeps,
-  { job, media }: Claimed,
+  { job, media, postType }: Claimed,
   gone: AbortSignal,
 ): Promise<FileState | null> {
-  const mediaIds = media.map(({ id }) => id);
+  const mediaIds = filesOf(media, postType).map(({ id }) => id);
   try {
     return await checkOriginals(deps, { workspaceId: job.workspaceId, mediaIds }, gone);
   } catch (err) {

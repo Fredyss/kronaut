@@ -14,15 +14,20 @@ import { HttpError, type IssueDetail } from '../../../base/http/errors.ts';
 import { hidesGroups } from '../../../base/http/grant-scopes.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import { pathId } from '../../../base/http/params.ts';
-import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import {
+  type BoundRoute,
+  bindPreparedRoute,
+  type RequestContext,
+} from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { postPolicy } from '../../../policy/approval-policy/policy.ts';
 import { mediaOfPost } from '../../../records/original-availability/use.ts';
 import { closeRequest, type VoidReason } from '../../../steps/approvals/locked.ts';
 import { refuseKeyInDoubt } from '../../../steps/publish/maybe-live.ts';
-import type { PostRouteDeps, Resolving } from '../deps.ts';
+import type { DraftRouteDeps, ResolvingItems } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { changedParts, type PostPart } from './changed-parts.ts';
+import { momentsIn, takesMoments } from './cover.ts';
 import {
   DestinationsInput,
   type ExistingDestination,
@@ -38,6 +43,7 @@ import {
   place,
   pruneVariants,
   resolveVariants,
+  resolvingContent,
   VariantsInput,
 } from './variants.ts';
 
@@ -181,7 +187,7 @@ async function applyChange(
 }
 
 async function variantsOf(
-  resolving: Resolving,
+  resolving: ResolvingItems,
   body: UpdateBody,
 ): Promise<(readonly ResolvedItem[])[]> {
   if (body.destinations !== undefined) {
@@ -193,43 +199,54 @@ async function variantsOf(
   return [];
 }
 
-export function updateRoutes(deps: PostRouteDeps): BoundRoute[] {
+export function updateRoutes(deps: DraftRouteDeps): BoundRoute[] {
   return [
-    bindRoute(postUpdateRoute, async ({ params, body }, ctx) => {
-      const workspaceId = pathId('workspace', params.workspaceId);
-      const postId = pathId('post', params.postId);
-      const post = await ctx.tenant(async (trx) => {
-        const locked = await lockCurrent(trx, workspaceId, postId);
-        const details: IssueDetail[] = [];
-        const had = await mediaOfPost(trx, { workspaceId, postId });
-        const resolving = { trx, workspaceId, details, had };
-        const resolved =
-          body.destinations === undefined
-            ? undefined
-            : await resolveDestinations(resolving, deps.providers, body.destinations, {
-                postId,
-                ignore: hidesGroups(ctx.principal),
-              });
-        const units = [...(await postUnits(trx, workspaceId, locked)), ...(resolved?.units ?? [])];
-        ctx.authorize('posts:draft', { workspaceId, postId, units });
-        checkVersion(locked, body.expectedVersion);
-        const existing = await editableDestinations(trx, workspaceId, postId);
-        const items =
-          body.items === undefined
-            ? undefined
-            : await resolveItems(resolving, body.items, 'body.items');
-        const variants = await variantsOf(resolving, body);
-        if (items === null || details.length > 0) throw unprocessable(details);
+    bindPreparedRoute(
+      postUpdateRoute,
+      async ({ params, body }, ctx) => {
+        const workspaceId = pathId('workspace', params.workspaceId);
+        const postId = pathId('post', params.postId);
+        const stills = await deps.stills.take(ctx, workspaceId, momentsIn(body));
+        return async () => {
+          const post = await ctx.tenant(async (trx) => {
+            const locked = await lockCurrent(trx, workspaceId, postId);
+            const details: IssueDetail[] = [];
+            const resolving = { trx, workspaceId, details, stills };
+            const resolved =
+              body.destinations === undefined
+                ? undefined
+                : await resolveDestinations(resolving, deps.providers, body.destinations, {
+                    postId,
+                    ignore: hidesGroups(ctx.principal),
+                  });
+            const units = [
+              ...(await postUnits(trx, workspaceId, locked)),
+              ...(resolved?.units ?? []),
+            ];
+            ctx.authorize('posts:draft', { workspaceId, postId, units });
+            checkVersion(locked, body.expectedVersion);
+            const existing = await editableDestinations(trx, workspaceId, postId);
+            const had = await mediaOfPost(trx, { workspaceId, postId });
+            const content = await resolvingContent(resolving, body, had);
+            const items =
+              body.items === undefined
+                ? undefined
+                : await resolveItems(content, body.items, 'body.items');
+            const variants = await variantsOf(content, body);
+            if (items === null || details.length > 0) throw unprocessable(details);
 
-        const change = { principal: ctx.principal, body, items, variants, existing, resolved };
-        const target = { workspaceId, postId };
-        const before = await readPost(trx, workspaceId, postId, ctx.principal);
-        const edited = await applyChange(trx, target, change);
-        const after = await readPost(trx, workspaceId, postId, ctx.principal);
-        await auditEdit(trx, ctx, target, { ...edited, fields: changedParts(before, after) });
-        return after;
-      });
-      return { body: post };
-    }),
+            const change = { principal: ctx.principal, body, items, variants, existing, resolved };
+            const target = { workspaceId, postId };
+            const before = await readPost(trx, workspaceId, postId, ctx.principal);
+            const edited = await applyChange(trx, target, change);
+            const after = await readPost(trx, workspaceId, postId, ctx.principal);
+            await auditEdit(trx, ctx, target, { ...edited, fields: changedParts(before, after) });
+            return after;
+          });
+          return { body: post };
+        };
+      },
+      takesMoments,
+    ),
   ];
 }

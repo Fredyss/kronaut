@@ -16,7 +16,7 @@ To plan from what worked, it reads `get_analytics_summary`: the totals, each cha
 
 ## 2. It writes a draft
 
-`draft_campaign` makes one draft with a destination on each channel. For an image or a video, `add_media_from_url` first fetches it from an `https` link.
+`draft_campaign` makes one draft with a destination on each channel. For an image or a video, `add_media_from_url` first fetches it from an `https` link. A video can carry a `cover`: `{"mediaId": "…"}` for an image from the library, or `{"atMs": 3400}` for a moment of the video. A moment adds a picture to the library, so it needs a key that may upload media and has access to the whole workspace.
 
 ## 3. It checks its work
 

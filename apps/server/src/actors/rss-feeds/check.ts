@@ -13,9 +13,11 @@ import {
   fetchFeed,
   NO_VALIDATORS,
 } from './fetch.ts';
+import { revisitRequests } from './revisit.ts';
 import { type CheckOutcome, settleCheck } from './settle.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
+const PER_CHECK = 5;
 
 const PayloadSchema = z.object({ workspaceId: z.uuid(), id: z.uuid() });
 
@@ -61,8 +63,10 @@ export async function checkFeed(deps: FeedCheckDeps, job: FeedJob): Promise<Chec
     ref: { workspaceId: job.workspaceId, feedId: job.id },
     url: due.url,
   };
+  const { acted, paused } = await revisitRequests(deps.db, settling, PER_CHECK);
+  if (paused) return 'paused';
   return await deps.db.withTenant(job.workspaceId, SYSTEM, (trx) =>
-    settleCheck(trx, settling, fetched),
+    settleCheck(trx, settling, { fetched, budget: PER_CHECK - acted }),
   );
 }
 

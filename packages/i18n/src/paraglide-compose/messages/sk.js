@@ -29,6 +29,25 @@
 /** @typedef {{}} Compose_Consent_FirstInputs */
 /** @typedef {{}} Compose_Copy_BehindInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
+/** @typedef {{}} Compose_Cover_AiInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_By_Hand_OnInputs */
+/** @typedef {{}} Compose_Cover_ChosenInputs */
+/** @typedef {{}} Compose_Cover_DamagedInputs */
+/** @typedef {{}} Compose_Cover_HintInputs */
+/** @typedef {{}} Compose_Cover_LibraryInputs */
+/** @typedef {{}} Compose_Cover_Library_EmptyInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Compose_Cover_Library_ImageInputs */
+/** @typedef {{}} Compose_Cover_Library_MoreInputs */
+/** @typedef {{}} Compose_Cover_MomentInputs */
+/** @typedef {{}} Compose_Cover_Moment_PositionInputs */
+/** @typedef {{}} Compose_Cover_Moment_UnplayableInputs */
+/** @typedef {{}} Compose_Cover_Moment_UseInputs */
+/** @typedef {{}} Compose_Cover_Moment_VideoInputs */
+/** @typedef {{}} Compose_Cover_Moment_WaitInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Not_OnInputs */
+/** @typedef {{}} Compose_Cover_RemoveInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Cover_Shown_OnInputs */
+/** @typedef {{}} Compose_Cover_UploadInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Compose_Delay_AfterInputs */
@@ -44,6 +63,9 @@
 /** @typedef {{}} Compose_Error_Approval_RequiredInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Board_MissingInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Error_Channel_GoneInputs */
+/** @typedef {{}} Compose_Error_Cover_Ai_MarkedInputs */
+/** @typedef {{}} Compose_Error_Cover_UploadInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Cover_Upload_ChannelInputs */
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
@@ -303,6 +325,82 @@ export const compose_copy_unchanged = /** @type {(inputs: Compose_Copy_Unchanged
 	return /** @type {LocalizedString} */ (`Táto zmena sa netýka: ${i?.channels}. Prispôsobený obsah zostáva, ako je.`)
 };
 
+export const compose_cover_ai = /** @type {(inputs: Compose_Cover_AiInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok je vytvorený pomocou AI`)
+};
+
+export const compose_cover_by_hand_on = /** @type {(inputs: Compose_Cover_By_Hand_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Pri uverejnení ho nastavíte sami: ${i?.channels}`)
+};
+
+export const compose_cover_chosen = /** @type {(inputs: Compose_Cover_ChosenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vybraný titulný obrázok`)
+};
+
+export const compose_cover_damaged = /** @type {(inputs: Compose_Cover_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený súbor tohto titulného obrázka je poškodený alebo chýba. Koncept môžete uložiť aj tak. Ak ho chcete uverejniť tam, kde sa titulný obrázok zobrazí, nahrajte ten istý obrázok znova, vyberte iný alebo ho odstráňte.`)
+};
+
+export const compose_cover_hint = /** @type {(inputs: Compose_Cover_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obrázok, ktorý ľudia uvidia pred prehratím videa. Ak ho nevyberiete, zvolí ho sieť.`)
+};
+
+export const compose_cover_library = /** @type {(inputs: Compose_Cover_LibraryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vybrať z knižnice`)
+};
+
+export const compose_cover_library_empty = /** @type {(inputs: Compose_Cover_Library_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V knižnici zatiaľ nie sú žiadne obrázky.`)
+};
+
+export const compose_cover_library_image = /** @type {(inputs: Compose_Cover_Library_ImageInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Obrázok z ${i?.date}`)
+};
+
+export const compose_cover_library_more = /** @type {(inputs: Compose_Cover_Library_MoreInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zobraziť ďalšie`)
+};
+
+export const compose_cover_moment = /** @type {(inputs: Compose_Cover_MomentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vybrať moment`)
+};
+
+export const compose_cover_moment_position = /** @type {(inputs: Compose_Cover_Moment_PositionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Moment vo videu`)
+};
+
+export const compose_cover_moment_unplayable = /** @type {(inputs: Compose_Cover_Moment_UnplayableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Toto video sa tu nedá prehrať, preto sa z neho nedá vybrať moment. Namiesto toho nahrajte obrázok.`)
+};
+
+export const compose_cover_moment_use = /** @type {(inputs: Compose_Cover_Moment_UseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Použiť tento moment`)
+};
+
+export const compose_cover_moment_video = /** @type {(inputs: Compose_Cover_Moment_VideoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video na výber titulného obrázka`)
+};
+
+export const compose_cover_moment_wait = /** @type {(inputs: Compose_Cover_Moment_WaitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Váš prehliadač tento súbor neprehrá. Moment budete môcť vybrať, keď sa video spracuje.`)
+};
+
+export const compose_cover_not_on = /** @type {(inputs: Compose_Cover_Not_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Nezobrazí sa na: ${i?.channels}`)
+};
+
+export const compose_cover_remove = /** @type {(inputs: Compose_Cover_RemoveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odstrániť titulný obrázok`)
+};
+
+export const compose_cover_shown_on = /** @type {(inputs: Compose_Cover_Shown_OnInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Zobrazí sa na: ${i?.channels}`)
+};
+
+export const compose_cover_upload = /** @type {(inputs: Compose_Cover_UploadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahrať obrázok`)
+};
+
 export const compose_customize = /** @type {(inputs: Compose_CustomizeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Prispôsobiť pre ${i?.channel}`)
 };
@@ -361,6 +459,18 @@ export const compose_error_board_missing = /** @type {(inputs: Compose_Error_Boa
 
 export const compose_error_channel_gone = /** @type {(inputs: Compose_Error_Channel_GoneInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Príspevok sa nedá uložiť, pretože jeden z jeho kanálov už nie je dostupný: ${i?.channels}.`)
+};
+
+export const compose_error_cover_ai_marked = /** @type {(inputs: Compose_Error_Cover_Ai_MarkedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok je v tomto pracovnom priestore už označený ako vytvorený pomocou AI a označenie sa zatiaľ nedá odstrániť. Zaškrtnite „Titulný obrázok je vytvorený pomocou AI“, alebo použite iný obrázok.`)
+};
+
+export const compose_error_cover_upload = /** @type {(inputs: Compose_Error_Cover_UploadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok sa nepodarilo nahrať.`)
+};
+
+export const compose_error_cover_upload_channel = /** @type {(inputs: Compose_Error_Cover_Upload_ChannelInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok pre ${i?.channel} sa nepodarilo nahrať.`)
 };
 
 export const compose_error_empty = /** @type {(inputs: Compose_Error_EmptyInputs) => LocalizedString} */ () => {

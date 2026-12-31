@@ -75,7 +75,7 @@
   "media_alt": "Alternatívny text: {text}",
   "media_no_alt": "Bez alternatívneho textu",
   "media_unavailable": "Tento súbor sa nedá zobraziť. Na tento náhľad sa nespoliehajte.",
-  "media_unplayable": "Toto video sa tu nedá prehrať. Vidíte len jeho titulný obrázok.",
+  "media_unplayable": "Toto video sa tu nedá prehrať. Vidíte len obrázok z neho.",
   "media_download_named": "Stiahnuť: {name}",
   "video_play": "Prehrať video",
   "video_pause": "Pozastaviť video",
@@ -138,5 +138,35 @@
       }
     }
   ],
-  "short_link_clicks_unread": "Kliknutia sa ešte nenačítali"
+  "short_link_clicks_unread": "Kliknutia sa ešte nenačítali",
+  "series_next": "Ďalší: {when} ({tz})",
+  "series_stop": "Zastaviť sériu",
+  "series_stop_body": "Zastaviť túto sériu? Už vytvorené príspevky zostanú, ako sú.",
+  "series_resume": "Obnoviť sériu",
+  "series_state": [
+    {
+      "declarations": ["input state"],
+      "selectors": ["state"],
+      "match": {
+        "state=paused": "Pozastavená: vlastník série už nemôže plánovať.",
+        "state=ended": "Séria skončila.",
+        "state=failed": "Pozastavená: príspevok sa nepodarilo naplánovať.",
+        "state=*": "Séria bola zastavená."
+      }
+    }
+  ],
+  "evergreen_label": "Nadčasový príspevok",
+  "evergreen_reason": [
+    {
+      "declarations": ["input reason"],
+      "selectors": ["reason"],
+      "match": {
+        "reason=owner_lost": "Vyradený: jeho vlastník už nemôže plánovať príspevky.",
+        "reason=*": "Vyradený: kópiu sa nepodarilo vytvoriť."
+      }
+    }
+  ],
+  "evergreen_media_cleared": "Video tohto príspevku bolo po uverejnení vymazané. Duplikujte príspevok a do kópie pridajte video znova. Ak je to ten istý súbor, vráti sa aj sem.",
+  "evergreen_copies": "Posledné kópie",
+  "evergreen_copy": "{channel}, {when}"
 }

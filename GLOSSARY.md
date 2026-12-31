@@ -102,7 +102,7 @@
 
 **Agent:** a program outside Kronaut, usually an AI, that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in.
 
-**Agent-written content:** a post an agent wrote or changed, or that uses a brand image with an agent's words, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
+**Agent-written content:** a post an agent wrote or changed, or that uses a brand image with an agent's words, also as a cover, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
 
 **Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
 
