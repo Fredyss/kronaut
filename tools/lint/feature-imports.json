@@ -263,6 +263,8 @@
   "server/records/notifications -> infrastructure/jobs/workspace-jobs.ts",
   "server/records/notifications -> infrastructure/jobs/workspace-sweep.ts",
   "server/records/notifications -> policy/approval-policy/policy.ts",
+  "server/records/sends -> infrastructure/jobs/cron-tasks.ts",
+  "server/records/sends -> infrastructure/jobs/workspace-sweep.ts",
   "server/records/short-links -> access/post-access/units.ts",
   "server/records/short-links -> infrastructure/credentials/shortener-key.ts",
   "server/records/short-links -> infrastructure/jobs/cron-tasks.ts",
