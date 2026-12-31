@@ -181,4 +181,10 @@ describe('a read of post numbers at Meta', () => {
       }
     },
   );
+
+  it('takes the codes 201 to 299 as a missing permission', async () => {
+    const answer = { status: 400, json: { error: { code: 294 } } };
+    for (const network of Object.keys(NETWORKS))
+      expect((await read(network, [answer])).failure?.kind).toBe('permanent');
+  });
 });
