@@ -151,6 +151,25 @@ describe('while the account is being made, and when that fails', () => {
     await screen.findByRole('heading', { name: 'Your account is ready' });
   });
 
+  it('puts the focus back into the form when the server refuses, but not away from a field', async () => {
+    const answers = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+    const waits = answers.map(({ promise }) => promise);
+    open('/', { answer: refusal('internal', 500), saved: waits });
+    await nameWorkspace();
+    await choosePassword();
+    await screen.findByRole('button', { name: 'Creating your account…' });
+    (document.activeElement as HTMLElement).blur();
+    answers[0]?.resolve();
+    await screen.findByRole('alert');
+    expect(document.activeElement).toBe(screen.getByLabelText('Password'));
+    await choosePassword();
+    await screen.findByRole('button', { name: 'Creating your account…' });
+    screen.getByLabelText('Repeat the password').focus();
+    answers[1]?.resolve();
+    await screen.findByRole('button', { name: 'Create my account' });
+    expect(document.activeElement).toBe(screen.getByLabelText('Repeat the password'));
+  });
+
   it('shows the same attempt when going back and forward while the account is being made', async () => {
     const { router, sent, late } = await leaveWhileSaving();
     expect(screen.queryByLabelText('Name your workspace')).toBeNull();

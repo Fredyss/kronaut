@@ -170,13 +170,21 @@ export function PasswordStep({ email, workspace, signUp, onBack }: PasswordStepP
     event.preventDefault();
     // isPending is only known after the next render, which a second click can be ahead of.
     if (signUp.isPending || isSigningUp(queryClient)) return;
-    const form = new FormData(event.currentTarget);
+    const page = event.currentTarget;
+    const form = new FormData(page);
     const password = String(form.get('password') ?? '');
     const same = password === String(form.get('confirm') ?? '');
     const found = passwordProblem(password) ?? (same ? null : shared.reset_mismatch());
     setProblem(found);
-    if (found === null)
-      signUp.mutate({ email, password, ...(workspace === null ? {} : { workspace }) });
+    if (found !== null) return;
+    const typed = { email, password, ...(workspace === null ? {} : { workspace }) };
+    signUp.mutate(typed, {
+      // The browser takes the focus away from the button, which is off meanwhile.
+      onError: () => {
+        if (document.activeElement !== document.body) return;
+        page.querySelector<HTMLInputElement>('input:not([hidden])')?.focus();
+      },
+    });
   };
   // The first step says that the name was refused. This form can also follow an attempt with a name.
   const isTold =

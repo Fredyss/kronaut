@@ -24,7 +24,7 @@ export interface Server {
   readonly after?: State | readonly State[];
   readonly offer?: Promise<void>;
   readonly signedIn?: Promise<void>;
-  readonly saved?: Promise<void>;
+  readonly saved?: Promise<void> | readonly Promise<void>[];
   readonly emailAfter?: string;
 }
 
@@ -44,6 +44,7 @@ export function open(path: string, server: Server = {}) {
   const sent: unknown[] = [];
   let now = state;
   const states = [after].flat();
+  const waits = [saved].flat();
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
@@ -60,7 +61,7 @@ export function open(path: string, server: Server = {}) {
         return offered(now, sent.length === 0 ? EMAIL : emailAfter);
       }
       sent.push(await request.json());
-      await saved;
+      await waits[sent.length - 1];
       now = states.shift() ?? now;
       return answer?.() ?? new Response(null, { status: 204 });
     },
