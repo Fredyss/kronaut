@@ -172,6 +172,14 @@ describe('youtube analytics', () => {
       'Google limits the rate of one user with a 403',
       { status: 403, json: { error: { errors: [{ reason: 'userRateLimitExceeded' }] } } },
     ],
+    [
+      'too many requests run at once',
+      { status: 403, json: { error: { errors: [{ reason: 'concurrentLimitExceeded' }] } } },
+    ],
+    [
+      'the whole API is over its limit',
+      { status: 403, json: { error: { errors: [{ reason: 'servingLimitExceeded' }] } } },
+    ],
   ])('keeps the counts and asks for another try when %s', async (_why, answer) => {
     const { result } = await analytics(
       [

@@ -121,7 +121,7 @@ Checked 2026-10-27 against M4–M8, M16, M26 and M28–M58. "Undocumented" means
   - Retry with wait: `1`, `2`, `4`, `17`, `341`. Permissions: `3`, `10`, `200–299`, `283`, `1/2853006` (no task on the Page), `190/2069032` (a Page token is required). (M4, M36, M52)
   - Auth: `190` with subcodes `458`, `459`, `460`, `463`, `464`, `467` or `492`; `102`, or `OAuthException` without a subcode, also means a new token. (M4)
   - `368` (blocked for policy violations): never auto-retry a `public` step. **`506` "Duplicate Post"** maps to `duplicate`. `100` and `324` are permanent. `is_transient` is undocumented: don't key retries on it. (M4, M36)
-- **Rate limits.** Page-token calls use Business Use Case limits: 4,800 calls per 24 hours times the number of engaged users, per Page. Throttling returns `80001` (Page token) or `32` (user or app token); platform codes are `4`, `17` and `613`. `X-Business-Use-Case-Usage` reports usage and `estimated_time_to_regain_access` (minutes). Calls made while throttled extend the block. (M5)
+- **Rate limits.** Page-token calls use Business Use Case limits: 4,800 calls per 24 hours times the number of engaged users, per Page. Throttling returns `80001` (Page token) or `32` (user or app token); platform codes are `4`, `17` and `613`. `X-Business-Use-Case-Usage` reports usage and `estimated_time_to_regain_access` (minutes). Calls made while throttled extend the block. The limits of the other use cases, Instagram's among them, are other codes from `80000` to `80014` (M5, checked 2026-12-31), so a read of an Instagram or Threads post takes the whole range as a limit.
   - Kronaut keeps one `account` bucket, `page_calls_day`: 4,800 per 24 h (one engaged user), one unit per post.
 - **`appsecret_proof`.** Optional unless "Require App Secret" is on, which then fails every call without it. Docs disagree on the formula: `hex(HMAC-SHA256(key=app_secret, msg=access_token))` (M26), or the same over `access_token|unix_time` with `appsecret_time`, valid 5 minutes (M31). Kronaut sends the M26 form on every call made with a user or Page token. (M26, M31)
 - **New Pages Experience.** `/feed`, `/published_posts`, `/photos` and Page posts are supported for it; all classic Pages are being migrated. (M35, M36, M48, M50, M51)
@@ -385,7 +385,7 @@ LinkedIn video facts checked 2026-10-27 and re-checked 2026-10-28 (L3, L6, L22).
 
 **YouTube** (Data API v3, Analytics API v2)
 
-YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, Y13, Y14 and G4 on 2026-11-16; Y20 on 2026-12-30).
+YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, Y13, Y14 and G4 on 2026-11-16; Y21 on 2026-12-30).
 - **Quota** (Y1, Y3).
   - `videos.insert` costs 1 call from its **own bucket of 100 calls/day per Cloud project**, shared by the whole install, so the bucket key is `app:`. Its cost fell from about 1,600 to about 100 units on 2025-12-04, and it got its own bucket on 2026-06-01.
   - Every other method shares the 10,000-unit bucket: `videos.list` and `channels.list` 1, `videos.update` and `videos.delete` 50. Everything resets at midnight Pacific.
@@ -408,7 +408,7 @@ YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, 
 - **Errors** (Y2, Y7).
   - 400: `invalidTitle`, `invalidDescription`, `invalidTags`, `invalidCategoryId`, `mediaBodyRequired`, and `uploadLimitExceeded`, which is the channel's own daily upload limit, not API quota.
   - 401: `authorizationRequired`, and `youtubeSignupRequired` when the account has no channel.
-  - 403: `forbidden`, `forbiddenPrivacySetting`, `insufficientPermissions`, `quotaExceeded` (any method), and `rateLimitExceeded` (any method: "Wait and retry the request", Y7, checked 2026-12-31). The Analytics API lists no reasons of its own, so its 403 with `rateLimitExceeded` or `userRateLimitExceeded` is taken as passing; every other 403 isn't.
+  - 403: `forbidden`, `forbiddenPrivacySetting`, `insufficientPermissions`, `quotaExceeded` (any method), and `rateLimitExceeded` (any method: "Wait and retry the request", Y7, checked 2026-12-31). The Analytics API lists no reasons of its own, so Google's general list counts (Y20, checked 2026-12-31): a 403 with `rateLimitExceeded`, `userRateLimitExceeded`, `concurrentLimitExceeded` or `servingLimitExceeded` names a limit of the moment and is taken as passing. Every other 403 is not, among them spent quotas (`quotaExceeded`, `dailyLimitExceeded`), `accessNotConfigured` and `limitExceeded`, which can also mean missing access.
 - **Channel** (Y6, Y13, re-verified 2026-11-16). `channels.list part=snippet mine=true` returns `id`, `snippet.title`, `snippet.customUrl` and `snippet.thumbnails`; with `part=snippet,statistics` (1 unit, shared bucket) also `statistics.subscriberCount`, a string rounded down to 3 significant figures, and `statistics.hiddenSubscriberCount`. How Brand Account channels are picked at consent isn't documented.
   - Kronaut reads `part=snippet,statistics` once a day per active channel, takes the item whose `id` is the channel's: followers are `subscriberCount` (NULL when hidden or not a digit string), and title, custom URL and channel URL refresh the stored profile.
 - **Statistics** (Y4, Y9, Y3). `videos.list part=statistics` gives `viewCount`, `likeCount` and `commentCount`; `dislikeCount` goes only to the owner.
@@ -436,7 +436,7 @@ YouTube section re-verified 2026-11-14 (Y1–Y13, G1, G2; G3 on 2026-11-15; Y8, 
   - III.I.2: no uploads without the user's prior, specific and express consent.
   - III.E.4 (re-verified 2026-11-16): statistics may be kept if authorization is re-checked every 30 days (III.E.4.b); other stored Authorized Data is refreshed or deleted within 30 days (III.E.4.c). Delete a user's data within 7 days of a request (III.E.4.g).
   - III.E.2 (checked 2026-12-30): API data may be aggregated only over channels of the same content owner, and only that owner may see the result. So Kronaut shows YouTube watch time per video and never adds it up.
-  - III.E.4.h and section L (Y8, Y20, checked 2026-12-30): API data must not be used to make new or derived metrics. Section L and Y20 allow some for an audited developer with an analytics use case who has accepted the amendment, clearly set apart from YouTube's own numbers. Kronaut doesn't rely on that permission, so the manifest sets `analytics.noDerivedMetrics` and YouTube channels get no best times to post.
+  - III.E.4.h and section L (Y8, Y21, checked 2026-12-30): API data must not be used to make new or derived metrics. Section L and Y21 allow some for an audited developer with an analytics use case who has accepted the amendment, clearly set apart from YouTube's own numbers. Kronaut doesn't rely on that permission, so the manifest sets `analytics.noDerivedMetrics` and YouTube channels get no best times to post.
   - III.D.2.3 (re-verified 2026-11-16): revoke the token at once on in-app revocation, and delete the Authorized Data within 7 days (within 30 when access is revoked from Google's security settings).
   - Kronaut's mapping (ADR-0060): the manifest's `dataRetention{disconnectedDays: 7, lapsedDays: 30}`. A channel disconnected for 7 days, or `needs_reauth` for 30, loses its credentials, name, handle, profile URL and metrics in the daily `credential_retention` task; the daily follower read of an active channel is the 30-day re-check and refreshes the profile. Video ids and permalinks stay as the user's publish record.
 
@@ -869,7 +869,8 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - Y17 https://youtubeanalytics.googleapis.com/$discovery/rest?version=v2
 - Y18 https://developers.google.com/youtube/analytics/metrics and https://developers.google.com/youtube/analytics/channel_reports
 - Y19 https://developers.google.com/youtube/analytics/revision_history
-- Y20 https://developers.google.com/youtube/terms/derived-metrics-policy
+- Y20 https://developers.google.com/youtube/v3/docs/core_errors
+- Y21 https://developers.google.com/youtube/terms/derived-metrics-policy
 - G1 https://developers.google.com/identity/protocols/oauth2
 - G2 https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 - G3 https://developers.google.com/identity/protocols/oauth2/web-server

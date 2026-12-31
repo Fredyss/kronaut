@@ -11,6 +11,8 @@ import { readJson, retryAfter, send, tryJson } from './http.ts';
 const RATE_LIMIT_FALLBACK_MS = 60 * 60 * 1000;
 export const RATE_LIMIT_CODES = new Set([4, 17, 32, 613]);
 export const TOKEN_INVALID = 190;
+const PASSING_CODES = new Set([1, 2]);
+const APP_LIMIT = 341;
 const SUBCODES_REVOKED = new Set([458, 460, 467]);
 const SUBCODES_USER_FIXABLE = new Set([459, 464]);
 
@@ -69,12 +71,34 @@ export function graphFailureFrom(
   return permanent('graph_error', graphErrorDetail(codes));
 }
 
+// Meta sends its passing errors with a 4xx status too. Only a plain read says so: a token exchange keeps its own reading.
+function readFailure(
+  ctx: BaseContext,
+  response: ProviderHttpResponse,
+  codes: GraphErrorCodes,
+): ProviderFailure | undefined {
+  const { code } = codes;
+  if (code === undefined) return undefined;
+  if (PASSING_CODES.has(code))
+    return new ProviderFailure({ kind: 'transient', detail: graphErrorDetail(codes) ?? '' });
+  // 80000 to 80014 are the limits per use case: one for Pages, one for Instagram and so on.
+  if (code !== APP_LIMIT && (code < 80_000 || code > 80_014)) return undefined;
+  return new ProviderFailure({
+    kind: 'rate_limited',
+    scope: code === APP_LIMIT ? 'app' : 'account',
+    resetAt: retryAfter(response.headers, ctx.now(), RATE_LIMIT_FALLBACK_MS),
+  });
+}
+
 async function graphFailure(
   ctx: BaseContext,
+  effect: StepEffect,
   response: ProviderHttpResponse,
 ): Promise<ProviderFailure> {
   if (response.status >= 500) return transient(response.status);
-  return graphFailureFrom(ctx, response, graphErrorCodes(await tryJson(response)));
+  const codes = graphErrorCodes(await tryJson(response));
+  const passing = effect === 'none' ? readFailure(ctx, response, codes) : undefined;
+  return passing ?? graphFailureFrom(ctx, response, codes);
 }
 
 export async function graphGet<T>(
@@ -84,6 +108,6 @@ export async function graphGet<T>(
   schema: z.ZodType<T>,
 ): Promise<T> {
   const response = await send(ctx, effect, url, { headers: { accept: 'application/json' } });
-  if (response.status !== 200) throw await graphFailure(ctx, response);
+  if (response.status !== 200) throw await graphFailure(ctx, effect, response);
   return readJson(response, schema, effect);
 }
