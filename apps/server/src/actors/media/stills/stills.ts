@@ -6,11 +6,10 @@ import {
   VideoToolError,
   type VideoToolOptions,
 } from '@kronaut/media';
-import { HttpError } from '../../../base/http/errors.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { createTurns } from '../../../base/http/turns.ts';
-import type { Moment, Stills } from '../../../flow/posts/deps.ts';
+import type { Moment, SavedStill, StillProblem, Stills } from '../../../flow/posts/deps.ts';
 import { ORIGINAL_COLUMNS, originalOf } from '../../../records/original-availability/original.ts';
 import { drawnImage, ingestImage, type PreparedImage } from '../ingest.ts';
 import { removeIfUnreferenced } from '../key-lock.ts';
@@ -58,26 +57,29 @@ function nameOf({ original_name }: Video, atMs: number): string {
   return `${[...plain].slice(0, NAME_MAX).join('')} ${(atMs / 1000).toFixed(1)}s.jpg`;
 }
 
+type Taken = PreparedImage | StillProblem;
+
+// A refusal the draft can name, not a 5xx: the web app takes that for a draft that may be saved, and sends it again.
+function problemOf(err: VideoToolError): StillProblem {
+  return err.kind === 'timeout' || err.kind === 'killed' ? 'moment_too_slow' : 'moment_unreadable';
+}
+
 async function pictureOf(
   { store, tools }: StillsDeps,
-  video: Video,
-  atMs: number,
-  deadline: number,
-): Promise<PreparedImage | null> {
+  { logger }: RequestContext,
+  { video, atMs, deadline }: { video: Video; atMs: number; deadline: number },
+): Promise<Taken> {
   const left = Math.max(1, deadline - performance.now());
   const timeoutMs = Math.min(left, tools?.timeoutMs ?? ONE_PICTURE_MS);
   try {
     const bytes = await store.withFile(video.storage_key, (path) =>
       extractStill(path, atMs, { ...tools, timeoutMs }),
     );
-    return bytes === null ? null : drawnImage(bytes, nameOf(video, atMs));
+    return bytes === null ? 'moment_unreadable' : drawnImage(bytes, nameOf(video, atMs));
   } catch (err) {
     if (!(err instanceof VideoToolError)) throw err;
-    if (err.kind === 'failed') return null;
-    if (err.kind === 'missing') throw err;
-    throw new HttpError('unavailable', 'Taking the picture out of the video took too long.', {
-      details: [{ path: 'body', code: 'took_too_long' }],
-    });
+    if (err.kind !== 'failed') logger.error({ err }, 'a cover could not be taken out of a video');
+    return problemOf(err);
   }
 }
 
@@ -92,16 +94,19 @@ interface Taking {
   readonly asked: ReadonlyMap<string, Moment>;
   readonly videos: ReadonlyMap<string, Video>;
   readonly deadline: number;
-  readonly pictures: Map<string, PreparedImage>;
+  readonly pictures: Map<string, Taken>;
 }
 
-async function takeAll(deps: StillsDeps, { asked, videos, deadline, pictures }: Taking) {
+async function takeAll(
+  deps: StillsDeps,
+  ctx: RequestContext,
+  { asked, videos, deadline, pictures }: Taking,
+) {
   for (const [key, { videoId, atMs }] of asked) {
     const video = videos.get(videoId);
     // The draft's own checks name what is wrong with the video or the time.
     if (video?.duration_ms == null || atMs > video.duration_ms) continue;
-    const picture = await pictureOf(deps, video, atMs, deadline);
-    if (picture !== null) pictures.set(key, picture);
+    pictures.set(key, await pictureOf(deps, ctx, { video, atMs, deadline }));
   }
 }
 
@@ -116,7 +121,7 @@ async function saveStill(
   { ctx, deps: { db, store }, workspaceId }: Saving,
   { videoId, atMs }: Moment,
   picture: PreparedImage,
-): Promise<string | null> {
+): Promise<SavedStill> {
   // The right can end while the picture is taken.
   ctx.authorize('media:write', { workspaceId });
   // Locked, so an AI label set on the video meanwhile waits and then reaches the picture too.
@@ -127,7 +132,7 @@ async function saveStill(
     .where('id', '=', videoId)
     .forShare()
     .executeTakeFirst();
-  if (video === undefined) return null;
+  if (video === undefined) return { code: 'moment_unreadable' };
   const target = {
     workspaceId,
     aiGenerated: video.ai_generated,
@@ -144,14 +149,14 @@ async function saveStill(
     // Two moments can look the same; the picture keeps the first.
     .onConflict((oc) => oc.doNothing())
     .execute();
-  return imageId;
+  return { id: imageId };
 }
 
 export function createStills(deps: StillsDeps): Stills {
   return {
     async take(ctx, workspaceId, moments) {
       const asked = new Map(moments.map((moment) => [keyOf(moment), moment]));
-      const pictures = new Map<string, PreparedImage>();
+      const pictures = new Map<string, Taken>();
       if (asked.size > 0) {
         ctx.authorize('media:write', { workspaceId });
         if (asked.size > MOMENTS_AT_ONCE) {
@@ -160,13 +165,14 @@ export function createStills(deps: StillsDeps): Stills {
         await taking(workspaceId, async () => {
           const deadline = performance.now() + (deps.allMs ?? ALL_PICTURES_MS);
           const videos = await ctx.tenant((trx) => readyVideos(trx, workspaceId, moments), 'read');
-          await takeAll(deps, { asked, videos, deadline, pictures });
+          await takeAll(deps, ctx, { asked, videos, deadline, pictures });
         });
       }
       return {
         async save(trx, moment) {
           const picture = pictures.get(keyOf(moment));
-          if (picture === undefined) return null;
+          if (picture === undefined) return { code: 'moment_unreadable' };
+          if (typeof picture === 'string') return { code: picture };
           return await saveStill(trx, { ctx, deps, workspaceId }, moment, picture);
         },
       };

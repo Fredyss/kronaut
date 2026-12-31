@@ -747,5 +747,6 @@
   "issue_cover_too_large": "Súbor titulného obrázka je pre túto sieť priveľký.",
   "issue_cover_after_the_end": "Moment pre titulný obrázok je až za koncom videa. Vyberte iný.",
   "issue_cover_unreadable": "Tento moment sa z videa nepodarilo vybrať. Vyberte iný alebo nahrajte obrázok.",
+  "issue_cover_too_slow": "Vybrať titulný obrázok z videa trvalo príliš dlho. Vyberte iný moment alebo nahrajte obrázok.",
   "issue_cover_too_many_moments": "Naraz ste vybrali priveľa rôznych momentov na titulné obrázky."
 }

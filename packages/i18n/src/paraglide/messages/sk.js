@@ -190,6 +190,7 @@
 /** @typedef {{}} Issue_Cover_After_The_EndInputs */
 /** @typedef {{}} Issue_Cover_Too_LargeInputs */
 /** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
+/** @typedef {{}} Issue_Cover_Too_SlowInputs */
 /** @typedef {{}} Issue_Cover_Type_UnsupportedInputs */
 /** @typedef {{}} Issue_Cover_UnreadableInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
@@ -1293,6 +1294,10 @@ export const issue_cover_too_large = /** @type {(inputs: Issue_Cover_Too_LargeIn
 
 export const issue_cover_too_many_moments = /** @type {(inputs: Issue_Cover_Too_Many_MomentsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Naraz ste vybrali priveľa rôznych momentov na titulné obrázky.`)
+};
+
+export const issue_cover_too_slow = /** @type {(inputs: Issue_Cover_Too_SlowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vybrať titulný obrázok z videa trvalo príliš dlho. Vyberte iný moment alebo nahrajte obrázok.`)
 };
 
 export const issue_cover_type_unsupported = /** @type {(inputs: Issue_Cover_Type_UnsupportedInputs) => LocalizedString} */ () => {

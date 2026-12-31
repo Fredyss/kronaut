@@ -230,6 +230,27 @@ describe('the cover of a video in the composer', () => {
     expect(tries).toBe(2);
   });
 
+  it('can be removed after taking its moment was refused, and the post is saved without it', async () => {
+    const details = [{ path: 'body.items.0.media.0.cover.atMs', code: 'moment_too_slow' }];
+    const page = await compose((call) => {
+      const asked = JSON.stringify(call.body ?? null).includes('atMs');
+      if (call.method !== 'POST' || !call.path.endsWith('/posts') || !asked) return undefined;
+      const error = { code: 'unprocessable', message: '', details };
+      return Response.json({ error }, { status: 422 });
+    });
+    openMoments(12);
+    fireEvent.click(field().getByRole('button', { name: 'Use this moment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+    expect(
+      await screen.findByText(/^Taking the cover out of the video took too long/),
+    ).toBeDefined();
+    fireEvent.click(field().getByRole('button', { name: 'Remove the cover' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+    await waitFor(() => expect(page.router.state.location.pathname).toBe('/posts/post_1'));
+    const creates = page.mutations().filter((call) => call.path === '/v1/workspaces/ws_1/posts');
+    expect(creates.map(({ body }) => JSON.stringify(body).includes('atMs'))).toEqual([true, false]);
+  });
+
   it('is named when its upload fails', async () => {
     await compose((call) =>
       call.path === MEDIA && call.method === 'POST'

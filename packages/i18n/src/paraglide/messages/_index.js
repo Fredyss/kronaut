@@ -192,6 +192,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Cover_After_The_EndInputs */
 /** @typedef {{}} Issue_Cover_Too_LargeInputs */
 /** @typedef {{}} Issue_Cover_Too_Many_MomentsInputs */
+/** @typedef {{}} Issue_Cover_Too_SlowInputs */
 /** @typedef {{}} Issue_Cover_Type_UnsupportedInputs */
 /** @typedef {{}} Issue_Cover_UnreadableInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
@@ -3382,6 +3383,21 @@ export const issue_cover_too_many_moments = /** @type {((inputs?: Issue_Cover_To
 	if (locale === "sk") return __sk.issue_cover_too_many_moments(inputs)
 	if (locale === "cs") return __cs.issue_cover_too_many_moments(inputs)
 	return __en.issue_cover_too_many_moments(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Taking the cover out of the video took too long. Choose another moment or upload an image." |
+*
+* @param {Issue_Cover_Too_SlowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_cover_too_slow = /** @type {((inputs?: Issue_Cover_Too_SlowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Cover_Too_SlowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_cover_too_slow(inputs)
+	if (locale === "cs") return __cs.issue_cover_too_slow(inputs)
+	return __en.issue_cover_too_slow(inputs)
 });
 /**
 * | output |

@@ -13,9 +13,12 @@ export interface Moment {
   readonly atMs: number;
 }
 
+export type StillProblem = 'moment_unreadable' | 'moment_too_slow';
+
+export type SavedStill = { readonly id: string } | { readonly code: StillProblem };
+
 export interface TakenStills {
-  // Null when no picture could be taken at that moment.
-  save(trx: TenantDb, moment: Moment): Promise<string | null>;
+  save(trx: TenantDb, moment: Moment): Promise<SavedStill>;
 }
 
 export interface Stills {

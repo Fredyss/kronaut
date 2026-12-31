@@ -278,7 +278,9 @@ describe.skipIf(!hasFfmpeg)('a moment of a video as its cover', () => {
       expect((await send('POST', 'posts', content)).status).toBe(422);
       expect(spy).toHaveBeenCalledOnce();
     } finally {
+      const left = spy.mock.calls.map(([key]) => key);
       spy.mockRestore();
+      for (const key of left) await media.store.delete(key);
     }
   });
 
@@ -414,14 +416,38 @@ describe.skipIf(!hasFfmpeg)('a moment of a video as its cover', () => {
     const clip = uuidOf({ id: await video() });
     const { workspaceId } = media.a;
     const ctx = {
+      logger: SILENT,
       authorize: () => undefined,
       tenant: (fn: (trx: TenantDb) => Promise<unknown>) =>
         media.db.withTenant(workspaceId, asUser(media.a), fn),
     } as unknown as RequestContext;
     const stills = createStills({ db: media.db, store: media.store, allMs: 0 });
-    await expect(stills.take(ctx, workspaceId, [{ videoId: clip, atMs: 0 }])).rejects.toMatchObject(
-      { code: 'unavailable', details: [{ code: 'took_too_long' }] },
+    const moments = [0, 1000].map((atMs) => ({ videoId: clip, atMs }));
+    const taken = await stills.take(ctx, workspaceId, moments);
+    const saved = await ctx.tenant((trx) =>
+      Promise.all(moments.map((one) => taken.save(trx, one))),
     );
+    expect(saved).toEqual([{ code: 'moment_too_slow' }, { code: 'moment_too_slow' }]);
+  });
+
+  it('is refused with a name for it when the server can not take pictures at all', async () => {
+    const clip = uuidOf({ id: await video() });
+    const { workspaceId } = media.a;
+    const error = vi.fn();
+    const ctx = {
+      logger: { error },
+      authorize: () => undefined,
+      tenant: (fn: (trx: TenantDb) => Promise<unknown>) =>
+        media.db.withTenant(workspaceId, asUser(media.a), fn),
+    } as unknown as RequestContext;
+    const tools = { ffmpeg: join(media.root, 'no-ffmpeg') };
+    const stills = createStills({ db: media.db, store: media.store, tools });
+    const moment = { videoId: clip, atMs: 0 };
+    const taken = await stills.take(ctx, workspaceId, [moment]);
+    expect(await ctx.tenant((trx) => taken.save(trx, moment))).toEqual({
+      code: 'moment_unreadable',
+    });
+    expect(error).toHaveBeenCalledOnce();
   });
 
   it('refuses more than ten moments at once', async () => {
