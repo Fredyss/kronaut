@@ -81,8 +81,7 @@ async function keepDuplicate(
     .where('workspace_id', '=', job.workspaceId)
     .where('storage_key', '=', key)
     .where('id', '<>', job.id)
-    // Not FOR UPDATE: a draft that uses the video holds its row, and may be waiting for the new upload's.
-    .forNoKeyUpdate()
+    .forUpdate()
     .executeTakeFirst();
   if (existing === undefined) return false;
   const after = {

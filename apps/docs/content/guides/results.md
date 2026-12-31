@@ -24,5 +24,6 @@ The bell shows failures, posts whose remaining replies or comment were stopped, 
 
 - **When they are read:** 1 hour, 6 hours, 1 day, 3 days, 7 days and 30 days after a post goes out. X is read after 1, 7 and 29 days, because every read costs money.
 - **A dash means unknown.** Networks report different things, and Kronaut never shows a missing number as zero.
+- **Watch time:** a YouTube video shows its total and its average watch time, an Instagram Reel its average. YouTube's numbers are 2 to 3 days old, so a new video shows a dash at first. YouTube watch time needs the YouTube Analytics API switched on in the Google app.
 - **LinkedIn, TikTok and Telegram** give no numbers to an app like this, so they have none here.
 - **Instagram, Threads and Facebook:** a channel that shows **Reconnect to add insights** needs a new sign-in to share views and reach.

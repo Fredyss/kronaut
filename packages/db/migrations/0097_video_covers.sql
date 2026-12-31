@@ -32,6 +32,11 @@ GRANT SELECT, INSERT ON media_stills TO kronaut_app;
 -- A picture has the AI label of its video, also when the video gets the label later, as a brand image has its photo's.
 CREATE FUNCTION trg_label_media_stills() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  -- In the order in which a draft locks its pictures, so that the two cannot block each other.
+  PERFORM 1 FROM public.media_assets m
+     JOIN public.media_stills s ON s.workspace_id = m.workspace_id AND s.image_id = m.id
+    WHERE s.workspace_id = NEW.workspace_id AND s.video_id = NEW.id
+    ORDER BY m.id FOR NO KEY UPDATE OF m;
   UPDATE public.media_assets m
      SET ai_generated = true, ai_locked = m.ai_locked OR NEW.ai_locked, updated_at = now()
     FROM public.media_stills s

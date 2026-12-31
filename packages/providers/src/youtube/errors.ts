@@ -5,7 +5,7 @@ import type { BodyFailure } from '../_kit/call.ts';
 import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
-const PACIFIC = 'America/Los_Angeles';
+export const PACIFIC = 'America/Los_Angeles';
 const REASON = /^[A-Za-z]{1,64}$/;
 const REJECTION_STATUSES: ReadonlySet<number> = new Set([400, 401, 403]);
 const PERMANENT_REASONS: ReadonlySet<string> = new Set([
@@ -18,6 +18,13 @@ const PERMANENT_REASONS: ReadonlySet<string> = new Set([
   'forbidden',
   'forbiddenPrivacySetting',
   'insufficientPermissions',
+]);
+
+const PASSING_REASONS: ReadonlySet<string> = new Set([
+  'rateLimitExceeded',
+  'userRateLimitExceeded',
+  'concurrentLimitExceeded',
+  'servingLimitExceeded',
 ]);
 
 const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
@@ -100,4 +107,12 @@ export const failureFromBody: BodyFailure = ({ status }, text, effect, now) => {
       serverDetail: detail,
     }),
   );
+};
+
+// Google answers a short rate limit with 403, like a spent quota or an API that is switched off; only the reason tells them apart.
+export const failureOnRead: BodyFailure = (response, text, effect, now) => {
+  const reason = reasonOf(text);
+  return response.status === 403 && reason !== undefined && PASSING_REASONS.has(reason)
+    ? new ProviderFailure({ kind: 'transient', detail: `403/${reason}` })
+    : failureFromBody(response, text, effect, now);
 };

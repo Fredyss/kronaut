@@ -123,7 +123,8 @@ interface Label {
 }
 
 // All at once and in order, or two drafts with the same moments could wait for each other. The videos are locked too,
-// so an AI label set on one meanwhile waits and then reaches its picture.
+// so an AI label set on one meanwhile waits and then reaches its picture. A label on another video with the same
+// pictures locks those by id as well.
 async function lockAll(
   trx: TenantDb,
   workspaceId: string,
@@ -145,6 +146,14 @@ async function lockAll(
     )
     .orderBy('id')
     .forShare()
+    .execute();
+  await trx
+    .selectFrom('media_assets')
+    .select('id')
+    .where('workspace_id', '=', workspaceId)
+    .where('storage_key', 'in', keys)
+    .orderBy('id')
+    .forNoKeyUpdate()
     .execute();
   return new Map(videos.map((video) => [video.id, video]));
 }

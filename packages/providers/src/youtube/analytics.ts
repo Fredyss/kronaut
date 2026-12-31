@@ -13,10 +13,12 @@ import { channelProfile, listChannels } from './channel.ts';
 import { failureFromBody } from './errors.ts';
 import { youtubeManifest } from './manifest.ts';
 import type { YoutubeCredentials } from './oauth.ts';
+import { readWatchTimes } from './watch-time.ts';
 
 const STATS_URL = 'https://www.googleapis.com/youtube/v3/videos:batchGetStats';
 const CHUNK = 50;
 const API_VERSION = youtubeManifest.apiVersion.version;
+const POSTS_API_VERSION = `${API_VERSION}, analytics v2`;
 const VIDEO_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DIGITS = /^\d{1,16}$/;
 
@@ -60,14 +62,17 @@ async function readChunk(
   );
   const failed = new Set(summary?.failedVideoIds ?? []);
   const byId = new Map((items ?? []).map((item) => [item.id, item.statistics]));
-  for (const id of ids) {
-    if (failed.has(id) || !byId.has(id)) continue;
+  const read = ids.filter((id) => !failed.has(id) && byId.has(id));
+  const watched = await readWatchTimes(ctx, token, read);
+  for (const id of read) {
     const statistics = byId.get(id);
     results.ok(id, {
       views: countOf(statistics?.viewCount),
       likes: countOf(statistics?.likeCount),
       comments: countOf(statistics?.commentCount),
+      ...watched.byId.get(id),
     });
+    if (watched.again !== undefined) results.fail(id, watched.again);
   }
 }
 
@@ -78,7 +83,7 @@ export function videoAnalytics(
   const reading = {
     size: CHUNK,
     isValidId: (id: string) => VIDEO_ID.test(id),
-    apiVersion: API_VERSION,
+    apiVersion: POSTS_API_VERSION,
   };
   return eachChunk(input.remoteIds, reading, (ids, results) =>
     readChunk(ctx, input.credentials.accessToken, ids, results),

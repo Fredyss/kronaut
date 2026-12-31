@@ -31,6 +31,7 @@ import { JOBS } from './infrastructure/jobs/jobs.ts';
 import { pullAnalytics } from './records/analytics/pull.ts';
 import { type EmailDeps, emailNotifications } from './records/notifications/email.ts';
 import { purgeNotifications } from './records/notifications/retention.ts';
+import { purgeAttempts } from './records/sends/attempt-retention.ts';
 import { pullClicks } from './records/short-links/click-sweep.ts';
 import { removeUnusedLogos } from './steps/brands/style/unused-logos.ts';
 import { refreshExpiring } from './steps/publish/refresh-sweep.ts';
@@ -107,6 +108,9 @@ export function cronTaskList(
         checkApiVersionSunsets(sweeps.providers, logger, sweeps.now()),
       );
     },
+    [CRON_TASKS.attemptRetention]: recorded(db, CRON_TASKS.attemptRetention, () =>
+      purgeAttempts(sweeps),
+    ),
     [CRON_TASKS.auditMaintenance]: async () => {
       await recordCronRun(db, CRON_TASKS.auditMaintenance, () =>
         maintainAuditPartitions(db, logger),

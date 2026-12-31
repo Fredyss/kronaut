@@ -53,7 +53,10 @@ export async function holdMedia({ trx, workspaceId }: Resolving, content: DraftC
   const { items = [], variants = [] } = content;
   const all = [...items, ...variants.flatMap((variant) => variant.items)];
   const ids = all.flatMap(({ media = [] }) =>
-    media.flatMap(({ mediaId }) => decodePublicId('media', mediaId) ?? []),
+    media.flatMap(({ mediaId, cover }) => {
+      const image = cover != null && 'mediaId' in cover ? [cover.mediaId] : [];
+      return [mediaId, ...image].flatMap((id) => decodePublicId('media', id) ?? []);
+    }),
   );
   await holdOriginals(trx, workspaceId, ids);
 }

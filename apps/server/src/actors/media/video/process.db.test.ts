@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout } from 'node:timers/promises';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
@@ -12,7 +11,6 @@ import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
-import { holdOriginals } from '../../../records/original-availability/original.ts';
 import { findMediaAsset } from '../dto.ts';
 import { mediaGetRoute } from '../routes.ts';
 import type { Staging } from '../staging.ts';
@@ -300,18 +298,6 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
     expect((await row(first.job.id)).state).toBe('ready');
     expect(await mediaTrail(fx.db, a, first.job.id)).toEqual([]);
     await expectGone(second.key);
-  });
-
-  it("doesn't wait for a draft that uses the first video", async () => {
-    const data = await video('held', 4, 520);
-    const first = await upload(a, data);
-    expect(await runMediaProcess(deps, first.job)).toBe('ready');
-    const second = await upload(a, data);
-    const outcome = await fx.db.withTenant(a.workspaceId, asUser(a), async (trx) => {
-      await holdOriginals(trx, a.workspaceId, [first.job.id]);
-      return await Promise.race([runMediaProcess(deps, second.job), setTimeout(4000, 'waits')]);
-    });
-    expect(outcome).toBe('duplicate');
   });
 
   it('revives a soft-deleted original and keeps the AI mark sticky', async () => {

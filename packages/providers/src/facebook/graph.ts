@@ -10,11 +10,15 @@ import {
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { readJson, send, tryJson } from '../_kit/http.ts';
-import { type GraphErrorCodes, graphErrorCodes, graphErrorDetail } from '../_kit/meta-graph.ts';
+import {
+  type GraphErrorCodes,
+  graphErrorCodes,
+  graphErrorDetail,
+  regainMinutes,
+} from '../_kit/meta-graph.ts';
 import { guardPublicFailure, type PublicRefusal } from '../_kit/public-refusal.ts';
 
 const RATE_LIMIT_FALLBACK = { hours: 1 };
-const BUC_HEADER = 'x-business-use-case-usage';
 const RATE_LIMIT_SCOPES: ReadonlyMap<number, RateLimitScope> = new Map([
   [4, 'app'],
   [17, 'app'],
@@ -65,28 +69,6 @@ export const FACEBOOK_PUBLISH_REFUSALS: readonly PublicRefusal[] = [
 ];
 
 const errorType = z.looseObject({ error: z.looseObject({ type: z.string().optional() }) });
-const usage = z.record(
-  z.string(),
-  z.array(z.looseObject({ estimated_time_to_regain_access: z.number().optional() })),
-);
-
-function regainMinutes(headers: Headers): number | undefined {
-  const raw = headers.get(BUC_HEADER);
-  if (raw === null) return undefined;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
-  const entries = usage.safeParse(parsed).data;
-  if (entries === undefined) return undefined;
-  const minutes = Object.values(entries)
-    .flat()
-    .map((entry) => entry.estimated_time_to_regain_access ?? 0);
-  const longest = Math.max(0, ...minutes);
-  return Number.isSafeInteger(longest) && longest > 0 ? longest : undefined;
-}
 
 function resetAt(ctx: BaseContext, headers: Headers): Temporal.Instant {
   const minutes = regainMinutes(headers);
