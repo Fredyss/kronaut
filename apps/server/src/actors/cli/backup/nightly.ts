@@ -9,7 +9,7 @@ import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { DUMP_NAME, LIST_NAME } from './archive.ts';
 import { createArchiveFile, type OpenArchive, writeSealedTar } from './archive-file.ts';
-import { requireRoom } from './disk-room.ts';
+import { type HasRoom, requireRoom } from './disk-room.ts';
 import { dumpDatabase } from './dump.ts';
 import { addManifest, type ExportDeps, type ExportResult, logDone } from './export.ts';
 import { type FileState, listMedia, mediaState } from './live-media.ts';
@@ -38,6 +38,7 @@ export interface MediaRun extends CopyTarget {
   readonly now: Temporal.Instant;
   readonly logger: Logger;
   readonly last: ReadonlyMap<string, MediaCopy>;
+  readonly hasRoom: HasRoom;
 }
 
 // Each copy is read in full once a week, a seventh of them each night.
@@ -60,6 +61,10 @@ async function currentCopy(run: MediaRun, key: string): Promise<MediaCopy | null
   const same = last !== undefined && (await holdsSameBytes(run, last, live));
   if (same && (await isIntact(run.backupDir, last, readTonight(last.name, run.now)))) {
     return { ...last, mtimeMs: live.mtimeMs };
+  }
+  if (!(await run.hasRoom(key, live.bytes))) {
+    run.logger.error({ key }, 'not enough free disk space to copy a stored media file anew');
+    return last ?? null;
   }
   const sealed = await copyMedia(run, run.store, key);
   if (sealed === null) return null;
@@ -110,10 +115,23 @@ export async function writeListedArchive(
 
   const write = async ({ handle, workDir }: OpenArchive, staging: Staging): Promise<Manifest> => {
     const { snapshot, dump } = await dumpDatabase(deps, join(workDir, DUMP_NAME));
-    await requireRoom({ backupDir, mediaDir, last, archiveBytes: dump.size }, options.freeBytes);
+    const hasRoom = await requireRoom(
+      { backupDir, mediaDir, last, dumpBytes: dump.size },
+      options.freeBytes,
+    );
     const media: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
     const run: MediaRun = {
-      ...{ backupDir, stagingDir: staging.dir, recipient, encrypter, mediaDir, now, logger, last },
+      ...{
+        backupDir,
+        stagingDir: staging.dir,
+        recipient,
+        encrypter,
+        mediaDir,
+        now,
+        logger,
+        last,
+        hasRoom,
+      },
       store: createLocalStore(mediaDir),
     };
     const listPath = join(workDir, LIST_NAME);
@@ -122,8 +140,8 @@ export async function writeListedArchive(
       createWriteStream(listPath, { flags: 'wx', mode: 0o600, flush: true }),
     );
     const written = await writeSealedTar(handle, encrypter, toDate(now), async (add) => {
-      await add(DUMP_NAME, dump.size, dump.read());
-      await add(LIST_NAME, (await stat(listPath)).size, createReadStream(listPath));
+      await add(DUMP_NAME, dump.size, () => dump.read());
+      await add(LIST_NAME, (await stat(listPath)).size, () => createReadStream(listPath));
       return await addManifest(add, now, snapshot, { format: LISTED_FORMAT, media });
     });
     await options.beforeNaming();

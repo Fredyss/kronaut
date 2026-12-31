@@ -43,7 +43,7 @@ export async function addManifest(
     media: content.media,
   };
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-  await add(MANIFEST_NAME, bytes.byteLength, single(bytes));
+  await add(MANIFEST_NAME, bytes.byteLength, () => single(bytes));
   return manifest;
 }
 
@@ -57,7 +57,11 @@ async function addMedia(add: AddEntry, mediaDir: string): Promise<MediaCounts> {
       continue;
     }
     try {
-      await add(`${MEDIA_PREFIX}${key}`, opened.size, opened.stream as AsyncIterable<Uint8Array>);
+      await add(
+        `${MEDIA_PREFIX}${key}`,
+        opened.size,
+        () => opened.stream as AsyncIterable<Uint8Array>,
+      );
     } finally {
       (opened.stream as Readable).destroy();
     }
@@ -80,7 +84,7 @@ export async function exportArchive(deps: ExportDeps, out: string): Promise<Expo
     async ({ handle, workDir }) => {
       const { snapshot, dump } = await dumpDatabase(deps, `${workDir}/${DUMP_NAME}`);
       return await writeSealedTar(handle, encrypter, toDate(deps.now), async (add) => {
-        await add(DUMP_NAME, dump.size, dump.read());
+        await add(DUMP_NAME, dump.size, () => dump.read());
         const media = await addMedia(add, deps.mediaDir);
         return await addManifest(add, deps.now, snapshot, { format: FULL_FORMAT, media });
       });

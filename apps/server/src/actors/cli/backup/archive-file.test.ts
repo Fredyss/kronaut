@@ -18,7 +18,7 @@ describe.skipIf(!existsSync('/dev/full'))('an archive on a full disk', () => {
     const encrypter = backupEncrypter(await identityToRecipient(await generateIdentity()));
     const handle = await open('/dev/full', 'w');
     const written = writeSealedTar(handle, encrypter, new Date(), (add) =>
-      add('db.dump', size, zeros(size)),
+      add('db.dump', size, () => zeros(size)),
     );
     await expect(written).rejects.toMatchObject({ code: 'ENOSPC' });
     await handle.close().catch(() => undefined);
@@ -32,7 +32,7 @@ describe.skipIf(!existsSync('/dev/full'))('an archive on a full disk', () => {
     const encrypter = backupEncrypter(await identityToRecipient(await generateIdentity()));
     const handle = await open('/dev/full', 'w');
     const written = writeSealedTar(handle, encrypter, new Date(), (add) =>
-      add('db.dump', SIZE, createReadStream(dump)),
+      add('db.dump', SIZE, () => createReadStream(dump)),
     );
     await expect(written).rejects.toMatchObject({ code: 'ENOSPC' });
     await handle.close().catch(() => undefined);
@@ -51,7 +51,7 @@ describe('writeSealedTar', () => {
     const encrypter = backupEncrypter(await identityToRecipient(await generateIdentity()));
     const handle = await open('/dev/null', 'w');
     const written = writeSealedTar(handle, encrypter, new Date(), (add) =>
-      add('db.dump', SIZE, zeros(65_536)),
+      add('db.dump', SIZE, () => zeros(65_536)),
     );
     await expect(written).rejects.toThrow('Size mismatch');
     await handle.close().catch(() => undefined);
@@ -60,12 +60,14 @@ describe('writeSealedTar', () => {
   it('fails with the error of the disk also when the next file was not begun yet', async () => {
     const encrypter = backupEncrypter(await identityToRecipient(await generateIdentity()));
     const handle = await open('/dev/null', 'r');
+    const next = vi.fn(() => zeros(65_536));
     const written = writeSealedTar(handle, encrypter, new Date(), async (add) => {
-      await add('db.dump', 65_536, zeros(65_536));
+      await add('db.dump', 65_536, () => zeros(65_536));
       await new Promise((later) => setTimeout(later, 100));
-      await add('manifest.json', 65_536, zeros(65_536));
+      await add('media.jsonl', 65_536, next);
     });
     await expect(written).rejects.toMatchObject({ code: 'EBADF' });
+    expect(next).not.toHaveBeenCalled();
     await handle.close().catch(() => undefined);
   });
 
@@ -77,7 +79,7 @@ describe('writeSealedTar', () => {
       throw new Error('the dump is unreadable');
     }
     const written = writeSealedTar(handle, encrypter, new Date(), (add) =>
-      add('db.dump', SIZE, broken()),
+      add('db.dump', SIZE, broken),
     );
     await expect(written).rejects.toThrow('the dump is unreadable');
     await handle.close().catch(() => undefined);

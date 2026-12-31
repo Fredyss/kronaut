@@ -48,7 +48,7 @@ async function store(key: string, bytes: Buffer): Promise<void> {
 
 type Last = ReadonlyMap<string, MediaCopy>;
 
-async function night(day: number, last: Last = new Map(), to = recipient) {
+async function night(day: number, last: Last = new Map(), to = recipient, room = true) {
   const counts: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
   const copies = new Map<string, MediaCopy>();
   const staging = await stageCopies(backupDir);
@@ -56,6 +56,7 @@ async function night(day: number, last: Last = new Map(), to = recipient) {
     stagingDir: staging.dir,
     ...{ backupDir, mediaDir, last, recipient: to, encrypter: backupEncrypter(to) },
     store: createLocalStore(mediaDir),
+    hasRoom: async () => room,
     now: START.add({ hours: 24 * day }),
     logger: pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) }),
   };
@@ -169,6 +170,20 @@ describe('media copies', () => {
     for (let day = 1; day <= 7; day += 1) ({ copies } = await night(day, copies));
     expect(await content(only(copies))).toEqual(bytes);
     expect(logs).toHaveLength(1);
+  });
+
+  it('keeps the entry of the last list when there is no room to copy a file anew', async () => {
+    const bytes = randomBytes(500);
+    await store(KEY, bytes);
+    const { copies } = await night(0);
+    await store(OTHER, randomBytes(10));
+    await rm(pathOf(only(copies)));
+    const full = await night(1, copies, recipient, false);
+    expect(full.copies).toEqual(copies);
+    expect(full.counts).toEqual({ files: 1, bytes: 500, skipped: 1 });
+    expect(logs.map((log) => log.level)).toEqual([50, 50]);
+    await night(2, full.copies);
+    expect(await content(only(copies))).toEqual(bytes);
   });
 
   it('says so when the damaged copy can’t be made anew, because the stored file changed unnoticed', async () => {

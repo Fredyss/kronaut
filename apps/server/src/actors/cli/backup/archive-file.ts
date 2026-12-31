@@ -12,10 +12,11 @@ type Pack = ReturnType<typeof tar.pack>;
 type Entry = ReturnType<Pack['entry']>;
 type Header = Parameters<Pack['entry']>[0];
 
+// `open` runs only once the archive takes the entry: after a failure nobody would close what was opened before.
 export type AddEntry = (
   name: string,
   size: number,
-  source: AsyncIterable<Uint8Array | string>,
+  open: () => AsyncIterable<Uint8Array | string>,
 ) => Promise<void>;
 
 export interface OpenArchive {
@@ -79,7 +80,7 @@ function openEntry(pack: Pack, header: Header, ended: (error?: Error | null) => 
 }
 
 function entryAdder(pack: Pack, mtime: Date): AddEntry {
-  return async (name, size, source) => {
+  return async (name, size, openSource) => {
     const { promise: done, resolve: end, reject } = Promise.withResolvers<void>();
     const header = { name, size, mode: ENTRY_MODE, mtime, type: 'file' } as const;
     const sink = openEntry(pack, header, (error) =>
@@ -88,7 +89,7 @@ function entryAdder(pack: Pack, mtime: Date): AddEntry {
     // Taking the pack down makes both fail, which would end the process when nobody listens.
     sink.on('error', () => undefined);
     const drained = backpressure(sink, done);
-    for await (const chunk of source) {
+    for await (const chunk of openSource()) {
       if (!sink.write(chunk)) await drained();
     }
     sink.end(undefined);
