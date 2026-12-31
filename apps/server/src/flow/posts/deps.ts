@@ -1,10 +1,12 @@
 import type { TenantDb } from '@kronaut/db';
+import type { MediaStore } from '@kronaut/media';
 import type { IssueDetail } from '../../base/http/errors.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import type { OriginalState } from '../../records/original-availability/original.ts';
 
 export interface PostRouteDeps {
   readonly providers: ProviderRegistry;
+  readonly store: MediaStore;
 }
 
 export interface MediaPreview {

@@ -6,7 +6,7 @@ import { enqueueShortLinks } from '../../../infrastructure/jobs/destination-jobs
 import type { ContentProof } from '../../../policy/approval-policy/content-proof.ts';
 import { type Proven, proveFrozen } from '../../../records/frozen-content/proof.ts';
 import { SNAPSHOT_V } from '../../../records/frozen-content/snapshot.ts';
-import { holdPostOriginals } from './content.ts';
+import { type DamagedMedia, holdPostOriginals } from './content.ts';
 import { type Checked, inspect, preflightFailed, type Snapshot } from './preflight.ts';
 
 export { FRESH_PUBLISH, UNFROZEN } from '../../../steps/publish/unfrozen.ts';
@@ -39,6 +39,7 @@ export interface FreezeInput {
   readonly postVersion: number;
   readonly targets: readonly FreezeTarget[];
   readonly acknowledged: ReadonlySet<string>;
+  readonly damaged: DamagedMedia;
   readonly reason: 'submit' | 'schedule';
 }
 

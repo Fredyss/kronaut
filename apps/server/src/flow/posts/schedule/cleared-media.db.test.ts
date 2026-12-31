@@ -175,18 +175,26 @@ describe('a post with a cleared video', () => {
     const video = await insertVideo();
     const post = await create(ownerAuth, {
       items: [{ doc: doc('Bez videa') }],
-      variants: [{ items: [{ doc: doc('Prvý') }, { role: 'thread', ...using(video)[0] }] }],
+      variants: [{ items: using(video) }],
       destinations: [IN_A, { ...IN_B, variant: 0 }],
     });
     await setCleared(video, true);
     const { details } = await refusal(await scheduleCall(post, inTwoHours()));
     expect(details).toEqual([
       {
-        path: expect.stringMatching(/^destinations\.[01]\.items\.1\.media\.0$/),
+        path: expect.stringMatching(/^destinations\.[01]\.items\.0\.media\.0$/),
         code: 'media_cleared',
       },
     ]);
   });
+});
+
+it('goes out with a cleared video in a part that its network leaves out', async () => {
+  const video = await insertVideo();
+  const items = [{ doc: doc('Prvý') }, { role: 'thread', ...using(video)[0] }];
+  const post = await create(ownerAuth, { items, destinations: [IN_A] });
+  await setCleared(video, true);
+  expect((await scheduleCall(post, inTwoHours())).status).toBe(200);
 });
 
 describe('a post without the cleared video', () => {

@@ -6,6 +6,7 @@ import { postUnits } from '../../access/post-access/units.ts';
 import { PostParams, pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import {
+  type EvergreenDeps,
   type EvergreenTarget,
   markEvergreen,
   RECENT,
@@ -53,7 +54,7 @@ const evergreenMarkRoute = defineRoute({
   idempotency: true,
   summary: 'Add a post to the evergreen pool',
   description:
-    'Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing. 422 `preflight_failed` with `media_cleared` when the file of its video was deleted after publishing.',
+    'Free queue slots up to 24 h ahead are filled with copies of pool posts, at most once per channel every 30 days. The caller becomes the owner: copies are scheduled or submitted in their name. Marking a removed post again makes the caller its new owner; marking an active one changes nothing. 422 `preflight_failed` with `media_cleared` when the file of its video was deleted after publishing, and with `media_damaged` while a file of the post is missing or damaged.',
   tags: ['posts'],
 });
 
@@ -102,7 +103,7 @@ async function change(ctx: RequestContext, params: z.output<typeof PostParams>, 
   });
 }
 
-export function evergreenRoutes(): BoundRoute[] {
+export function evergreenRoutes(deps: EvergreenDeps): BoundRoute[] {
   return [
     bindRoute(evergreenGetRoute, async ({ params }, ctx) => {
       const target = targetOf(params);
@@ -113,7 +114,7 @@ export function evergreenRoutes(): BoundRoute[] {
       return { body };
     }),
     bindRoute(evergreenMarkRoute, async ({ params }, ctx) => {
-      return { body: await change(ctx, params, markEvergreen) };
+      return { body: await change(ctx, params, (...args) => markEvergreen(deps, ...args)) };
     }),
     bindRoute(evergreenUnmarkRoute, async ({ params }, ctx) => {
       return { body: await change(ctx, params, unmarkEvergreen) };

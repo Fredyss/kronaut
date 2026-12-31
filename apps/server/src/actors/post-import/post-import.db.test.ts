@@ -12,6 +12,7 @@ import {
   errorOf,
   inMinutes,
   insertAccount,
+  insertMedia,
   owner,
   ownerAuth,
   ownerId,
@@ -23,6 +24,8 @@ import {
   workspaceId,
 } from '../../flow/posts/testing.ts';
 import { setPolicy } from '../../steps/approvals/testing.ts';
+import { lockQueues } from '../../steps/queue/slots.ts';
+import { advisoryLock, whileHeld } from '../../testing/lock-wait.ts';
 
 let test: TestDatabase;
 let queued: string;
@@ -178,6 +181,31 @@ describe('CSV import', () => {
     const [first] = await destinationsOf(rows[0]?.postId ?? null);
     const [second] = await destinationsOf(rows[1]?.postId ?? null);
     expect(String(first?.scheduled_local) < String(second?.scheduled_local)).toBe(true);
+  });
+
+  it('waits for a marked file before it takes a queue, as scheduling a post does', async () => {
+    const mediaId = await insertMedia('ready');
+    const key = await owner.withActor(SYSTEM, async (trx) => {
+      const id = decodePublicId('media', mediaId) ?? '';
+      const { rows } = await sql<{ storage_key: string }>`
+        update media_assets set damaged_at = now() where id = ${id} returning storage_key`.execute(
+        trx,
+      );
+      return rows[0]?.storage_key;
+    });
+    const item = { doc: doc('S obrázkom'), media: [{ mediaId }] };
+    const rows = [{ ...row(queued, QUEUE), items: [item] }];
+    const response = await whileHeld(
+      owner,
+      advisoryLock(`media_key:${key}`),
+      () => importCall({ rows }),
+      () =>
+        owner.withActor(SYSTEM, async (trx) => {
+          await sql`set local lock_timeout = '500ms'`.execute(trx);
+          await lockQueues(trx, [decodePublicId('socialAccount', queued) ?? '']);
+        }),
+    );
+    expect(response.status).toBe(201);
   });
 
   it('checks an import without leaving posts, requests, jobs, events or audit rows', async () => {

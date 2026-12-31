@@ -1,7 +1,11 @@
 import { type IssueCode, type ValidationIssue, validate, validateSettings } from '@kronaut/compose';
 import type { TenantDb } from '@kronaut/db';
 import { HttpError, type IssueDetail } from '../../../base/http/errors.ts';
-import type { ProviderEntry, ProviderRegistry } from '../../../base/providers/providers.ts';
+import {
+  type ProviderEntry,
+  type ProviderRegistry,
+  postTypeOf,
+} from '../../../base/providers/providers.ts';
 import {
   draftItems,
   RevisionSnapshotSchema,
@@ -10,7 +14,7 @@ import {
 } from '../../../records/frozen-content/snapshot.ts';
 import { frozenSkips } from '../../../steps/publish/chain.ts';
 import { type Accounts, loadAccounts, shortenField, signatureField } from './accounts.ts';
-import { clearedMedia, loadContent, mediaSnapshot } from './content.ts';
+import { liveParts, loadContent, mediaSnapshot, unusableMedia } from './content.ts';
 import type { FreezeInput, FreezeTarget } from './freeze.ts';
 
 // compose reports no warning severity yet, so every issue blocks; acknowledgements only ever clear codes listed here.
@@ -117,7 +121,7 @@ function issuePath(index: number, issue: ValidationIssue): string {
 
 function delayIssues(p: Prepared, { items }: Checked['resolved']): ValidationIssue[] {
   if (p.target.deliveryMode !== 'reminder') return [];
-  const postType = p.entry.manifest.postTypes.find((type) => type.id === p.target.publishType);
+  const postType = postTypeOf(p.entry, p.target.publishType);
   if (postType === undefined) return [];
   const skipped = frozenSkips(postType, items);
   const delayed = items.some((i) => i.delayMinutes !== undefined && !skipped.has(i.position));
@@ -175,6 +179,18 @@ export async function inspect(
   const accounts = await loadAccounts(trx, input);
   const snapshot = snapshotOf(input, content, prepared, accounts);
   const { checked, details } = preflight(input, snapshot, prepared, accounts);
-  const cleared = clearedMedia(content, input.targets);
-  return { kind: 'checked', snapshot, checked, details: [...cleared, ...details] };
+  const { workspaceId, targets, damaged } = input;
+  const live = await liveParts(
+    trx,
+    workspaceId,
+    targets.map((target) => target.id),
+  );
+  const using = prepared.map(({ target, entry, variantId }) => ({
+    index: target.index,
+    variantId,
+    postType: postTypeOf(entry, target.publishType),
+    live: live.get(target.id),
+  }));
+  const unusable = unusableMedia(content, using, damaged);
+  return { kind: 'checked', snapshot, checked, details: [...unusable, ...details] };
 }

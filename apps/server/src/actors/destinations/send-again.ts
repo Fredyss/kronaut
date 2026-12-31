@@ -5,6 +5,7 @@ import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { restartPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
+import { damagedOfPost } from '../../flow/posts/schedule/content.ts';
 import { authorizeSchedule, refuseAskedCancel } from '../../flow/posts/schedule/permission.ts';
 import {
   duplicateRisk,
@@ -72,6 +73,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           workspaceId,
           locked,
           permission,
+          damaged: await damagedOfPost(trx, deps.store, { workspaceId, postId }),
           via: ctx.via,
           requestId: ctx.requestId,
           body,

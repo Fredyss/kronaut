@@ -9,6 +9,7 @@ import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { authorOf, insertDraft } from '../../flow/posts/draft/create.ts';
 import { openApprovalRequest } from '../../flow/posts/schedule/approval-request.ts';
+import type { DamagedMedia } from '../../flow/posts/schedule/content.ts';
 import { authorizeSchedule } from '../../flow/posts/schedule/permission.ts';
 import { scheduleLocked } from '../../flow/posts/schedule/schedule.ts';
 import type { ImportRowBody, RowOutcome, RowSchedule } from './input.ts';
@@ -20,6 +21,7 @@ export interface ImportEnv {
   >;
   readonly providers: ProviderRegistry;
   readonly workspaceId: string;
+  readonly damaged: DamagedMedia;
 }
 
 export interface RowDone {
@@ -35,7 +37,7 @@ interface RowTurn {
 
 async function scheduleRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) {
   const { env, locked, units } = turn;
-  const { ctx, providers, workspaceId } = env;
+  const { ctx, providers, workspaceId, damaged } = env;
   const permission = await authorizeSchedule(trx, ctx, { workspaceId, locked, units });
   const rows = await lockDestinations(trx, workspaceId, locked.id);
   const body = { ...schedule, expectedVersion: locked.version };
@@ -43,7 +45,7 @@ async function scheduleRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) 
     trx,
     {
       ...{ providers, now: ctx.now, workspaceId, locked, permission, body },
-      ...{ via: ctx.via, requestId: ctx.requestId },
+      ...{ damaged, via: ctx.via, requestId: ctx.requestId },
     },
     rows,
   );
@@ -51,7 +53,7 @@ async function scheduleRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) 
 
 async function requestRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) {
   const { env, locked, units } = turn;
-  const { ctx, providers, workspaceId } = env;
+  const { ctx, providers, workspaceId, damaged } = env;
   ctx.authorize('posts:submit', { workspaceId, postId: locked.id, units });
   await openApprovalRequest(trx, ctx, {
     providers,
@@ -62,6 +64,7 @@ async function requestRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) {
         ? { scheduleLocal: schedule.scheduleLocal, scheduleTz: schedule.scheduleTz }
         : undefined,
     note: undefined,
+    damaged,
   });
 }
 

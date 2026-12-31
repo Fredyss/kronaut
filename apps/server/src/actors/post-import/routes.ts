@@ -2,13 +2,9 @@ import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
-import type { ProviderRegistry } from '../../base/providers/providers.ts';
+import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { checkImport, importPosts } from './import-posts.ts';
 import { ImportCheckResult, ImportInput, ImportResult } from './input.ts';
-
-export interface PostImportRouteDeps {
-  readonly providers: ProviderRegistry;
-}
 
 const Params = z.object({ workspaceId: z.string() });
 
@@ -45,17 +41,17 @@ const postImportCheckRoute = defineRoute({
   tags: ['posts'],
 });
 
-export function postImportRoutes(deps: PostImportRouteDeps): BoundRoute[] {
+export function postImportRoutes(deps: PostRouteDeps): BoundRoute[] {
   return [
     bindRoute(postImportRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const env = { ctx, providers: deps.providers, workspaceId };
-      return { status: 201, body: await ctx.tenant((trx) => importPosts(trx, env, body)) };
+      const scope = { ...deps, ctx, workspaceId };
+      return { status: 201, body: await ctx.tenant((trx) => importPosts(trx, scope, body)) };
     }),
     bindRoute(postImportCheckRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const env = { ctx, providers: deps.providers, workspaceId };
-      return { body: await ctx.tenant((trx) => checkImport(trx, env, body)) };
+      const scope = { ...deps, ctx, workspaceId };
+      return { body: await ctx.tenant((trx) => checkImport(trx, scope, body)) };
     }),
   ];
 }

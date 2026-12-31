@@ -1,5 +1,6 @@
 import type {
   BaseContext,
+  PostTypeSpec,
   ProviderDns,
   ProviderLogger,
   ProviderManifest,
@@ -29,6 +30,10 @@ export interface ProviderEntry {
 export interface ProviderRegistry {
   get(id: string): ProviderEntry | undefined;
   list(): readonly ProviderEntry[];
+}
+
+export function postTypeOf(entry: ProviderEntry | undefined, id: string): PostTypeSpec | undefined {
+  return entry?.manifest.postTypes.find((type) => type.id === id);
 }
 
 export function isManualOnly(registry: ProviderRegistry, provider: string): boolean {

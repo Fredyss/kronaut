@@ -5,6 +5,7 @@ import { PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
+import { damagedOfPost } from './content.ts';
 import { authorizeSchedule } from './permission.ts';
 import { RESEND_RULE, refuseKeyAcknowledgement } from './resend.ts';
 import { CONSENT_RULE, ScheduleInput, type ScheduleRun, scheduleLocked } from './schedule.ts';
@@ -46,6 +47,7 @@ export function scheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
           workspaceId,
           locked,
           permission,
+          damaged: await damagedOfPost(trx, deps.store, { workspaceId, postId }),
           via: ctx.via,
           requestId: ctx.requestId,
           body,
