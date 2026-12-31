@@ -328,7 +328,7 @@ describe('media library', () => {
       height: 9,
       durationMs: 4000,
       frameRateMilli: null,
-      poster: { key: storageKey(a.workspaceId, randomBytes(32)), sha256: hash, bytes: 3 },
+      poster: { key: storageKey(a.workspaceId, randomBytes(32)), sha256: hash, picture: hash },
     };
     const job = { workspaceId: a.workspaceId, id };
     await expect(finishMedia(fx, job, video)).rejects.toBeInstanceOf(StoredObjectMissing);

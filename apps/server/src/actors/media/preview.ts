@@ -9,7 +9,7 @@ import {
   toMediaAssetDto,
 } from './dto.ts';
 import { MediaError } from './errors.ts';
-import { POSTER_TRANSFORM } from './video/process-finish.ts';
+import { POSTER_TRANSFORM } from './video/poster.ts';
 
 const PREVIEW_TTL_SECONDS = 3600;
 

@@ -6,7 +6,6 @@ import { pipeline } from 'node:stream/promises';
 import type { Actor, Database } from '@kronaut/db';
 import {
   convertVideo,
-  extractPoster,
   type MediaStore,
   probeVideo,
   storageKey,
@@ -20,6 +19,7 @@ import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { removeIfUnreferenced } from '../../../records/original-availability/key-lock.ts';
 import { hasConverted } from '../same-file.ts';
 import type { Staging } from '../staging.ts';
+import { posterOf } from './poster.ts';
 import {
   finishMedia,
   finishPutBack,
@@ -132,12 +132,6 @@ async function probeSource(source: string, tools: VideoToolOptions | undefined, 
   return probe;
 }
 
-// Two videos can open on the same picture, and a rendition's storage key is unique.
-function ownPosterKey(job: MediaJob, posterSha256: Buffer): string {
-  const digest = createHash('sha256').update(job.id).update(posterSha256).digest();
-  return storageKey(job.workspaceId, digest);
-}
-
 interface Source {
   readonly path: string;
   readonly sha256: Buffer;
@@ -169,13 +163,8 @@ async function convert(deps: MediaProcessDeps, job: MediaJob, source: Source, fi
   const masterKey = storageKey(job.workspaceId, hashed.sha256);
   await deps.store.put(masterKey, createReadStream(master), hashed.sha256);
   const durationMs = out.durationMs;
-  const poster = await tool(() => extractPoster(master, durationMs, deps.tools), final);
-  const posterHash = {
-    sha256: createHash('sha256').update(poster).digest(),
-    bytes: poster.byteLength,
-  };
-  const posterKey = ownPosterKey(job, posterHash.sha256);
-  await deps.store.put(posterKey, poster, posterHash.sha256);
+  const poster = await tool(() => posterOf(job, { path: master, durationMs }, deps.tools), final);
+  await deps.store.put(poster.key, poster.picture, poster.sha256);
   return {
     key: masterKey,
     sha256: hashed.sha256,
@@ -185,7 +174,7 @@ async function convert(deps: MediaProcessDeps, job: MediaJob, source: Source, fi
     height: out.video.height,
     durationMs,
     frameRateMilli: toFrameRateMilli(out.video.frameRate),
-    poster: { key: posterKey, ...posterHash },
+    poster,
   } satisfies ProcessedVideo;
 }
 

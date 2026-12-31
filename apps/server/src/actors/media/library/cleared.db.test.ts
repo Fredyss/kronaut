@@ -21,7 +21,7 @@ import {
   type Tenant,
 } from '../testing/db.ts';
 import { pngFixture } from '../testing.ts';
-import { POSTER_TRANSFORM } from '../video/process-finish.ts';
+import { POSTER_TRANSFORM } from '../video/poster.ts';
 import { mediaDownloadRoute } from './download.ts';
 import { mediaListRoute } from './library-routes.ts';
 
