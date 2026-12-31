@@ -22,6 +22,33 @@ function lavfi(output: string, size: string, audio: boolean): void {
   if (result.status !== 0) throw new Error(result.stderr.toString());
 }
 
+// Red until 2.002 s, green until 4.004 s, blue until 5.005 s, and 30 s of sound if there is any.
+async function makeCutMaster(sound: boolean): Promise<string> {
+  const name = sound ? 'cuts-sound' : 'cuts-silent';
+  const [input, master] = [join(dir, `${name}.mp4`), join(dir, `${name}-master.mp4`)];
+  const part = (colour: string, frames: number) => [
+    ...['-f', 'lavfi', '-i', `color=${colour}:s=320x240:r=30000/1001,trim=end_frame=${frames}`],
+  ];
+  const made = spawnSync('ffmpeg', [
+    ...['-y', ...part('red', 60), ...part('lime', 60), ...part('blue', 30)],
+    ...(sound ? ['-f', 'lavfi', '-i', 'sine=duration=30'] : []),
+    ...['-filter_complex', '[0][1][2]concat=n=3[v]', '-map', '[v]'],
+    ...(sound ? ['-map', '3:a', '-c:a', 'aac'] : []),
+    ...['-c:v', 'libx264', '-pix_fmt', 'yuv420p', input],
+  ]);
+  if (made.status !== 0) throw new Error(made.stderr.toString());
+  await convertVideo(input, master, await probeVideo(input));
+  return master;
+}
+
+const cuts = new Map<boolean, Promise<string>>();
+
+function cutMaster(sound: boolean): Promise<string> {
+  const made = cuts.get(sound) ?? makeCutMaster(sound);
+  cuts.set(sound, made);
+  return made;
+}
+
 function streams(path: string): Record<string, string>[] {
   const result = spawnSync('ffprobe', [
     ...['-v', 'error', '-print_format', 'json', '-show_entries'],
@@ -112,9 +139,30 @@ describe.skipIf(!hasFfmpeg)('video tools against ffmpeg', () => {
         height: 1920,
       });
       expect(Buffer.from(await extractStill(input, 500)).equals(early)).toBe(true);
-      const last = Buffer.from(await extractStill(input, 3966));
+      const last = Buffer.from(await extractStill(input, 3967));
       expect(last.equals(early)).toBe(false);
       expect(last.equals(await extractStill(input, 60_000))).toBe(true);
+    },
+    SLOW_MS,
+  );
+
+  it.each([
+    ['at the start', true, 0, 'red'],
+    ['at the start of a silent video', false, 0, 'red'],
+    ['between the last frame before a cut and the cut', true, 2001, 'red'],
+    ['between those two in a silent video', false, 2001, 'red'],
+    ['just after a cut', true, 2010, 'green'],
+    ['just after a cut in a silent video', false, 2010, 'green'],
+    ['at the end of a silent video', false, 5005, 'blue'],
+    ['while only the sound goes on', true, 5500, 'blue'],
+    ['long after the picture has ended', true, 28_000, 'blue'],
+  ])(
+    'takes the frame that is on screen %s',
+    async (_name, sound, atMs, colour) => {
+      const still = await extractStill(await cutMaster(sound), atMs);
+      const { channels } = await sharp(still).stats();
+      const means = channels.map(({ mean }) => mean);
+      expect(['red', 'green', 'blue'][means.indexOf(Math.max(...means))]).toBe(colour);
     },
     SLOW_MS,
   );

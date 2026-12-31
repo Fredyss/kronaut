@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { masterArgs } from './video-args.ts';
-import type { VideoProbe } from './video-probe.ts';
+import { probePictures, type VideoProbe } from './video-probe.ts';
 import {
   runTool,
   VIDEO_TOOL_THREADS,
@@ -51,51 +51,31 @@ export async function extractPoster(
   return new Uint8Array(poster);
 }
 
-// Where to look when nothing is left at the moment asked for: the last frame, or one near the end of a video
-// whose sound goes on without a picture.
-const FROM_THE_END = [
-  { from: '-0.2', frames: [] },
-  { from: '-2', frames: ONE_FRAME },
-  { from: '-20', frames: ONE_FRAME },
-] as const;
-
+// Holds at least two frames of a master, which has 24 or more a second.
+const LOOK_BACK_S = 0.1;
+const JUST_AFTER_S = 0.0005;
 const JPEG_START = Buffer.from([0xff, 0xd8, 0xff]);
 
-async function lastPicture(run: Promise<Buffer>): Promise<Buffer | VideoToolError> {
-  try {
-    const pictures = await run;
-    const start = pictures.lastIndexOf(JPEG_START);
-    return start === -1
-      ? new VideoToolError('failed', 'ffmpeg produced no frame')
-      : pictures.subarray(start);
-  } catch (error) {
-    if (error instanceof VideoToolError && error.kind === 'failed') return error;
-    throw error;
-  }
-}
-
+// The frame a player shows at that moment: the last one that has begun, also while the sound goes on without a picture.
 export async function extractStill(
   master: string,
   atMs: number,
   options: VideoToolOptions = {},
 ): Promise<Uint8Array> {
   const deadline = performance.now() + (options.timeoutMs ?? STILL_TIMEOUT_MS);
-  const take = (seek: readonly string[], frames: readonly string[]) =>
-    lastPicture(
-      runTool(
-        options.ffmpeg ?? 'ffmpeg',
-        [
-          ...['-hide_banner', '-nostdin', ...seek, '-i', master],
-          ...['-map', '0:v:0', ...frames, ...AS_JPEG],
-        ],
-        Math.max(1, deadline - performance.now()),
-      ),
-    );
-  let picture = await take(['-ss', (atMs / 1000).toFixed(3)], ONE_FRAME);
-  for (const { from, frames } of FROM_THE_END) {
-    if (!(picture instanceof VideoToolError)) break;
-    picture = await take(['-sseof', from], frames);
-  }
-  if (picture instanceof VideoToolError) throw picture;
-  return new Uint8Array(await sharp(picture).jpeg({ quality: 90 }).toBuffer());
+  const left = () => Math.max(1, deadline - performance.now());
+  const { startS, durationS } = await probePictures(master, { ...options, timeoutMs: left() });
+  const until = startS + Math.min(atMs / 1000, durationS) + JUST_AFTER_S;
+  const from = Math.max(0, until - LOOK_BACK_S);
+  const pictures = await runTool(
+    options.ffmpeg ?? 'ffmpeg',
+    [
+      ...['-hide_banner', '-nostdin', '-ss', from.toFixed(6), '-t', (until - from).toFixed(6)],
+      ...['-i', master, '-map', '0:v:0', '-fps_mode', 'passthrough', ...AS_JPEG],
+    ],
+    left(),
+  );
+  const start = pictures.lastIndexOf(JPEG_START);
+  if (start === -1) throw new VideoToolError('failed', 'ffmpeg produced no frame');
+  return new Uint8Array(await sharp(pictures.subarray(start)).jpeg({ quality: 90 }).toBuffer());
 }

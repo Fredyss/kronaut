@@ -35,13 +35,17 @@ const PROBE = {
 
 let dir: string;
 let ffmpeg: string;
+let ffprobe: string;
 
-// Fails like a build that lacks a part, so every way to get a picture is tried.
+// Fails like a build that lacks a part, while ffprobe answers.
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'kronaut-ffmpeg-'));
   ffmpeg = join(dir, 'ffmpeg');
   await writeFile(ffmpeg, `#!/bin/sh\nprintf '%s\\n' "$@" END >> "$0.log"\nexit 1\n`);
   await chmod(ffmpeg, 0o755);
+  ffprobe = join(dir, 'ffprobe');
+  await writeFile(ffprobe, `#!/bin/sh\necho '{"streams":[{"start_time":"0","duration":"4"}]}'\n`);
+  await chmod(ffprobe, 0o755);
 });
 
 afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -60,7 +64,7 @@ describe('the small ffmpeg of the image', () => {
   it.each([
     ['converting', 1, () => convertVideo('in', 'out', PROBE, { ffmpeg })],
     ['the poster', 1, () => extractPoster('in', 4000, { ffmpeg })],
-    ['a moment', 4, () => extractStill('in', 4000, { ffmpeg })],
+    ['a moment', 1, () => extractStill('in', 4000, { ffmpeg, ffprobe })],
   ])('has every part that %s needs', async (_name, count, tool) => {
     const runs = await runsOf(tool);
     expect(runs).toHaveLength(count);

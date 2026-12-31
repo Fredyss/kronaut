@@ -109,3 +109,28 @@ export async function probeVideo(
   );
   return parseProbe(stdout.toString('utf8'));
 }
+
+export interface PictureSpan {
+  readonly startS: number;
+  readonly durationS: number;
+}
+
+// Where the pictures lie in the file, counted from its start as ffmpeg's -ss does. The sound can begin earlier and end
+// later than they do.
+export async function probePictures(path: string, options: VideoToolOptions): Promise<PictureSpan> {
+  const stdout = await runTool(
+    options.ffprobe ?? 'ffprobe',
+    [
+      ...['-v', 'error', '-print_format', 'json', '-select_streams', 'v:0'],
+      ...['-show_entries', 'format=start_time:stream=start_time,duration', path],
+    ],
+    options.timeoutMs ?? VIDEO_TOOL_TIMEOUT_MS,
+  );
+  const root = parseJson(stdout.toString('utf8'));
+  const [stream] = objects(root.streams);
+  const durationS = finiteNumber(stream?.duration);
+  if (durationS === null) throw new VideoToolError('failed', 'ffprobe found no picture length');
+  const fileStart = isObject(root.format) ? finiteNumber(root.format.start_time) : null;
+  const startS = (finiteNumber(stream?.start_time) ?? 0) - (fileStart ?? 0);
+  return { startS: Math.max(0, startS), durationS };
+}
