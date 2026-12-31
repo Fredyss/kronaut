@@ -74,7 +74,7 @@ async function changedSnapshots(
 }
 
 function outcomeOf(read: Exclude<PostRead, { kind: 'paused' }>): PullOutcome {
-  if (read.kind === 'metrics') return 'advance';
+  if (read.kind === 'metrics') return read.again === true ? 'transient' : 'advance';
   return read.kind === 'missing' ? 'done' : read.outcome;
 }
 

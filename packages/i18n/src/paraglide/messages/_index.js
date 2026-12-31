@@ -9,6 +9,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
+/** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -569,6 +570,8 @@ export const analytics_as_of = /** @type {((inputs: Analytics_As_OfInputs, optio
 * | "reach" | "Reach" |
 * | "saves" | "Saves" |
 * | "link_clicks" | "Link clicks" |
+* | "watch_ms" | "Watch time" |
+* | "avg_watch_ms" | "Average watch time" |
 * | * | "Metric" |
 *
 * @param {Analytics_MetricInputs} inputs
@@ -625,6 +628,21 @@ export const analytics_title = /** @type {((inputs?: Analytics_TitleInputs, opti
 	if (locale === "sk") return __sk.analytics_title(inputs)
 	if (locale === "cs") return __cs.analytics_title(inputs)
 	return __en.analytics_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "YouTube reports watch time 2 to 3 days late, so it can leave out the newest views." |
+*
+* @param {Analytics_Watch_LateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const analytics_watch_late = /** @type {((inputs?: Analytics_Watch_LateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Analytics_Watch_LateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.analytics_watch_late(inputs)
+	if (locale === "cs") return __cs.analytics_watch_late(inputs)
+	return __en.analytics_watch_late(inputs)
 });
 /**
 * | output |

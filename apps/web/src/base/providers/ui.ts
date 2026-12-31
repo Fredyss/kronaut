@@ -4,6 +4,7 @@ export interface ProviderUi {
   name(): string;
   readonly badge: string;
   readonly followers?: boolean;
+  readonly watchTimeLate?: boolean;
   disconnectNote?(): string;
 }
 
@@ -72,6 +73,7 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
     name: () => m.provider_youtube(),
     badge: 'bg-red-600',
     followers: true,
+    watchTimeLate: true,
     disconnectNote: () => m.channels_disconnect_google(),
   },
 };
