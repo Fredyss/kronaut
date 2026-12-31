@@ -240,7 +240,7 @@ export const broker_review_shorteners = /** @type {(inputs: Broker_Review_Shorte
 };
 
 export const broker_review_webhooks = /** @type {(inputs: Broker_Review_WebhooksInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Webhooky podle serveru, na který jdou:`)
+	return /** @type {LocalizedString} */ (`Webhooky podle serveru, na který jdou (celou adresu ukazuje Nastavení → Webhooky):`)
 };
 
 export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {

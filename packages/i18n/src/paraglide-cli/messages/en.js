@@ -240,7 +240,7 @@ export const broker_review_shorteners = /** @type {(inputs: Broker_Review_Shorte
 };
 
 export const broker_review_webhooks = /** @type {(inputs: Broker_Review_WebhooksInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Webhooks, by the server they go to:`)
+	return /** @type {LocalizedString} */ (`Webhooks, by the server they go to (Settings → Webhooks shows the whole address):`)
 };
 
 export const client_id_taken = /** @type {(inputs: Client_Id_TakenInputs) => LocalizedString} */ () => {

@@ -508,7 +508,7 @@ export const broker_review_shorteners = /** @type {((inputs?: Broker_Review_Shor
 /**
 * | output |
 * | --- |
-* | "Webhooks, by the server they go to:" |
+* | "Webhooks, by the server they go to (Settings → Webhooks shows the whole address):" |
 *
 * @param {Broker_Review_WebhooksInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

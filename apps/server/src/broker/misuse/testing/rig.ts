@@ -94,6 +94,15 @@ export async function rows<T>(query: RawBuilder<T>): Promise<T[]> {
   return root.withActor({ kind: 'cli' }, async (trx) => (await query.execute(trx)).rows);
 }
 
+// The date of a deletion can't be set back, so the trigger that keeps it is off here.
+export async function closedLongAgo(workspaceId: string): Promise<void> {
+  await root.withActor({ kind: 'cli' }, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await sql`update workspaces set deletion_requested_at = now() - interval '8 days'
+               where id = ${workspaceId}`.execute(trx);
+  });
+}
+
 export async function ask<N extends BrokerActionName>(
   owner: string,
   name: N,

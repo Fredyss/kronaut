@@ -402,12 +402,12 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   4. Run `docker compose run --rm cli kronaut release`. After it, send again what had not gone out; nothing of it goes out by itself. What an RSS feed published since the backup comes in as drafts once, because it may have been posted already. An RSS post that was waiting for approval isn't scheduled by the approval any more: check whether it went out, then schedule it. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again. Its repeating and evergreen posts wait for the confirmation.
 - **Other ways to put the database back,** such as a volume snapshot: keep `app` stopped, run `docker compose run --rm cli kronaut restore-complete`, and only then start the stack and go on as after an import.
 - **Upgrade:** `git pull`, `sh init-secrets.sh`, `docker compose build`, then `docker compose up -d`. With [direct media](#direct-media), also run `docker compose restart media-tls`, because `up` doesn't notice a changed proxy configuration. The script adds the secret files a new version needs and keeps the ones you have. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
-  - **From a version of December 2026 or older:** run `docker compose stop app` first, then upgrade as above. The upgrade writes down which posts have been sent and which may be live, so nothing may be sending meanwhile. It also moves the secrets of authenticator apps, and nobody can sign in with the old version while it runs. Everyone keeps their authenticator app. Posts due in those minutes go out afterwards. If you changed `compose.yaml` or added a `compose.override.yaml`, take every `KRONAUT_KEK_…` variable and `kek_…` secret away from `app` and `media`: they no longer need the key, and don't start with it.
+  - **From a version whose `app` still had the main key:** run `docker inspect $(docker compose ps -aq app) | grep KRONAUT_KEK_`. If it prints a line, run `docker compose stop app` before you upgrade as above. The upgrade writes down which posts have been sent and which may be live, so nothing may be sending meanwhile. It also moves the secrets of authenticator apps, and nobody can sign in with the old version while it runs. Everyone keeps their authenticator app. Posts due in those minutes go out afterwards. If you changed `compose.yaml` or added a `compose.override.yaml`, take every `KRONAUT_KEK_…` variable and `kek_…` secret away from `app` and `media`: they no longer need the key, and don't start with it.
   - **Going back after that upgrade** works only by [restoring](#6-backups-upgrades-and-logs) the backup from before it, because an older version doesn't know what was sent since and can't read the moved secrets. So check that last night's backup is there before you start, or make a fresh one.
   - If you run more than one `app` container, stop every old one before anyone adds a passkey. A version that knows no passkeys would still let that person's password alone confirm changes.
 - **Moving to another address:** a passkey works only at the host it was made for, so a new host in `KRONAUT_PUBLIC_URL` ends every passkey. Before the move, have everyone check that they still have recovery codes. Afterwards they sign in with their password and an authenticator code or a recovery code, and `docker compose run --rm cli kronaut user second-factor-missing` lists who needs to set up a second factor again. Settings → Account shows the old passkeys as made for another address; remove them there, and then in the password manager.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.
-- **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically, unless `.env` sets `COMPOSE_FILE`: then add it there. When you are done, delete it and take it out of `COMPOSE_FILE`.
+- **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Add this to `compose.override.yaml` next to `compose.yaml`, or create that file; compose picks it up automatically, unless `.env` sets `COMPOSE_FILE`: then add it there. When you are done, take these lines out again. Delete the file, and its name in `COMPOSE_FILE`, only if nothing else is in it: it can hold a second main key.
 
   ```yaml
   services:
@@ -491,23 +491,57 @@ The app container can't read the stored secrets: only `broker` can open them, an
    docker compose run --rm cli kronaut broker-review
    ```
 
-   Remove what you don't know. Webhooks, the shortener (**Short links**) and a workspace's **Own apps** are in its Settings; confirm the webhooks you do know. A server app that never had a channel goes with `provider-app remove` (see [Provider apps](#5-provider-apps)). One that has or had channels can't be removed: disconnect its channels, and delete the app in the network's developer console. A Mastodon line only says that somebody started to connect to that server. It can't be removed and does nothing by itself: disconnect the channels on that server.
-6. **Replace what was typed in or shown in that time:** shortener keys, app secrets and bot tokens, and the signing secret of each webhook made or rotated then. Disconnect the channels that were connected in that time, and connect them again.
+   Remove what you don't know. Webhooks, the shortener (**Short links**) and a workspace's **Own apps** are in its Settings.
+
+   - **Webhooks:** a server you know isn't enough, because services such as Slack and Discord give all their customers an address on the same one. Select **Edit** on each webhook and compare the whole address with the one at the receiver. Confirm it only if they match, and delete it if you can't tell.
+   - **Link shorteners:** the list can't tell whose key is stored. Enter your own again for each one, because links made with someone else's key can be changed by them.
+
+   A server app that never had a channel goes with `provider-app remove` (see [Provider apps](#5-provider-apps)). One that has or had channels can't be removed: disconnect its channels, and delete the app in the network's developer console. A Mastodon line only says that somebody started to connect to that server. It can't be removed and does nothing by itself: disconnect the channels on that server.
+6. **Replace what was typed in or shown in that time:** shortener keys, app secrets and bot tokens, and the signing secret of each webhook made, moved or rotated then. Disconnect the channels that were connected in that time, and connect them again.
 7. **Publish again** with `docker compose run --rm cli kronaut release`. Posts whose time passed during the pause don't go out by themselves: check which ones are still wanted, and send those again.
 
-**If the break-in was before you upgraded to this version, or somebody reached the server or a copy of its `secrets/`,** count every stored secret as known. On top of the steps above:
+**If the break-in was before you upgraded to this version, or somebody reached the server or a copy of its `secrets/`,** count every stored secret as known. Do this right after step 2, before anyone signs in:
+
+1. **Replace the tunnel token,** if `secrets/` or the server was reached. In Cloudflare, open the tunnel under **Networking > Tunnels**, select **Rotate token** on its **Overview** tab and turn on **Also disconnect existing replicas** ([Tunnel permissions](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/), checked 2026-12-31). Save the new one as in [Tunnel](#tunnel), then run `docker compose restart cloudflared`.
+2. **Add a second main key,** so that nothing new is locked with the known one:
+
+   ```sh
+   (umask 077; openssl rand -base64 32 | tr -d '\n=' > ../../secrets/kek_2)
+   sh init-secrets.sh
+   ```
+
+   Add this to `compose.override.yaml` next to `compose.yaml`, or create that file. If `.env` sets `COMPOSE_FILE`, `:compose.override.yaml` has to be at its end.
+
+   ```yaml
+   services:
+     broker:
+       environment:
+         KRONAUT_KEK_2_FILE: /run/secrets/kek_2
+       secrets: [kek_2]
+     cli:
+       environment:
+         KRONAUT_KEK_2_FILE: /run/secrets/kek_2
+       secrets: [kek_2]
+   secrets:
+     kek_2:
+       file: ${KRONAUT_SECRETS_DIR:-../../secrets}/kek_2
+   ```
+
+   Then run `docker compose up -d broker`. From now on everything you save is locked with the new key. Keep `kek_1` too: older backups and whatever you don't replace still need it.
+3. **Make a new [copy of `secrets/`](#2-install)** and keep `compose.override.yaml` with it.
+
+Then, on top of steps 3 to 6:
 
 - Disconnect every channel before you connect it again. Only some networks end the old access then, so also remove Kronaut under the connected apps in the account's settings at the network.
-- Make a new secret for each network app and a new key at the link shortener, and save them in Kronaut. Give Telegram and Discord bots a new token.
+- Make a new secret for each network app and a new key at the link shortener, and save them in Kronaut. Give Telegram and Discord bots a new token. Bluesky has a signing key instead: make a new one and activate it before you connect its channels again, then delete the old one ([Operations](../architecture/11-operations.md), Bluesky app setup). What Kronaut registered at a Mastodon server stays, and opens no account by itself.
 - Delete every webhook and create it anew, and have everyone set up their authenticator app again.
-- If `secrets/` or the server was reached, also replace the tunnel token: in Cloudflare, open the tunnel under **Networking > Tunnels**, select **Rotate token** on its **Overview** tab and turn on **Also disconnect existing replicas** ([Tunnel permissions](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/), checked 2026-12-31). Save the new one as in [Tunnel](#tunnel), then run `docker compose restart cloudflared`.
 
 **If the server itself was reached,** move to a new one before you start with step 1:
 
 1. If you have no other copy of the newest archive from before the break-in and of `deletions.jsonl`, copy them off the old server. Then switch it off.
-2. Replace the tunnel token as above.
-3. [Import that archive](#6-backups-upgrades-and-logs) on the new server with the old `secrets/` and the new tunnel token. Before the last command there, `docker compose up -d`, do step 2 of this section.
-4. After that command, do points 1 to 3 of the list that follows it. Then go on here with step 3, and leave `release` for step 7.
+2. Rotate the tunnel token in Cloudflare, as above. You save it in the next point.
+3. [Import that archive](#6-backups-upgrades-and-logs) on the new server. Once the old `secrets/` are unpacked there, save the new tunnel token in them. Before the last command, `docker compose up -d`, do step 2 of this section.
+4. After that command, add the second main key and make the new copy of `secrets/`, as above, and do only point 1 of the list that follows the import. Then go on here with step 3. Look at the posts of its point 3 in step 4, leave out its point 2, because the old API keys have ended and you make every webhook anew, and leave `release` for step 7.
 
 ## 7. Troubleshooting
 

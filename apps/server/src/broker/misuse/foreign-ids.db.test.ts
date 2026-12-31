@@ -1,22 +1,32 @@
 import { randomUUID } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { BrokerActionName, BrokerInput } from '../../base/broker/actions.ts';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { BrokerActionName } from '../../base/broker/actions.ts';
 import { codeOfSecret } from '../../identity/auth/second-factor/testing.ts';
-import { botTokenOf, sent } from './testing/network.ts';
 import {
-  begun,
-  connectInput,
+  appOf,
+  byBoth,
+  type Case,
+  type Cases,
+  channelOf,
+  NOT_FOUND,
+  type World,
+} from './testing/foreign.ts';
+import { FOREIGN_CHANNELS } from './testing/foreign-channels.ts';
+import { botTokenOf, OTHER_SERVER, sent } from './testing/network.ts';
+import {
+  connected,
   deliveryOf,
   duePost,
-  offered,
   type Party,
   type Person,
-  type Post,
   party,
   person,
+  reelInDoubt,
   runInput,
+  sentPost,
   shortenerOf,
   signedRequest,
   storedShortener,
@@ -26,33 +36,14 @@ import {
   ask,
   expectNoSecret,
   forget,
+  rows,
   startMisuse,
   stopMisuse,
   stored,
 } from './testing/rig.ts';
 
-const NOT_FOUND = { kind: 'not_found' };
+const FENCED = { kind: 'refused', reason: 'fenced' };
 const FOREIGN_KEY = 'a key of this workspace';
-
-interface World {
-  readonly me: Party;
-  readonly other: Party;
-  // A workspace with nothing of its own, whose neighbours have apps.
-  readonly bare: Person;
-  readonly mine: Post;
-  readonly theirs: Post;
-}
-
-interface Case<N extends BrokerActionName> {
-  readonly what: string;
-  readonly input: (world: World) => BrokerInput<N> | Promise<BrokerInput<N>>;
-  readonly answer: object;
-  // The caller's own one-time state is gone after a wrong try.
-  readonly spendsOwn?: true;
-}
-
-// Or why the action can't name a thing of somebody else.
-type Cases = { readonly [N in BrokerActionName]: readonly Case<N>[] | string };
 
 let test: TestDatabase;
 let world: World;
@@ -60,9 +51,10 @@ let world: World;
 beforeAll(async () => {
   test = await startTestDatabase();
   await startMisuse(test);
-  const [me, other, bare] = [await party('me'), await party('other'), await person('bare')];
-  const mine = await duePost(me, me.channels.mastodon);
-  world = { me, other, bare, mine, theirs: await duePost(other, other.channels.mastodon) };
+});
+
+beforeEach(async () => {
+  world = { me: await party('me'), other: await party('other'), bare: await person('bare') };
 });
 
 afterAll(async () => {
@@ -70,44 +62,9 @@ afterAll(async () => {
   await test?.stop();
 });
 
-const theirHook = ({ me, other }: World) => ({
-  workspaceId: me.workspaceId,
-  endpointId: other.webhook.endpointId,
-  who: me.who,
+const hookOf = ({ workspaceId, who }: Person, { webhook: { endpointId } }: Party) => ({
+  ...{ workspaceId, endpointId, who },
 });
-const theirChannel = ({ me, other }: World) => ({
-  workspaceId: me.workspaceId,
-  accountId: other.channels.mastodon.accountId,
-});
-const theirShortener = async ({ me, other }: World) => ({
-  ...{ ...shortenerOf(me, null), who: me.who },
-  replaces: await storedShortener(other),
-});
-const appOf = ({ workspaceId, who }: Person, provider: string) => ({ workspaceId, provider, who });
-
-const foreignOffers = <N extends BrokerActionName>(
-  answer: object,
-  more: object = {},
-): readonly Case<N>[] => [
-  {
-    what: 'an offer of another workspace',
-    input: async ({ me, other }) =>
-      ({
-        ...{ workspaceId: me.workspaceId, who: me.who, ...more },
-        offerId: await offered(other, 'tiktok'),
-      }) as unknown as BrokerInput<N>,
-    answer,
-  },
-  {
-    what: 'an offer to another person',
-    input: async ({ me, other }) =>
-      ({
-        ...{ workspaceId: me.workspaceId, who: other.who, ...more },
-        offerId: await offered(me, 'tiktok'),
-      }) as unknown as BrokerInput<N>,
-    answer,
-  },
-];
 
 const FOREIGN: Cases = {
   ping: 'names nothing',
@@ -115,280 +72,242 @@ const FOREIGN: Cases = {
   'webhook.change_url': [
     {
       what: 'a webhook of another workspace',
-      input: (all) => ({ ...theirHook(all), url: 'https://mine.example.org/in' }),
+      asks: ({ me, other }) =>
+        byBoth(me, other, (who) => ({ ...hookOf(who, other), url: 'https://mine.example.org/in' })),
       answer: NOT_FOUND,
+      ownAnswer: { kind: 'secret' },
     },
   ],
   'webhook.rotate': [
-    { what: 'a webhook of another workspace', input: theirHook, answer: NOT_FOUND },
+    {
+      what: 'a webhook of another workspace',
+      asks: ({ me, other }) => byBoth(me, other, (who) => hookOf(who, other)),
+      answer: NOT_FOUND,
+      ownAnswer: { kind: 'secret' },
+    },
   ],
   'webhook.remove': [
-    { what: 'a webhook of another workspace', input: theirHook, answer: NOT_FOUND },
+    {
+      what: 'a webhook of another workspace',
+      asks: ({ me, other }) => byBoth(me, other, (who) => hookOf(who, other)),
+      answer: NOT_FOUND,
+      ownAnswer: { kind: 'removed' },
+    },
   ],
   'webhook.deliver': [
     {
       what: 'a delivery of another workspace',
-      input: async ({ me, other }) => ({
-        ...(await deliveryOf(other, other.webhook)),
-        workspaceId: me.workspaceId,
-      }),
+      asks: async ({ me, other }) => {
+        const delivery = await deliveryOf(other, other.webhook);
+        return byBoth(me, other, ({ workspaceId }) => ({ ...delivery, workspaceId }));
+      },
       answer: { kind: 'stale' },
+      ownAnswer: { kind: 'failed', status: 400 },
     },
   ],
   'shortener.check': [
     {
       what: 'the shortener of another workspace',
-      input: async (all) => {
-        const { who: _who, ...asked } = await theirShortener(all);
-        return asked;
+      asks: async ({ me, other }) => {
+        const replaces = await storedShortener(other);
+        return byBoth(me, other, (who) => ({ ...shortenerOf(who, null), replaces }));
       },
       answer: { result: 'changed' },
+      ownAnswer: { result: 'ok' },
     },
   ],
   'shortener.save': [
     {
       what: 'the shortener of another workspace',
-      input: theirShortener,
+      asks: async ({ me, other }) => {
+        const replaces = await storedShortener(other);
+        return byBoth(me, other, (who) => ({
+          ...{ ...shortenerOf(who, null), who: who.who },
+          replaces,
+        }));
+      },
       answer: { result: 'changed' },
+      ownAnswer: { result: 'saved' },
     },
   ],
   'shortener.remove': 'names only the workspace',
   'links.ensure': [
     {
       what: 'a post of another workspace',
-      input: ({ me, theirs }) => ({
-        workspaceId: me.workspaceId,
-        destinationId: theirs.destinationId,
-      }),
+      asks: async ({ me, other }) => {
+        const { accountId } = other.channels.mastodon;
+        await rows(sql`update social_accounts set shorten_links = true where id = ${accountId}`);
+        const text = 'Read https://blog.example.org/a';
+        const { destinationId } = await duePost(other, other.channels.mastodon, text);
+        return byBoth(me, other, ({ workspaceId }) => ({ workspaceId, destinationId }));
+      },
       answer: { left: 0 },
+      ownAnswer: { left: 0 },
     },
   ],
   'links.clicks': 'names only the workspace',
   'workspace.tidy': 'names only the workspace',
-  'channel.connect_start': [
-    {
-      what: 'a network only its neighbours have an app for',
-      input: ({ bare }) => connectInput(bare, 'x_com'),
-      answer: { kind: 'failed', code: 'app_config' },
-    },
-  ],
-  'channel.connect_finish': [
-    {
-      what: 'a connect of another workspace',
-      input: async ({ me, other }) => ({
-        ...(await begun(other, 'x_com')),
-        workspaceId: me.workspaceId,
-        who: me.who,
-      }),
-      answer: { kind: 'failed', code: 'state_invalid' },
-    },
-    {
-      what: 'a connect of another person',
-      input: async ({ me, other }) => ({ ...(await begun(me, 'x_com')), who: other.who }),
-      answer: { kind: 'failed', code: 'session_mismatch' },
-      spendsOwn: true,
-    },
-    {
-      what: 'a connect of another session',
-      input: async ({ me }) => ({
-        ...(await begun(me, 'x_com')),
-        sessionHash: 'cd'.repeat(32),
-      }),
-      answer: { kind: 'failed', code: 'session_mismatch' },
-      spendsOwn: true,
-    },
-    {
-      what: 'a connect with the app of another network',
-      input: async ({ me }) => ({ ...(await begun(me, 'x_com')), provider: 'tiktok' }),
-      answer: { kind: 'failed', code: 'state_invalid' },
-      spendsOwn: true,
-    },
-  ],
-  'channel.connect_chat': [
-    {
-      what: 'a chat only the bot of a neighbour is in',
-      input: ({ bare }) => ({ ...appOf(bare, 'telegram'), chat: '@news_chan' }),
-      answer: { kind: 'failed', code: 'app_config' },
-    },
-  ],
-  'channel.connect_candidates': foreignOffers(NOT_FOUND),
-  'channel.connect_pick': foreignOffers(NOT_FOUND, { accounts: 'all' }),
-  'channel.connect_discard': foreignOffers({ discarded: false }),
-  'channel.disconnect': [
-    {
-      what: 'a channel of another workspace',
-      input: (all) => ({ ...theirChannel(all), who: all.me.who }),
-      answer: { result: 'not_found' },
-    },
-  ],
-  'channel.end': [
-    {
-      what: 'a channel of another workspace',
-      input: (all) => ({ ...theirChannel(all), correlationId: randomUUID() }),
-      answer: { result: 'not_due' },
-    },
-  ],
-  'channel.revoke': [
-    {
-      what: 'a channel of another workspace',
-      input: theirChannel,
-      answer: { result: 'skipped', flagged: 0 },
-    },
-  ],
-  'channel.drop_data': [
-    {
-      what: 'a channel of another workspace',
-      input: (all) => ({ ...theirChannel(all), what: 'all', correlationId: randomUUID() }),
-      answer: { due: false, credentials: 0 },
-    },
-  ],
-  'channel.live_options': [
-    {
-      what: 'a channel of another workspace',
-      input: ({ me, other }) => ({
-        workspaceId: me.workspaceId,
-        accountId: other.channels.tiktok.accountId,
-      }),
-      answer: { kind: 'unreachable' },
-    },
-  ],
-  'channel.capabilities': [
-    {
-      what: 'a channel of another workspace',
-      input: theirChannel,
-      answer: { result: 'skipped' },
-    },
-  ],
-  'credential.refresh': [
-    {
-      what: 'a credential of another workspace',
-      input: ({ me, other }) => ({
-        workspaceId: me.workspaceId,
-        credentialId: other.channels.x_com.credentialId,
-        task: 'refresh',
-      }),
-      answer: { result: 'not_due', warning: 'none' },
-    },
-  ],
+  ...FOREIGN_CHANNELS,
   'app.register': [
     {
       what: 'the client id of another workspace',
-      input: ({ bare, other }) => ({
-        ...appOf(bare, 'x_com'),
-        ...{ clientId: `x-client-${other.name}`, clientSecret: FOREIGN_KEY },
-      }),
+      asks: ({ bare, other }) =>
+        byBoth(bare, other, (who) => ({
+          ...appOf(who, 'x_com'),
+          ...{ clientId: `x-client-${other.name}`, clientSecret: FOREIGN_KEY },
+        })),
       answer: { kind: 'client_id_taken' },
+      ownAnswer: { kind: 'exists' },
     },
   ],
   'app.replace_secret': [
     {
       what: 'the app of a neighbour',
-      input: ({ bare }) => ({ ...appOf(bare, 'x_com'), clientSecret: FOREIGN_KEY }),
+      asks: ({ bare, other }) =>
+        byBoth(bare, other, (who) => ({ ...appOf(who, 'x_com'), clientSecret: FOREIGN_KEY })),
       answer: NOT_FOUND,
+      ownAnswer: { kind: 'saved' },
     },
   ],
   'app.check_bot_token': 'opens nothing that is stored',
   'app.save_bot_token': [
     {
       what: 'a bot token another workspace checked',
-      input: async ({ bare, other }) => {
+      asks: async ({ bare, other }) => {
         const botToken = botTokenOf(other.name);
         await ask(other.name, 'app.check_bot_token', { ...appOf(other, 'telegram'), botToken });
-        return { ...appOf(bare, 'telegram'), botToken };
+        return byBoth(bare, other, (who) => ({ ...appOf(who, 'telegram'), botToken }));
       },
       answer: { kind: 'not_checked' },
+      ownAnswer: { kind: 'saved' },
     },
   ],
   'app.disable': [
     {
       what: 'the app of a neighbour',
-      input: ({ bare }) => appOf(bare, 'x_com'),
+      asks: ({ bare, other }) => byBoth(bare, other, (who) => appOf(who, 'x_com')),
       answer: NOT_FOUND,
+      ownAnswer: { kind: 'disabled' },
     },
   ],
   'meta.verify': [
     {
       what: 'a request signed with the secret of another app',
-      input: () => ({ provider: 'facebook', signedRequest: signedRequest(appSecretOf('tiktok')) }),
+      asks: () => ({
+        foreign: { provider: 'facebook', signedRequest: signedRequest(appSecretOf('tiktok')) },
+        own: { provider: 'facebook', signedRequest: signedRequest(appSecretOf('facebook')) },
+      }),
       answer: { kind: 'invalid' },
+      ownAnswer: { kind: 'valid' },
     },
   ],
   'meta.apply': [
     {
       what: 'a person whose channel is in another workspace',
-      input: ({ bare }) => ({
-        ...{ workspaceId: bare.workspaceId, requestId: randomUUID() },
-        ...{ provider: 'facebook', kind: 'deletion', subjectId: '70' },
-      }),
+      asks: ({ bare, other }) =>
+        byBoth(bare, other, ({ workspaceId }) => ({
+          ...{ workspaceId, requestId: randomUUID() },
+          ...{ provider: 'facebook', kind: 'deletion' as const, subjectId: '70' },
+        })),
       answer: { changed: 0 },
+      ownAnswer: { changed: 1 },
     },
   ],
   'analytics.post': [
     {
       what: 'a channel and a post of another workspace',
-      input: (all) => ({
-        ...theirChannel(all),
-        destinationIds: [all.theirs.destinationId],
-      }),
+      asks: async ({ me, other }) => {
+        const { destinationId } = await sentPost(other, other.channels.mastodon);
+        return byBoth(me, other, (who) => ({
+          ...channelOf(who, other.channels.mastodon),
+          destinationIds: [destinationId],
+        }));
+      },
       answer: { kind: 'skipped' },
+      ownAnswer: { kind: 'read' },
     },
     {
       what: 'a post of another workspace',
-      input: ({ me, theirs }) => ({
-        workspaceId: me.workspaceId,
-        accountId: me.channels.mastodon.accountId,
-        destinationIds: [theirs.destinationId],
-      }),
+      asks: async ({ me, other }) => {
+        const { destinationId } = await sentPost(other, other.channels.mastodon);
+        return byBoth(me, other, (who) => ({
+          ...channelOf(who, (who === me ? me : other).channels.mastodon),
+          destinationIds: [destinationId],
+        }));
+      },
       answer: { kind: 'skipped' },
+      ownAnswer: { kind: 'read' },
     },
     {
       what: 'a post of another channel',
-      input: ({ me, mine }) => ({
-        workspaceId: me.workspaceId,
-        accountId: me.channels.x_com.accountId,
-        destinationIds: [mine.destinationId],
-      }),
+      asks: async ({ me }) => {
+        const second = await connected(me, 'mastodon', OTHER_SERVER);
+        const { destinationId } = await sentPost(me, me.channels.mastodon);
+        const destinationIds = [destinationId];
+        return {
+          foreign: { ...channelOf(me, second), destinationIds },
+          own: { ...channelOf(me, me.channels.mastodon), destinationIds },
+        };
+      },
       answer: { kind: 'skipped' },
+      ownAnswer: { kind: 'read' },
+      owner: 'me',
     },
   ],
   'analytics.account': [
     {
       what: 'a channel of another workspace',
-      input: theirChannel,
+      asks: ({ me, other }) => byBoth(me, other, (who) => channelOf(who, other.channels.mastodon)),
       answer: { kind: 'skipped' },
+      ownAnswer: { kind: 'read' },
     },
   ],
   'publish.run': [
     {
       what: 'a post of another workspace',
-      input: ({ me, theirs }) => runInput(me, theirs),
-      answer: { kind: 'refused', reason: 'fenced' },
+      asks: async ({ me, other }) => {
+        const post = await duePost(other, other.channels.mastodon);
+        return byBoth(me, other, (who) => runInput(who, post));
+      },
+      answer: FENCED,
+      ownAnswer: { kind: 'settled' },
     },
     {
       what: 'the attempt of another post',
-      input: ({ me, mine, theirs }) => runInput(me, { ...mine, attemptId: theirs.attemptId }),
-      answer: { kind: 'refused', reason: 'fenced' },
+      asks: async ({ me, other }) => {
+        const mine = await duePost(me, me.channels.mastodon);
+        const { attemptId } = await duePost(other, other.channels.mastodon);
+        return { foreign: runInput(me, { ...mine, attemptId }), own: runInput(me, mine) };
+      },
+      answer: FENCED,
+      ownAnswer: { kind: 'settled' },
+      owner: 'me',
     },
   ],
   'publish.check': [
     {
       what: 'a post of another workspace',
-      input: ({ me, theirs }) => ({
-        ...{ workspaceId: me.workspaceId, destinationId: theirs.destinationId },
-        ...{ position: 0, poll: true },
-      }),
+      asks: async ({ me, other }) => {
+        const { destinationId } = await reelInDoubt(other);
+        return byBoth(me, other, ({ workspaceId }) => ({
+          ...{ workspaceId, destinationId },
+          ...{ position: 0, poll: true },
+        }));
+      },
       answer: { kind: 'settled' },
+      ownAnswer: { kind: 'unclear', message: expect.any(String) },
     },
   ],
   'totp.start': 'names only the person it is for',
   'totp.check': [
     {
       what: 'the authenticator of another person',
-      input: ({ me, other: { seed } }) => ({
-        ...{ userId: me.userId, seedId: seed.seedId },
-        code: codeOfSecret(seed.secret, Temporal.Now.instant()),
-      }),
+      asks: ({ me, other }) => {
+        const code = codeOfSecret(other.seed.secret, Temporal.Now.instant());
+        return byBoth(me, other, ({ userId }) => ({ userId, seedId: other.seed.seedId, code }));
+      },
       answer: { step: null },
+      ownAnswer: { step: expect.any(Number) },
     },
   ],
 };
@@ -410,17 +329,22 @@ const everything = async (owners: readonly Party[]) =>
 
 describe('things of somebody else, named by a misbehaving app', () => {
   it.each(REFUSED)('$name uses no secret and changes nothing for $what', async (tried) => {
-    const { input, answer, spendsOwn } = caseOf(tried.name, tried.at);
-    const owners = spendsOwn ? [world.other] : [world.me, world.other];
-    const asked = await input(world);
+    const { asks, answer, ownAnswer, owner, spendsOwn } = caseOf(tried.name, tried.at);
+    const { me, other } = world;
+    const owners = spendsOwn ? [other] : [me, other];
+    const { foreign, own } = await asks(world);
     const before = await everything(owners);
     forget();
 
-    const answered = await ask(world.me.name, tried.name, asked);
+    const answered = await ask(me.name, tried.name, foreign);
 
     expect(sent).toEqual([]);
     expectNoSecret(tried.name);
     expect(await everything(owners)).toEqual(before);
     expect(answered).toMatchObject(answer);
+
+    const ownAnswered = await ask((owner === 'me' ? me : other).name, tried.name, own);
+    expect(ownAnswered).toMatchObject(ownAnswer);
+    expect([ownAnswered, sent.length], 'its owner gets no more').not.toEqual([answered, 0]);
   });
 });

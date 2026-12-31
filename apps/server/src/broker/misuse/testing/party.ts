@@ -12,7 +12,7 @@ import {
 } from '../../../base/http/testing.ts';
 import { claimDelivery } from '../../../identity/webhooks/delivery/claim.ts';
 import { MASTODON_HOST } from '../../channels/testing.ts';
-import { answersFor, botTokenOf, DUB_HOST, keepSecret } from './network.ts';
+import { answersFor, botTokenOf, DUB_HOST, keepSecret, REEL_ID, UNANSWERED } from './network.ts';
 import { ask, instance, rows } from './rig.ts';
 
 const CODE = 'CODE_one_time_authorization';
@@ -209,6 +209,37 @@ export async function duePost(who: Person, channel: Channel, text = 'Hi'): Promi
 export function runInput({ workspaceId }: Person, { destinationId, attemptId }: Post) {
   const ids = { workspaceId, destinationId, attemptId };
   return { ...ids, position: 0, afterRefresh: false, media: [] };
+}
+
+export async function sentPost(who: Person, channel: Channel, text?: string): Promise<Post> {
+  const post = await duePost(who, channel, text);
+  await ask(who.name, 'publish.run', runInput(who, post));
+  return post;
+}
+
+// A reel whose send has no known result yet, so the network is asked about it.
+export async function reelInDoubt(who: Party): Promise<Post> {
+  const post = await sentPost(who, who.channels.facebook, UNANSWERED);
+  const [part] = await rows(sql`
+    update destination_sends set provider_state = ${JSON.stringify({ video: REEL_ID })}::jsonb
+     where destination_id = ${post.destinationId} and state = 'open' returning state`);
+  if (part === undefined) throw new Error('the send has a result');
+  return post;
+}
+
+export async function expireToken(credentialId: string): Promise<void> {
+  await rows(sql`
+    update account_credentials set access_expires_at = now() where id = ${credentialId}`);
+}
+
+export async function disconnected(me: Person, channel: Channel, daysAgo = 0): Promise<Channel> {
+  const { accountId } = channel;
+  const { workspaceId, who } = me;
+  await ask(me.name, 'channel.disconnect', { workspaceId, accountId, who });
+  await rows(sql`
+    update social_accounts set status_changed_at = now() - make_interval(days => ${daysAgo}::int)
+     where id = ${accountId}`);
+  return channel;
 }
 
 export function signedRequest(secret: string): string {

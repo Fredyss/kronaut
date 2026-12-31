@@ -2,6 +2,7 @@ import type { EgressRequest, EgressResponse, HttpClient } from '@kronaut/egress'
 import {
   APP_SECRET,
   BOT_TOKEN,
+  GRAPH,
   MASTODON_HOST,
   networkOf,
   respond,
@@ -11,6 +12,9 @@ import {
 export const OTHER_SERVER = 'other.invalid';
 export const DUB_HOST = 'api.dub.co';
 export const REMOTE_ID = '900';
+export const REEL_ID = '990';
+// A post with this text gets no usable answer, so nobody knows whether it was made.
+export const UNANSWERED = 'Nobody knows';
 
 interface Sent {
   readonly url: string;
@@ -46,6 +50,9 @@ const MORE: Readonly<Record<string, object>> = {
   [`GET https://${DUB_HOST}/links`]: DUB_LINK,
   [`POST https://${DUB_HOST}/links`]: DUB_LINK,
   [`GET https://${DUB_HOST}/links/info`]: { ...DUB_LINK, clicks: 4 },
+  [`GET ${GRAPH}/${REEL_ID}`]: {
+    status: { video_status: 'error', publishing_phase: { error: { message: ECHO } } },
+  },
   'POST https://open.tiktokapis.com/v2/post/publish/creator_info/query/': {
     data: { creator_nickname: ECHO, privacy_level_options: ['SELF_ONLY'] },
     error: { code: 'ok' },
@@ -127,12 +134,13 @@ export function echoingNetwork(provider: string): HttpClient {
       const echo = record(url, init);
       const answer = await scripted(provider, url, init);
       const failed = answer === undefined;
+      const lost = init.method === 'POST' && decoded(String(init.body)).includes(UNANSWERED);
       const full = failed
         ? { error: echo, error_description: echo, message: echo }
         : { ...(answer as object), echo };
       const answered = JSON.stringify(full).replaceAll(ECHO, JSON.stringify(echo).slice(1, -1));
       const text = handedOut(answered, provider, url.host);
-      return { ...respond(url.href, JSON.parse(text)), status: failed ? 400 : 200 };
+      return { ...respond(url.href, JSON.parse(text)), status: lost ? 503 : failed ? 400 : 200 };
     },
     fetch: () => Promise.reject(new Error('networks are asked with request()')),
   };

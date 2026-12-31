@@ -46,7 +46,8 @@ afterAll(async () => {
 });
 
 it('lists where every stored secret goes, of closed workspaces too, without a secret', async () => {
-  const empty = 'Webhooks, by the server they go to:\n  none';
+  const empty =
+    'Webhooks, by the server they go to (Settings → Webhooks shows the whole address):\n  none';
   expect((await review()).out).toContain(empty);
   const [first, closed] = [await workspace('first'), await workspace('closed')];
   await run(sql`
@@ -70,7 +71,9 @@ it('lists where every stored secret goes, of closed workspaces too, without a se
 
   expect(err).toBe('');
   expect(code).toBe(0);
-  expect(out).toBe(`Webhooks, by the server they go to:
+  expect(
+    out,
+  ).toBe(`Webhooks, by the server they go to (Settings → Webhooks shows the whole address):
   first (${first}): hooks.example.test:8443
   closed (${closed}): closed.example.test
 

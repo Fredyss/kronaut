@@ -17,6 +17,7 @@ import { keepSecret, OTHER_SERVER } from './testing/network.ts';
 import {
   type Channel,
   connected,
+  disconnected,
   draftOf,
   inTwoHours,
   type Person,
@@ -38,10 +39,10 @@ const OPENAPI = resolve(import.meta.dirname, '../../../../../packages/contract/o
 const { paths } = JSON.parse(readFileSync(OPENAPI, 'utf8')) as {
   readonly paths: Readonly<Record<string, object>>;
 };
+// Without the refresh of tokens: the networks that have one are real, and these processes would call them.
 const DRIVEN = [
   CRON_TASKS.accountCapabilitiesRefresh,
   CRON_TASKS.analyticsPull,
-  CRON_TASKS.credentialRefresh,
   CRON_TASKS.credentialRetention,
   CRON_TASKS.publishDueSweep,
   CRON_TASKS.shortLinkClicks,
@@ -53,8 +54,10 @@ const ASKED: readonly BrokerActionName[] = [
   'analytics.account',
   'app.register',
   'app.replace_secret',
+  'channel.capabilities',
   'channel.connect_start',
   'channel.disconnect',
+  'channel.drop_data',
   'channel.revoke',
   'links.clicks',
   'links.ensure',
@@ -82,6 +85,8 @@ beforeAll(async () => {
   await startMisuse(test);
   me = await person('both');
   channel = await connected(me, 'mastodon', OTHER_SERVER);
+  await rows(sql`update social_accounts set capabilities = '{}' where id = ${channel.accountId}`);
+  await disconnected(me, await connected(me, 'facebook'), 60);
   const apiKey = keepSecret(`kutt-CANARY-${me.name}`, me.name);
   const kutt = { provider: 'kutt' as const, baseUrl: 'https://links.invalid' };
   await ask(me.name, 'shortener.save', { ...shortenerOf(me, apiKey), ...kutt, who: me.who });

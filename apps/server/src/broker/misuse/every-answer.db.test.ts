@@ -10,11 +10,14 @@ import {
   begun,
   connectInput,
   deliveryOf,
+  disconnected,
   duePost,
+  expireToken,
   offered,
   type Party,
   type Post,
   party,
+  reelInDoubt,
   runInput,
   shortenerOf,
   signedRequest,
@@ -24,6 +27,7 @@ import {
   answers,
   appSecretOf,
   ask,
+  closedLongAgo,
   expectNoSecret,
   expectSecretsAtHome,
   forget,
@@ -84,6 +88,15 @@ const STEPS: Steps = {
     answer: { kind: 'failed', status: 400 },
   },
   'webhook.rotate': { input: hookOf, answer: { kind: 'secret' } },
+  'workspace.tidy': {
+    input: async ({ workspaceId }) => {
+      await rows(sql`
+        update webhook_endpoints set previous_secret_expires_at = now()
+         where workspace_id = ${workspaceId} and previous_secret_expires_at is not null`);
+      return { workspaceId };
+    },
+    answer: { webhookSecrets: 1 },
+  },
   'webhook.change_url': {
     input: (me) => ({ ...hookOf(me), url: 'https://moved.example.org/in' }),
     answer: { kind: 'secret' },
@@ -104,10 +117,6 @@ const STEPS: Steps = {
     sends: true,
     input: ({ workspaceId }, { destinationId }) => ({ workspaceId, destinationId }),
     answer: { left: 0 },
-  },
-  'workspace.tidy': {
-    input: ({ workspaceId }) => ({ workspaceId }),
-    answer: { webhookSecrets: 0 },
   },
   'totp.start': { input: ({ userId }) => ({ userId }), answer: { secret: expect.any(String) } },
   'totp.check': {
@@ -153,19 +162,19 @@ const STEPS: Steps = {
     sends: true,
     input: async ({ workspaceId, channels }) => {
       const { credentialId } = channels.x_com;
-      await rows(sql`update account_credentials set access_expires_at = now()
-                      where id = ${credentialId}`);
+      await expireToken(credentialId);
       return { workspaceId, credentialId, task: 'refresh' };
     },
     answer: { result: 'refreshed' },
   },
   'publish.run': { sends: true, input: runInput, answer: { kind: 'settled' } },
   'publish.check': {
-    input: ({ workspaceId }, { destinationId }) => ({
-      ...{ workspaceId, destinationId },
-      ...{ position: 0, poll: false },
-    }),
-    answer: { kind: 'settled' },
+    sends: true,
+    input: async (me) => {
+      const { destinationId } = await reelInDoubt(me);
+      return { workspaceId: me.workspaceId, destinationId, position: 0, poll: true };
+    },
+    answer: { kind: 'unclear', message: expect.any(String) },
   },
   'links.clicks': {
     sends: true,
@@ -207,24 +216,23 @@ const STEPS: Steps = {
     answer: { changed: 1 },
   },
   'channel.disconnect': {
-    input: (me) => ({ ...channelOf(me, 'x_com'), who: me.who }),
+    input: (me) => ({ ...channelOf(me, 'telegram'), who: me.who }),
     answer: { result: 'disconnected' },
   },
   'channel.revoke': {
     sends: true,
-    input: (me) => channelOf(me, 'x_com'),
+    input: async (me) => {
+      await disconnected(me, me.channels.x_com);
+      return channelOf(me, 'x_com');
+    },
     answer: { result: 'refused' },
   },
   'channel.drop_data': {
-    input: (me) => ({
-      ...channelOf(me, 'mastodon'),
-      ...{ what: 'credentials', correlationId: randomUUID() },
-    }),
-    answer: { due: false },
-  },
-  'channel.end': {
-    input: (me) => ({ ...channelOf(me, 'mastodon'), correlationId: randomUUID() }),
-    answer: { result: 'not_due' },
+    input: async (me) => {
+      await disconnected(me, me.channels.tiktok, 60);
+      return { ...channelOf(me, 'tiktok'), what: 'credentials', correlationId: randomUUID() };
+    },
+    answer: { due: true, credentials: 1 },
   },
   'app.check_bot_token': {
     sends: true,
@@ -251,6 +259,13 @@ const STEPS: Steps = {
   'shortener.remove': {
     input: ({ workspaceId, who }) => ({ workspaceId, who }),
     answer: { result: 'removed' },
+  },
+  'channel.end': {
+    input: async (me) => {
+      await closedLongAgo(me.workspaceId);
+      return { ...channelOf(me, 'mastodon'), correlationId: randomUUID() };
+    },
+    answer: { result: 'ended' },
   },
 };
 
