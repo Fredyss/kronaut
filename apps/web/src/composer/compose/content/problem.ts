@@ -1,5 +1,7 @@
+import type { Channel } from '../../../records/channels/queries.ts';
 import type { MediaAsset } from '../../../records/posts/post-media.ts';
-import type { Post } from '../../../records/posts/queries.ts';
+import type { Destination, Post } from '../../../records/posts/queries.ts';
+import { choiceFor, type MediaFacts } from './choice.ts';
 import { isPlainDoc } from './plain-doc.ts';
 
 export type ContentRefusal =
@@ -10,6 +12,8 @@ export type ContentRefusal =
   | 'media_unavailable'
   | 'item_order'
   | 'rich_content';
+
+export type ChannelRefusal = 'channel_unavailable' | 'channel_twice' | 'publish_type';
 
 type Item = Post['items'][number];
 type Assets = ReadonlyMap<string, MediaAsset>;
@@ -44,4 +48,35 @@ function mediaProblem(media: Item['media'], assets: Assets): ContentRefusal | nu
 // Why the composer can't open these parts, or null when it can.
 export function contentProblem(items: readonly Item[], assets: Assets): ContentRefusal | null {
   return itemsProblem(items) ?? mediaProblem(items[0]?.media ?? [], assets);
+}
+
+export function repeatsChannel({ destinations }: Post): boolean {
+  return new Set(destinations.map(({ accountId }) => accountId)).size !== destinations.length;
+}
+
+function factsOf(media: Item['media'], assets: Assets): MediaFacts {
+  const known = media.map(({ mediaId }) => assets.get(mediaId)).filter(isKnown);
+  return {
+    images: known
+      .filter((asset) => asset.kind === 'image')
+      .map(({ bytes, mime }) => ({ size: bytes, type: mime })),
+    video: known.some((asset) => asset.kind === 'video'),
+  };
+}
+
+// Why the composer can't open the post for this channel, or null when it can. Without assets it leaves out what
+// depends on the media.
+export function channelProblem(
+  post: Post,
+  { accountId, publishType, variant }: Destination,
+  channels: readonly Channel[],
+  assets: Assets | null,
+): ChannelRefusal | null {
+  const channel = channels.find((candidate) => candidate.id === accountId);
+  if (channel?.status !== 'active') return 'channel_unavailable';
+  if (assets === null) return null;
+  const [main] = variant === null ? post.items : (post.variants[variant]?.items ?? []);
+  const choice = choiceFor(channel, factsOf(main?.media ?? [], assets));
+  if (choice.kind !== 'ok') return 'channel_unavailable';
+  return choice.publishType === publishType ? null : 'publish_type';
 }

@@ -4,7 +4,15 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { BOUND } from '../queue/testing.tsx';
-import { destinationOf, docOf, openPage, requestOf, WS, waitingPost } from '../testing.tsx';
+import {
+  channelOf,
+  destinationOf,
+  docOf,
+  openPage,
+  requestOf,
+  WS,
+  waitingPost,
+} from '../testing.tsx';
 
 afterEach(() => {
   cleanup();
@@ -76,25 +84,34 @@ const PART = { ...FAILED, ...LIVE, stateReason: 'thread_incomplete' };
 const CANCELED = { ...FAILED, state: 'canceled', stateReason: 'user_canceled' };
 const PUBLISHED = { state: 'published', ...LIVE };
 
+interface MountedPost {
+  readonly media?: Promise<unknown>;
+  readonly channels?: readonly object[];
+  readonly [field: string]: unknown;
+}
+
 function mountFailed(
   role: string,
   destinations: readonly object[],
-  content: object = {},
-  media?: Promise<unknown>,
+  { media, channels = [], ...content }: MountedPost = {},
 ) {
   const me = {
     user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
     workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: false }],
   };
+  const accounts = destinations.map((_, index) =>
+    channelOf('bluesky', { id: `acct_${index}`, ...channels[index] }),
+  );
   return openPage('/posts/post_1', () => ({
     '/v1/me': me,
+    [`${WS}/channels`]: { items: accounts },
     [`${WS}/media/img_1`]: media,
     [`${WS}/posts`]: { items: [], truncated: false },
     [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
       publishSummary: 'failed',
       approval: null,
       destinations: destinations.map((extra, index) =>
-        destinationOf(`dest_${index}`, 'bluesky', extra),
+        destinationOf(`dest_${index}`, 'bluesky', { accountId: `acct_${index}`, ...extra }),
       ),
       ...content,
     }),
@@ -161,8 +178,36 @@ describe('a channel that failed on its file', () => {
 
   it('names the copy at once, before its media are loaded', async () => {
     const never = new Promise(() => {});
-    mountFailed('editor', [FAILED], { items: [{ ...MAIN, media: [IMAGE] }] }, never);
+    const needsImage = { ...FAILED, provider: 'instagram', publishType: 'image' };
+    mountFailed('editor', [needsImage], {
+      items: [{ ...MAIN, media: [IMAGE] }],
+      media: never,
+      channels: [channelOf('instagram', { id: 'acct_0' })],
+    });
     expect(await screen.findByText(COPY)).toBeDefined();
+  });
+
+  const EXPIRED = { status: 'needs_reauth' };
+
+  it.each([
+    ['another one needs a new sign-in', [FAILED, {}], [{}, EXPIRED]],
+    ['a live one needs a new sign-in', [PUBLISHED, FAILED], [EXPIRED, {}]],
+    ['a canceled one needs a new sign-in', [CANCELED, FAILED], [EXPIRED, {}]],
+    ['one is gone', [FAILED, { accountId: 'acct_gone' }], []],
+    ['one is there twice', [FAILED, { accountId: 'acct_0' }], []],
+    ['one takes no such post any more', [FAILED, { publishType: 'story' }], []],
+  ])('names any draft when a copy can’t open for its channels, because %s', async (...row) => {
+    const [, destinations, channels] = row;
+    mountFailed('editor', destinations, { channels });
+    await screen.findByText(ANY_DRAFT);
+    expect(screen.queryByText(COPY)).toBeNull();
+  });
+
+  it('knows a channel that isn’t active before the media are loaded', async () => {
+    const never = new Promise(() => {});
+    const items = [{ ...MAIN, media: [IMAGE] }];
+    mountFailed('editor', [FAILED, {}], { items, media: never, channels: [{}, EXPIRED] });
+    expect(await screen.findByText(ANY_DRAFT)).toBeDefined();
   });
 
   it('opens the copy with the button', async () => {

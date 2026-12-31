@@ -3,18 +3,20 @@ import { usable } from '../../records/media/original.ts';
 import { toDoc } from '../../records/posts/doc.ts';
 import type { MediaAsset } from '../../records/posts/post-media.ts';
 import type { Destination, Post } from '../../records/posts/queries.ts';
-import { choiceFor } from './content/choice.ts';
-import { type Content, type Contents, effective, type PickedImage } from './content/contents.ts';
+import type { Content, Contents, PickedImage } from './content/contents.ts';
 import {
+  type ChannelRefusal,
   type ContentRefusal,
+  channelProblem,
   contentProblem,
   isKnown,
   type KnownAsset,
+  repeatsChannel,
 } from './content/problem.ts';
 import { readyVideo, type VideoEntry, type VideoRegistry } from './media/use-video.ts';
 import { upcoming, type WhenStart } from './when/when.ts';
 
-export type Refusal = ContentRefusal | 'channel_unavailable' | 'channel_twice' | 'publish_type';
+export type Refusal = ContentRefusal | ChannelRefusal;
 
 export interface OpenedForm {
   readonly contents: Contents;
@@ -102,20 +104,11 @@ function sentDestinations({ destinations }: Post) {
 function destinationProblem(
   post: Post,
   channels: readonly Channel[],
-  contents: Contents,
+  assets: Assets,
 ): Refusal | null {
-  const accounts = post.destinations.map((destination) => destination.accountId);
-  if (new Set(accounts).size !== accounts.length) return 'channel_twice';
-  for (const { accountId, publishType } of sentDestinations(post)) {
-    const channel = channels.find((candidate) => candidate.id === accountId);
-    if (channel === undefined) return 'channel_unavailable';
-    const { images, video } = effective(contents, accountId);
-    const media = { images: images.map((image) => image.facts), video: video !== null };
-    const choice = choiceFor(channel, media);
-    if (choice.kind !== 'ok') return 'channel_unavailable';
-    if (choice.publishType !== publishType) return 'publish_type';
-  }
-  return null;
+  if (repeatsChannel(post)) return 'channel_twice';
+  const problems = sentDestinations(post).map((d) => channelProblem(post, d, channels, assets));
+  return problems.find((problem) => problem !== null) ?? null;
 }
 
 function toVideos(assets: Assets, contents: Contents): VideoRegistry {
@@ -152,7 +145,7 @@ function startWhen(post: Post): WhenStart {
 export function fromPost(post: Post, assets: Assets, channels: readonly Channel[]): FromPost {
   const contents = toContents(post, assets);
   if (typeof contents === 'string') return { ok: false, reason: contents };
-  const problem = destinationProblem(post, channels, contents);
+  const problem = destinationProblem(post, channels, assets);
   if (problem !== null) return { ok: false, reason: problem };
   const accounts = post.destinations.map((destination) => destination.accountId);
   const sent = new Set(sentDestinations(post).map((destination) => destination.accountId));
