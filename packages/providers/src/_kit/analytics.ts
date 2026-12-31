@@ -15,6 +15,11 @@ export function countOf(value: unknown): number | null {
   return count.safeParse(value).data ?? null;
 }
 
+// A duration may come as a fraction of the network's unit; only whole milliseconds are stored.
+export function wholeOf(value: unknown, factor = 1): number | null {
+  return typeof value === 'number' ? countOf(Math.round(value * factor)) : null;
+}
+
 export const NOT_FOUND: ProviderError = { kind: 'permanent', code: 'not_found' };
 
 // A failed request says nothing about any one post: a permanent error here would end every post's pulls, and a 404 would wipe their metrics.
@@ -57,15 +62,18 @@ export class PostResults {
   }
 }
 
+// For numbers that are right but lack a part another try can bring: they are kept, and the post is read again.
+export type ReadAgain = (error: ProviderError) => void;
+
 export async function eachPost(
   remoteIds: readonly string[],
-  read: (remoteId: string) => Promise<PostMetrics>,
+  read: (remoteId: string, again: ReadAgain) => Promise<PostMetrics>,
   apiVersion: string,
 ): Promise<AnalyticsResult> {
   const results = new PostResults();
   for (const remoteId of new Set(remoteIds)) {
     try {
-      results.ok(remoteId, await read(remoteId));
+      results.ok(remoteId, await read(remoteId, (error) => results.fail(remoteId, error)));
     } catch (error) {
       results.catch([remoteId], error);
     }

@@ -67,6 +67,8 @@ export interface RequestContext {
   // The address Cloudflare Access vouched for on this request. It never replaces a session.
   readonly accessEmail: string | null;
   tenant<T>(fn: (db: TenantDb) => Promise<T>, use?: TenantUse): Promise<T>;
+  // For what a rollback can't take back, such as a stored file. Only in an idempotent route, whose one transaction it follows.
+  onRollback(undo: () => Promise<unknown>): void;
   readonly authorize: <A extends Action>(
     action: A,
     resource: ResourceFor<A>,
@@ -110,6 +112,7 @@ export interface BoundRoute<R extends Route = Route> {
   readonly route: R;
   readonly handler: RouteHandler<R>;
   readonly prepare?: RoutePreparation<R>;
+  readonly preparesFor?: (input: RouteInput<R>) => boolean;
   readonly sameHost?: boolean;
   readonly sameOrigin?: boolean;
   readonly challenge?: Challenge;
@@ -141,13 +144,15 @@ export function bindRoute<R extends Route>(
 export function bindPreparedRoute<R extends Route>(
   route: R,
   prepare: RoutePreparation<R>,
+  // An input without slow work takes no turn among the outside calls and runs in the transaction as a whole.
+  preparesFor: (input: RouteInput<R>) => boolean = () => true,
 ): BoundRoute<R> {
-  const sessionOnly = route.auth.every((mode) => mode === 'session');
-  if (!sessionOnly || !route.idempotency || route.action === null) {
+  const inWorkspace = route.auth.every((mode) => mode === 'session' || mode === 'grant');
+  if (!inWorkspace || !route.idempotency || route.action === null) {
     throw new Error(
-      `route ${route.id}: only an idempotent session route with an action is prepared`,
+      `route ${route.id}: only an idempotent session or grant route with an action is prepared`,
     );
   }
   const handler: RouteHandler<R> = async (input, ctx) => await (await prepare(input, ctx))();
-  return { ...bindRoute(route, handler), prepare };
+  return { ...bindRoute(route, handler), prepare, preparesFor };
 }

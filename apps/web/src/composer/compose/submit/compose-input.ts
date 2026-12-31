@@ -10,6 +10,16 @@ export interface ComposeImage {
   readonly aiGenerated: boolean;
 }
 
+export type ComposeCover =
+  | { readonly kind: 'image'; readonly image: ComposeImage }
+  | { readonly kind: 'moment'; readonly atMs: number };
+
+export interface ComposeVideo {
+  readonly id: string;
+  readonly altText: string;
+  readonly cover?: ComposeCover | null;
+}
+
 export interface ComposePart {
   readonly doc: Doc;
   readonly delayMinutes?: number | null;
@@ -18,7 +28,7 @@ export interface ComposePart {
 export interface ComposeContent {
   readonly doc: Doc;
   readonly images: readonly ComposeImage[];
-  readonly video: { readonly id: string; readonly altText: string } | null;
+  readonly video: ComposeVideo | null;
   readonly replies: readonly ComposePart[];
   readonly comment: ComposePart | null;
 }

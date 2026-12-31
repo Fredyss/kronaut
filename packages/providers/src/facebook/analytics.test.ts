@@ -130,6 +130,11 @@ describe('facebook analytics', () => {
       apiVersion: 'v26.0',
     });
     invalid.assertDone();
+    const down = scriptedHttp([counted, { url: INSIGHTS_URL, status: 500, json: {} }]);
+    expect(await analytics(down, [POST], ['read_insights'])).toMatchObject({
+      posts: { [POST]: { shares: 1, reactions: 2, comments: null } },
+      failed: { [POST]: { kind: 'transient' } },
+    });
     const without = scriptedHttp([counted]);
     expect((await analytics(without, [POST], ['pages_read_engagement'])).posts[POST]).toEqual({
       shares: 1,

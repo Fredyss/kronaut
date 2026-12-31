@@ -2,6 +2,7 @@ import { decodePublicId, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { databaseError, HttpError, type IssueDetail } from '../../base/http/errors.ts';
+import { mediaIn } from '../../flow/posts/draft/items.ts';
 import { holdOriginals } from '../../records/original-availability/original.ts';
 import { lockQueues } from '../../steps/queue/slots.ts';
 import { type ImportEnv, importRow, type RowDone } from './import-row.ts';
@@ -54,16 +55,12 @@ function queueChannels(rows: readonly ImportRowBody[]): string[] {
     .filter((id) => id !== null);
 }
 
-function mediaOf(rows: readonly ImportRowBody[]): string[] {
-  const media = rows.flatMap((row) => row.items.flatMap((item) => item.media ?? []));
-  return media.map(({ mediaId }) => decodePublicId('media', mediaId)).filter((id) => id !== null);
-}
-
 // Every queue channel and then every medium is locked once, in id order, before row 0: rows lock in CSV order, which
 // would deadlock against a composer or another import that takes the same ones in id order.
 async function runRows(trx: TenantDb, env: ImportEnv, body: ImportBody): Promise<RowDone[]> {
   await lockQueues(trx, queueChannels(body.rows));
-  await holdOriginals(trx, env.workspaceId, mediaOf(body.rows));
+  const media = mediaIn(body.rows.flatMap((row) => row.items));
+  await holdOriginals(trx, env.workspaceId, media);
   const done: RowDone[] = [];
   const details: IssueDetail[] = [];
   for (const [index, row] of body.rows.entries()) {

@@ -452,6 +452,7 @@ export interface DestinationMetricPulls {
   destination_id: string;
   next_pull_at: Timestamp | null;
   step: number;
+  week_read_at: Timestamp | null;
   workspace_id: string;
 }
 
@@ -596,6 +597,7 @@ export interface InstanceState {
 
 export interface ItemMedia {
   alt_text: string | null;
+  cover_asset_id: string | null;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   item_id: string;
@@ -692,6 +694,14 @@ export interface MediaRenditions {
   sha256: Buffer;
   storage_key: string;
   transform_hash: Buffer;
+  workspace_id: string;
+}
+
+export interface MediaStills {
+  at_ms: number;
+  created_at: Generated<Timestamp>;
+  image_id: string;
+  video_id: string;
   workspace_id: string;
 }
 
@@ -1269,9 +1279,20 @@ export interface Users {
   totp_nonce: Buffer | null;
   totp_off_at: Timestamp | null;
   totp_secret_ciphertext: Buffer | null;
+  totp_seed_id: string | null;
   totp_wrapped_dek: Buffer | null;
   ui_locale: Generated<string>;
   updated_at: Generated<Timestamp>;
+}
+
+export interface UserTotpSeeds {
+  ciphertext: Buffer;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kek_version: number;
+  nonce: Buffer;
+  user_id: string;
+  wrapped_dek: Buffer;
 }
 
 export interface VariantItems {
@@ -1425,6 +1446,7 @@ export interface DB {
   media_assets: MediaAssets;
   media_imports: MediaImports;
   media_renditions: MediaRenditions;
+  media_stills: MediaStills;
   memberships: Memberships;
   meta_lifecycle_requests: MetaLifecycleRequests;
   notifications: Notifications;
@@ -1461,6 +1483,7 @@ export interface DB {
   usage_counters: UsageCounters;
   user_passkeys: UserPasskeys;
   user_recovery_codes: UserRecoveryCodes;
+  user_totp_seeds: UserTotpSeeds;
   users: Users;
   variant_items: VariantItems;
   webhook_deliveries: WebhookDeliveries;

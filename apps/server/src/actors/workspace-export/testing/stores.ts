@@ -11,6 +11,7 @@ export function storeOf(open: MediaStore['open']): MediaStore {
     has: unused,
     delete: unused,
     removeTemporaryBefore: unused,
+    withFile: unused,
   };
 }
 

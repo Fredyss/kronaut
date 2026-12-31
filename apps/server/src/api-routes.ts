@@ -1,4 +1,3 @@
-import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
@@ -14,6 +13,7 @@ import { libraryRoutes } from './actors/media/library/library-routes.ts';
 import { assetPreviews } from './actors/media/preview.ts';
 import { mediaRoutes } from './actors/media/routes.ts';
 import type { Staging } from './actors/media/staging.ts';
+import { createStills } from './actors/media/stills/stills.ts';
 import { MEDIA_BODY_LIMITS, uploadRoutes } from './actors/media/video/upload-routes.ts';
 import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';
 import { onboardingRoutes } from './actors/onboarding/routes.ts';
@@ -90,7 +90,6 @@ export interface ApiRouteDeps {
   readonly staging: Staging;
   readonly exportFiles: ExportFiles;
   readonly deletionLog: DeletionLog;
-  readonly keyring: Keyring;
   readonly providers: ProviderRegistry;
   readonly cronTasks: readonly CronTask[];
   readonly feedHttp?: HttpClient | undefined;
@@ -169,7 +168,6 @@ export function apiRoutes({
   staging,
   exportFiles,
   deletionLog,
-  keyring,
   providers,
   cronTasks,
   feedHttp,
@@ -180,12 +178,16 @@ export function apiRoutes({
   const origin = new URL(http.publicBaseUrl).origin;
   const routes = [
     ...systemRoutes(http),
-    ...accountRoutes({ ...http, keyring, mailer }),
+    ...accountRoutes({ ...http, broker, mailer }),
     ...mediaRoutes({ store, signer, clock: http.clock }),
     ...libraryRoutes({ signer }),
     ...uploadRoutes({ staging }),
     ...importRoutes(),
-    ...postRoutes({ providers, previews: assetPreviews(signer) }),
+    ...postRoutes({
+      providers,
+      previews: assetPreviews(signer),
+      stills: createStills({ db: http.db, store }),
+    }),
     ...postImportRoutes({ providers }),
     ...destinationRoutes({ providers }),
     ...approvalRoutes({ providers }),
@@ -198,7 +200,7 @@ export function apiRoutes({
     ...groupRoutes({ providers }),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),
-    ...analyticsRoutes(),
+    ...analyticsRoutes(providers),
     ...shortLinkRoutes({ broker }),
     ...commentRoutes(),
     ...notificationRoutes(),

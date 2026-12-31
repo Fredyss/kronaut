@@ -16,6 +16,7 @@ export interface DraftMedia {
   readonly height?: number;
   readonly durationMs?: number;
   readonly altText?: string;
+  readonly cover?: { readonly mime: string; readonly bytes: number };
 }
 
 export interface DraftItem {
@@ -48,6 +49,8 @@ export type IssueCode =
   | 'resolution_too_high'
   | 'alt_text_required'
   | 'alt_text_too_long'
+  | 'cover_type_unsupported'
+  | 'cover_too_large'
   | 'forbidden_characters'
   | 'setting_required'
   | 'delay_needs_automatic';

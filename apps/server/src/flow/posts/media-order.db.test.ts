@@ -14,6 +14,7 @@ import { advanceSeries } from '../../actors/series/advance.ts';
 import { holdOriginals } from '../../records/original-availability/original.ts';
 import { decided, openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
 import { isQueueFree, whileHeld } from '../../testing/lock-wait.ts';
+import { image, insertFile } from './draft/testing.ts';
 import type { PostDto } from './read/dto.ts';
 import {
   accountA,
@@ -79,6 +80,7 @@ function item(mediaId: string, text = 'S obrázkom') {
 }
 
 const ON_A = () => ({ accountId: accountA, publishType: 'post' });
+const SCHEDULE = { mode: 'instant', scheduleLocal: '2027-01-05T10:00', scheduleTz: TZ };
 
 async function firstHeldWhileSecondIsTaken(request: () => Promise<Response>): Promise<Response> {
   let held = false;
@@ -127,10 +129,51 @@ describe('the media of a post are taken in the order of their ids', () => {
   });
 
   it('when a CSV import names the later one first', async () => {
-    const schedule = { mode: 'instant', scheduleLocal: '2027-01-05T10:00', scheduleTz: TZ };
-    const row = (mediaId: string) => ({ items: [item(mediaId)], destinations: [ON_A()], schedule });
+    const row = (mediaId: string) => ({
+      items: [item(mediaId)],
+      destinations: [ON_A()],
+      schedule: SCHEDULE,
+    });
     const response = await firstHeldWhileSecondIsTaken(() =>
       call('POST', 'post-imports', ownerAuth, { rows: [row(second), row(first)] }),
+    );
+    expect(response.status).toBe(201);
+  });
+});
+
+describe('a cover is taken together with the videos', () => {
+  let instagram: string;
+
+  const reel = (cover: string | null) => ({
+    items: [
+      {
+        doc: doc('S obálkou'),
+        media: [{ mediaId: second, cover: cover === null ? null : { mediaId: cover } }],
+      },
+    ],
+    destinations: [{ accountId: instagram, publishType: 'reel' }],
+  });
+
+  beforeAll(async () => {
+    instagram = await insertAccount('Instagram', workspaceId, 'instagram');
+  });
+
+  beforeEach(async () => {
+    first = await image();
+    second = await insertFile({ kind: 'video', mime: 'video/mp4' });
+  });
+
+  it('when a draft is created', async () => {
+    const response = await firstHeldWhileSecondIsTaken(() =>
+      call('POST', 'posts', ownerAuth, reel(first)),
+    );
+    expect(response.status).toBe(201);
+  });
+
+  it('when only a later row of a CSV import names it', async () => {
+    const rows = [null, first].map((cover) => ({ ...reel(cover), schedule: SCHEDULE }));
+    const response = await firstHeldWhileSecondIsTaken(() =>
+      call('POST', 'post-imports', ownerAuth, { rows }),
     );
     expect(response.status).toBe(201);
   });

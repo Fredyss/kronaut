@@ -843,7 +843,7 @@
     },
     "/v1/auth/login/code": {
       "post": {
-        "description": "Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since.",
+        "description": "Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind or a passkey. 401 when the challenge has expired, or the password or the second factor has changed since. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; a recovery code still works. Codes of the app of one person are checked one after another; with 4 waiting, the next gets the same 429.",
         "operationId": "auth.login_code",
         "requestBody": {
           "content": {
@@ -1529,7 +1529,7 @@
     },
     "/v1/auth/passkeys/options": {
       "post": {
-        "description": "Answers the request that the browser shows to the person, good for 5 minutes in this session, and stores nothing. An account without a second factor sends no proof and needs a session with the 15-minute right that a setup link gives, else 403 with `setup_link_needed`. An account with one sends `passkey`, or `password` and `code`, unless this session was opened with a recovery code in the last 15 minutes; without either 422 at `body` with `proof_needed`. 409 at `body` with `passkey_limit` for an eleventh passkey, or with `passkey_no_host` when this instance runs on an IP address or without HTTPS.",
+        "description": "Answers the request that the browser shows to the person, good for 5 minutes in this session, and stores nothing. An account without a second factor sends no proof and needs a session with the 15-minute right that a setup link gives, else 403 with `setup_link_needed`. An account with one sends `passkey`, or `password` and `code`, unless this session was opened with a recovery code in the last 15 minutes; without either 422 at `body` with `proof_needed`. 409 at `body` with `passkey_limit` for an eleventh passkey, or with `passkey_no_host` when this instance runs on an IP address or without HTTPS. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
         "operationId": "auth.passkey_options",
         "requestBody": {
           "content": {
@@ -1827,7 +1827,7 @@
     },
     "/v1/auth/passkeys/{passkeyId}": {
       "patch": {
-        "description": "Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, the current code of the authenticator app. Wrong ones count like failed confirmations, and too many end this session. Changes the name and nothing else.",
+        "description": "Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, the current code of the authenticator app. Wrong ones count like failed confirmations, and too many end this session. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed. Changes the name and nothing else.",
         "operationId": "auth.passkey_rename",
         "parameters": [
           {
@@ -1991,7 +1991,7 @@
     },
     "/v1/auth/passkeys/{passkeyId}/remove": {
       "post": {
-        "description": "Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, the current code of the authenticator app. Wrong ones count like failed confirmations, and too many end this session. The passkey may be the one that is removed. Signs out every other session of the user and gives this one a new cookie. While another second factor stays, answers ten new recovery codes, which no later call shows again, and voids the old ones; without one the recovery codes go too and the answer is `null`. 422 at `body` with `second_factor_needed` when no working one would stay for a person who must have one.",
+        "description": "Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, the current code of the authenticator app. Wrong ones count like failed confirmations, and too many end this session. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed. The passkey may be the one that is removed. Signs out every other session of the user and gives this one a new cookie. While another second factor stays, answers ten new recovery codes, which no later call shows again, and voids the old ones; without one the recovery codes go too and the answer is `null`. 422 at `body` with `second_factor_needed` when no working one would stay for a person who must have one.",
         "operationId": "auth.passkey_remove",
         "parameters": [
           {
@@ -2241,7 +2241,7 @@
     },
     "/v1/auth/password/change": {
       "post": {
-        "description": "Sets a new password after checking the current one, or after `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`: then the current password is not needed. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays, with a new cookie, and counts as just re-authenticated. An account with a second factor needs `code` beside the current password, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. It waits in the same line as re-authentication and gets the same 429.",
+        "description": "Sets a new password after checking the current one, or after `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`: then the current password is not needed. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays, with a new cookie, and counts as just re-authenticated. An account with a second factor needs `code` beside the current password, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. It waits in the same line as re-authentication and gets the same 429. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed.",
         "operationId": "auth.password_change",
         "requestBody": {
           "content": {
@@ -2395,7 +2395,7 @@
     },
     "/v1/auth/reauthenticate": {
       "post": {
-        "description": "Refreshes the session's re-authentication time, which approving needs within the last 12 h. Takes `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password`. An account with a second factor needs `code` beside the password, the current code of its authenticator app; a recovery code isn't accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and doesn't count as a failure. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
+        "description": "Refreshes the session's re-authentication time, which approving needs within the last 12 h. Takes `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password`. An account with a second factor needs `code` beside the password, the current code of its authenticator app; a recovery code isn't accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and doesn't count as a failure. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed.",
         "operationId": "auth.reauthenticate",
         "requestBody": {
           "content": {
@@ -2557,7 +2557,7 @@
     },
     "/v1/auth/recovery-codes": {
       "post": {
-        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
+        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed.",
         "operationId": "auth.recovery_codes",
         "requestBody": {
           "content": {
@@ -2967,7 +2967,7 @@
     },
     "/v1/auth/totp/confirm": {
       "post": {
-        "description": "Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. The first second factor of an account, and an app in place of the old one, answer ten new recovery codes, which no later call shows again, sign out every other session and give this one a new cookie. An app beside a passkey answers `null` and ends no session. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again.",
+        "description": "Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. The first second factor of an account, and an app in place of the old one, answer ten new recovery codes, which no later call shows again, sign out every other session and give this one a new cookie. An app beside a passkey answers `null` and ends no session. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again. 503 `unavailable` while no code can be checked: the same setup can be sent again. Codes of one session are checked one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
         "operationId": "auth.totp_confirm",
         "requestBody": {
           "content": {
@@ -2980,7 +2980,7 @@
                     "type": "string"
                   },
                   "setup": {
-                    "maxLength": 544,
+                    "maxLength": 549,
                     "type": "string"
                   }
                 },
@@ -3052,7 +3052,7 @@
     },
     "/v1/auth/totp/remove": {
       "post": {
-        "description": "Signs out every other session of the user and gives this one a new cookie. While a passkey stays, answers ten new recovery codes, which no later call shows again, and voids the old ones; without one the recovery codes go too and the answer is `null`. Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` when no working second factor would stay for a person who must have one.",
+        "description": "Signs out every other session of the user and gives this one a new cookie. While a passkey stays, answers ten new recovery codes, which no later call shows again, and voids the old ones; without one the recovery codes go too and the answer is `null`. Needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or the password and a current code of the authenticator app; a recovery code is not accepted. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code, or a missing code, is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 when the account has nothing to change here: no authenticator app to remove, or no second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. While codes cannot be checked, one gets 503 `unavailable` and counts nowhere; 409 `conflict` says that the authenticator app has just changed. 422 with `second_factor_needed` when no working second factor would stay for a person who must have one.",
         "operationId": "auth.totp_remove",
         "requestBody": {
           "content": {
@@ -3222,7 +3222,7 @@
     },
     "/v1/auth/totp/start": {
       "post": {
-        "description": "Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. With a second factor it needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, or a session that a recovery code opened within the last 15 minutes: without any of them 422 at `body` with `proof_needed`. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.",
+        "description": "Answers a new secret, which counts for nothing until it is confirmed. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. With a second factor it needs `passkey`, what the browser answers to `POST /v1/auth/passkey-proof/options`, or `password` and `code`, or a session that a recovery code opened within the last 15 minutes: without any of them 422 at `body` with `proof_needed`. A refused passkey is 422 at `body.passkey` with `passkey_refused` and is not counted. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another, and so do the requests of one session here; with 4 waiting, the next gets 429 with `Retry-After`. 503 `unavailable` when no secret can be made or no code checked at the moment; nothing is counted then; 409 `conflict` says that the authenticator app has just changed. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.",
         "operationId": "auth.totp_start",
         "requestBody": {
           "content": {
@@ -4666,6 +4666,108 @@
                                                 "null"
                                               ]
                                             },
+                                            "cover": {
+                                              "anyOf": [
+                                                {
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "height": {
+                                                      "anyOf": [
+                                                        {
+                                                          "exclusiveMinimum": 0,
+                                                          "maximum": 9007199254740991,
+                                                          "type": "integer"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "id": {
+                                                      "type": "string"
+                                                    },
+                                                    "previewUrl": {
+                                                      "anyOf": [
+                                                        {
+                                                          "format": "uri",
+                                                          "type": "string"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "use": {
+                                                      "additionalProperties": false,
+                                                      "properties": {
+                                                        "setBy": {
+                                                          "description": "Who sets the cover on this channel: Kronaut, the person who publishes the post by hand, or nobody, because the network gets the video without it.",
+                                                          "enum": [
+                                                            "kronaut",
+                                                            "person",
+                                                            "nobody"
+                                                          ],
+                                                          "type": "string"
+                                                        },
+                                                        "shows": {
+                                                          "description": "The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.",
+                                                          "items": {
+                                                            "additionalProperties": false,
+                                                            "properties": {
+                                                              "height": {
+                                                                "maximum": 9007199254740991,
+                                                                "minimum": -9007199254740991,
+                                                                "type": "integer"
+                                                              },
+                                                              "width": {
+                                                                "maximum": 9007199254740991,
+                                                                "minimum": -9007199254740991,
+                                                                "type": "integer"
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "width",
+                                                              "height"
+                                                            ],
+                                                            "type": "object"
+                                                          },
+                                                          "type": "array"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "setBy",
+                                                        "shows"
+                                                      ],
+                                                      "type": "object"
+                                                    },
+                                                    "width": {
+                                                      "anyOf": [
+                                                        {
+                                                          "exclusiveMinimum": 0,
+                                                          "maximum": 9007199254740991,
+                                                          "type": "integer"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "id",
+                                                    "width",
+                                                    "height",
+                                                    "previewUrl",
+                                                    "use"
+                                                  ],
+                                                  "type": "object"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "The picture people see before they play the video; an approval covers it with the text."
+                                            },
                                             "height": {
                                               "anyOf": [
                                                 {
@@ -4747,7 +4849,8 @@
                                             "altText",
                                             "previewUrl",
                                             "original",
-                                            "playUrl"
+                                            "playUrl",
+                                            "cover"
                                           ],
                                           "type": "object"
                                         },
@@ -5992,7 +6095,7 @@
     },
     "/v1/workspaces/{workspaceId}/analytics/summary": {
       "get": {
-        "description": "What was published in [from, to] (UTC dates by publish time, both included; default from 30 days before today up to today; at most 366 days) and how it did, from the latest value of each metric. `destinations` counts published destinations, so a post published to three channels counts three times. `metrics` sums each metric over them: a metric no network reported is absent, and one reported only as missing is null. `engagements` sums likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves; `viewed` holds the engagements and views of the destinations that report both, for an engagement rate. `channels` lists each channel with a destination in the range or a follower count, with its daily follower counts as in the channel metrics route. `days` lists the publish days that have a destination. `topPosts` holds at most 10 destinations, most engagements first, then most views; excerpt is the start of the text that channel published, its own version included; a key without posts:read gets excerpt and remoteUrl null. A restricted key sees only its channels and the posts it may read whole: a post that also goes to a channel outside its access is left out, so the sums can be lower than what the channel published. channel, brand (\"none\" for channels without a brand) and group narrow the channels; an unknown id gives an empty summary, and a key without groups:read gets 403 for group. publishType (as on a post's destinations, such as post, reel or video) narrows the destinations, not the channels: follower counts stay whole; one with other characters than a-z, 0-9 and _ gives an empty summary. Filters combine. Excerpts are untrusted.",
+        "description": "What was published in [from, to] (UTC dates by publish time, both included; default from 30 days before today up to today; at most 366 days) and how it did, from the latest value of each metric. `destinations` counts published destinations, so a post published to three channels counts three times. `metrics` sums each metric over them: a metric no network reported is absent, and one reported only as missing is null; watch_ms and avg_watch_ms, a post's total and average watch time in milliseconds, are never summed and stand only in `topPosts`. `engagements` sums likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves; `viewed` holds the engagements and views of the destinations that report both, for an engagement rate. `channels` lists each channel with a destination in the range or a follower count, with its daily follower counts as in the channel metrics route. `days` lists the publish days that have a destination. `topPosts` holds at most 10 destinations, most engagements first, then most views; excerpt is the start of the text that channel published, its own version included; a key without posts:read gets excerpt and remoteUrl null. A restricted key sees only its channels and the posts it may read whole: a post that also goes to a channel outside its access is left out, so the sums can be lower than what the channel published. channel, brand (\"none\" for channels without a brand) and group narrow the channels; an unknown id gives an empty summary, and a key without groups:read gets 403 for group. publishType (as on a post's destinations, such as post, reel or video) narrows the destinations, not the channels: follower counts stay whole; one with other characters than a-z, 0-9 and _ gives an empty summary. Filters combine. Excerpts are untrusted.",
         "operationId": "analytics.summary",
         "parameters": [
           {
@@ -6337,7 +6440,9 @@
                                 "views",
                                 "reach",
                                 "saves",
-                                "link_clicks"
+                                "link_clicks",
+                                "watch_ms",
+                                "avg_watch_ms"
                               ],
                               "type": "string"
                             },
@@ -10295,6 +10400,60 @@
                                             }
                                           ]
                                         },
+                                        "cover": {
+                                          "anyOf": [
+                                            {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "maxBytes": {
+                                                  "maximum": 9007199254740991,
+                                                  "minimum": -9007199254740991,
+                                                  "type": "integer"
+                                                },
+                                                "mimes": {
+                                                  "items": {
+                                                    "type": "string"
+                                                  },
+                                                  "type": "array"
+                                                },
+                                                "shows": {
+                                                  "description": "The middle parts of the picture that the network shows, the main one first; empty when it shows all of it.",
+                                                  "items": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "height": {
+                                                        "maximum": 9007199254740991,
+                                                        "minimum": -9007199254740991,
+                                                        "type": "integer"
+                                                      },
+                                                      "width": {
+                                                        "maximum": 9007199254740991,
+                                                        "minimum": -9007199254740991,
+                                                        "type": "integer"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "width",
+                                                      "height"
+                                                    ],
+                                                    "type": "object"
+                                                  },
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": [
+                                                "mimes",
+                                                "maxBytes",
+                                                "shows"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The rules for a video's cover; null when the channel gets the video without it."
+                                        },
                                         "maxBytes": {
                                           "maximum": 9007199254740991,
                                           "minimum": -9007199254740991,
@@ -10342,7 +10501,8 @@
                                         "maxDurationMs",
                                         "aspect",
                                         "maxFrameRate",
-                                        "maxPixels"
+                                        "maxPixels",
+                                        "cover"
                                       ],
                                       "type": "object"
                                     },
@@ -11382,7 +11542,7 @@
     },
     "/v1/workspaces/{workspaceId}/channels/{channelId}/metrics": {
       "get": {
-        "description": "The daily follower counts in [from, to] (UTC dates, both included; default from 30 days before today up to today; at most 366 days). A day is listed only when the count changed; a null value means the network did not report it. `before` is the last count before `from`, the value in effect at the start of the range.",
+        "description": "The daily follower counts in [from, to] (UTC dates, both included; default from 30 days before today up to today; at most 366 days). A day is listed only when the count changed; a null value means the network did not report it. `before` is the last count before `from`, the value in effect at the start of the range. `bestTimes` names up to three times whose posts did better than similar ones at other times, whatever the range: it compares the posts of the last 180 days whose numbers were read a week after publishing by weekday or weekend and by hour in the workspace's time zone. `ratio` says how many times the usual number of similar posts at other times (same weeks, day of the week and type) a typical post of that time got (`measure`: views, or engagements where the network reports too few views), `posts` how many posts it rests on, `minute` the five minutes most of them went out in, `nextAt` the next such time. A time is named only from 5 posts and 1.2 times on, and when it did better week after week, too clearly for chance, which takes about three months of posts. `times` stays empty below `postsNeeded` posts or when no time stands out. It is null for a network that reports no numbers, or whose rules forbid comparing them (YouTube). A restricted key counts only the posts it may read whole. Nothing is scheduled by it.",
         "operationId": "analytics.channel_metrics",
         "parameters": [
           {
@@ -11459,6 +11619,94 @@
                         }
                       ]
                     },
+                    "bestTimes": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "measure": {
+                              "enum": [
+                                "views",
+                                "engagements"
+                              ],
+                              "type": "string"
+                            },
+                            "posts": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "postsNeeded": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "times": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "days": {
+                                    "enum": [
+                                      "weekdays",
+                                      "weekend"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "hour": {
+                                    "maximum": 23,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "minute": {
+                                    "maximum": 59,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "nextAt": {
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "type": "string"
+                                  },
+                                  "posts": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "ratio": {
+                                    "exclusiveMinimum": 0,
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "days",
+                                  "hour",
+                                  "minute",
+                                  "posts",
+                                  "ratio",
+                                  "nextAt"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "timezone": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "timezone",
+                            "measure",
+                            "posts",
+                            "postsNeeded",
+                            "times"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "followers": {
                       "items": {
                         "additionalProperties": false,
@@ -11492,7 +11740,8 @@
                   },
                   "required": [
                     "followers",
-                    "before"
+                    "before",
+                    "bestTimes"
                   ],
                   "type": "object"
                 }
@@ -18561,7 +18810,7 @@
     },
     "/v1/workspaces/{workspaceId}/post-imports": {
       "post": {
-        "description": "Creates one post per row, in order, and schedules it at a local time in a time zone or at the next free slot of each channel queue. When approval is needed, the post stays a draft and an approval request opens instead, bound to the row time if it has one; a queue row is then scheduled by hand after approval. All rows succeed or none: 422 lists every problem with a path under body.rows.<index>.",
+        "description": "Creates one post per row, in order, and schedules it at a local time in a time zone or at the next free slot of each channel queue. When approval is needed, the post stays a draft and an approval request opens instead, bound to the row time if it has one; a queue row is then scheduled by hand after approval. The cover of a video has to be an image from the library here, not a moment of the video. All rows succeed or none: 422 lists every problem with a path under body.rows.<index>.",
         "operationId": "posts.import",
         "parameters": [
           {
@@ -18685,6 +18934,43 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "cover": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "properties": {
+                                                "mediaId": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "mediaId"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "properties": {
+                                                "atMs": {
+                                                  "description": "A moment of the video, in milliseconds.",
+                                                  "maximum": 9007199254740991,
+                                                  "minimum": 0,
+                                                  "type": "integer"
+                                                }
+                                              },
+                                              "required": [
+                                                "atMs"
+                                              ],
+                                              "type": "object"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do."
                                     },
                                     "mediaId": {
                                       "type": "string"
@@ -18851,7 +19137,7 @@
     },
     "/v1/workspaces/{workspaceId}/post-imports/checks": {
       "post": {
-        "description": "Runs an import exactly as posts.import would and rolls it back: nothing is created. Answers each row with the outcome it would have, or 422 with the same problems.",
+        "description": "Runs an import exactly as posts.import would and rolls it back: nothing is created. The cover of a video has to be an image from the library here too. Answers each row with the outcome it would have, or 422 with the same problems.",
         "operationId": "posts.import_check",
         "parameters": [
           {
@@ -18965,6 +19251,43 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "cover": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "properties": {
+                                                "mediaId": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "mediaId"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "properties": {
+                                                "atMs": {
+                                                  "description": "A moment of the video, in milliseconds.",
+                                                  "maximum": 9007199254740991,
+                                                  "minimum": 0,
+                                                  "type": "integer"
+                                                }
+                                              },
+                                              "required": [
+                                                "atMs"
+                                              ],
+                                              "type": "object"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do."
                                     },
                                     "mediaId": {
                                       "type": "string"
@@ -19708,6 +20031,43 @@
                                   }
                                 ]
                               },
+                              "cover": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "properties": {
+                                          "mediaId": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "mediaId"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "properties": {
+                                          "atMs": {
+                                            "description": "A moment of the video, in milliseconds.",
+                                            "maximum": 9007199254740991,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "atMs"
+                                        ],
+                                        "type": "object"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do."
+                              },
                               "mediaId": {
                                 "type": "string"
                               }
@@ -19781,6 +20141,43 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "cover": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "properties": {
+                                                "mediaId": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "mediaId"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "properties": {
+                                                "atMs": {
+                                                  "description": "A moment of the video, in milliseconds.",
+                                                  "maximum": 9007199254740991,
+                                                  "minimum": 0,
+                                                  "type": "integer"
+                                                }
+                                              },
+                                              "required": [
+                                                "atMs"
+                                              ],
+                                              "type": "object"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do."
                                     },
                                     "mediaId": {
                                       "type": "string"
@@ -20136,6 +20533,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -20148,7 +20579,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -20307,6 +20739,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -20319,7 +20785,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -20809,6 +21276,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -20821,7 +21322,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -20980,6 +21482,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -20992,7 +21528,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -21223,6 +21760,43 @@
                                   }
                                 ]
                               },
+                              "cover": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "properties": {
+                                          "mediaId": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "mediaId"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "properties": {
+                                          "atMs": {
+                                            "description": "A moment of the video, in milliseconds.",
+                                            "maximum": 9007199254740991,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "atMs"
+                                        ],
+                                        "type": "object"
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do."
+                              },
                               "mediaId": {
                                 "type": "string"
                               }
@@ -21303,6 +21877,43 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "cover": {
+                                      "anyOf": [
+                                        {
+                                          "anyOf": [
+                                            {
+                                              "properties": {
+                                                "mediaId": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "mediaId"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "properties": {
+                                                "atMs": {
+                                                  "description": "A moment of the video, in milliseconds.",
+                                                  "maximum": 9007199254740991,
+                                                  "minimum": 0,
+                                                  "type": "integer"
+                                                }
+                                              },
+                                              "required": [
+                                                "atMs"
+                                              ],
+                                              "type": "object"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The picture people see before they play the video, for a video of the main post: an image from the library, or a moment of the video. For a moment Kronaut adds the picture to the media library, which needs media:write for the whole workspace. Networks that take no cover get the video without it; providers list which do."
                                     },
                                     "mediaId": {
                                       "type": "string"
@@ -21658,6 +22269,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -21670,7 +22315,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -21829,6 +22475,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -21841,7 +22521,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -22734,6 +23415,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -22746,7 +23461,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -22905,6 +23621,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -22917,7 +23667,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -23373,6 +24124,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -23385,7 +24170,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -23544,6 +24330,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -23556,7 +24376,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -24379,6 +25200,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -24391,7 +25246,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -24550,6 +25406,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -24562,7 +25452,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -25026,6 +25917,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -25038,7 +25963,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -25197,6 +26123,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -25209,7 +26169,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -25669,6 +26630,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -25681,7 +26676,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -25840,6 +26836,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -25852,7 +26882,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -26393,6 +27424,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -26405,7 +27470,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -26564,6 +27630,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -26576,7 +27676,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -27012,6 +28113,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -27024,7 +28159,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -27183,6 +28319,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -27195,7 +28365,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -27675,7 +28846,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/metrics": {
       "get": {
-        "description": "Per published destination that has metrics: the latest value of each metric with when it was read, and its snapshots oldest first (at most 500). A snapshot is stored only when a value changes. A null value means the network did not report it; a metric the network never reports is absent.",
+        "description": "Per published destination that has metrics: the latest value of each metric with when it was read, and its snapshots oldest first (at most 500). A snapshot is stored only when a value changes. A null value means the network did not report it; a metric the network never reports is absent. watch_ms (total watch time) and avg_watch_ms (average watch time per view) are milliseconds. YouTube reports watch time 2 to 3 days late, so its watch_ms and avg_watch_ms leave out the views of the last 2 to 3 days before a read; don't divide watch_ms by views.",
         "operationId": "analytics.post_metrics",
         "parameters": [
           {
@@ -27753,7 +28924,9 @@
                                 "views",
                                 "reach",
                                 "saves",
-                                "link_clicks"
+                                "link_clicks",
+                                "watch_ms",
+                                "avg_watch_ms"
                               ],
                               "type": "string"
                             },
@@ -27776,7 +28949,9 @@
                                     "views",
                                     "reach",
                                     "saves",
-                                    "link_clicks"
+                                    "link_clicks",
+                                    "watch_ms",
+                                    "avg_watch_ms"
                                   ],
                                   "type": "string"
                                 },
@@ -28415,6 +29590,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -28427,7 +29636,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -28586,6 +29796,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -28598,7 +29842,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -29223,6 +30468,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -29235,7 +30514,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -29394,6 +30674,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -29406,7 +30720,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },
@@ -30260,6 +31575,40 @@
                                     "null"
                                   ]
                                 },
+                                "cover": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "atMs": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The moment of the video that the picture was taken from; null for another image."
+                                        },
+                                        "mediaId": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "mediaId",
+                                        "atMs"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The picture people see before they play this video, on networks that take one."
+                                },
                                 "mediaId": {
                                   "type": "string"
                                 },
@@ -30272,7 +31621,8 @@
                               "required": [
                                 "mediaId",
                                 "position",
-                                "altText"
+                                "altText",
+                                "cover"
                               ],
                               "type": "object"
                             },
@@ -30431,6 +31781,40 @@
                                           "null"
                                         ]
                                       },
+                                      "cover": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "atMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ],
+                                                "description": "The moment of the video that the picture was taken from; null for another image."
+                                              },
+                                              "mediaId": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "mediaId",
+                                              "atMs"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "The picture people see before they play this video, on networks that take one."
+                                      },
                                       "mediaId": {
                                         "type": "string"
                                       },
@@ -30443,7 +31827,8 @@
                                     "required": [
                                       "mediaId",
                                       "position",
-                                      "altText"
+                                      "altText",
+                                      "cover"
                                     ],
                                     "type": "object"
                                   },

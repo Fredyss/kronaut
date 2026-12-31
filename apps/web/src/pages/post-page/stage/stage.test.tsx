@@ -71,6 +71,62 @@ describe('post stage', () => {
     expect(screen.getByRole('slider')).toBeDefined();
   });
 
+  it('shows the cover to whoever approves, and says what each channel does with it', async () => {
+    const media = [
+      { mediaId: 'vid_1', position: 0, altText: null, cover: { mediaId: 'img_1', atMs: 900 } },
+    ];
+    const byHand = { publishType: 'reel', deliveryMode: 'reminder' };
+    mount(
+      {
+        items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
+        destinations: [
+          destinationOf('dest_1', 'instagram', { publishType: 'reel' }),
+          destinationOf('dest_2', 'threads', { publishType: 'video' }),
+          { ...destinationOf('dest_3', 'instagram', byHand), accountId: 'acct_hand' },
+        ],
+      },
+      {
+        ...asset('vid_1', 'video'),
+        ...asset('img_1', 'image', { original: 'stored' }),
+        ...CHANNELS(
+          channelOf('instagram'),
+          channelOf('threads'),
+          channelOf('instagram', { id: 'acct_hand', displayName: 'By hand' }),
+        ),
+      },
+    );
+    expect(await screen.findByText('What Instagram shows of it:')).toBeDefined();
+    const parts = screen.getAllByRole('img', { name: /^Cover cut to/ });
+    expect(parts.map((part) => [part.getAttribute('alt'), part.getAttribute('src')])).toEqual([
+      ['Cover cut to 9:16', 'https://media.test/img_1.jpg'],
+      ['Cover cut to 1:1', 'https://media.test/img_1.jpg'],
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: /Threads/ }));
+    expect(await screen.findByText('Threads gets the video without this cover.')).toBeDefined();
+    expect(screen.getByRole('img', { name: 'Cover' }).getAttribute('src')).toBe(
+      'https://media.test/img_1.jpg',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /By hand/ }));
+    expect(await screen.findByText(/^This post is published by hand in Instagram/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Download: Cover' })).toBeDefined();
+  });
+
+  it("shows the cover without a note while the channel isn't known, and says when its address is over", async () => {
+    const cover = { mediaId: 'img_1', atMs: 900 };
+    const media = [{ mediaId: 'vid_1', position: 0, altText: null, cover }];
+    mount(
+      {
+        items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
+        destinations: [destinationOf('dest_1', 'instagram', { publishType: 'reel' })],
+      },
+      { ...asset('vid_1', 'video'), ...asset('img_1', 'image'), ...CHANNELS() },
+    );
+    expect(await screen.findByRole('img', { name: 'Cover' })).toBeDefined();
+    expect(screen.queryByText(/without this cover/)).toBeNull();
+    fireEvent.error(screen.getByRole('img', { name: 'Cover' }));
+    expect(screen.getByText("This picture can't be shown.")).toBeDefined();
+  });
+
   it('asks for a new address when the one it plays has expired', async () => {
     let reads = 0;
     const path = `${WS}/media/vid_1`;

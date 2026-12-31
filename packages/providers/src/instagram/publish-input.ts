@@ -1,4 +1,11 @@
-import type { ImageLimits, MediaLimits, MediaRef, PostTypeSpec, PublishInput } from '@kronaut/core';
+import type {
+  ImageLimits,
+  MediaLimits,
+  MediaRef,
+  PostTypeSpec,
+  PublishInput,
+  VideoLimits,
+} from '@kronaut/core';
 import { permanent } from '../_kit/failure.ts';
 import type { Plan } from '../_kit/meta-container-state.ts';
 import { checkAspect, checkImageFile, checkVideoFile, planOf } from '../_kit/meta-input.ts';
@@ -23,6 +30,12 @@ function checkImage(limits: MediaLimits, image: ImageLimits, ref: MediaRef): voi
     throw permanent('alt_text_too_long');
 }
 
+function checkCover(video: VideoLimits, { cover }: MediaRef): void {
+  if (cover === undefined || video.cover === undefined) return;
+  if (!video.cover.mimes.includes(cover.mime)) throw permanent('cover_type_unsupported');
+  if (cover.bytes > video.cover.maxBytes) throw permanent('cover_too_large');
+}
+
 function checkMedia(spec: PostTypeSpec, media: readonly MediaRef[]): void {
   const limits = spec.media;
   const { image, video } = limits;
@@ -33,7 +46,10 @@ function checkMedia(spec: PostTypeSpec, media: readonly MediaRef[]): void {
   if (new Set(media.map((ref) => ref.id)).size !== media.length) throw permanent('media_duplicate');
   for (const ref of media) {
     if (image !== undefined) checkImage(limits, image, ref);
-    else if (video !== undefined) checkVideoFile(video, ref);
+    else if (video !== undefined) {
+      checkVideoFile(video, ref);
+      checkCover(video, ref);
+    }
   }
 }
 

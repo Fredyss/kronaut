@@ -12,6 +12,7 @@ import type { BrokerAnswer } from '../../base/broker/actions.ts';
 import { MAX_POSTS_READ } from '../../base/broker/analytics-actions.ts';
 import { askBroker } from '../../base/broker/ask.ts';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
+import { markWeekRead } from './best-times/week-read.ts';
 import { deferFollowerRead, pullFollowers } from './followers.ts';
 import { errorFields, inAnHour, type PullDeps, type Run } from './run.ts';
 import { pullPlanOf, stepInside } from './seed.ts';
@@ -61,20 +62,47 @@ function changed(
   });
 }
 
-async function changedSnapshots(
+// A network can leave out a metric it gave before, for example when its insights fail; that read doesn't hold the post's numbers at that age.
+function complete(
+  row: DueRow,
+  { metrics, again }: Extract<PostRead, { kind: 'metrics' }>,
+  latest: ReadonlyMap<string, number | null>,
+): boolean {
+  if (again === true) return false;
+  return POST_METRICS.every(
+    (metric) =>
+      metrics[metric] !== undefined || !latest.has(snapshotKey(row.destinationId, metric)),
+  );
+}
+
+async function writeSnapshots(
   trx: TenantDb,
-  { workspaceId, rows }: Channel,
-  results: Results,
-): Promise<Snapshot[]> {
+  run: Run,
+  { workspaceId, manifest, rows }: Channel,
+  { results, apiVersion }: { readonly results: Results; readonly apiVersion: string },
+) {
   const ids = rows.map((row) => row.destinationId);
   const latest = await latestSnapshots(trx, workspaceId, ids);
-  return [...results].flatMap(([row, read]) =>
-    read.kind === 'metrics' ? changed(row, read.metrics, latest) : [],
+  const reads = [...results].flatMap(([row, read]) =>
+    read.kind === 'metrics' ? [{ row, read }] : [],
+  );
+  const now = run.deps.now();
+  const snapshots = reads.flatMap(({ row, read }) => changed(row, read.metrics, latest));
+  run.counts.snapshots += await insertSnapshots(trx, workspaceId, snapshots, {
+    provider: manifest.id,
+    apiVersion,
+    observedAt: toDate(now),
+  });
+  const whole = reads.filter(({ row, read }) => complete(row, read, latest));
+  await markWeekRead(
+    trx,
+    { workspaceId, now },
+    whole.map(({ row }) => row),
   );
 }
 
 function outcomeOf(read: Exclude<PostRead, { kind: 'paused' }>): PullOutcome {
-  if (read.kind === 'metrics') return 'advance';
+  if (read.kind === 'metrics') return read.again === true ? 'transient' : 'advance';
   return read.kind === 'missing' ? 'done' : read.outcome;
 }
 
@@ -101,12 +129,7 @@ async function settle(trx: TenantDb, run: Run, channel: Channel, results: Result
 
 async function write(run: Run, channel: Channel, results: Results, apiVersion: string) {
   await run.deps.db.withTenant(channel.workspaceId, SYSTEM, async (trx) => {
-    const snapshots = await changedSnapshots(trx, channel, results);
-    run.counts.snapshots += await insertSnapshots(trx, channel.workspaceId, snapshots, {
-      provider: channel.manifest.id,
-      apiVersion,
-      observedAt: toDate(run.deps.now()),
-    });
+    await writeSnapshots(trx, run, channel, { results, apiVersion });
     await settle(trx, run, channel, results);
   });
 }

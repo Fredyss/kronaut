@@ -14,6 +14,7 @@ import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { useWallFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { m as postText } from '../../i18n/post.ts';
 import { useRuleText } from './rule-text.ts';
 
 interface SeriesScope {
@@ -71,8 +72,8 @@ function StopConfirm({
       }}
       className="flex flex-col gap-3 rounded-lg border border-destructive/40 p-3 text-sm"
     >
-      <legend className="sr-only">{m.series_stop()}</legend>
-      <p>{m.series_stop_body()}</p>
+      <legend className="sr-only">{postText.series_stop()}</legend>
+      <p>{postText.series_stop_body()}</p>
       <div className="flex flex-wrap gap-2">
         <Button
           ref={confirm}
@@ -81,7 +82,7 @@ function StopConfirm({
           disabled={pending}
           onClick={onConfirm}
         >
-          {m.series_stop()}
+          {postText.series_stop()}
         </Button>
         <Button size="sm" variant="ghost" onClick={onClose}>
           {m.inbox_cancel()}
@@ -112,11 +113,11 @@ export function SeriesSection(scope: SeriesScope) {
       ))}
       {series.state === 'active' && series.nextLocal !== null ? (
         <p className="text-muted-foreground">
-          {m.series_next({ when: wall(series.nextLocal), tz: series.timezone })}
+          {postText.series_next({ when: wall(series.nextLocal), tz: series.timezone })}
         </p>
       ) : null}
       {series.state === 'active' ? null : (
-        <p className="text-muted-foreground">{m.series_state({ state: stateOf(series) })}</p>
+        <p className="text-muted-foreground">{postText.series_state({ state: stateOf(series) })}</p>
       )}
       {!live ? null : confirming ? (
         <StopConfirm
@@ -128,7 +129,7 @@ export function SeriesSection(scope: SeriesScope) {
         <div className="flex flex-wrap gap-2">
           {series.state === 'paused' ? (
             <Button size="sm" disabled={action.isPending} onClick={() => action.mutate('resume')}>
-              {m.series_resume()}
+              {postText.series_resume()}
             </Button>
           ) : null}
           <Button
@@ -137,7 +138,7 @@ export function SeriesSection(scope: SeriesScope) {
             disabled={action.isPending}
             onClick={() => setConfirming(true)}
           >
-            {m.series_stop()}
+            {postText.series_stop()}
           </Button>
         </div>
       )}

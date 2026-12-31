@@ -150,6 +150,44 @@
   "compose_queue_empty": "Kanál {channel} má prázdny front.",
   "compose_date": "Dátum",
   "compose_time": "Čas",
+  "best_times_title": "Najlepšie časy na uverejnenie",
+  "best_times_views": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} príspevok, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=few": "{count} príspevky, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=many": "{count} príspevku, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch",
+        "countPlural=*": "{count} príspevkov, asi {ratio}-násobok zobrazení podobných príspevkov v iných časoch"
+      }
+    }
+  ],
+  "best_times_engagements": [
+    {
+      "declarations": ["input count", "input ratio", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} príspevok, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=few": "{count} príspevky, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=many": "{count} príspevku, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch",
+        "countPlural=*": "{count} príspevkov, asi {ratio}-násobok interakcií podobných príspevkov v iných časoch"
+      }
+    }
+  ],
+  "best_times_missing": "Započítané príspevky: {posts} z {needed} potrebných. Príspevok sa počíta 180 dní, keď už má čísla za prvý týždeň.",
+  "best_times_none": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "V {count} zmeranom príspevku zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=few": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=many": "V {count} zmeraného príspevku zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100.",
+        "countPlural=*": "V {count} zmeraných príspevkoch zatiaľ žiadny čas jasne nevyniká. Treba na to asi tri mesiace príspevkov, často viac ako 100."
+      }
+    }
+  ],
   "compose_time_zone": "Časové pásmo: {tz}",
   "compose_publishing": "Uverejňuje sa…",
   "compose_scheduling": "Plánuje sa…",
@@ -468,36 +506,6 @@
       }
     }
   ],
-  "series_next": "Ďalší: {when} ({tz})",
-  "series_stop": "Zastaviť sériu",
-  "series_stop_body": "Zastaviť túto sériu? Už vytvorené príspevky zostanú, ako sú.",
-  "series_resume": "Obnoviť sériu",
-  "series_state": [
-    {
-      "declarations": ["input state"],
-      "selectors": ["state"],
-      "match": {
-        "state=paused": "Pozastavená: vlastník série už nemôže plánovať.",
-        "state=ended": "Séria skončila.",
-        "state=failed": "Pozastavená: príspevok sa nepodarilo naplánovať.",
-        "state=*": "Séria bola zastavená."
-      }
-    }
-  ],
-  "evergreen_label": "Nadčasový príspevok",
-  "evergreen_reason": [
-    {
-      "declarations": ["input reason"],
-      "selectors": ["reason"],
-      "match": {
-        "reason=owner_lost": "Vyradený: jeho vlastník už nemôže plánovať príspevky.",
-        "reason=*": "Vyradený: kópiu sa nepodarilo vytvoriť."
-      }
-    }
-  ],
-  "evergreen_media_cleared": "Video tohto príspevku bolo po uverejnení vymazané. Duplikujte príspevok a do kópie pridajte video znova. Ak je to ten istý súbor, vráti sa aj sem.",
-  "evergreen_copies": "Posledné kópie",
-  "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Štatistiky",
   "analytics_metric": [
     {
@@ -516,6 +524,8 @@
         "metric=reach": "Dosah",
         "metric=saves": "Uloženia",
         "metric=link_clicks": "Kliknutia na odkaz",
+        "metric=watch_ms": "Čas pozerania",
+        "metric=avg_watch_ms": "Priemerný čas pozerania",
         "metric=*": "Metrika"
       }
     }
@@ -523,6 +533,7 @@
   "analytics_missing": "—",
   "analytics_not_reported": "neuvedené",
   "analytics_as_of": "Stav k {when}",
+  "analytics_watch_late": "YouTube udáva čas pozerania s oneskorením 2 až 3 dní, takže v ňom môžu chýbať najnovšie zobrazenia.",
   "approval_void_post_deleted": "Príspevok bol odstránený.",
   "close": "Zavrieť",
   "post_action_stats": "Štatistiky",
@@ -734,5 +745,19 @@
   "warning_links": "Odkazy vedú na:",
   "no_workspace_title": "Nemáte otvorený pracovný priestor",
   "no_workspace_body": "Nie ste členom žiadneho otvoreného priestoru. Ak vlastníte priestor zatvorený za posledných 7 dní, jeho odstránenie môžete zrušiť v nastaveniach účtu.",
-  "no_workspace_account": "Nastavenia účtu"
+  "no_workspace_account": "Nastavenia účtu",
+  "cover_title": "Titulný obrázok",
+  "cover_parts": "Čo z neho ukáže {network}:",
+  "cover_part": "Titulný obrázok orezaný na {ratio}",
+  "cover_unused": "{network} dostane video bez tohto titulného obrázka.",
+  "cover_by_hand": "Tento príspevok sa v sieti {network} uverejní ručne a titulný obrázok sa nastaví tam.",
+  "cover_unavailable": "Tento obrázok sa nedá zobraziť.",
+  "compose_cover_issue_type": "{channel}: formát titulného obrázka tam neprijmú. Použite JPEG alebo moment z videa.",
+  "compose_cover_issue_too_large": "{channel}: titulný obrázok môže mať najviac {max}.",
+  "issue_cover_type_unsupported": "Táto sieť neprijíma formát titulného obrázka.",
+  "issue_cover_too_large": "Súbor titulného obrázka je pre túto sieť priveľký.",
+  "issue_cover_after_the_end": "Moment pre titulný obrázok je až za koncom videa. Vyberte iný.",
+  "issue_cover_unreadable": "Tento moment sa z videa nepodarilo vybrať. Vyberte iný alebo nahrajte obrázok.",
+  "issue_cover_too_slow": "Vybrať titulný obrázok z videa trvalo príliš dlho. Vyberte iný moment alebo nahrajte obrázok.",
+  "issue_cover_too_many_moments": "Naraz ste vybrali priveľa rôznych momentov na titulné obrázky."
 }
