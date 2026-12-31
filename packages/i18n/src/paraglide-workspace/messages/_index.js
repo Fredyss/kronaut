@@ -13,6 +13,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
+/** @typedef {{}} Storage_Days_SavedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
 /** @typedef {{}} Storage_Files_TitleInputs */
 /** @typedef {{}} Storage_Held_DamagedInputs */
@@ -35,6 +36,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Storage_NextInputs */
 /** @typedef {{}} Storage_Next_NoneInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
+/** @typedef {{}} Storage_Next_PausedInputs */
 /** @typedef {{}} Storage_Next_SoonInputs */
 /** @typedef {{}} Storage_Off_DoneInputs */
 /** @typedef {{}} Storage_On_CancelInputs */
@@ -48,11 +50,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
 /** @typedef {{}} Storage_On_WaitInputs */
+/** @typedef {{}} Storage_On_Wait_PausedInputs */
 /** @typedef {{}} Storage_PasswordInputs */
 /** @typedef {{}} Storage_Restored_BodyInputs */
 /** @typedef {{}} Storage_Restored_ConfirmInputs */
 /** @typedef {{}} Storage_Restored_DoneInputs */
 /** @typedef {{}} Storage_Restored_TitleInputs */
+/** @typedef {{}} Storage_Saved_PausedInputs */
 /** @typedef {{}} Storage_StoredInputs */
 /** @typedef {{}} Storage_TitleInputs */
 /** @typedef {{}} Storage_UnnamedInputs */
@@ -286,6 +290,21 @@ export const storage_days_save = /** @type {((inputs?: Storage_Days_SaveInputs, 
 	if (locale === "sk") return __sk.storage_days_save(inputs)
 	if (locale === "cs") return __cs.storage_days_save(inputs)
 	return __en.storage_days_save(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The number of days is saved. Deleting is still paused." |
+*
+* @param {Storage_Days_SavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_days_saved = /** @type {((inputs?: Storage_Days_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Days_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_days_saved(inputs)
+	if (locale === "cs") return __cs.storage_days_saved(inputs)
+	return __en.storage_days_saved(inputs)
 });
 /**
 * | output |
@@ -621,6 +640,21 @@ export const storage_next_on = /** @type {((inputs: Storage_Next_OnInputs, optio
 /**
 * | output |
 * | --- |
+* | "Nothing is deleted while publishing is paused on this server" |
+*
+* @param {Storage_Next_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_next_paused = /** @type {((inputs?: Storage_Next_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Next_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_next_paused(inputs)
+	if (locale === "cs") return __cs.storage_next_paused(inputs)
+	return __en.storage_next_paused(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The date is set within an hour" |
 *
 * @param {Storage_Next_SoonInputs} inputs
@@ -818,6 +852,21 @@ export const storage_on_wait = /** @type {((inputs?: Storage_On_WaitInputs, opti
 /**
 * | output |
 * | --- |
+* | "Publishing is paused on this server, so the days are counted only once it goes on. The date is shown on the post and in the library beforehand." |
+*
+* @param {Storage_On_Wait_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_on_wait_paused = /** @type {((inputs?: Storage_On_Wait_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_On_Wait_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_on_wait_paused(inputs)
+	if (locale === "cs") return __cs.storage_on_wait_paused(inputs)
+	return __en.storage_on_wait_paused(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Deleting video files needs your password." |
 *
 * @param {Storage_PasswordInputs} inputs
@@ -889,6 +938,21 @@ export const storage_restored_title = /** @type {((inputs?: Storage_Restored_Tit
 	if (locale === "sk") return __sk.storage_restored_title(inputs)
 	if (locale === "cs") return __cs.storage_restored_title(inputs)
 	return __en.storage_restored_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Saved. Nothing is deleted while publishing is paused on this server." |
+*
+* @param {Storage_Saved_PausedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const storage_saved_paused = /** @type {((inputs?: Storage_Saved_PausedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Storage_Saved_PausedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.storage_saved_paused(inputs)
+	if (locale === "cs") return __cs.storage_saved_paused(inputs)
+	return __en.storage_saved_paused(inputs)
 });
 /**
 * | output |

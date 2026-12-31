@@ -16,6 +16,7 @@ function Storage({ workspaceId }: { readonly workspaceId: string }) {
     data: clearing,
     isError,
     isFetching,
+    isPaused,
     refetch,
   } = useQuery(clearingQuery(client, workspaceId));
   if (clearing === undefined) return <LoadState failed={isError} />;
@@ -26,7 +27,7 @@ function Storage({ workspaceId }: { readonly workspaceId: string }) {
       <ClearingCard
         workspaceId={workspaceId}
         clearing={clearing}
-        numbers={isFetching ? 'reading' : isError ? 'unread' : 'read'}
+        numbers={isFetching ? 'reading' : isError || isPaused ? 'unread' : 'read'}
         onAsk={() => void refetch()}
       />
       <HeldCard held={clearing.held} />

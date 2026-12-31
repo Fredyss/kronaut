@@ -17,6 +17,9 @@ type Route<R extends WriteRequest, T> = (
 
 interface KeyedSpec<I, R extends WriteRequest, T> {
   readonly kind: WriteKind;
+  // Without it a write waits for a connection, and goes out by itself long after the press. It doesn't wait for what is
+  // read again after the answer either, because that needs a connection too.
+  readonly failsOffline?: boolean;
   readonly request: (input: I) => R;
   readonly route: Route<R, T>;
   readonly target?: (input: I) => string;
@@ -53,6 +56,7 @@ export function useKeyedWrite<I = void, R extends WriteRequest = WriteRequest, T
   const keyFor = useWriteKeys(spec.kind);
   const keyOf = (input: I) => keyFor(spec.target?.(input) ?? '');
   const mutation = useMutation<T, unknown, I>({
+    networkMode: spec.failsOffline === true ? 'always' : 'online',
     mutationFn: async (input) => {
       const request = spec.request(input);
       return (await keyOf(input).send(request, (keyed) => spec.route(client, keyed))).data;
@@ -65,10 +69,12 @@ export function useKeyedWrite<I = void, R extends WriteRequest = WriteRequest, T
       keyOf(input).failed(error);
       if (effects.report === 'toast') reported(error, effects.says);
     },
-    onSettled: (_result, _error, input) =>
-      Promise.all(
+    onSettled: async (_result, _error, input) => {
+      const read = Promise.all(
         effects.refresh(input).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-      ),
+      );
+      if (spec.failsOffline !== true) await read;
+    },
   });
   const failure = mutation.isError ? failureOf(mutation.error, effects.says) : null;
   const retry = () => {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
 import { Toaster } from '@kronaut/ui';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
@@ -13,6 +13,7 @@ afterEach(() => {
   cleanup();
   clearToasts();
   vi.useRealTimers();
+  onlineManager.setOnline(true);
 });
 
 const DAY = '2030-01-14T10:00:00.000Z';
@@ -120,7 +121,7 @@ describe('a kept video', () => {
     expect(refreshed).toHaveBeenCalledWith(MEDIA);
   });
 
-  it('can be kept again at once, before the server knows the day', async () => {
+  it('can be kept again a second later, before the server knows the day', async () => {
     const { calls, turn } = show(KEPT);
     const pressed = button("Don't keep");
     pressed.focus();
@@ -128,7 +129,9 @@ describe('a kept video', () => {
     await screen.findByText("The video file isn't kept any more");
     turn(NEITHER);
     expect(document.activeElement).toBe(button('Keep'));
-    await waitFor(() => expect(button('Keep').getAttribute('aria-disabled')).toBe('false'));
+    await waitFor(() => expect(button('Keep').getAttribute('aria-disabled')).toBe('false'), {
+      timeout: 3000,
+    });
     fireEvent.click(button('Keep'));
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls[1]).toBe('POST /v1/workspaces/ws_1/media/media_1/keep');
@@ -145,6 +148,25 @@ it.each([
   fireEvent.click(button(name));
   await waitFor(() => expect(refreshed).toHaveBeenCalledWith(MEDIA));
   expect(queryClient.getQueryData(key)).toEqual([{ ...asset, ...now }]);
+});
+
+it.each([
+  ['Keep', WAITING],
+  ["Don't keep", KEPT],
+])('fails at once without a connection, and doesn’t go out later: %s', async (name, asset) => {
+  const cut = { on: true };
+  const { calls } = show(asset, () => {
+    if (cut.on) throw new TypeError('Failed to fetch');
+    return Response.json({});
+  });
+  onlineManager.setOnline(false);
+  fireEvent.click(button(name));
+  expect(await screen.findByRole('alert')).toBeDefined();
+  await waitFor(() => expect(button(name).getAttribute('aria-disabled')).toBe('false'));
+  cut.on = false;
+  onlineManager.setOnline(true);
+  await settle();
+  expect(calls).toHaveLength(1);
 });
 
 it('says and offers nothing for any other file', () => {

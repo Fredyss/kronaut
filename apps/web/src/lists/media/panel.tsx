@@ -176,7 +176,7 @@ export function AssetPanel({ workspaceId, asset, canDraft, onMakeAgain, onClose 
             </Icon>
           </Button>
         </div>
-        <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
+        <div className="flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
           <Preview asset={asset} iconClassName="size-12" alt={asset.altText ?? ''} whole />
         </div>
         <UseAsset

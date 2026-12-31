@@ -45,11 +45,20 @@ function useShowAnswer(workspaceId: string) {
     );
 }
 
+function changedText(answer: MediaClearingUpdateResponse): string {
+  const { clearAfterDays, needsConfirmation, publishingPaused } = answer;
+  if (clearAfterDays === null) return workspaceText.storage_off_done();
+  if (needsConfirmation) return workspaceText.storage_days_saved();
+  if (publishingPaused) return workspaceText.storage_saved_paused();
+  return workspaceText.storage_on_done({ count: clearAfterDays });
+}
+
 export function useChangeDays(workspaceId: string) {
   const show = useShowAnswer(workspaceId);
   return useKeyedWrite(
     {
       kind: 'replace',
+      failsOffline: true,
       request: (clearAfterDays: number | null) => ({
         path: { workspaceId },
         body: { clearAfterDays },
@@ -59,13 +68,8 @@ export function useChangeDays(workspaceId: string) {
     {
       refresh: () => mediaRecords(workspaceId),
       done: (answer) => {
-        const { clearAfterDays } = answer;
         show(answer);
-        toast(
-          clearAfterDays === null
-            ? workspaceText.storage_off_done()
-            : workspaceText.storage_on_done({ count: clearAfterDays }),
-        );
+        toast(changedText(answer));
       },
       report: 'inline',
     },
@@ -77,6 +81,7 @@ export function useConfirmClearing(workspaceId: string, onDone: () => void) {
   return useKeyedWrite(
     {
       kind: 'replace',
+      failsOffline: true,
       request: () => ({ operation: 'confirm', path: { workspaceId } }),
       route: (client, keyed) => mediaClearingConfirm({ client, ...keyed }),
     },
@@ -84,7 +89,11 @@ export function useConfirmClearing(workspaceId: string, onDone: () => void) {
       refresh: () => mediaRecords(workspaceId),
       done: (answer) => {
         show(answer);
-        toast(workspaceText.storage_restored_done());
+        toast(
+          answer.publishingPaused
+            ? workspaceText.storage_saved_paused()
+            : workspaceText.storage_restored_done(),
+        );
         onDone();
       },
       report: 'inline',

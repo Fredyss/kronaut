@@ -2,13 +2,13 @@ import { Button, Modal, TextField } from '@kronaut/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { useShownAmount } from './amount.ts';
-import { type Amount, DAYS_MAX, daysOf } from './clearing.ts';
+import { type Clearing, DAYS_MAX, daysOf } from './clearing.ts';
 
 // Whether the numbers were read for this question.
 export type Numbers = 'read' | 'reading' | 'unread';
 
 interface NowProps {
-  readonly clearable: Amount;
+  readonly clearing: Clearing;
   readonly numbers: Numbers;
 }
 
@@ -21,7 +21,7 @@ interface TurnOnDialogProps extends NowProps {
   onClose(): void;
 }
 
-function useNow({ clearable, numbers }: NowProps): string {
+function useNow({ clearing: { clearable }, numbers }: NowProps): string {
   const shown = useShownAmount();
   if (numbers === 'reading') return workspaceText.storage_on_now_reading();
   if (numbers === 'unread') return workspaceText.storage_on_now_unread();
@@ -30,6 +30,9 @@ function useNow({ clearable, numbers }: NowProps): string {
 }
 
 function Consequences({ id, ...now }: NowProps & { readonly id: string }) {
+  const wait = now.clearing.publishingPaused
+    ? workspaceText.storage_on_wait_paused()
+    : workspaceText.storage_on_wait();
   return (
     <ul id={id} className="flex list-disc flex-col gap-2 pl-5 text-sm">
       <li className="font-medium">
@@ -37,13 +40,13 @@ function Consequences({ id, ...now }: NowProps & { readonly id: string }) {
       </li>
       <li>{workspaceText.storage_on_gone()}</li>
       <li>{workspaceText.storage_on_stays()}</li>
-      <li>{workspaceText.storage_on_wait()}</li>
+      <li>{wait}</li>
     </ul>
   );
 }
 
 export function TurnOnDialog(props: TurnOnDialogProps) {
-  const { clearable, numbers, typed, pending, problem, onType, onConfirm, onClose } = props;
+  const { clearing, numbers, typed, pending, problem, onType, onConfirm, onClose } = props;
   const [tried, setTried] = useState(false);
   const id = useId();
   const title = useRef<HTMLHeadingElement>(null);
@@ -70,7 +73,7 @@ export function TurnOnDialog(props: TurnOnDialogProps) {
         >
           {workspaceText.storage_on_title()}
         </h2>
-        <Consequences id={`${id}-body`} clearable={clearable} numbers={numbers} />
+        <Consequences id={`${id}-body`} clearing={clearing} numbers={numbers} />
         <TextField
           type="number"
           min={1}

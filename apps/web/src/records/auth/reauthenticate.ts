@@ -9,6 +9,8 @@ export function useReauthenticate() {
   const queryClient = useQueryClient();
   return useMutation({
     gcTime: 0,
+    // Otherwise the password goes out by itself once the connection is back, and what it was asked for with it.
+    networkMode: 'always',
     mutationFn: async (body: Proof) => (await authReauthenticate({ client, body })).data,
     meta: { authAttempt: true },
     onError: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),

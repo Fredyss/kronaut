@@ -69,6 +69,16 @@ describe('the numbers', () => {
     expect(region.queryByText('Nothing is waiting to be deleted')).toBeNull();
   });
 
+  it.each([null, '2030-01-14T10:00:00.000Z'])(
+    'promise no date while publishing is paused on the server: %s',
+    async (nextClearsOn) => {
+      show({ ...ON, nextClearsOn, publishingPaused: true });
+      const region = within(await card('Video files'));
+      expect(region.getByText(/^Nothing is deleted while publishing is paused/)).toBeDefined();
+      expect(region.queryByText(/within an hour|at the earliest/)).toBeNull();
+    },
+  );
+
   it.each(['editor', 'viewer'])('are not there for the role %s', async (role) => {
     const { server } = show(ON, role);
     expect(
@@ -354,6 +364,15 @@ describe('after a restore', () => {
     await screen.findByText('Deleting goes on, and every wait starts from the beginning');
     expect(writes()).toEqual([CONFIRM, PASSWORD, CONFIRM]);
     expect(screen.queryByRole('region', { name: /paused/ })).toBeNull();
+  });
+
+  it('says only that other days are saved, because deleting is still paused', async () => {
+    show(PAUSED);
+    await typeDays('7');
+    await press('Save');
+    await screen.findByText('The number of days is saved. Deleting is still paused.');
+    expect(screen.queryByText(/^Video files are now deleted/)).toBeNull();
+    expect(screen.getByRole('region', { name: /paused/ })).toBeDefined();
   });
 
   it('leaves the focus on the page when the notice goes', async () => {

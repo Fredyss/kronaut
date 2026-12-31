@@ -4708,6 +4708,7 @@ export type MediaClearingGetResponses = {
         }>;
         needsConfirmation: boolean;
         nextClearsOn: string | null;
+        publishingPaused: boolean;
         stored: {
             bytes: number;
             count: number;
@@ -4747,6 +4748,7 @@ export type MediaClearingUpdateResponses = {
     200: {
         clearAfterDays: number | null;
         needsConfirmation: boolean;
+        publishingPaused: boolean;
     };
 };
 
@@ -4780,6 +4782,7 @@ export type MediaClearingConfirmResponses = {
     200: {
         clearAfterDays: number | null;
         needsConfirmation: boolean;
+        publishingPaused: boolean;
     };
 };
 

@@ -5,19 +5,18 @@ import { useAmount } from './amount.ts';
 import type { Clearing } from './clearing.ts';
 
 // The server starts the wait of a video once an hour, so right after a change there is no date yet.
-function NextDeletion({ on, waits }: { readonly on: string | null; readonly waits: boolean }) {
+function useNextText({ clearable, nextClearsOn: on, publishingPaused }: Clearing): string {
   const day = useClearingDay();
-  const none = waits ? workspaceText.storage_next_soon() : workspaceText.storage_next_none();
-  return (
-    <SettingsRow label={workspaceText.storage_next()}>
-      {on === null ? none : workspaceText.storage_next_on({ date: day(on) })}
-    </SettingsRow>
-  );
+  if (clearable.count === 0) return workspaceText.storage_next_none();
+  if (publishingPaused) return workspaceText.storage_next_paused();
+  if (on === null) return workspaceText.storage_next_soon();
+  return workspaceText.storage_next_on({ date: day(on) });
 }
 
 export function FilesCard({ clearing }: { readonly clearing: Clearing }) {
   const amount = useAmount();
-  const { stored, clearable, clearAfterDays, needsConfirmation, nextClearsOn } = clearing;
+  const next = useNextText(clearing);
+  const { stored, clearable, clearAfterDays, needsConfirmation } = clearing;
   return (
     <SettingsCard title={workspaceText.storage_files_title()}>
       <SettingsRow label={workspaceText.storage_stored()}>{amount(stored)}</SettingsRow>
@@ -28,7 +27,7 @@ export function FilesCard({ clearing }: { readonly clearing: Clearing }) {
         {amount(clearable)}
       </SettingsRow>
       {clearAfterDays === null || needsConfirmation ? null : (
-        <NextDeletion on={nextClearsOn} waits={clearable.count > 0} />
+        <SettingsRow label={workspaceText.storage_next()}>{next}</SettingsRow>
       )}
     </SettingsCard>
   );

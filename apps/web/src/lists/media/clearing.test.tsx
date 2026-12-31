@@ -12,9 +12,10 @@ afterEach(() => {
 });
 
 const MEDIA = '/v1/workspaces/ws_1/media';
+const ID = `media_${'0'.repeat(26)}`;
 const VIDEO = {
   ...MEDIA_ASSET,
-  id: 'media_1',
+  id: ID,
   kind: 'video',
   mime: 'video/mp4',
   altText: 'A skater goes home',
@@ -40,11 +41,13 @@ interface Mount {
 function mount(given: Mount = {}) {
   const { role = 'contributor', path = '/media', listed = true, found = true } = given;
   const server = { video: { ...VIDEO, ...given.video } };
+  const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const { method, url } = input as Request;
       const call = `${method} ${new URL(url).pathname}`;
+      calls.push(call);
       if (call === 'GET /v1/me') {
         return Response.json({
           user: { id: 'usr_1', displayName: 'Ada', email: null, locale: 'en' },
@@ -55,9 +58,9 @@ function mount(given: Mount = {}) {
         const item = { ...server.video, usageCount: 1, brandImage: false };
         return Response.json({ items: listed ? [item] : [], nextCursor: null });
       }
-      if (call === `GET ${MEDIA}/media_1` && found) return Response.json(server.video);
-      if (call === `GET ${MEDIA}/media_1/usage`) return Response.json({ items: [] });
-      if (call === `POST ${MEDIA}/media_1/keep`) {
+      if (call === `GET ${MEDIA}/${ID}` && found) return Response.json(server.video);
+      if (call === `GET ${MEDIA}/${ID}/usage`) return Response.json({ items: [] });
+      if (call === `POST ${MEDIA}/${ID}/keep`) {
         server.video = { ...server.video, kept: true, clearsOn: null };
         return Response.json(server.video);
       }
@@ -67,7 +70,7 @@ function mount(given: Mount = {}) {
   const history = createMemoryHistory({ initialEntries: [path] });
   const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
-  return history;
+  return { history, calls };
 }
 
 const TILE = { name: 'Video uploaded Oct 20, 2026' };
@@ -109,6 +112,22 @@ describe('a video the library is going to lose', () => {
   });
 });
 
+describe('a second press on "Keep"', () => {
+  it('doesn’t take the first one back', async () => {
+    const { calls } = mount();
+    fireEvent.click(await screen.findByRole('button', TILE));
+    const opened = within(await panel());
+    fireEvent.click(opened.getByRole('button', { name: 'Keep' }));
+    const turned = await opened.findByRole('button', { name: "Don't keep" });
+    fireEvent.click(turned);
+    await waitFor(() => expect(turned.getAttribute('aria-disabled')).toBe('false'), {
+      timeout: 3000,
+    });
+    expect(opened.getByText(/^This video file is kept/)).toBeDefined();
+    expect(calls.filter((call) => !call.startsWith('GET'))).toEqual([`POST ${MEDIA}/${ID}/keep`]);
+  });
+});
+
 describe('a video without a day, as while deleting is off or paused after a restore', () => {
   const HINT = /^Choose “Keep” if this video file must never be deleted/;
 
@@ -138,7 +157,7 @@ describe('a video without a day, as while deleting is off or paused after a rest
 
 describe('a link to one video', () => {
   it('opens it once, also when the list doesn’t hold it', async () => {
-    const history = mount({ path: '/media?video=media_1', listed: false });
+    const { history } = mount({ path: `/media?video=${ID}`, listed: false });
     const opened = within(await panel());
     expect(await opened.findByText(DATE)).toBeDefined();
     await waitFor(() => expect(history.location.href).toBe('/media'));
@@ -148,9 +167,20 @@ describe('a link to one video', () => {
     expect(document.activeElement).toBe(heading.closest('section'));
   });
 
-  it('says so when the video is gone', async () => {
-    mount({ path: '/media?video=media_1', found: false });
-    expect(await screen.findByRole('alert')).toBeDefined();
+  it('says so when the video is gone, and takes it out of the address, because no reload helps', async () => {
+    const { history } = mount({ path: `/media?video=${ID}`, found: false });
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain("This video isn't in the media library any more");
+    await waitFor(() => expect(history.location.href).toBe('/media'));
+    fireEvent.click(within(alert).getByRole('button'));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('asks for nothing when the address names no video', async () => {
+    const { calls } = mount({ path: '/media?video=nonsense' });
+    await screen.findByRole('button', TILE);
+    expect(calls.filter((call) => call.includes('nonsense'))).toEqual([]);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

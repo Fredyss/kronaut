@@ -73,6 +73,7 @@
   "storage_next_on": "{date} at the earliest",
   "storage_next_none": "Nothing is waiting to be deleted",
   "storage_next_soon": "The date is set within an hour",
+  "storage_next_paused": "Nothing is deleted while publishing is paused on this server",
   "storage_clearing_title": "After publishing",
   "storage_clearing_switch": "Delete video files after publishing",
   "storage_clearing_hint": "Only the video file goes. The thumbnail, the post, its text and its links stay.",
@@ -96,6 +97,8 @@
   ],
   "storage_days_wrong": "Enter a whole number from 1 to {max}.",
   "storage_days_save": "Save",
+  "storage_days_saved": "The number of days is saved. Deleting is still paused.",
+  "storage_saved_paused": "Saved. Nothing is deleted while publishing is paused on this server.",
   "storage_on_title": "Delete video files after publishing?",
   "storage_on_now": [
     {
@@ -118,6 +121,7 @@
   "storage_on_gone": "Deleted means gone. Kronaut can't bring a video file back, so download what you still want.",
   "storage_on_stays": "The thumbnail, the post, its text and its links stay. Videos in evergreen posts and running series aren't deleted, and in the media library you can keep single videos, also before you turn this on.",
   "storage_on_wait": "The days are counted from now, and nothing is deleted in the first 24 hours. The date is shown on the post and in the library beforehand.",
+  "storage_on_wait_paused": "Publishing is paused on this server, so the days are counted only once it goes on. The date is shown on the post and in the library beforehand.",
   "storage_on_confirm": "Turn on",
   "storage_on_cancel": "Not now",
   "storage_on_done": [

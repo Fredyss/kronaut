@@ -75,6 +75,7 @@
   "storage_next_on": "najskôr {date}",
   "storage_next_none": "Nič nečaká na vymazanie",
   "storage_next_soon": "Termín sa určí do hodiny",
+  "storage_next_paused": "Kým je uverejňovanie na tomto serveri pozastavené, nič sa nevymaže",
   "storage_clearing_title": "Po uverejnení",
   "storage_clearing_switch": "Vymazávať súbory videí po uverejnení",
   "storage_clearing_hint": "Vymaže sa iba súbor videa. Náhľad, príspevok, jeho text a odkazy zostanú.",
@@ -100,6 +101,8 @@
   ],
   "storage_days_wrong": "Zadajte celé číslo od 1 do {max}.",
   "storage_days_save": "Uložiť",
+  "storage_days_saved": "Počet dní je uložený. Vymazávanie je stále pozastavené.",
+  "storage_saved_paused": "Uložené. Kým je uverejňovanie na tomto serveri pozastavené, nič sa nevymaže.",
   "storage_on_title": "Vymazávať súbory videí po uverejnení?",
   "storage_on_now": [
     {
@@ -124,6 +127,7 @@
   "storage_on_gone": "Čo sa vymaže, je preč. Kronaut súbor videa nevie vrátiť, preto si stiahnite, čo ešte chcete mať.",
   "storage_on_stays": "Náhľad, príspevok, jeho text a odkazy zostanú. Videá v nadčasových príspevkoch a v bežiacich sériách sa nevymažú a jednotlivé videá môžete v knižnici médií ponechať, aj skôr než toto zapnete.",
   "storage_on_wait": "Dni sa počítajú odteraz a prvých 24 hodín sa nič nevymaže. Dátum vopred uvidíte pri príspevku aj v knižnici.",
+  "storage_on_wait_paused": "Uverejňovanie je na tomto serveri pozastavené, preto sa dni začnú počítať, až keď bude pokračovať. Dátum vopred uvidíte pri príspevku aj v knižnici.",
   "storage_on_confirm": "Zapnúť",
   "storage_on_cancel": "Teraz nie",
   "storage_on_done": [

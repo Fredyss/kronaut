@@ -1,6 +1,7 @@
 import { SettingsCard, SettingsRow, Switch } from '@kronaut/ui';
 import { useEffect, useRef, useState } from 'react';
 import { stepOf } from '../../base/api/write-failure.ts';
+import { useOnePress } from '../../base/ui/one-press.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { Confirmed } from '../../records/auth/confirmed.tsx';
 import { type Clearing, DAYS_FILLED_IN, useChangeDays } from './clearing.ts';
@@ -21,8 +22,10 @@ interface ClearingCardProps {
 function useQuestion(workspaceId: string, days: number | null, onAsk: () => void) {
   const [typed, setTyped] = useState<string | null>(null);
   const change = useChangeDays(workspaceId);
-  const control = useRef<HTMLButtonElement>(null);
   const asking = typed !== null;
+  const does = asking ? 'answer' : days === null ? 'ask' : 'turn off';
+  const { busy, press } = useOnePress(does, change.isPending);
+  const control = useRef<HTMLButtonElement>(null);
   // The question and the password take turns, so neither knows where the focus was before the first of them.
   useEffect(() => {
     if (!asking) return undefined;
@@ -30,10 +33,17 @@ function useQuestion(workspaceId: string, days: number | null, onAsk: () => void
   }, [asking]);
   // Turned on, here or by someone else: the question is answered, and doesn't come back once it is off again.
   if (days !== null && typed !== null) setTyped(null);
+  const flip = (on: boolean) => {
+    change.reset();
+    if (!on) return change.mutate(null);
+    onAsk();
+    setTyped(DAYS_FILLED_IN);
+  };
   return {
     typed,
     change,
     control,
+    busy,
     type(next: string) {
       setTyped(next);
       if (change.isError) change.reset();
@@ -44,19 +54,14 @@ function useQuestion(workspaceId: string, days: number | null, onAsk: () => void
       setTyped(null);
       change.reset();
     },
-    toggle(on: boolean) {
-      if (change.isPending) return;
-      change.reset();
-      if (!on) return change.mutate(null);
-      onAsk();
-      setTyped(DAYS_FILLED_IN);
-    },
+    toggle: (on: boolean) => press(() => flip(on)),
   };
 }
 
 export function ClearingCard({ workspaceId, clearing, numbers, onAsk }: ClearingCardProps) {
   const { clearAfterDays: days } = clearing;
-  const { typed, change, control, type, close, toggle } = useQuestion(workspaceId, days, onAsk);
+  const question = useQuestion(workspaceId, days, onAsk);
+  const { typed, change, control, busy, type, close, toggle } = question;
   const { problem, asksPassword } = stepOf(change.error, {});
   return (
     <SettingsCard title={workspaceText.storage_clearing_title()}>
@@ -69,7 +74,7 @@ export function ClearingCard({ workspaceId, clearing, numbers, onAsk }: Clearing
             {...ids}
             ref={control}
             checked={days !== null}
-            aria-disabled={change.isPending}
+            aria-disabled={busy}
             onCheckedChange={toggle}
           />
         )}
@@ -89,7 +94,7 @@ export function ClearingCard({ workspaceId, clearing, numbers, onAsk }: Clearing
       )}
       {typed === null || asksPassword ? null : (
         <TurnOnDialog
-          clearable={clearing.clearable}
+          clearing={clearing}
           numbers={numbers}
           typed={typed}
           pending={change.isPending}

@@ -96,6 +96,7 @@
 /** @typedef {{}} Media_Keep_HintInputs */
 /** @typedef {{}} Media_Kind_ImageInputs */
 /** @typedef {{}} Media_Kind_VideoInputs */
+/** @typedef {{}} Media_Link_GoneInputs */
 /** @typedef {{}} Media_Load_MoreInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Media_Open_ImageInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Media_Open_VideoInputs */
@@ -507,6 +508,10 @@ export const media_kind_image = /** @type {(inputs: Media_Kind_ImageInputs) => L
 
 export const media_kind_video = /** @type {(inputs: Media_Kind_VideoInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Video`)
+};
+
+export const media_link_gone = /** @type {(inputs: Media_Link_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Toto video už nie je v knižnici médií`)
 };
 
 export const media_load_more = /** @type {(inputs: Media_Load_MoreInputs) => LocalizedString} */ () => {

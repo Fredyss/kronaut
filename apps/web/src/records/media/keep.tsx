@@ -2,6 +2,7 @@ import type { MediaGetResponse } from '@kronaut/sdk';
 import { Button, cn } from '@kronaut/ui';
 import { useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import { useOnePress } from '../../base/ui/one-press.ts';
 import { useClearingDay } from './clearing-day.ts';
 import { handFocusOn } from './hand-focus-on.ts';
 import { useKeep } from './keep-writes.ts';
@@ -55,9 +56,10 @@ export function KeepButton(props: KeepButtonProps) {
   } = props;
   const { keep, unkeep } = useKeep(workspaceId);
   const [used, setUsed] = useState(false);
+  const pending = keep.isPending || unkeep.isPending;
+  const { busy, press } = useOnePress(asset.kept ? 'unkeep' : 'keep', pending);
   if (!usable(asset.original) || !(anytime || used || isNamed(asset))) return null;
   const write = asset.kept ? unkeep : keep;
-  const pending = keep.isPending || unkeep.isPending;
   return (
     <Button
       ref={handFocusOn}
@@ -65,13 +67,14 @@ export function KeepButton(props: KeepButtonProps) {
       size="sm"
       variant={variant}
       aria-describedby={describedBy}
-      aria-disabled={pending}
+      aria-disabled={busy}
       className={cn('aria-disabled:opacity-50', className)}
-      onClick={() => {
-        if (pending) return;
-        setUsed(true);
-        write.mutate(asset.id);
-      }}
+      onClick={() =>
+        press(() => {
+          setUsed(true);
+          write.mutate(asset.id);
+        })
+      }
     >
       {asset.kept ? m.video_unkeep() : m.video_keep()}
     </Button>

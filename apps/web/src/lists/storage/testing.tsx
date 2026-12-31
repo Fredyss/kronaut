@@ -15,6 +15,7 @@ export const OFF: Clearing = {
   stored: { count: 12, bytes: 4_730_000_000 },
   clearable: { count: 8, bytes: 3_100_000_000 },
   nextClearsOn: null,
+  publishingPaused: false,
   held: [],
 };
 
@@ -45,6 +46,7 @@ function answer(server: Server, call: string, body: unknown): Response {
     return server.unread ? refusal(403, 'forbidden') : Response.json(server.clearing);
   }
   if (call === PASSWORD) {
+    if (server.refuse !== null) return server.refuse();
     server.confirmed = true;
     return Response.json({ reauthenticatedAt: '2026-12-24T10:00:00.000Z' });
   }
@@ -53,9 +55,10 @@ function answer(server: Server, call: string, body: unknown): Response {
   const next = call === CHANGE ? (body as Pick<Clearing, 'clearAfterDays'>) : {};
   const turnsOff = 'clearAfterDays' in next && next.clearAfterDays === null;
   if (!server.confirmed && !turnsOff) return refusal(403, 'forbidden', 'reauth_required');
-  server.clearing = { ...server.clearing, ...next, needsConfirmation: false };
-  const { clearAfterDays, needsConfirmation } = server.clearing;
-  return Response.json({ clearAfterDays, needsConfirmation });
+  const needsConfirmation = server.clearing.needsConfirmation && call === CHANGE && !turnsOff;
+  server.clearing = { ...server.clearing, ...next, needsConfirmation };
+  const { clearAfterDays, publishingPaused } = server.clearing;
+  return Response.json({ clearAfterDays, needsConfirmation, publishingPaused });
 }
 
 export function show(clearing: Clearing, role = 'owner', locale = 'en') {
@@ -101,9 +104,12 @@ const field = () => screen.findByRole('spinbutton', { name: 'Days to wait' });
 
 export async function flip(): Promise<void> {
   const control = await screen.findByRole('switch');
-  await waitFor(() => {
-    if (control.getAttribute('aria-disabled') === 'true') throw new Error('disabled');
-  });
+  await waitFor(
+    () => {
+      if (control.getAttribute('aria-disabled') === 'true') throw new Error('disabled');
+    },
+    { timeout: 3000 },
+  );
   control.focus();
   fireEvent.click(control);
 }

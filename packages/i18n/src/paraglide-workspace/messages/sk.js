@@ -11,6 +11,7 @@
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
+/** @typedef {{}} Storage_Days_SavedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
 /** @typedef {{}} Storage_Files_TitleInputs */
 /** @typedef {{}} Storage_Held_DamagedInputs */
@@ -33,6 +34,7 @@
 /** @typedef {{}} Storage_NextInputs */
 /** @typedef {{}} Storage_Next_NoneInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
+/** @typedef {{}} Storage_Next_PausedInputs */
 /** @typedef {{}} Storage_Next_SoonInputs */
 /** @typedef {{}} Storage_Off_DoneInputs */
 /** @typedef {{}} Storage_On_CancelInputs */
@@ -46,11 +48,13 @@
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
 /** @typedef {{}} Storage_On_WaitInputs */
+/** @typedef {{}} Storage_On_Wait_PausedInputs */
 /** @typedef {{}} Storage_PasswordInputs */
 /** @typedef {{}} Storage_Restored_BodyInputs */
 /** @typedef {{}} Storage_Restored_ConfirmInputs */
 /** @typedef {{}} Storage_Restored_DoneInputs */
 /** @typedef {{}} Storage_Restored_TitleInputs */
+/** @typedef {{}} Storage_Saved_PausedInputs */
 /** @typedef {{}} Storage_StoredInputs */
 /** @typedef {{}} Storage_TitleInputs */
 /** @typedef {{}} Storage_UnnamedInputs */
@@ -159,6 +163,10 @@ export const storage_days_save = /** @type {(inputs: Storage_Days_SaveInputs) =>
 	return /** @type {LocalizedString} */ (`Uložiť`)
 };
 
+export const storage_days_saved = /** @type {(inputs: Storage_Days_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Počet dní je uložený. Vymazávanie je stále pozastavené.`)
+};
+
 export const storage_days_wrong = /** @type {(inputs: Storage_Days_WrongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Zadajte celé číslo od 1 do ${i?.max}.`)
 };
@@ -251,6 +259,10 @@ export const storage_next_on = /** @type {(inputs: Storage_Next_OnInputs) => Loc
 	return /** @type {LocalizedString} */ (`najskôr ${i?.date}`)
 };
 
+export const storage_next_paused = /** @type {(inputs: Storage_Next_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kým je uverejňovanie na tomto serveri pozastavené, nič sa nevymaže`)
+};
+
 export const storage_next_soon = /** @type {(inputs: Storage_Next_SoonInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Termín sa určí do hodiny`)
 };
@@ -311,6 +323,10 @@ export const storage_on_wait = /** @type {(inputs: Storage_On_WaitInputs) => Loc
 	return /** @type {LocalizedString} */ (`Dni sa počítajú odteraz a prvých 24 hodín sa nič nevymaže. Dátum vopred uvidíte pri príspevku aj v knižnici.`)
 };
 
+export const storage_on_wait_paused = /** @type {(inputs: Storage_On_Wait_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uverejňovanie je na tomto serveri pozastavené, preto sa dni začnú počítať, až keď bude pokračovať. Dátum vopred uvidíte pri príspevku aj v knižnici.`)
+};
+
 export const storage_password = /** @type {(inputs: Storage_PasswordInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Na vymazávanie súborov videí treba zadať heslo.`)
 };
@@ -329,6 +345,10 @@ export const storage_restored_done = /** @type {(inputs: Storage_Restored_DoneIn
 
 export const storage_restored_title = /** @type {(inputs: Storage_Restored_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vymazávanie je po obnovení zo zálohy pozastavené`)
+};
+
+export const storage_saved_paused = /** @type {(inputs: Storage_Saved_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložené. Kým je uverejňovanie na tomto serveri pozastavené, nič sa nevymaže.`)
 };
 
 export const storage_stored = /** @type {(inputs: Storage_StoredInputs) => LocalizedString} */ () => {

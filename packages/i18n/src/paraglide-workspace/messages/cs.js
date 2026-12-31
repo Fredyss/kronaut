@@ -11,6 +11,7 @@
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_Days_FewerInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_HintInputs */
 /** @typedef {{}} Storage_Days_SaveInputs */
+/** @typedef {{}} Storage_Days_SavedInputs */
 /** @typedef {{ max: NonNullable<unknown> }} Storage_Days_WrongInputs */
 /** @typedef {{}} Storage_Files_TitleInputs */
 /** @typedef {{}} Storage_Held_DamagedInputs */
@@ -33,6 +34,7 @@
 /** @typedef {{}} Storage_NextInputs */
 /** @typedef {{}} Storage_Next_NoneInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Storage_Next_OnInputs */
+/** @typedef {{}} Storage_Next_PausedInputs */
 /** @typedef {{}} Storage_Next_SoonInputs */
 /** @typedef {{}} Storage_Off_DoneInputs */
 /** @typedef {{}} Storage_On_CancelInputs */
@@ -46,11 +48,13 @@
 /** @typedef {{}} Storage_On_StaysInputs */
 /** @typedef {{}} Storage_On_TitleInputs */
 /** @typedef {{}} Storage_On_WaitInputs */
+/** @typedef {{}} Storage_On_Wait_PausedInputs */
 /** @typedef {{}} Storage_PasswordInputs */
 /** @typedef {{}} Storage_Restored_BodyInputs */
 /** @typedef {{}} Storage_Restored_ConfirmInputs */
 /** @typedef {{}} Storage_Restored_DoneInputs */
 /** @typedef {{}} Storage_Restored_TitleInputs */
+/** @typedef {{}} Storage_Saved_PausedInputs */
 /** @typedef {{}} Storage_StoredInputs */
 /** @typedef {{}} Storage_TitleInputs */
 /** @typedef {{}} Storage_UnnamedInputs */
@@ -159,6 +163,10 @@ export const storage_days_save = /** @type {(inputs: Storage_Days_SaveInputs) =>
 	return /** @type {LocalizedString} */ (`Uložit`)
 };
 
+export const storage_days_saved = /** @type {(inputs: Storage_Days_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Počet dní je uložený. Mazání je pořád pozastavené.`)
+};
+
 export const storage_days_wrong = /** @type {(inputs: Storage_Days_WrongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Zadejte celé číslo od 1 do ${i?.max}.`)
 };
@@ -251,6 +259,10 @@ export const storage_next_on = /** @type {(inputs: Storage_Next_OnInputs) => Loc
 	return /** @type {LocalizedString} */ (`nejdřív ${i?.date}`)
 };
 
+export const storage_next_paused = /** @type {(inputs: Storage_Next_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dokud je zveřejňování na tomto serveru pozastavené, nic se nesmaže`)
+};
+
 export const storage_next_soon = /** @type {(inputs: Storage_Next_SoonInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Termín se určí do hodiny`)
 };
@@ -311,6 +323,10 @@ export const storage_on_wait = /** @type {(inputs: Storage_On_WaitInputs) => Loc
 	return /** @type {LocalizedString} */ (`Dny se počítají odteď a prvních 24 hodin se nic nesmaže. Datum předem uvidíte u příspěvku i v knihovně.`)
 };
 
+export const storage_on_wait_paused = /** @type {(inputs: Storage_On_Wait_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zveřejňování je na tomto serveru pozastavené, proto se dny začnou počítat, až bude pokračovat. Datum předem uvidíte u příspěvku i v knihovně.`)
+};
+
 export const storage_password = /** @type {(inputs: Storage_PasswordInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ke smazání souborů videí je potřeba zadat heslo.`)
 };
@@ -329,6 +345,10 @@ export const storage_restored_done = /** @type {(inputs: Storage_Restored_DoneIn
 
 export const storage_restored_title = /** @type {(inputs: Storage_Restored_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Mazání je po obnovení ze zálohy pozastavené`)
+};
+
+export const storage_saved_paused = /** @type {(inputs: Storage_Saved_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uloženo. Dokud je zveřejňování na tomto serveru pozastavené, nic se nesmaže.`)
 };
 
 export const storage_stored = /** @type {(inputs: Storage_StoredInputs) => LocalizedString} */ () => {
