@@ -37,8 +37,12 @@ export interface BestTimesRequest {
   readonly now: Temporal.Instant;
 }
 
-function settledPosts(trx: TenantDb, request: BestTimesRequest) {
-  const { workspaceId, accountId, scope, now } = request;
+interface Zoned extends BestTimesRequest {
+  readonly timezone: string;
+}
+
+function settledPosts(trx: TenantDb, request: Zoned) {
+  const { workspaceId, accountId, scope, now, timezone } = request;
   const ago = (hours: number) => toDate(now.subtract({ hours }));
   const query = trx
     .selectFrom('post_destinations as d')
@@ -56,13 +60,14 @@ function settledPosts(trx: TenantDb, request: BestTimesRequest) {
     .where('d.published_at', '>=', ago(24 * DAYS_BACK + SETTLED_HOURS))
     .where('d.published_at', '<=', ago(SETTLED_HOURS))
     .where('p.deleted_at', 'is', null)
-    // A steady draw over the whole time: the newest posts of a busy channel would not reach back three months, and every second one could be the same hours every day.
-    .orderBy(sql`md5(d.id::text)`)
+    // Whole days drawn from all the time: the newest posts of a busy channel would not reach back three months, and single posts would lose how many went out that day.
+    .orderBy(sql`md5((d.published_at AT TIME ZONE ${timezone})::date::text)`)
+    .orderBy('d.published_at')
     .limit(MOST_POSTS);
   return scope === null ? query : query.where(visibleIn(scope));
 }
 
-async function measuredPosts(trx: TenantDb, request: BestTimesRequest): Promise<MeasuredPost[]> {
+async function measuredPosts(trx: TenantDb, request: Zoned): Promise<MeasuredPost[]> {
   const rows = await trx
     .with('dest', () => settledPosts(trx, request))
     .with('settled', (qb) =>
@@ -116,7 +121,7 @@ export async function readBestTimes(
     .select('timezone')
     .where('id', '=', request.workspaceId)
     .executeTakeFirstOrThrow();
-  const posts = await measuredPosts(trx, request);
+  const posts = await measuredPosts(trx, { ...request, timezone });
   const { times, ...rest } = rankTimes(posts, { timezone, now: request.now });
   return {
     timezone,

@@ -107,7 +107,7 @@ function setProvider(id: string, provider: string) {
   );
 }
 
-// Copies one published post to every hour from 8 to 22 of the last four months, 18:00 with three times the views.
+// Copies one published post to every hour from 8 to 22 of the weekdays of six months, 18:00 with three times the views.
 async function postAllDay(seed: Published) {
   await owner.withActor(SYSTEM, async (trx) => {
     await sql`set local session_replication_role = replica`.execute(trx);
@@ -116,7 +116,8 @@ async function postAllDay(seed: Published) {
         SELECT gen_random_uuid() AS post, gen_random_uuid() AS dest, hour,
                (current_date - back + make_interval(hours => hour)) AT TIME ZONE ${TZ} AS at,
                CASE hour WHEN 18 THEN 300 ELSE 100 END + (back * 7 + hour) % 11 AS views
-          FROM generate_series(10, 130) back, generate_series(8, 22) hour
+          FROM generate_series(10, 180) back, generate_series(8, 22) hour
+         WHERE extract(isodow FROM current_date - back) < 6
       ), seed AS (
         SELECT d AS dest, p AS post, r AS pull
           FROM post_destinations d
@@ -247,14 +248,14 @@ describe('best times to post', () => {
     expect(await bestTimes(own)).toMatchObject({ measure: 'engagements', posts: 40, times: [] });
   });
 
-  it('reaches back three months for a channel with 15 posts a day', async () => {
+  it('draws whole days from three months and more for a channel with 15 posts a day', async () => {
     const busy = await insertAccount('busy');
     await postAllDay(await publishOne('busy', busy));
     await setProvider(busy, REPORTS);
     const best = await bestTimes(busy);
     expect(best?.posts).toBe(1000);
-    expect(best?.times).toContainEqual(expect.objectContaining({ days: 'weekdays', hour: 18 }));
-    expect(best?.times.every(({ hour }) => hour === 18)).toBe(true);
+    expect(best?.times).toMatchObject([{ days: 'weekdays', hour: 18 }]);
+    expect([66, 67]).toContain(best?.times[0]?.posts);
   });
 
   it('is null for YouTube, whose rules forbid new numbers made from its own', async () => {
