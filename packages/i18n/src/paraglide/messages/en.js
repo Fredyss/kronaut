@@ -339,9 +339,6 @@
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
-/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
-/** @typedef {{}} Post_Short_Link_PendingInputs */
-/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -1905,26 +1902,6 @@ export const post_preview_title = /** @type {(inputs: Post_Preview_TitleInputs) 
 
 export const post_scheduled_at = /** @type {(inputs: Post_Scheduled_AtInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Due ${i?.when}`)
-};
-
-export const post_short_link_failed = /** @type {(inputs: Post_Short_Link_FailedInputs) => LocalizedString} */ (i) => {
-	if (i?.kind === "unauthorized") return /** @type {LocalizedString} */ (`Not shortened: the shortener refused the API key.`);
-	if (i?.kind === "refused") return /** @type {LocalizedString} */ (`Not shortened: the shortener refused this link.`);
-	if (i?.kind === "rate_limited") return /** @type {LocalizedString} */ (`Not shortened: the shortener got too many requests.`);
-	if (i?.kind === "unavailable") return /** @type {LocalizedString} */ (`Not shortened: the shortener couldn't be reached.`);
-	if (i?.kind === "timed_out") return /** @type {LocalizedString} */ (`Not shortened: the shortener took too long to answer.`);
-	if (i?.kind === "url_blocked") return /** @type {LocalizedString} */ (`Not shortened: the shortener's address isn't allowed.`);
-	if (i?.kind === "conflict") return /** @type {LocalizedString} */ (`Not shortened: the shortener already has a different link under this ID.`);
-	if (i?.kind === "invalid_response") return /** @type {LocalizedString} */ (`Not shortened: the shortener's answer couldn't be read.`);
-	return /** @type {LocalizedString} */ (`Not shortened.`)
-};
-
-export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_PendingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Will be shortened when published`)
-};
-
-export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Short links`)
 };
 
 export const post_summary_canceled = /** @type {(inputs: Post_Summary_CanceledInputs) => LocalizedString} */ () => {

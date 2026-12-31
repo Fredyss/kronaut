@@ -37,8 +37,8 @@ describe('LinkList', () => {
     expect(screen.getByText('https://example.com/a')).toBeDefined();
     const short = screen.getByRole('link', { name: 'https://dub.sh/a' });
     expect(short.getAttribute('href')).toBe('https://dub.sh/a');
-    expect(screen.getByText(m.post_short_link_pending())).toBeDefined();
-    expect(screen.getByText(m.post_short_link_failed({ kind: 'timed_out' }))).toBeDefined();
+    expect(screen.getByText(postText.post_short_link_pending())).toBeDefined();
+    expect(screen.getByText(postText.post_short_link_failed({ kind: 'timed_out' }))).toBeDefined();
   });
 
   it('shows nothing for a destination that is not shortened', () => {
@@ -47,7 +47,7 @@ describe('LinkList', () => {
     );
     expect(container.childElementCount).toBe(0);
     render(<LinkList destination={undefined} format={iso} />);
-    expect(screen.queryByText(m.post_short_links_title())).toBeNull();
+    expect(screen.queryByText(postText.post_short_links_title())).toBeNull();
   });
 
   it('shows the total with when it was read, for its own channel only', () => {

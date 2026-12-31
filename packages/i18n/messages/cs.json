@@ -625,25 +625,6 @@
   "issue_business_account_required": "Pinterest dovoluje Kronautu zveřejňovat jen za firemní účty. Přepněte tento účet na Pinterestu na firemní a pak ho znovu připojte.",
   "issue_board_gone": "Tato nástěnka na Pinterestu už neexistuje nebo na ni Kronaut nemůže zveřejňovat. Znovu připojte kanál, aby se obnovil seznam nástěnek, a vyberte jinou nástěnku.",
   "issue_credits_depleted": "Vaší aplikaci X došly kredity API, takže Kronaut nemůže zveřejňovat na žádný kanál X. Dokupte kredity v konzoli pro vývojáře X a pak příspěvek odešlete znovu.",
-  "post_short_links_title": "Zkrácené odkazy",
-  "post_short_link_pending": "Zkrátí se při zveřejnění",
-  "post_short_link_failed": [
-    {
-      "declarations": ["input kind"],
-      "selectors": ["kind"],
-      "match": {
-        "kind=unauthorized": "Odkaz se nezkrátil: zkracovač odmítl klíč API.",
-        "kind=refused": "Odkaz se nezkrátil: zkracovač ho odmítl.",
-        "kind=rate_limited": "Odkaz se nezkrátil: zkracovač dostal příliš mnoho požadavků.",
-        "kind=unavailable": "Odkaz se nezkrátil: zkracovač nebyl dostupný.",
-        "kind=timed_out": "Odkaz se nezkrátil: zkracovač neodpověděl včas.",
-        "kind=url_blocked": "Odkaz se nezkrátil: adresa zkracovače není povolená.",
-        "kind=conflict": "Odkaz se nezkrátil: zkracovač už má pod tímto označením jiný odkaz.",
-        "kind=invalid_response": "Odkaz se nezkrátil: odpovědi zkracovače se nedalo porozumět.",
-        "kind=*": "Odkaz se nezkrátil."
-      }
-    }
-  ],
   "brand_filter": "Filtrovat podle značky",
   "brand_filter_all": "Všechny značky",
   "brand_filter_gone": "Vybraná značka",

@@ -339,9 +339,6 @@
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
-/** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
-/** @typedef {{}} Post_Short_Link_PendingInputs */
-/** @typedef {{}} Post_Short_Links_TitleInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -1931,26 +1928,6 @@ export const post_preview_title = /** @type {(inputs: Post_Preview_TitleInputs) 
 
 export const post_scheduled_at = /** @type {(inputs: Post_Scheduled_AtInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Termín: ${i?.when}`)
-};
-
-export const post_short_link_failed = /** @type {(inputs: Post_Short_Link_FailedInputs) => LocalizedString} */ (i) => {
-	if (i?.kind === "unauthorized") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač odmietol kľúč API.`);
-	if (i?.kind === "refused") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač ho odmietol.`);
-	if (i?.kind === "rate_limited") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač dostal priveľa požiadaviek.`);
-	if (i?.kind === "unavailable") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač nebol dostupný.`);
-	if (i?.kind === "timed_out") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač neodpovedal včas.`);
-	if (i?.kind === "url_blocked") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: adresa skracovača nie je povolená.`);
-	if (i?.kind === "conflict") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: skracovač už má pod týmto označením iný odkaz.`);
-	if (i?.kind === "invalid_response") return /** @type {LocalizedString} */ (`Odkaz sa neskrátil: odpovedi skracovača sa nedalo porozumieť.`);
-	return /** @type {LocalizedString} */ (`Odkaz sa neskrátil.`)
-};
-
-export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_PendingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Skráti sa pri uverejnení`)
-};
-
-export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Skrátené odkazy`)
 };
 
 export const post_summary_canceled = /** @type {(inputs: Post_Summary_CanceledInputs) => LocalizedString} */ () => {
