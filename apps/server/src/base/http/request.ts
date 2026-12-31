@@ -67,6 +67,8 @@ export interface RequestContext {
   // The address Cloudflare Access vouched for on this request. It never replaces a session.
   readonly accessEmail: string | null;
   tenant<T>(fn: (db: TenantDb) => Promise<T>, use?: TenantUse): Promise<T>;
+  // For what a rollback can't take back, such as a stored file. Only in an idempotent route, whose one transaction it follows.
+  onRollback(undo: () => Promise<unknown>): void;
   readonly authorize: <A extends Action>(
     action: A,
     resource: ResourceFor<A>,

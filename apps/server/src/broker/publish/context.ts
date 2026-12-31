@@ -56,6 +56,16 @@ function mediaFor(
     return found;
   }
 
+  // A network may quietly take a frame of its own for a cover it can't fetch, so the file is read here first.
+  async function checkCover(key: string, cover: CoverRef): Promise<void> {
+    const free = room === null ? await files.room.take(cover.bytes, signal) : null;
+    try {
+      await readChecked(files.store, key, cover).catch(checked);
+    } finally {
+      free?.();
+    }
+  }
+
   function checked(err: unknown): never {
     if (err instanceof MediaChanged) changed = true;
     throw err;
@@ -67,8 +77,10 @@ function mediaFor(
     release: () => void room?.then((free) => free()).catch(() => undefined),
     access: {
       async signedUrl(mediaId: string): Promise<string> {
-        const { id } = named(mediaId);
+        const ref = named(mediaId);
+        const { id } = ref;
         const key = await storageKey(deps, workspaceId, id);
+        if (!media.some((one) => one.id === id)) await checkCover(key, ref);
         const link = links.find((one) => one.id.toLowerCase() === id.toLowerCase());
         // The app couldn't sign one, which says nothing about the file, so the next try may have it.
         if (link === undefined) throw new Error('media has no signed link');

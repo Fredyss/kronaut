@@ -194,7 +194,11 @@ export function apiRoutes({
     ...libraryRoutes({ signer }),
     ...uploadRoutes({ staging }),
     ...importRoutes(),
-    ...postRoutes({ providers, previews: assetPreviews(signer), stills: createStills({ store }) }),
+    ...postRoutes({
+      providers,
+      previews: assetPreviews(signer),
+      stills: createStills({ db: http.db, store }),
+    }),
     ...postImportRoutes({ providers }),
     ...destinationRoutes({ providers }),
     ...approvalRoutes({ providers }),

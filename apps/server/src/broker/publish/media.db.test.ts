@@ -121,7 +121,7 @@ describe('a link to a file of a post', () => {
     expect(seen).toEqual([`${TEST_MEDIA_ORIGIN}/m/${storage_key}?s=1`]);
   });
 
-  it('is handed to the network for the cover of a video too', async () => {
+  async function postWithCover() {
     const video = await fixture.storeImage(PICTURE);
     const picture = await fixture.storeImage(OTHER);
     const { assetId, sha256, mime, bytes, aiGenerated } = picture;
@@ -134,15 +134,60 @@ describe('a link to a file of a post', () => {
         .where('id', '=', assetId)
         .executeTakeFirstOrThrow(),
     );
+    return { assetId, sha256, seeded, url: `${TEST_MEDIA_ORIGIN}/m/${key}?s=1` };
+  }
+
+  it('is handed to the network for the cover of a video too', async () => {
+    const { assetId, sha256, seeded, url } = await postWithCover();
     const seen: string[] = [];
     const broker = brokerUsing(async (ctx) => {
       seen.push(await ctx.media.signedUrl(assetId));
       expect(await ctx.media.read(assetId)).toEqual(OTHER);
     }, {});
-    const url = `${TEST_MEDIA_ORIGIN}/m/${key}?s=1`;
     expect(await run(seeded, { broker, media: [{ id: assetId, url }] })).toEqual(SETTLED);
     expect(seen).toEqual([url]);
     expect((await record(seeded))?.media).toMatchObject([{ cover: { id: assetId, sha256 } }]);
+  });
+
+  it.each([
+    ['is gone', async () => null, { kind: 'failed', error: { kind: 'transient' } }],
+    ['has other bytes', storeOf(PICTURE).open, invalid],
+  ])('is never handed over for a cover whose file %s', async (_, open, answer) => {
+    const { assetId, seeded, url } = await postWithCover();
+    const seen: string[] = [];
+    const broker = brokerUsing(async (ctx) => seen.push(await ctx.media.signedUrl(assetId)), {
+      store: { open } as unknown as MediaStore,
+    });
+    const media = [{ id: assetId, url }];
+    expect(await run(seeded, { broker, media })).toMatchObject(answer);
+    expect(seen).toEqual([]);
+    expect(await record(seeded)).toMatchObject({ state: 'ready', send_id: null });
+  });
+
+  it('needs no second room for a cover in a run that has its room already', async () => {
+    const { assetId, seeded, url } = await postWithCover();
+    const broker = brokerUsing(
+      async (ctx) => {
+        await ctx.media.read(assetId);
+        await ctx.media.signedUrl(assetId);
+      },
+      { room: createMediaRoom(SIZE) },
+    );
+    expect(await run(seeded, { broker, media: [{ id: assetId, url }] })).toEqual(SETTLED);
+  });
+
+  it('leaves the room it took to check a cover', async () => {
+    const { assetId, seeded, url } = await postWithCover();
+    const room = createMediaRoom(SIZE);
+    const broker = brokerUsing(
+      async (ctx) => {
+        await ctx.media.signedUrl(assetId);
+        const free = await room.take(SIZE, AbortSignal.timeout(1000));
+        free();
+      },
+      { room },
+    );
+    expect(await run(seeded, { broker, media: [{ id: assetId, url }] })).toEqual(SETTLED);
   });
 
   it('is never handed over when the app sent one to somewhere else', async () => {
