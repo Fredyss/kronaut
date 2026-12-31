@@ -1,6 +1,7 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{ count: NonNullable<unknown>, shown: NonNullable<unknown>, size: NonNullable<unknown> }} Storage_AmountInputs */
 /** @typedef {{}} Storage_Amount_NoneInputs */
+/** @typedef {{}} Storage_ChangedInputs */
 /** @typedef {{}} Storage_ClearableInputs */
 /** @typedef {{}} Storage_Clearable_HintInputs */
 /** @typedef {{}} Storage_Clearing_HintInputs */
@@ -118,6 +119,10 @@ export const storage_amount = /** @type {(inputs: Storage_AmountInputs) => Local
 
 export const storage_amount_none = /** @type {(inputs: Storage_Amount_NoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Žádná`)
+};
+
+export const storage_changed = /** @type {(inputs: Storage_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Toto nastavení se mezitím změnilo, proto se nic neuložilo. Zkontrolujte ho a zkuste to znovu.`)
 };
 
 export const storage_clearable = /** @type {(inputs: Storage_ClearableInputs) => LocalizedString} */ () => {

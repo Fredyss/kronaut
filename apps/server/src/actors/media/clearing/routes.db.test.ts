@@ -263,6 +263,29 @@ describe('changing after how many days', () => {
     expect(await trail()).toEqual([updated(30), updated(7), updated(null)]);
   });
 
+  it('refuses a change that was decided on other days than the ones now, and changes nothing', async () => {
+    const decided = (expectedDays: number | null, clearAfterDays: number | null) =>
+      call('PATCH', PATH, ownerAuth, { clearAfterDays, expectedDays });
+    await expectError(await decided(30, 14), 409, 'version_conflict');
+    expect(await settingsRow()).toBeUndefined();
+    expect((await settingsIn(await decided(null, 60))).clearAfterDays).toBe(60);
+    const before = await settingsRow();
+    await expectError(await decided(null, 30), 409, 'version_conflict');
+    await expectError(await decided(7, 14), 409, 'version_conflict');
+    await expectError(await decided(7, null), 409, 'version_conflict');
+    expect(await settingsRow()).toEqual(before);
+    expect(await trail()).toHaveLength(1);
+    expect((await settingsIn(await decided(7, 60))).clearAfterDays).toBe(60);
+    expect(await settingsRow()).toEqual(before);
+    expect((await settingsIn(await decided(60, 14))).clearAfterDays).toBe(14);
+    expect((await settingsIn(await change(null))).clearAfterDays).toBeNull();
+  });
+
+  it.each([0, DAYS_MAX + 1, '30'])('refuses %s as the days somebody saw', async (expectedDays) => {
+    const body = { clearAfterDays: 30, expectedDays };
+    await expectError(await call('PATCH', PATH, ownerAuth, body), 400, 'invalid_request');
+  });
+
   it('answers a repeated request once', async () => {
     const key = randomUUID();
     const send = () => callWithKey('PATCH', PATH, ownerAuth, { body: { clearAfterDays: 14 }, key });

@@ -149,6 +149,7 @@
       }
     }
   ],
+  "storage_changed": "This setting was changed in the meantime, so nothing was saved. Check it and try again.",
   "storage_off_done": "Video files aren't deleted any more",
   "storage_password": "Deleting video files needs your password.",
   "storage_restored_title": "Deleting is paused after a restore",

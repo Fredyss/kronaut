@@ -1,3 +1,4 @@
+import type { MediaClearingUpdateData } from '@kronaut/sdk';
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -43,6 +44,21 @@ interface Server {
   readonly bodies: unknown[];
 }
 
+type Change = MediaClearingUpdateData['body'];
+
+// Without a change it is the confirmation after a restore.
+function changed(server: Server, change?: Change): Response {
+  const now = server.clearing.clearAfterDays;
+  const { clearAfterDays, expectedDays = now } = change ?? { clearAfterDays: now };
+  const turnsOff = change?.clearAfterDays === null;
+  if (!server.confirmed && !turnsOff) return refusal(403, 'forbidden', 'reauth_required');
+  if (expectedDays !== now && clearAfterDays !== now) return refusal(409, 'version_conflict');
+  const needsConfirmation = server.clearing.needsConfirmation && change !== undefined && !turnsOff;
+  server.clearing = { ...server.clearing, clearAfterDays, needsConfirmation };
+  const { publishingPaused } = server.clearing;
+  return Response.json({ clearAfterDays, needsConfirmation, publishingPaused });
+}
+
 function answer(server: Server, call: string, body: unknown): Response {
   if (call === `GET ${WS}/media-clearing`) {
     return server.unread ? refusal(403, 'forbidden') : Response.json(server.clearing);
@@ -54,13 +70,7 @@ function answer(server: Server, call: string, body: unknown): Response {
   }
   if (call !== CHANGE && call !== CONFIRM) return refusal(404, 'not_found');
   if (server.refuse !== null) return server.refuse();
-  const next = call === CHANGE ? (body as Pick<Clearing, 'clearAfterDays'>) : {};
-  const turnsOff = 'clearAfterDays' in next && next.clearAfterDays === null;
-  if (!server.confirmed && !turnsOff) return refusal(403, 'forbidden', 'reauth_required');
-  const needsConfirmation = server.clearing.needsConfirmation && call === CHANGE && !turnsOff;
-  server.clearing = { ...server.clearing, ...next, needsConfirmation };
-  const { clearAfterDays, publishingPaused } = server.clearing;
-  return Response.json({ clearAfterDays, needsConfirmation, publishingPaused });
+  return changed(server, call === CHANGE ? (body as Change) : undefined);
 }
 
 export function show(clearing: Clearing, role = 'owner', locale = 'en') {
@@ -139,6 +149,11 @@ export async function press(name: string): Promise<void> {
   const button = await screen.findByRole('button', { name });
   button.focus();
   fireEvent.click(button);
+}
+
+// A browser clicks a button for each Enter that nobody has prevented, also for the ones of a key held down.
+export function pressEnter(button: HTMLElement, { repeat = false } = {}): void {
+  if (fireEvent.keyDown(button, { key: 'Enter', repeat })) fireEvent.click(button);
 }
 
 export async function givePassword(): Promise<void> {

@@ -61,7 +61,7 @@ it('takes a second press for the first one until a second after the button has t
   expect(acted).toEqual(['keep', 'unkeep']);
 });
 
-it('waits for a key held down, also while the answer is on the way', () => {
+it('waits for the last of many quick presses, also while the answer is on the way', () => {
   const { acted, press, rerender } = mount();
   press();
   rerender({ does: 'keep', pending: true });

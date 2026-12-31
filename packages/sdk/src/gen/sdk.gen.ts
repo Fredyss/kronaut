@@ -1731,7 +1731,7 @@ export const mediaClearingGet = <ThrowOnError extends boolean = true>(options: O
 /**
  * Change whether published videos are deleted
  *
- * From 1 to 365 days after everything that uses a video is published, its file is deleted for good; the thumbnail, the posts and their links stay. null turns this off. Turning it on starts every wait from the beginning, and after any change nothing is deleted for 24 hours. Needs a password confirmed within the last 10 minutes (403 reauth_required), unless the request only turns it off. Owners and admins only.
+ * From 1 to 365 days after everything that uses a video is published, its file is deleted for good; the thumbnail, the posts and their links stay. null turns this off. Turning it on starts every wait from the beginning, and after any change nothing is deleted for 24 hours. expectedDays is the clearAfterDays that the caller read: when it is a different one by now, and not already the wanted one, nothing changes and the answer is 409 version_conflict. Needs a password confirmed within the last 10 minutes (403 reauth_required), unless the request only turns it off. Owners and admins only.
  */
 export const mediaClearingUpdate = <ThrowOnError extends boolean = true>(options: Options<MediaClearingUpdateData, ThrowOnError>): RequestResult<MediaClearingUpdateResponses, MediaClearingUpdateErrors, ThrowOnError> => (options.client ?? client).patch<MediaClearingUpdateResponses, MediaClearingUpdateErrors, ThrowOnError>({
     security: [{

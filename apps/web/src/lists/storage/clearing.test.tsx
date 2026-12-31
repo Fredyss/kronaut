@@ -7,11 +7,12 @@ const MEDIA = ['media', 'ws_1'];
 const POSTS = ['posts', 'ws_1'];
 const success = () => Response.json({ clearAfterDays: 30 });
 const change = () => useChangeDays('ws_1').mutateAsync;
-const confirm = () => useConfirmClearing('ws_1', () => undefined).mutateAsync;
+const OFF = { clearAfterDays: null };
+const confirm = () => useConfirmClearing('ws_1').mutateAsync;
 
-writeContract(change, { kind: 'set', input: 30, success });
-refreshContract(change, null, MEDIA);
-refreshContract(change, null, POSTS);
+writeContract(change, { kind: 'set', input: { clearAfterDays: 30, expectedDays: null }, success });
+refreshContract(change, OFF, MEDIA);
+refreshContract(change, OFF, POSTS);
 
 writeContract(confirm, { kind: 'set', input: undefined, success });
 refreshContract(confirm, undefined, MEDIA);

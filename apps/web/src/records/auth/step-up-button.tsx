@@ -1,5 +1,6 @@
 import { Button } from '@kronaut/ui';
 import type { Failure } from '../../base/api/write-failure.ts';
+import { ignoreHeldEnter } from '../../base/ui/one-press.ts';
 import { PasswordDialog } from './password-dialog.tsx';
 import { useReauthenticate } from './reauthenticate.ts';
 
@@ -26,9 +27,13 @@ export function StepUpButton({ label, named, body, write }: StepUpButtonProps) {
       <Button
         type="button"
         size="sm"
-        disabled={write.isPending}
+        aria-disabled={write.isPending}
         aria-label={named}
-        onClick={() => write.mutate()}
+        className="aria-disabled:opacity-50"
+        onKeyDown={ignoreHeldEnter}
+        onClick={() => {
+          if (!write.isPending) write.mutate();
+        }}
       >
         {label}
       </Button>

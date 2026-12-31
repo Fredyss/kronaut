@@ -15,6 +15,7 @@ import {
   ON,
   PASSWORD,
   press,
+  pressEnter,
   show,
   typeDays,
 } from './testing.tsx';
@@ -92,6 +93,19 @@ describe('a second press', () => {
     expect(control().getAttribute('aria-disabled')).toBe('false');
     await afterTheSamePress();
     fireEvent.click(control());
+    expect(await dialog()).toBeDefined();
+  });
+
+  it('doesn’t ask again while Enter is held down on "Not now", however late the key repeats', async () => {
+    show(OFF);
+    await flip();
+    await dialog();
+    await press('Not now');
+    await waitFor(() => expect(document.activeElement).toBe(control()));
+    await afterTheSamePress();
+    pressEnter(control(), { repeat: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    pressEnter(control());
     expect(await dialog()).toBeDefined();
   });
 });

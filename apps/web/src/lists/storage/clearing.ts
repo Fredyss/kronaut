@@ -1,6 +1,7 @@
 import {
   type Client,
   type MediaClearingGetResponse,
+  type MediaClearingUpdateData,
   type MediaClearingUpdateResponse,
   mediaClearingConfirm,
   mediaClearingGet,
@@ -8,7 +9,9 @@ import {
 } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { queryOptions, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
+import { stepOf } from '../../base/api/write-failure.ts';
 import { m as workspaceText } from '../../i18n/workspace.ts';
 import { mediaRecords } from '../../records/media/refresh-media.ts';
 
@@ -45,6 +48,12 @@ function useShowAnswer(workspaceId: string) {
     );
 }
 
+function goesOnText({ clearAfterDays, publishingPaused }: MediaClearingUpdateResponse): string {
+  if (clearAfterDays === null) return workspaceText.storage_off_done();
+  if (publishingPaused) return workspaceText.storage_saved_paused();
+  return workspaceText.storage_restored_done();
+}
+
 function changedText(answer: MediaClearingUpdateResponse): string {
   const { clearAfterDays, needsConfirmation, publishingPaused } = answer;
   if (clearAfterDays === null) return workspaceText.storage_off_done();
@@ -59,10 +68,7 @@ export function useChangeDays(workspaceId: string) {
     {
       kind: 'set',
       failsOffline: true,
-      request: (clearAfterDays: number | null) => ({
-        path: { workspaceId },
-        body: { clearAfterDays },
-      }),
+      request: (body: MediaClearingUpdateData['body']) => ({ path: { workspaceId }, body }),
       route: (client, keyed) => mediaClearingUpdate({ client, ...keyed }),
     },
     {
@@ -76,7 +82,37 @@ export function useChangeDays(workspaceId: string) {
   );
 }
 
-export function useConfirmClearing(workspaceId: string, onDone: () => void) {
+const SAYS = { codes: { version_conflict: workspaceText.storage_changed } };
+
+// The change of the days, from the ones that the page shows. When they are different by now, nobody has seen what the
+// change would do: the server refuses it, and a password isn't asked for it any longer. Turning off is always right.
+export function useDaysChange(workspaceId: string, shown: number | null) {
+  const change = useChangeDays(workspaceId);
+  const [overtaken, setOvertaken] = useState<'same' | 'other' | null>(null);
+  const { problem, asksPassword } = stepOf(change.error, SAYS);
+  if (asksPassword && overtaken === null && change.variables?.expectedDays !== shown) {
+    setOvertaken(change.variables?.clearAfterDays === shown ? 'same' : 'other');
+  }
+  const send = (body: MediaClearingUpdateData['body']) => {
+    setOvertaken(null);
+    change.mutate(body);
+  };
+  return {
+    pending: change.isPending,
+    failed: change.isError,
+    problem: overtaken === 'other' ? workspaceText.storage_changed() : problem,
+    asksPassword: asksPassword && overtaken === null,
+    save: (days: number) => send({ clearAfterDays: days, expectedDays: shown }),
+    turnOff: () => send({ clearAfterDays: null }),
+    retry: change.retry,
+    reset() {
+      setOvertaken(null);
+      change.reset();
+    },
+  };
+}
+
+export function useConfirmClearing(workspaceId: string) {
   const show = useShowAnswer(workspaceId);
   return useKeyedWrite(
     {
@@ -89,12 +125,7 @@ export function useConfirmClearing(workspaceId: string, onDone: () => void) {
       refresh: () => mediaRecords(workspaceId),
       done: (answer) => {
         show(answer);
-        toast(
-          answer.publishingPaused
-            ? workspaceText.storage_saved_paused()
-            : workspaceText.storage_restored_done(),
-        );
-        onDone();
+        toast(goesOnText(answer));
       },
       report: 'inline',
     },

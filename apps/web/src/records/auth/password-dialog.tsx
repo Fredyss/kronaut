@@ -133,7 +133,13 @@ export function PasswordDialog({ body, error, onConfirm, onClose, ...rest }: Pas
   const bodyId = useId();
   // Read while rendering: by the time an effect runs here, the part below has taken the focus.
   const [opener] = useState(() => document.activeElement);
-  useEffect(() => () => (opener instanceof HTMLElement ? opener.focus() : undefined), [opener]);
+  const [around] = useState(() => opener?.closest<HTMLElement>('[tabindex="-1"]'));
+  useEffect(() => {
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      else if (document.activeElement === document.body) around?.focus({ preventScroll: true });
+    };
+  }, [opener, around]);
   const words = wordsOf(way, ways, body);
   const part = {
     ...rest,

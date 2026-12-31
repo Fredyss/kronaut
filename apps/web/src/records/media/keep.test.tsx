@@ -159,6 +159,13 @@ describe('a video that is going to be deleted', () => {
   });
 });
 
+it('ignores Enter that is held down, and takes every single press of it', () => {
+  show(WAITING);
+  const enter = (repeat: boolean) => fireEvent.keyDown(button('Keep'), { key: 'Enter', repeat });
+  expect(enter(true)).toBe(false);
+  expect(enter(false)).toBe(true);
+});
+
 describe('a kept video', () => {
   it('says so, and is given back with one click', async () => {
     const { calls, refreshed } = show(KEPT);

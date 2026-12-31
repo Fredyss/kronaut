@@ -4773,6 +4773,7 @@ export type MediaClearingGetResponse = MediaClearingGetResponses[keyof MediaClea
 export type MediaClearingUpdateData = {
     body: {
         clearAfterDays: number | null;
+        expectedDays?: number | null;
     };
     headers: {
         'Idempotency-Key': string;
