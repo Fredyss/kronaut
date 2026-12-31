@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type Call,
@@ -110,6 +110,20 @@ function server({ opened, stored = STORED, uploaded = IMAGE, refused = 0 }: Serv
     }
     return call.path === POST_PATH ? Response.json(opened) : undefined;
   };
+}
+
+// Only the first read of the file is answered at once. The later ones, after a refusal, wait for the test.
+function slowServer(options: Server) {
+  const serve = server(options);
+  const answers: (() => void)[] = [];
+  const override = (call: Call, count: number) => {
+    const response = serve(call, count);
+    if (response === undefined || count === 1 || call.path !== `${MEDIA}/${OLD}`) return response;
+    return new Promise<Response>((resolve) => {
+      answers.push(() => resolve(response));
+    });
+  };
+  return { override, answers };
 }
 
 const IMAGE_NOTE = /^The stored file of this image is damaged or missing\./;
@@ -301,6 +315,54 @@ describe('the notes in the open form after the server refused the post', () => {
     fireEvent.click(tile(1));
     expect(screen.getByLabelText('Alt text for image 1')).toMatchObject({ value: 'Mine' });
     expect(screen.queryByRole('button', { name: 'Add the image again' })).toBeNull();
+  });
+
+  it('leave the details open that somebody writes in, until that person opens others', async () => {
+    const good = { ...IMAGE, id: OLD, previewUrl: THUMB };
+    const files: Record<string, object> = { ...STORED, [OLD]: good };
+    const { override, answers } = slowServer({ opened: IMAGES, stored: files });
+    mount(override, `/compose?post=${POST_ID}`);
+    await screen.findByLabelText('Alt text for image 2', {}, COLD);
+    files[OLD] = { ...good, previewUrl: null, original: 'damaged' };
+    await refuse();
+    const alt = screen.getByLabelText('Alt text for image 2');
+    act(() => alt.focus());
+    await waitFor(() => expect(answers).toHaveLength(1));
+    answers[0]?.();
+    await waitFor(() => expect(tile(1).textContent).toMatch(NOTE));
+    expect(document.activeElement).toBe(alt);
+    fireEvent.change(alt, { target: { value: 'Mine' } });
+    act(() => alt.blur());
+    expect(screen.getByLabelText('Alt text for image 2')).toMatchObject({ value: 'Mine' });
+    fireEvent.click(tile(1));
+    expect(screen.getByText(IMAGE_NOTE)).toBeDefined();
+  });
+
+  it('open the damaged image when somebody wrote in the details of another one before', async () => {
+    const good = { ...IMAGE, id: OLD, previewUrl: THUMB };
+    const files: Record<string, object> = { ...STORED, [OLD]: good };
+    mount(server({ opened: IMAGES, stored: files }), `/compose?post=${POST_ID}`);
+    const alt = await screen.findByLabelText('Alt text for image 2', {}, COLD);
+    act(() => alt.focus());
+    act(() => alt.blur());
+    files[OLD] = { ...good, previewUrl: null, original: 'damaged' };
+    await refuse();
+    expect(await screen.findByText(IMAGE_NOTE)).toBeDefined();
+    expect(tile(1).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('come from the read after the last refusal, not from one that still runs', async () => {
+    const files: Record<string, object> = { ...STORED, [OLD]: { ...IMAGE, id: OLD } };
+    const { override, answers } = slowServer({ opened: IMAGES, stored: files });
+    mount(override, `/compose?post=${POST_ID}`);
+    await screen.findByLabelText('Alt text for image 2', {}, COLD);
+    await refuse();
+    await waitFor(() => expect(answers).toHaveLength(1));
+    files[OLD] = { ...IMAGE, id: OLD, original: 'damaged' };
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    for (const answer of answers) answer();
+    await waitFor(() => expect(tile(1).textContent).toMatch(NOTE));
   });
 
   it.each([

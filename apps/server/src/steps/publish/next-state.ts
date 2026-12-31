@@ -106,7 +106,8 @@ function notRun(reason: RefusedReason, facts: NextFacts): Plan {
   }
 }
 
-// Other bytes stay other bytes. A file that is away may only wait for its disk, so it is tried again first.
+// Other bytes stay other bytes. A file that is away may only wait for its disk, so it is tried again first. Nothing was
+// sent either way, so a consent to the same content still counts once the file is back (ADR-0087).
 function unusableFile(state: 'damaged' | 'away', facts: AttemptFacts): Plan {
   const planned = retry('transient_error', 'retry_not_sent', { ...facts, afterPublic: false });
   const errorCode = MEDIA_DAMAGED;
@@ -114,7 +115,7 @@ function unusableFile(state: 'damaged' | 'away', facts: AttemptFacts): Plan {
   return {
     state: 'failed',
     reason: 'media_damaged',
-    outcome: state === 'away' ? planned.outcome : 'permanent',
+    outcome: planned.outcome,
     errorCode,
     lastError: { code: errorCode, message: null },
   };

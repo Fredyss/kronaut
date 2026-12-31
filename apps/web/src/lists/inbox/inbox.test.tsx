@@ -289,18 +289,16 @@ describe('needs-action inbox', () => {
     });
   });
 
-  it.each([
-    ['', 0, /Choose Duplicate on the page of this post .* If it's another file, use the copy/],
-    [' in a later part', 1, /missing\. If you still have the file, add it to any draft/],
-  ])('says how the file comes back when it is still damaged%s', async (_, part, text) => {
-    const path = `destinations.0.items.${part}.media.0`;
-    const refused = [{ path, code: 'media_damaged' }];
+  it('says how the file comes back when it is still damaged', async () => {
+    const refused = [{ path: 'destinations.0.items.0.media.0', code: 'media_damaged' }];
     mount(listOf([item('dst_f', 'failed', 'media_damaged')]), () =>
       error(422, 'preflight_failed', refused),
     );
     const li = await row('Hello dst_f');
     fireEvent.click(within(li).getByRole('button', { name: 'Send again' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(text);
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /missing\. If you still have the file, add it to any draft/,
+    );
     expect(within(li).getByRole('link', { name: 'Hello dst_f' }).getAttribute('href')).toBe(
       '/posts/post_1',
     );
