@@ -1,16 +1,49 @@
 import {
   type Client,
+  type MediaGetResponse,
+  type MediaListResponse,
   type MediaUsageResponse,
   mediaClearAi,
   mediaDelete,
+  mediaGet,
   mediaUpdate,
   mediaUsage,
 } from '@kronaut/sdk';
-import { queryOptions } from '@tanstack/react-query';
+import { type InfiniteData, type QueryClient, queryOptions } from '@tanstack/react-query';
 import type { WriteKey } from '../../base/api/write-key.ts';
-import { libraryKey } from '../../records/media/library.ts';
+import { type LibraryAsset, libraryKey, libraryLists } from '../../records/media/library.ts';
 
+// How often an asset is used is known only once it was listed or its posts were read.
+export type OpenAsset = Omit<LibraryAsset, 'usageCount'> & { readonly usageCount: number | null };
+export type OwnAsset = Partial<MediaGetResponse>;
+// One of two saves at once can be answered with the old state of what the other one changed, so each brings only its own.
+export type SavedFields = Partial<Pick<MediaGetResponse, 'altText' | 'aiGenerated'>>;
 export type UsagePost = MediaUsageResponse['items'][number];
+
+export function assetQuery(client: Client, workspaceId: string, mediaId: string) {
+  return queryOptions({
+    queryKey: [...libraryKey(workspaceId), 'asset', mediaId],
+    queryFn: async (): Promise<OwnAsset> =>
+      (await mediaGet({ client, path: { workspaceId, mediaId } })).data,
+    gcTime: 0,
+  });
+}
+
+export function putSaved(client: QueryClient, ref: Omit<AssetRef, 'client'>, saved: SavedFields) {
+  const key = libraryKey(ref.workspaceId);
+  client.setQueriesData<OwnAsset>({ queryKey: [...key, 'asset', ref.mediaId] }, (own) => ({
+    ...own,
+    ...saved,
+  }));
+  const withSaved = (page: MediaListResponse) => ({
+    ...page,
+    items: page.items.map((item) => (item.id === ref.mediaId ? { ...item, ...saved } : item)),
+  });
+  client.setQueriesData<InfiniteData<MediaListResponse>>(
+    { queryKey: libraryLists(ref.workspaceId) },
+    (list) => (list === undefined ? undefined : { ...list, pages: list.pages.map(withSaved) }),
+  );
+}
 
 export function usageQuery(client: Client, workspaceId: string, mediaId: string) {
   return queryOptions({

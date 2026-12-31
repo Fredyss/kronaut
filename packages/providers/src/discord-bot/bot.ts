@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto';
 import type { BaseContext, ProviderApp, ProviderHttpResponse, StepEffect } from '@kronaut/core';
 import * as z from 'zod';
 import { isSuccess } from '../_kit/call.ts';
 import { DISCORD_API, discordFailure, snowflake } from '../_kit/discord/api.ts';
 import { send } from '../_kit/http.ts';
+import { sendKey } from '../_kit/items.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 
 const NONCE_LENGTH = 25;
@@ -23,11 +23,8 @@ export function botHeaders(app: ProviderApp): Record<string, string> {
   };
 }
 
-export function messageNonce(destinationId: string): string {
-  return createHash('sha256')
-    .update(destinationId, 'utf8')
-    .digest('base64url')
-    .slice(0, NONCE_LENGTH);
+export function messageNonce(input: Parameters<typeof sendKey>[0]): string {
+  return sendKey(input).slice(0, NONCE_LENGTH);
 }
 
 export function channelMessagesUrl(channelId: string): URL {

@@ -15,6 +15,7 @@ import { withTries } from './tries.ts';
 
 const SETTLED: RunAnswer = { kind: 'settled' };
 const LINKS_MS = 10_000;
+const TOKEN_LEFT_MS = 60_000;
 
 // Shortening may only ever fall back to the long link, so nothing here can fail the run.
 async function ensureLinks(deps: PublishRunDeps, input: RunInput): Promise<void> {
@@ -107,6 +108,13 @@ function endedHere(run: RunContext, signal: AbortSignal): RunAnswer | null {
   return signal.aborted ? { kind: 'refused', reason: 'stopping' } : null;
 }
 
+// A network that refuses a token only at the public step leaves the post in doubt, so one that is known to be over is
+// renewed before anything is sent.
+function tokenIsOver(deps: PublishRunDeps, { call, content }: Begun): boolean {
+  if (!canRefresh(content.entry) || call.accessExpiresAt === null) return false;
+  return call.accessExpiresAt.getTime() <= deps.now().epochMilliseconds + TOKEN_LEFT_MS;
+}
+
 async function send(
   deps: PublishRunDeps,
   begun: Begun,
@@ -132,6 +140,12 @@ async function send(
   return await saveOutcome(deps, begun, run, outcome);
 }
 
+async function beginAgain(deps: PublishRunDeps, input: RunInput, runId: string) {
+  const begun = await begin(deps, input, { runId, linksTried: true });
+  if (begun.kind === 'links_first') throw new Error('short links were tried already');
+  return begun;
+}
+
 async function runPart(
   deps: PublishRunDeps,
   input: RunInput,
@@ -141,12 +155,22 @@ async function runPart(
   let begun: BeginResult = await begin(deps, input, { runId, linksTried: false });
   if (begun.kind === 'links_first') {
     await ensureLinks(deps, input);
-    begun = await begin(deps, input, { runId, linksTried: true });
+    begun = await beginAgain(deps, input, runId);
   }
   if (begun.kind === 'answer') return begun.answer;
-  if (begun.kind === 'links_first') throw new Error('short links were tried already');
   if (signal.aborted) return { kind: 'refused', reason: 'stopping' };
-  return await send(deps, begun, input, signal);
+  const early = tokenIsOver(deps, begun);
+  if (early) {
+    const renewed = await refresh(deps, begun);
+    if (renewed !== 'refreshed') {
+      return { kind: 'failed', error: faultOf({ kind: 'auth_expired' }), refresh: renewed };
+    }
+    begun = await beginAgain(deps, input, runId);
+    if (begun.kind === 'answer') return begun.answer;
+    if (signal.aborted) return { kind: 'refused', reason: 'stopping' };
+  }
+  // A network that refuses the new token too won't take another one.
+  return await send(deps, begun, { ...input, afterRefresh: input.afterRefresh || early }, signal);
 }
 
 export async function runPublish(

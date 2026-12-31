@@ -10,6 +10,6 @@ export async function publishMessage(ctx: PublishContext, input: Input): Promise
     url: channelMessagesUrl(input.credentials.channelId),
     headers: botHeaders(input.app),
     auth: 'bot',
-    fields: { nonce: messageNonce(input.destinationId), enforce_nonce: true },
+    fields: { nonce: messageNonce(input), enforce_nonce: true },
   }));
 }

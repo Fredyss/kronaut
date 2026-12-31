@@ -186,6 +186,19 @@ function windowMsOf(entry: ProviderEntry | undefined, poll: boolean, spec?: Post
   return poll ? (spec?.async?.giveUpAfterMs ?? windowMs) : windowMs;
 }
 
+// When the network said that it is processing the upload. The time to process counts from there, however long the upload
+// took.
+async function acceptedAt({ trx, job, claimedAttemptId }: VerifyScope): Promise<Date | null> {
+  const attempt = await trx
+    .selectFrom('publish_attempts')
+    .select('finished_at')
+    .where('workspace_id', '=', job.workspaceId)
+    .where('id', '=', claimedAttemptId)
+    .where('outcome', '=', 'unconfirmed')
+    .executeTakeFirst();
+  return attempt?.finished_at ?? null;
+}
+
 async function runOf(
   scope: VerifyScope,
   entry: ProviderEntry | undefined,
@@ -194,7 +207,7 @@ async function runOf(
   const { dest, deps, part } = scope;
   const { verifyAttemptId, checks } = await openCheck(scope);
   const postType = entry?.manifest.postTypes.find((spec) => spec.id === dest.publish_type);
-  const sentAt = part?.opened_at ?? null;
+  const sentAt = (poll ? await acceptedAt(scope) : null) ?? part?.opened_at ?? null;
   const windowStart = sentAt === null ? deps.now() : instant(sentAt);
   return {
     ref: scope.ref,

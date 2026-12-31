@@ -8,9 +8,13 @@ export function libraryKey(workspaceId: string) {
   return ['media', workspaceId] as const;
 }
 
+export function libraryLists(workspaceId: string) {
+  return [...libraryKey(workspaceId), 'list'] as const;
+}
+
 export function libraryQuery(client: Client, workspaceId: string, kind: LibraryKind | null) {
   return cursorPagesQuery(
-    [...libraryKey(workspaceId), 'list', kind ?? 'all'],
+    [...libraryLists(workspaceId), kind ?? 'all'],
     async (cursor) =>
       (
         await mediaList({

@@ -82,8 +82,7 @@ async function pictureOf({ trx, stills }: Resolving, video: Covered, atMs: numbe
   if (originalOf(video) === 'cleared') return { code: 'media_cleared' };
   if (video.duration_ms === null || atMs > video.duration_ms) return { code: 'after_the_end' };
   if (stills === undefined) return { code: 'moment_not_supported_here' };
-  const id = await stills.save(trx, { videoId: video.id, atMs });
-  return id === null ? { code: 'moment_unreadable' } : { id };
+  return await stills.save(trx, { videoId: video.id, atMs });
 }
 
 export async function resolveCover(

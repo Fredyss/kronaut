@@ -47,6 +47,7 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   cover_too_large: () => m.issue_cover_too_large(),
   after_the_end: () => m.issue_cover_after_the_end(),
   moment_unreadable: () => m.issue_cover_unreadable(),
+  moment_too_slow: () => m.issue_cover_too_slow(),
   too_many_moments: () => m.issue_cover_too_many_moments(),
   credits_depleted: () => m.issue_credits_depleted(),
 };

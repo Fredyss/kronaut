@@ -1,5 +1,6 @@
 import type { MediaRef, PublishItem } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { sendKey } from '../_kit/items.ts';
 import {
   assertPublicSendOrder,
   egressError,
@@ -9,7 +10,6 @@ import {
   testPublishContext,
 } from '../_kit/testing.ts';
 import { mastodonManifest } from './manifest.ts';
-import { idempotencyKey } from './publish-state.ts';
 import { mastodonRuntime } from './runtime.ts';
 import {
   cat,
@@ -32,7 +32,11 @@ import {
   uploads,
 } from './testing.ts';
 
-const KEY = idempotencyKey('dest-1', 0);
+async function keyOf(sent: ReturnType<typeof input>) {
+  const http = scriptedHttp([posts()]);
+  await mastodonRuntime.publish(testPublishContext(http).ctx, sent);
+  return http.calls[0]?.headers['idempotency-key'];
+}
 
 describe('mastodon publish', () => {
   it('uploads with the alt text as description, waits for processing, then posts with media ids', async () => {
@@ -52,10 +56,8 @@ describe('mastodon publish', () => {
 
     const resumed = scriptedHttp([mediaStatus('201', 200), posts()]);
     const second = testPublishContext(resumed, media);
-    const result = await mastodonRuntime.publish(
-      second.ctx,
-      input([main('Pets', [cat, dog])], { media: uploaded }, 2),
-    );
+    const sent = input([main('Pets', [cat, dog])], { media: uploaded }, 2);
+    const result = await mastodonRuntime.publish(second.ctx, sent);
     resumed.assertDone();
     expect(result).toEqual(PUBLISHED);
     expect(form(resumed.calls[1])).toEqual([
@@ -64,7 +66,7 @@ describe('mastodon publish', () => {
       ['media_ids[]', '201'],
       ['media_ids[]', '202'],
     ]);
-    expect(resumed.calls[1]?.headers['idempotency-key']).toBe(KEY);
+    expect(resumed.calls[1]?.headers['idempotency-key']).toBe(sendKey(sent));
     assertPublicSendOrder(second.events, mastodonManifest);
     expect(second.events).toEqual([
       'step:upload_media',
@@ -118,19 +120,17 @@ describe('mastodon publish', () => {
     expect(result).toEqual({ kind: 'published', remoteId: '113000000000000001' });
   });
 
-  it('sends the same idempotency key on every attempt, derived from destination and position', async () => {
-    const keys: (string | undefined)[] = [];
-    for (const attemptNo of [1, 2, 7]) {
-      const http = scriptedHttp([posts()]);
-      await mastodonRuntime.publish(
-        testPublishContext(http).ctx,
-        input([main('Hi')], {}, attemptNo),
-      );
-      keys.push(http.calls[0]?.headers['idempotency-key']);
-    }
-    expect(new Set(keys)).toEqual(new Set([KEY]));
-    expect(idempotencyKey('dest-2', 0)).not.toBe(KEY);
-    expect(idempotencyKey('dest-1', 1)).not.toBe(KEY);
+  it('keeps the idempotency key over every attempt to send the same post', async () => {
+    const first = await keyOf(input([main('Hi')]));
+    expect(first).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await keyOf(input([main('Hi')], {}, 2))).toBe(first);
+    expect(await keyOf(input([main('Hi')], {}, 7))).toBe(first);
+  });
+
+  it('gives an edited post and another destination a key of their own', async () => {
+    const first = await keyOf(input([main('Hi')]));
+    expect(await keyOf(input([main('Hi again')]))).not.toBe(first);
+    expect(await keyOf({ ...input([main('Hi')]), destinationId: 'dest-2' })).not.toBe(first);
   });
 
   it('starts no send when the app has no server address', async () => {

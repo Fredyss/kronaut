@@ -743,5 +743,6 @@
   "issue_cover_too_large": "Soubor úvodního obrázku je pro tuto síť příliš velký.",
   "issue_cover_after_the_end": "Okamžik pro úvodní obrázek je až za koncem videa. Vyberte jiný.",
   "issue_cover_unreadable": "Tento okamžik se z videa nepodařilo získat. Vyberte jiný, nebo nahrajte obrázek.",
+  "issue_cover_too_slow": "Získání úvodního obrázku z videa trvalo příliš dlouho. Vyberte jiný okamžik, nebo nahrajte obrázek.",
   "issue_cover_too_many_moments": "Najednou jste vybrali příliš mnoho různých okamžiků pro úvodní obrázky."
 }
