@@ -49,6 +49,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{ position: NonNullable<unknown>, first: NonNullable<unknown> }} Compose_Error_Image_TwiceInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -897,6 +898,21 @@ export const compose_error_fix = /** @type {((inputs?: Compose_Error_FixInputs, 
 	if (locale === "sk") return __sk.compose_error_fix(inputs)
 	if (locale === "cs") return __cs.compose_error_fix(inputs)
 	return __en.compose_error_fix(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Image {position} is the same file as image {first}. Remove one of them or add another file." |
+*
+* @param {Compose_Error_Image_TwiceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_error_image_twice = /** @type {((inputs: Compose_Error_Image_TwiceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Error_Image_TwiceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_error_image_twice(inputs)
+	if (locale === "cs") return __cs.compose_error_image_twice(inputs)
+	return __en.compose_error_image_twice(inputs)
 });
 /**
 * | output |

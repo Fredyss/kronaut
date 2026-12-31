@@ -104,9 +104,14 @@ function usePublishing(
   form: {
     readonly start: OpenedPost | undefined;
     readonly picks: { readonly setSources: Dispatch<SetStateAction<Sources>> };
+    readonly readAgain: ContentsState['readAgain'];
   },
 ) {
-  const onRefused = useStalePickReset(workspaceId, form.picks.setSources);
+  const resetPicks = useStalePickReset(workspaceId, form.picks.setSources);
+  const onRefused = (error: SubmitError) => {
+    resetPicks(error);
+    void form.readAgain();
+  };
   return usePublish(workspaceId, onDone, form.start, onRefused);
 }
 
@@ -237,6 +242,7 @@ function useOpenedForm(workspaceId: string, { opened, image }: ComposeStart) {
     plan,
     tags: tagField,
     start,
+    readAgain: content.readAgain,
     edited: start === undefined ? undefined : { post: start.post, changed },
     dirty,
   };

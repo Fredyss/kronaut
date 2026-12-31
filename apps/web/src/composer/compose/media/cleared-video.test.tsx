@@ -172,6 +172,16 @@ describe('a video that was deleted after publishing', () => {
     });
   });
 
+  it('is not called back any more when the server refuses the post and its file is gone', async () => {
+    await open({ id: OLD });
+    pickFiles([mp4()]);
+    await screen.findByText(/^This is the same file, so the video is back/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Publish now' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish now' }));
+    await screen.findByText(DELETED);
+    expect(screen.queryByText(/^This is the same file/)).toBeNull();
+  });
+
   it('gives way to another file in the whole post, and says that it is a new video', async () => {
     const { mutations } = await open({ id: NEW });
     pickFiles([mp4()]);

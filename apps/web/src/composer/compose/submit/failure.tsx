@@ -11,6 +11,7 @@ import {
   isStalePick,
   MarkedImageError,
   PastTimeError,
+  RepeatedImageError,
   type SubmitError,
   type SubmitStep,
   type SubmitTarget,
@@ -25,11 +26,19 @@ function variantIndex(path: string): number | null {
 
 type ChannelName = (target: SubmitTarget | undefined) => string | null;
 
+function imageChannel({ image, destinations }: SubmitError, nameOf: ChannelName): string | null {
+  const variant = image?.variant ?? null;
+  return variant === null ? null : nameOf(destinations.find((d) => d.variant === variant));
+}
+
 function uploadHeadline(error: SubmitError, nameOf: ChannelName): string {
   const position = (error.image?.index ?? 0) + 1;
-  const variant = error.image?.variant ?? null;
-  const channel =
-    variant === null ? null : nameOf(error.destinations.find((d) => d.variant === variant));
+  const channel = imageChannel(error, nameOf);
+  if (error.cause instanceof RepeatedImageError) {
+    const first = error.cause.first + 1;
+    const message = composeText.compose_error_image_twice({ position, first });
+    return channel === null ? message : m.compose_issue_on_channel({ channel, message });
+  }
   return channel === null
     ? composeText.compose_error_upload({ position })
     : composeText.compose_error_upload_channel({ position, channel });
@@ -67,7 +76,9 @@ function postChanged(error: SubmitError, code: string | null): boolean {
 }
 
 function uploadReason(error: SubmitError): string | null {
-  if (error.step !== 'upload' || error.cause instanceof MarkedImageError) return null;
+  const { cause } = error;
+  if (error.step !== 'upload') return null;
+  if (cause instanceof MarkedImageError || cause instanceof RepeatedImageError) return null;
   const status = errorStatus(error.cause);
   if (status === 415) return issueMessage('mime_unsupported');
   if (status === 413) return issueMessage('file_too_large');

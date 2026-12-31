@@ -7,6 +7,7 @@
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
+/** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -164,7 +165,6 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{}} Evergreen_Media_DamagedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -198,6 +198,7 @@
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_PartInputs */
 /** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
@@ -318,6 +319,7 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Media_DamagedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -520,6 +522,8 @@ export const analytics_metric = /** @type {(inputs: Analytics_MetricInputs) => L
 	if (i?.metric === "reach") return /** @type {LocalizedString} */ (`Dosah`);
 	if (i?.metric === "saves") return /** @type {LocalizedString} */ (`Uložení`);
 	if (i?.metric === "link_clicks") return /** @type {LocalizedString} */ (`Kliknutí na odkaz`);
+	if (i?.metric === "watch_ms") return /** @type {LocalizedString} */ (`Doba sledování`);
+	if (i?.metric === "avg_watch_ms") return /** @type {LocalizedString} */ (`Průměrná doba sledování`);
 	return /** @type {LocalizedString} */ (`Metrika`)
 };
 
@@ -533,6 +537,10 @@ export const analytics_not_reported = /** @type {(inputs: Analytics_Not_Reported
 
 export const analytics_title = /** @type {(inputs: Analytics_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Statistiky`)
+};
+
+export const analytics_watch_late = /** @type {(inputs: Analytics_Watch_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů, takže v ní mohou chybět nejnovější zhlédnutí.`)
 };
 
 export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} */ () => {
@@ -1176,11 +1184,7 @@ export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => Loc
 };
 
 export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.`)
-};
-
-export const evergreen_media_damaged = /** @type {(inputs: Evergreen_Media_DamagedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa v tomto příspěvku je poškozený nebo chybí. Duplikujte příspěvek a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i sem.`)
+	return /** @type {LocalizedString} */ (`Video tohoto příspěvku bylo po zveřejnění smazáno. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Video se tak vrátí i do tohoto příspěvku.`)
 };
 
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
@@ -1320,8 +1324,12 @@ export const issue_media_damaged = /** @type {(inputs: Issue_Media_DamagedInputs
 	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa je poškozený nebo chybí. Pokud chcete příspěvek zveřejnit, přidejte obrázek nebo video znovu.`)
 };
 
+export const issue_media_damaged_part = /** @type {(inputs: Issue_Media_Damaged_PartInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa je poškozený nebo chybí. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Soubor se tak vrátí i do tohoto příspěvku, který pak jde v sekci K řešení odeslat znovu. Části, které už jsou zveřejněné, se znovu neodešlou.`)
+};
+
 export const issue_media_damaged_sent = /** @type {(inputs: Issue_Media_Damaged_SentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa je poškozený nebo chybí. Duplikujte tento příspěvek a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i sem a tento příspěvek můžete v části K řešení odeslat znovu. Pokud je to jiný soubor, zveřejněte místo něj kopii.`)
+	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa je poškozený nebo chybí. Na stránce tohoto příspěvku vyberte Duplikovat a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i do tohoto příspěvku, který pak jde v sekci K řešení odeslat znovu. Pokud je to jiný soubor, použijte místo tohoto příspěvku kopii, ale jen na kanálech, na kterých tento příspěvek není zveřejněný.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {
@@ -1818,6 +1826,10 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} obrázky`);
 	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} obrázku`);
 	return /** @type {LocalizedString} */ (`${i?.count} obrázků`)
+};
+
+export const post_media_damaged = /** @type {(inputs: Post_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložený soubor obrázku nebo videa v tomto příspěvku je poškozený nebo chybí. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Soubor se tak vrátí i do tohoto příspěvku.`)
 };
 
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {

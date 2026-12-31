@@ -266,10 +266,12 @@ describe('checks', () => {
   });
 
   it.each([
-    ['is good again', [], 'stored', 2],
-    ['is still damaged', ['media_damaged'], 'damaged', 1],
-    ['was not among those it looked at', [], 'damaged', 2],
-  ])('agrees with the note beside a file that %s', async (_, codes, now, reads) => {
+    ['is good again', [], 'damaged', 'stored', 2],
+    ['is still damaged', ['media_damaged'], 'damaged', 'damaged', 1],
+    ['was not among those it looked at', [], 'damaged', 'damaged', 2],
+    ['got damaged', ['media_damaged'], 'stored', 'damaged', 2],
+  ])('agrees with the note beside a file that %s', async (...row) => {
+    const [, codes, before, now, reads] = row;
     const path = `${WS}/media/img_1`;
     const issues = codes.map((code) => ({ path: 'items.0.media.0', code }));
     let checked = false;
@@ -281,14 +283,13 @@ describe('checks', () => {
         });
       },
       get [path]() {
-        const original = checked ? now : 'damaged';
+        const original = checked ? now : before;
         return asset('img_1', 'image', {
           original,
           ...(original === 'damaged' ? { previewUrl: null } : {}),
         })[path];
       },
     });
-    expect(await screen.findAllByText('File damaged or missing')).not.toHaveLength(0);
     await screen.findByText('Channels are connected');
     const asked = () => page.calls.filter((call) => call.path === path).length;
     await waitFor(() => expect(asked()).toBe(reads));

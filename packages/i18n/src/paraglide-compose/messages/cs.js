@@ -47,6 +47,7 @@
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{ position: NonNullable<unknown>, first: NonNullable<unknown> }} Compose_Error_Image_TwiceInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -372,6 +373,10 @@ export const compose_error_empty_channel = /** @type {(inputs: Compose_Error_Emp
 
 export const compose_error_fix = /** @type {(inputs: Compose_Error_FixInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Příspěvek zatím nelze odeslat. Opravte následující a zkuste to znovu:`)
+};
+
+export const compose_error_image_twice = /** @type {(inputs: Compose_Error_Image_TwiceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Obrázek ${i?.position} je stejný soubor jako obrázek ${i?.first}. Odstraňte jeden z nich nebo přidejte jiný soubor.`)
 };
 
 export const compose_error_no_channel = /** @type {(inputs: Compose_Error_No_ChannelInputs) => LocalizedString} */ () => {

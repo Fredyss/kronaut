@@ -216,7 +216,8 @@
   "issue_not_ready": "An image is still being processed. Try again in a moment.",
   "issue_media_cleared": "The video was deleted after publishing. Add it again to publish this post.",
   "issue_media_damaged": "The stored file of an image or video is damaged or missing. Add the image or video again to publish this post.",
-  "issue_media_damaged_sent": "The stored file of an image or video is damaged or missing. Duplicate this post and add the image or video again in the copy. If it's the same file, it comes back here too, and you can send this post again in Needs action. If it's another file, publish the copy instead.",
+  "issue_media_damaged_sent": "The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post and add the image or video again in the copy. If it's the same file, it comes back to this post too, and the post can be sent again in Needs action. If it's another file, use the copy instead, but only on channels where this post isn't live.",
+  "issue_media_damaged_part": "The stored file of an image or video is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too, and the post can be sent again in Needs action. Parts that are already live aren't sent again.",
   "issue_unknown_post_type": "The network doesn't know this kind of post.",
   "issue_too_large": "The post is too large.",
   "issue_generic": "Something went wrong. The technical details say more.",
@@ -481,8 +482,8 @@
       }
     }
   ],
-  "evergreen_media_cleared": "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.",
-  "evergreen_media_damaged": "The stored file of an image or video in this post is damaged or missing. Duplicate the post and add the image or video again in the copy. If it's the same file, it comes back here too.",
+  "evergreen_media_cleared": "The video of this post was deleted after publishing. If you still have the file, add it to any draft and save the draft. The video then comes back to this post too.",
+  "post_media_damaged": "The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too.",
   "evergreen_copies": "Recent copies",
   "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Analytics",
@@ -503,6 +504,8 @@
         "metric=reach": "Reach",
         "metric=saves": "Saves",
         "metric=link_clicks": "Link clicks",
+        "metric=watch_ms": "Watch time",
+        "metric=avg_watch_ms": "Average watch time",
         "metric=*": "Metric"
       }
     }
@@ -510,6 +513,7 @@
   "analytics_missing": "—",
   "analytics_not_reported": "not reported",
   "analytics_as_of": "As of {when}",
+  "analytics_watch_late": "YouTube reports watch time 2 to 3 days late, so it can leave out the newest views.",
   "approval_void_post_deleted": "The post was deleted.",
   "close": "Close",
   "post_action_stats": "Stats",

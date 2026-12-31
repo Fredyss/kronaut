@@ -151,7 +151,7 @@
   "system_guide_pinterest_step_3": "After approval, under My apps, select Manage, then Configure, and add the callback URL below as a redirect URI.",
   "system_guide_pinterest_step_4": "Copy the app ID and app secret and run the command below on the server.",
   "system_guide_pinterest_step_5": "To make Pins visible to everyone, request Standard access with Upgrade under My apps. Pinterest asks for a screen recording of the connect flow.",
-  "system_guide_youtube_step_1": "In Google Cloud, create a project and enable the YouTube Data API v3.",
+  "system_guide_youtube_step_1": "In Google Cloud, create a project and enable the YouTube Data API v3 and the YouTube Analytics API.",
   "system_guide_youtube_step_2": "Under Google Auth platform, open Branding and select Get Started. Fill in the app information, choose External as the audience, add your contact information and select Create.",
   "system_guide_youtube_step_3": "Under Data Access, select \"Add or Remove Scopes\" and add each permission listed below.",
   "system_guide_youtube_step_4": "Under Clients, select Create Client, choose Web application, add the callback URL below as an authorized redirect URI and select Create.",

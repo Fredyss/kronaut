@@ -47,6 +47,7 @@
 /** @typedef {{}} Compose_Error_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Error_Empty_ChannelInputs */
 /** @typedef {{}} Compose_Error_FixInputs */
+/** @typedef {{ position: NonNullable<unknown>, first: NonNullable<unknown> }} Compose_Error_Image_TwiceInputs */
 /** @typedef {{}} Compose_Error_No_ChannelInputs */
 /** @typedef {{}} Compose_Error_Now_DraftInputs */
 /** @typedef {{}} Compose_Error_Post_ChangedInputs */
@@ -368,6 +369,10 @@ export const compose_error_empty_channel = /** @type {(inputs: Compose_Error_Emp
 
 export const compose_error_fix = /** @type {(inputs: Compose_Error_FixInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The post can't go out yet. Fix the following and try again:`)
+};
+
+export const compose_error_image_twice = /** @type {(inputs: Compose_Error_Image_TwiceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Image ${i?.position} is the same file as image ${i?.first}. Remove one of them or add another file.`)
 };
 
 export const compose_error_no_channel = /** @type {(inputs: Compose_Error_No_ChannelInputs) => LocalizedString} */ () => {

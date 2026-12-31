@@ -33,6 +33,7 @@ import { JOBS } from './infrastructure/jobs/jobs.ts';
 import { pullAnalytics } from './records/analytics/pull.ts';
 import { type EmailDeps, emailNotifications } from './records/notifications/email.ts';
 import { purgeNotifications } from './records/notifications/retention.ts';
+import { purgeAttempts } from './records/sends/attempt-retention.ts';
 import { pullClicks } from './records/short-links/click-sweep.ts';
 import { removeUnusedLogos } from './steps/brands/style/unused-logos.ts';
 import { refreshExpiring } from './steps/publish/refresh-sweep.ts';
@@ -71,6 +72,16 @@ async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
   return details.join(' ');
 }
 
+function storedFileTasks(db: Database, sweeps: CronDeps): TaskList {
+  return {
+    [CRON_TASKS.damagedFiles]: recorded(db, CRON_TASKS.damagedFiles, () =>
+      countDamagedFiles(sweeps),
+    ),
+    [CRON_TASKS.mediaCheck]: mediaCheckTask({ ...sweeps, db }),
+    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => cleanMedia(db, sweeps)),
+  };
+}
+
 function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
   const webhooks = { db, logger, broker: sweeps.broker, now: sweeps.now };
   return {
@@ -107,6 +118,9 @@ export function cronTaskList(
         checkApiVersionSunsets(sweeps.providers, logger, sweeps.now()),
       );
     },
+    [CRON_TASKS.attemptRetention]: recorded(db, CRON_TASKS.attemptRetention, () =>
+      purgeAttempts(sweeps),
+    ),
     [CRON_TASKS.auditMaintenance]: async () => {
       await recordCronRun(db, CRON_TASKS.auditMaintenance, () =>
         maintainAuditPartitions(db, logger),
@@ -120,9 +134,6 @@ export function cronTaskList(
         purgeDisconnectedCredentials(sweeps),
       );
     },
-    [CRON_TASKS.damagedFiles]: recorded(db, CRON_TASKS.damagedFiles, () =>
-      countDamagedFiles(sweeps),
-    ),
     [CRON_TASKS.evergreenFill]: recorded(db, CRON_TASKS.evergreenFill, () => fillEvergreen(sweeps)),
     [CRON_TASKS.idempotencyRetention]: recorded(db, CRON_TASKS.idempotencyRetention, () =>
       purgeIdempotencyKeys({ db, logger }),
@@ -130,8 +141,7 @@ export function cronTaskList(
     [CRON_TASKS.instanceRetention]: recorded(db, CRON_TASKS.instanceRetention, () =>
       purgeInstanceRetention(db),
     ),
-    [CRON_TASKS.mediaCheck]: mediaCheckTask({ ...sweeps, db }),
-    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => cleanMedia(db, sweeps)),
+    ...storedFileTasks(db, sweeps),
     [CRON_TASKS.notificationRetention]: recorded(db, CRON_TASKS.notificationRetention, () =>
       purgeNotifications(sweeps),
     ),

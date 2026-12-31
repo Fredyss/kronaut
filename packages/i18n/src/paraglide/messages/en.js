@@ -7,6 +7,7 @@
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
+/** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -164,7 +165,6 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{}} Evergreen_Media_DamagedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -198,6 +198,7 @@
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_PartInputs */
 /** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
@@ -318,6 +319,7 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Media_DamagedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -520,6 +522,8 @@ export const analytics_metric = /** @type {(inputs: Analytics_MetricInputs) => L
 	if (i?.metric === "reach") return /** @type {LocalizedString} */ (`Reach`);
 	if (i?.metric === "saves") return /** @type {LocalizedString} */ (`Saves`);
 	if (i?.metric === "link_clicks") return /** @type {LocalizedString} */ (`Link clicks`);
+	if (i?.metric === "watch_ms") return /** @type {LocalizedString} */ (`Watch time`);
+	if (i?.metric === "avg_watch_ms") return /** @type {LocalizedString} */ (`Average watch time`);
 	return /** @type {LocalizedString} */ (`Metric`)
 };
 
@@ -533,6 +537,10 @@ export const analytics_not_reported = /** @type {(inputs: Analytics_Not_Reported
 
 export const analytics_title = /** @type {(inputs: Analytics_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Analytics`)
+};
+
+export const analytics_watch_late = /** @type {(inputs: Analytics_Watch_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`YouTube reports watch time 2 to 3 days late, so it can leave out the newest views.`)
 };
 
 export const app_name = /** @type {(inputs: App_NameInputs) => LocalizedString} */ () => {
@@ -1168,11 +1176,7 @@ export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => Loc
 };
 
 export const evergreen_media_cleared = /** @type {(inputs: Evergreen_Media_ClearedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too.`)
-};
-
-export const evergreen_media_damaged = /** @type {(inputs: Evergreen_Media_DamagedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The stored file of an image or video in this post is damaged or missing. Duplicate the post and add the image or video again in the copy. If it's the same file, it comes back here too.`)
+	return /** @type {LocalizedString} */ (`The video of this post was deleted after publishing. If you still have the file, add it to any draft and save the draft. The video then comes back to this post too.`)
 };
 
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
@@ -1310,8 +1314,12 @@ export const issue_media_damaged = /** @type {(inputs: Issue_Media_DamagedInputs
 	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. Add the image or video again to publish this post.`)
 };
 
+export const issue_media_damaged_part = /** @type {(inputs: Issue_Media_Damaged_PartInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too, and the post can be sent again in Needs action. Parts that are already live aren't sent again.`)
+};
+
 export const issue_media_damaged_sent = /** @type {(inputs: Issue_Media_Damaged_SentInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. Duplicate this post and add the image or video again in the copy. If it's the same file, it comes back here too, and you can send this post again in Needs action. If it's another file, publish the copy instead.`)
+	return /** @type {LocalizedString} */ (`The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post and add the image or video again in the copy. If it's the same file, it comes back to this post too, and the post can be sent again in Needs action. If it's another file, use the copy instead, but only on channels where this post isn't live.`)
 };
 
 export const issue_media_not_allowed = /** @type {(inputs: Issue_Media_Not_AllowedInputs) => LocalizedString} */ () => {
@@ -1798,6 +1806,10 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} image`);
 	return /** @type {LocalizedString} */ (`${i?.count} images`)
+};
+
+export const post_media_damaged = /** @type {(inputs: Post_Media_DamagedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to this post too.`)
 };
 
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {

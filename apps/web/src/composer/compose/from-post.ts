@@ -6,7 +6,7 @@ import type { Destination, Post } from '../../records/posts/queries.ts';
 import { choiceFor } from './content/choice.ts';
 import { type Content, type Contents, effective, type PickedImage } from './content/contents.ts';
 import { isPlainDoc } from './content/plain-doc.ts';
-import type { VideoEntry, VideoRegistry } from './media/use-video.ts';
+import { readyVideo, type VideoEntry, type VideoRegistry } from './media/use-video.ts';
 import { upcoming, type WhenStart } from './when/when.ts';
 
 export type Refusal =
@@ -155,14 +155,12 @@ function toVideos(assets: Assets, contents: Contents): VideoRegistry {
   for (const { video } of [contents.base, ...contents.customized.values()]) {
     const asset = video === null ? undefined : assets.get(video.id);
     if (asset === undefined) continue;
-    const { previewUrl: poster, ...facts } = asset;
     entries.set(asset.id, {
       file: null,
       url: null,
-      poster,
       aiGenerated: asset.aiGenerated,
       aiFailed: false,
-      phase: { kind: 'ready', asset: facts },
+      ...readyVideo(asset),
       replaces: null,
     });
   }

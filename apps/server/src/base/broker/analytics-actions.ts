@@ -16,6 +16,7 @@ const PostRead = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('metrics'),
     metrics: z.partialRecord(z.enum(POST_METRICS), Value),
+    again: z.literal(true).optional(),
   }),
   z.strictObject({ kind: z.literal('missing') }),
   z.strictObject({ kind: z.literal('failed'), outcome: Outcome }),

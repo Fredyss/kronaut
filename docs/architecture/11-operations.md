@@ -55,6 +55,7 @@
   - `kronaut provider-app key create <app-id>` adds a `next` key and prints its `kid`; `kronaut provider-app key activate <app-id> <kid>` makes it `active`. `key list <app-id>` shows each `kid`, its status and creation time.
   - **Rotation:** `key create`, then wait for metadata caches to pick up the new key, then `key activate`; the old key becomes `retiring` and keeps signing refreshes for the sessions bound to it. `key delete <app-id> <kid>` removes a `next` or `retiring` key, and the database refuses while any credential is still bound to it. Bound sessions end when their users reconnect or are disconnected.
 - **Upgrading to analytics insights:** Kronaut requests `instagram_business_manage_insights`, `threads_manage_insights` and `read_insights` on every Meta connect. Add them to the Meta app's use cases before upgrading, or Meta's login dialog may reject the connect. Channels connected before keep working without insights until they are reconnected.
+- **Upgrading to YouTube watch time:** enable the YouTube Analytics API in the Google Cloud project of the YouTube app. Until then views, likes and comments keep coming, watch time stays empty, and each read logs a warning. Nobody has to reconnect.
 - **Instagram app setup (ADR-0053)**: Instagram Login on `graph.instagram.com`.
   - The deauthorize and data deletion URLs the guide names are `/v1/meta/instagram/deauthorize` and `/v1/meta/instagram/deletion` (ADR-0057).
 - **Threads app setup (ADR-0053)**: Threads API on `graph.threads.com`. Text, single-image and carousel (2–20 images) posts; no video yet.
@@ -121,7 +122,7 @@
   | Data | Kept for |
   |---|---|
   | `audit_events` + `security_events` | 400 d |
-  | `publish_attempts` | 180 d |
+  | `publish_attempts` | 180 d (`attempt_retention`, daily at 03:57); longer while the post is on its way, and for a permanent failure that ended a consent the post still holds |
   | webhook events + deliveries | 30 d |
   | notifications | 90 d |
   | credentials of disconnected channels | 30 d |

@@ -129,6 +129,25 @@ describe('making a brand image', () => {
     expect(await dialog.findByRole('radio', { name: 'A lamp' })).toHaveProperty('checked', true);
   });
 
+  it('puts the note on a photo that the server just found damaged', async () => {
+    let original = 'stored';
+    const detail = { path: 'body.photoId', code: 'photo_damaged' };
+    const picture = () => {
+      original = 'damaged';
+      return refusal(422, 'unprocessable', detail);
+    };
+    mountMedia({
+      gets: {
+        '/media': () => Response.json({ items: [{ ...PHOTO, original }], nextCursor: null }),
+      },
+      answers: { '/brand-images/preview': picture },
+    });
+    const dialog = await open();
+    fireEvent.click(await dialog.findByRole('radio', { name: 'A lamp' }));
+    const photo = await dialog.findByRole('radio', { name: 'A lamp, File damaged or missing' });
+    expect(photo).toHaveProperty('checked', true);
+  });
+
   it('says who can put a damaged logo right', async () => {
     const detail = { path: 'body.brandId', code: 'logo_damaged' };
     mountMedia({

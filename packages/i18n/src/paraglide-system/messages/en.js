@@ -562,7 +562,7 @@ export const system_guide_x_com_step_3 = /** @type {(inputs: System_Guide_X_Com_
 };
 
 export const system_guide_youtube_step_1 = /** @type {(inputs: System_Guide_Youtube_Step_1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`In Google Cloud, create a project and enable the YouTube Data API v3.`)
+	return /** @type {LocalizedString} */ (`In Google Cloud, create a project and enable the YouTube Data API v3 and the YouTube Analytics API.`)
 };
 
 export const system_guide_youtube_step_2 = /** @type {(inputs: System_Guide_Youtube_Step_2Inputs) => LocalizedString} */ () => {

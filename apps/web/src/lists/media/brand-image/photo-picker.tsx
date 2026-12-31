@@ -6,7 +6,7 @@ import { useLocale } from '../../../base/locale/context.ts';
 import { LoadState } from '../../../base/ui/load-state.tsx';
 import { m as mediaText } from '../../../i18n/media.ts';
 import { goneNote, usable } from '../../../records/media/original.ts';
-import { useGoodAgain } from '../../../records/media/use-good-again.ts';
+import { useNoteInStep } from '../../../records/media/use-note-in-step.ts';
 import { KindIcon } from '../kind-icon.tsx';
 import { type LibraryAsset, libraryQuery } from '../queries.ts';
 import { Preview } from '../tile.tsx';
@@ -63,13 +63,13 @@ interface PhotoPickerProps {
   readonly photoId: string | null;
   readonly required: boolean;
   readonly error: string | null;
-  readonly drawn: boolean;
+  readonly damaged: boolean | null;
   readonly upload: PhotoUploadState;
   onChange(photoId: string | null): void;
 }
 
 export function PhotoPicker(props: PhotoPickerProps) {
-  const { workspaceId, photoId, required, error, drawn, upload, onChange } = props;
+  const { workspaceId, photoId, required, error, damaged, upload, onChange } = props;
   const client = useApiClient();
   const group = useId();
   const library = useInfiniteQuery(libraryQuery(client, workspaceId, 'image'));
@@ -77,7 +77,8 @@ export function PhotoPicker(props: PhotoPickerProps) {
     .flatMap((page) => page.items)
     .filter((asset) => usable(asset.original));
   const picked = images?.find((asset) => asset.id === photoId);
-  useGoodAgain(workspaceId, { damaged: picked?.original === 'damaged', worked: drawn });
+  const shown = picked === undefined ? null : picked.original === 'damaged';
+  useNoteInStep(workspaceId, { shown, said: damaged });
   const elsewhere = photoId !== null && images !== undefined && picked === undefined;
   const label = mediaText.media_brand_photo();
   return (

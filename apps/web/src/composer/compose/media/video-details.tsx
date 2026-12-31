@@ -128,11 +128,13 @@ export function VideoDetails({ video, name, disabled, onAdd, onRemove }: VideoDe
       <div className="flex flex-col gap-1.5">
         <p className="break-all font-medium text-sm">{name}</p>
         {why === null ? (
-          <PhaseStatus phase={entry.phase} disabled={disabled} onRetry={video.retry} />
+          <>
+            <PhaseStatus phase={entry.phase} disabled={disabled} onRetry={video.retry} />
+            <PutBack entry={entry} />
+          </>
         ) : (
           <Gone why={why} disabled={disabled} onAdd={onAdd} />
         )}
-        <PutBack entry={entry} />
       </div>
       <AltField
         label={composeText.compose_video_alt_label()}

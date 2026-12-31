@@ -5,7 +5,8 @@ import { useApiClient } from '../../../base/api/client.ts';
 import { sleep, type Waiting, withRetry } from '../../../base/api/retry.ts';
 import { sendKeyed, type WriteKey, writeKey } from '../../../base/api/write-key.ts';
 import { gone } from '../../../records/media/original.ts';
-import { postsKey } from '../../../records/posts/queries.ts';
+import { refreshMedia } from '../../../records/media/refresh-media.ts';
+import type { MediaAsset } from '../../../records/posts/post-media.ts';
 import { type RejectedReason, uploadVideo, type VideoAsset } from './video-upload.ts';
 
 export type VideoPhase =
@@ -125,6 +126,18 @@ function newSlot(url: string, ai: boolean): Slot {
   return { controller: new AbortController(), url, ai, mediaId: null, marking: null, marked: null };
 }
 
+export function readyVideo({ previewUrl: poster, ...asset }: MediaAsset) {
+  return { poster, phase: { kind: 'ready', asset } } as const;
+}
+
+function refreshed(entries: VideoRegistry, asset: MediaAsset): VideoRegistry {
+  const next = [...entries].map(([id, entry]): [string, VideoEntry] => {
+    const same = entry.phase.kind === 'ready' && entry.phase.asset.id === asset.id;
+    return [id, same ? { ...entry, ...readyVideo(asset) } : entry];
+  });
+  return new Map(next);
+}
+
 export function useVideos(workspaceId: string, inUse: readonly string[], seed?: VideoRegistry) {
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -136,10 +149,7 @@ export function useVideos(workspaceId: string, inUse: readonly string[], seed?: 
       return entry === undefined ? current : new Map(current).set(id, change(entry));
     });
   // The same file as before puts a cleared or damaged video back in every post that uses it.
-  const onStored = () => {
-    void queryClient.invalidateQueries({ queryKey: ['media', workspaceId] });
-    void queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
-  };
+  const onStored = () => refreshMedia(queryClient, workspaceId);
   const u: Uploads = { client, workspaceId, slots, patch, onStored };
   const used = inUse.join(' ');
 
@@ -199,7 +209,8 @@ export function useVideos(workspaceId: string, inUse: readonly string[], seed?: 
     patch(id, (entry) => ({ ...entry, aiGenerated }));
     if (slot !== undefined) markAi(u, id, slot);
   };
-  return { entries, add, retry, setAi };
+  const refresh = (asset: MediaAsset) => setEntries((current) => refreshed(current, asset));
+  return { entries, add, retry, setAi, refresh };
 }
 
 export type VideosState = ReturnType<typeof useVideos>;

@@ -9,6 +9,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Analytics_MissingInputs */
 /** @typedef {{}} Analytics_Not_ReportedInputs */
 /** @typedef {{}} Analytics_TitleInputs */
+/** @typedef {{}} Analytics_Watch_LateInputs */
 /** @typedef {{}} App_NameInputs */
 /** @typedef {{}} Approval_ApproveInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Approval_BoundInputs */
@@ -166,7 +167,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{}} Evergreen_Media_ClearedInputs */
-/** @typedef {{}} Evergreen_Media_DamagedInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
 /** @typedef {{}} Factor_Bar_HideInputs */
 /** @typedef {{}} Factor_Bar_TextInputs */
@@ -200,6 +200,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Invalid_Time_ZoneInputs */
 /** @typedef {{}} Issue_Media_ClearedInputs */
 /** @typedef {{}} Issue_Media_DamagedInputs */
+/** @typedef {{}} Issue_Media_Damaged_PartInputs */
 /** @typedef {{}} Issue_Media_Damaged_SentInputs */
 /** @typedef {{}} Issue_Media_Not_AllowedInputs */
 /** @typedef {{}} Issue_Mime_UnsupportedInputs */
@@ -320,6 +321,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
+/** @typedef {{}} Post_Media_DamagedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
@@ -568,6 +570,8 @@ export const analytics_as_of = /** @type {((inputs: Analytics_As_OfInputs, optio
 * | "reach" | "Reach" |
 * | "saves" | "Saves" |
 * | "link_clicks" | "Link clicks" |
+* | "watch_ms" | "Watch time" |
+* | "avg_watch_ms" | "Average watch time" |
 * | * | "Metric" |
 *
 * @param {Analytics_MetricInputs} inputs
@@ -624,6 +628,21 @@ export const analytics_title = /** @type {((inputs?: Analytics_TitleInputs, opti
 	if (locale === "sk") return __sk.analytics_title(inputs)
 	if (locale === "cs") return __cs.analytics_title(inputs)
 	return __en.analytics_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "YouTube reports watch time 2 to 3 days late, so it can leave out the newest views." |
+*
+* @param {Analytics_Watch_LateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const analytics_watch_late = /** @type {((inputs?: Analytics_Watch_LateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Analytics_Watch_LateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.analytics_watch_late(inputs)
+	if (locale === "cs") return __cs.analytics_watch_late(inputs)
+	return __en.analytics_watch_late(inputs)
 });
 /**
 * | output |
@@ -2972,7 +2991,7 @@ export const evergreen_label = /** @type {((inputs?: Evergreen_LabelInputs, opti
 /**
 * | output |
 * | --- |
-* | "The video of this post was deleted after publishing. Duplicate the post and add the video again in the copy. If it's the same file, it comes back here too." |
+* | "The video of this post was deleted after publishing. If you still have the file, add it to any draft and save the draft. The video then comes back to this po..." |
 *
 * @param {Evergreen_Media_ClearedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -2983,21 +3002,6 @@ export const evergreen_media_cleared = /** @type {((inputs?: Evergreen_Media_Cle
 	if (locale === "sk") return __sk.evergreen_media_cleared(inputs)
 	if (locale === "cs") return __cs.evergreen_media_cleared(inputs)
 	return __en.evergreen_media_cleared(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The stored file of an image or video in this post is damaged or missing. Duplicate the post and add the image or video again in the copy. If it's the same fi..." |
-*
-* @param {Evergreen_Media_DamagedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const evergreen_media_damaged = /** @type {((inputs?: Evergreen_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Evergreen_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.evergreen_media_damaged(inputs)
-	if (locale === "cs") return __cs.evergreen_media_damaged(inputs)
-	return __en.evergreen_media_damaged(inputs)
 });
 /**
 * | reason | output |
@@ -3499,7 +3503,22 @@ export const issue_media_damaged = /** @type {((inputs?: Issue_Media_DamagedInpu
 /**
 * | output |
 * | --- |
-* | "The stored file of an image or video is damaged or missing. Duplicate this post and add the image or video again in the copy. If it's the same file, it comes..." |
+* | "The stored file of an image or video is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then comes back to t..." |
+*
+* @param {Issue_Media_Damaged_PartInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_media_damaged_part = /** @type {((inputs?: Issue_Media_Damaged_PartInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Media_Damaged_PartInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_media_damaged_part(inputs)
+	if (locale === "cs") return __cs.issue_media_damaged_part(inputs)
+	return __en.issue_media_damaged_part(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video is damaged or missing. Choose Duplicate on the page of this post and add the image or video again in the copy. If it's t..." |
 *
 * @param {Issue_Media_Damaged_SentInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -5300,6 +5319,21 @@ export const post_images = /** @type {((inputs: Post_ImagesInputs, options?: { l
 	if (locale === "sk") return __sk.post_images(inputs)
 	if (locale === "cs") return __cs.post_images(inputs)
 	return __en.post_images(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The stored file of an image or video in this post is damaged or missing. If you still have the file, add it to any draft and save the draft. The file then co..." |
+*
+* @param {Post_Media_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_media_damaged = /** @type {((inputs?: Post_Media_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Media_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_media_damaged(inputs)
+	if (locale === "cs") return __cs.post_media_damaged(inputs)
+	return __en.post_media_damaged(inputs)
 });
 /**
 * | output |

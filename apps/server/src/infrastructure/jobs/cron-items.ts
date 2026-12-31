@@ -22,6 +22,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
   },
   {
+    task: CRON_TASKS.attemptRetention,
+    identifier: CRON_TASKS.attemptRetention,
+    match: '57 3 * * *',
+    options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
+  },
+  {
     task: CRON_TASKS.auditMaintenance,
     identifier: CRON_TASKS.auditMaintenance,
     match: '17 3 * * *',

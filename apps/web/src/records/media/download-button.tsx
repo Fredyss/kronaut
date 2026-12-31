@@ -7,6 +7,7 @@ import { failureClass } from '../../base/api/write-failure.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { usable } from './original.ts';
+import { refreshMedia } from './refresh-media.ts';
 import { saveFromMedia } from './save-from-media.ts';
 
 interface DownloadButtonProps {
@@ -30,7 +31,7 @@ export function DownloadButton(props: DownloadButtonProps) {
   const { workspaceId, asset, label, variant = 'outline', className } = props;
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['media', workspaceId] });
+  const refresh = () => refreshMedia(queryClient, workspaceId);
   const download = useMutation({
     mutationFn: () => linkTo(client, workspaceId, asset.id),
     onSuccess: (url) => {

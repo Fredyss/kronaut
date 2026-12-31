@@ -58,8 +58,9 @@
 - `0093_missing_second_factor`: `second_factor_missing` also lists an owner whose workspace is closed. An owner can undo the closing, so they must have a second factor all along.
 - `0094_social_account_provider_index`: a unique index on `social_accounts (workspace_id, id, provider)`, which the next migration's foreign key needs, built concurrently.
 - `0095_send_records`: the tenant tables `destination_sends` and `destination_resends` ([Send record](05-publishing-pipeline.md#send-record)), written by the broker only. The app reads the first without its working state, and nothing of the second. It fills `destination_sends` from what the items and attempts say about every part so far, and takes from the app the right to write `publish_attempts.public_send_at`. So the app is stopped for this upgrade: a worker of the old version fails before its next send. `post_destinations` gains `resend_send_id`, which every restore empties, and a foreign key that ties its `provider` to its channel's. No foreign key ties a send record to its destination: a post that is deleted and made again must not lose it.
-- `0096_damaged_media`: `damaged_at` on `media_assets`, `media_renditions` and `brand_logos` marks a stored file that was missing or had other bytes when it was last read ([Media](07-media.md)), and `failed` gains the reason `media_damaged`.
-- `0097_media_checks`: the tenant table `media_checks`, how far the look at a workspace's stored files has come. `instance_mark_restored()` empties it.
+- `0096_watch_time_metrics`: `post_metric_snapshots.metric` also takes `watch_ms` and `avg_watch_ms` (`ck_post_metric_snapshots_metric_v3` replaces `_v2`).
+- `0097_damaged_media`: `damaged_at` on `media_assets`, `media_renditions` and `brand_logos` marks a stored file that was missing or had other bytes when it was last read ([Media](07-media.md)), and `failed` gains the reason `media_damaged`.
+- `0098_media_checks`: the tenant table `media_checks`, how far the look at a workspace's stored files has come. `instance_mark_restored()` empties it.
 
 **Conventions**
 

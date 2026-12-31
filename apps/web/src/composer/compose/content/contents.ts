@@ -90,6 +90,10 @@ function editEach(contents: Contents, edit: (content: Content) => Content): Cont
   return { base: edit(contents.base), customized };
 }
 
+export function allContents({ base, customized }: Contents): Content[] {
+  return [base, ...customized.values()];
+}
+
 export function editImages(
   contents: Contents,
   edit: (image: PickedImage) => PickedImage,
@@ -105,22 +109,4 @@ export function replaceMedia(contents: Contents, id: string, by: string): Conten
     images: content.images.map(swap),
     video: content.video === null ? null : swap(content.video),
   }));
-}
-
-export interface FirstUse<T> {
-  readonly image: T;
-  readonly content: number;
-  readonly index: number;
-}
-
-export function distinctImages<T extends { readonly id: string }>(
-  lists: readonly (readonly T[])[],
-): FirstUse<T>[] {
-  const seen = new Map<string, FirstUse<T>>();
-  for (const [content, images] of lists.entries()) {
-    for (const [index, image] of images.entries()) {
-      if (!seen.has(image.id)) seen.set(image.id, { image, content, index });
-    }
-  }
-  return [...seen.values()];
 }

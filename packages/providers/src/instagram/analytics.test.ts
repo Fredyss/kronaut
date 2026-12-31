@@ -102,6 +102,54 @@ describe('instagram analytics', () => {
     http.assertDone();
   });
 
+  it('adds the average watch time of a Reel in whole milliseconds', async () => {
+    const names = 'views,reach,shares,reposts,saved,ig_reels_avg_watch_time';
+    const watched = async (data: readonly unknown[]) => {
+      const http = scriptedHttp([counts, insights(names, { data })]);
+      const { posts } = await analytics(http, WITH_INSIGHTS, 'reel');
+      http.assertDone();
+      return posts[MEDIA];
+    };
+    expect(
+      await watched([lifetime('views', 400), lifetime('ig_reels_avg_watch_time', 8432.4)]),
+    ).toMatchObject({ views: 400, avg_watch_ms: 8432 });
+    expect(await watched([lifetime('views', 400)])).toMatchObject({ avg_watch_ms: null });
+  });
+
+  it('keeps the other insights of a Reel when Instagram refuses its watch time', async () => {
+    const names = 'views,reach,shares,reposts,saved';
+    const refused = (code: number) =>
+      insights(`${names},ig_reels_avg_watch_time`, { error: { code } }, 400);
+    const http = scriptedHttp([
+      counts,
+      refused(100),
+      insights(names, { data: [lifetime('views', 400), lifetime('saved', 7)] }),
+    ]);
+    expect((await analytics(http, WITH_INSIGHTS, 'reel')).posts[MEDIA]).toMatchObject({
+      likes: 12,
+      views: 400,
+      bookmarks: 7,
+      avg_watch_ms: null,
+    });
+    http.assertDone();
+    const later = scriptedHttp([counts, refused(100), insights(names, {}, 500)]);
+    const { posts, failed } = await analytics(later, WITH_INSIGHTS, 'reel');
+    expect(posts[MEDIA]).toEqual({ likes: 12, comments: 3, avg_watch_ms: null });
+    expect(failed?.[MEDIA]).toMatchObject({ kind: 'transient' });
+    for (const code of [1, 2]) {
+      const passing = scriptedHttp([counts, refused(code)]);
+      const read = await analytics(passing, WITH_INSIGHTS, 'reel');
+      expect(read.posts[MEDIA]).toEqual({ likes: 12, comments: 3 });
+      expect(read.failed?.[MEDIA]).toMatchObject({ kind: 'transient' });
+      passing.assertDone();
+    }
+    const noPermission = scriptedHttp([counts, refused(10)]);
+    const without = await analytics(noPermission, WITH_INSIGHTS, 'reel');
+    expect(without.posts[MEDIA]).toMatchObject({ views: null });
+    expect(without.failed).toBeUndefined();
+    noPermission.assertDone();
+  });
+
   it('asks a story for no saves and stores too few viewers as NULL', async () => {
     const http = scriptedHttp([
       counts,
@@ -125,7 +173,7 @@ describe('instagram analytics', () => {
   it('maps empty insights to NULL, drops them on a 5xx, and keeps stops and failed media reads', async () => {
     const empty = scriptedHttp([
       counts,
-      insights('views,reach,shares,reposts,saved', { data: [] }),
+      insights('views,reach,shares,reposts,saved,ig_reels_avg_watch_time', { data: [] }),
     ]);
     expect((await analytics(empty, WITH_INSIGHTS, 'reel')).posts[MEDIA]).toEqual({
       likes: 12,
@@ -135,20 +183,50 @@ describe('instagram analytics', () => {
       shares: null,
       reposts: null,
       bookmarks: null,
+      avg_watch_ms: null,
     });
     const down = scriptedHttp([counts, insights('views,reach,shares,reposts,saved', {}, 500)]);
-    expect((await analytics(down, WITH_INSIGHTS)).posts[MEDIA]).toEqual({ likes: 12, comments: 3 });
+    const partial = await analytics(down, WITH_INSIGHTS);
+    expect(partial.posts[MEDIA]).toEqual({ likes: 12, comments: 3 });
+    expect(partial.failed?.[MEDIA]).toMatchObject({ kind: 'transient' });
     const gone = scriptedHttp([{ ...counts, status: 400, json: { error: { code: 100 } } }]);
     expect((await analytics(gone, WITH_INSIGHTS)).failed?.[MEDIA]).toMatchObject({
       kind: 'permanent',
     });
-    const limited = scriptedHttp([
+    const passing = scriptedHttp([{ ...counts, status: 400, json: { error: { code: 2 } } }]);
+    expect((await analytics(passing, WITH_INSIGHTS)).failed?.[MEDIA]).toMatchObject({
+      kind: 'transient',
+    });
+    for (const [code, scope] of [
+      [4, 'app'],
+      [341, 'app'],
+      [80_002, 'account'],
+      [80_005, 'account'],
+    ] as const) {
+      const limited = scriptedHttp([
+        counts,
+        insights('views,reach,shares,reposts,saved', { error: { code } }, 400),
+      ]);
+      expect(await failureOf(analytics(limited, WITH_INSIGHTS))).toMatchObject({
+        kind: 'rate_limited',
+        scope,
+      });
+    }
+  });
+
+  it('waits as long as Meta says when the limit of the use case is reached', async () => {
+    const usage = { [IG_ID]: [{ type: 'instagram', estimated_time_to_regain_access: 170 }] };
+    const names = 'views,reach,shares,reposts,saved';
+    const headers = { 'x-business-use-case-usage': JSON.stringify(usage) };
+    const http = scriptedHttp([
       counts,
-      insights('views,reach,shares,reposts,saved', { error: { code: 4 } }, 400),
+      { ...insights(names, { error: { code: 80_002 } }, 400), headers },
     ]);
-    expect(await failureOf(analytics(limited, WITH_INSIGHTS))).toMatchObject({
+    const now = testBaseContext(http).now();
+    expect(await failureOf(analytics(http, WITH_INSIGHTS))).toEqual({
       kind: 'rate_limited',
-      scope: 'app',
+      scope: 'account',
+      resetAt: now.add({ minutes: 170 }),
     });
   });
 

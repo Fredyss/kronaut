@@ -75,7 +75,7 @@ const USAGE = {
   ],
 };
 
-function mount() {
+function mount(role = 'owner') {
   const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -83,7 +83,9 @@ function mount() {
       const request = input as Request;
       const url = new URL(request.url).pathname;
       calls.push(`${request.method} ${url}`);
-      if (url === '/v1/me') return Response.json(ME);
+      if (url === '/v1/me') {
+        return Response.json({ ...ME, workspaces: [{ ...ME.workspaces[0], role }] });
+      }
       if (url === MEDIA)
         return Response.json({ items: [USED, FREE, CLEARED, DAMAGED], nextCursor: null });
       if (url === `${MEDIA}/media_used/usage`) return Response.json(USAGE);
@@ -144,6 +146,15 @@ describe('media library', () => {
     const post = within(panel).getByRole('link', { name: 'Create post with this image' });
     expect(post.getAttribute('href')).toBe('/compose?image=media_damaged');
     expect(within(panel).getByRole('button', { name: 'Download' })).toBeTruthy();
+  });
+
+  it('says only the fact to someone who cannot add a file to a post', async () => {
+    mount('viewer');
+    const name = 'Image uploaded Oct 17, 2026, File damaged or missing';
+    fireEvent.click(await screen.findByRole('button', { name }));
+    const panel = await screen.findByRole('dialog');
+    expect(within(panel).getByText('File damaged or missing')).toBeDefined();
+    expect(within(panel).queryByText(/add it to a post again/)).toBeNull();
   });
 
   it('offers the download of a file that is there', async () => {

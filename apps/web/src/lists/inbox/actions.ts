@@ -7,7 +7,7 @@ import {
 import { toast } from '@kronaut/ui';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
+import { errorCode, errorDetails, isUnauthenticated } from '../../base/api/errors.ts';
 import { failureClass } from '../../base/api/write-failure.ts';
 import { useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
@@ -82,9 +82,12 @@ async function call({ client, workspaceId, item, kind, body }: Call, key: WriteK
   ).data;
 }
 
+const LATER_PART = /(?:^|\.)items\.[1-9]/;
+
 function failureMessage(error: unknown): string {
-  const code = detailCodes(error)[0];
-  return code === undefined ? apiErrorMessage(errorCode(error)) : sentIssueMessage(code);
+  const detail = errorDetails(error)[0];
+  if (detail === undefined) return apiErrorMessage(errorCode(error));
+  return sentIssueMessage(detail.code, LATER_PART.test(detail.path));
 }
 
 function refresh(queryClient: QueryClient, workspaceId: string): Promise<void> {

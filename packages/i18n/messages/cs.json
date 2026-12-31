@@ -222,7 +222,8 @@
   "issue_not_ready": "Obrázek se ještě zpracovává. Zkuste to za chvíli.",
   "issue_media_cleared": "Video bylo po zveřejnění smazáno. Pokud chcete příspěvek zveřejnit, přidejte ho znovu.",
   "issue_media_damaged": "Uložený soubor obrázku nebo videa je poškozený nebo chybí. Pokud chcete příspěvek zveřejnit, přidejte obrázek nebo video znovu.",
-  "issue_media_damaged_sent": "Uložený soubor obrázku nebo videa je poškozený nebo chybí. Duplikujte tento příspěvek a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i sem a tento příspěvek můžete v části K řešení odeslat znovu. Pokud je to jiný soubor, zveřejněte místo něj kopii.",
+  "issue_media_damaged_sent": "Uložený soubor obrázku nebo videa je poškozený nebo chybí. Na stránce tohoto příspěvku vyberte Duplikovat a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i do tohoto příspěvku, který pak jde v sekci K řešení odeslat znovu. Pokud je to jiný soubor, použijte místo tohoto příspěvku kopii, ale jen na kanálech, na kterých tento příspěvek není zveřejněný.",
+  "issue_media_damaged_part": "Uložený soubor obrázku nebo videa je poškozený nebo chybí. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Soubor se tak vrátí i do tohoto příspěvku, který pak jde v sekci K řešení odeslat znovu. Části, které už jsou zveřejněné, se znovu neodešlou.",
   "issue_unknown_post_type": "Tento typ příspěvku síť nezná.",
   "issue_too_large": "Příspěvek je příliš velký.",
   "issue_generic": "Něco se pokazilo. Víc řeknou technické podrobnosti.",
@@ -500,8 +501,8 @@
       }
     }
   ],
-  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Duplikujte příspěvek a do kopie přidejte video znovu. Pokud je to stejný soubor, vrátí se i sem.",
-  "evergreen_media_damaged": "Uložený soubor obrázku nebo videa v tomto příspěvku je poškozený nebo chybí. Duplikujte příspěvek a do kopie přidejte obrázek nebo video znovu. Pokud je to stejný soubor, vrátí se i sem.",
+  "evergreen_media_cleared": "Video tohoto příspěvku bylo po zveřejnění smazáno. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Video se tak vrátí i do tohoto příspěvku.",
+  "post_media_damaged": "Uložený soubor obrázku nebo videa v tomto příspěvku je poškozený nebo chybí. Pokud ten soubor ještě máte, přidejte ho do libovolného konceptu a koncept uložte. Soubor se tak vrátí i do tohoto příspěvku.",
   "evergreen_copies": "Poslední kopie",
   "evergreen_copy": "{channel}, {when}",
   "analytics_title": "Statistiky",
@@ -522,6 +523,8 @@
         "metric=reach": "Dosah",
         "metric=saves": "Uložení",
         "metric=link_clicks": "Kliknutí na odkaz",
+        "metric=watch_ms": "Doba sledování",
+        "metric=avg_watch_ms": "Průměrná doba sledování",
         "metric=*": "Metrika"
       }
     }
@@ -529,6 +532,7 @@
   "analytics_missing": "—",
   "analytics_not_reported": "neuvedeno",
   "analytics_as_of": "Stav k {when}",
+  "analytics_watch_late": "YouTube uvádí dobu sledování se zpožděním 2 až 3 dnů, takže v ní mohou chybět nejnovější zhlédnutí.",
   "approval_void_post_deleted": "Příspěvek byl smazán.",
   "close": "Zavřít",
   "post_action_stats": "Statistiky",

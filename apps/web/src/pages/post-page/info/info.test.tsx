@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+// @vitest-environment-options {"settings":{"disableIframePageLoading":true}}
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { BOUND } from '../queue/testing.tsx';
-import { destinationOf, openPage, requestOf, WS, waitingPost } from '../testing.tsx';
+import { destinationOf, docOf, openPage, requestOf, WS, waitingPost } from '../testing.tsx';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const NONE = 'Not scheduled';
 
@@ -61,22 +65,123 @@ describe('a post whose main post is live', () => {
   });
 });
 
+const FACT = 'The stored file of an image or video is damaged or missing.';
+const COPY =
+  /missing\. Choose Duplicate on the page of this post .* If it's another file, use the copy/;
+const ANY_DRAFT =
+  /missing\. If you still have the file, add it to any draft .* aren't sent again\.$/;
+const LIVE = { publishedAt: '2026-10-24T08:00:05.000Z' };
+const FAILED = { state: 'failed', stateReason: 'media_damaged', lastErrorCode: 'media_damaged' };
+const PART = { ...FAILED, ...LIVE, stateReason: 'thread_incomplete' };
+const CANCELED = { ...FAILED, state: 'canceled', stateReason: 'user_canceled' };
+const PUBLISHED = { state: 'published', ...LIVE };
+
+function mountFailed(role: string, destinations: readonly object[]) {
+  const me = {
+    user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
+    workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: false }],
+  };
+  return openPage('/posts/post_1', () => ({
+    '/v1/me': me,
+    [`${WS}/posts`]: { items: [], truncated: false },
+    [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
+      publishSummary: 'failed',
+      approval: null,
+      destinations: destinations.map((extra, index) =>
+        destinationOf(`dest_${index}`, 'bluesky', extra),
+      ),
+    }),
+  }));
+}
+
 describe('a channel that failed on its file', () => {
-  it('names the way through a copy, because the post itself has no Edit', async () => {
-    const extra = { state: 'failed', lastErrorCode: 'media_damaged' };
-    openPage('/posts/post_1', () => ({
+  it.each([
+    ['nothing is live', 'owner', [FAILED], COPY, ['Duplicate']],
+    ['nothing is live', 'contributor', [FAILED], COPY, ['Duplicate']],
+    ['nothing is live', 'viewer', [FAILED], FACT, []],
+    ['its main post is live', 'editor', [PART], ANY_DRAFT, ['Duplicate', 'Delete']],
+    ['its main post is live', 'viewer', [PART], FACT, []],
+    ['another channel is live', 'editor', [PUBLISHED, FAILED], COPY, ['Duplicate', 'Delete']],
+    ['it was canceled', 'editor', [CANCELED], /Add the image or video again to publish/, ['Edit']],
+    ['it was canceled', 'viewer', [CANCELED], FACT, []],
+    ['its rest was canceled', 'editor', [{ ...CANCELED, ...LIVE }], FACT, ['Duplicate', 'Delete']],
+    [
+      'it was canceled beside a live one',
+      'admin',
+      [PUBLISHED, CANCELED],
+      FACT,
+      ['Duplicate', 'Delete'],
+    ],
+  ])('names a way out that the page has when %s, for the role %s', async (...row) => {
+    const [, role, destinations, text, buttons] = row;
+    mountFailed(role, destinations);
+    expect((await screen.findByText(new RegExp(`^${FACT}`))).textContent).toMatch(text);
+    if (text === FACT) expect(screen.getByText(FACT)).toBeDefined();
+    for (const name of buttons) {
+      expect(await screen.findByRole(name === 'Edit' ? 'link' : 'button', { name })).toBeDefined();
+    }
+    const shown = ['Edit', 'Duplicate', 'Delete'].filter(
+      (name) =>
+        screen.queryByRole('button', { name }) !== null ||
+        screen.queryByRole('link', { name }) !== null,
+    );
+    expect(shown).toEqual(buttons);
+  });
+
+  it('opens the copy with the button', async () => {
+    const { writes } = mountFailed('contributor', [FAILED]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Duplicate' }));
+    await waitFor(() =>
+      expect(writes().map(({ path }) => path)).toEqual([`${WS}/posts/post_1/duplicate`]),
+    );
+  });
+});
+
+it('shows the note on the file when a channel failed on it after the page had read it as good', async () => {
+  const media = [{ mediaId: 'img_1', position: 0, altText: 'A lamp' }];
+  const file = { id: 'img_1', kind: 'image', width: 1, height: 1, playUrl: null, previewUrl: null };
+  let reads = 0;
+  openPage('/posts/post_1', ({ path }) => {
+    if (path === `${WS}/media/img_1`) reads += 1;
+    return {
       [`${WS}/posts`]: { items: [], truncated: false },
       [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
         publishSummary: 'failed',
         approval: null,
-        destinations: [destinationOf('dest_1', 'bluesky', extra)],
+        items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
+        destinations: [destinationOf('dest_1', 'bluesky', FAILED)],
       }),
-    }));
-    expect((await screen.findByText(/^The stored file of an image or video/)).textContent).toMatch(
-      /Duplicate this post and add the image or video again in the copy\..*send this post again in Needs action\./,
-    );
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+      [`${WS}/media/img_1`]: { ...file, original: reads > 1 ? 'damaged' : 'stored' },
+    };
   });
+  expect((await screen.findAllByText('File damaged or missing')).length).toBeGreaterThan(0);
+  expect(reads).toBe(2);
+});
+
+it('drops the note and the line under "Checked" when the damaged file can be downloaded', async () => {
+  vi.stubGlobal('fetch', async () => new Response());
+  const media = [{ mediaId: 'img_1', position: 0, altText: 'A lamp' }];
+  const issues = [{ path: 'items.0.media.0', code: 'media_damaged' }];
+  let good = false;
+  openPage('/posts/post_1', ({ path }) => {
+    if (path.endsWith('/download')) good = true;
+    const file = { id: 'img_1', kind: 'image', width: 1, height: 1, playUrl: null };
+    return {
+      [`${WS}/posts`]: { items: [], truncated: false },
+      [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
+        items: [{ position: 0, role: 'main', doc: docOf('Main text'), media }],
+      }),
+      [`${WS}/posts/post_1/approval-requests`]: { items: [requestOf('post_1')] },
+      [`${WS}/posts/post_1/preflight`]: { issues: good ? [] : issues, destinations: [] },
+      [`${WS}/media/img_1`]: { ...file, original: good ? 'stored' : 'damaged', previewUrl: null },
+      [`${WS}/media/img_1/download`]: { url: 'https://media.test/img_1' },
+    };
+  });
+  const line = 'The stored file of an image or video is damaged or missing.';
+  await screen.findByText(new RegExp(`^${line}`));
+  fireEvent.click(await screen.findByRole('button', { name: /Download/ }));
+  await screen.findByText('Text, media and settings fit every network');
+  await waitFor(() => expect(screen.queryAllByText('File damaged or missing')).toHaveLength(0));
 });
 
 describe('the time of an approved post', () => {

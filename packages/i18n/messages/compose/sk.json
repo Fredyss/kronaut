@@ -91,6 +91,7 @@
   "compose_error_empty": "Napíšte text alebo pridajte obrázok či video.",
   "compose_error_upload": "Obrázok {position} sa nepodarilo nahrať.",
   "compose_error_ai_marked": "Obrázok {position} je v tomto pracovnom priestore už označený ako vytvorený pomocou AI a toto označenie zatiaľ nejde odstrániť. Ak ho chcete uverejniť, zaškrtnite „Obrázok {position} je vytvorený pomocou AI“, alebo použite iný obrázok.",
+  "compose_error_image_twice": "Obrázok {position} je ten istý súbor ako obrázok {first}. Odstráňte jeden z nich alebo pridajte iný súbor.",
   "compose_error_fix": "Príspevok zatiaľ nemožno odoslať. Opravte nasledujúce a skúste to znova:",
   "compose_keep_draft": "Ponechať ako koncept",
   "compose_video_existing": "Video, ktoré už je v tomto príspevku",

@@ -31,6 +31,11 @@ const PHOTO_CODES: ReadonlySet<string> = new Set([
   'photo_damaged',
 ]);
 
+function photoDamaged(preview: ReturnType<typeof usePreview>, problem: ImageProblem | null) {
+  if (problem?.code === 'photo_damaged') return true;
+  return preview.picture === null || preview.pending || problem !== null ? null : false;
+}
+
 interface ImageFormProps {
   readonly workspaceId: string;
   readonly brands: readonly { readonly id: string; readonly name: string }[];
@@ -165,7 +170,7 @@ export function ImageForm(props: ImageFormProps) {
               error={
                 problem !== null && PHOTO_CODES.has(problem.code) ? problemText(problem) : null
               }
-              drawn={preview.picture !== null && !preview.pending && problem === null}
+              damaged={photoDamaged(preview, problem)}
               onChange={(photoId) => change({ photoId })}
             />
           )}

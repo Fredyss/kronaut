@@ -3,8 +3,10 @@ import { ApiRequestError } from '@kronaut/sdk';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { m } from '../../../base/locale/i18n.ts';
+import type { Channel } from '../../../records/channels/queries.ts';
+import { channel } from '../testing.tsx';
 import { Failure } from './failure.tsx';
-import { PastTimeError, SubmitError } from './submit-error.ts';
+import { PastTimeError, RepeatedImageError, SubmitError } from './submit-error.ts';
 
 afterEach(cleanup);
 
@@ -26,4 +28,15 @@ it.each([
 it('says that the chosen time passed while saving', () => {
   render(<Failure error={new SubmitError('unschedule', new PastTimeError(), [])} channels={[]} />);
   expect(screen.getByRole('alert').textContent).toBe(m.issue_in_past());
+});
+
+it('names the channel whose version has the same file twice', () => {
+  const target = { accountId: 'acct_ma', variant: 0 };
+  const image = { index: 2, variant: 0 };
+  const error = new SubmitError('upload', new RepeatedImageError(0), [target], image);
+  const channels = [channel('acct_ma', 'mastodon', 'Ada on Mastodon')] as readonly object[];
+  render(<Failure error={error} channels={channels as readonly Channel[]} />);
+  expect(screen.getByRole('alert').textContent).toBe(
+    'Ada on Mastodon: Image 3 is the same file as image 1. Remove one of them or add another file.',
+  );
 });

@@ -3,7 +3,6 @@ import { type Doc, textToParagraphs } from '../../../records/posts/doc.ts';
 import {
   type Contents,
   customize,
-  distinctImages,
   EMPTY_CONTENTS,
   editContent,
   editImages,
@@ -99,19 +98,5 @@ describe('contents', () => {
     );
     expect(next.base.images[0]?.thumb).toBe('data:image/jpeg;base64,AA==');
     expect(effective(next, 'acct_bsky').images[0]?.thumb).toBe('data:image/jpeg;base64,AA==');
-  });
-
-  it('collects distinct images across contents', () => {
-    const next = editContent(customize(BASE, 'acct_bsky'), 'acct_bsky', (c) => ({
-      ...c,
-      images: [...c.images, image('b')],
-    }));
-    const lists = [next.base.images, effective(next, 'acct_bsky').images];
-    expect(
-      distinctImages(lists).map(({ image: { id }, content, index }) => [id, content, index]),
-    ).toEqual([
-      ['a', 0, 0],
-      ['b', 1, 1],
-    ]);
   });
 });
