@@ -93,23 +93,29 @@ async function lockUnfinished(
       eb.exists(
         eb
           .selectFrom('post_destinations as d')
-          .leftJoin('destination_covers as c', (join) =>
-            join
-              .onRef('c.workspace_id', '=', 'd.workspace_id')
-              .onRef('c.destination_id', '=', 'd.id')
-              .on('c.state', '=', 'waiting'),
-          )
           .select('d.id')
           .whereRef('d.workspace_id', '=', 'p.workspace_id')
           .whereRef('d.post_id', '=', 'p.id')
-          .where('d.social_account_id', 'in', accountIds)
-          .where((on) =>
-            on.or([
-              on('p.publish_summary', 'not in', SETTLED),
-              on('c.destination_id', 'is not', null),
-            ]),
-          ),
+          .where('d.social_account_id', 'in', accountIds),
       ),
+    )
+    .where((eb) =>
+      eb.or([
+        eb('p.publish_summary', 'not in', SETTLED),
+        eb.exists(
+          eb
+            .selectFrom('post_destinations as d')
+            .innerJoin('destination_covers as c', (join) =>
+              join
+                .onRef('c.workspace_id', '=', 'd.workspace_id')
+                .onRef('c.destination_id', '=', 'd.id'),
+            )
+            .select('d.id')
+            .whereRef('d.workspace_id', '=', 'p.workspace_id')
+            .whereRef('d.post_id', '=', 'p.id')
+            .where('c.state', '=', 'waiting'),
+        ),
+      ]),
     )
     .orderBy('p.id')
     .forNoKeyUpdate()

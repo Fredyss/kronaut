@@ -1,4 +1,5 @@
-import { encodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
@@ -8,6 +9,7 @@ import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
   accountA,
+  accountB,
   call,
   create,
   doc,
@@ -19,6 +21,7 @@ import {
   owner,
   ownerAuth,
   SYSTEM,
+  scheduled,
   startPosts,
   stopPosts,
   viewerAuth,
@@ -27,7 +30,7 @@ import {
 import { insertSend } from '../../records/sends/testing.ts';
 import { setPolicy } from '../../steps/approvals/testing.ts';
 import { assign, newBrand } from '../../steps/brands/testing.ts';
-import { act, auditsOf, destinationRow, type InState, ok, postIn } from './testing.ts';
+import { act, auditsOf, destinationRow, type InState, moveTo, ok, postIn } from './testing.ts';
 
 let test: TestDatabase;
 
@@ -250,6 +253,40 @@ describe('a right that ends', () => {
     expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
   });
 
+  it('ends the cover at once when another channel of the post moves to a stricter brand', async () => {
+    const strict = await newBrand('Strict elsewhere');
+    await call('PUT', `approval-policy/brands/${strict.id}`, ownerAuth, policyOf('required'));
+    const post = await scheduled(
+      await create(ownerAuth, {
+        items: [{ doc: doc('Harbour') }],
+        destinations: [accountA, accountB].map((accountId) => ({ accountId, publishType: 'post' })),
+      }),
+    );
+    const publicId = post.destinations.find((d) => d.accountId === accountA)?.id ?? '';
+    const destinationId = decodePublicId('destination', publicId) ?? '';
+    await moveTo(destinationId, 'published');
+    const target = { post, destinationId, publicId, version: 0 };
+    await waiting(target);
+    await assign(accountB, strict);
+    await assign(accountB, null);
+    const { destinations } = await read(target);
+    const [cover] = destinations.flatMap((d) => (d.id === publicId ? [d.coverResult] : []));
+    expect(cover).toMatchObject({ state: 'not_set', reason: 'right_ended' });
+  });
+
+  it('ends the cover at once when the brand of its disconnected channel is archived', async () => {
+    const lax = await newBrand('Lax');
+    await call('PUT', `approval-policy/brands/${lax.id}`, ownerAuth, policyOf('none'));
+    await assign(accountA, lax);
+    const target = await live();
+    await setPolicy({ mode: 'required' });
+    await run(sql`update social_accounts set status = 'disconnected' where brand_id is not null`);
+    const archived = await call('PATCH', `brands/${lax.id}`, ownerAuth, { archived: true });
+    await run(sql`update social_accounts set status = 'active' where status = 'disconnected'`);
+    expect(archived.status).toBe(200);
+    expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
+  });
+
   it.each(['key', 'standing approval'] as const)(
     'ends the cover at once when the %s is revoked',
     async (what) => {
@@ -262,6 +299,24 @@ describe('a right that ends', () => {
 });
 
 describe('a right that ends while the cover is looked at', () => {
+  const requestWaits = (trx: TenantDb) =>
+    vi.waitFor(async () => {
+      const { rows } = await sql`select 1 from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'`.execute(trx);
+      expect(rows).toHaveLength(1);
+    });
+
+  async function standingOf({ destinationId }: InState): Promise<string> {
+    const row = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('post_destinations')
+        .select('standing_approval_id')
+        .where('id', '=', destinationId)
+        .executeTakeFirstOrThrow(),
+    );
+    return row.standing_approval_id ?? '';
+  }
+
   // The locks of a look, taken while the other request already waits for one of them.
   async function during({ post, destinationId }: InState, request: () => Promise<Response>) {
     const id = internal(post.id);
@@ -269,11 +324,7 @@ describe('a right that ends while the cover is looked at', () => {
     await owner.withActor(SYSTEM, async (trx) => {
       await sql`select 1 from posts where id = ${id} for no key update`.execute(trx);
       answer = request();
-      await vi.waitFor(async () => {
-        const { rows } = await sql`select 1 from pg_stat_activity
-          where datname = current_database() and wait_event_type = 'Lock'`.execute(trx);
-        expect(rows).toHaveLength(1);
-      });
+      await requestWaits(trx);
       await sql`select 1 from destination_covers where destination_id = ${destinationId}
                  for update`.execute(trx);
       await sql`select 1 from standing_approvals
@@ -293,6 +344,37 @@ describe('a right that ends while the cover is looked at', () => {
     expect(answer?.status).toBe(204);
     expect(await resultOf(target)).toMatchObject({ state: 'not_set', reason: 'right_ended' });
   });
+
+  it.each(['its own', 'the other'])(
+    'takes several approvals in one order, each post under %s',
+    async (which) => {
+      const targets = [await postIn('published'), await postIn('published')];
+      for (const target of targets) {
+        await underStanding(target);
+        await waiting(target);
+      }
+      const ids = await Promise.all(targets.map(standingOf));
+      if (which === 'the other') {
+        for (const [index, { destinationId }] of targets.entries()) {
+          await owner.withActor(SYSTEM, async (trx) => {
+            await sql`set local session_replication_role = replica`.execute(trx);
+            await sql`update post_destinations set standing_approval_id = ${ids[1 - index]}
+                       where id = ${destinationId}`.execute(trx);
+          });
+        }
+      }
+      const [low, high] = ids.toSorted();
+      const lock = (id = '') => sql`select 1 from standing_approvals where id = ${id} for update`;
+      let answer: Promise<Response> | undefined;
+      await owner.withActor(SYSTEM, async (trx) => {
+        await lock(low).execute(trx);
+        answer = call('PUT', 'approval-policy', ownerAuth, policyOf('required'));
+        await requestWaits(trx);
+        await lock(high).execute(trx);
+      });
+      expect((await answer)?.status).toBe(200);
+    },
+  );
 
   it('makes the approval rules stricter', async () => {
     const { target } = await underStanding(await live());

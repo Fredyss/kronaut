@@ -294,7 +294,7 @@ YouTube takes a cover only once the video is live. The video then decides whethe
 - **Waits after a sent picture:** 5, 10, 20, 40, 80 and 160 minutes, then 4 hours each, and never less than a rate limit asks for. At most 10 pictures and 24 hours.
 - **This is the only public step that is tried again after an unclear answer.** It adds nothing new: the same picture replaces itself. Nothing here uploads the video again.
 - **How it ends otherwise:** with `doubt`, an end is `unclear` instead of `not_set`. A person's stop and a deleted post give `stopped`.
-- **What ends it at once:** closing the workspace, a revoke of the key or standing approval it was scheduled with, stricter approval rules, and a channel that moves to a brand with stricter rules, each in its own transaction and for good. A scheduler who lost the right is found by the next look.
+- **What ends it at once:** closing the workspace, a revoke of the key or standing approval it was scheduled with, stricter approval rules, and a channel that moves to a brand with stricter rules, also for the covers on the other channels of its posts, each in its own transaction and for good. A scheduler who lost the right is found by the next look.
 - **A stop during a try** is kept in `ends_as`. The answer still counts, so the cover can end as `set`, and what the network says for good about the video or the picture counts more than a right that ended meanwhile.
 - **After a restore** every waiting cover is `unclear`, and so is that of a video sent before the restore and found after it.
 - **Marked as published by hand:** if Kronaut sent the video and never found it, the row starts as `not_set` with the reason `video_unknown`.

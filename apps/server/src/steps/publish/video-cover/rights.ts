@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import { claimCover } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
+import { lockStandings } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
 import {
   type CoverKey,
   endCoversOf,
@@ -76,11 +77,20 @@ export async function endLostCovers(
     .innerJoin('posts as p', (join) =>
       join.onRef('p.workspace_id', '=', 'd.workspace_id').onRef('p.id', '=', 'd.post_id'),
     )
-    .select(['c.destination_id', 'd.post_id'])
+    .select(['c.destination_id', 'd.post_id', 'd.standing_approval_id'])
     .where('c.workspace_id', '=', workspaceId)
     .where('c.state', '=', 'waiting')
     .where('p.deleted_at', 'is', null);
-  if (accountIds !== undefined) live = live.where('d.social_account_id', 'in', accountIds);
+  // The rules of a post come from all its channels, so a cover may lose its right through another one.
+  if (accountIds !== undefined) {
+    live = live.where('d.post_id', 'in', (eb) =>
+      eb
+        .selectFrom('post_destinations')
+        .select('post_id')
+        .where('workspace_id', '=', workspaceId)
+        .where('social_account_id', 'in', accountIds),
+    );
+  }
   const waiting = await live.execute();
   if (waiting.length === 0) return;
   await lockPostsOfCovers(
@@ -95,6 +105,11 @@ export async function endLostCovers(
     .orderBy('destination_id')
     .forUpdate()
     .execute();
+  await lockStandings(
+    trx,
+    workspaceId,
+    waiting.flatMap((row) => row.standing_approval_id ?? []),
+  );
   const lost: string[] = [];
   for (const destinationId of ids) {
     if (!(await rightHolds(trx, { workspaceId, destinationId }, now))) lost.push(destinationId);

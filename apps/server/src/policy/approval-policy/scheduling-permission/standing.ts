@@ -44,6 +44,23 @@ export async function coverProblem(trx: TenantDb, check: CoverCheck): Promise<Co
   return row === undefined ? 'mismatch' : row.problem;
 }
 
+// Before a check of several, because each check locks its own: in one order, so that two of them never wait for each other.
+export async function lockStandings(
+  trx: TenantDb,
+  workspaceId: string,
+  ids: readonly string[],
+): Promise<void> {
+  if (ids.length < 2) return;
+  await trx
+    .selectFrom('standing_approvals')
+    .select('id')
+    .where('workspace_id', '=', workspaceId)
+    .where('id', 'in', ids)
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+}
+
 // Every target must be covered: a post that is only partly covered goes through the normal approval.
 export async function standingCover(
   trx: TenantDb,
@@ -59,6 +76,11 @@ export async function standingCover(
     .where('revoked_at', 'is', null)
     .where('social_account_id', 'in', [...new Set(targets.map((t) => t.accountId))])
     .execute();
+  await lockStandings(
+    trx,
+    workspaceId,
+    live.map((row) => row.id),
+  );
   const byAccount = new Map(live.map((row) => [row.social_account_id, row.id]));
   const covered = new Map<string, string>();
   for (const target of targets) {
