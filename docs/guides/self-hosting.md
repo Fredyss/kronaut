@@ -42,20 +42,20 @@ cp .env.example .env
 ```
 
 - **`init-secrets.sh`:**
-  - Writes every missing file in `secrets/` at the repository root and never overwrites an existing one. It creates the Postgres superuser, app login, operator login and broker login passwords, the matching database URLs, `instance_id`, `kronaut_secret`, the first KEK (`kek_1`) and an empty `backup_recipient`.
+  - Writes every missing file in `secrets/` at the repository root and never overwrites an existing one. It creates the Postgres superuser, app login, operator login and broker login passwords, the matching database URLs, `instance_id`, `kronaut_secret`, the first KEK (`kek_1`), the first [media key](#media-key) (`media_keys/1`) and an empty `backup_recipient`.
   - Then sets each file to mode `0400`, owned by the one container user that reads it. Files named `postgres_*` go to uid 70 (the Postgres image), and all others go to uid 65532 (the Kronaut and cloudflared images). On Linux the script does this through a short-lived `alpine` container, so you don't need `sudo`. On macOS it only sets the mode.
   - On Linux it also creates `data/backups` at the repository root and gives it to uid 65532, because the `backup` and `cli` containers write there.
   - Afterwards you can no longer read or overwrite the files in `secrets/` as your own user. That is intended. To replace one, delete it with `rm -f`, write it again and rerun the script.
   - Rerunning the script is safe. It fixes the owner and mode of files you added by hand, such as the tunnel token.
 - **`.env`:** set `KRONAUT_PUBLIC_URL` and `KRONAUT_MEDIA_URL` now, and put your email in `KRONAUT_INSTANCE_ADMINS`, which opens the setup guides that [§5](#5-provider-apps) needs. The two Access values come from step 3.
 - **Changing `.env` later:** run `docker compose up -d` afterwards. `docker compose restart` keeps the old values.
-- **Back up `secrets/` and `.env` somewhere safe,** once you have finished step 3. The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). Keep `instance_id` too: a database that starts under a new one counts as restored, so everyone signs in again, review links end, agents and webhooks wait for a confirmation, and nothing is published until you run `kronaut release`. Reading them on Linux takes `sudo`, because they belong to the container users:
+- **Back up `secrets/` and `.env` somewhere safe,** once you have finished step 3. The KEKs, the media keys and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). Without the media keys no photo or video opens any more, neither on the server nor from a backup. Keep `instance_id` too: a database that starts under a new one counts as restored, so everyone signs in again, review links end, agents and webhooks wait for a confirmation, and nothing is published until you run `kronaut release`. Reading them on Linux takes `sudo`, because they belong to the container users:
 
   ```sh
-  (umask 077; sudo tar -C ../.. -cz secrets infra/compose/.env > ~/kronaut-secrets.tgz)
+  (umask 077; sudo tar -C ../.. -cz secrets infra/compose/.env > ~/kronaut-secrets-$(date +%Y%m%d-%H%M).tgz)
   ```
 
-  Move that file off the server and delete it here. Anyone who has it can read your channel tokens.
+  Move that file off the server and delete it here. Anyone who has it can read your channel tokens and, with the stored files, every photo and video. Keep it apart from your backups, or whoever finds both can open everything. Make a new copy after every new key, and keep the older copies: the date in the name keeps them apart.
 
 Run every command below from `infra/compose`, unless it says otherwise.
 
@@ -358,6 +358,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   `{"ok":true,"at":"…","file":"kronaut-….age"}` means the last attempt worked; `"ok":false` carries an `error`. With a `file` beside it, the backup was made, but the copies of some photos or videos may be damaged; the log names them. A failed run is retried after 1 h, at most twice.
   - **To keep one backup for longer,** use `kronaut export` (below). An archive you rename or move away keeps its database, but its photos and videos go once no archive here lists them.
   - If the log says `a stored media file has other bytes than at the last backup`, the photo or video on the server is damaged. Older backups still hold it whole for up to 5 weeks, so upload it again or restore from one of them before then. If you put the whole file back in its place yourself, the message can come once more at the next run.
+  - If the log says `a stored media file is damaged; this backup lists its older copy`, Kronaut knows of the damage already, and each new backup keeps the copy from before. Upload the photo or video again, or put the whole file back: the backups take it once Kronaut has looked at it, which it does each day.
   - If the log says `a kept backup has a date in the future`, the server's clock was once ahead. That backup would stay until its date, together with the photos and videos in it, and one from `kronaut export` or from before media had a folder of its own keeps every copy from being cleaned up. Check that the clock is right now, then delete the `kronaut-….age` files it names in `archives`, each with the `.media` file of the same name if there is one.
   - On the very first start the backup can run before `app` has finished starting. It then says `the instance has never started; start the server once, then export` and succeeds at the retry. To check the setup at once, make a manual backup: the path it prints, without an error, is the proof, since only the nightly service writes `last-backup.json`.
 - **Manual backup:**
@@ -371,10 +372,12 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 - **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, go to `kronaut/infra/compose` and unpack the copy from step 2:
 
   ```sh
-  sudo tar -C ../.. -xzf /path/to/kronaut-secrets.tgz
+  sudo tar -C ../.. -xzf /path/to/kronaut-secrets-<date>.tgz
   sudo chown "$(id -u):$(id -g)" ../../secrets .env
   sh init-secrets.sh
   ```
+
+  Take the newest copy of the secrets, also for an older backup, because every media key that isn't lost is in it.
 
   If the restored `.env` sets another `KRONAUT_BACKUP_DIR`, prepare that directory as above and use it instead of `../../data/backups` in the commands below.
 
@@ -384,7 +387,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   - **Import from a copy of the backup directory,** never from the one in use: a backup of another database doesn't notice the import and could remove photos and videos that it still needs. If the restored `.env` names the directory in use, set `KRONAUT_BACKUP_DIR` to the copy first.
   - **Stop after `kronaut import`.** If it ends without an error and names no missing media files, the backup is good. Leave out the second block of commands, because the trial has the same tunnel token and could get some of your visitors. Never run `kronaut release` there, although the import names it as a next step: scheduled posts would go out from both servers.
-  - **Afterwards** run `docker compose down -v` on that server, never on the original: it deletes the restored database and files, which lie in Docker's volumes. Then delete the clone, `kronaut-secrets.tgz`, `kronaut-identity.txt` and the copy of the backups. Together they hold your secrets and all data.
+  - **Afterwards** run `docker compose down -v` on that server, never on the original: it deletes the restored database and files, which lie in Docker's volumes. Then delete the clone, the copy of the secrets, `kronaut-identity.txt` and the copy of the backups. Together they hold your secrets and all data.
 
   The commands, up to the import:
 
@@ -398,6 +401,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   ```
 
   - **If it says that media files are missing or damaged,** nothing has been restored yet: the log names each one with the reason: `ENOENT` means that it isn't there, `EACCES` that uid 65532 may not read it. Check that all of `media-copies/` is there and belongs to uid 65532, and run the import again. If those files are lost, add `--skip-damaged-media`, and it restores the rest.
+  - **If it says that a media key is missing or that another one lies in its place,** nothing has been restored either: put the file it names from your copy of the secrets into `../../secrets/media_keys/` with `sudo`, rerun `sh init-secrets.sh` and run the import again. If the key is lost for good, add `--lost-media-key` with its number, once for each: everything but the photos and videos under it comes back. If the message says that a file doesn't hold a media key, and your copies of the secrets have no better one, delete that file first.
   - **If it says that copying media failed, that the restored database could not be read, or that the target isn't empty,** start over: `docker compose down -v` deletes the database and the files of this new stack, so never run it on the original server. If the message or the log names a reason, such as `ENOSPC` for a full disk, fix that first. Then go on from `docker compose up -d postgres`.
 
   Only when the import has ended without an error, and not in a trial:
@@ -407,7 +411,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   docker compose up -d
   ```
 
-  Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
+  Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and the copy of the secrets. Keep both in their safe place elsewhere.
 
   Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. Where a client had already approved a request that is still open, that approval no longer counts, and the same address can't approve the same request twice: whoever asked for the approval withdraws the request and asks again, and everyone approves again. For the same reason API keys, connected agents, standing approvals and webhooks are paused until an owner or admin confirms each one, and a workspace that has the files of its published videos deleted stops doing so until an owner or admin confirms that. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
 
@@ -426,6 +430,9 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   - **From a version of December 2026 or older:** run `docker compose stop app` first, then upgrade as above. The upgrade writes down which posts have been sent and which may be live, so nothing may be sending meanwhile. It also moves the secrets of authenticator apps, and nobody can sign in with the old version while it runs. Everyone keeps their authenticator app. Posts due in those minutes go out afterwards.
   - **Going back after that upgrade** works only by [restoring](#6-backups-upgrades-and-logs) the backup from before it, because an older version doesn't know what was sent since and can't read the moved secrets. So check that last night's backup is there before you start, or make a fresh one.
   - **To the version that keeps each media file once in the backups:** before the upgrade, copy the newest archive out of the backup directory, best to another machine, because an older version can't import the new ones. In the backup directory it is usually gone after a week, and at once if you make a backup by hand on the same day. A sync with `--delete` then removes it from the other place too, so a synced copy isn't enough: keep this one outside the folder that the sync fills. It holds its photos and videos itself, so it needs no `media-copies/`. Delete that copy once you are sure you won't go back. Then check the free space: the first backup after the upgrade copies all media into `data/backups/media-copies/`, so it needs as much free space as your media, two copies of the database and up to 1 GiB more. Without it the backup changes nothing and says how much it needs, or stops with `ENOSPC` if not even the database fits. The archives from before stay importable and go within 5 weeks, and the space with them. If you do go back for good, delete `media-copies/` and every `kronaut-….media` in the backup directory once the last new archive is gone: the older version doesn't know them, so deleted files would stay there.
+  - **To the version that encrypts the stored photos and videos:** first write everything into one archive, with `docker compose run --rm cli kronaut export --out /backup/before-encryption.age`. An older version can't open an encrypted file, so going back works only by [restoring](#6-backups-upgrades-and-logs) that archive. Don't rely on a nightly backup for this: the clean-up removes most of them after a week, and one made by hand as soon as another one follows on the same day. It leaves this file alone, so delete it once you are sure that you won't go back. It needs as much free space as your media. Then upgrade as above, and before `docker compose build` copy the secrets to the safe place again ([step 2](#2-install)), since `init-secrets.sh` made the media key.
+    - After the start Kronaut encrypts the files from before, one after another, while everything keeps working. **Settings → System** says when it is done, and shows a file that turned out damaged on the way.
+    - The backup then copies each photo and video once more, because an encrypted file has other bytes, and keeps the copies from before for about 5 weeks. So `data/backups/media-copies/` grows for that time by the size of your media. It makes a new copy only while as much space as all your media take stays free, so that your next uploads still fit. Otherwise it keeps the older copies, which hold the same photos and videos, and says so in its log.
   - If you run more than one `app` container, stop every old one before anyone adds a passkey. A version that knows no passkeys would still let that person's password alone confirm changes.
 - **Moving to another address:** a passkey works only at the host it was made for, so a new host in `KRONAUT_PUBLIC_URL` ends every passkey. Before the move, have everyone check that they still have recovery codes. Afterwards they sign in with their password and an authenticator code or a recovery code, and `docker compose run --rm cli kronaut user second-factor-missing` lists who needs to set up a second factor again. Settings → Account shows the old passkeys as made for another address; remove them there, and then in the password manager.
 - **Logs:** `docker compose logs -f app`, or `broker`, `media`, `migrate`, `backup`, `cloudflared`, `postgres`, and `media-tls` with direct media. Logs are JSON lines and never contain secrets.
@@ -439,6 +446,36 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   networks:
     debug: {}
   ```
+
+### Media key
+
+Kronaut encrypts every stored photo, video, thumbnail and logo with a key that lies in `secrets/media_keys/`, one file for each version. So a copy of the media folder shows nothing without the secrets. The key doesn't stop someone who gets into the running server, because the secrets are there too. It doesn't cover the database either: for texts and names, use an encrypted disk.
+
+- **Keep a copy of the secrets off the server** ([step 2](#2-install)), a new one after each new key. If the key is gone, all photos and videos are gone with it, on the server and in every backup. **Settings → System** says which version is in use.
+- **A new version,** for example after somebody may have seen the secrets:
+
+  ```sh
+  sh init-secrets.sh --new-media-key
+  ```
+
+  Copy the secrets to the safe place, then run `docker compose restart app`. New files take the new key at once, and Kronaut moves the others to it by itself. The backup then copies each file once more when there is room, as after [the upgrade](#6-backups-upgrades-and-logs) that brought the first key. The older copies need the older key. Never delete the older versions: a kept backup, or a file that comes back, may need them, and Kronaut doesn't start without them.
+- **If a key is lost for good,** the photos and videos under it are lost too, while posts, texts and settings stay. First look for its file in every copy of the secrets. Only then give it up by its number, here 1:
+
+  ```sh
+  docker compose stop app media broker backup
+  sh init-secrets.sh
+  docker compose run --rm cli kronaut media forget-key 1 --yes
+  docker compose up -d --force-recreate app media broker backup
+  ```
+
+  If the file is still there but empty or broken, delete it before the script runs: `sudo rm ../../secrets/media_keys/1`. The script makes a new key when none is left. Without `--yes` the third command only says what it would do. After the start Kronaut looks at every file and lists those that don't open as damaged. Adding the same photo or video again puts it back. If a backup needs the lost key, add `--lost-media-key 1` to `kronaut import`.
+- **To open files by hand,** without a database: `kronaut media open` writes a plain copy of every media file in a folder. For example, unpack an archive of `kronaut export` with `age` and `tar`, put its `media/` folder into `data/backups/` and give it to uid 65532. Then:
+
+  ```sh
+  docker compose run --rm cli kronaut media open /backup/media --out /backup/media-open
+  ```
+
+  Delete both folders afterwards. In a nightly backup the photos and videos lie under other names, so [import](#6-backups-upgrades-and-logs) it instead.
 
 ### Workspace export
 
@@ -484,13 +521,17 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
   - `Access certs request failed`, or an error that names `<team>.cloudflareaccess.com`: the app reads your team's keys from there when it starts. Check `ACCESS_TEAM_DOMAIN` in `.env`, and that the server can reach the internet and resolve names.
 - **Settings → System counts damaged files:** a stored file is missing or has other bytes than Kronaut wrote. Kronaut reads all files once a week and the damaged ones every day, and makes a video's thumbnail again by itself.
   - Run `docker compose logs app | grep "a stored file"` to see which files. If a disk or folder was away for a while, mount it again: files that are good again leave the list on the next day.
-  - Copy a file that stays damaged back from your backup of the media, or add the image or video again in Kronaut, which puts the same file back. A file you copy back must belong to the container user, or Kronaut can't open it: `sudo chown 65532:65532 <file>`, or with `-R` for a whole folder.
+  - Copy a file that stays damaged back from your backup of the media, or add the image or video again in Kronaut, which puts the same file back. A file you copy back may be encrypted or not, and must belong to the container user, or Kronaut can't open it: `sudo chown 65532:65532 <file>`, or with `-R` for a whole folder. After you put back the whole media folder, run `docker compose restart app`.
+  - Files that a lost [media key](#media-key) encrypted count as damaged too.
 - **A background job named `media_clearing` failed:** it deletes the files of published videos in workspaces that turned this on, and runs again every hour. `docker compose logs app | grep "a video could not be cleared"` shows which file could not be deleted and why. When the media folder is empty, the wrong one or can't be read, it deletes nothing and gives the same reasons as `media_check` below.
+- **A background job named `media_encrypt` failed:** it encrypts the files from before and moves files to a new [media key](#media-key), and runs again every day and at each start of `app`. `docker compose logs app | grep "a stored file could not be encrypted"` shows which file and why; the file stays as it was. The reasons about the media folder and the free disk space are those of `media_check` below.
 - **A background job named `media_check` failed:** **Settings → System** shows the reason, and the next look is on the next day. With the first two reasons no file was marked as damaged because of them.
   - `the media folder is empty or the wrong one`: Kronaut has files on record and finds none of them. Check the media volume.
   - `none of the stored files can be read, although the media folder has them`: with `(EACCES)` the files belong to another user, for example after root copied them back. Give the media folder to uid 65532 as above. With `(EIO)` the disk is broken.
   - `too little free disk space for a temporary file`: making a thumbnail again needs room for a copy of its video, and 1 GiB must stay free beside it. Free some space.
   - `the run was cut off`: the worker was killed during the look, most often because the server ran out of memory. The look goes on at the next day's run.
+- **`app`, `media` or `broker` doesn't start and its last line names `KRONAUT_MEDIA_KEYS_DIR`:** a [media key](#media-key) is missing, can't be read, is empty or broken, or isn't the one this database knows. The message names the version, or says that the folder has none. With `sudo`, put that file from your copy of the secrets back into `../../secrets/media_keys/`, all of them if the folder is empty, and rerun `sh init-secrets.sh`. Then run `docker compose up -d --force-recreate app broker media`: one that is still running, such as `media`, keeps the key it read at its start. Don't use `kronaut media forget-key` unless the key is lost for good.
+- **No photo or video shows, and `media` logs `no media is served, because of the state file of the media folder`:** that small file (`.keys.json`) tells the media server which keys count. `app` writes it at each start and once a day, so run `docker compose restart app`. If the line names a media key, do what the point above says.
 - **Settings → System says the broker is unreachable or doesn't answer,** or `broker` keeps restarting: run `docker compose logs broker` and read the last line with `"level":60`.
   - `password authentication failed`: `migrate` sets this password on every run. Run `docker compose up -d --force-recreate migrate broker`.
   - `must be a login of kronaut_broker alone`: somebody changed the database roles by hand. The message says what is wrong. Take that change back; running `migrate` again repairs the attributes and memberships of the login itself.
@@ -516,6 +557,6 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
 - **`permission denied` reading `/run/secrets/…`:**
   - The file's owner doesn't match the container user. Rerun `sh init-secrets.sh`. It sets `postgres_*` to uid 70 and everything else to uid 65532, all `0400`.
   - Rootless Docker and `userns-remap` shift uids, so the script's owners won't match there. Run the stack with rootful Docker, or chown the files to the remapped uids yourself.
-  - On SELinux hosts, the bind-mounted files may also need a label: `chcon -t container_file_t ../../secrets/*`.
+  - On SELinux hosts, the bind-mounted files may also need a label: `chcon -R -t container_file_t ../../secrets/*`.
 - **`bind source path does not exist` for a secret:** a file is missing from `secrets/`. Rerun `init-secrets.sh`; it prints what it created. `cloudflared_token` is the only file you add yourself.
 - **`compose.assistant.yaml` isn't found:** Kronaut no longer has the assistant this file was for. Take `:compose.assistant.yaml` out of `COMPOSE_FILE` in `.env`, delete `../../secrets/ai_api_key` and revoke that key at the AI company.

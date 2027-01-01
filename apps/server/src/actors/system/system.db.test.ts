@@ -121,7 +121,7 @@ describe('system.status', () => {
   it('is for owners only, never an editor or an API key', async () => {
     const body = await status();
     expect(body.broker).toBe('ok');
-    expect(body.storedFiles).toEqual({ look: 'never', damaged: [] });
+    expect(body.storedFiles).toMatchObject({ look: 'never', damaged: [] });
     expect(body.apiVersions).toEqual(
       expect.arrayContaining([expect.objectContaining({ provider: FAKE_PROVIDER })]),
     );

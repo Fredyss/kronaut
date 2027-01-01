@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { startTestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
+import { stagePart } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { removeIfUnreferenced } from '../../../records/original-availability/key-lock.ts';
@@ -163,7 +164,7 @@ describe('the weekly look', () => {
         count += 1;
         if (count === 200 || count === 201 || count === 401)
           places.push((await placeOf(a))?.next_key);
-        return { state: 'good' };
+        return { state: 'good', form: 'newest' };
       },
     };
     expect(counts(await s.look({ store })).files).toBe(401);
@@ -253,7 +254,7 @@ describe('the weekly look', () => {
       [rejected, 'rejected'],
       [processing, 'processing'],
     ] as const) {
-      await staging.place(await staging.receive(Buffer.from('part')), key, 1);
+      await stagePart(staging, { key, part: 1 }, Buffer.from('part'));
       await s.query(sql`
         insert into media_assets (workspace_id, kind, state, storage_key)
         values (${a.workspaceId}, 'video', ${state}, ${key})`);

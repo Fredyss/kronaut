@@ -3,6 +3,7 @@ import { setTimeout } from 'node:timers/promises';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { type FileCheck, type MediaStore, storageKey } from '@kronaut/media';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -64,12 +65,12 @@ function rowOf(assetId: string) {
 
 async function damage(key: string) {
   await fixture.store.delete(key);
-  await fixture.store.putUnchecked(key, OTHER);
+  await putBytes(fixture.store, key, OTHER);
 }
 
 async function putBack(key: string) {
   await fixture.store.delete(key);
-  await fixture.store.putUnchecked(key, BYTES);
+  await putBytes(fixture.store, key, BYTES);
 }
 
 const look = (mediaIds: readonly string[], using = deps) =>
@@ -320,7 +321,10 @@ describe('the other stored files', () => {
     };
     expect(await checkFile(deps, file)).toBe('away');
     expect(await mark()).toBeInstanceOf(Date);
-    const { using } = answering({ state: 'good' }, { state: 'good' });
+    const { using } = answering(
+      { state: 'good', form: 'newest' },
+      { state: 'good', form: 'newest' },
+    );
     expect(await checkFile(using, { ...file, marked: true })).toBe('good');
     expect(await mark()).toBeNull();
   });

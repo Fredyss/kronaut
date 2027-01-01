@@ -3,6 +3,7 @@ import { buffer } from 'node:stream/consumers';
 import { decodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -65,7 +66,7 @@ async function damage({ id }: { readonly id: string }): Promise<{ key: string; f
   if (opened === null) throw new Error('no file');
   const file = await buffer(opened.stream);
   await fx.store.delete(key);
-  await fx.store.putUnchecked(key, Buffer.from('other bytes'));
+  await putBytes(fx.store, key, Buffer.from('other bytes'));
   return { key, file };
 }
 
@@ -93,7 +94,7 @@ describe('a cleared video', () => {
            where id = ${video.uuid}`.execute(trx),
     );
     const { staging, store } = fx;
-    await store.putUnchecked(video.poster, Buffer.from('the first frame'));
+    await putBytes(store, video.poster, Buffer.from('the first frame'));
     await collectMedia(fx.db, { staging, store, logger: pino({ level: 'silent' }) });
     const left = await tenant((trx) =>
       trx.selectFrom('media_assets').select('id').where('id', '=', video.uuid).execute(),
@@ -110,7 +111,13 @@ describe('downloading a stored file', () => {
     expect(response.status).toBe(200);
     const { url } = mediaDownloadRoute.response.parse(await response.json());
     const signingKey = new Uint8Array(32).fill(7);
-    const served = await createMediaServer({ store: fx.store, signingKey, clock }).request(url);
+    const served = await createMediaServer({
+      store: fx.store,
+      ready: async () => true,
+      signingKey,
+      clock,
+      logger: pino({ level: 'silent' }),
+    }).request(url);
     expect(served.status).toBe(200);
     expect(served.headers.get('content-disposition')).toBe(
       'attachment; filename="Logo _. 1.png"; filename*=UTF-8\'\'Logo%20%C4%8D.%201.png',

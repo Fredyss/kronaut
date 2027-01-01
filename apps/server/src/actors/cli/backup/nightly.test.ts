@@ -2,8 +2,6 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import {
   lstat,
   mkdir,
-  mkdtemp,
-  readdir,
   readFile,
   rename,
   rm,
@@ -12,18 +10,12 @@ import {
   utimes,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createLocalStore } from '@kronaut/media';
-import { Decrypter, generateIdentity, identityToRecipient } from 'age-encryption';
+import { generateIdentity, identityToRecipient } from 'age-encryption';
 import { pino } from 'pino';
-import { Temporal } from 'temporal-polyfill';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import type { MediaCounts } from './manifest.ts';
-import { openCopy, opens, removeCopiesExcept, stageCopies } from './media-copies.ts';
-import type { MediaCopy } from './media-list.ts';
-import { copyChangedMedia } from './nightly.ts';
-import { backupEncrypter } from './seal.ts';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { flipLastByte, KEY, type Last, nights, only } from '../testing/nights.ts';
+import { opens, removeCopiesExcept } from './media-copies.ts';
 
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>();
@@ -31,108 +23,7 @@ vi.mock('node:fs/promises', async (original) => {
 });
 
 const silent = pino({ level: 'silent' });
-const START = Temporal.Instant.from('2026-10-20T03:30:00Z');
-const KEY = `${'ab'.repeat(32)}.jpg`;
 const OTHER = `${'cd'.repeat(32)}.mp4`;
-
-let work: string;
-let backupDir: string;
-let mediaDir: string;
-let identity: string;
-let recipient: string;
-let logs: { level: number; msg: string }[];
-
-beforeEach(async () => {
-  work = await mkdtemp(join(tmpdir(), 'kronaut-nightly-'));
-  backupDir = join(work, 'backups');
-  mediaDir = join(work, 'media');
-  await mkdir(backupDir);
-  identity = await generateIdentity();
-  recipient = await identityToRecipient(identity);
-  logs = [];
-});
-
-afterEach(async () => {
-  await rm(work, { recursive: true, force: true });
-});
-
-const livePath = (key: string) => join(mediaDir, key.slice(0, 2), key);
-const pathOf = (copy: MediaCopy) =>
-  join(backupDir, 'media-copies', copy.name.slice(0, 2), `${copy.name}.age`);
-
-async function flipLastByte(path: string): Promise<void> {
-  const sealed = await readFile(path);
-  sealed[sealed.length - 1] = (sealed.at(-1) ?? 0) ^ 1;
-  await writeFile(path, sealed);
-}
-
-async function store(key: string, bytes: Buffer): Promise<void> {
-  await rm(livePath(key), { force: true });
-  await createLocalStore(mediaDir).putUnchecked(key, bytes);
-}
-
-type Last = ReadonlyMap<string, MediaCopy>;
-
-interface Night {
-  readonly to?: string;
-  readonly room?: boolean;
-  readonly lastRunDay?: number;
-  readonly publish?: boolean;
-}
-
-async function night(day: number, last: Last = new Map(), options: Night = {}) {
-  const { to = recipient, room = true, lastRunDay = day - 1, publish = true } = options;
-  const counts: MediaCounts = { files: 0, bytes: 0, skipped: 0 };
-  const copies = new Map<string, MediaCopy>();
-  const logger = pino({ base: null }, { write: (line: string) => logs.push(JSON.parse(line)) });
-  const staging = await stageCopies(backupDir, logger);
-  const run = {
-    stagingDir: staging.dir,
-    ...{ backupDir, mediaDir, last, recipient: to, encrypter: backupEncrypter(to) },
-    store: createLocalStore(mediaDir),
-    hasRoom: async () => room,
-    replaced: new Map(),
-    unsafe: new Set<string>(),
-    now: START.add({ hours: 24 * day }),
-    lastRun: START.add({ hours: 24 * lastRunDay }),
-    logger,
-  };
-  for await (const copy of copyChangedMedia(run, counts)) copies.set(copy.key, copy);
-  if (publish) {
-    const from = join(work, randomUUID());
-    await writeFile(from, 'list');
-    const failed = await staging.publish({ from, to: `${from}.media` }, run.replaced);
-    for (const key of failed) run.unsafe.add(key);
-  }
-  await staging.discard();
-  return { copies, counts, replaced: run.replaced, unsafe: run.unsafe };
-}
-
-function only(copies: Last, key = KEY): MediaCopy {
-  const copy = copies.get(key);
-  if (copy === undefined) throw new Error('no copy');
-  return copy;
-}
-
-function sourceFor(own: string, to = recipient) {
-  const decrypter = new Decrypter();
-  decrypter.addIdentity(own);
-  return { backupDir, recipient: to, decrypter };
-}
-
-async function content(copy: MediaCopy): Promise<Buffer> {
-  const chunks: Uint8Array[] = [];
-  for await (const chunk of openCopy(sourceFor(identity), copy)) chunks.push(chunk);
-  return Buffer.concat(chunks);
-}
-
-async function allCopies(): Promise<string[]> {
-  const entries = await readdir(join(backupDir, 'media-copies'), {
-    recursive: true,
-    withFileTypes: true,
-  });
-  return entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
-}
 
 async function refuseToLook(at: (path: string) => boolean): Promise<void> {
   const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
@@ -145,6 +36,7 @@ async function refuseToLook(at: (path: string) => boolean): Promise<void> {
 
 describe('media copies', () => {
   it('copies each file once, encrypted, and leaves the copy alone while the file stays the same', async () => {
+    const { logs, pathOf, store, night, content, allCopies } = await nights();
     const bytes = randomBytes(200_000);
     await store(KEY, bytes);
     await store(OTHER, randomBytes(10));
@@ -169,6 +61,7 @@ describe('media copies', () => {
   });
 
   it('keeps the copy when only the date of the file changed, as after a restore', async () => {
+    const { livePath, pathOf, store, night } = await nights();
     await store(KEY, randomBytes(5_000));
     const first = await night(0);
     const before = await stat(pathOf(only(first.copies)));
@@ -179,6 +72,7 @@ describe('media copies', () => {
   });
 
   it('makes a second copy when the bytes changed, and keeps the first', async () => {
+    const { logs, livePath, store, night, content } = await nights();
     const [old, changed] = [randomBytes(500), randomBytes(500)];
     await store(KEY, old);
     const first = await night(0);
@@ -197,6 +91,7 @@ describe('media copies', () => {
   });
 
   it('replaces a copy that is gone or has another size at once, for the older backups too', async () => {
+    const { identity, logs, pathOf, store, night, sourceFor, content } = await nights();
     const bytes = randomBytes(500);
     await store(KEY, bytes);
     const { copies } = await night(0);
@@ -211,6 +106,7 @@ describe('media copies', () => {
   });
 
   it('finds changed bytes in a copy of the same size within a week', async () => {
+    const { identity, logs, pathOf, store, night, sourceFor, content } = await nights();
     const bytes = randomBytes(500);
     await store(KEY, bytes);
     let { copies } = await night(0);
@@ -226,6 +122,7 @@ describe('media copies', () => {
     ['a week ago', 0],
     ['in the future, by a wrong clock', 900],
   ])('reads every copy when the last run was %s', async (_when, lastRunDay) => {
+    const { identity, logs, pathOf, store, night, sourceFor } = await nights();
     for (const key of Array.from({ length: 12 }, (_, i) => `${i.toString(16).repeat(64)}.jpg`)) {
       await store(key, randomBytes(100));
     }
@@ -237,6 +134,7 @@ describe('media copies', () => {
   });
 
   it('keeps the entry of the last list when there is no room to copy a file anew', async () => {
+    const { logs, pathOf, store, night, content } = await nights();
     const bytes = randomBytes(500);
     await store(KEY, bytes);
     const { copies } = await night(0);
@@ -252,6 +150,7 @@ describe('media copies', () => {
   });
 
   it('tries a damaged copy again every night until there is room, then reads it once more', async () => {
+    const { identity, logs, pathOf, store, night, sourceFor } = await nights();
     await store(KEY, randomBytes(500));
     let { copies } = await night(0);
     await flipLastByte(pathOf(only(copies)));
@@ -267,6 +166,7 @@ describe('media copies', () => {
   });
 
   it('goes on when a damaged copy cannot be replaced, and repairs it once it can', async () => {
+    const { identity, logs, pathOf, store, night, sourceFor } = await nights();
     await store(KEY, randomBytes(500));
     const first = await night(0);
     const path = pathOf(only(first.copies));
@@ -285,12 +185,14 @@ describe('media copies', () => {
   });
 
   it('names the stored file that cannot be read', async () => {
+    const { logs, livePath, night } = await nights();
     await mkdir(livePath(KEY), { recursive: true });
     await expect(night(0)).rejects.toThrow();
     expect(logs).toMatchObject([{ key: KEY, msg: 'cannot back up a stored media file' }]);
   });
 
   it('repairs a copy the next night when the run ended before the new one got into place', async () => {
+    const { identity, pathOf, store, night, sourceFor } = await nights();
     await store(KEY, randomBytes(500));
     const { copies } = await night(0);
     await flipLastByte(pathOf(only(copies)));
@@ -301,6 +203,7 @@ describe('media copies', () => {
   });
 
   it('says so when the damaged copy can’t be made anew, because the stored file changed unnoticed', async () => {
+    const { logs, livePath, pathOf, store, night } = await nights();
     await store(KEY, randomBytes(500));
     const { copies } = await night(0);
     const { mtime } = await stat(livePath(KEY));
@@ -310,9 +213,11 @@ describe('media copies', () => {
     await rm(pathOf(only(copies)));
     await night(1, last);
     expect(logs.map((log) => log.level)).toEqual([50]);
+    expect(logs[0]?.msg).toContain('can’t be made anew');
   });
 
   it('gives a new backup key copies of its own', async () => {
+    const { store, night, sourceFor, content } = await nights();
     const bytes = randomBytes(500);
     await store(KEY, bytes);
     const first = await night(0);
@@ -324,6 +229,7 @@ describe('media copies', () => {
   });
 
   it('never opens a copy that holds another file, or one behind a link', async () => {
+    const { identity, pathOf, store, night, sourceFor } = await nights();
     await store(KEY, randomBytes(500));
     await store(OTHER, randomBytes(500));
     const { copies } = await night(0);
@@ -336,12 +242,14 @@ describe('media copies', () => {
   });
 
   it('fails when the disk cannot say whether a copy is there that the last list does not name', async () => {
+    const { store, night } = await nights();
     await store(KEY, randomBytes(500));
     await refuseToLook((path) => path.includes('media-copies'));
     await expect(night(0)).rejects.toThrow('EIO');
   });
 
   it('goes on when the disk reports a failure for a new copy that has its name', async () => {
+    const { store, night } = await nights();
     await store(KEY, randomBytes(500));
     const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
     vi.mocked(rename).mockImplementationOnce(async (from, to) => {
@@ -352,6 +260,7 @@ describe('media copies', () => {
   });
 
   it('goes on when the disk cannot say whether a copy of the last list is there', async () => {
+    const { pathOf, store, night } = await nights();
     await store(KEY, randomBytes(500));
     const first = await night(0);
     const path = pathOf(only(first.copies));
@@ -362,6 +271,7 @@ describe('media copies', () => {
   });
 
   it('stops the clean-up when the lock is lost', async () => {
+    const { backupDir, store, night, allCopies } = await nights();
     await store(KEY, randomBytes(500));
     await night(0);
     const lost = () => Promise.reject(new Error('lost'));
@@ -370,6 +280,7 @@ describe('media copies', () => {
   });
 
   it('removes only copies nobody needs, and nothing it doesn’t know', async () => {
+    const { work, backupDir, store, night, allCopies } = await nights();
     await store(KEY, randomBytes(500));
     await store(OTHER, randomBytes(500));
     const { copies } = await night(0);

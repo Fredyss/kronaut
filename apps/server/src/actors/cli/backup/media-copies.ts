@@ -3,7 +3,7 @@ import { constants, createReadStream } from 'node:fs';
 import { lstat, mkdtemp, open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
-import type { MediaStore } from '@kronaut/media';
+import { type StoredFiles, sealMark } from '@kronaut/media';
 import type { Decrypter, Encrypter } from 'age-encryption';
 import type { Logger } from 'pino';
 import { isErrno, isGone, linkFile, makeDir, moveFile, streamOf } from './disk-names.ts';
@@ -19,7 +19,10 @@ const COPY_SUFFIX = '.age';
 const STAGING_PREFIX = '.new-';
 const SHARD_LENGTH = 2;
 
-export type SealedFile = Pick<MediaCopy, 'bytes' | 'name' | 'sealedBytes' | 'sealedSha256'>;
+export type SealedFile = Pick<
+  MediaCopy,
+  'bytes' | 'name' | 'sealedBytes' | 'sealedSha256' | 'mediaSeal'
+>;
 
 const copiesDir = (backupDir: string): string => join(backupDir, COPIES_DIR);
 const shardDir = (backupDir: string, name: string): string =>
@@ -29,6 +32,7 @@ const copyPath = (backupDir: string, name: string): string =>
 
 interface Tally {
   bytes: number;
+  start: Uint8Array;
   sha256(): Buffer;
   add(chunk: Uint8Array): void;
 }
@@ -37,8 +41,10 @@ function tally(): Tally {
   const hash = createHash('sha256');
   return {
     bytes: 0,
+    start: new Uint8Array(),
     sha256: () => hash.digest(),
     add(chunk) {
+      if (this.bytes === 0) this.start = chunk;
       this.bytes += chunk.byteLength;
       hash.update(chunk);
     },
@@ -61,10 +67,19 @@ async function readAll(source: AsyncIterable<Uint8Array>): Promise<Tally> {
   return seen;
 }
 
-export async function hashMedia(store: MediaStore, key: string): Promise<Buffer | null> {
-  const opened = await store.open(key);
+export async function hashMedia(files: StoredFiles, key: string): Promise<Buffer | null> {
+  const opened = await files.open(key);
   if (opened === null) return null;
   return (await readAll(opened.stream as AsyncIterable<Uint8Array>)).sha256();
+}
+
+// The first chunk holds the whole header.
+export async function sealOf(files: StoredFiles, key: string): Promise<string | undefined> {
+  const seal = await readStored(files, key, async (source) => {
+    for await (const start of source as AsyncIterable<Buffer>) return sealMark(start);
+    return undefined;
+  });
+  return seal ?? undefined;
 }
 
 export async function unfinishedCopies(backupDir: string): Promise<string[]> {
@@ -156,10 +171,10 @@ export interface CopyTarget {
 
 export async function copyMedia(
   { stagingDir, recipient, encrypter }: CopyTarget,
-  store: MediaStore,
+  files: StoredFiles,
   key: string,
 ): Promise<SealedFile | null> {
-  return await readStored(store, key, async (source) => {
+  return await readStored(files, key, async (source) => {
     const tmpPath = join(stagingDir, randomBytes(16).toString('hex'));
     const plain = tally();
     const sealed = tally();
@@ -176,6 +191,7 @@ export async function copyMedia(
       bytes: plain.bytes,
       sealedBytes: sealed.bytes,
       sealedSha256: sealed.sha256().toString('hex'),
+      mediaSeal: sealMark(Buffer.from(plain.start)),
     };
   });
 }

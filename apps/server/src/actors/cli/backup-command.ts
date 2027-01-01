@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { Temporal } from 'temporal-polyfill';
+import { mediaKeysDir } from '../../base/config/config.ts';
 import { envValue, requireEnv } from '../../base/config/env.ts';
 import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { exportArchive } from './backup/export.ts';
@@ -12,6 +13,7 @@ import { type BackupDeps, runBackup, writeStatus } from './backup/run.ts';
 import { parseDailyTime, runSchedule } from './backup/schedule.ts';
 import { dataDir, keyring, messages, stderrLogger } from './context.ts';
 import { UsageError } from './errors.ts';
+import { keyVersionOf } from './media/command.ts';
 import { undoReminder } from './reminder.ts';
 
 function mediaDir(): string {
@@ -54,18 +56,25 @@ export async function importCommand(args: readonly string[]): Promise<void> {
     args: [...args],
     strict: true,
     allowPositionals: true,
-    options: { identity: { type: 'string' }, 'skip-damaged-media': { type: 'boolean' } },
+    options: {
+      identity: { type: 'string' },
+      'skip-damaged-media': { type: 'boolean' },
+      'lost-media-key': { type: 'string', multiple: true },
+    },
   });
   const [file, ...extra] = positionals;
   if (file === undefined || extra.length > 0)
     throw new UsageError((m) => m.expected_one_archive({}));
   if (values.identity === undefined)
     throw new UsageError((m) => m.option_required({ option: '--identity' }));
+  const lostMediaKeys = (values['lost-media-key'] ?? []).map(keyVersionOf);
   const started = Temporal.Now.instant();
   const { epoch, skippedMedia } = await importArchive(
     {
       migrationUrl: requireEnv(process.env, 'KRONAUT_MIGRATION_DATABASE_URL'),
       mediaDir: mediaDir(),
+      mediaKeysDir: mediaKeysDir(process.env),
+      lostMediaKeys,
       keyring: keyring(),
       pg: spawnPgTools(),
       logger: stderrLogger,

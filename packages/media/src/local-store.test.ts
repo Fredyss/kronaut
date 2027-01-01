@@ -15,7 +15,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createLocalStore, MediaHashError, type MediaStore } from './local-store.ts';
+import { createLocalStore, type MediaStore } from './local-store.ts';
+import { MediaHashError } from './media-hash-error.ts';
+import { SealedFileError } from './sealed/part.ts';
+import { putBytes, TEST_SEALING } from './testing.ts';
 
 const KEY = '0123456789abcdef'.repeat(4);
 const KEY_WITH_EXT = `${KEY}.jpg`;
@@ -29,7 +32,7 @@ let store: MediaStore;
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'kronaut-media-'));
   root = join(dir, 'store');
-  store = createLocalStore(root);
+  store = createLocalStore(root, TEST_SEALING);
 });
 
 afterEach(async () => {
@@ -75,7 +78,7 @@ async function tmpEntries(): Promise<string[]> {
 
 describe('createLocalStore', () => {
   it.each(['', 'relative/path', './store', '..'])('rejects the non-absolute root %j', (value) => {
-    expect(() => createLocalStore(value)).toThrow(TypeError);
+    expect(() => createLocalStore(value, TEST_SEALING)).toThrow(TypeError);
   });
 
   it('does not touch the filesystem on creation', async () => {
@@ -225,13 +228,6 @@ describe('content addressing', () => {
     expect(await tmpEntries()).toEqual([]);
   });
 
-  it('writes unchecked bytes only where nothing lies yet', async () => {
-    await store.putUnchecked(KEY, Buffer.from('first'));
-    await store.putUnchecked(KEY, Buffer.from('second!'));
-    expect((await readStored(KEY)).toString()).toBe('first');
-    expect(await tmpEntries()).toEqual([]);
-  });
-
   it('handles concurrent identical puts', async () => {
     const data = Buffer.alloc(256 * 1024, 0x42);
     async function* chunked(): AsyncGenerator<Uint8Array> {
@@ -262,7 +258,7 @@ describe('checking a file', () => {
   beforeEach(() => put(KEY, data));
 
   it('finds a whole file good', async () => {
-    expect(await store.check(KEY, sha256(data))).toEqual({ state: 'good' });
+    expect(await store.check(KEY, sha256(data))).toEqual({ state: 'good', form: 'newest' });
   });
 
   it('finds one with a changed byte or a missing end damaged', async () => {
@@ -364,7 +360,7 @@ describe('failed puts', () => {
 describe('when a file arrived', () => {
   it('is the day of its copy, also when it keeps an older date', async () => {
     const before = Date.now() - 2000;
-    await store.putUnchecked(KEY, Buffer.from('from an old backup'));
+    await putBytes(store, KEY, Buffer.from('from an old backup'));
     const old = new Date('2020-01-01T00:00:00Z');
     await utimes(join(root, KEY.slice(0, 2), KEY), old, old);
     expect((await store.arrivedAt(KEY))?.getTime()).toBeGreaterThan(before);
@@ -442,6 +438,31 @@ describe('symlinks and non-regular files', () => {
     );
     expect(await store.withFile(OTHER_KEY, read)).toBeNull();
     await expect(store.withFile('../secret', read)).rejects.toThrow('invalid storage key');
+  });
+
+  it('lends out a plain copy of a sealed file, which is gone afterwards', async () => {
+    await put(KEY, Buffer.from('sealed'));
+    const lent: string[] = [];
+    const fails = async (path: string) => {
+      lent.push(await readFile(path, 'utf8'));
+      expect(await tmpEntries()).toHaveLength(1);
+      throw new Error('the tool failed');
+    };
+    await expect(store.withFile(KEY, fails)).rejects.toThrow('the tool failed');
+    expect(lent).toEqual(['sealed']);
+    expect(await tmpEntries()).toEqual([]);
+    const path = join(root, KEY.slice(0, 2), KEY);
+    await writeFile(path, (await readFile(path)).subarray(0, -1));
+    await expect(store.withFile(KEY, fails)).rejects.toThrow(SealedFileError);
+    expect(lent).toHaveLength(1);
+    expect(await tmpEntries()).toEqual([]);
+  });
+
+  it('lends out a plain file itself', async () => {
+    const path = join(root, KEY.slice(0, 2), KEY);
+    await mkdir(join(root, KEY.slice(0, 2)), { recursive: true });
+    await writeFile(path, 'plain');
+    expect(await store.withFile(KEY, async (lent) => lent)).toBe(path);
   });
 
   it('refuses a directory at a key path', async () => {

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
+import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createMediaAccess } from './access.ts';
 import { createMediaServer } from './server.ts';
@@ -47,6 +48,9 @@ describe('createMediaAccess', () => {
     });
   }
 
+  const ready = async () => true;
+  const logger = pino({ level: 'silent' });
+
   it('signs a URL that the media server serves', async () => {
     const original = jpegFixture({ width: 40, height: 30, exif: true });
     const master = await reencoded(original, 'jpeg');
@@ -54,7 +58,7 @@ describe('createMediaAccess', () => {
     const url = await access().signedUrl(a.workspaceId, uuidOf(asset), 300);
     expect(url).toMatch(/^https:\/\/media\.example\.test\/m\/[0-9a-f]{64}\?exp=\d+&sig=[\w-]{43}$/);
     expect(new URL(url).searchParams.get('exp')).toBe(String(NOW.epochMilliseconds / 1000 + 300));
-    const server = createMediaServer({ store, signingKey, clock });
+    const server = createMediaServer({ store, ready, signingKey, clock, logger });
     const response = await server.request(url);
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/jpeg');
@@ -62,8 +66,10 @@ describe('createMediaAccess', () => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(master);
     const later = createMediaServer({
       store,
+      ready,
       signingKey,
       clock: () => NOW.add({ seconds: 301 }),
+      logger,
     });
     expect((await later.request(url)).status).toBe(404);
   });

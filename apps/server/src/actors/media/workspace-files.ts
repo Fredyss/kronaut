@@ -1,7 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
-import type { MediaStore } from '@kronaut/media';
+import type { MediaStore, Staging } from '@kronaut/media';
 import type { WorkspaceFiles } from '../../flow/workspace-deletion/finish.ts';
-import type { Staging } from './staging.ts';
 
 const PAGE = 200;
 const STAGED = /^[0-9a-f]{64}$/;

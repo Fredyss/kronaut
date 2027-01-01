@@ -1,6 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { CRON_TASKS } from './cron-tasks.ts';
+import { CRON_TASKS, type CronTask } from './cron-tasks.ts';
 import { JOBS } from './jobs.ts';
 
 export interface MediaJob {
@@ -16,9 +16,14 @@ export const STORED_FILES_QUEUE = 'stored-files';
 export const MEDIA_CHECK_KEY = 'media_check';
 const MEDIA_CHECK_NEXT_KEY = 'media_check_next';
 
+// The last file of a run that goes through the files of all workspaces.
+export interface FilePlace {
+  readonly workspaceId: string;
+  readonly key: string;
+}
+
 // How far a look has come: at its beginning, after a marked file, or in the weekly part, whose place each workspace keeps.
-export type MediaCheckPlace =
-  'start' | 'weekly' | { readonly workspaceId: string; readonly key: string };
+export type MediaCheckPlace = 'start' | 'weekly' | FilePlace;
 
 export function mediaJobKey(mediaId: string): string {
   return `media:${mediaId}`;
@@ -78,4 +83,36 @@ export async function enqueueDamagedCount(trx: TenantDb): Promise<void> {
   const task = CRON_TASKS.damagedFiles;
   await sql`
     select graphile_worker.add_job(${task}, max_attempts := 1, job_key := ${task})`.execute(trx);
+}
+
+export interface MediaEncryptRun {
+  readonly from: FilePlace | null;
+  // The key version that the files before this place have.
+  readonly version?: number | undefined;
+  // Why an earlier part of the same run can't end the change-over.
+  readonly failed?: string | undefined;
+}
+
+// A start takes the place of what is left of an earlier run, because it goes through all files anyway.
+async function enqueueFileRun(trx: TenantDb, task: CronTask, run: object): Promise<void> {
+  await sql`
+    select graphile_worker.add_job(${task}, ${JSON.stringify(run)}::json,
+      queue_name := ${STORED_FILES_QUEUE},
+      max_attempts := 1,
+      job_key := ${task},
+      job_key_mode := 'replace')
+  `.execute(trx);
+}
+
+export async function enqueueMediaEncrypt(trx: TenantDb, run: MediaEncryptRun): Promise<void> {
+  await enqueueFileRun(trx, CRON_TASKS.mediaEncrypt, run);
+}
+
+export interface UnownedFilesRun {
+  // The last file that an earlier part of the same run asked about.
+  readonly from: { readonly shelf: 'stored' | 'staged'; readonly key: string };
+}
+
+export async function enqueueUnownedFiles(trx: TenantDb, run: UnownedFilesRun): Promise<void> {
+  await enqueueFileRun(trx, CRON_TASKS.unownedFiles, run);
 }

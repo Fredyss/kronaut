@@ -2,6 +2,7 @@ import type { Database, TenantDb } from '@kronaut/db';
 import {
   extractStill,
   type MediaStore,
+  SealedFileError,
   storageKey,
   VideoToolError,
   type VideoToolOptions,
@@ -74,14 +75,15 @@ async function pictureOf(
   { logger }: RequestContext,
   { video, atMs, deadline }: { video: Video; atMs: number; deadline: number },
 ): Promise<Taken> {
-  const left = Math.max(1, deadline - performance.now());
-  const timeoutMs = Math.min(left, tools?.timeoutMs ?? ONE_PICTURE_MS);
   try {
-    const bytes = await store.withFile(video.storage_key, (path) =>
-      extractStill(path, atMs, { ...tools, timeoutMs }),
-    );
+    const bytes = await store.withFile(video.storage_key, (path) => {
+      const left = Math.max(1, deadline - performance.now());
+      const timeoutMs = Math.min(left, tools?.timeoutMs ?? ONE_PICTURE_MS);
+      return extractStill(path, atMs, { ...tools, timeoutMs });
+    });
     return bytes === null ? 'moment_unreadable' : drawnImage(bytes, nameOf(video, atMs));
   } catch (err) {
+    if (err instanceof SealedFileError) return 'moment_unreadable';
     if (!(err instanceof VideoToolError)) throw err;
     logger.error({ err }, 'a cover could not be taken out of a video');
     return problemOf(err);

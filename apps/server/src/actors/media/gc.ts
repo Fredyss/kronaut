@@ -1,6 +1,6 @@
 import { toDate } from '@kronaut/core';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
-import type { MediaStore } from '@kronaut/media';
+import type { MediaStore, Staging } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -11,7 +11,6 @@ import {
 } from '../../records/original-availability/key-lock.ts';
 import { referenced } from '../../records/original-availability/use.ts';
 import { settleExpiredImport } from './import/import-store.ts';
-import type { Staging } from './staging.ts';
 import { rejectMedia } from './video/process-finish.ts';
 
 const MEDIA_GC_BATCH = 500;
@@ -170,7 +169,9 @@ export async function collectMedia(db: Database, deps: MediaGcDeps): Promise<str
     counts.purged++;
     counts.orphaned += await removeObjects(db, deps, workspaceId, keys);
   }
-  counts.incoming = await staging.sweepIncoming(INCOMING_MAX_AGE_MS);
+  counts.incoming = await staging.sweepIncoming(
+    toDate(Temporal.Now.instant().subtract({ milliseconds: INCOMING_MAX_AGE_MS })),
+  );
   counts.temporary = await deps.store.removeTemporaryBefore(
     toDate(Temporal.Now.instant().subtract({ hours: TEMPORARY_MAX_AGE_HOURS })),
   );

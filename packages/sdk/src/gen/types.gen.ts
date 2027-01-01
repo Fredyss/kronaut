@@ -9867,7 +9867,10 @@ export type SystemStatusResponses = {
                 since: string;
                 workspaces: number;
             }>;
+            encrypted: boolean;
             look: 'never' | 'running' | 'failed' | 'ok';
+            mediaKey: number | null;
+            waitsFor: 'closed_workspace' | 'missing_file' | 'temporary_file' | 'unread_workspace' | null;
         };
     };
 };

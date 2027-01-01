@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { createKeyring } from '@kronaut/credentials';
 import { createDatabase, type SessionLock, takeSessionLock } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { createLocalStore } from '@kronaut/media';
+import { storedFilesIn } from '@kronaut/media';
 import { generateIdentity, identityToRecipient } from 'age-encryption';
 import { sql } from 'kysely';
 import { pino } from 'pino';
@@ -87,7 +87,8 @@ const depsAt = (day: number) => ({
 });
 
 const backUp = (day: number) => runBackup(depsAt(day), dir);
-const live = () => createLocalStore(mediaDir);
+const live = () => storedFilesIn(mediaDir);
+const erase = (key: string) => rm(join(mediaDir, key.slice(0, 2), key));
 
 async function copyPath(archive: string, key: string): Promise<string> {
   const name = (await readMediaList(listNameOf(archive))).copies.get(key)?.name ?? '';
@@ -108,6 +109,7 @@ async function restore(archive: string, overrides: Partial<ImportDeps> = {}) {
   url.pathname = `/${dbname}`;
   const deps: ImportDeps = {
     ...{ migrationUrl: url.toString(), mediaDir: join(work, dbname), pg, logger },
+    ...{ mediaKeysDir: join(work, 'no-keys'), lostMediaKeys: [] },
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
     deletionLog: deletionLogIn(join(work, `data-${dbname}`), logger),
     ...overrides,
@@ -143,7 +145,7 @@ describe('backups that keep each media file once', () => {
     await live().putUnchecked(KEPT, kept);
     await live().putUnchecked(ERASED, erased);
     const first = await backUp(0);
-    await live().delete(ERASED);
+    await erase(ERASED);
     await live().putUnchecked(LATER, later);
     const second = await backUp(1);
 
@@ -172,7 +174,7 @@ describe('backups that keep each media file once', () => {
     await live().putUnchecked(ERASED, randomBytes(100));
     const first = await backUp(0);
     const [kept, erased] = [await copyPath(first, KEPT), await copyPath(first, ERASED)];
-    await live().delete(ERASED);
+    await erase(ERASED);
     let gone = -1;
     for (let day = 1; day <= 40 && gone < 0; day += 1) {
       await backUp(day);
@@ -444,7 +446,7 @@ describe('backups that keep each media file once', () => {
     await exportArchive(depsAt(0), old);
     const first = await backUp(1);
     const erased = await copyPath(first, ERASED);
-    await live().delete(ERASED);
+    await erase(ERASED);
     await rm(first);
     await backUp(2);
     expect(await exists(erased)).toBe(true);

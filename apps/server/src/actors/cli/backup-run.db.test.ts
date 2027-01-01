@@ -156,6 +156,7 @@ describe('kronaut backup run', () => {
       {
         migrationUrl: withDb(test.ownerUrl, 'restored'),
         mediaDir: join(work, 'restored-media'),
+        ...{ mediaKeysDir: join(work, 'no-keys'), lostMediaKeys: [] },
         keyring: createKeyring(new Map([[1, randomBytes(32)]])),
         pg,
         logger,

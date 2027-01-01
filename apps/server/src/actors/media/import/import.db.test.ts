@@ -1,8 +1,8 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { buffer } from 'node:stream/consumers';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
 import { createHttpClient, EgressError } from '@kronaut/egress';
+import type { UploadPart } from '@kronaut/media';
 import { runOnce } from 'graphile-worker';
 import { sql } from 'kysely';
 import pino from 'pino';
@@ -305,10 +305,7 @@ describe('running an import', () => {
       [2, VIDEO_PART_SIZE],
       [3, 100],
     ]);
-    const staged = await Promise.all(
-      [1, 2, 3].map((part) => readFile(join(fx.staging.directory(key), `${part}.part`))),
-    );
-    expect(Buffer.concat(staged).equals(Buffer.from(body))).toBe(true);
+    expect((await buffer(fx.staging.joined(key))).equals(Buffer.from(body))).toBe(true);
     expect(await queued(JOBS.mediaProcess, row?.media_id ?? '')).toHaveLength(1);
   });
 
@@ -383,9 +380,9 @@ describe('running an import', () => {
     const seen: string[] = [];
     const staging = {
       ...fx.staging,
-      place: (temp: string, key: string, part: number) => {
-        seen.push(key);
-        return fx.staging.place(temp, key, part);
+      place: (temp: string, target: UploadPart) => {
+        seen.push(target.key);
+        return fx.staging.place(temp, target);
       },
     };
 

@@ -8,6 +8,7 @@ import {
   enqueueDamagedCount,
   enqueueMediaCheck,
 } from '../../../infrastructure/jobs/media-jobs.ts';
+import type { Encrypting } from '../../../infrastructure/media-keys/media-folder.ts';
 import { type LookDeps, lookAtFiles, PlaceSchema } from './look.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -18,7 +19,15 @@ const PayloadSchema = z.object({
 });
 
 export interface MediaCheckDeps extends LookDeps {
+  readonly encrypting: Pick<Encrypting, 'tellMediaServer'>;
   readonly limitMs?: number;
+}
+
+// A media folder that was brought back by hand can hold an older state file or none, and nothing is served then.
+async function tellMediaServer({ encrypting, logger }: MediaCheckDeps): Promise<void> {
+  await encrypting.tellMediaServer().catch((err: unknown) => {
+    logger.error({ err }, 'the state file of the media folder cannot be written');
+  });
 }
 
 // Shares its queue with the other jobs that read all files. After an hour, or when the worker stops, it goes to the
@@ -31,6 +40,7 @@ export function mediaCheckTask(deps: MediaCheckDeps): Task {
     const limit = AbortSignal.timeout(deps.limitMs ?? CRON_LIMIT_MS[CRON_TASKS.mediaCheck]);
     const signal = abortSignal === undefined ? limit : AbortSignal.any([limit, abortSignal]);
     await recordCronRun(deps.db, CRON_TASKS.mediaCheck, async () => {
+      if (from === 'start') await tellMediaServer(deps);
       const dropped = from === 'start' ? await system(dropNextMediaCheck) : undefined;
       const { next, failed, detail } = await lookAtFiles(deps, from, signal);
       const reason = failed ? detail : (given ?? dropped);

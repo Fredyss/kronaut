@@ -7,9 +7,11 @@ export function storeOf(open: MediaStore['open']): MediaStore {
   return {
     open,
     put: unused,
-    putUnchecked: unused,
     has: unused,
-    check: async () => ({ state: 'good' }),
+    check: async () => ({ state: 'good', form: 'newest' }),
+    allowsPlain: async () => true,
+    renew: unused,
+    list: unused,
     arrivedAt: unused,
     delete: unused,
     removeTemporaryBefore: unused,

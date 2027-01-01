@@ -1,9 +1,9 @@
 import type { Actor, Database, TenantDb } from '@kronaut/db';
+import type { Staging } from '@kronaut/media';
 import type { Logger } from 'pino';
 import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { workerRecorder } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
-import type { Staging } from '../staging.ts';
 import { completeUpload, createVideoUpload } from '../video/upload.ts';
 import { markImportDone } from './import-store.ts';
 
@@ -55,9 +55,9 @@ async function stageParts(
   for await (const bytes of parts) {
     part++;
     total += bytes.byteLength;
-    const temp = await staging.receive(bytes);
+    const temp = await staging.receive({ key, part }, bytes);
     try {
-      await staging.place(temp, key, part);
+      await staging.place(temp, { key, part });
     } catch (error) {
       await staging.discard(temp);
       throw error;

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDatabase } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { testKeysIn } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +28,7 @@ const KEK = randomBytes(32).toString('base64');
 let test: TestDatabase;
 let dir: string;
 let socket: string;
+let mediaKeysDir: string;
 let children: ChildProcess[] = [];
 
 beforeAll(async () => {
@@ -40,6 +42,7 @@ afterAll(async () => {
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'kb-'));
   socket = join(dir, 'broker.sock');
+  mediaKeysDir = await testKeysIn(dir);
 });
 
 afterEach(async () => {
@@ -58,6 +61,7 @@ function launch(env: Record<string, string> = {}): { child: ChildProcess; output
       KRONAUT_BROKER_SOCKET: socket,
       KRONAUT_BROKER_PROBE_SOCKET: join(dir, 'probe.sock'),
       KRONAUT_KEK_1: KEK,
+      KRONAUT_MEDIA_KEYS_DIR: mediaKeysDir,
       ...env,
     },
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -260,6 +264,7 @@ describe('the broker process', () => {
         publicUrl: url,
         mediaUrl: url,
         dataDir: dir,
+        mediaKeysDir,
       },
       { logger: pino({ level: 'silent' }), env: { KRONAUT_KEK_1: KEK } },
     );

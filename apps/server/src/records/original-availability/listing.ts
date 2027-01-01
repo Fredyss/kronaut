@@ -36,8 +36,15 @@ export function isExpected(file: ListedFile): file is ExpectedFile {
 export interface Listing {
   readonly workspaceId: string;
   readonly after: string;
-  readonly only: 'marked' | 'all';
+  // Lately: marked less than 7 days ago.
+  readonly only: 'marked' | 'lately' | 'all';
 }
+
+const WANTED = {
+  all: sql`true`,
+  marked: sql`f.damaged_at is not null and f.kind in ('original','thumbnail','logo')`,
+  lately: sql`f.damaged_at > now() - interval '7 days' and f.kind in ('original','thumbnail','logo')`,
+} as const;
 
 // Nothing once the 7 days of a closed workspace are over, because its files are being removed.
 async function filesOf(
@@ -46,17 +53,17 @@ async function filesOf(
   wanted: RawBuilder<unknown>,
 ): Promise<ListedFile[]> {
   const { rows } = await sql<Omit<ExpectedFile, 'workspaceId'>>`
-    select f.* from (
+    select f.kind, f."mediaId", f.key, f.sha256, f.damaged_at is not null as marked from (
       select case when state = 'rejected' then 'rejected'
                   when original_purged_at is not null then 'cleared' else 'original' end as kind,
-             id as "mediaId", storage_key as key, sha256, damaged_at is not null as marked
+             id as "mediaId", storage_key as key, sha256, damaged_at
         from media_assets where workspace_id = ${workspaceId} and state in ('ready','rejected')
          and (original_purged_at is null or original_removed_at is not null)
       union all
-      select 'thumbnail', media_asset_id, storage_key, sha256, damaged_at is not null
+      select 'thumbnail', media_asset_id, storage_key, sha256, damaged_at
         from media_renditions where workspace_id = ${workspaceId}
       union all
-      select 'logo', null, storage_key, sha256, damaged_at is not null
+      select 'logo', null, storage_key, sha256, damaged_at
         from brand_logos where workspace_id = ${workspaceId}) f
      where ${wanted}
        and exists (select 1 from workspaces where id = ${workspaceId} and not ${graceOver()})
@@ -69,9 +76,7 @@ export async function filesAfter(
   trx: TenantDb,
   { workspaceId, after, only }: Listing,
 ): Promise<ListedFile[]> {
-  const kinds =
-    only === 'all' ? sql`true` : sql`f.marked and f.kind in ('original','thumbnail','logo')`;
-  return await filesOf(trx, workspaceId, sql`f.key > ${after} and ${kinds}`);
+  return await filesOf(trx, workspaceId, sql`f.key > ${after} and ${WANTED[only]}`);
 }
 
 // Whether a file that was listed a while ago should still be there.

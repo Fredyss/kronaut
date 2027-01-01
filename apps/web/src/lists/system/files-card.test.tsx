@@ -9,10 +9,15 @@ type Damaged = SystemStatus['storedFiles']['damaged'];
 
 afterEach(cleanup);
 
-function show(damaged: Damaged, look: SystemStatus['storedFiles']['look'] = 'ok'): void {
+function show(
+  damaged: Damaged,
+  look: SystemStatus['storedFiles']['look'] = 'ok',
+  encryption: Pick<SystemStatus['storedFiles'], 'mediaKey' | 'encrypted'> &
+    Partial<Pick<SystemStatus['storedFiles'], 'waitsFor'>> = { mediaKey: 1, encrypted: true },
+): void {
   render(
     <LocaleContext.Provider value={{ locale: 'en', choose: () => undefined }}>
-      <FilesCard files={{ look, damaged }} />
+      <FilesCard files={{ look, damaged, waitsFor: null, ...encryption }} />
     </LocaleContext.Provider>,
   );
 }
@@ -48,6 +53,34 @@ describe('FilesCard', () => {
     show([], look);
     expect(screen.getByText(text)).toBeDefined();
     expect(screen.queryByText(/found no damaged or missing file/)).toBeNull();
+  });
+
+  it('says which key the files are under, and to keep a copy of it', () => {
+    show([], 'ok', { mediaKey: 2, encrypted: true });
+    expect(screen.getByText(/is encrypted with media key 2\./)).toBeDefined();
+    expect(screen.getByText(/put a copy of the folder secrets/)).toBeDefined();
+  });
+
+  it('says that files still go to a new key, and where the reason is when that lasts', () => {
+    show([], 'ok', { mediaKey: 2, encrypted: false });
+    expect(screen.getByText(/Not every file is encrypted with media key 2 yet/)).toBeDefined();
+    expect(screen.getByText(/at media_encrypt/)).toBeDefined();
+    expect(screen.queryByText(/^Every file/)).toBeNull();
+  });
+
+  it.each([
+    ['closed_workspace', /waits for the final deletion of a closed workspace/],
+    ['missing_file', /waits for a missing file/],
+    ['temporary_file', /waits for an upload or an export/],
+    ['unread_workspace', /couldn't be read/],
+  ] as const)('says what it waits for: %s', (waitsFor, text) => {
+    show([], 'ok', { mediaKey: 2, encrypted: false, waitsFor });
+    expect(screen.getByText(text)).toBeDefined();
+  });
+
+  it('says nothing about keys before the app has stored one', () => {
+    show([], 'ok', { mediaKey: null, encrypted: false });
+    expect(screen.queryByText(/media key/)).toBeNull();
   });
 
   it('shows what is damaged beside a failed look', () => {

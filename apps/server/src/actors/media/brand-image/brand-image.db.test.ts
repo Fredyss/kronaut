@@ -3,6 +3,7 @@ import { buffer } from 'node:stream/consumers';
 import { decodePublicId } from '@kronaut/core';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { stopWrites } from '../../../base/http/caller/write-lock.ts';
@@ -382,12 +383,12 @@ describe('a damaged file', () => {
     const file = await buffer(opened.stream);
     await media.store.delete(key);
     const bytes = damage(file);
-    if (bytes !== null) await media.store.putUnchecked(key, bytes);
+    if (bytes !== null) await putBytes(media.store, key, bytes);
     try {
       return await ask();
     } finally {
       await media.store.delete(key);
-      await media.store.putUnchecked(key, file);
+      await putBytes(media.store, key, file);
     }
   }
 

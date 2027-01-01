@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -24,10 +25,15 @@ function stub(name: string, body: string): void {
   chmodSync(file, 0o755);
 }
 
-function run(...args: string[]): string[] {
-  execFileSync('sh', [join(root, 'infra/compose/init-secrets.sh'), ...args], {
+function said(...args: string[]): string {
+  return execFileSync('sh', [join(root, 'infra/compose/init-secrets.sh'), ...args], {
+    encoding: 'utf8',
     env: { PATH: `${join(root, 'bin')}:${process.env.PATH ?? ''}`, DOCKER_LOG: join(root, 'log') },
   });
+}
+
+function run(...args: string[]): string[] {
+  said(...args);
   const log = join(root, 'log');
   return existsSync(log) ? readFileSync(log, 'utf8').split('\n') : [];
 }
@@ -97,6 +103,98 @@ describe('init-secrets.sh', () => {
     const made = BROKER_FILES.map(secret);
     run();
     expect(BROKER_FILES.map(secret)).toEqual(made);
+  });
+
+  describe('the media keys', () => {
+    const keys = (): Record<string, string> => {
+      const dir = join(root, 'secrets/media_keys');
+      return Object.fromEntries(
+        readdirSync(dir).map((name) => [name, readFileSync(join(dir, name), 'utf8')]),
+      );
+    };
+
+    it('makes the first one once, and a new version beside it only when asked', () => {
+      stub('uname', 'echo Darwin');
+      run();
+      const first = keys();
+      expect(Object.keys(first)).toEqual(['1']);
+      expect(first['1']).toMatch(/^[A-Za-z0-9+/]{43}\n$/);
+      run();
+      expect(keys()).toEqual(first);
+      run('--new-media-key');
+      const both = keys();
+      expect(Object.keys(both)).toEqual(['1', '2']);
+      expect(both['1']).toBe(first['1']);
+      expect(both['2']).not.toBe(first['1']);
+    });
+
+    it('counts versions as numbers and goes on after the highest', () => {
+      stub('uname', 'echo Darwin');
+      run();
+      const dir = join(root, 'secrets/media_keys');
+      writeFileSync(join(dir, '9'), 'x\n');
+      writeFileSync(join(dir, '10'), 'x\n');
+      writeFileSync(join(dir, 'notes'), 'x\n');
+      run('--new-media-key');
+      expect(Object.keys(keys()).toSorted()).toEqual(['1', '10', '11', '9', 'notes']);
+    });
+
+    it('goes to another directory together with the rest', () => {
+      stub('uname', 'echo Darwin');
+      run('--new-media-key', join(root, 'elsewhere'));
+      expect(readdirSync(join(root, 'elsewhere/media_keys'))).toEqual(['1']);
+      expect(existsSync(join(root, 'secrets'))).toBe(false);
+    });
+
+    it('never puts the key among the arguments of a program', () => {
+      stub(
+        'docker',
+        'echo "$*" >> "$DOCKER_LOG"; case "$*" in *media_keys*) { cat; echo; } >> "$DOCKER_LOG" ;; esac',
+      );
+      const calls = run().join('\n');
+      const key = /^[A-Za-z0-9+/]{43}$/m.exec(calls)?.[0] ?? 'none';
+      expect(calls.split(key)).toHaveLength(2);
+      expect(calls).toContain(`-i --network none -v ${join(root, 'secrets/media_keys')}:/k`);
+    });
+
+    it('asks for a new copy of the secrets after each new key, and only then', () => {
+      stub('uname', 'echo Darwin');
+      const reminder = 'Copy the secrets to the safe place again';
+      expect(said()).toContain(reminder);
+      expect(said()).not.toContain(reminder);
+      expect(said('--new-media-key')).toContain(reminder);
+    });
+
+    // Runs the script that the container would get, on the folder itself.
+    const IN_PLACE = `
+case "$*" in *":/s "*) ;; *) cat > /dev/null; exit ;; esac
+while [ "$1" != -v ]; do shift; done
+folder=\${2%:/s}
+while [ "$1" != -c ]; do shift; done
+script=$(printf '%s' "$2" | sed "s#cd /s#cd '$folder'#")
+shift 2
+sh -eu -c "$script" "$@"`;
+
+    it('gives the whole folder to the Kronaut user on Linux, also beside an empty folder', () => {
+      stub('uname', 'echo Darwin');
+      run();
+      mkdirSync(join(root, 'secrets/empty'));
+      stub('uname', 'echo Linux');
+      stub('docker', IN_PLACE);
+      stub('chown', 'echo "$*" >> "$DOCKER_LOG"');
+      const owners = run();
+      expect(owners).toContain('-R 65532:65532 media_keys');
+      expect(owners).toContain('70:70 postgres_password');
+      const mode = (name: string) => statSync(join(root, 'secrets', name)).mode & 0o777;
+      expect([mode('media_keys'), mode('empty'), mode('kek_1')]).toEqual([0o500, 0o500, 0o400]);
+      chmodSync(join(root, 'secrets/media_keys'), 0o700);
+      expect(mode('media_keys/1')).toBe(0o400);
+    });
+
+    it('refuses an option it does not know, before it makes anything', () => {
+      expect(() => run('--new-key')).toThrow(/unknown option --new-key/);
+      expect(existsSync(join(root, 'secrets'))).toBe(false);
+    });
   });
 
   it.each(BROKER_FILES)('stops when only %s is missing', (missing) => {

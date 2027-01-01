@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { toChunks } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { cleanUpExports } from './clean-up.ts';
@@ -41,6 +42,8 @@ async function ready(): Promise<ExportRef> {
   await runExport(exports.deps, ref, { final: false });
   return ref;
 }
+
+const bytes = (text: string) => toChunks(Buffer.from(text));
 
 function age(ref: ExportRef, interval: string): Promise<unknown> {
   return exports.query(sql`
@@ -104,7 +107,7 @@ describe('an export without a job that can run', () => {
     await exports.query(sql`
       update workspace_exports set state = 'running', run_id = ${runId}, started_at = now()
        where id = ${ref.id}`);
-    await writeFile(exports.files.partPath(ref.id, runId), 'half');
+    await exports.files.write(ref.id, runId, bytes('half'));
     await exports.query(sql`delete from graphile_worker._private_jobs`);
     expect(await cleanUp()).toEqual({ expired: 0, lost: 1, strays: 1, failed: 0 });
     expect(await exports.listed()).toEqual([]);
@@ -117,7 +120,7 @@ describe('a file that belongs to nothing', () => {
     await runExport({ ...exports.deps, limitMs: 0 }, failed, { final: true });
     await writeFile(exports.zipPath(failed), 'late');
     await writeFile(exports.zipPath({ ...failed, id: randomUUID() }), 'no row');
-    await writeFile(exports.files.partPath(randomUUID(), randomUUID()), 'no row');
+    await exports.files.write(randomUUID(), randomUUID(), bytes('no row'));
     expect(await cleanUp()).toMatchObject({ strays: 3 });
     expect(await exports.listed()).toEqual([]);
   });
@@ -128,8 +131,8 @@ describe('a file that belongs to nothing', () => {
     await exports.query(sql`
       update workspace_exports set state = 'running', run_id = ${runId}, started_at = now()
        where id = ${ref.id}`);
-    await writeFile(exports.files.partPath(ref.id, runId), 'current');
-    await writeFile(exports.files.partPath(ref.id, randomUUID()), 'older');
+    await exports.files.write(ref.id, runId, bytes('current'));
+    await exports.files.write(ref.id, randomUUID(), bytes('older'));
     expect(await cleanUp()).toMatchObject({ strays: 1, lost: 0 });
     expect(await exports.listed()).toEqual([`${ref.id}.${runId}.part`]);
   });

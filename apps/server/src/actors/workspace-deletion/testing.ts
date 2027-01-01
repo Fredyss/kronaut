@@ -1,10 +1,11 @@
 import { encodePublicId } from '@kronaut/core';
 import type { Database } from '@kronaut/db';
+import { createStaging } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
 import { sql } from 'kysely';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
-import { createStaging } from '../media/staging.ts';
 import { mediaFiles } from '../media/workspace-files.ts';
 import type { ExportsDb, Tenant } from '../workspace-export/testing/setup.ts';
 import { workspaceExportFiles } from '../workspace-export/workspace-files.ts';
@@ -32,7 +33,10 @@ export async function requestedHoursAgo(
   });
 }
 
-export function deletionDepsOf(exports: ExportsDb, staging = createStaging('/nonexistent')) {
+export function deletionDepsOf(
+  exports: ExportsDb,
+  staging = createStaging('/nonexistent', TEST_SEALING),
+) {
   const { db, store, files, deletionLog: log } = exports;
   return {
     db,

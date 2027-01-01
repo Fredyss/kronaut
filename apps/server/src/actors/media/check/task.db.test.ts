@@ -2,10 +2,11 @@ import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { startTestDatabase, type TestDatabase, withPool } from '@kronaut/db/testing';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { stagePart, TEST_SEALING } from '@kronaut/media/testing';
 import { type JobHelpers, runOnce, type Task, type TaskList } from 'graphile-worker';
 import { sql } from 'kysely';
 import pino from 'pino';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
 import { installJobQueue, SILENT_JOB_LOGGER } from '../../../infrastructure/jobs/job-queue.ts';
 import {
@@ -76,7 +77,7 @@ async function work(task: Task): Promise<void> {
 async function uploadAgain({ bytes }: Kept) {
   const { db, store, staging } = s.deps;
   const key = randomBytes(32).toString('hex');
-  await staging.place(await staging.receive(bytes), key, 1);
+  await stagePart(staging, { key, part: 1 }, bytes);
   const [row] = await s.query(sql<{ id: string }>`
     insert into media_assets (workspace_id, kind, state, storage_key)
     values (${a.workspaceId}, 'video', 'processing', ${key}) returning id`);
@@ -208,6 +209,24 @@ describe('the task', () => {
     expect(await waiting()).toMatchObject([{ from: 'start', queue_name: 'stored-files' }]);
   });
 
+  it('has the media server told about the keys at its start only, and looks even when that fails', async () => {
+    const image = await s.image(a);
+    await s.damage(image);
+    const tellMediaServer = vi.fn(() => Promise.reject(new Error('read-only file system')));
+    const task = mediaCheckTask({ ...s.deps, encrypting: { tellMediaServer } });
+    await task({ from: 'weekly' }, helpers());
+    expect(tellMediaServer).not.toHaveBeenCalled();
+    await s.query(sql`delete from media_checks`);
+    await s.putBack(image);
+    await task(daily, helpers());
+    expect(tellMediaServer).toHaveBeenCalledOnce();
+    expect(s.log.error).toHaveBeenCalledWith(
+      expect.anything(),
+      'the state file of the media folder cannot be written',
+    );
+    expect(await s.marked('media_assets', image)).toBe(false);
+  });
+
   it('is done once all was looked at', async () => {
     await s.image(a);
     await mediaCheckTask(s.deps)(daily, helpers());
@@ -217,7 +236,7 @@ describe('the task', () => {
 
   it('fails with the reason when the media folder is empty, and waits for the next day', async () => {
     await s.image(a);
-    const store = createLocalStore(join(s.fx.root, 'empty'));
+    const store = createLocalStore(join(s.fx.root, 'empty'), TEST_SEALING);
     await expect(mediaCheckTask({ ...s.deps, store })(daily, helpers())).rejects.toThrow();
     expect(await runs()).toEqual([
       {

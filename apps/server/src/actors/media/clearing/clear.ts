@@ -65,12 +65,14 @@ export async function beginOne(
 async function endLocked(
   { store }: StoredFilesDeps,
   trx: TenantDb,
-  video: VideoFile,
+  { sha256, ...video }: VideoFile & { readonly sha256: Buffer | null },
 ): Promise<Ended> {
   const thumbnail = await thumbnailOf(trx, video);
   const kept = thumbnail === null ? null : await store.check(thumbnail.key, thumbnail.sha256);
   const there = await store.has(video.key);
   if (there && kept?.state !== 'good') {
+    // The change-over to encrypted files passes a cleared video by, so this one may still be plain (ADR-0124).
+    if (sha256 !== null) await store.renew(video.key, sha256);
     await undoClearing(trx, video);
     await record(trx, video, 'media.clearing_undone');
     return 'undone';
@@ -87,7 +89,8 @@ export async function endOne(deps: StoredFilesDeps, video: VideoFile): Promise<E
   const ended = await deps.db.withTenant(workspaceId, SYSTEM, async (trx) => {
     if (!(await mayWork(trx, workspaceId))) return 'stop';
     await lockStorageKeys(trx, [key]);
-    return (await lockBegun(trx, video)) ? await endLocked(deps, trx, video) : 'left';
+    const begun = await lockBegun(trx, video);
+    return begun === null ? 'left' : await endLocked(deps, trx, { ...video, ...begun });
   });
   // Marks the thumbnail, so the daily look makes it anew.
   if (ended === 'undone') await thumbnailGood(deps, video);

@@ -74,7 +74,19 @@
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
 /** @typedef {{ count: NonNullable<unknown>, total: NonNullable<unknown> }} Media_Copies_DamagedInputs */
 /** @typedef {{ epoch: NonNullable<unknown>, reason: NonNullable<unknown> }} Media_Copy_FailedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Forget_DoneInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Forget_PlanInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Not_In_BackupInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Not_LostInputs */
+/** @typedef {{}} Media_Key_Server_RunningInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_UnknownInputs */
+/** @typedef {{}} Media_Key_Version_InvalidInputs */
+/** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown>, dir: NonNullable<unknown> }} Media_Keys_LackingInputs */
 /** @typedef {{}} Media_List_InvalidInputs */
+/** @typedef {{}} Media_ModeInputs */
+/** @typedef {{ count: NonNullable<unknown>, out: NonNullable<unknown> }} Media_Open_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown>, files: NonNullable<unknown> }} Media_Open_FailedInputs */
+/** @typedef {{ from: NonNullable<unknown> }} Media_Open_NoneInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
 /** @typedef {{}} No_SchemaInputs */
@@ -460,8 +472,64 @@ export const media_copy_failed = /** @type {(inputs: Media_Copy_FailedInputs) =>
 	return /** @type {LocalizedString} */ (`databáza je obnovená a v karanténe (epocha obnovy ${i?.epoch}), ale kopírovanie médií zlyhalo: ${i?.reason}`)
 };
 
+export const media_key_forget_done = /** @type {(inputs: Media_Key_Forget_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`kľúča médií ${i?.version} sa Kronaut vzdal. Spustite Kronaut znova: docker compose up -d --force-recreate app media broker backup. Prezrie všetky súbory a tie, ktoré sa nedajú otvoriť, označí ako poškodené.`)
+};
+
+export const media_key_forget_plan = /** @type {(inputs: Media_Key_Forget_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento príkaz by sa navždy vzdal kľúča médií ${i?.version}. Každá fotka a každé video, ktoré otvorí len tento kľúč, sa bude zobrazovať ako poškodené, kým ho niekto nenahrá znova; príspevky, texty a nastavenia zostanú. Ak to chcete urobiť, pridajte --yes.`)
+};
+
+export const media_key_not_in_backup = /** @type {(inputs: Media_Key_Not_In_BackupInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`táto záloha neuvádza kľúč médií ${i?.version}, preto sa nič neobnovilo`)
+};
+
+export const media_key_not_lost = /** @type {(inputs: Media_Key_Not_LostInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`kľúč médií ${i?.version} je na mieste a svoje súbory otvára, takže nie je stratený; nič sa nezmenilo`)
+};
+
+export const media_key_server_running = /** @type {(inputs: Media_Key_Server_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut ešte beží, preto sa nič nezmenilo. Zastavte všetko okrem databázy: docker compose stop app media broker backup`)
+};
+
+export const media_key_unknown = /** @type {(inputs: Media_Key_UnknownInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`táto databáza nepozná kľúč médií ${i?.version}; nič sa nezmenilo`)
+};
+
+export const media_key_version_invalid = /** @type {(inputs: Media_Key_Version_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`verzia kľúča médií je celé číslo od 1`)
+};
+
+export const media_keys_lacking = /** @type {(inputs: Media_Keys_LackingInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`kľúč médií ${i?.versions} tejto zálohy v priečinku ${i?.dir} chýba alebo je na jeho mieste iný, preto sa nič neobnovilo. Vráťte súbor ${i?.versions} zo svojej kópie tajných údajov. Len ak je kľúč navždy stratený a súbory s ním, pridajte --lost-media-key s jeho číslom`);
+	return /** @type {LocalizedString} */ (`kľúče médií ${i?.versions} tejto zálohy v priečinku ${i?.dir} chýbajú alebo sú na ich mieste iné, preto sa nič neobnovilo. Vráťte tieto súbory zo svojej kópie tajných údajov. Len ak je kľúč navždy stratený a súbory s ním, pridajte --lost-media-key s jeho číslom, za každý kľúč raz`)
+};
+
 export const media_list_invalid = /** @type {(inputs: Media_List_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`zoznam mediálnych súborov v archíve je poškodený`)
+};
+
+export const media_mode = /** @type {(inputs: Media_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zadajte \`media forget-key\` alebo \`media open\``)
+};
+
+export const media_open_done = /** @type {(inputs: Media_Open_DoneInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediálny súbor zapísaný do ${i?.out}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediálne súbory zapísané do ${i?.out}`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálnych súborov zapísaných do ${i?.out}`)
+};
+
+export const media_open_failed = /** @type {(inputs: Media_Open_FailedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} mediálny súbor sa nedal otvoriť; jeho názov je v zázname vyššie. Počet zapísaných súborov: ${i?.files}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} mediálne súbory sa nedali otvoriť; ich názvy sú v zázname vyššie. Počet zapísaných súborov: ${i?.files}`);
+	return /** @type {LocalizedString} */ (`${i?.count} mediálnych súborov sa nedalo otvoriť; ich názvy sú v zázname vyššie. Počet zapísaných súborov: ${i?.files}`)
+};
+
+export const media_open_none = /** @type {(inputs: Media_Open_NoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`v priečinku ${i?.from} sa nenašiel žiadny súbor médií. Skontrolujte cestu a či priečinok môže čítať uid 65532`)
 };
 
 export const never_started = /** @type {(inputs: Never_StartedInputs) => LocalizedString} */ () => {

@@ -89,7 +89,7 @@ function ownWords({ tenant, rows, mediaId }: Side): string[] {
 async function exportOf(tenant: Tenant): Promise<{ ref: ExportRef; zip: ZipContent }> {
   const ref = await exports.request(tenant);
   expect(await runExport(exports.deps, ref, { final: false })).toBe('ready');
-  return { ref, zip: await readZip(exports.zipPath(ref)) };
+  return { ref, zip: await readZip(exports.files, ref.id) };
 }
 
 describe('TEN-03: worker_export_isolation', () => {

@@ -30,7 +30,7 @@ const volumes = (name: string, ...mounts: NonNullable<ComposeService['volumes']>
 
 describe('the broker in the self-hosted stack (ADR-0095)', () => {
   it('keeps every mount rule, also with the website and media containers', () => {
-    expect(service('broker').secrets).toEqual(['broker_database_url', 'kek_1']);
+    expect(service('broker').secrets).toEqual(['broker_database_url', 'kek_1', 'media_keys']);
     expect(service('app').volumes).toContain('broker_socket:/run/kronaut-broker:ro');
     expect(brokerRuleBreaks(real)).toEqual([]);
     expect(brokerRuleBreaks(read('compose.sites.yaml'))).toEqual([]);
@@ -44,6 +44,18 @@ describe('the broker in the self-hosted stack (ADR-0095)', () => {
       expect(secret(name, { source: 'broker_database_url' })).toHaveLength(1);
     },
   );
+
+  it.each(['migrate', 'backup', 'postgres', 'cloudflared'])(
+    'fails when %s mounts the media keys (ADR-0124)',
+    (name) => expect(secret(name, 'media_keys')).toEqual([`${name} mounts media_keys`]),
+  );
+
+  it.each(['app', 'broker', 'media', 'cli'])('gives %s the media keys (ADR-0124)', (name) => {
+    expect(service(name).secrets).toContain('media_keys');
+    expect(service(name).environment).toMatchObject({
+      KRONAUT_MEDIA_KEYS_DIR: '/run/secrets/media_keys',
+    });
+  });
 
   it('fails when a password of the broker is mounted anywhere else', () => {
     expect(secret('app', 'broker_login_password')).toHaveLength(1);

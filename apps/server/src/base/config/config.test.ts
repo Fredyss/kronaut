@@ -11,6 +11,7 @@ const BASE = {
   KRONAUT_INSTANCE_ID: '0192F7A0-0000-7000-8000-000000000001',
   KRONAUT_SECRET: SECRET,
   KRONAUT_WORKER_ID: 'worker-1',
+  KRONAUT_MEDIA_KEYS_DIR: '/run/secrets/media_keys',
 };
 
 function load(env: Record<string, string | undefined>, argv: string[] = []) {
@@ -273,6 +274,7 @@ describe('loadBrokerConfig', () => {
     KRONAUT_PUBLIC_URL: 'https://app.example.test',
     KRONAUT_MEDIA_URL: 'https://media.example.test',
     KRONAUT_BROKER_DATABASE_URL: 'postgres://broker@db/kronaut',
+    KRONAUT_MEDIA_KEYS_DIR: '/run/secrets/media_keys',
   };
 
   it('needs neither the instance secret nor the login of the app', () => {
@@ -291,6 +293,14 @@ describe('loadBrokerConfig', () => {
       KRONAUT_DATABASE_URL: 'postgres://a',
     };
     expect(failure(() => loadBrokerConfig(env)).variable).toBe('KRONAUT_BROKER_DATABASE_URL');
+  });
+
+  it('needs the media keys, like every role that reads media', () => {
+    const missing = { KRONAUT_MEDIA_KEYS_DIR: undefined };
+    const name = 'KRONAUT_MEDIA_KEYS_DIR';
+    expect(failure(() => loadBrokerConfig({ ...BROKER, ...missing })).variable).toBe(name);
+    expect(failure(() => load(missing)).variable).toBe(name);
+    expect(failure(() => load(missing, ['--role=media'])).variable).toBe(name);
   });
 
   it('looks for the same socket as the app', () => {

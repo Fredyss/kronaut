@@ -5,14 +5,14 @@ import { createKeyring, type Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
-import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { createLocalStore, createStaging, type MediaStore, type Staging } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import { type Logger, pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { expect } from 'vitest';
 import { createMediaSigner, type MediaSigner } from '../../actors/media/access.ts';
-import { createStaging, type Staging } from '../../actors/media/staging.ts';
 import { type ExportFiles, exportFilesIn } from '../../actors/workspace-export/files.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from '../../api-routes.ts';
 import { hashGrantToken } from '../../identity/auth/grant.ts';
@@ -93,7 +93,7 @@ export function createTestInstance({
   keys = deriveHttpKeys(randomBytes(32)),
   keyring = createKeyring(new Map([[1, randomBytes(32)]])),
   providers = createProviderRegistry([], [], () => ({}) as HttpClient),
-  store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`)),
+  store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`), TEST_SEALING),
   logger = pino({ level: 'silent' }),
   clock = () => Temporal.Now.instant(),
   signer = createMediaSigner({
@@ -101,8 +101,8 @@ export function createTestInstance({
     mediaBaseUrl: new URL('https://media.example.test'),
     clock,
   }),
-  staging = createStaging(NOWHERE),
-  exportFiles = exportFilesIn(NOWHERE),
+  staging = createStaging(NOWHERE, TEST_SEALING),
+  exportFiles = exportFilesIn(NOWHERE, TEST_SEALING),
   deletionLog = deletionLogIn(NOWHERE, logger),
   cronTasks = [],
   instanceAdmins = [],

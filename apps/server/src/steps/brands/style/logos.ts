@@ -12,6 +12,7 @@ import {
 import { sql } from 'kysely';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
+import { lockStorageKeys } from '../../../records/original-availability/key-lock.ts';
 import { auditBrand, type BrandRef } from '../store.ts';
 import { lockActiveBrand } from './brand-lock.ts';
 import { UNUSED } from './unused-logos.ts';
@@ -74,6 +75,7 @@ export async function addLogo(
   const owner = createHash('sha256').update(`brand_logo:${id}`).digest();
   const key = storageKey(ref.workspaceId, owner, 'png');
   const sha256 = createHash('sha256').update(logo.bytes).digest();
+  await lockStorageKeys(trx, [key]);
   const { bytes } = await store.put(key, logo.bytes, sha256);
   const row = await trx
     .insertInto('brand_logos')

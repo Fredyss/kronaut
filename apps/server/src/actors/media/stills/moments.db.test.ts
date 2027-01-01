@@ -1,12 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
+import { stat, truncate, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { readObject } from '@kronaut/media';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -138,40 +139,61 @@ describe.skipIf(!hasFfmpeg)('taking the moments of a draft', () => {
     expect(error).toHaveBeenCalledOnce();
   });
 
+  type Change = (key: string, own: Uint8Array) => Promise<void>;
+
+  const cutShort: Change = async (key, own) => {
+    await putBytes(media.store, key, own);
+    const path = join(media.root, key.slice(0, 2), key);
+    await truncate(path, (await stat(path)).size - 1);
+  };
+
   it.each([
-    ['is missing', false, () => null, 'media_damaged'],
-    ['is another video', true, (own: Uint8Array) => own.subarray(0, -1), 'media_damaged'],
-    ['is good again', true, (own: Uint8Array) => own, undefined],
-  ])('names a file of the video that %s', async (_name, marked, change, code) => {
-    const clip = uuidOf({ id: await addVideo(media, file) });
-    const { ctx, tenant } = context();
-    const { workspaceId } = media.a;
-    const {
-      storage_key: key,
-      sha256,
-      bytes,
-    } = await tenant((trx) =>
-      trx
-        .updateTable('media_assets')
-        .set({ damaged_at: marked ? new Date() : null })
-        .where('id', '=', clip)
-        .returning(['storage_key', 'sha256', 'bytes'])
-        .executeTakeFirstOrThrow(),
-    );
-    if (sha256 === null) throw new Error('the video has no hash');
-    const now = change(await readObject(media.store, key, { sha256, bytes: Number(bytes) }));
-    await media.store.delete(key);
-    if (now !== null) await media.store.putUnchecked(key, now);
-    const stills = createStills({ db: media.db, store: media.store });
-    const moment = { videoId: clip, atMs: 1100 };
-    const taken = await stills.take(ctx, workspaceId, [moment]);
-    const saved = await tenant(async (trx) => (await taken.hold(trx)).save(moment));
-    expect(saved).toEqual(code === undefined ? { id: expect.any(String) } : { code });
-    const row = await tenant((trx) =>
-      trx.selectFrom('media_assets').select('damaged_at').where('id', '=', clip).executeTakeFirst(),
-    );
-    expect(row?.damaged_at === null).toBe(code === undefined);
-  });
+    ['is missing', false, async () => undefined, 'media_damaged'],
+    [
+      'is another video',
+      true,
+      (key, own) => putBytes(media.store, key, own.subarray(1)),
+      'media_damaged',
+    ],
+    ['was changed on the disk', false, cutShort, 'media_damaged'],
+    ['is good again', true, (key, own) => putBytes(media.store, key, own), undefined],
+  ] satisfies [string, boolean, Change, string | undefined][])(
+    'names a file of the video that %s',
+    async (_name, marked, change: Change, code) => {
+      const clip = uuidOf({ id: await addVideo(media, file) });
+      const { ctx, tenant } = context();
+      const { workspaceId } = media.a;
+      const {
+        storage_key: key,
+        sha256,
+        bytes,
+      } = await tenant((trx) =>
+        trx
+          .updateTable('media_assets')
+          .set({ damaged_at: marked ? new Date() : null })
+          .where('id', '=', clip)
+          .returning(['storage_key', 'sha256', 'bytes'])
+          .executeTakeFirstOrThrow(),
+      );
+      if (sha256 === null) throw new Error('the video has no hash');
+      const own = await readObject(media.store, key, { sha256, bytes: Number(bytes) });
+      await media.store.delete(key);
+      await change(key, own);
+      const stills = createStills({ db: media.db, store: media.store });
+      const moment = { videoId: clip, atMs: 1100 };
+      const taken = await stills.take(ctx, workspaceId, [moment]);
+      const saved = await tenant(async (trx) => (await taken.hold(trx)).save(moment));
+      expect(saved).toEqual(code === undefined ? { id: expect.any(String) } : { code });
+      const row = await tenant((trx) =>
+        trx
+          .selectFrom('media_assets')
+          .select('damaged_at')
+          .where('id', '=', clip)
+          .executeTakeFirst(),
+      );
+      expect(row?.damaged_at === null).toBe(code === undefined);
+    },
+  );
 
   it('lets two drafts save the same moments in opposite order', async () => {
     const clip = uuidOf({ id: await addVideo(media, file) });

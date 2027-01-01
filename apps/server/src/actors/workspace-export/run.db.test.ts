@@ -66,7 +66,7 @@ async function partOf(ref: ExportRef): Promise<string> {
 async function expectWhole(ref: ExportRef): Promise<void> {
   expect(await exports.row(ref)).toMatchObject({ state: 'ready', error_code: null });
   expect(await filesOf(ref)).toEqual([`${ref.id}.zip`]);
-  const zip = await readZip(exports.zipPath(ref));
+  const zip = await readZip(exports.files, ref.id);
   expect(zip.bytes(`media/${mediaId}.png`)).toEqual(FILE);
   expect(zip.manifest().missing).toEqual([]);
 }
@@ -106,7 +106,7 @@ describe('making an export', () => {
       select ${tenant.workspaceId}, 'tag "' || n || E'"\n', 'red' from generate_series(1, 401) n`);
     const ref = await exports.request(tenant);
     await runExport(exports.deps, ref, FIRST);
-    const names = (await readZip(exports.zipPath(ref))).rows('tags').map((row) => row.name);
+    const names = (await readZip(exports.files, ref.id)).rows('tags').map((row) => row.name);
     expect(new Set(names).size).toBe(401);
     expect(names).toContain('tag "401"\n');
   });

@@ -1,6 +1,7 @@
 import type { StateReason, VideoLimits } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { MediaStore } from '@kronaut/media';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import pino from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -72,7 +73,7 @@ const outcome = (seeded: Seeded) =>
 
 async function store(key: string, bytes: Uint8Array) {
   await fixture.store.delete(key);
-  await fixture.store.putUnchecked(key, bytes);
+  await putBytes(fixture.store, key, bytes);
 }
 
 const makeDue = (seeded: Seeded) =>

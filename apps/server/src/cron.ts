@@ -7,7 +7,9 @@ import { purgeDisconnectedCredentials } from './access/channels/retention.ts';
 import { fillEvergreen } from './actors/evergreen/fill.ts';
 import { mediaCheckTask } from './actors/media/check/task.ts';
 import { clearVideos } from './actors/media/clearing/task.ts';
+import { mediaEncryptTask } from './actors/media/encrypt/task.ts';
 import { collectMedia, type MediaGcDeps } from './actors/media/gc.ts';
+import { unownedFilesTask } from './actors/media/unowned/task.ts';
 import { mediaFiles } from './actors/media/workspace-files.ts';
 import { feedCheckTask } from './actors/rss-feeds/check.ts';
 import { RSS_EGRESS } from './actors/rss-feeds/fetch.ts';
@@ -31,6 +33,7 @@ import { recordCronRun } from './infrastructure/jobs/cron-run.ts';
 import { CRON_TASKS, type CronTask } from './infrastructure/jobs/cron-tasks.ts';
 import { purgeIdempotencyKeys } from './infrastructure/jobs/idempotency-retention.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
+import type { Encrypting } from './infrastructure/media-keys/media-folder.ts';
 import { pullAnalytics } from './records/analytics/pull.ts';
 import { type EmailDeps, emailNotifications } from './records/notifications/email.ts';
 import { purgeNotifications } from './records/notifications/retention.ts';
@@ -45,6 +48,7 @@ export type CronDeps = SweepDeps &
   CleanUpDeps & {
     readonly deletionLog: DeletionLog;
     readonly broker: BrokerClient;
+    readonly encrypting: Encrypting;
   };
 
 function deletionDeps(db: Database, sweeps: CronDeps): DeletionTaskDeps {
@@ -82,7 +86,9 @@ function storedFileTasks(db: Database, sweeps: CronDeps): TaskList {
     [CRON_TASKS.mediaClearing]: async (_payload, { abortSignal }) => {
       await recordCronRun(db, CRON_TASKS.mediaClearing, () => clearVideos(sweeps, abortSignal));
     },
+    [CRON_TASKS.mediaEncrypt]: mediaEncryptTask({ ...sweeps, db }),
     [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => cleanMedia(db, sweeps)),
+    [CRON_TASKS.unownedFiles]: unownedFilesTask({ ...sweeps, db }),
   };
 }
 

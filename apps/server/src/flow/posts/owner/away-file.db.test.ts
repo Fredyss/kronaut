@@ -1,5 +1,6 @@
 import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { putBytes } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -69,7 +70,7 @@ async function takeAway(media: string): Promise<() => Promise<void>> {
   const chunks: Buffer[] = [];
   for await (const chunk of file.stream) chunks.push(Buffer.from(chunk));
   await store.delete(key);
-  return () => store.putUnchecked(key, Buffer.concat(chunks));
+  return () => putBytes(store, key, Buffer.concat(chunks));
 }
 
 async function newest(post: PostDto, of: 'copies' | 'occurrences') {

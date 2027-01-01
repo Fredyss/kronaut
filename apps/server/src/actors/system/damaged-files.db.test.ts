@@ -85,7 +85,7 @@ describe('the look on the page', () => {
       where task = ${task}`);
 
   it('is never before the first look and the first count', async () => {
-    expect(await page()).toEqual({ look: 'never', damaged: [] });
+    expect(await page()).toMatchObject({ look: 'never', damaged: [] });
     await lookedAt();
     expect((await page()).look).toBe('never');
     await s.query(sql`delete from cron_runs`);
@@ -154,6 +154,42 @@ describe('the look on the page', () => {
     await lookedAt();
     const db = { ...s.deps.db, withTenant: () => Promise.reject(new Error('no answer')) };
     await expect(count({ ...s.deps, db })).rejects.toThrow('could not be counted');
-    expect(await page()).toEqual({ look: 'failed', damaged: before });
+    expect(await page()).toMatchObject({ look: 'failed', damaged: before });
   });
+});
+
+it('says what the encryption waits for, from its last run', async () => {
+  const waitsFor = async () => (await page()).waitsFor;
+  const ran = (outcome: string, detail: string) =>
+    s.query(sql`insert into cron_runs (task, started_at, finished_at, outcome, detail)
+                values ('media_encrypt', clock_timestamp(), clock_timestamp(), ${outcome}, ${detail})`);
+  await s.query(sql`update instance_state set media_keys = '{"1": "aa"}', media_encrypted = null`);
+  expect(await waitsFor()).toBeNull();
+  await ran('ok', '{"waitsFor":"missing_file","files":2}');
+  expect(await waitsFor()).toBe('missing_file');
+  await ran('error', 'the media folder is empty');
+  expect(await waitsFor()).toBeNull();
+  await ran('ok', '{"files":2}');
+  expect(await waitsFor()).toBeNull();
+  await ran('ok', '{"waitsFor":"temporary_file"}');
+  await s.query(sql`update instance_state set media_encrypted = 1`);
+  expect(await waitsFor()).toBeNull();
+});
+
+it('says which media key is the newest, and whether every file is under it', async () => {
+  const keys = async () => {
+    const { mediaKey, encrypted } = await page();
+    return { mediaKey, encrypted };
+  };
+  const set = (fingerprints: string, reached: number | null) =>
+    s.query(sql`update instance_state set media_keys = ${fingerprints}::jsonb,
+                                          media_encrypted = ${reached}`);
+  await set('{}', null);
+  expect(await keys()).toEqual({ mediaKey: null, encrypted: false });
+  await set('{"1": "aa"}', null);
+  expect(await keys()).toEqual({ mediaKey: 1, encrypted: false });
+  await set('{"1": "aa"}', 1);
+  expect(await keys()).toEqual({ mediaKey: 1, encrypted: true });
+  await set('{"9": "aa", "10": "bb"}', 9);
+  expect(await keys()).toEqual({ mediaKey: 10, encrypted: false });
 });

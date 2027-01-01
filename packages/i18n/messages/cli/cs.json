@@ -212,5 +212,51 @@
   "deletions_repeat": "Po obnově je zopakujte těmito příkazy v tomto pořadí. Dokud nepřidáte --yes, každý jen řekne, co by udělal:",
   "deletions_log_incomplete": "Záznam o smazáních na tomto serveru nesahá k prvnímu smazání. Starší mohou být jen v kopii u záloh: přidejte --file <složka se zálohami>/{file}",
   "deletions_line_unreadable": "{path}: řádek {line} nelze přečíst",
-  "restore_deletions": "co bylo smazáno po záloze, je zpět. Po `kronaut migrate` a před `kronaut release` spusťte `kronaut deletions list`, a pokud je datový svazek nový, přidejte --file <složka se zálohami>/{file}. Smazání, které někdo zrušil až po záloze, můžete znovu zrušit do {date}, i když je zveřejňování pozastavené"
+  "restore_deletions": "co bylo smazáno po záloze, je zpět. Po `kronaut migrate` a před `kronaut release` spusťte `kronaut deletions list`, a pokud je datový svazek nový, přidejte --file <složka se zálohami>/{file}. Smazání, které někdo zrušil až po záloze, můžete znovu zrušit do {date}, i když je zveřejňování pozastavené",
+  "media_keys_lacking": [
+    {
+      "declarations": [
+        "input count",
+        "input versions",
+        "input dir",
+        "local countPlural = count: plural"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "klíč médií {versions} této zálohy ve složce {dir} chybí nebo je na jeho místě jiný, proto se nic neobnovilo. Vraťte soubor {versions} ze své kopie tajných údajů. Jen pokud je klíč navždy ztracený a soubory s ním, přidejte --lost-media-key s jeho číslem",
+        "countPlural=*": "klíče médií {versions} této zálohy ve složce {dir} chybí nebo jsou na jejich místě jiné, proto se nic neobnovilo. Vraťte tyto soubory ze své kopie tajných údajů. Jen pokud je klíč navždy ztracený a soubory s ním, přidejte --lost-media-key s jeho číslem, za každý klíč jednou"
+      }
+    }
+  ],
+  "media_key_not_lost": "klíč médií {version} je na místě a své soubory otevírá, takže není ztracený; nic se nezměnilo",
+  "media_key_not_in_backup": "tato záloha neuvádí klíč médií {version}, proto se nic neobnovilo",
+  "media_key_unknown": "tato databáze nezná klíč médií {version}; nic se nezměnilo",
+  "media_key_version_invalid": "verze klíče médií je celé číslo od 1",
+  "media_key_server_running": "Kronaut ještě běží, proto se nic nezměnilo. Zastavte všechno kromě databáze: docker compose stop app media broker backup",
+  "media_key_forget_plan": "tento příkaz by se navždy vzdal klíče médií {version}. Každá fotka a každé video, které otevře jen tento klíč, se bude zobrazovat jako poškozené, dokud ho někdo nenahraje znovu; příspěvky, texty a nastavení zůstanou. Pokud to chcete udělat, přidejte --yes.",
+  "media_key_forget_done": "klíče médií {version} se Kronaut vzdal. Spusťte Kronaut znovu: docker compose up -d --force-recreate app media broker backup. Prohlédne všechny soubory a ty, které se nedají otevřít, označí jako poškozené.",
+  "media_mode": "zadejte `media forget-key` nebo `media open`",
+  "media_open_done": [
+    {
+      "declarations": ["input count", "input out", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} mediální soubor zapsaný do {out}",
+        "countPlural=few": "{count} mediální soubory zapsané do {out}",
+        "countPlural=*": "{count} mediálních souborů zapsaných do {out}"
+      }
+    }
+  ],
+  "media_open_none": "ve složce {from} se nenašel žádný soubor médií. Zkontrolujte cestu a zda složku může číst uid 65532",
+  "media_open_failed": [
+    {
+      "declarations": ["input count", "input files", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} mediální soubor se nedal otevřít; jeho název je v záznamu výše. Počet zapsaných souborů: {files}",
+        "countPlural=few": "{count} mediální soubory se nedaly otevřít; jejich názvy jsou v záznamu výše. Počet zapsaných souborů: {files}",
+        "countPlural=*": "{count} mediálních souborů se nedalo otevřít; jejich názvy jsou v záznamu výše. Počet zapsaných souborů: {files}"
+      }
+    }
+  ]
 }

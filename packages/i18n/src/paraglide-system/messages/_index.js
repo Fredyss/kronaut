@@ -22,9 +22,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Files_DamagedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} System_Files_EncryptedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} System_Files_EncryptingInputs */
 /** @typedef {{}} System_Files_FailedInputs */
 /** @typedef {{ count: NonNullable<unknown>, when: NonNullable<unknown> }} System_Files_FoundInputs */
 /** @typedef {{}} System_Files_GoodInputs */
+/** @typedef {{}} System_Files_Key_CopyInputs */
 /** @typedef {{}} System_Files_LogoInputs */
 /** @typedef {{}} System_Files_Logo_FixInputs */
 /** @typedef {{}} System_Files_NeverInputs */
@@ -34,6 +37,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Files_ThumbnailInputs */
 /** @typedef {{}} System_Files_Thumbnail_FixInputs */
 /** @typedef {{}} System_Files_TitleInputs */
+/** @typedef {{}} System_Files_Waits_Closed_WorkspaceInputs */
+/** @typedef {{}} System_Files_Waits_Missing_FileInputs */
+/** @typedef {{}} System_Files_Waits_Temporary_FileInputs */
+/** @typedef {{}} System_Files_Waits_Unread_WorkspaceInputs */
 /** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
@@ -478,6 +485,36 @@ export const system_files_damaged = /** @type {((inputs: System_Files_DamagedInp
 /**
 * | output |
 * | --- |
+* | "Every file that isn't damaged is encrypted with media key {version}." |
+*
+* @param {System_Files_EncryptedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_encrypted = /** @type {((inputs: System_Files_EncryptedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_EncryptedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_encrypted(inputs)
+	if (locale === "cs") return __cs.system_files_encrypted(inputs)
+	return __en.system_files_encrypted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not every file is encrypted with media key {version} yet. Kronaut goes on with it every day. The last result is under Background jobs, at media_encrypt." |
+*
+* @param {System_Files_EncryptingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_encrypting = /** @type {((inputs: System_Files_EncryptingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_EncryptingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_encrypting(inputs)
+	if (locale === "cs") return __cs.system_files_encrypting(inputs)
+	return __en.system_files_encrypting(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The last look at the stored files failed or is overdue, so there may be more damaged files than you see here. The reason is under Background jobs, at media_c..." |
 *
 * @param {System_Files_FailedInputs} inputs
@@ -520,6 +557,21 @@ export const system_files_good = /** @type {((inputs?: System_Files_GoodInputs, 
 	if (locale === "sk") return __sk.system_files_good(inputs)
 	if (locale === "cs") return __cs.system_files_good(inputs)
 	return __en.system_files_good(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Without this key nobody can open the files. After each new key, put a copy of the folder secrets/ in a safe place outside this server." |
+*
+* @param {System_Files_Key_CopyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_key_copy = /** @type {((inputs?: System_Files_Key_CopyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_Key_CopyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_key_copy(inputs)
+	if (locale === "cs") return __cs.system_files_key_copy(inputs)
+	return __en.system_files_key_copy(inputs)
 });
 /**
 * | output |
@@ -655,6 +707,66 @@ export const system_files_title = /** @type {((inputs?: System_Files_TitleInputs
 	if (locale === "sk") return __sk.system_files_title(inputs)
 	if (locale === "cs") return __cs.system_files_title(inputs)
 	return __en.system_files_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It waits for the final deletion of a closed workspace." |
+*
+* @param {System_Files_Waits_Closed_WorkspaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_waits_closed_workspace = /** @type {((inputs?: System_Files_Waits_Closed_WorkspaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_Waits_Closed_WorkspaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_waits_closed_workspace(inputs)
+	if (locale === "cs") return __cs.system_files_waits_closed_workspace(inputs)
+	return __en.system_files_waits_closed_workspace(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It waits for a missing file, which may still come back. One that stays missing for 7 days no longer holds it up." |
+*
+* @param {System_Files_Waits_Missing_FileInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_waits_missing_file = /** @type {((inputs?: System_Files_Waits_Missing_FileInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_Waits_Missing_FileInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_waits_missing_file(inputs)
+	if (locale === "cs") return __cs.system_files_waits_missing_file(inputs)
+	return __en.system_files_waits_missing_file(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It waits for an upload or an export from before. Those go by themselves." |
+*
+* @param {System_Files_Waits_Temporary_FileInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_waits_temporary_file = /** @type {((inputs?: System_Files_Waits_Temporary_FileInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_Waits_Temporary_FileInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_waits_temporary_file(inputs)
+	if (locale === "cs") return __cs.system_files_waits_temporary_file(inputs)
+	return __en.system_files_waits_temporary_file(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The files of a workspace couldn't be read. The log of the service app says why." |
+*
+* @param {System_Files_Waits_Unread_WorkspaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_files_waits_unread_workspace = /** @type {((inputs?: System_Files_Waits_Unread_WorkspaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Files_Waits_Unread_WorkspaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_files_waits_unread_workspace(inputs)
+	if (locale === "cs") return __cs.system_files_waits_unread_workspace(inputs)
+	return __en.system_files_waits_unread_workspace(inputs)
 });
 /**
 * | output |

@@ -4,14 +4,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import { type MediaStore, storageKey } from '@kronaut/media';
+import { putBytes } from '@kronaut/media/testing';
 import { type RawBuilder, sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { vi } from 'vitest';
 import type { MediaCheckPlace } from '../../../infrastructure/jobs/media-jobs.ts';
 import { POSTER_TRANSFORM } from '../../../records/original-availability/thumbnail.ts';
-import { type MediaDb, stagingUnder, startMediaDb, type Tenant } from '../testing/db.ts';
+import {
+  type MediaDb,
+  nothingLeft,
+  stagingUnder,
+  startMediaDb,
+  type Tenant,
+} from '../testing/db.ts';
 import { pngFixture } from '../testing.ts';
 import { type LookDeps, lookAtFiles } from './look.ts';
+import type { MediaCheckDeps } from './task.ts';
 
 const CLI: Actor = { kind: 'cli' };
 
@@ -19,6 +27,7 @@ export interface Kept {
   readonly id: string;
   readonly key: string;
   readonly bytes: Buffer;
+  readonly sha256: Buffer;
 }
 
 export interface KeptVideo extends Kept {
@@ -36,7 +45,7 @@ type MarkedTable = 'media_assets' | 'media_renditions' | 'brand_logos';
 export interface LookSetup {
   readonly fx: MediaDb;
   readonly owner: Database;
-  readonly deps: LookDeps;
+  readonly deps: MediaCheckDeps;
   readonly log: { readonly error: ReturnType<typeof vi.fn> };
   image(tenant: Tenant): Promise<Kept>;
   video(tenant: Tenant, columns?: Record<string, unknown>): Promise<KeptVideo>;
@@ -92,13 +101,14 @@ export async function startLook(test: TestDatabase, label: string): Promise<Look
   const tool = await fakeVideoTool(dir);
   await tool.drawing(32);
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  const deps: LookDeps = {
+  const deps: MediaCheckDeps = {
     db,
     store,
     staging,
     logger: log as never,
     now: () => Temporal.Now.instant(),
     tools: { ffmpeg: tool.path },
+    encrypting: nothingLeft(),
   };
   const query = async <T>(statement: RawBuilder<T>) =>
     (await owner.withActor(CLI, (trx) => statement.execute(trx))).rows;
@@ -106,9 +116,10 @@ export async function startLook(test: TestDatabase, label: string): Promise<Look
 
   const stored = async ({ workspaceId }: Tenant, extension?: string) => {
     const bytes = randomBytes(64);
-    const key = storageKey(workspaceId, hashOf(bytes), extension);
-    await store.putUnchecked(key, bytes);
-    return { key, bytes };
+    const sha256 = hashOf(bytes);
+    const key = storageKey(workspaceId, sha256, extension);
+    await putBytes(store, key, bytes);
+    return { key, bytes, sha256 };
   };
   const asset = async (trx: TenantDb, tenant: Tenant, columns: Record<string, unknown>) => {
     const file = await stored(tenant);
@@ -116,7 +127,7 @@ export async function startLook(test: TestDatabase, label: string): Promise<Look
       .insertInto('media_assets')
       .values({
         workspace_id: tenant.workspaceId,
-        ...{ kind: 'image', state: 'ready', storage_key: file.key, sha256: hashOf(file.bytes) },
+        ...{ kind: 'image', state: 'ready', storage_key: file.key, sha256: file.sha256 },
         ...{ mime: 'image/png', bytes: String(file.bytes.byteLength), width: 32, height: 18 },
         ...columns,
       })
@@ -142,7 +153,7 @@ export async function startLook(test: TestDatabase, label: string): Promise<Look
           .values({
             ...{ workspace_id: tenant.workspaceId, media_asset_id: original.id },
             ...{ purpose: 'thumb_768', transform_hash: POSTER_TRANSFORM, mime: 'image/webp' },
-            ...{ storage_key: thumbnail.key, sha256: hashOf(thumbnail.bytes), bytes: '64' },
+            ...{ storage_key: thumbnail.key, sha256: thumbnail.sha256, bytes: '64' },
           })
           .returning('id')
           .executeTakeFirstOrThrow();
@@ -162,7 +173,7 @@ export async function startLook(test: TestDatabase, label: string): Promise<Look
           .insertInto('brand_logos')
           .values({
             ...{ workspace_id, brand_id: brand.id, storage_key: file.key },
-            ...{ sha256: hashOf(file.bytes), bytes: 64, width: 32, height: 18 },
+            ...{ sha256: file.sha256, bytes: 64, width: 32, height: 18 },
           })
           .returning('id')
           .executeTakeFirstOrThrow();
@@ -170,11 +181,11 @@ export async function startLook(test: TestDatabase, label: string): Promise<Look
       }),
     async damage({ key }, bytes = Buffer.from('other bytes')) {
       await store.delete(key);
-      if (bytes !== null) await store.putUnchecked(key, bytes);
+      if (bytes !== null) await putBytes(store, key, bytes);
     },
     async putBack({ key, bytes }) {
       await store.delete(key);
-      await store.putUnchecked(key, bytes);
+      await putBytes(store, key, bytes);
     },
     async marked(table, { id }) {
       const rows = await query(

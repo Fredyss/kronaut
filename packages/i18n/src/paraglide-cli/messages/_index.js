@@ -76,7 +76,19 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
 /** @typedef {{ count: NonNullable<unknown>, total: NonNullable<unknown> }} Media_Copies_DamagedInputs */
 /** @typedef {{ epoch: NonNullable<unknown>, reason: NonNullable<unknown> }} Media_Copy_FailedInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Forget_DoneInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Forget_PlanInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Not_In_BackupInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_Not_LostInputs */
+/** @typedef {{}} Media_Key_Server_RunningInputs */
+/** @typedef {{ version: NonNullable<unknown> }} Media_Key_UnknownInputs */
+/** @typedef {{}} Media_Key_Version_InvalidInputs */
+/** @typedef {{ count: NonNullable<unknown>, versions: NonNullable<unknown>, dir: NonNullable<unknown> }} Media_Keys_LackingInputs */
 /** @typedef {{}} Media_List_InvalidInputs */
+/** @typedef {{}} Media_ModeInputs */
+/** @typedef {{ count: NonNullable<unknown>, out: NonNullable<unknown> }} Media_Open_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown>, files: NonNullable<unknown> }} Media_Open_FailedInputs */
+/** @typedef {{ from: NonNullable<unknown> }} Media_Open_NoneInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
 /** @typedef {{}} No_SchemaInputs */
@@ -1281,6 +1293,127 @@ export const media_copy_failed = /** @type {((inputs: Media_Copy_FailedInputs, o
 /**
 * | output |
 * | --- |
+* | "media key {version} is given up. Start Kronaut again: docker compose up -d --force-recreate app media broker backup. It looks at every file and marks those t..." |
+*
+* @param {Media_Key_Forget_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_key_forget_done = /** @type {((inputs: Media_Key_Forget_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Key_Forget_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_key_forget_done(inputs)
+	if (locale === "cs") return __cs.media_key_forget_done(inputs)
+	return __en.media_key_forget_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this would give up media key {version} for good. Every photo and video that only this key opens shows as damaged until someone uploads it again; posts, texts..." |
+*
+* @param {Media_Key_Forget_PlanInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_key_forget_plan = /** @type {((inputs: Media_Key_Forget_PlanInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Key_Forget_PlanInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_key_forget_plan(inputs)
+	if (locale === "cs") return __cs.media_key_forget_plan(inputs)
+	return __en.media_key_forget_plan(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this backup names no media key {version}, so nothing was restored" |
+*
+* @param {Media_Key_Not_In_BackupInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_key_not_in_backup = /** @type {((inputs: Media_Key_Not_In_BackupInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Key_Not_In_BackupInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_key_not_in_backup(inputs)
+	if (locale === "cs") return __cs.media_key_not_in_backup(inputs)
+	return __en.media_key_not_in_backup(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "media key {version} is there and opens its files, so it isn't lost; nothing was changed" |
+*
+* @param {Media_Key_Not_LostInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_key_not_lost = /** @type {((inputs: Media_Key_Not_LostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Key_Not_LostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_key_not_lost(inputs)
+	if (locale === "cs") return __cs.media_key_not_lost(inputs)
+	return __en.media_key_not_lost(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut is still running, so nothing was changed. Stop everything but the database: docker compose stop app media broker backup" |
+*
+* @param {Media_Key_Server_RunningInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_key_server_running = /** @type {((inputs?: Media_Key_Server_RunningInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Key_Server_RunningInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_key_server_running(inputs)
+	if (locale === "cs") return __cs.media_key_server_running(inputs)
+	return __en.media_key_server_running(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this database knows no media key {version}; nothing was changed" |
+*
+* @param {Media_Key_UnknownInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_key_unknown = /** @type {((inputs: Media_Key_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Key_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_key_unknown(inputs)
+	if (locale === "cs") return __cs.media_key_unknown(inputs)
+	return __en.media_key_unknown(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the version of a media key is a whole number from 1" |
+*
+* @param {Media_Key_Version_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_key_version_invalid = /** @type {((inputs?: Media_Key_Version_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Key_Version_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_key_version_invalid(inputs)
+	if (locale === "cs") return __cs.media_key_version_invalid(inputs)
+	return __en.media_key_version_invalid(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "media key {versions} of this backup is missing from {dir}, or another key lies in its place, so nothing was restored. Bring back the file {versions} from you..." |
+* | * | "the media keys {versions} of this backup are missing from {dir}, or other keys lie in their place, so nothing was restored. Bring back these files from your ..." |
+*
+* @param {Media_Keys_LackingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_keys_lacking = /** @type {((inputs: Media_Keys_LackingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Keys_LackingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_keys_lacking(inputs)
+	if (locale === "cs") return __cs.media_keys_lacking(inputs)
+	return __en.media_keys_lacking(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "the archive's list of media files is damaged" |
 *
 * @param {Media_List_InvalidInputs} inputs
@@ -1292,6 +1425,68 @@ export const media_list_invalid = /** @type {((inputs?: Media_List_InvalidInputs
 	if (locale === "sk") return __sk.media_list_invalid(inputs)
 	if (locale === "cs") return __cs.media_list_invalid(inputs)
 	return __en.media_list_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "expected `media forget-key` or `media open`" |
+*
+* @param {Media_ModeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_mode = /** @type {((inputs?: Media_ModeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_ModeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_mode(inputs)
+	if (locale === "cs") return __cs.media_mode(inputs)
+	return __en.media_mode(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} media file written to {out}" |
+* | * | "{count} media files written to {out}" |
+*
+* @param {Media_Open_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_open_done = /** @type {((inputs: Media_Open_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Open_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_open_done(inputs)
+	if (locale === "cs") return __cs.media_open_done(inputs)
+	return __en.media_open_done(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} media file could not be opened; the log above names it. Files that were written: {files}" |
+* | * | "{count} media files could not be opened; the log above names them. Files that were written: {files}" |
+*
+* @param {Media_Open_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_open_failed = /** @type {((inputs: Media_Open_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Open_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_open_failed(inputs)
+	if (locale === "cs") return __cs.media_open_failed(inputs)
+	return __en.media_open_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "no media file was found in {from}. Check the path, and that uid 65532 can read the folder" |
+*
+* @param {Media_Open_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_open_none = /** @type {((inputs: Media_Open_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Open_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_open_none(inputs)
+	if (locale === "cs") return __cs.media_open_none(inputs)
+	return __en.media_open_none(inputs)
 });
 /**
 * | output |

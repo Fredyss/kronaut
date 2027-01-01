@@ -11,8 +11,11 @@ The Kronaut single-page app: React 19, Vite, TanStack Router and Query, Tailwind
    KRONAUT_MEDIA_URL=http://127.0.0.1:3001 \
    KRONAUT_DATABASE_URL=postgres://… \
    KRONAUT_INSTANCE_ID=… KRONAUT_SECRET=… KRONAUT_KEK_1=… \
+   KRONAUT_MEDIA_KEYS_DIR=/path/to/media-keys \
    pnpm --filter @kronaut/server start -- --role=all
    ```
+
+   The folder of the media keys holds one file, named `1`: `openssl rand -base64 32 > /path/to/media-keys/1`.
 
 2. Create the owner and open the one-time link it prints to set a password:
 

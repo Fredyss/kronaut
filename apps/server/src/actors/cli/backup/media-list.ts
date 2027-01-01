@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { isStorageKey } from '@kronaut/media';
+import { isSealMark, isStorageKey } from '@kronaut/media';
 import * as z from 'zod';
 import { ArchiveError } from './archive.ts';
 
@@ -19,12 +19,16 @@ const copySchema = z.strictObject({
   name: hash,
   sealedBytes: count,
   sealedSha256: hash,
+  mediaSeal: z.string().refine(isSealMark).optional(),
   recheck: z.literal(true).optional(),
+  doubtful: z.literal(true).optional(),
 });
 const endSchema = z.strictObject({ files: count, sha256: hash });
 
-// `name` says what is inside the copy, `sealedSha256` what the encrypted file looks like from outside. With `recheck`
-// the next run reads the copy in full: it is known to be damaged, or replaces one and may not have got into place.
+// `name` says what is inside the copy, `sealedSha256` what the encrypted file looks like from outside. `mediaSeal` is the
+// header of a stored file that is encrypted itself (ADR-0124). With `recheck` the next run reads the copy in full: it is
+// known to be damaged, or replaces one and may not have got into place. A `doubtful` one may have been
+// made of a file that was damaged itself, which nobody can see from outside once a file is encrypted.
 export type MediaCopy = z.infer<typeof copySchema>;
 
 export interface MediaList {

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { putBytes, TEST_SEALING } from '@kronaut/media/testing';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -139,13 +140,27 @@ describe('a clearing that stopped after its first step', () => {
     expect(await now(clip)).toBe('cleared');
   });
 
+  it('is encrypted before it is taken back, because the change-over passed it by', async () => {
+    const clip = await begun();
+    await store.delete(clip.thumbnail.key);
+    const states: string[] = [];
+    const renew: MediaStore['renew'] = async (...given) => {
+      states.push(await now(clip));
+      return await store.renew(...given);
+    };
+    const renewing = vi.fn(renew);
+    expect(await run({ store: { ...store, renew: renewing } })).toEqual(tally({ undone: 1 }));
+    expect(renewing).toHaveBeenCalledExactlyOnceWith(clip.key, clip.sha256);
+    expect(states).toEqual(['begun']);
+  });
+
   it.each([
     ['can’t be read any more', (clip: Video) => store.delete(clip.thumbnail.key), true],
     [
       'has other bytes',
       async (clip: Video) => {
         await store.delete(clip.thumbnail.key);
-        await store.putUnchecked(clip.thumbnail.key, Buffer.from('other bytes'));
+        await putBytes(store, clip.thumbnail.key, Buffer.from('other bytes'));
       },
       true,
     ],
@@ -341,7 +356,7 @@ describe('a media folder', () => {
   const WRONG: readonly (readonly [string, () => MediaStore, RegExp])[] = [
     [
       'that is empty',
-      () => createLocalStore(dir),
+      () => createLocalStore(dir, TEST_SEALING),
       /^the media folder is empty or the wrong one: none of the stored files is there$/,
     ],
     [

@@ -6,6 +6,7 @@ import { decodePublicId, encodePublicId, type Role } from '@kronaut/core';
 import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { createLocalStore, type MediaStore, storageKey } from '@kronaut/media';
+import { TEST_SEALING } from '@kronaut/media/testing';
 import type { Hono } from 'hono';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
@@ -76,8 +77,8 @@ export async function startExports(urls: {
   const owner = createDatabase({ connectionString: urls.ownerUrl });
   await installJobQueue(urls.ownerUrl, owner);
   const root = await mkdtemp(join(tmpdir(), 'kronaut-exports-'));
-  const store = createLocalStore(join(root, 'media'));
-  const files = exportFilesIn(root);
+  const store = createLocalStore(join(root, 'media'), TEST_SEALING);
+  const files = exportFilesIn(root, TEST_SEALING);
   await files.prepare();
   const logged: string[] = [];
   const logger = pino({ level: 'info' }, { write: (line: string) => logged.push(line) });

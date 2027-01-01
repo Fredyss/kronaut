@@ -1,6 +1,6 @@
 import type { Database } from '@kronaut/db';
 import type { EgressPolicy, EgressResponse, HttpClient } from '@kronaut/egress';
-import type { MediaStore } from '@kronaut/media';
+import type { MediaStore, Staging } from '@kronaut/media';
 import type { Task } from 'graphile-worker';
 import type { Logger } from 'pino';
 import * as z from 'zod';
@@ -11,7 +11,6 @@ import { internalId } from '../routes.ts';
 import { hasConverted } from '../same-file.ts';
 import { detectImageFormat } from '../sniff/sniff.ts';
 import { isMp4, isWebm, MP4_MIME, WEBM_MIME } from '../sniff/sniff-mp4.ts';
-import type { Staging } from '../staging.ts';
 import { VIDEO_MAX_BYTES, VIDEO_PART_SIZE } from '../video/upload.ts';
 import { badStatus, classifyImportFailure, refuseImport } from './import-failure.ts';
 import { exactParts } from './import-parts.ts';

@@ -4,13 +4,14 @@ import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   type MediaCall,
   type MediaDb,
   startMediaDb,
   type Tenant,
 } from '../../../actors/media/testing/db.ts';
+import { isLockFree } from '../../../testing/lock-wait.ts';
 import { COLOURS, picture, styleBody } from './testing.ts';
 import { removeUnusedLogos } from './unused-logos.ts';
 
@@ -269,6 +270,17 @@ describe('uploading a logo', () => {
   ])('refuses %s', async (_name, bytes, status, code) => {
     const refused = await refusal(await upload(await newBrand(), bytes));
     expect([refused[0], refused[2]]).toEqual([status, code]);
+  });
+
+  it('writes its file under the lock that everything else takes for a stored file', async () => {
+    const { put } = media.store;
+    const free: boolean[] = [];
+    const spy = vi.spyOn(media.store, 'put').mockImplementation(async (key, ...given) => {
+      free.push(await isLockFree(owner, `media_key:${key}`));
+      return await put(key, ...given);
+    });
+    await newLogo(await newBrand()).finally(() => spy.mockRestore());
+    expect(free).toEqual([false]);
   });
 
   it('keeps it out of the media library', async () => {

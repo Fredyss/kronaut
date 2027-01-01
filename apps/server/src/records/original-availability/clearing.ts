@@ -82,15 +82,18 @@ export async function begunClearings(trx: TenantDb, workspaceId: string): Promis
   return rows.map((row) => ({ workspaceId, mediaId: row.id, key: row.storage_key }));
 }
 
-// Under the lock on the storage key. False when an upload put the file back meanwhile, or the clearing was ended.
-export async function lockBegun(trx: TenantDb, { mediaId, ...video }: VideoFile): Promise<boolean> {
+// Under the lock on the storage key. Null when an upload put the file back meanwhile, or the clearing was ended.
+export async function lockBegun(
+  trx: TenantDb,
+  { mediaId, ...video }: VideoFile,
+): Promise<{ readonly sha256: Buffer | null } | null> {
   const row = await rowsOf(trx, video)
-    .select('id')
+    .select('sha256')
     .where('id', '=', mediaId)
     .where('original_removed_at', 'is', null)
     .forUpdate()
     .executeTakeFirst();
-  return row !== undefined;
+  return row ?? null;
 }
 
 // The same for a video whose file is gone, so one that is there came from somewhere else.

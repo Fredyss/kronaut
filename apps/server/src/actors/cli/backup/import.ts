@@ -2,7 +2,7 @@ import { type FileHandle, realpath } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Keyring } from '@kronaut/credentials';
-import { createLocalStore, type MediaStore } from '@kronaut/media';
+import { type StoredFiles, storedFilesIn } from '@kronaut/media';
 import type { Decrypter } from 'age-encryption';
 import type { Logger } from 'pino';
 import type { DeletionLog } from '../../../infrastructure/deletion-log/log.ts';
@@ -11,19 +11,21 @@ import { ArchiveError } from './archive.ts';
 import { type ImportLock, takeImportLock } from './lock.ts';
 import { FULL_FORMAT, MANIFEST_MAX_BYTES, type Manifest, parseManifest } from './manifest.ts';
 import { type CopySource, openCopy, opens } from './media-copies.ts';
+import { checkMediaKeys, type MediaKeyTarget } from './media-key-check.ts';
 import { type MediaCopy, type MediaList, parseMediaList } from './media-list.ts';
 import { type PgTools, requireMajor } from './pg-tools.ts';
 import { type Entry, loadIdentity, openArchive, requireUnchanged, walkArchive } from './reader.ts';
 import { describeError } from './schedule.ts';
 import {
   checkTarget,
+  forgetMediaKeys,
   type ImportTarget,
   prepareDatabase,
   QUARANTINE,
   readEpoch,
 } from './target.ts';
 
-export interface ImportDeps extends ImportTarget {
+export interface ImportDeps extends ImportTarget, MediaKeyTarget {
   readonly keyring: Keyring;
   readonly pg: PgTools;
   readonly logger: Logger;
@@ -103,9 +105,11 @@ function logBadCopy({ logger }: ImportDeps, { key, name }: MediaCopy, cause: unk
   logger.warn({ key, copy: name, error: describeError(cause) }, 'a media copy cannot be read');
 }
 
-async function epochAfterRestore(migrationUrl: string): Promise<number> {
+async function settleRestored({ migrationUrl, lostMediaKeys }: ImportDeps): Promise<number> {
   try {
-    return await readEpoch(migrationUrl);
+    const epoch = await readEpoch(migrationUrl);
+    await forgetMediaKeys(migrationUrl, lostMediaKeys);
+    return epoch;
   } catch (error) {
     if (error instanceof CommandError) throw error;
     throw new CommandError((m) => m.restored_unread({ reason: describeError(error) }));
@@ -141,7 +145,7 @@ async function checkCopies(
 // False when the copy broke after its check.
 async function restoreCopy(
   deps: ImportDeps,
-  store: MediaStore,
+  files: StoredFiles,
   source: CopySource,
   copy: MediaCopy,
 ): Promise<boolean> {
@@ -155,7 +159,7 @@ async function restoreCopy(
     }
   }
   try {
-    await store.putUnchecked(copy.key, read());
+    await files.putUnchecked(copy.key, read());
     return true;
   } catch (error) {
     if (!unreadable) throw error;
@@ -170,7 +174,7 @@ async function restoreArchive(
   decrypter: Decrypter,
   { good, source, lock }: Copies,
 ): Promise<{ epoch: number; broken: number }> {
-  const store = createLocalStore(deps.mediaDir);
+  const files = storedFilesIn(deps.mediaDir);
   let epoch: number | undefined;
   let broken = 0;
   let current: string | undefined;
@@ -180,16 +184,16 @@ async function restoreArchive(
         // An existing log stays as it is. A new one says that earlier deletions stand elsewhere.
         await deps.deletionLog.ensure({ afterImport: true });
         await deps.pg.restore(deps.migrationUrl, Readable.from(stream), QUARANTINE);
-        epoch = await epochAfterRestore(deps.migrationUrl);
+        epoch = await settleRestored(deps);
       } else if (entry.kind === 'media') {
         current = entry.key;
-        await store.putUnchecked(entry.key, stream as AsyncIterable<Uint8Array>);
+        await files.putUnchecked(entry.key, stream as AsyncIterable<Uint8Array>);
       }
     });
     for (const copy of good) {
       await lock.holdOn();
       current = copy.key;
-      if (await restoreCopy(deps, store, source, copy)) continue;
+      if (await restoreCopy(deps, files, source, copy)) continue;
       broken += 1;
       if (deps.skipDamagedMedia !== true) {
         throw new CommandError((m) => m.media_copies_damaged({ count: 1, total: good.length }));
@@ -223,6 +227,7 @@ async function importLocked(
   try {
     const scanned = await scanArchive(archive, decrypter);
     checkManifest(scanned, deps.keyring);
+    await checkMediaKeys(scanned.manifest, deps);
     // The archive may have been opened through a link, and the copies lie beside the file itself.
     const backupDir = dirname(await realpath(file));
     const copies = await checkCopies(deps, scanned.list, { backupDir, decrypter }, lock);

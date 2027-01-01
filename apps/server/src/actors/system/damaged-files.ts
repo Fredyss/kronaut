@@ -2,6 +2,7 @@ import type { Actor, TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { type SweepDeps, visitWorkspaces } from '../../infrastructure/jobs/workspace-sweep.ts';
+import { LEFT, type Left, mediaEncryption } from '../../infrastructure/media-keys/media-keys.ts';
 import { countDamaged } from '../../records/original-availability/damaged-count.ts';
 import type { CronStatus } from './status.ts';
 
@@ -17,9 +18,15 @@ const DamagedFilesSchema = z.object({
 
 const DamagedSchema = z.array(DamagedFilesSchema);
 
+const EncryptedSchema = z.object({ waitsFor: z.enum(LEFT).nullable().default(null) });
+
 export const StoredFilesSchema = z.object({
   look: z.enum(['never', 'running', 'failed', 'ok']),
   damaged: DamagedSchema,
+  mediaKey: z.number().int().nullable(),
+  encrypted: z.boolean(),
+  // Why not, once every file had its turn.
+  waitsFor: z.enum(LEFT).nullable(),
 });
 
 type DamagedFiles = z.output<typeof DamagedFilesSchema>;
@@ -64,6 +71,19 @@ async function lastCount(trx: TenantDb): Promise<DamagedFiles[] | null> {
   return row === undefined ? null : DamagedSchema.parse(JSON.parse(row.detail ?? '[]'));
 }
 
+async function encryptionWaitsFor(trx: TenantDb): Promise<Left | null> {
+  const row = await trx
+    .selectFrom('cron_runs')
+    .select(['outcome', 'detail'])
+    .where('task', '=', CRON_TASKS.mediaEncrypt)
+    .where('outcome', 'is not', null)
+    .orderBy('started_at', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  if (row?.outcome !== 'ok') return null;
+  return EncryptedSchema.parse(JSON.parse(row.detail ?? '{}')).waitsFor;
+}
+
 const failedOrLate = (run: CronStatus | undefined) =>
   run === undefined || run.outcome === 'error' || run.stale;
 
@@ -79,5 +99,11 @@ export async function storedFiles(
     if (failedOrLate(check) || failedOrLate(count)) return 'failed';
     return check?.outcome === 'ok' ? 'ok' : 'running';
   };
-  return { look: look(), damaged: damaged ?? [] };
+  const encryption = await mediaEncryption(trx);
+  return {
+    look: look(),
+    damaged: damaged ?? [],
+    ...encryption,
+    waitsFor: encryption.encrypted ? null : await encryptionWaitsFor(trx),
+  };
 }

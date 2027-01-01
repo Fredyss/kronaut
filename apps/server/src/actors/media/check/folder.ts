@@ -1,6 +1,6 @@
 import { buffer } from 'node:stream/consumers';
 import type { Actor, Database } from '@kronaut/db';
-import type { MediaStore } from '@kronaut/media';
+import { type MediaStore, SealedFileError } from '@kronaut/media';
 import type { Logger } from 'pino';
 import {
   type Visit,
@@ -68,7 +68,8 @@ async function opens(store: MediaStore, key: string): Promise<Opened> {
     await buffer(file.stream);
     return { state: 'read' };
   } catch (cause) {
-    return { state: 'shut', cause };
+    // Read well enough: the disk gave its bytes, and what they are is for the look at the file to say.
+    return cause instanceof SealedFileError ? { state: 'read' } : { state: 'shut', cause };
   }
 }
 
@@ -115,18 +116,24 @@ async function firstRead(
   return null;
 }
 
+// Whether a file that a row expects lies there, so the folder isn't the one of another server.
+export async function isOwnFolder(deps: FolderDeps, search: Search): Promise<boolean> {
+  return (await firstRead(deps, search)) !== null;
+}
+
 // The store for one look. It calls a file away only while another one can still be read. Otherwise the disk is away, and
 // marking every file from there on would say nothing about them.
 export async function folderInPlace(deps: FolderDeps, search: Search): Promise<MediaStore> {
   const { store } = deps;
   let proof = await firstRead(deps, search);
+  const proven = async <T extends { readonly state: string }>(seen: T): Promise<T> => {
+    if (seen.state !== 'away' || proof === null) return seen;
+    if ((await opens(store, proof)).state !== 'read') proof = await firstRead(deps, search);
+    return seen;
+  };
   return {
     ...store,
-    async check(key, sha256, signal) {
-      const seen = await store.check(key, sha256, signal);
-      if (seen.state !== 'away' || proof === null) return seen;
-      if ((await opens(store, proof)).state !== 'read') proof = await firstRead(deps, search);
-      return seen;
-    },
+    check: async (...given) => await proven(await store.check(...given)),
+    renew: async (...given) => await proven(await store.renew(...given)),
   };
 }
