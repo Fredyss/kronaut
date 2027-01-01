@@ -17,7 +17,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Archive_Repeats_MediaInputs */
 /** @typedef {{}} Archive_UndecryptableInputs */
 /** @typedef {{}} Archive_UnopenableInputs */
+/** @typedef {{ file: NonNullable<unknown>, count: NonNullable<unknown> }} Backup_Copies_UnsafeInputs */
+/** @typedef {{}} Backup_Lock_LostInputs */
 /** @typedef {{}} Backup_ModeInputs */
+/** @typedef {{ needed: NonNullable<unknown>, free: NonNullable<unknown> }} Backup_No_RoomInputs */
+/** @typedef {{}} Backup_RunningInputs */
 /** @typedef {{}} Backup_Time_InvalidInputs */
 /** @typedef {{}} Bluesky_Client_IdInputs */
 /** @typedef {{}} Bot_Token_Stdin_LinesInputs */
@@ -58,6 +62,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
 /** @typedef {{ epoch: NonNullable<unknown> }} Import_DoneInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Import_Media_SkippedInputs */
 /** @typedef {{}} Import_NextInputs */
 /** @typedef {{}} Key_ActiveInputs */
 /** @typedef {{ kid: NonNullable<unknown> }} Key_In_UseInputs */
@@ -69,7 +74,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Manifest_Invalid_JsonInputs */
 /** @typedef {{}} Manifest_Too_LargeInputs */
 /** @typedef {{ format: NonNullable<unknown> }} Manifest_Wrong_FormatInputs */
+/** @typedef {{ count: NonNullable<unknown>, total: NonNullable<unknown> }} Media_Copies_DamagedInputs */
 /** @typedef {{ epoch: NonNullable<unknown>, reason: NonNullable<unknown> }} Media_Copy_FailedInputs */
+/** @typedef {{}} Media_List_InvalidInputs */
 /** @typedef {{}} Never_StartedInputs */
 /** @typedef {{}} No_MigrationsInputs */
 /** @typedef {{}} No_SchemaInputs */
@@ -96,6 +103,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ file: NonNullable<unknown>, date: NonNullable<unknown> }} Restore_DeletionsInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
+/** @typedef {{ reason: NonNullable<unknown> }} Restored_UnreadInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
@@ -381,6 +389,37 @@ export const archive_unopenable = /** @type {((inputs?: Archive_UnopenableInputs
 	return __en.archive_unopenable(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "the backup {file} was made, but the copy of {count} media file may be damaged or missing. The log names the file; check the disk and the free space in the ba..." |
+* | * | "the backup {file} was made, but the copies of {count} media files may be damaged or missing. The log names the files; check the disk and the free space in th..." |
+*
+* @param {Backup_Copies_UnsafeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const backup_copies_unsafe = /** @type {((inputs: Backup_Copies_UnsafeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backup_Copies_UnsafeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.backup_copies_unsafe(inputs)
+	if (locale === "cs") return __cs.backup_copies_unsafe(inputs)
+	return __en.backup_copies_unsafe(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the connection to the database was lost, so another backup may have started; run it again" |
+*
+* @param {Backup_Lock_LostInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const backup_lock_lost = /** @type {((inputs?: Backup_Lock_LostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backup_Lock_LostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.backup_lock_lost(inputs)
+	if (locale === "cs") return __cs.backup_lock_lost(inputs)
+	return __en.backup_lock_lost(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "expected `backup run` or `backup schedule`" |
@@ -394,6 +433,36 @@ export const backup_mode = /** @type {((inputs?: Backup_ModeInputs, options?: { 
 	if (locale === "sk") return __sk.backup_mode(inputs)
 	if (locale === "cs") return __cs.backup_mode(inputs)
 	return __en.backup_mode(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "not enough free disk space for this backup: it needs {needed} with the reserve, and {free} are free. Nothing was changed; free some space and run it again" |
+*
+* @param {Backup_No_RoomInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const backup_no_room = /** @type {((inputs: Backup_No_RoomInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backup_No_RoomInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.backup_no_room(inputs)
+	if (locale === "cs") return __cs.backup_no_room(inputs)
+	return __en.backup_no_room(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "another backup or an import is still running; try again when it is done" |
+*
+* @param {Backup_RunningInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const backup_running = /** @type {((inputs?: Backup_RunningInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backup_RunningInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.backup_running(inputs)
+	if (locale === "cs") return __cs.backup_running(inputs)
+	return __en.backup_running(inputs)
 });
 /**
 * | output |
@@ -996,6 +1065,22 @@ export const import_done = /** @type {((inputs: Import_DoneInputs, options?: { l
 	return __en.import_done(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} media file was missing or damaged in the backup and is not restored; the log above names it" |
+* | * | "{count} media files were missing or damaged in the backup and are not restored; the log above names them" |
+*
+* @param {Import_Media_SkippedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const import_media_skipped = /** @type {((inputs: Import_Media_SkippedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Import_Media_SkippedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.import_media_skipped(inputs)
+	if (locale === "cs") return __cs.import_media_skipped(inputs)
+	return __en.import_media_skipped(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "run `kronaut migrate`, have owners and admins confirm API keys, agents, standing approvals and webhooks in the app, review the quarantined posts, then run `k..." |
@@ -1163,6 +1248,22 @@ export const manifest_wrong_format = /** @type {((inputs: Manifest_Wrong_FormatI
 	return __en.manifest_wrong_format(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} of {total} media files of this backup is missing, damaged or unreadable. The files lie in the folder `media-copies` beside the archive, so copy the w..." |
+* | * | "{count} of {total} media files of this backup are missing, damaged or unreadable. The files lie in the folder `media-copies` beside the archive, so copy the ..." |
+*
+* @param {Media_Copies_DamagedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_copies_damaged = /** @type {((inputs: Media_Copies_DamagedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Copies_DamagedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_copies_damaged(inputs)
+	if (locale === "cs") return __cs.media_copies_damaged(inputs)
+	return __en.media_copies_damaged(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "the database is restored and quarantined (restore epoch {epoch}), but copying media failed: {reason}" |
@@ -1176,6 +1277,21 @@ export const media_copy_failed = /** @type {((inputs: Media_Copy_FailedInputs, o
 	if (locale === "sk") return __sk.media_copy_failed(inputs)
 	if (locale === "cs") return __cs.media_copy_failed(inputs)
 	return __en.media_copy_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the archive's list of media files is damaged" |
+*
+* @param {Media_List_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_list_invalid = /** @type {((inputs?: Media_List_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_List_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_list_invalid(inputs)
+	if (locale === "cs") return __cs.media_list_invalid(inputs)
+	return __en.media_list_invalid(inputs)
 });
 /**
 * | output |
@@ -1570,6 +1686,21 @@ export const restored_no_state = /** @type {((inputs?: Restored_No_StateInputs, 
 	if (locale === "sk") return __sk.restored_no_state(inputs)
 	if (locale === "cs") return __cs.restored_no_state(inputs)
 	return __en.restored_no_state(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the database is restored and quarantined, but it could not be read, so the media files are missing: {reason}" |
+*
+* @param {Restored_UnreadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const restored_unread = /** @type {((inputs: Restored_UnreadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Restored_UnreadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.restored_unread(inputs)
+	if (locale === "cs") return __cs.restored_unread(inputs)
+	return __en.restored_unread(inputs)
 });
 /**
 * | output |

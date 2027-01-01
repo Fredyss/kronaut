@@ -8,6 +8,7 @@ describe('archive whitelist', () => {
   it('accepts only the dump, media keys and the manifest as regular files', () => {
     expect(classifyEntry({ name: 'manifest.json', type: 'file' })).toEqual({ kind: 'manifest' });
     expect(classifyEntry({ name: 'db.dump', type: 'file' })).toEqual({ kind: 'dump' });
+    expect(classifyEntry({ name: 'media.jsonl', type: 'file' })).toEqual({ kind: 'list' });
     expect(classifyEntry({ name: `media/${KEY}`, type: 'file' })).toEqual({
       kind: 'media',
       key: KEY,
@@ -45,6 +46,14 @@ describe('archive whitelist', () => {
     expect(() => order.next({ kind: 'media', key: `${'ef'.repeat(32)}` })).toThrow('last');
     expect(() => order.next({ kind: 'manifest' })).toThrow('last');
     order.finish();
+
+    const listed = entryOrder();
+    listed.next({ kind: 'dump' });
+    listed.next({ kind: 'list' });
+    expect(() => listed.next({ kind: 'list' })).toThrow('repeats');
+    expect(() => listed.next({ kind: 'media', key: KEY })).toThrow('repeats');
+    listed.next({ kind: 'manifest' });
+    listed.finish();
 
     const empty = entryOrder();
     empty.next({ kind: 'dump' });
