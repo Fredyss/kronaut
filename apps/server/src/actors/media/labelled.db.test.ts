@@ -97,7 +97,7 @@ async function videoUploadedAgain(pictures: readonly string[]) {
   };
 }
 
-async function photoUploadedAgain(pictures: readonly string[]) {
+async function photoWith(pictures: readonly string[]) {
   const bytes = photo();
   const { id } = await media.ingest(media.a, bytes);
   const brand = await media.call(media.a, 'POST', 'brands', {
@@ -118,14 +118,23 @@ async function photoUploadedAgain(pictures: readonly string[]) {
       )
       .execute(),
   );
+  return { id: uuidOf({ id }), bytes };
+}
+
+async function photoUploadedAgain(pictures: readonly string[]) {
+  const { bytes } = await photoWith(pictures);
   return async () => {
     await media.ingest(media.a, bytes, 'again.png', true);
   };
 }
 
+const videoOfPhoto = async (pictures: readonly string[]) =>
+  await markedVideo([(await photoWith(pictures)).id]);
+
 describe('an AI label that reaches the pictures of a medium', () => {
   it.each([
     ['set on a video', markedVideo],
+    ['set on a video, for the images made of its picture,', videoOfPhoto],
     ['of a video that is uploaded again', videoUploadedAgain],
     ['of a photo that is uploaded again', photoUploadedAgain],
   ])('%s is not queued behind a delete that waits for a draft', async (_name, prepare) => {

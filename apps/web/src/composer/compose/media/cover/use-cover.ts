@@ -31,22 +31,23 @@ export function useCover({ owner, cover, setCover, patchFile, images }: CoverTar
       refuse(composeText.compose_image_too_big({ name: file.name, max: images.maxSize }));
       return;
     }
-    // Like any damaged image, it gets its file back in the whole post.
-    if (cover?.kind === 'image' && (cover.image.damaged || cover.image.replaced === true)) {
-      setRefusal(null);
-      images.replace(cover.image.id, crypto.randomUUID(), file);
-      return;
-    }
     const image = newImage(file);
     pickImage(image);
     void thumbnail(file).then((thumb) => {
       if (thumb !== null) patchFile(image.id, { thumb });
     });
   };
+  const putBack = (file: File) => {
+    if (cover?.kind !== 'image') return;
+    const [refused] = images.replace(cover.image.id, crypto.randomUUID(), file);
+    if (refused === undefined) setRefusal(null);
+    else refuse(refused);
+  };
   return {
     cover,
     problem: refusal?.owner === owner ? refusal.text : null,
     pickFile,
+    putBack,
     pickImage,
     pickMoment: (atMs: number, source: string) => set({ kind: 'moment', atMs, source }),
     setAi: (id: string, aiGenerated: boolean) => patchFile(id, { aiGenerated }),

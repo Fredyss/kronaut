@@ -1,10 +1,10 @@
 import { Button } from '@kronaut/ui';
-import { useRef } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import { Icon } from '../../../base/ui/icon.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { PickedImage } from '../content/contents.ts';
-import { IMAGE_TYPES, MAX_ALT_TEXT } from './media.ts';
+import { AgainButton } from './again-button.tsx';
+import { MAX_ALT_TEXT } from './media.ts';
 import { AiField, AltField } from './media-fields.tsx';
 
 interface ImageDetailsProps {
@@ -27,7 +27,6 @@ export function againId(detailsId: string): string {
 type AgainProps = Pick<ImageDetailsProps, 'id' | 'image' | 'disabled' | 'onReplace'>;
 
 function Again({ id, image, disabled, onReplace }: AgainProps) {
-  const input = useRef<HTMLInputElement>(null);
   if (!image.damaged && image.replaced !== true) return null;
   return (
     <div className="flex flex-col items-start gap-2 text-sm">
@@ -36,28 +35,7 @@ function Again({ id, image, disabled, onReplace }: AgainProps) {
       ) : (
         <p role="status">{composeText.compose_image_replaced()}</p>
       )}
-      <input
-        ref={input}
-        type="file"
-        accept={IMAGE_TYPES.join(',')}
-        hidden
-        disabled={disabled}
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = '';
-          if (file !== undefined) onReplace(file);
-        }}
-      />
-      <Button
-        id={againId(id)}
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={disabled}
-        onClick={() => input.current?.click()}
-      >
-        {composeText.compose_image_again()}
-      </Button>
+      <AgainButton id={againId(id)} disabled={disabled} onReplace={onReplace} />
     </div>
   );
 }

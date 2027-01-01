@@ -146,12 +146,7 @@ export function VideoDetails(props: VideoDetailsProps) {
             <PutBack entry={entry} />
           </>
         ) : (
-          <Gone
-            why={why}
-            moment={video.cover.cover?.kind === 'moment'}
-            disabled={disabled}
-            onAdd={onAdd}
-          />
+          <Gone why={why} moment={video.hasMoment} disabled={disabled} onAdd={onAdd} />
         )}
       </div>
       <AltField

@@ -703,7 +703,7 @@ export const compose_cover_chosen = /** @type {((inputs?: Compose_Cover_ChosenIn
 /**
 * | output |
 * | --- |
-* | "The stored file of this cover is damaged or missing. You can save the draft as it is. To publish it where the cover is shown, upload the same image again, ch..." |
+* | "The stored file of this cover is damaged or missing. You can save the draft as it is. To publish it where the cover is shown, add the image again, choose ano..." |
 *
 * @param {Compose_Cover_DamagedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -913,7 +913,7 @@ export const compose_cover_remove = /** @type {((inputs?: Compose_Cover_RemoveIn
 /**
 * | output |
 * | --- |
-* | "This image takes the place of the damaged cover in the whole post. If it's the wrong image or it can't be uploaded, upload another one." |
+* | "This image takes the place of the damaged cover in the whole post. If it's the wrong image or it can't be uploaded, add the image again." |
 *
 * @param {Compose_Cover_ReplacedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1740,7 +1740,7 @@ export const compose_issue_group_changed = /** @type {((inputs?: Compose_Issue_G
 /**
 * | output |
 * | --- |
-* | "The cover can't be taken out of the video, because the video's file is damaged or no longer stored. Remove the cover, use an image for it or add the video ag..." |
+* | "The cover can't be taken out of the video, because the video's file is damaged or no longer stored. Remove the cover, use an image, or add the video again an..." |
 *
 * @param {Compose_Issue_Moment_GoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -2671,7 +2671,7 @@ export const compose_video_cleared = /** @type {((inputs?: Compose_Video_Cleared
 /**
 * | output |
 * | --- |
-* | "The file of this video was deleted after publishing, so the moment you chose can't become the cover. To save the draft, remove the cover or use an image for ..." |
+* | "The file of this video was deleted after publishing, so the moment chosen as its cover can't be taken out of it. To save the draft, remove that cover from ev..." |
 *
 * @param {Compose_Video_Cleared_MomentInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -2701,7 +2701,7 @@ export const compose_video_damaged = /** @type {((inputs?: Compose_Video_Damaged
 /**
 * | output |
 * | --- |
-* | "The stored file of this video is damaged or missing, so the moment you chose can't become the cover. To save the draft, remove the cover or use an image for ..." |
+* | "The stored file of this video is damaged or missing, so the moment chosen as its cover can't be taken out of it. To save the draft, remove that cover from ev..." |
 *
 * @param {Compose_Video_Damaged_MomentInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
